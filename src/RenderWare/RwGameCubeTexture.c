@@ -7,9 +7,14 @@
  * inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * Not written yet: fn_80499C38 (loads a texture into a map).
  * NonMatching: fn_8049A518 (13 rows: the scheduling of GXInitTexObj's arguments in the
- * unpalettised branch; locals, getters, casts and groupings of the wrap modes do not move it). */
+ * unpalettised branch; locals, getters, casts and groupings of the wrap modes do not move it) and
+ * fn_80499C38 (written in wave 42: retail's instruction count, with five inlined copies of the
+ * texture object set-up, an inline function with a TLUT name parameter; the LOD getters are its
+ * arguments, evaluated right to left. Its copies differ from retail in the same place as
+ * fn_8049A518, mirrored: retail's copies take the registers our standalone fn_8049A518 takes, and
+ * the other way round, so the two functions are not yet one inline body; register numbering of
+ * the set-up's raster pointers differs as well). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include "Game/rw/r7.h"
@@ -26,6 +31,11 @@ void GXInitTexObjLOD(GXTexObj *obj, GXTexFilter min_filt, GXTexFilter mag_filt, 
                      f32 lod_bias, GXBool bias_clamp, GXBool do_edge_lod, GXAnisotropy max_aniso);
 
 extern RwInt32 lbl_805F1658; /* offset of the driver's data in a raster (RwGameCubeRaster.c) */
+extern void *lbl_805F1664;          /* the default texture (RwGameCubeRenderState.c) */
+extern void *lbl_805F1660;          /* its raster (RwGameCubeRenderState.c) */
+extern volatile u16 lbl_805EDF40;   /* the next draw-sync token (RwGameCubeDrawSync.c) */
+RwBool fn_8049714C(void *texture, void *raster, RwInt32 num); /* TextureSetRaster */
+void GXLoadTlut(GXTlutObj *obj, u32 tlut_name);
 
 /* .sbss: the offset of the GX texture object in a raster. */
 RwInt32 lbl_805F1670;
@@ -67,6 +77,96 @@ void fn_80499BC8(void) {
 /* Registers the raster plugin above. */
 void fn_80499BF8(void) {
     lbl_805F1670 = fn_8048D280(0x24, 0x40C, fn_80499B24, fn_80499B38, NULL);
+}
+
+/* Sets a texture's GX texture object up from its raster (image, size, format, palette - the
+ * palette under the given TLUT name unless the object keeps its own) and its filter and addressing
+ * modes, with the given LOD settings. */
+static inline void RwDlTextureSetUp(RwDlTexture *texture, u32 tlutName, f32 lodBias, RwBool biasClamp,
+                                    RwBool edgeLOD, RwInt32 maxAniso) {
+    RwDlRasterExt *ext;
+    GXTexObj *texObj;
+    RwDlRaster *raster;
+    RwInt32 format;
+    RwInt32 minFilter;
+    RwInt32 magFilter;
+    raster = texture->raster;
+    texObj = (GXTexObj *)((u8 *)texture + lbl_805F1670);
+    ext = (RwDlRasterExt *)((u8 *)raster->parent + lbl_805F1658);
+    format = RW_RASTER_FORMAT(raster);
+    if (format & 0x6000) {
+        u32 tlut;
+        RwInt32 filter;
+        if (((RwDlTexExt *)texObj)->flags & 0x2000000) {
+            tlut = GXGetTexObjTlut(texObj);
+        } else {
+            tlut = tlutName;
+        }
+        GXInitTexObjCI(texObj, ext->pixels, raster->width, raster->height, ext->texFormat,
+                       sDlAddressModes[(texture->filterAddressing >> 8) & 0xF],
+                       sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format >> 15) & 1,
+                       tlut);
+        filter = texture->filterAddressing & 0xFF;
+        if (filter == 6 || filter == 5) {
+            minFilter = sDlFilterModes[4][0];
+            magFilter = sDlFilterModes[4][1];
+        } else {
+            minFilter = sDlFilterModes[filter][0];
+            magFilter = sDlFilterModes[filter][1];
+        }
+    } else {
+        GXInitTexObj(texObj, ext->pixels, raster->width, raster->height, ext->texFormat,
+                     sDlAddressModes[(texture->filterAddressing >> 8) & 0xF],
+                     sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format >> 15) & 1);
+        minFilter = sDlFilterModes[texture->filterAddressing & 0xFF][0];
+        magFilter = sDlFilterModes[texture->filterAddressing & 0xFF][1];
+    }
+    GXInitTexObjLOD(texObj, minFilter, magFilter, 0.0f, ext->mipLevels, lodBias, biasClamp, edgeLOD, maxAniso);
+    ((RwDlTexExt *)texObj)->flags =
+        ((((RwDlTexExt *)texObj)->flags & 0xFFFF0000) | (texture->filterAddressing & 0xFFFF)) & ~0x1000000;
+}
+
+/* Loads a texture into a GX texture map (the default texture with the default raster when there is
+ * none): its texture object is set up again when it never was or its filter or addressing modes
+ * changed (keeping the LOD settings it had), or for a palette now under another TLUT name; the
+ * palette is loaded unless the object keeps its own, and the texture is remembered as the map's. */
+void fn_80499C38(RwDlTexture *texture, RwInt32 map) {
+    RwDlRasterExt *ext;
+    GXTexObj *texObj;
+    RwDlRaster *raster;
+    if (texture == NULL) {
+        texture = (RwDlTexture *)lbl_805F1664;
+        fn_8049714C(texture, lbl_805F1660, 0);
+    }
+    raster = texture->raster;
+    texObj = (GXTexObj *)((u8 *)texture + lbl_805F1670);
+    ext = (RwDlRasterExt *)((u8 *)raster->parent + lbl_805F1658);
+    ext->token = lbl_805EDF40;
+    if (RW_RASTER_FORMAT(raster) & 0x6000) {
+        if (((RwDlTexExt *)texObj)->flags & 0x1000000) {
+            RwDlTextureSetUp(texture, map, 0.0f, 1, 1, 0);
+        } else if ((((RwDlTexExt *)texObj)->flags & 0xFFFF) != (texture->filterAddressing & 0xFFFF)) {
+            RwDlTextureSetUp(texture, map, GXGetTexObjLODBias(texObj), GXGetTexObjBiasClamp(texObj),
+                             GXGetTexObjEdgeLOD(texObj), GXGetTexObjMaxAniso(texObj));
+        } else if (!(((RwDlTexExt *)texObj)->flags & 0x2000000) && GXGetTexObjTlut(texObj) != map) {
+            RwDlTextureSetUp(texture, map, GXGetTexObjLODBias(texObj), GXGetTexObjBiasClamp(texObj),
+                             GXGetTexObjEdgeLOD(texObj), GXGetTexObjMaxAniso(texObj));
+        }
+        if (!(((RwDlTexExt *)texObj)->flags & 0x2000000)) {
+            GXLoadTlut((GXTlutObj *)ext, map);
+        }
+    } else if (((RwDlTexExt *)texObj)->flags & 0x1000000) {
+        RwDlTextureSetUp(texture, 0, 0.0f, 1, 1, 0);
+    } else if ((((RwDlTexExt *)texObj)->flags & 0xFFFF) != (texture->filterAddressing & 0xFFFF)) {
+        RwDlTextureSetUp(texture, 0, GXGetTexObjLODBias(texObj), GXGetTexObjBiasClamp(texObj),
+                         GXGetTexObjEdgeLOD(texObj), GXGetTexObjMaxAniso(texObj));
+    }
+    if (!(((RwDlTexExt *)texObj)->flags & 0x2000000)) {
+        GXLoadTexObj(texObj, map);
+    } else {
+        GXLoadTexObjPreLoaded(texObj, ext->region, map);
+    }
+    sDlBoundRasters[map] = texture;
 }
 
 /* Sets a texture's GX texture object up from its raster (image, size, format, palette) and its

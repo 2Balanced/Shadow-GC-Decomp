@@ -7,8 +7,9 @@
  * new pool. Built as C with the driver's flags (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_80490E30 and fn_8049140C are drafts (retail writes every loop twice, once per
- * state of the texture flag). */
+ * The primitive renderers write each loop twice, with and without the texture coordinates, test
+ * the texture flag inside each case, and list the cases strip/fan/polyline, lines, triangles in
+ * that order (wave 42); GC/2.7 unrolls the one-vertex loops by two as retail has them. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/gx/GXPrivate.h>
@@ -189,62 +190,78 @@ RwInt32 fn_80490CBC(RwDlIm2DVertex *vertices, RwInt32 numVertices, RwInt32 vert1
     return 1;
 }
 
-/* One vertex of the Im2D array: three position floats, four colour bytes and - while a texture
- * is set - two texture-coordinate floats, each pushed on its own into the GX FIFO. */
-static inline void RwDlIm2DWriteVertex(const u8 *entry) {
-    *(volatile f32 *)0xCC008000 = *(const f32 *)(entry + 0x00);
-    *(volatile f32 *)0xCC008000 = *(const f32 *)(entry + 0x04);
-    *(volatile f32 *)0xCC008000 = *(const f32 *)(entry + 0x08);
-    *(volatile u8 *)0xCC008000 = entry[0x0C];
-    *(volatile u8 *)0xCC008000 = entry[0x0D];
-    *(volatile u8 *)0xCC008000 = entry[0x0E];
-    *(volatile u8 *)0xCC008000 = entry[0x0F];
-    if (*lbl_805F1664 != 0) {
-        *(volatile f32 *)0xCC008000 = *(const f32 *)(entry + 0x10);
-        *(volatile f32 *)0xCC008000 = *(const f32 *)(entry + 0x14);
-    }
-}
-
-/* RwIm2DRenderPrimitive: `count` vertices of the array as one primitive of `type`.
- * Draft: retail holds each loop twice (with and without the texture coordinates). */
-RwInt32 fn_80490E30(RwUInt32 type, u8 *data, RwUInt32 count) {
+/* RwIm2DRenderPrimitive: the vertices of the array as one primitive of the type (each loop is
+ * written once with and once without the texture coordinates). */
+RwInt32 fn_80490E30(RwInt32 type, RwDlIm2DVertex *vertices, RwInt32 numVertices) {
     fn_8049043C();
-    GXBegin(sIm2DPrimitives[type], 0, count & 0xFFFF);
+    GXBegin(sIm2DPrimitives[type], 0, numVertices);
     switch (type) {
-    case 3: {
-        RwUInt32 primitives = count / 3;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(data);
-            RwDlIm2DWriteVertex(data + 0x18);
-            RwDlIm2DWriteVertex(data + 0x30);
-            data += 0x48;
-        }
-        break;
-    }
-    case 1: {
-        /* Retail shifts the count arithmetically (srawi), so the counter is signed. */
-        RwInt32 primitives = (RwInt32)count >> 1;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(data);
-            RwDlIm2DWriteVertex(data + 0x18);
-            data += 0x30;
-        }
-        break;
-    }
     case 2:
     case 4:
-    case 5: {
-        RwUInt32 primitives = count >> 1;
-        RwUInt32 odd;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(data);
-            RwDlIm2DWriteVertex(data + 0x18);
-            data += 0x30;
+    case 5:
+        if (*lbl_805F1664 != 0) {
+            while (numVertices--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                GXTexCoord2f32(vertices[0].u, vertices[0].v);
+                vertices++;
+            }
+        } else {
+            while (numVertices--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                vertices++;
+            }
         }
-        odd = count & 1;
-        while (odd-- != 0) {
-            RwDlIm2DWriteVertex(data);
-            data += 0x18;
+        break;
+    case 1: {
+        RwInt32 numLines = numVertices >> 1;
+        if (*lbl_805F1664 != 0) {
+            while (numLines--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                GXTexCoord2f32(vertices[0].u, vertices[0].v);
+                GXPosition3f32(vertices[1].x, vertices[1].y, vertices[1].z);
+                GXColor4u8(vertices[1].color.red, vertices[1].color.green, vertices[1].color.blue, vertices[1].color.alpha);
+                GXTexCoord2f32(vertices[1].u, vertices[1].v);
+                vertices += 2;
+            }
+        } else {
+            while (numLines--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                GXPosition3f32(vertices[1].x, vertices[1].y, vertices[1].z);
+                GXColor4u8(vertices[1].color.red, vertices[1].color.green, vertices[1].color.blue, vertices[1].color.alpha);
+                vertices += 2;
+            }
+        }
+        break;
+    }
+    case 3: {
+        RwInt32 numTriangles = numVertices / 3;
+        if (*lbl_805F1664 != 0) {
+            while (numTriangles--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                GXTexCoord2f32(vertices[0].u, vertices[0].v);
+                GXPosition3f32(vertices[1].x, vertices[1].y, vertices[1].z);
+                GXColor4u8(vertices[1].color.red, vertices[1].color.green, vertices[1].color.blue, vertices[1].color.alpha);
+                GXTexCoord2f32(vertices[1].u, vertices[1].v);
+                GXPosition3f32(vertices[2].x, vertices[2].y, vertices[2].z);
+                GXColor4u8(vertices[2].color.red, vertices[2].color.green, vertices[2].color.blue, vertices[2].color.alpha);
+                GXTexCoord2f32(vertices[2].u, vertices[2].v);
+                vertices += 3;
+            }
+        } else {
+            while (numTriangles--) {
+                GXPosition3f32(vertices[0].x, vertices[0].y, vertices[0].z);
+                GXColor4u8(vertices[0].color.red, vertices[0].color.green, vertices[0].color.blue, vertices[0].color.alpha);
+                GXPosition3f32(vertices[1].x, vertices[1].y, vertices[1].z);
+                GXColor4u8(vertices[1].color.red, vertices[1].color.green, vertices[1].color.blue, vertices[1].color.alpha);
+                GXPosition3f32(vertices[2].x, vertices[2].y, vertices[2].z);
+                GXColor4u8(vertices[2].color.red, vertices[2].color.green, vertices[2].color.blue, vertices[2].color.alpha);
+                vertices += 3;
+            }
         }
         break;
     }
@@ -256,45 +273,91 @@ RwInt32 fn_80490E30(RwUInt32 type, u8 *data, RwUInt32 count) {
     return 1;
 }
 
-/* RwIm2DRenderIndexedPrimitive: as fn_80490E30 with the vertices named by index.
- * Draft: as fn_80490E30. */
-RwInt32 fn_8049140C(RwUInt32 type, u8 *records, RwInt32 numVertices, u16 *indices, RwUInt32 count) {
+/* RwIm2DRenderIndexedPrimitive: as fn_80490E30 with the vertices named by the indices. */
+RwInt32 fn_8049140C(RwInt32 type, RwDlIm2DVertex *vertices, RwInt32 numVertices, u16 *indices,
+                    RwInt32 numIndices) {
+    RwDlIm2DVertex *vertex;
     fn_8049043C();
-    GXBegin(sIm2DPrimitives[type], 0, count & 0xFFFF);
+    GXBegin(sIm2DPrimitives[type], 0, numIndices);
     switch (type) {
-    case 3: {
-        RwUInt32 primitives = count / 3;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(records + indices[0] * 0x18);
-            RwDlIm2DWriteVertex(records + indices[1] * 0x18);
-            RwDlIm2DWriteVertex(records + indices[2] * 0x18);
-            indices += 3;
-        }
-        break;
-    }
-    case 1: {
-        RwInt32 primitives = (RwInt32)count >> 1;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(records + indices[0] * 0x18);
-            RwDlIm2DWriteVertex(records + indices[1] * 0x18);
-            indices += 2;
-        }
-        break;
-    }
     case 2:
     case 4:
-    case 5: {
-        RwUInt32 primitives = count >> 1;
-        RwUInt32 odd;
-        while (primitives-- != 0) {
-            RwDlIm2DWriteVertex(records + indices[0] * 0x18);
-            RwDlIm2DWriteVertex(records + indices[1] * 0x18);
-            indices += 2;
+    case 5:
+        if (*lbl_805F1664 != 0) {
+            while (numIndices--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                indices++;
+            }
+        } else {
+            while (numIndices--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                indices++;
+            }
         }
-        odd = count & 1;
-        while (odd-- != 0) {
-            RwDlIm2DWriteVertex(records + indices[0] * 0x18);
-            indices += 1;
+        break;
+    case 1: {
+        RwInt32 numLines = numIndices >> 1;
+        if (*lbl_805F1664 != 0) {
+            while (numLines--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                vertex = &vertices[indices[1]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                indices += 2;
+            }
+        } else {
+            while (numLines--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                vertex = &vertices[indices[1]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                indices += 2;
+            }
+        }
+        break;
+    }
+    case 3: {
+        RwInt32 numTriangles = numIndices / 3;
+        if (*lbl_805F1664 != 0) {
+            while (numTriangles--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                vertex = &vertices[indices[1]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                vertex = &vertices[indices[2]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                GXTexCoord2f32(vertex->u, vertex->v);
+                indices += 3;
+            }
+        } else {
+            while (numTriangles--) {
+                vertex = &vertices[indices[0]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                vertex = &vertices[indices[1]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                vertex = &vertices[indices[2]];
+                GXPosition3f32(vertex->x, vertex->y, vertex->z);
+                GXColor4u8(vertex->color.red, vertex->color.green, vertex->color.blue, vertex->color.alpha);
+                indices += 3;
+            }
         }
         break;
     }

@@ -12,9 +12,9 @@
  * Functions come out in definition order and are inlined into the functions after them:
  * RwTexDictionaryDestroy calls RwTexDictionaryForAllTextures (defined after it) out of line, while
  * the module close inlines both, so the destroy callback is called directly there.
- * NonMatching: fn_8048CD8C (RwTextureDestroy), one instruction: retail loads the TRUE it returns
- * into r3 before the reference count and again after the free; eight spellings of the return
- * tried.
+ * RwTextureDestroy (fn_8048CD8C) keeps its TRUE in a result variable that the destroy path sets
+ * again: retail loads it into r3 ahead of the reference count and again after the free (wave 42,
+ * probes/RenderWare_RwTexture_W42.py).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -691,6 +691,8 @@ RwTexture *fn_8048CCDC(RwRaster *raster) {
 
 /* RwTextureDestroy: only the last reference destroys it. */
 RwBool fn_8048CD8C(RwTexture *texture) {
+    RwBool result = TRUE;
+
     texture->refCount--;
     if (texture->refCount <= 0) {
         texture->refCount++;
@@ -705,8 +707,9 @@ RwBool fn_8048CD8C(RwTexture *texture) {
         }
         texture->refCount--;
         RwEngineInstance->memoryFree(TEXTUREGLOBAL(textureFreeList), texture);
+        result = TRUE;
     }
-    return TRUE;
+    return result;
 }
 
 /* RwTextureSetName. */

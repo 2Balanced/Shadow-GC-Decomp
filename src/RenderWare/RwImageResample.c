@@ -4,11 +4,17 @@
  * resample). The file owns its constant pool (.sdata2 0x805FB328-0x805FB358).
  * Boundary: the frame hierarchy sync after 0x8048ADE0 uses no constants; the 1.0f at 0x805FB358
  * is the texture module's (this pool already has one at 0x805FB330).
- * NonMatching: fn_8048A178 and fn_8048A790: scheduling, and GC/2.7 reassociates
- * srcY + (yStep - 1) (wave 40, probes/Game_RwCpp50.py; eight more declaration and grouping
- * spellings tried in wave 41); fn_8048A96C (RwImageCreateResample, rewritten from retail in wave
- * 41) inlines RwImageResample twice and differs where that does. C, cflags_rw_core
- * (configure.py). */
+ * fn_8048A178 matches with the pixel address formed before the span ends (x0 >> 16 written in
+ * place) and each partial pixel converted before its weight (wave 42,
+ * probes/RenderWare_RwImageResample_W42.py: every order of the four prologue statements).
+ * NonMatching: fn_8048A790 (29 rows, saved registers only): retail's span ends are written
+ * srcY + yStep - 1 (GC/2.7 turns that into retail's addi/add; srcY + (yStep - 1) is reassociated),
+ * and the outer locals take retail's registers in this declaration order, but retail colours both
+ * parameters before the four row locals, which no order of the 34560 declaration orders, scopes,
+ * store forms, strength-reduced spellings or inlined row helpers tried in wave 42 does
+ * (probes/RenderWare_RwImageResample_W42b.py); fn_8048A96C (RwImageCreateResample, 108 rows)
+ * inlines RwImageResample twice and differs where that does (retail also reorders the flag update
+ * in its inlined copies). C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);
@@ -46,20 +52,21 @@ RwImage *fn_804893B8(RwImage *dst, const RwImage *src);
  * weighted by how much of them the span covers. */
 void fn_8048A178(const RwImage *image, s32 x0, s32 x1, s32 y, RwRGBAReal *out) {
     f32 width = (f32)(x1 - x0) * (1.0f / 65536.0f);
+    const u8 *pixel = image->cpPixels + (y >> 16) * image->stride + (x0 >> 16) * 4;
     s32 first = x0 >> 16;
     s32 last = x1 >> 16;
-    const u8 *pixel = image->cpPixels + (y >> 16) * image->stride + first * 4;
 
     if (first == last) {
         RGBAREALFROMPIXEL(*out, pixel);
         RGBAREALSCALE(*out, width);
     } else {
         s32 pos = (first + 1) << 16;
-        f32 weight = (f32)(pos - x0) * (1.0f / 65536.0f);
+        f32 weight;
         RwRGBAReal color;
         s32 i;
 
         RGBAREALFROMPIXEL(*out, pixel);
+        weight = (f32)(pos - x0) * (1.0f / 65536.0f);
         RGBAREALSCALE(*out, weight);
         pixel += 4;
         for (i = pos >> 16; i != last; i++) {
@@ -68,8 +75,8 @@ void fn_8048A178(const RwImage *image, s32 x0, s32 x1, s32 y, RwRGBAReal *out) {
             pixel += 4;
             pos += 0x10000;
         }
-        weight = (f32)(x1 - pos) * (1.0f / 65536.0f);
         RGBAREALFROMPIXEL(color, pixel);
+        weight = (f32)(x1 - pos) * (1.0f / 65536.0f);
         RGBAREALSCALE(color, weight);
         RGBAREALADD(*out, color);
     }
@@ -113,25 +120,31 @@ void fn_8048A50C(const RwImage *image, s32 x0, s32 x1, s32 y0, s32 y1, RwRGBARea
 
 /* RwImageResample: each destination pixel is the mean of the source area it covers. */
 RwImage *fn_8048A790(RwImage *destImage, const RwImage *sourceImage) {
-    s32 destWidth = destImage->width;
-    s32 destHeight = destImage->height;
-    s32 srcY = 0;
-    s32 xStep;
-    s32 yStep;
     s32 y;
+    s32 xStep;
+    s32 srcY;
+    s32 yStep;
+    s32 destWidth;
+    s32 destHeight;
     RwRGBAReal color;
 
+    destWidth = destImage->width;
+    destHeight = destImage->height;
+    srcY = 0;
     destImage->flags |= sourceImage->flags & 2;
     xStep = 65536.0f * ((f32)sourceImage->width / (f32)destWidth);
     yStep = 65536.0f * ((f32)sourceImage->height / (f32)destHeight);
     for (y = 0; y < destHeight; y++) {
-        s32 srcYEnd = srcY + (yStep - 1);
-        u8 *pixel = destImage->cpPixels + destImage->stride * y;
-        s32 srcX = 0;
+        u8 *pixel;
+        s32 srcYEnd;
         s32 x;
+        s32 srcX;
 
+        srcYEnd = srcY + yStep - 1;
+        pixel = destImage->cpPixels + destImage->stride * y;
+        srcX = 0;
         for (x = 0; x < destWidth; x++) {
-            fn_8048A50C(sourceImage, srcX, srcX + (xStep - 1), srcY, srcYEnd, &color);
+            fn_8048A50C(sourceImage, srcX, srcX + xStep - 1, srcY, srcYEnd, &color);
             srcX += xStep;
             pixel[0] = 255.0f * color.red + 0.5f;
             pixel[1] = 255.0f * color.green + 0.5f;

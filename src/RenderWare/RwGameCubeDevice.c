@@ -12,10 +12,10 @@
  *
  * Names are inferred from behaviour; definitions are in retail address order.
  * NonMatching: fn_80493C84 (3 rows: retail copies the format before testing the antialiasing
- * flag; every spelling that does so swaps the registers of the render mode copy above it) and
- * fn_80493E8C (8 rows: the standard function table's loop counters trade r5 and r7). The video
- * set-up of the start request and the standard function table are inline functions in retail
- * (written out, their locals take other registers). */
+ * flag; every spelling that does so swaps the registers of the render mode copy above it). The
+ * video set-up of the start request and the standard function table are inline functions in
+ * retail (written out, their locals take other registers); the table is the inline function's own
+ * local array, which is what gives fn_80493E8C retail's loop registers (wave 42). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -40,7 +40,7 @@ void fn_804953F0(void);                 /* the raster plugin attach (RwGameCubeR
 void fn_80499BF8(void);                 /* the texture plugin attach (RwGameCubeTexture.c) */
 void fn_80497198(void);                 /* render state open (RwGameCubeRenderState.c) */
 void fn_8049742C(void);                 /* render state close */
-RwBool fn_80498E08(RwDlRaster *raster, RwDlRect *rect, void *color, RwInt32 clearMode);
+void fn_80498E08(RwDlRaster *raster, RwDlRect *rect, RwDlRGBA *color, RwInt32 clearMode);
 void *RwFrameGetLTM(void *frame);
 void fn_8047F0B0(void *dst, void *src);   /* RwMatrixInvert */
 void fn_8047F72C(void *matrix, void *transform, RwInt32 combine); /* RwMatrixTransform */
@@ -248,7 +248,9 @@ void fn_80493C84(RwDlRenderMode *mode, RwInt32 format) {
         /* Retail moves the format into r5 first and loads the 2 behind the test; a ternary (any
          * spelling, or an inline function) loads the 2 first (3 rows), while `used = format;
          * if (aa) used = 2;` swaps the address and copy registers of the mode copy above (39
-         * rows). Probes: probes/Game_RwCpp56_R9.py. */
+         * rows). Probes: probes/Game_RwCpp56_R9.py; wave 42 (probes/RenderWare_RwGameCubeDevice_W42.py)
+         * added the tested flag in a local, chained stores, other copy spellings and inline
+         * helpers with an if: the same two outcomes. */
         used = (lbl_805F164C->gx.aa != 0) ? 2 : format;
         lbl_805F15E4 = used;
         lbl_805F15E8 = used;
@@ -322,9 +324,22 @@ static inline void RwDlSetUpVideo(GXRenderModeObj *mode, RwInt32 format) {
     GXSetPixelFmt(format, 0);
 }
 
-static inline RwBool RwDlSetStandards(RwDlStandardFunc *fpStandards, RwInt32 numStdFuncs,
-                                      RwDlStandard *standards, RwInt32 numStandards) {
+/* The standard function table: every slot gets the default, then the driver's own functions.
+ * The table is this inline function's own local (written in the caller, or passed in, its count
+ * and the slot counter trade r5 and r7). */
+static inline RwBool RwDlSetStandards(RwDlStandardFunc *fpStandards, RwInt32 numStdFuncs) {
+    RwDlStandard standards[27] = {
+        {1, fn_804946A4},  {10, fn_80494C5C}, {21, fn_804945E8}, {20, fn_80494C6C},
+        {2, fn_80491BAC},  {3, fn_80491EC0},  {7, fn_804935C4},  {6, fn_804929F0},
+        {5, fn_80497008},  {4, fn_80496C58},  {9, fn_80493888},  {8, fn_8049714C},
+        {15, fn_80495C54}, {16, fn_804960B4}, {23, fn_80496268}, {24, fn_80496338},
+        {14, fn_804994DC}, {13, fn_804994B8}, {17, fn_80498A4C}, {18, fn_80498A9C},
+        {19, fn_80498A74}, {11, fn_80499520}, {12, fn_80497168}, {25, fn_8049952C},
+        {27, fn_804995B4}, {26, fn_8049988C}, {28, fn_80495688},
+    };
     RwInt32 i;
+    RwInt32 numStandards = sizeof(standards) / sizeof(RwDlStandard);
+
     for (i = 0; i < numStdFuncs; i++) fpStandards[i] = (RwDlStandardFunc)fn_80493C7C;
     while (numStandards--) {
         if (standards->id < numStdFuncs && standards->id >= 0) {
@@ -441,19 +456,9 @@ RwBool fn_80493E8C(RwInt32 request, void *out, void *inOut, RwInt32 numIn) {
         return 1;
     case 9: /* initialise the pipelines */
         return 1;
-    case 11: { /* the standard functions */
-        RwDlStandard standards[27] = {
-            {1, fn_804946A4},  {10, fn_80494C5C}, {21, fn_804945E8}, {20, fn_80494C6C},
-            {2, fn_80491BAC},  {3, fn_80491EC0},  {7, fn_804935C4},  {6, fn_804929F0},
-            {5, fn_80497008},  {4, fn_80496C58},  {9, fn_80493888},  {8, fn_8049714C},
-            {15, fn_80495C54}, {16, fn_804960B4}, {23, fn_80496268}, {24, fn_80496338},
-            {14, fn_804994DC}, {13, fn_804994B8}, {17, fn_80498A4C}, {18, fn_80498A9C},
-            {19, fn_80498A74}, {11, fn_80499520}, {12, fn_80497168}, {25, fn_8049952C},
-            {27, fn_804995B4}, {26, fn_8049988C}, {28, fn_80495688},
-        };
-        RwDlSetStandards((RwDlStandardFunc *)out, numIn, standards, sizeof(standards) / sizeof(RwDlStandard));
+    case 11: /* the standard functions */
+        RwDlSetStandards((RwDlStandardFunc *)out, numIn);
         return 1;
-    }
     case 19: /* the largest texture */
         *(RwInt32 *)out = 0x400;
         return 1;

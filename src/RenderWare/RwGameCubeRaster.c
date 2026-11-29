@@ -8,10 +8,11 @@
  * (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049572C and fn_804959C0 (saved registers of the four tiling loops),
- * fn_80495C54 (1 row: retail adds the image base as pixels + offset; written that way the offset
- * takes another register), fn_80496408 (code identical: our object reaches the .data pool through
- * the section symbol where retail's split names the first object, @32). fn_80495688,
+ * NonMatching: fn_8049572C and fn_804959C0 (saved registers of the four tiling loops; retail's
+ * 4-bit case copies the zeroed offset into the tile counter, the mark of a loop in an inline
+ * function), fn_80496408 (code identical: our object reaches the .data pool through the section
+ * symbol where retail's split names the first object, @32). RasterLock (fn_80495C54) matches with
+ * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
  * fn_804955CC and fn_80496A20 are inlined into their later callers (#pragma auto_inline on). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
@@ -380,11 +381,21 @@ static inline void RwDlRasterSync(RwDlRasterExt *ext) {
     }
 }
 
+/* The offset of a mip level in a raster's pixels: the sizes of the levels above it (inlined:
+ * RasterLock adds it to the pixels, pixels + offset). */
+static inline RwUInt32 RwDlRasterLevelOffset(RwDlRaster *raster, RwUInt8 level) {
+    RwUInt32 offset = 0;
+
+    while (level--) {
+        offset += fn_80495428(raster, level);
+    }
+    return offset;
+}
+
 /* Driver standard function RasterLock: the pixels of a mip level, copied out of GX's tiled layout
  * unless the lock is raw (flag 8). */
 RwBool fn_80495C54(void *pixelsOut, void *inOut, RwInt32 flags) {
     RwInt32 pitch;
-    RwUInt8 i;
     RwInt32 raw;
     RwDlRaster *raster;
     RwDlRaster *parent;
@@ -399,12 +410,7 @@ RwBool fn_80495C54(void *pixelsOut, void *inOut, RwInt32 flags) {
     case 0:
     case 4:
     case 5: {
-        offset = 0;
-        i = level;
-        while (i--) {
-            offset += fn_80495428(raster, i);
-        }
-        offset += (RwUInt32)ext->pixels;
+        offset = (RwUInt32)ext->pixels + RwDlRasterLevelOffset(raster, level);
         pitch = fn_804955CC(raster, level);
         raw = flags & 8;
         if (!raw) {

@@ -9,11 +9,12 @@
  * Built as C with the driver's flags (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_80491AF4 and fn_80491B14 (3 and 6 rows: the register of the last byte load),
- * fn_80491BAC and fn_80491EC0 (retail inlines most of the packers and keeps the pixel in a stack
- * slot; marking them #pragma auto_inline on inlines all of them and is further off), fn_804920C8,
- * fn_8049231C and fn_80492610 (drafts: retail's depth switches are jump tables and their error
- * paths are cloned). */
+ * Shapes that decide the code (wave 42): the packers and unpackers are macros (the functions are
+ * called through pointers by the converters; RGBToPixel and PixelToRGB have the expressions written
+ * out, PixelToRGB calls the default format's unpacker), the channels are widened to RwUInt32 before
+ * they are shifted, RGBToPixel writes its pixel through a pointer to a local (a stack slot in
+ * retail), the converters get their unpacker from an inline function, and their depth switches
+ * list 24 (a jump table; the 32-bit converter has an error of its own for it). */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -40,201 +41,267 @@ RwInt32 fn_80491AB4(RwInt32 value) {
     return result;
 }
 
+/* The pixel packers, written once as macros: the converters call the functions below through
+ * function pointers, and RGBToPixel has the same expressions written out in place. */
+#define RWDL_RGBA_TO_555(c)                                                                        \
+    (0x8000 | (((RwUInt32)(c)[0] & 0xF8) << 7) | (((RwUInt32)(c)[1] & 0xF8) << 2) |               \
+     ((RwUInt32)(c)[2] >> 3))
+#define RWDL_RGBA_TO_565(c)                                                                        \
+    ((((RwUInt32)(c)[0] & 0xF8) << 8) | (((RwUInt32)(c)[1] & 0xFC) << 3) | ((RwUInt32)(c)[2] >> 3))
+#define RWDL_RGBA_TO_4443(c)                                                                       \
+    ((((RwUInt32)(c)[3] & 0xE0) << 7) | (((RwUInt32)(c)[0] & 0xF0) << 4) |                        \
+     ((RwUInt32)(c)[1] & 0xF0) | ((RwUInt32)(c)[2] >> 4))
+#define RWDL_RGBA_TO_5A3(c) ((c)[3] != 0xFF ? RWDL_RGBA_TO_4443(c) : RWDL_RGBA_TO_555(c))
+#define RWDL_RGBA_TO_888(c)                                                                        \
+    (0xFF000000 | ((RwUInt32)(c)[0] << 16) | ((RwUInt32)(c)[1] << 8) | (RwUInt32)(c)[2])
+#define RWDL_RGBA_TO_8888(c)                                                                       \
+    (((RwUInt32)(c)[3] << 24) | ((RwUInt32)(c)[0] << 16) | ((RwUInt32)(c)[1] << 8) | (RwUInt32)(c)[2])
+
 /* RwRGBA to a GX pixel: RGB5A3 with its top bit set (opaque 555). */
 RwUInt32 fn_80491AD4(const u8 *color) {
-    RwUInt32 red = color[0];
-    RwUInt32 green = color[1];
-    RwUInt32 blue = color[2];
-    RwUInt32 packed = ((red & 0xF8) << 7) | 0x8000;
-    packed = __rlwimi(packed, green, 2, 22, 26);
-    return __rlwimi(packed, blue, 29, 27, 31);
+    return RWDL_RGBA_TO_555(color);
 }
 
 /* RwRGBA to RGB565. */
 RwUInt32 fn_80491AF4(const u8 *color) {
-    RwUInt32 packed = *(volatile u8 *)(color + 1);
-    RwUInt32 red = *(volatile u8 *)color;
-    RwUInt32 blue;
-    RwUInt32 result;
-    packed = (packed & 0xFC) << 3;
-    blue = color[2];
-    packed = __rlwimi(packed, red, 8, 16, 20);
-    result = __rlwimi(packed, blue, 29, 27, 31);
-    return result;
+    return RWDL_RGBA_TO_565(color);
 }
 
 /* RwRGBA to RGB5A3: 4443 while it has alpha, else opaque 555. */
 RwUInt32 fn_80491B14(const u8 *color) {
-    RwUInt32 green;
-    RwUInt32 packed;
-    RwUInt32 red;
-    RwUInt32 blue;
-    RwUInt32 alpha = color[3];
-    if (alpha != 0xFF) {
-        RwUInt32 result;
-        packed = *(volatile u8 *)color;
-        green = *(volatile u8 *)(color + 1);
-        packed = (packed & 0xF0) << 4;
-        blue = color[2];
-        packed = __rlwimi(packed, alpha, 7, 17, 19);
-        packed = __rlwimi(packed, green, 0, 24, 27);
-        result = __rlwimi(packed, blue, 28, 28, 31);
-        return result;
+    if (color[3] != 0xFF) {
+        return RWDL_RGBA_TO_4443(color);
     }
-    red = color[0];
-    green = color[1];
-    blue = color[2];
-    packed = ((red & 0xF8) << 7) | 0x8000;
-    packed = __rlwimi(packed, green, 2, 22, 26);
-    return __rlwimi(packed, blue, 29, 27, 31);
+    return RWDL_RGBA_TO_555(color);
 }
 
 /* RwRGBA to an opaque 32-bit pixel. */
 RwUInt32 fn_80491B64(const u8 *color) {
-    RwUInt32 red = color[0];
-    RwUInt32 green = color[1];
-    RwUInt32 blue = color[2];
-    return blue | ((red << 16) | 0xFF000000 | (green << 8));
+    return RWDL_RGBA_TO_888(color);
 }
 
 /* RwRGBA to a 32-bit pixel with alpha. */
 RwUInt32 fn_80491B88(const u8 *color) {
-    RwUInt32 packed = (RwUInt32)color[0] << 16;
-    RwUInt32 alpha = color[3];
-    RwUInt32 green = color[1];
-    RwUInt32 blue;
-    packed = __rlwimi(packed, alpha, 24, 0, 7);
-    blue = color[2];
-    packed = __rlwimi(packed, green, 8, 16, 23);
-    return blue | packed;
+    return RWDL_RGBA_TO_8888(color);
 }
 
-/* Driver standard function RGBToPixel: an RwRGBA as a pixel of the raster format. */
+/* Driver standard function RGBToPixel: an RwRGBA as a pixel of the raster format. The packers are
+ * inlined here (the converters take their addresses, so they are also emitted), and the pixel is
+ * written through a pointer to a local (retail keeps it in a stack slot). */
 RwBool fn_80491BAC(RwUInt32 *out, const u8 *color, RwInt32 format) {
+    RwUInt32 pixel;
+    RwUInt32 *p = &pixel;
+
     switch (format & 0xF00) {
     case 0x000:
-    case 0x200: *out = fn_80491AF4(color); break;
+        *p = RWDL_RGBA_TO_565(color);
+        break;
+    case 0x400:
+        RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported");
+        break;
     case 0x100:
-    case 0x300: *out = fn_80491B14(color); break;
-    case 0x400: RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported"); break;
-    case 0x500: *out = fn_80491B88(color); break;
-    case 0x600: *out = fn_80491B64(color); break;
-    case 0xA00: *out = fn_80491AD4(color); break;
-    default: RW_ERROR(0x8000000D); break;
+    case 0x300:
+        *p = RWDL_RGBA_TO_5A3(color);
+        break;
+    case 0xA00:
+        *p = RWDL_RGBA_TO_555(color);
+        break;
+    case 0x200:
+        *p = RWDL_RGBA_TO_565(color);
+        break;
+    case 0x500:
+        *p = RWDL_RGBA_TO_8888(color);
+        break;
+    case 0x600:
+        *p = RWDL_RGBA_TO_888(color);
+        break;
+    default:
+        RW_ERROR(0x8000000D);
+        break;
     }
+    *out = pixel;
     return 1;
 }
 
+/* The pixel unpackers, written once as macros like the packers above. */
+#define RWDL_555_TO_RGBA(o, p)                                                                     \
+    do {                                                                                           \
+        (o)[0] = ((p) >> 7) & 0xF8;                                                                \
+        (o)[1] = ((p) >> 2) & 0xF8;                                                                \
+        (o)[2] = (p) << 3;                                                                         \
+        (o)[3] = 0xFF;                                                                             \
+    } while (0)
+#define RWDL_565_TO_RGBA(o, p)                                                                     \
+    do {                                                                                           \
+        (o)[0] = ((p) >> 8) & 0xF8;                                                                \
+        (o)[1] = ((p) >> 3) & 0xFC;                                                                \
+        (o)[2] = (p) << 3;                                                                         \
+        (o)[3] = 0xFF;                                                                             \
+    } while (0)
+#define RWDL_5A3_TO_RGBA1(o, p)                                                                    \
+    do {                                                                                           \
+        if (((p) & 0x8000) != 0) {                                                                 \
+            (o)[0] = ((p) >> 7) & 0xF8;                                                            \
+            (o)[1] = ((p) >> 2) & 0xF8;                                                            \
+            (o)[2] = (p) << 3;                                                                     \
+            (o)[3] = 0xFF;                                                                         \
+        } else {                                                                                   \
+            (o)[0] = ((p) >> 4) & 0xF0;                                                            \
+            (o)[1] = (p) & 0xF0;                                                                   \
+            (o)[2] = (p) << 4;                                                                     \
+            (o)[3] = 0;                                                                            \
+        }                                                                                          \
+    } while (0)
+#define RWDL_5A3_TO_RGBA(o, p)                                                                     \
+    do {                                                                                           \
+        if (((p) & 0x8000) != 0) {                                                                 \
+            (o)[0] = ((p) >> 7) & 0xF8;                                                            \
+            (o)[1] = ((p) >> 2) & 0xF8;                                                            \
+            (o)[2] = (p) << 3;                                                                     \
+            (o)[3] = 0xFF;                                                                         \
+        } else {                                                                                   \
+            (o)[0] = ((p) >> 4) & 0xF0;                                                            \
+            (o)[1] = (p) & 0xF0;                                                                   \
+            (o)[2] = (p) << 4;                                                                     \
+            (o)[3] = ((p) >> 7) & 0xE0;                                                            \
+        }                                                                                          \
+    } while (0)
+#define RWDL_888_TO_RGBA(o, p)                                                                     \
+    do {                                                                                           \
+        (o)[3] = 0xFF;                                                                             \
+        (o)[0] = ((p) >> 16) & 0xFF;                                                               \
+        (o)[1] = ((p) >> 8) & 0xFF;                                                                \
+        (o)[2] = (p) & 0xFF;                                                                       \
+    } while (0)
+#define RWDL_8888_TO_RGBA(o, p)                                                                    \
+    do {                                                                                           \
+        (o)[3] = ((p) >> 24) & 0xFF;                                                               \
+        (o)[0] = ((p) >> 16) & 0xFF;                                                               \
+        (o)[1] = ((p) >> 8) & 0xFF;                                                                \
+        (o)[2] = (p) & 0xFF;                                                                       \
+    } while (0)
+
 /* Opaque 555 to RwRGBA. */
 void fn_80491D98(u8 *out, RwUInt32 packed) {
-    out[0] = (packed >> 7) & 0xF8;
-    out[1] = (packed >> 2) & 0xF8;
-    out[2] = packed << 3;
-    out[3] = 0xFF;
+    RWDL_555_TO_RGBA(out, packed);
 }
 
 /* RGB565 to RwRGBA. */
 void fn_80491DBC(u8 *out, RwUInt32 packed) {
-    out[0] = (packed >> 8) & 0xF8;
-    out[1] = (packed >> 3) & 0xFC;
-    out[2] = packed << 3;
-    out[3] = 0xFF;
+    RWDL_565_TO_RGBA(out, packed);
 }
 
 /* RGB5A3 to RwRGBA, alpha only on or off. */
 void fn_80491DE0(u8 *out, RwUInt32 packed) {
-    if ((packed & 0x8000) != 0) {
-        out[0] = (packed >> 7) & 0xF8;
-        out[1] = (packed >> 2) & 0xF8;
-        out[2] = packed << 3;
-        out[3] = 0xFF;
-    } else {
-        out[0] = (packed >> 4) & 0xF0;
-        out[1] = packed & 0xF0;
-        out[2] = packed << 4;
-        out[3] = 0;
-    }
+    RWDL_5A3_TO_RGBA1(out, packed);
 }
 
 /* RGB5A3 to RwRGBA. */
 void fn_80491E30(u8 *out, RwUInt32 packed) {
-    if ((packed & 0x8000) != 0) {
-        out[0] = (packed >> 7) & 0xF8;
-        out[1] = (packed >> 2) & 0xF8;
-        out[2] = packed << 3;
-        out[3] = 0xFF;
-    } else {
-        out[0] = (packed >> 4) & 0xF0;
-        out[1] = packed & 0xF0;
-        out[2] = packed << 4;
-        out[3] = (packed >> 7) & 0xE0;
-    }
+    RWDL_5A3_TO_RGBA(out, packed);
 }
 
 /* An opaque 32-bit pixel to RwRGBA. */
 void fn_80491E80(u8 *out, RwUInt32 packed) {
-    out[3] = 0xFF;
-    out[0] = (packed >> 16) & 0xFF;
-    out[1] = (packed >> 8) & 0xFF;
-    out[2] = packed & 0xFF;
+    RWDL_888_TO_RGBA(out, packed);
 }
 
 /* A 32-bit pixel to RwRGBA. */
 void fn_80491EA0(u8 *out, RwUInt32 packed) {
-    out[3] = (packed >> 24) & 0xFF;
-    out[0] = (packed >> 16) & 0xFF;
-    out[1] = (packed >> 8) & 0xFF;
-    out[2] = packed & 0xFF;
+    RWDL_8888_TO_RGBA(out, packed);
 }
 
-/* Driver standard function PixelToRGB: a pixel of the raster format as an RwRGBA. */
-RwBool fn_80491EC0(u8 *out, const RwUInt32 *color, RwInt32 format) {
+/* Driver standard function PixelToRGB: a pixel of the raster format as an RwRGBA (the unpackers
+ * written out in place, except the default format's, which is called). */
+RwBool fn_80491EC0(u8 *out, RwUInt32 *color, RwInt32 format) {
     RwUInt32 packed = *color;
     switch (format & 0xF00) {
-    case 0x000: fn_80491DBC(out, packed); break;
-    case 0x100: fn_80491DE0(out, packed); break;
-    case 0x200: fn_80491DBC(out, packed); break;
-    case 0x300: fn_80491E30(out, packed); break;
-    case 0x400: RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported"); break;
-    case 0x500: fn_80491EA0(out, packed); break;
-    case 0x600: fn_80491E80(out, packed); break;
-    case 0xA00: fn_80491D98(out, packed); break;
-    default: RW_ERROR(0x8000000D); break;
+    case 0x000:
+        fn_80491DBC(out, packed);
+        break;
+    case 0x400:
+        RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported");
+        break;
+    case 0xA00:
+        RWDL_555_TO_RGBA(out, packed);
+        break;
+    case 0x100:
+        RWDL_5A3_TO_RGBA1(out, packed);
+        break;
+    case 0x200:
+        RWDL_565_TO_RGBA(out, packed);
+        break;
+    case 0x300:
+        RWDL_5A3_TO_RGBA(out, packed);
+        break;
+    case 0x600:
+        RWDL_888_TO_RGBA(out, packed);
+        break;
+    case 0x500:
+        RWDL_8888_TO_RGBA(out, packed);
+        break;
+    default:
+        RW_ERROR(0x8000000D);
+        break;
     }
     return 1;
 }
 
 typedef void (*RwDlUnpacker)(u8 *out, RwUInt32 packed);
 
-/* Raster to 4-bit image: the palette through the unpacker of the raster's format, then two
- * indices per byte. Draft. */
-void fn_804920C8(u8 *dest, u8 *source) {
+/* The unpacker of a raster's pixel format (NULL, with an error, for one there is none for). */
+static inline RwDlUnpacker RwDlRasterUnpacker(RwDlRaster *raster) {
     RwDlUnpacker reader = NULL;
-    switch (((RwUInt32)source[0x23] << 8) & 0xF00) {
-    case 0x100: reader = fn_80491DE0; break;
-    case 0x200: reader = fn_80491DBC; break;
-    case 0x300: reader = fn_80491E30; break;
-    case 0x400: RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported"); break;
-    case 0x500: reader = fn_80491EA0; break;
-    case 0x600: reader = fn_80491E80; break;
-    case 0xA00: reader = fn_80491D98; break;
-    default: RW_ERROR(0x8000000D); break;
+    switch (RW_RASTER_FORMAT(raster) & 0xF00) {
+    case 0x400:
+        RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported");
+        break;
+    case 0xA00:
+        reader = fn_80491D98;
+        break;
+    case 0x200:
+        reader = fn_80491DBC;
+        break;
+    case 0x100:
+        reader = fn_80491DE0;
+        break;
+    case 0x300:
+        reader = fn_80491E30;
+        break;
+    case 0x500:
+        reader = fn_80491EA0;
+        break;
+    case 0x600:
+        reader = fn_80491E80;
+        break;
+    default:
+        RW_ERROR(0x8000000D);
+        break;
     }
-    switch (*(RwUInt32 *)(source + 0x14)) {
+    return reader;
+}
+
+/* Raster to 4-bit image: the palette through the unpacker of the raster's format, then the two
+ * indices of each byte. */
+void fn_804920C8(RwDlImage *image, RwDlRaster *raster) {
+    RwDlUnpacker reader = RwDlRasterUnpacker(raster);
+
+    switch (raster->depth) {
     case 4: {
-        RwUInt32 i;
-        RwUInt32 row;
-        for (i = 0; i < 0x10; i++)
-            reader((u8 *)(*(RwUInt32 *)(dest + 0x18) + i * 4), *(u16 *)(*(RwUInt32 *)(source + 0x08) + i * 2));
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u8 *input = *(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row;
-            u8 *output = *(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row;
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x += 2) {
-                output[0] = input[0] >> 4;
-                output[1] = input[0] & 0xF;
-                input++;
-                output += 2;
+        RwInt32 i;
+        RwInt32 y;
+        for (i = 0; i < 16; i++) {
+            reader((u8 *)&image->palette[i], ((u16 *)raster->palette)[i]);
+        }
+        for (y = 0; y < raster->height; y++) {
+            u8 *out = image->cpPixels + image->stride * y;
+            u8 *in = raster->cpPixels + raster->stride * y;
+            RwInt32 x;
+            for (x = 0; x < raster->width; x += 2) {
+                out[0] = (in[0] >> 4) & 0xF;
+                out[1] = in[0] & 0xF;
+                in++;
+                out += 2;
             }
         }
         break;
@@ -244,54 +311,53 @@ void fn_804920C8(u8 *dest, u8 *source) {
     case 32:
         RW_ERROR_STRING(2, "Conversion from 8/16/32bit rasters to 4bit images is not supported");
         break;
+    case 24:
     default:
         RW_ERROR(0x8000000C);
         break;
     }
 }
 
-/* Raster to 8-bit image. Draft. */
-void fn_8049231C(u8 *dest, u8 *source) {
-    RwDlUnpacker reader = NULL;
-    switch (((RwUInt32)source[0x23] << 8) & 0xF00) {
-    case 0x100: reader = fn_80491DE0; break;
-    case 0x200: reader = fn_80491DBC; break;
-    case 0x300: reader = fn_80491E30; break;
-    case 0x400: RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported"); break;
-    case 0x500: reader = fn_80491EA0; break;
-    case 0x600: reader = fn_80491E80; break;
-    case 0xA00: reader = fn_80491D98; break;
-    default: RW_ERROR(0x8000000D); break;
-    }
-    switch (*(RwUInt32 *)(source + 0x14)) {
+/* Raster to 8-bit image: the palette through the unpacker of the raster's format, then the
+ * indices (two per byte from a 4-bit raster). */
+void fn_8049231C(RwDlImage *image, RwDlRaster *raster) {
+    RwDlUnpacker reader = RwDlRasterUnpacker(raster);
+
+    switch (raster->depth) {
     case 4: {
-        RwUInt32 i;
-        RwUInt32 row;
-        for (i = 0; i < 0x10; i++)
-            reader((u8 *)(*(RwUInt32 *)(dest + 0x18) + i * 4), *(u16 *)(*(RwUInt32 *)(source + 0x08) + i * 2));
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u8 *input = *(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row;
-            u8 *output = *(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row;
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x += 2) {
-                output[0] = input[0] >> 4;
-                output[1] = input[0] & 0xF;
-                input++;
-                output += 2;
+        RwInt32 i;
+        RwInt32 y;
+        for (i = 0; i < 16; i++) {
+            reader((u8 *)&image->palette[i], ((u16 *)raster->palette)[i]);
+        }
+        for (y = 0; y < raster->height; y++) {
+            u8 *out = image->cpPixels + image->stride * y;
+            u8 *in = raster->cpPixels + raster->stride * y;
+            RwInt32 x;
+            for (x = 0; x < raster->width; x += 2) {
+                out[0] = (in[0] >> 4) & 0xF;
+                out[1] = in[0] & 0xF;
+                in++;
+                out += 2;
             }
         }
         break;
     }
     case 8: {
-        RwUInt32 i;
-        RwUInt32 row;
-        for (i = 0; i < 0x100; i++)
-            reader((u8 *)(*(RwUInt32 *)(dest + 0x18) + i * 4), *(u16 *)(*(RwUInt32 *)(source + 0x08) + i * 2));
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u8 *input = *(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row;
-            u8 *output = *(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row;
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x++) *output++ = *input++;
+        RwInt32 i;
+        RwInt32 y;
+        for (i = 0; i < 256; i++) {
+            reader((u8 *)&image->palette[i], ((u16 *)raster->palette)[i]);
+        }
+        for (y = 0; y < raster->height; y++) {
+            u8 *in = raster->cpPixels + raster->stride * y;
+            u8 *out = image->cpPixels + image->stride * y;
+            RwInt32 x;
+            for (x = 0; x < raster->width; x++) {
+                *out = *in;
+                in++;
+                out++;
+            }
         }
         break;
     }
@@ -299,83 +365,89 @@ void fn_8049231C(u8 *dest, u8 *source) {
     case 32:
         RW_ERROR_STRING(2, "Conversion from 16/32bit rasters to 8bit images is not supported");
         break;
+    case 24:
     default:
         RW_ERROR(0x8000000C);
         break;
     }
 }
 
-/* Raster to 32-bit image. Draft. */
-void fn_80492610(u8 *dest, u8 *source) {
-    RwDlUnpacker reader = NULL;
-    switch (((RwUInt32)source[0x23] << 8) & 0xF00) {
-    case 0x100: reader = fn_80491DE0; break;
-    case 0x200: reader = fn_80491DBC; break;
-    case 0x300: reader = fn_80491E30; break;
-    case 0x400: RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 not yet supported"); break;
-    case 0x500: reader = fn_80491EA0; break;
-    case 0x600: reader = fn_80491E80; break;
-    case 0xA00: reader = fn_80491D98; break;
-    default: RW_ERROR(0x8000000D); break;
-    }
-    switch (*(RwUInt32 *)(source + 0x14)) {
+/* Raster to 32-bit image: a palettised raster through its palette unpacked into a table of its
+ * own, the others pixel by pixel through the unpacker. */
+void fn_80492610(RwDlImage *image, RwDlRaster *raster) {
+    RwDlUnpacker reader = RwDlRasterUnpacker(raster);
+
+    switch (raster->depth) {
     case 4: {
-        RwUInt32 palette[0x10];
-        RwUInt32 i;
-        RwUInt32 row;
-        for (i = 0; i < 0x10; i++)
-            reader((u8 *)&palette[i], *(u16 *)(*(RwUInt32 *)(source + 0x08) + i * 2));
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u8 *input = *(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row;
-            RwUInt32 *output = (RwUInt32 *)(*(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row);
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x += 2) {
-                output[0] = palette[input[0] >> 4];
-                output[1] = palette[input[0] & 0xF];
-                input++;
-                output += 2;
+        RwUInt32 palette[16];
+        RwInt32 i;
+        RwInt32 y;
+        for (i = 0; i < 16; i++) {
+            reader((u8 *)&palette[i], ((u16 *)raster->palette)[i]);
+        }
+        for (y = 0; y < raster->height; y++) {
+            RwUInt32 *out = (RwUInt32 *)(image->cpPixels + image->stride * y);
+            u8 *in = raster->cpPixels + raster->stride * y;
+            RwInt32 x;
+            for (x = 0; x < raster->width; x += 2) {
+                out[0] = palette[(in[0] >> 4) & 0xF];
+                out[1] = palette[in[0] & 0xF];
+                in++;
+                out += 2;
             }
         }
         break;
     }
     case 8: {
-        RwUInt32 palette[0x100];
-        RwUInt32 i;
-        RwUInt32 row;
-        for (i = 0; i < 0x100; i++)
-            reader((u8 *)&palette[i], *(u16 *)(*(RwUInt32 *)(source + 0x08) + i * 2));
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u8 *input = *(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row;
-            RwUInt32 *output = (RwUInt32 *)(*(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row);
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x++) *output++ = palette[*input++];
+        RwUInt32 palette[256];
+        RwInt32 i;
+        RwInt32 y;
+        for (i = 0; i < 256; i++) {
+            reader((u8 *)&palette[i], ((u16 *)raster->palette)[i]);
         }
-        break;
-    }
-    case 16: {
-        RwUInt32 row;
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            u16 *input = (u16 *)(*(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row);
-            u8 *output = *(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row;
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x++) {
-                reader(output, *input);
-                output += 4;
-                input++;
+        for (y = 0; y < raster->height; y++) {
+            u8 *in = raster->cpPixels + raster->stride * y;
+            RwUInt32 *out = (RwUInt32 *)(image->cpPixels + image->stride * y);
+            RwInt32 x;
+            for (x = 0; x < raster->width; x++) {
+                *out = palette[*in];
+                in++;
+                out++;
             }
         }
         break;
     }
+    case 16: {
+        RwInt32 y;
+        RwInt32 x;
+        u16 *in;
+        u8 *out;
+        for (y = 0; y < raster->height; y++) {
+            in = (u16 *)(raster->cpPixels + raster->stride * y);
+            out = image->cpPixels + image->stride * y;
+            for (x = 0; x < raster->width; x++) {
+                reader(out, *in);
+                out += 4;
+                in++;
+            }
+        }
+        break;
+    }
+    case 24:
+        RW_ERROR(0x8000000C);
+        break;
     case 32: {
-        RwUInt32 row;
-        for (row = 0; row < *(RwUInt32 *)(source + 0x10); row++) {
-            RwUInt32 *input = (RwUInt32 *)(*(u8 **)(source + 0x04) + *(RwUInt32 *)(source + 0x18) * row);
-            u8 *output = *(u8 **)(dest + 0x14) + *(RwUInt32 *)(dest + 0x10) * row;
-            RwUInt32 x;
-            for (x = 0; x < *(RwUInt32 *)(source + 0x0C); x++) {
-                reader(output, *input);
-                output += 4;
-                input++;
+        RwInt32 y;
+        RwInt32 x;
+        RwUInt32 *in;
+        u8 *out;
+        for (y = 0; y < raster->height; y++) {
+            in = (RwUInt32 *)(raster->cpPixels + raster->stride * y);
+            out = image->cpPixels + image->stride * y;
+            for (x = 0; x < raster->width; x++) {
+                reader(out, *in);
+                out += 4;
+                in++;
             }
         }
         break;
@@ -403,13 +475,13 @@ RwBool fn_804929F0(void *out, void *inOut, RwInt32 num) {
     }
     switch (image->depth) {
     case 4:
-        fn_804920C8((u8 *)image, (u8 *)raster);
+        fn_804920C8(image, raster);
         break;
     case 8:
-        fn_8049231C((u8 *)image, (u8 *)raster);
+        fn_8049231C(image, raster);
         break;
     case 32:
-        fn_80492610((u8 *)image, (u8 *)raster);
+        fn_80492610(image, raster);
         break;
     default:
         RW_ERROR(0x80000008);

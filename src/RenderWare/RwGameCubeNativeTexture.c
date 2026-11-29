@@ -7,8 +7,11 @@
  * inlines NativeTextureGetSize into NativeTextureWrite.
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049988C (5 rows: where the scheduler puts the address of the texture's name
- * for the call after the three filter and addressing stores). */
+ * NonMatching: fn_8049988C (4 rows: retail masks the stream's filter byte with a clrlwi of its own
+ * and inserts the texture's upper bits into it; with the masked byte written first, as here, the
+ * loads and the name's address are in retail's order, but GC/2.7 folds the mask into an rlwimi
+ * whatever the spelling: locals, casts, u8 parameters of inline setters, +/^, bitfields (byte
+ * loads) - wave 42, probes/RenderWare_RwGameCubeNativeTexture_W42.py). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -186,7 +189,7 @@ RwBool fn_8049988C(void *streamIn, void *textureOut, RwInt32 num) {
         fn_80489BDC(raster);
         return 0;
     }
-    texture->filterAddressing = (texture->filterAddressing & ~0xFF) | (header.filterAddressing & 0xFF);
+    texture->filterAddressing = (header.filterAddressing & 0xFF) | (texture->filterAddressing & ~0xFF);
     texture->filterAddressing = (texture->filterAddressing & ~0xF00) | (header.filterAddressing & 0xF00);
     texture->filterAddressing = (texture->filterAddressing & ~0xF000) | (header.filterAddressing & 0xF000);
     fn_8048CE54(texture, header.name);
