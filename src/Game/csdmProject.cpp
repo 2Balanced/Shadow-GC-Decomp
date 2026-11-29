@@ -10,22 +10,30 @@
  * in (by name and by frame count); MSL_MAKE_PAIR_BY_VALUE makes make_pair copy its arguments, as the
  * multimaps' equal_range has it; the others are as in Game/csdmScene.cpp.
  *
- * The unit stays NonMatching though all 144 functions match (CProject::iterator::operator* since
- * wave 39, when it stopped being const, see Game/CsdProject.h): 14 functions are emitted out of
- * retail's order (tools/fnorder.py Game/csdmProject), among them Reorder, the
- * frame-count multimap's begin()/end(), the pair constructors, __rf__/__as__ of the multi_tree
- * iterator, the tree end node's constructor, and size()/size_ref(); retail emits some of them early,
- * after functions the linker dropped. UnusedAssign_csdmProject stands for one such function: it puts
- * the scene list's const_iterator assignment (which Game/csdmSceneList.cpp calls) where retail has
- * it, between AddListScenes and fn_8036D2FC. */
+ * Linking (wave 42) took three changes besides the code, which matched since wave 39:
+ * - MSL_PAIR_CONST_FIRST: Game/csdmSceneList.cpp calls this unit's copy of the conversion from
+ *   pair<const char *, RCPtr<CScene> > to the multimap's value, which GC/2.7 keeps local when it is
+ *   pair's member template (the flip then failed to link). As a constructor of the value type's own
+ *   it is a weak global, as in retail; its symbols (and the float map's) are named that way now.
+ * - Stand-ins for functions the linker dropped (bodies invented; nothing calls them), each defined
+ *   where retail emits what it calls first: UnusedStep_csdmProject (the scene multimap's
+ *   const_iterator increment, behind the destructor's), UnusedArrow_csdmProject (the iterator's
+ *   operator->), UnusedAssign_csdmProject (the scene list's const_iterator assignment, which
+ *   Game/csdmSceneList.cpp calls), UnusedSize_csdmProject (the scene tree's size() and size_ref())
+ *   and UnusedOrder_csdmProject (the maps' pair constructors and destructors, the frame-count
+ *   multimap's begin()/end() and the iterator assignment, ahead of Reorder).
+ * - MSL_TREE_END_NODE_PER_TREE: the end node constructor of the scene list's map comes behind that
+ *   tree's members, not behind the members of CScene's node map that this unit instantiates (and
+ *   the linker drops, the game keeps them elsewhere) ahead of them. Its symbol is renamed. */
 #define CSD_OBJECT_LAYER
 #define CSD_PROJECT
 #define CSD_RCPTR_DEALLOC_CTOR
 #define CSD_RCOBJECT_DTOR_DECL_ONLY
-#define MSL_PAIR_CONVERTING_CONSTRUCTOR
+#define MSL_PAIR_CONST_FIRST
 #define MSL_TREE_CONST_ITERATOR_MIXED
 #define MSL_TREE_ITERATOR_ASSIGN_CALL
 #define MSL_TREE_END_NODE_NAME __tree_end_node_csdmProject
+#define MSL_TREE_END_NODE_PER_TREE
 #define MSL_MULTIMAP
 #define MSL_MAKE_PAIR_BY_VALUE
 #include <iterator>
@@ -52,6 +60,12 @@ namespace CSD {
 #define s_noTexList                                                                                   \
     "[%c%c%c%c]\x82\xF0\x8F\x88\x97\x9D\x82\xB7\x82\xE9\x83" "e\x83N\x83X\x83`\x83\x83\x83V\x83X\x83" \
     "e\x83\x80\x82\xAA\x8C\xA9\x82\xC2\x82\xA9\x82\xE8\x82\xDC\x82\xB9\x82\xF1\x81" "B\n"
+
+/* Stands for a function the linker dropped (body invented): retail emits the scene multimap's
+ * const_iterator increment here, behind the destructor's iterator increment. */
+extern "C" void UnusedStep_csdmProject(CProject::SceneMap::const_iterator *it) {
+    ++*it;
+}
 
 CProject::~CProject() {
     SceneMap::iterator it;
@@ -244,6 +258,12 @@ extern "C" void fn_8036D6E0(CProject *project, CScene *scene) {
     project->RequestRemove(scene);
 }
 
+/* Stands for a function the linker dropped (body invented): retail emits the scene iterator's
+ * operator-> here, between fn_8036D660 and fn_8036D6E0. */
+extern "C" const char *UnusedArrow_csdmProject(const CProject::SceneMap::iterator &it) {
+    return it->first;
+}
+
 /* The first scene named name. */
 extern "C" RCPtr<CScene> fn_8036D660(CProject *project, const char *name) {
     std::pair<CProject::SceneMap::iterator, CProject::SceneMap::iterator> range = project->m_scenes.equal_range(name);
@@ -359,6 +379,12 @@ CProject::iterator CProject::End() {
     return iterator(m_order.end());
 }
 
+/* Stands for a function the linker dropped (body invented): retail emits the scene multimap tree's
+ * size() and size_ref() here, between ProcessReorders and End. */
+extern "C" u32 UnusedSize_csdmProject(const CProject *project) {
+    return project->m_scenes.size();
+}
+
 void CProject::ProcessReorders() {
     ReorderList::iterator it;
     for (it = m_reorders.begin(); it != m_reorders.end(); ++it) {
@@ -381,6 +407,26 @@ void CProject::Reorder(ReorderList::iterator &reorder) {
     if (found != RCPtr<CScene>(0)) {
         m_order.insert(std::pair<float, RCPtr<CScene> >(found->GetFrameCount(), found));
     }
+}
+
+/* Stands for a function the linker dropped (body invented; nothing calls it): retail emits the
+ * maps' pair constructors and destructors, the frame-count multimap's begin() and end() and the
+ * scene iterator's assignment here, between fn_8036C64C and Reorder. */
+extern "C" void UnusedOrder_csdmProject(CProject *project, CProject::SceneMap::iterator *to,
+                                        const CProject::SceneMap::iterator &from,
+                                        const std::pair<const char *, RCPtr<CScene> > &name,
+                                        const std::pair<float, RCPtr<CScene> > &order) {
+    *to = from;
+    {
+        std::pair<const char *, RCPtr<CScene> > copy(name.first, name.second);
+    }
+    new CProject::SceneMap::value_type(name);
+    project->m_order.begin();
+    project->m_order.end();
+    {
+        std::pair<float, RCPtr<CScene> > copy(order.first, order.second);
+    }
+    new CProject::OrderMap::value_type(order);
 }
 
 /* Sets and gets the project's texture list. */

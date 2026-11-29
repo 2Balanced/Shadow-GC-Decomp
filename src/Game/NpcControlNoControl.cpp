@@ -1,19 +1,21 @@
-/* NonMatching: every function body and the text order match. The two macros below move the
- * shared_ptr<PlayerBase>, shared_count and sp_counted_base bodies and sp_counted_base's vtable out
- * of this unit, as retail's object has them. What remains is the order of the two classes' own
- * records: ours puts ControlBase's vtable before NpcNoControl's, retail puts it after them. That
- * costs three addi immediates, at DOL 0x8006d188, 0x8006d1cc and 0x8006d234. Moving ControlBase's
- * destructor before NpcNoControl fixes the data order but reverses the text order; moving vf_0x18
- * or adding a stripped construction helper does not fix the data order.
- *
- * @unnamed@NpcControlNoControl_cpp@::NpcNoControl (class name from RTTI; base
+/* @unnamed@NpcControlNoControl_cpp@::NpcNoControl (class name from RTTI; base
  * Player::Control::ControlBase): the control of an NPC that does nothing (control 3 of the NPC
- * control factories). The unit also holds ControlBase's own virtual functions and its vtable.
- * fn_8006D150 makes one; other units call it by its address, so it keeps that name. File name from
- * the RTTI name; function names are inferred. Definitions are in reverse address order (deferred
- * inlining emits functions last-defined first). */
+ * control factories). fn_8006D150 makes one; other units call it by its address, so it keeps that
+ * name. File name from the RTTI name; function names are inferred.
+ *
+ * The unit also holds ControlBase's destructor, its slot 0x18 and its vtable. They are the weak
+ * copies of inline functions: the unit is the first ControlBase user in link order, so its copies
+ * are the ones linked. Written so (defined `inline` here; the shared header keeps them out of line
+ * for every other unit), ControlBase has no key function in this unit and its vtable is generated
+ * at the end of the unit, behind NpcNoControl's: that is retail's .data (NpcNoControl's base list
+ * and vtable, then ControlBase's) and .rodata order (NpcNoControl's RTTI name before ControlBase's).
+ * With ~ControlBase as this unit's key function, ControlBase's vtable and name came first and the
+ * flip failed on three addi immediates. The shared_ptr destructors stay inline (no
+ * BOOST_SP_EXTERN_COUNTED_DESTRUCTORS), which keeps ~ControlBase out of line in ~NpcNoControl as
+ * in retail; their weak copies fold into the earlier units' at link time. NpcNoControl's members
+ * are out of line, defined in reverse address order (deferred inlining emits functions
+ * last-defined first). */
 #define BOOST_SP_EXTERN_BASE_DESTRUCTOR
-#define BOOST_SP_EXTERN_COUNTED_DESTRUCTORS
 #include "Game/Player.h"
 #include "Game/PlayerControl.h"
 #include "boost/shared_ptr.hpp"
@@ -22,6 +24,16 @@
 using boost::shared_ptr;
 using Player::PlayerBase;
 using Player::Control::ControlBase;
+
+namespace Player {
+namespace Control {
+
+inline ControlBase::~ControlBase() {}
+
+inline void ControlBase::vf_0x18() {}
+
+} // namespace Control
+} // namespace Player
 
 namespace {
 
@@ -49,22 +61,6 @@ void NpcNoControl::vf_0x14(float dt) {}
 
 } // namespace
 
-namespace Player {
-namespace Control {
-
-ControlBase::~ControlBase() {}
-
-} // namespace Control
-} // namespace Player
-
 extern "C" ControlBase *fn_8006D150(const shared_ptr<PlayerBase> &player) {
     return new NpcNoControl(player);
 }
-
-namespace Player {
-namespace Control {
-
-void ControlBase::vf_0x18() {}
-
-} // namespace Control
-} // namespace Player

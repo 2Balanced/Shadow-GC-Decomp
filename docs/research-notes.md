@@ -573,6 +573,72 @@ Try these before recording a floor:
   the counter, the particle, the model or the scale; around `EffectLocusRW3::BuildVertices` it
   changed nothing.
 
+## Levers measured in wave 42 (link blockers)
+
+Five units whose functions all matched now link: `Game/NpcControlNoControl`,
+`Game/DeltaMorphAnimManagerTask`, `Game/HeavyDogCtrlUnit`, `Game/ItemIconManagerTask` and
+`Game/csdmProject`. Their header comments give the details.
+
+- **When GC/2.7 makes a vtable.** A class with a key function (its first virtual that is neither
+  inline nor pure) gets its vtable, RTTI record, base list and RTTI name when the key function is
+  compiled, so in reverse definition order under deferred inlining. A class without one got them,
+  in a probe, at the first compiled function that inlines its constructor (between the vtables of
+  the two key functions compiled around it), and in `Game/NpcControlNoControl` (no constructor
+  inlined, only its destructor) behind every other vtable. A class template instance gets them
+  when it is first used in compiled code as well, and a key function does not change that (a
+  destructor declared in the template and explicitly specialized: the vtable stayed where it
+  was). An explicit specialization of the whole class is an ordinary class and follows the
+  key-function rule.
+- **A base class whose virtuals are inline weak copies.** `ControlBase`'s destructor, its slot
+  0x18 and its vtable sit in `Game/NpcControlNoControl`, the first unit in link order that uses
+  them, and retail has NpcNoControl's vtable and RTTI name ahead of ControlBase's. Defining
+  ControlBase's virtuals `inline` out of the class in that unit (the shared header keeps them out
+  of line for everyone else) removes its key function there, so its vtable comes last, as in
+  retail. The `shared_ptr` destructors are left inline in that unit (no
+  `BOOST_SP_EXTERN_COUNTED_DESTRUCTORS`), which keeps `~ControlBase` out of line in
+  `~NpcNoControl` as retail has it; their weak copies fold into the earlier units'.
+- **Pragmas do not scope inlining under deferred code generation.** `#pragma inline_depth`,
+  `dont_inline`, `always_inline` and `inline_bottom_up` around a function change nothing; the
+  state at the end of the file applies to every deferred function. So GC/2.7 inlines an inline
+  function at every call or at none. `Game/DeltaMorphAnimManagerTask`'s `fn_801DE0EC` needed the
+  pair's destructor inlined for one temporary while the tree calls it out of line: the temporary
+  is built as a stand-in struct with the value's layout and a trivially destroyed second member,
+  and a dead `if (false)` value of the real type keeps the pair's destructor emitted behind the
+  function.
+- **`#pragma defer_codegen off` compiles a function at once.** Its code is emitted ahead of every
+  deferred function (and the linker drops it when nothing calls it), and the constants it pools
+  are pooled at that point. A namespace-scope const that code reads from `.sdata2` is emitted when
+  its definition is read, ahead of every literal that deferred code generation pools; an unused
+  function compiled at once at the top of the file pools the unit's literals first, and the const
+  defined at the end of the file then lands behind them (`Game/HeavyDogCtrlUnit`'s
+  `kMaxLaunchers`, the `.sdata2` difference that held the unit since wave 40). The int-to-float
+  conversion constant is pooled after the literals of its function, so a double literal that
+  follows it needs a function of its own. (Placed at the end of that large file, the block came
+  out behind the deferred functions instead and the const moved to `.sdata`; at the top it works.)
+- **Two vector types: two class templates.** `MSL_VECTOR_MIDDLE_MEMBERS` (wave 40) also linked
+  `Game/ItemIconManagerTask`; its `push_back`, `insert_n` and `reserve` symbols are `__vec_middle`'s.
+- **A member template instance that another unit calls.** GC/2.7 emits member template instances
+  as local copies. `Game/csdmSceneList.cpp` calls `Game/csdmProject.cpp`'s pair conversion to the
+  multimap's value, so linking csdmProject from source failed (undefined symbol). With
+  `MSL_PAIR_CONST_FIRST` the conversion is a constructor of the value type's own, a weak global,
+  and the symbol was renamed to it.
+- **Stand-ins for functions the linker dropped, in bulk.** csdmProject's remaining order
+  differences were all inline functions that retail emits behind functions it later dropped. One
+  unused function per place, defined where retail emits the group and referencing the group's
+  members in the reverse of their emitted order (deferred inlining emits a function's out-of-line
+  callees last reference first, each followed by its own), put every one of them back.
+- **One end node constructor shared by several trees.** With `MSL_TREE_END_NODE_NAME` every tree
+  of a unit shares one end-node constructor, emitted behind the first tree whose members the unit
+  instantiates. csdmProject instantiates CScene's node map (whose members the linker drops) before
+  the scene list's map, so the constructor came too early; `MSL_TREE_END_NODE_PER_TREE` gives each
+  tree its own.
+- **Still blocked: `Game/EggMecaModeCtrlUnit`.** An explicit specialization of the bombs' control
+  block class with its destructor as key function puts that vtable where retail has it, but two
+  RTTI names stay early: `typeid` in a non-template function creates its record when it is read
+  (retail creates checked_deleter's when the template's `get_deleter` is compiled, last), and
+  sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
+  names it behind the control block). See the unit's header comment.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

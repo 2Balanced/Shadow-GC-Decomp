@@ -6,13 +6,16 @@
  * from the class. Names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: every function matches, but one call does not. Retail calls the pair's destructor
- * out of line from the tree (0x801DE608, 0x801DE730) and inlines it for the temporary pair in
- * fn_801DE0EC, which calls the string's destructor directly. GC/2.7 either inlines it in all three
- * places (with a null check the tree's calls do not have) or in none: with the clump's empty
- * destructor below the tree's calls match and fn_801DE0EC calls the pair's destructor (the only
- * difference in the linked DOL, at 0x801DE188). No source shape tried gives both; it looks like
- * another difference of the game's compiler (docs/research-notes.md). */
+ * Retail calls the pair's destructor out of line from the tree (0x801DE608, 0x801DE730) but inlines
+ * it for the temporary pair in fn_801DE0EC, which calls the string's destructor directly. GC/2.7
+ * inlines an inline function at every call or at none (it inlines only functions that call no other
+ * inline function, and pragmas cannot scope that under deferred inlining: the state at the end of
+ * the file applies to every function). With the clump's empty destructor below, the pair's
+ * destructor stays out of line, as the tree needs; fn_801DE0EC therefore builds its temporary as
+ * UnkDeltaMorphClumpValue, a stand-in with the value's layout whose destructor (string only) is
+ * inlined, and a dead value of the real type keeps the pair's destructor emitted behind
+ * fn_801DE0EC, where retail has it. The stand-in's own destructor is emitted there too, unused,
+ * and the linker strips it. */
 #define MSL_PAIR_CONVERTING_CONSTRUCTOR
 #define MSL_PAIR_COPY_CALL
 #define MSL_STRING_COPY
@@ -48,7 +51,7 @@ struct UnkDeltaMorphClump {
     /* 0x4 */ s32 m_count;
 
     /* An empty destructor: written out, the pair's destructor is called out of line from the tree
-     * (retail calls it there). */
+     * (retail calls it there; see the header comment for fn_801DE0EC). */
     ~UnkDeltaMorphClump() {}
 };
 
@@ -150,7 +153,7 @@ const char *DeltaMorphAnimManagerTask::s_taskName = "DeltaMorphAnimManagerTask";
 /* Not called anywhere: the linker strips it from the game. Retail's .rodata has the allocation
  * failure message before the tree's length error, the order of a unit that uses it before the
  * tree's instances. */
-void UnusedAllocationFailure() {
+void DeltaMorphUnusedAllocationFailure() {
     std::__msl_error("Memory allocation failure");
 }
 
@@ -169,6 +172,23 @@ void fn_801DE1F0(UnkDeltaMorphAnimManager_801DE414 *manager, float dt) {
     }
 }
 
+/* The map's value with a trivially destroyed clump (a stand-in; see the header comment): its
+ * destructor calls only the string's, so GC/2.7 inlines it. */
+struct UnkDeltaMorphClumpValue {
+    struct Clump {
+        /* 0x0 */ RpClump *m_clump;
+        /* 0x4 */ s32 m_count;
+    };
+
+    UnkDeltaMorphClumpValue(const std::string &name, const UnkDeltaMorphClump &entry) : first(name) {
+        second.m_clump = entry.m_clump;
+        second.m_count = entry.m_count;
+    }
+
+    /* 0x0 */ std::string first;
+    /* 0xC */ Clump second;
+};
+
 bool fn_801DE0EC(UnkDeltaMorphAnimManager_801DE414 *manager, const std::string &name, RpClump *clump) {
     UnkDeltaMorphAnimManager_801DE414::ClumpMap::iterator it = manager->m_clumps.find(name);
     if (it != manager->m_clumps.end()) {
@@ -178,7 +198,12 @@ bool fn_801DE0EC(UnkDeltaMorphAnimManager_801DE414 *manager, const std::string &
     UnkDeltaMorphClump entry;
     entry.m_clump = clump;
     entry.m_count = 1;
-    manager->m_clumps.insert(UnkDeltaMorphAnimManager_801DE414::ClumpMap::value_type(name, entry));
+    if (false) {
+        UnkDeltaMorphAnimManager_801DE414::ClumpMap::value_type value(name, entry);
+    }
+    manager->m_clumps.insert(
+        reinterpret_cast<const UnkDeltaMorphAnimManager_801DE414::ClumpMap::value_type &>(
+            UnkDeltaMorphClumpValue(name, entry)));
     return true;
 }
 

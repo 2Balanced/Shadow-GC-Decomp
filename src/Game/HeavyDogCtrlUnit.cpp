@@ -6,12 +6,13 @@
  * inferred)" and all member names are not original. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: every function matches since wave 40 (105/105), but flipped the unit does not link
- * (tried in wave 40): .sdata2 has kMaxLaunchers ahead of the float literals (see its definition),
- * .data is laid out in another order (retail keeps the section whole, with the zero-filled
- * std::exception, bad_weak_ptr and sp_counted_base vtables and lbl_80548D18 between
- * HeavyDogCtrlUnit_A's vtable and HeavyDogCtrlUnit's), and .rodata starts with a string (@551)
- * that retail's does not have there. */
+ * Every function matches since wave 40 (105/105). The flip of wave 40 failed on .sdata2 only:
+ * GC/2.7 emitted kMaxLaunchers ahead of the float literals. The two functions below the includes
+ * fix that (wave 42). The other differences recorded then are not in the linked DOL: the extra
+ * RTTI names and records (CharaColliBaseCharInfo, std::exception, bad_weak_ptr, sp_counted_base,
+ * PlayerBase) and the unused boost placeholders are stripped by the linker, and .data was already
+ * in retail's order (the "holes" tools/dataorder.py shows there are our unnamed copies of the
+ * weak vtables). */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #define HEAVYDOGVARPARAM_FULL
 #include <boost/bind.hpp>
@@ -37,6 +38,34 @@
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
+
+/* Never called; the linker strips both. Compiled at once (deferred code generation off), they
+ * pool the unit's float literals and the two double constants in retail's .sdata2 order before
+ * HeavyDog::kMaxLaunchers is defined at the end of the file, which puts the const behind them as
+ * in retail. Under deferred code generation the literals are pooled only when the functions are
+ * compiled at the end of the file, after the const (it came first in .sdata2). The int-to-float
+ * conversion constant is created after the literals of its function, so the double literal gets a
+ * function of its own. */
+#pragma defer_codegen off
+void HeavyDogCtrlUnitFloatOrder(float *out, float a, int n) {
+    out[0] = a * 0.0f;
+    out[1] = a * 0.5f;
+    out[2] = a * 2.0f;
+    out[3] = a * 10.0f;
+    out[4] = a + 1.0f;
+    out[5] = a * 20.0f;
+    out[6] = a * 180.0f;
+    out[7] = a * 40.0f;
+    out[8] = a * -20.0f;
+    out[9] = a * 45.0f;
+    out[10] = a * -2.0f;
+    out[11] = (float)n;
+}
+
+void HeavyDogCtrlUnitDoubleOrder(double *out, double d) {
+    *out = d * 0.0001;
+}
+#pragma defer_codegen on
 
 /* MSL's std::fabs for floats, which the game calls out of line (as in BlackBullCtrlUnit.cpp). */
 namespace std {
@@ -1140,11 +1169,12 @@ int HeavyDogCtrlUnit_DestroyEffect::Tick(float dt) {
 }
 
 /* How many rocket launchers the boss carries; read from .sdata2 like a namespace-scope const
- * (see docs/matching-gadgets.md). Retail pools it after the unit's float literals; GC/2.7 puts
- * it first wherever it is defined (wave 40, probes/Game_HeavyDogCtrlUnit_W40c.py: at the top of
- * the file, at its declaration, after the constructor that reads it, in the middle; volatile; a
- * definition ahead of the use folds it into the compare, and a class template's static member
- * goes to .sdata). */
+ * (see docs/matching-gadgets.md). Retail pools it after the unit's float literals; GC/2.7 emits it
+ * when the definition is read, ahead of literals that deferred code generation pools at the end
+ * of the file, wherever it is defined (wave 40, probes/Game_HeavyDogCtrlUnit_W40c.py: at the top
+ * of the file, at its declaration, after the constructor that reads it, in the middle; volatile;
+ * a definition ahead of the use folds it into the compare, and a class template's static member
+ * goes to .sdata). The functions below the includes pool the literals first (wave 42). */
 namespace HeavyDog {
 const s32 kMaxLaunchers = 7;
 } // namespace HeavyDog

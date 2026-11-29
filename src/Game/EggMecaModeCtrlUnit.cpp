@@ -15,7 +15,23 @@
  * GC/2.7 emits the vtables of instantiated class templates as one group ahead of the mode units'
  * vtables, whatever the source does (an explicit instantiation, an explicit specialization or a
  * use of the class at that point were tried). See docs/research-notes.md on the game's compiler
- * being newer than GC/2.7. */
+ * being newer than GC/2.7.
+ *
+ * Wave 42: GC/2.7 makes a class template instance's vtable when the class is first used in compiled
+ * code (here the control block's constructor behind CreateMode), and ignores a key function there
+ * (a destructor declared in the template and specialized at retail's place still gave the early
+ * vtable). An explicit specialization of the whole control block class, with its destructor
+ * declared and defined between ATK_BOMB's Tick and ATK_MOVE's destructor, does put the vtable, its
+ * RTTI record and name and the destructor where retail has them (and a specialization for the
+ * shock wave's block with the destructor only declared keeps that vtable out of the unit). The
+ * flip then differs in two RTTI names only (plus dispose/get_deleter's order): GC/2.7 creates
+ * typeid(checked_deleter<EggMecaCtrlUnit_Bomb>) when the specialization's get_deleter is read,
+ * ahead of every other string (retail: last, when get_deleter is compiled; a class template's
+ * static function returning the typeid is instantiated as early), and makes sp_counted_base's
+ * vtable, with its name, at its first use in compiled code (the control block's inlined base
+ * constructor, ahead of WAIT's; retail: behind the control block's name, through its base list).
+ * BOOST_SP_EXTERN_BASE_DESTRUCTOR would keep that vtable out but calls the base destructor out of
+ * line, where retail inlines it. The source below is left as it was. */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #include "Effect/System/EffectElement.h"
 #include "Game/BossCtrlUnit.h"

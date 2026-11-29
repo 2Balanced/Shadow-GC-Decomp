@@ -6,19 +6,17 @@
  * come from STG_GDT.TXD. File name and member names are inferred. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * Not linking yet: every function and every data section matches. Declaring destroy_all before the
- * other vector members with MSL_VECTOR_DESTROY_ALL_FIRST puts it after reserve as retail has it,
- * and reduces the flipped DOL's differences from 2596 bytes in 20 ranges to 2200 in 16. What is
- * left is the interleaving of the two vector types: retail emits insert_n and reserve of both
- * vectors first and destroy_all and the destructors of both after them (0x80347560..0x80347770),
- * while GC/2.7 still finishes the units' vector's destroy_all and destructor before the icons'
- * insert_n and reserve. Moving the class definitions, unused reserve helpers and explicit member
- * instantiations do not reproduce that interleaving (the last is rejected by the compiler). */
+ * The two vector types interleave at the end of the unit: retail emits insert_n and reserve of
+ * both vectors first and destroy_all, the destructors and data of both after them
+ * (0x80347560..0x80347770). That is two class templates, emitted template by template:
+ * MSL_VECTOR_MIDDLE_MEMBERS puts push_back, insert_n and reserve in the class between the vector
+ * and its storage (declared ahead of the storage) and links the unit (wave 42; their symbols are
+ * __vec_middle's now). Before it, MSL_VECTOR_DESTROY_ALL_FIRST had left 2200 bytes in 16 ranges. */
 #define MSL_VECTOR_MIDDLE
 #define MSL_VECTOR_AT
 #define MSL_VECTOR_BACK
 #define MSL_VECTOR_DESTROY_ALL_LATE
-#define MSL_VECTOR_DESTROY_ALL_FIRST
+#define MSL_VECTOR_MIDDLE_MEMBERS
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <vector>
