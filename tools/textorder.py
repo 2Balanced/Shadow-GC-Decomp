@@ -36,7 +36,7 @@ RETAIL_ALL = []
 # Every named `.text` function in the game, from symbols.txt, as (address, size, name).
 for _line in open(f"{CONFIG}/symbols.txt", encoding="utf-8"):
     _m = re.search(
-        r"=\s*\.text:0x([0-9A-Fa-f]{6,8});\s*//\s*type:function\s+size:0x([0-9a-f]+)", _line
+        r"=\s*\.text:0x([0-9A-Fa-f]{6,8});\s*//\s*type:function\s+size:0x([0-9A-Fa-f]+)", _line
     )
     if _m:
         RETAIL_ALL.append((int(_m.group(1), 16), int(_m.group(2), 16), _line.split("=")[0].strip()))
