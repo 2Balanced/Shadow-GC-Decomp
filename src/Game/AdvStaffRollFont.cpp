@@ -184,7 +184,14 @@ static inline u8 ParseHex(const char *text) {
 
 /* NonMatching (85%): retail reloads text[1] in every pass of ParseHex's loop; GC/2.7 hoists the
  * load out of the loop for every shape tried (a local char, a pointer or reference parameter, the
- * digits as a struct member, through a pointer or volatile), and keeps p in r4 instead of r5. */
+ * digits as a struct member, through a pointer or volatile), and keeps p in r4 instead of r5.
+ * Wave 42 (probes/Game_AdvStaffRollFont_W42*.py, 23 more): the hoist is not the loop-invariant
+ * pass: `#pragma opt_loop_invariants off` (and -opt noloop/noloopinvariants, opt_pointer_analysis,
+ * opt_partial, opt_strength_reduction, opt_lifetimes, opt_dead_assignments, opt_unroll_loops off)
+ * leaves the code byte for byte; only -O2 keeps the load in the loop, without the counted loop.
+ * A volatile read of the character (54 rows of 98) reloads it but promotes it once where retail
+ * promotes it again in each test; a char local in or out of the loop, a non-const or non-static
+ * helper, an int return and the digits through a pointer are worse. */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {

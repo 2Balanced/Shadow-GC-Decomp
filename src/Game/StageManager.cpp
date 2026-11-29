@@ -23,7 +23,10 @@
  * header, block and entry declared ahead of the loop in every order, give 16, 31 or 35 rows.
  * Start (0x80178020) matches since wave 40: the fog task is made like the message, with operator
  * new and the constructor called by its symbol on a local of its own, which gives the pointer
- * r28 (`new TFogSet(...)` gives the compiler's temporary r29). */
+ * r28 (`new TFogSet(...)` gives the compiler's temporary r29).
+ * Wave 42: the constructors and calls other units have named since (the vibration manager's
+ * constructor and destructor, CharCommandManagerTask's and Effect::PJS::EffectTask's constructors,
+ * UnkStageTasks_800D51EC::Start) are called by those names, so that Start and fn_80177F38 pair. */
 /* The shared_ptr control blocks' allocation failure throws a bad_alloc, whose names this unit's
  * .rodata holds (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
@@ -235,9 +238,9 @@ class UnkObject_80177D1C {
 class UnkObject_801E67EC;
 
 extern "C" {
-/* The constructors and destructors of the two (they keep their fn_ names). */
-void *fn_8034B63C(void *object);
-void fn_8034B548(void *object, int free);
+/* The constructors and destructors of the two. */
+void *__ct__28UnkVibrationManager_80177F38Fv(void *object);
+void __dt__28UnkVibrationManager_80177F38Fv(void *object, int free);
 void *__ct__27UnkKeyboardManager_8040D594Fv(void *object);
 void __dt__27UnkKeyboardManager_8040D594Fv(void *object, int free);
 void *__register_global_object(void *object, void *destructor, void *record);
@@ -351,9 +354,9 @@ void fn_80178C54(void *record, u8 arg1);
 void fn_800CB438(void *task, Task *parent);
 bool fn_8025DD20(UnkFlag_80178678 *flag);
 void fn_801D3980(Task *parent, s32 stageId);
-void fn_801D9DA0(void *task, Task *parent);
+void __ct__22CharCommandManagerTaskFP4Task(void *task, Task *parent);
 void __ct__Q412SonicteamUSA6System10CharaColli20CharaColliManageTaskFP4Task(void *task, Task *parent);
-void fn_801D20F8(void *task, Task *parent, u32 arg2);
+void __ct__Q36Effect3PJS10EffectTaskFP4TaskUl(void *task, Task *parent, u32 arg2);
 UnkTable_800CBAA4 *fn_800CBAA4(void);
 UnkStage_8003A840 *fn_8003A840(void);
 void fn_801D1E64(void *world);
@@ -362,7 +365,7 @@ void fn_80058A04(Task *parent);
 Mission::MissionManager *fn_8006D6A8(void);
 void fn_8029773C(Task *parent);
 void *fn_800D51EC(void);
-void fn_801D0940(void *manager);
+void Start__22UnkStageTasks_800D51ECFv(void *manager);
 void *fn_80099954(void);
 void fn_801CE8CC(void *manager, s32 stageId);
 UnkRenderOwner_80046178 *fn_80046178(void);
@@ -543,7 +546,7 @@ bool StageManager::Start() {
     fn_801D9E4C(fn_8009978C());
     task = operator new(0x28);
     if (task != 0) {
-        fn_801D9DA0(task, layer8);
+        __ct__22CharCommandManagerTaskFP4Task(task, layer8);
     }
     Task *layer9 = fn_801EB304(fn_8001C4F8(), 9);
     task = operator new(0x28);
@@ -553,7 +556,7 @@ bool StageManager::Start() {
     Task *layer16 = fn_801EB304(fn_8001C4F8(), 0x10);
     task = operator new(0x30);
     if (task != 0) {
-        fn_801D20F8(task, layer16, 0x100000);
+        __ct__Q36Effect3PJS10EffectTaskFP4TaskUl(task, layer16, 0x100000);
     }
     if (lbl_8057D6A0.field_0x38 == 4 || lbl_8057D6A0.field_0x38 == 5) {
         new TStageKeyNoInput(parent, 60.0f);
@@ -590,7 +593,7 @@ bool StageManager::Start() {
     fn_802E597C(fn_80117514(), boost::weak_ptr<UnkHintTarget_801FB180>(m_message));
     fn_800CB86C(fn_800C9B84(), lbl_8057D6A0.m_stageId, state->field_0xAC);
     fn_801A2940(fn_80119178());
-    fn_801D0940(fn_800D51EC());
+    Start__22UnkStageTasks_800D51ECFv(fn_800D51EC());
     fn_801CE8CC(fn_80099954(), lbl_8057D6A0.m_stageId);
     fn_801723E0();
     SetUpBlocks();
@@ -642,7 +645,8 @@ extern "C" void fn_80177FA4(Task **task) {
 extern "C" UnkVibrationManager_80177F38 *fn_80177F38(void) {
     if (UnkVibrationManager_80177F38::s_instance == 0) {
         if (!s_vibrationInitialized) {
-            __register_global_object(fn_8034B63C(s_vibrationObject), fn_8034B548, s_vibrationRecord);
+            __register_global_object(__ct__28UnkVibrationManager_80177F38Fv(s_vibrationObject),
+                                     __dt__28UnkVibrationManager_80177F38Fv, s_vibrationRecord);
             s_vibrationInitialized = 1;
         }
         UnkVibrationManager_80177F38::s_instance = (UnkVibrationManager_80177F38 *)s_vibrationObject;

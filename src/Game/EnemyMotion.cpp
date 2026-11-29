@@ -8,22 +8,31 @@
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
  *
- * NonMatching: the functions retail's object has all match, but the callback operator() is
- * misplaced. Retail has it at 0x801A5020, between UnkTree::find and UnkTree::destroy; GC/2.7 emits
- * it after the tree's constructor instances (0x801A5094..0x801A52D8), and moving Call's definition,
- * including the tree's members first, an extra reference and an explicit member instantiation did
- * not move it (the last is rejected by the compiler). The eight other extra functions were
- * boost::function1's destructor and clear() and the exception path of operator(), with
- * bad_function_call's and runtime_error's vtables and type_info records. Leaving that path out with
- * the macro below removes the exception path and all that data, leaving only the destructor and
- * clear(), which fold into retail's copies in another unit. Our .text is 4396 bytes
- * against retail's 4280, and the first differing word in the relinked DOL is a bl displacement in
- * the callback at 0x801a4a60. */
+ * Matching since wave 42. Two things were missing:
+ * - boost::function1's operator() throws bad_function_call when the function is empty, from a
+ *   48-byte frame: the object is the runtime_error with a string member (MSL_RUNTIME_ERROR_STRING,
+ *   as Game/PlayerCharaColliImpl.cpp has it). An earlier wave had left that path out
+ *   (BOOST_FUNCTION_NO_EMPTY_CHECK), which made operator() differ.
+ * - Its place: retail has operator() at 0x801A5020, between the tree's find and destroy. After the
+ *   unit's own functions GC/2.7 emits the function template instances (the tree's find_or_insert
+ *   and find, each followed by the inline functions it calls) and then the members of class
+ *   template instances, class template by class template in the order the templates were
+ *   declared. With <boost/function.hpp> included ahead of Game/UnkSingletons.h, function1 comes
+ *   before UnkTree and operator() lands where retail has it; included after it, operator() came
+ *   after the tree's constructor instances. (Moving Call's definition, including the tree's members
+ *   first, an extra reference or an explicit instantiation did not move it; neither does putting
+ *   the lookups in a class template of their own.)
+ * The other functions our object adds (function1's destructor and clear(), and the exception
+ * path's constructors, destructors and what(), with their vtables and type_info records) are weak
+ * copies of functions retail has in the units that name them first (0x801A19E8, 0x80009FF4); the
+ * linker drops them. */
 #define UNK_TREE_MAP
 #define UNK_TREE_ITERATE
-/* Retail's function1::operator() has no empty-function throw path. */
-#define BOOST_FUNCTION_NO_EMPTY_CHECK
+/* boost::function's operator() puts a bad_function_call on the stack (see the MSL's stdexcept). */
+#define MSL_RUNTIME_ERROR_STRING
 
+/* boost::function is declared ahead of the tree (see above). */
+#include <boost/function.hpp>
 #include "Game/UnkSingletons.h"
 #include "Game/Enemy.h"
 #include "Game/EnemyRender.h"

@@ -12,7 +12,10 @@
  * - Update (0x80096008), AcceptHit (0x80099088) and fn_800986F0 (the sweep): retail gives the
  *   locals the high saved registers and the parameters lower ones; GC/2.7 does the reverse (the
  *   parameter-colouring difference of Game/VehicleColliMove.cpp's Sweep; for AcceptHit a local
- *   copy of the candidate and a separate assignment of the filter were tried).
+ *   copy of the candidate and a separate assignment of the filter were tried; wave 42,
+ *   probes/Game_PlayerCharaColliImpl_W42.py: the candidate copied into a plain or const local
+ *   declared before or after the filter, with or without `#pragma opt_propagation off`, and the
+ *   filter as a const pointer all keep the candidate in r31, 13 rows).
  * - fn_80098224: the registers of the loop counter and the hoisted filter address are swapped
  *   (as in Game/VehicleColliMove.cpp's Settle).
  * - the range constructor of the list's storage (0x800993CC): its two argument copies are in the

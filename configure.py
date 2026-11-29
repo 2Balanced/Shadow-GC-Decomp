@@ -1352,7 +1352,7 @@ config.libs = [
             Object(Matching, "Game/EnemyHint.cpp"),
             Object(Matching, "Game/EnemyMission.cpp"),
             Object(NonMatching, "Game/EnemyModel.cpp"),
-            Object(NonMatching, "Game/EnemyMotion.cpp"),
+            Object(Matching, "Game/EnemyMotion.cpp"),
             Object(Matching, "Game/EnemyMoveCommon.cpp"),
             Object(Matching, "Game/EnemyParamCommon.cpp"),
             Object(Matching, "Game/EnemyPath.cpp"),

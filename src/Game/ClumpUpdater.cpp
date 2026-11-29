@@ -391,7 +391,10 @@ float fn_80015D68(float x) {
  * leaves the 3 rows, and with it a named negation declared at each of eleven places gives 3 (at
  * the top) or 25 to 27 rows (probes/Game_ClumpUpdater_B60_W41.py); so do the negation written as
  * fn_80015EC8 writes it (`flip ? -angle : angle` with a constant flip, or `true ? ...`) and an
- * inline negation (probes/Game_ClumpUpdater_B60_W41b.py). */
+ * inline negation (probes/Game_ClumpUpdater_B60_W41b.py). Wave 42: the quadratic's locals in a
+ * nested block that ends before the negation (with t inside or outside it), and the negation as a
+ * local of a block around the last calls, give 3, 17 and 27 rows
+ * (probes/Game_ClumpUpdater_B60_W42.py). */
 float fn_80015B60(Mtx34f *a, Mtx34f *b, Mtx34f *c, const Vec3f *target, const Mtx34f *base,
                   float length0, float length1, float length2) {
     float distance = fn_80016104(a, target, base, true);

@@ -15,10 +15,20 @@
  * does too (46 rows left, the addressing changes), so retail's graph has more call-crossing
  * values than this source's.
  *
- * Wave 41: the asm function here (the filter) is an assembly transcription, which CONTRIBUTING.md
- * no longer counts as source (routines that were hand-written assembly in the original stay
- * unwritten), so this unit cannot become Matching as it stands; copy propagation off for
- * ReverbSTDCreate gives more rows, not fewer. */
+ * Wave 41: copy propagation off for ReverbSTDCreate gives more rows, not fewer. (The filter is
+ * hand-written assembly in the original and stays an asm function, as the Dolphin SDK's are kept.)
+ *
+ * Wave 42 (probes/dolphin_axfx_reverb_std_W42*.py, about 45 shapes): every compiler from GC/1.0 to
+ * 2.7 gives the same 108 rows, so no compiler choice explains it. Retail's order is the work
+ * pointer first, then the hoisted constants, the counters and the pointers, and DLcreate's length
+ * above its size: the parameters ahead of the locals, where GC/2.7 puts them last. The work
+ * pointer does take r31 when its uses are written through a no-op cast, ((AXFX_REVSTD_WORK *)rv)
+ * (a void * parameter as well); the low-pass reset and the pre-delay block need it, the comb and
+ * all-pass loops and the damping do not, and it costs an extra copy of the pointer that its
+ * strength-reduced pointers start from and one more saved register (42 rows). A typed local made
+ * from a void * parameter, the parameter declared register, DLcreate as a static (auto-inlined)
+ * function or with a copy of its length, and the pre-delay block in an inline or static helper
+ * change nothing. */
 #include <dolphin/os.h>
 
 #pragma fp_contract off
@@ -170,7 +180,9 @@ static const f32 value0_3 = 0.3f;
 static const f32 value0_6 = 0.6f;
 static const double i2fMagic = 4503601774854144.0;
 
-/* One frame of all three buses, in place. Hand-written assembly in the original. */
+/* One frame of all three buses, in place. Hand-written assembly in the original: no compiler
+ * prologue (the frame and the stmw/stfd saves are laid out by hand) and the constants are loaded
+ * through r31 with lis/@l pairs after it has been saved. */
 asm void HandleReverb(register s32 *samples, register AXFX_REVSTD_WORK *rv) {
     nofralloc
     stwu r1, -0x90(r1)

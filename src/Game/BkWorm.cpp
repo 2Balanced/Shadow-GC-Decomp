@@ -20,7 +20,11 @@
  * r29 (11 rows down to 5), and only the counter and the weapon stay swapped (r28 and r27 for
  * retail's r27 and r28); every declaration order, a pointer or an inline getter for the weapon, a
  * while loop and the wave 40 self copies under the pragma keep that swap or move the counter to
- * r31. vfPara_0x48 (0x80192B68) matches as a function over a const worm (see its definition). */
+ * r31. vfPara_0x48 (0x80192B68) matches as a function over a const worm (see its definition).
+ * Wave 42 (probes/Game_BkWorm_W42.py, 10 shapes): the weapon or the counter in a block of its own,
+ * the counter declared inside or after the weapon's block, a guard on the weapon's count ahead of
+ * the loop (with the weapon declared outside or inside it), with or without the pragma, keep the
+ * swap (5 rows) or cost more. */
 
 #include "Effect/System/EffectElement.h"
 #include "Game/BkWorm.h"

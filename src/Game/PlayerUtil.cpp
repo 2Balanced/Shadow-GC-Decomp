@@ -21,7 +21,8 @@
  * pointer kept untyped and cast at each use (retail's 88 instructions, but then the addresses of
  * the ground's up and of the target tilt are kept in saved registers across the statements).
  * Wave 41 (probes/Game_PlayerUtil_W41.py): copy propagation off, with per-statement copies of the
- * fields pointer or inline helpers for the dot product and the slerp: 14 to 19 rows. */
+ * fields pointer or inline helpers for the dot product and the slerp: 14 to 19 rows.
+ * Wave 42: fn_80093C60's limits are 0.707f, not 1/sqrt(2) (retail's .sdata2 holds 0x3F34FDF4). */
 #include "Game/MathConstants.h"
 #include "Game/MathTypes.h"
 #include "Game/Player.h"
@@ -255,10 +256,10 @@ extern "C" Vec3f fn_80093D34(boost::shared_ptr<PlayerBase> *player, const Vec3f 
 extern "C" int fn_80093C60(const boost::shared_ptr<PlayerBase> *player, const Vec3f *direction) {
     Vec3f front;
     fn_800091EC(&front, &(const Vec3f &)fn_800796DC((*player).px));
-    if (fn_8040CF90(&front, direction) > 0.70710677f) {
+    if (fn_8040CF90(&front, direction) > 0.707f) {
         return 0;
     }
-    if (fn_8040CF90(&front, direction) < -0.70710677f) {
+    if (fn_8040CF90(&front, direction) < -0.707f) {
         return 3;
     }
     Vec3f side;

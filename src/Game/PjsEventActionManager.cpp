@@ -527,7 +527,8 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * the cause: the same loop in a function of its own gets retail's registers (format r31, counter
  * r30, this r29) under GC/2.7, and any call ahead of the loop that this stays live across (here
  * fn_802DFC78) gives this r31 instead, however the calls and stores are written (inline helpers,
- * a static function over the manager, a do/while). */
+ * a static function over the manager, a do/while). Wave 42: the counter declared register keeps
+ * them (probes/Game_PjsEventActionManager_W42.py). */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

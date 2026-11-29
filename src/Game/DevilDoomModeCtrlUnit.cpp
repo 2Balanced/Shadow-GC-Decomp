@@ -367,7 +367,8 @@ class DevilDoomModeCtrlUnit_BELOW_HALF : public DevilDoomCtrlUnit {
      * a block, and an int tested as (u8), & 0xFF or through u32 all leave the swap; an int tested
      * as (bool) has retail's registers but cmpwi for the byte test (7 rows;
      * probes/Game_DevilDoomModeCtrlUnit_W41*.py). DEATH's matching constructor has this in r31,
-     * so the original source of the two must differ. */
+     * so the original source of the two must differ. Wave 42: moveCamera declared register, or
+     * declared and then assigned, keeps the swap (probes/Game_DevilDoomModeCtrlUnit_W42.py). */
     DevilDoomModeCtrlUnit_BELOW_HALF(DevilDoomVarParam *owner) : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner) {
         bool moveCamera = false;
         fn_804165D8(m_owner->m_motion, 0, -1, -1);

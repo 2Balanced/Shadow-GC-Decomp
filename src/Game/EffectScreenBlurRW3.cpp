@@ -348,6 +348,13 @@ void UnkScreenBlur_8042DA00::Capture() {
     m_captured = 1;
 }
 
+/* NonMatching (98.6%, 51 rows): retail gives the frame buffer's offset and size other scratch
+ * registers in the uv set-up (x r0, width r10, y r8, height r11); every instruction and stack
+ * slot is retail's. Tried: copy propagation off, the width and height read after the frame
+ * buffer's parent or before the offset, declared at the top, as u32, x and y copied to ints
+ * (wave 41, probes/Game_EffectScreenBlurRW3_W41.py); the width and height read after the u/v
+ * pairs or not at all, the offsets copied to ints ahead of them, the pairs member by member, as
+ * four floats or v before u (wave 42, probes/Game_EffectScreenBlurRW3_W42*.py: 51 rows or more). */
 void UnkScreenBlur_8042DA00::Draw() {
     if (!m_param.enabled) {
         return;

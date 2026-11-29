@@ -39,7 +39,15 @@
  * what() goes out of line, which retires our local copy of that vtable, its RTTI and the
  * "exception" string; retail's object references all three by name.
  * Retail also has an unused function first (stripped), whose instances the vector's begin and end and
- * fn_8000D0F0 are. */
+ * fn_8000D0F0 are.
+ * Wave 42: the two control blocks' destructors (62% since the base destructor went to the library)
+ * match when the base destructor stays declared out of line, so that no vtable of the base is
+ * emitted here, but is defined inline after the class (`inline sp_counted_base::~sp_counted_base()
+ * {}`): they then inline it as retail's do, and .sdata keeps its layout. Not kept: it needs a guarded
+ * addition to boost/detail/sp_counted_base_impl.hpp, renumbers this unit's @N locals by 2 to 8, and
+ * the crossed deleter pair still blocks the link. The crossing itself did not answer to an early
+ * sizeof of the CameraManagerUnit deleter or control block, an unused inline function using that
+ * deleter, or an early inline shared_ptr<CameraManagerUnit> maker (probes/Game_CameraManager_W42b.py). */
 #define BOOST_SP_EXTERN_BASE_DESTRUCTOR
 #define MSL_EXCEPTION_WHAT_OUT_OF_LINE
 #define MSL_NEW_INLINE_BAD_ALLOC

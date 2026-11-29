@@ -17,7 +17,10 @@
  * forms): the render pointer bound to a const reference in a block also gives retail's slots, but
  * then its address is formed before the member's (2 rows); loops of one pass around either
  * statement, the position as u64 or as two words, and the cursor's Get() in a local change
- * nothing or cost more. */
+ * nothing or cost more. Wave 42 (probes/Game_StageRouteDisplay_W42.py, 9 forms): with the const
+ * reference, the member's address taken first through a pointer or a reference (3 rows), an inline
+ * assignment helper, a copy of this, *&render, a static_cast, the reference bound in an if, and a
+ * pointer to the temporary keep its address ahead of the member's (2 rows or more). */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cstdio>

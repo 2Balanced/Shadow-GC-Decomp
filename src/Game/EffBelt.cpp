@@ -4,7 +4,10 @@
  * as triangle strips between rings of 11 points with RenderWare's immediate mode. The ribbon's
  * alpha falls off along its length and fades out after Finish. File name inferred from the class.
  * Names marked "(name inferred)" are not original. Definitions are in reverse address order
- * (deferred inlining emits functions last-defined first). */
+ * (deferred inlining emits functions last-defined first).
+ *
+ * NonMatching (21 of 22 functions since wave 42, when Update matched): Impl::Draw, see its
+ * comment. */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 
@@ -262,13 +265,11 @@ void EffBelt::Impl::Add(const Vec3f &position) {
     m_ring.Push(position, side, rotation);
 }
 
-/* NonMatching (99%): retail gives count and the loop index each other's registers (count r29, i
- * r28, and the fade then takes count's). Nothing tried in wave 39 moved them (about 40 shapes in
- * probes/Game_EffBelt_R2.py to _R4.py: every declaration order of the five locals at the top of
- * the function, an inline getter for the count, the index declared per loop, the fade set in the
- * for statement, while loops, scoped point locals). Wave 41: `#pragma opt_propagation off` (27
- * rows), the index declared first (15) and a copy of count as the bound (27) do not either; the
- * first loop as an inline function is not inlined (it calls Get) (probes/Game_EffBelt_W41c.py). */
+/* Retail gives count r29 and the loop index r28 (the fade then takes count's) only when the empty
+ * ring is tested on the member and count is declared after that early return (wave 42,
+ * probes/Game_EffBelt_W42b.py; the alpha above is read the same way). Declared before the test,
+ * GC/2.7 swaps the two whatever the order or scope of the other locals (about 70 shapes in waves
+ * 39 to 41, probes/Game_EffBelt_R2.py to _W41c.py). */
 bool EffBelt::Impl::Update() {
     if (!m_player.expired()) {
         boost::shared_ptr<Player::PlayerBase> player = m_player.lock();
@@ -281,10 +282,10 @@ bool EffBelt::Impl::Update() {
     if (m_color.m_a == 0) {
         return false;
     }
-    s32 count = m_ring.m_count;
-    if (count == 0) {
+    if (m_ring.m_count == 0) {
         return true;
     }
+    s32 count = m_ring.m_count;
     BeltPoint *point = m_ring.Get(0);
     point->m_alpha = 0.0f;
     int i;
@@ -307,7 +308,14 @@ bool EffBelt::Impl::Update() {
 /* NonMatching (98%): retail loads the colour bytes and the position components in a slightly
  * different order (left to right); the vertex setters and locals tried get most of it. The setter
  * with blue before green that matches Game/EffLocusMultiVtx.cpp does not help here (24 rows for
- * 23): in the second loop retail also holds the red in r6 where GC/2.7 uses r0. */
+ * 23): in the second loop retail also holds the red in r6 where GC/2.7 uses r0. Wave 42
+ * (probes/Game_EffBelt_W42c.py to _W42f.py, 34 shapes): the registers of the first loop are
+ * already retail's and only two load pairs are scheduled the other way (blue before green, z before
+ * y), as if retail's scheduler kept the vertex stores in order; the six orders of the x, y and z
+ * statements with either setter, RenderWare-style macro setters (colour, position or both), the
+ * position through the setter, the position components or the colour bytes read into locals
+ * first (in four orders each), and the pointer-analysis, propagation, common-subexpression and
+ * lifetime pragmas give 23 rows or more. */
 void EffBelt::Impl::Draw() {
     RwIm3DVertex vertices[22];
     u32 srcBlend;

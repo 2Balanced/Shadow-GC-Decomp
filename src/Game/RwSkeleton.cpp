@@ -8,7 +8,14 @@
  * NonMatching (10/11; every section's data matches): fn_80051850 (99.4%) returns the result of
  * starting RenderWare as a comparison that retail moves into r3 (mr r3, r0) and GC/2.7 masks
  * (clrlwi r3, r0, 24) as a bool; about 25 source shapes (bool, int, ?:, casts, variables, the
- * unit compiled as C) were tried. It is the game's only such site. */
+ * unit compiled as C) were tried. It is the game's only such site (48 other subic/subfe pairs in
+ * the game are followed by clrlwi). Wave 42 (probes/Game_RwSkeleton_W42*.py, 45 more): every
+ * spelling gives one of two codes, the bool's clrlwi (!= 0, a bool or u8 local, (bool), !!, casts
+ * to long/unsigned/an enum, an inline wrapper returning bool or int, result assigned with a
+ * break, every case written `result = ...; break;` as the skeleton usually is) or the subfe
+ * straight into r3 (?: 1 : 0, an int or enum ternary, if/else returns or assignments, the inline
+ * wrapper's ternary); RenderWare's start declared returning bool gives clrlwi r3,r3 before the
+ * compare. */
 #include <string.h>
 #include <dolphin/types.h>
 #include "size_assert.h"

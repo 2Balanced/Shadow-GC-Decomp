@@ -17,7 +17,12 @@
  *   to 250 rows (probes/Game_UnkSphereSweep_800221A8_W41.py).
  * - fn_80023B28 (97%): the game loads seg again for the cross product although the values it loaded
  *   for seg's squared length stay live (no source shape tried reproduces that), and keeps the cross
- *   product in memory unread; the unused pointer to n is a fake that reproduces only the latter.
+ *   product in memory unread. Wave 42 (probes/Game_UnkSphereSweep_800221A8_W42.py): the cross
+ *   product stored through an inline RenderWare-style helper (CrossRw) keeps n in memory without the
+ *   old fake pointer and takes the function from 96 differing rows to 54 (float registers only, plus
+ *   the three missing reloads); seg read through a const RwV3d * (a local or a cast), the helper over
+ *   Vec3f or float arrays, a returned Vec3f and the squared length through an inline dot product
+ *   all keep GC/2.7's CSE of the loads (54 to 175 rows).
  * (fn_800245C8 matches with the three sums in the order point.move, move.move, point.point: the
  * sum of squares written first is not fused into fmadds.) */
 #include "Game/MathTypes.h"
@@ -229,6 +234,14 @@ extern "C" float fn_80024550(float x) {
     return fn_8000FF04(x);
 }
 
+/* The cross product a x b of RenderWare vectors, stored to out (as RenderWare's RwV3dCrossProduct
+ * does; name inferred). */
+inline void CrossRw(RwV3d *out, const RwV3d *a, const RwV3d *b) {
+    out->x = a->y * b->z - a->z * b->y;
+    out->y = a->z * b->x - a->x * b->z;
+    out->z = a->x * b->y - a->y * b->x;
+}
+
 /* Whether a sphere of the given radius at the origin, moved by move, touches the segment from p to
  * p + seg (p given relative to the sphere's start): move is cut down to the contact; point, distance,
  * type and index describe it (meanings inferred). */
@@ -267,13 +280,10 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
         return false;
     }
     float rr = radius * radius;
-    float nx = seg->y * move->z - seg->z * move->y;
-    float ny = seg->z * move->x - seg->x * move->z;
-    float nz = seg->x * move->y - seg->y * move->x;
-    n.x = nx;
-    n.y = ny;
-    n.z = nz;
-    Vec3f *pn = &n; /* fake: keeps n in memory (see the top of the file) */
+    CrossRw((RwV3d *)&n, (const RwV3d *)seg, move);
+    float nx = n.x;
+    float ny = n.y;
+    float nz = n.z;
     float nn = nx * nx + ny * ny + nz * nz;
     float np = n.x * p->x + n.y * p->y + n.z * p->z;
     if (nn < 0.001f) {
