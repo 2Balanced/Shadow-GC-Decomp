@@ -12,9 +12,10 @@
  *   fn_8045C770  _rpMeshRead              fn_8045C9C8  _rpMeshSize
  *   fn_8045CA20  _rpMeshGetNextSerialNumber
  * Built with cflags_rw_r3 (configure.py): C, functions in definition order.
- * Status: fn_8045C770 has retail's instructions except that GC/2.7 copies the chunk count to r3
- * before the unrolled index copy (retail unrolls on the count itself); 15 loop spellings were
- * measured (probes/Game_RwCpp22.py). */
+ * Matching (wave 42): in fn_8045C770 the chunk count is picked with a conditional expression;
+ * written as a default of 256 overridden by an if, GC/2.7 copies the count to r3 before the
+ * unrolled index copy where retail unrolls on the count itself (probes/RenderWare_RpMesh.py;
+ * the loop spellings of probes/Game_RwCpp22.py do not change it). */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
 
@@ -289,10 +290,7 @@ RpMeshHeader *fn_8045C770(RwStream *stream, const RpMeshOwner *owner, const RpMa
                 remaining = mesh->numIndices;
                 while (remaining != 0) {
                     source = buffer;
-                    count = 256;
-                    if (remaining < 256) {
-                        count = remaining;
-                    }
+                    count = (remaining < 256) ? remaining : 256;
                     if (fn_8047D868(stream, source, count * sizeof(u32)) == NULL) {
                         return NULL;
                     }

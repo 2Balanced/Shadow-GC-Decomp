@@ -12,9 +12,13 @@
  *   fn_8046080C  RpWorldPluginAttach
  * RpWorldDestroy frees the sectors' meshes through an inline function (WorldDestroySectorMeshes):
  * written in place, GC/2.7 gives the walk's zero its own li where retail copies the zeroed counter.
- * Status: fn_8045FBA4 (the box copies take other registers) and fn_80460138 (RpWorldCreate, a
- * draft) are left. Most functions are still untyped drafts. Built with cflags_rw_r3 (configure.py);
- * cflags_rw_c gives the same code. */
+ * Its walk of the world list is an inline function of its own too (WorldRemoveFromList, through
+ * a list pointer): retail expands RpWorldDestroy into RpWorldCreate's failure path, and only that
+ * shape gives the sentinel and the cursor retail's registers in both places. Built with
+ * cflags_rw_r3 (configure.py); cflags_rw_c gives the same code. Matching (wave 42): fn_8045FBA4
+ * pops the sector before the box and pushes the right subtree before the box
+ * (probes/RenderWare_RpWorld*.py); the mesh setup returns NULL from an else branch. Several older
+ * functions are still untyped drafts. */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
 
@@ -24,8 +28,10 @@ void *memcpy(void *, const void *, u32);
 /* The untyped functions below still index the engine block by offset. */
 #define RWENGINEBYTES ((u8 *)lbl_805F15B4)
 
+#define rwLinkListInitialize(list) ((list)->link.next = &(list)->link, (list)->link.prev = &(list)->link)
+
 /* The plugin registry of worlds (0x70 bytes each). */
-RwPluginRegistry lbl_8056D898 = { sizeof(RpWorld) + 0x10, sizeof(RpWorld) + 0x10, 0, 0, NULL, NULL };
+RwPluginRegistry lbl_8056D898 = { sizeof(RpWorld), sizeof(RpWorld), 0, 0, NULL, NULL };
 
 /* The world free list. */
 static RwFreeList worldFreeList;
@@ -33,13 +39,30 @@ static RwFreeList worldFreeList;
 /* The module record (plugin 0x507). */
 static RwModuleInfo worldModule;
 
+/* The module's globals in the engine block: the free list of the world list's entries and the
+ * list of the worlds that exist. */
+typedef struct rpWorldGlobals {
+    RwFreeList *entryFreeList; /* 0x00 */
+    RwLinkList worldList;      /* 0x04 */
+} rpWorldGlobals;
+
+/* An entry of that list: a world and the size of its allocation. */
+typedef struct rpWorldListEntry {
+    RpWorld *world; /* 0x00 */
+    s32 size;       /* 0x04 */
+    RwLLLink link;  /* 0x08 */
+} rpWorldListEntry;
+
+#define RPWORLDGLOBAL(member) (RWPLUGINGLOBAL(rpWorldGlobals, worldModule).member)
+
 extern RwPluginRegistry lbl_8056D880; /* world-sector plugin registry (world-sector file) */
 
 s32 fn_80462798(void);
 extern u32 lbl_805F1690;
 u32 *fn_8049B674(u32 *, u32 *, u32);
-u32 *fn_8045C144(u32, u32);
-u32 *fn_8045F458(u32 *, u32 *, u32 *, u32 *);
+RpBuildMesh *fn_8045C144(u32 bufferSize);
+RpWorld *fn_8045F458(RpWorld *world, RpBuildMesh *buildMesh, RpWorldSector *sector,
+                     RpMaterial **materials);
 u32 *fn_804606F0(u32 *object, u32 (*callback)(u32 *, u32 *), u32 *argument);
 u32 fn_8045F374(u32 value, u32 *object);
 extern u32 lbl_805F1518;
@@ -48,7 +71,7 @@ void fn_804624E8(u8 *, u32, u32 *, u32);
 void fn_80462130(u32 *, u32 *);
 void fn_8047FCDC(u32 *table);
 void fn_80462770(void);
-void fn_8045C2D4(u32 *);
+s32 fn_8045C2D4(RpMeshHeader *header);
 void fn_8045B6F0(u32 *);
 void fn_80482144(u8 *, u32 *);
 void fn_8045F6E0(u32 *);
@@ -137,19 +160,19 @@ RpWorld *fn_8045FBA4(RpWorld *world) {
     RwBBox bboxStack[64];
     s32 depth = 0;
     RpSector *sector;
-
     bbox = world->boundingBox;
     sector = world->rootSector;
     while (depth >= 0) {
         if (sector->type < 0) {
             ((RpWorldSector *)sector)->boundingBox = bbox;
+            sector = stack[depth];
             bbox = bboxStack[depth];
-            sector = stack[depth--];
+            depth--;
         } else {
             RpPlaneSector *plane = (RpPlaneSector *)sector;
             depth++;
-            bboxStack[depth] = bbox;
             stack[depth] = plane->rightSubTree;
+            bboxStack[depth] = bbox;
             *(f32 *)((u8 *)&bboxStack[depth].inf + plane->type) = plane->rightValue;
             *(f32 *)((u8 *)&bbox.sup + plane->type) = plane->leftValue;
             sector = plane->leftSubTree;
@@ -171,39 +194,41 @@ void fn_8045FCFC(u32 first, u32 second) {
     }
 }
 
-u32 *fn_8045FDB0(u32 *object) {
-    volatile u32 buffer[66];
-    u32 *node = (u32 *)object[7];
-    s32 index = 0;
-    if (node == NULL) {
+/* Builds the mesh of every world sector that has none, walking the sector tree with a stack. */
+RpWorld *fn_8045FDB0(RpWorld *world) {
+
+    RpSector *stack[64];
+    RpSector *sector = world->rootSector;
+    s32 depth = 0;
+    if (sector == NULL) {
         return NULL;
     }
     do {
-        if (*(s32 *)node < 0) {
-            u32 *slot = (u32 *)(object[4] + ((u16 *)node)[64] * 4);
-            if (node[30] == 0) {
-                u32 *value = fn_8045C144(((u16 *)node)[66], object[4]);
-                if (value == NULL) {
-                    goto value_failed;
+        if (sector->type < 0) {
+            RpWorldSector *worldSector = (RpWorldSector *)sector;
+            RpMaterial **materials = world->matList.materials + worldSector->matListWindowBase;
+            if (worldSector->mesh == NULL) {
+                RpBuildMesh *buildMesh = fn_8045C144(worldSector->numPolygons);
+                if (buildMesh != NULL) {
+                    world = fn_8045F458(world, buildMesh, worldSector, materials);
+                    if (world == NULL) {
+                        return NULL;
+                    }
+                } else {
+                    return NULL;
                 }
-                object = fn_8045F458(object, value, node, slot);
-                if (object != NULL) {
-                    goto pop_node;
-                }
-                return NULL;
-value_failed:
-                return NULL;
             }
-pop_node:
-            node = (u32 *)buffer[index--];
+            sector = stack[depth--];
         } else {
-            u32 child = node[3];
-            node = *(u32 *volatile *)(node + 2);
-            buffer[++index] = child;
+            RpPlaneSector *plane = (RpPlaneSector *)sector;
+            depth++;
+            sector = plane->leftSubTree;
+            stack[depth] = plane->rightSubTree;
         }
-    } while (index >= 0);
-    return object;
+    } while (depth >= 0);
+    return world;
 }
+
 
 u32 *fn_8045FEA0(u32 target) {
     u32 *sentinel = (u32 *)(RWENGINEBYTES + worldModule.globalsOffset + 4);
@@ -235,56 +260,63 @@ u32 *fn_8045FF5C(u32 *object, u32 unused_a, u32 unused_b, u32 last) {
 }
 
 /* Frees the mesh of every world sector of a world's sector tree (walked with a stack). */
-static inline void WorldDestroySectorMeshes(u32 *object) {
-    u32 buffer[62];
-    u32 *node = (u32 *)object[7];
-    s32 index = 0;
-    if (node != NULL) {
+static inline void WorldDestroySectorMeshes(RpWorld *world) {
+    RpSector *stack[64];
+    RpSector *sector = world->rootSector;
+    s32 depth = 0;
+    if (sector != NULL) {
         do {
-            if (*(s32 *)node < 0) {
-                if (node[30] != 0) {
-                    fn_8045C2D4((u32 *)node[30]);
-                    node[30] = 0;
+            if (sector->type < 0) {
+                RpWorldSector *worldSector = (RpWorldSector *)sector;
+                if (worldSector->mesh != NULL) {
+                    fn_8045C2D4(worldSector->mesh);
+                    worldSector->mesh = NULL;
                 }
-                node = (u32 *)buffer[index--];
+                sector = stack[depth--];
             } else {
-                u32 child = node[3];
-                node = (u32 *)node[2];
-                buffer[++index] = child;
+                RpPlaneSector *plane = (RpPlaneSector *)sector;
+                depth++;
+                stack[depth] = plane->rightSubTree;
+                sector = plane->leftSubTree;
             }
-        } while (index >= 0);
+        } while (depth >= 0);
     }
 }
 
-u32 fn_8045FFA0(u32 *object) {
-    u32 *current;
-    u32 *sentinel = (u32 *)(RWENGINEBYTES + worldModule.globalsOffset + 4);
-    current = (u32 *)sentinel[0];
-    while (current != sentinel) {
-        u32 *link = current - 2;
-        if (*(u32 volatile *)link == (u32)object) {
-            ((u32 *)link[3])[0] = link[2];
-            ((u32 *)link[2])[1] = link[3];
-            ((void (*)(u32 *, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
-                *(u32 **)(RWENGINEBYTES + worldModule.globalsOffset), link);
+/* Takes a world off the module's list of worlds. */
+static inline void WorldRemoveFromList(RpWorld *world) {
+    RwLinkList *list = &RPWORLDGLOBAL(worldList);
+    RwLLLink *current = list->link.next;
+    while (current != &list->link) {
+        rpWorldListEntry *entry = (rpWorldListEntry *)((u8 *)current - 8);
+        if (entry->world == world) {
+            entry->link.prev->next = entry->link.next;
+            entry->link.next->prev = entry->link.prev;
+            RwFreeListFree(RPWORLDGLOBAL(entryFreeList), entry);
             break;
         }
-        current = (u32 *)current[0];
+        current = current->next;
     }
-    WorldDestroySectorMeshes(object);
-    fn_8045B6F0(object + 4);
-    if (((u8 *)object)[3] & 1) {
-        if (object[7] != 0) {
-            fn_8045F6E0((u32 *)object[7]);
+}
+
+/* RpWorldDestroy: takes the world off the module's list, frees the sectors' meshes, the material
+ * list, the sector tree, the plugin data and the world. */
+s32 fn_8045FFA0(RpWorld *world) {
+    WorldRemoveFromList(world);
+    WorldDestroySectorMeshes(world);
+    fn_8045B6F0((u32 *)&world->matList);
+    if (world->object.privateFlags & 1) {
+        if (world->rootSector != NULL) {
+            fn_8045F6E0((u32 *)world->rootSector);
         }
-        fn_80482144((u8 *)&lbl_8056D898, object);
-        ((void (*)(u32 *))*(u32 *)(RWENGINEBYTES + 0x10C))(object);
+        fn_80482144((u8 *)&lbl_8056D898, (u32 *)world);
+        RwFree(world);
     } else {
-        if (object[7] != 0) {
-            fn_8045F7D0((u32 *)object[7]);
+        if (world->rootSector != NULL) {
+            fn_8045F7D0(world->rootSector);
         }
-        fn_80482144((u8 *)&lbl_8056D898, object);
-        ((void (*)(u32 *))*(u32 *)(RWENGINEBYTES + 0x10C))(object);
+        fn_80482144((u8 *)&lbl_8056D898, (u32 *)world);
+        RwFree(world);
     }
     return 1;
 }
@@ -296,180 +328,69 @@ void fn_80460120(u32 *object, void (*callback)(void)) {
     object[0x1A] = (u32)callback;
 }
 
-u32 *fn_80460138(u32 *config) {
-    u32 errors[4];
-    u32 resolve_stack[64];
-    u32 cleanup_stack[64];
-    u32 *outer = ((u32 *(*)(u32, u32))*(u32 *)(RWENGINEBYTES + 0x108))(
-        *(u32 *)&lbl_8056D898, 0x3000B);
-    if (outer == NULL) {
-        errors[2] = 2;
-        errors[3] = fn_8047DC28(0x80000013, *(u32 *)&lbl_8056D898);
-        fn_8047DB84((RwError *)(errors + 2));
+/* RpWorldCreate: a world with one empty world sector that spans the given box. Retail expands the
+ * world's list link, the mesh setup and, on failure, RpWorldDestroy (all defined above). */
+RpWorld *fn_80460138(RwBBox *boundingBox) {
+    RpWorld *world;
+    RpWorldSector *worldSector;
+
+    world = (RpWorld *)RwMalloc(lbl_8056D898.sizeOfStruct, 0x3000B);
+    if (world == NULL) {
+        RWERROR((E_RW_NOMEM, lbl_8056D898.sizeOfStruct));
         return NULL;
     }
-    ((u8 *)outer)[0] = 7;
-    ((u8 *)outer)[1] = 0;
-    ((u8 *)outer)[2] = 0;
-    ((u8 *)outer)[3] = 0;
-    outer[1] = 0;
-    fn_8045B788(outer + 4);
-    outer[3] = 2;
-    outer[2] = 0;
-    {
-    u32 *inner = ((u32 *(*)(u32, u32))*(u32 *)(RWENGINEBYTES + 0x108))(
-        *(u32 *)&lbl_8056D880, 0x3000B);
-    if (inner == NULL) {
-        errors[0] = 2;
-        errors[1] = fn_8047DC28(0x80000013, 4);
-        fn_8047DB84((RwError *)errors);
-        ((void (*)(u32 *))*(u32 *)(RWENGINEBYTES + 0x10C))(outer);
+    world->object.type = 7;
+    world->object.subType = 0;
+    world->object.flags = 0;
+    world->object.privateFlags = 0;
+    world->object.parent = NULL;
+    fn_8045B788((u32 *)&world->matList);
+    world->renderOrder = 2;
+    world->flags = 0;
+    worldSector = (RpWorldSector *)RwMalloc(lbl_8056D880.sizeOfStruct, 0x3000B);
+    if (worldSector == NULL) {
+        RWERROR((E_RW_NOMEM, sizeof(RpWorldSector *)));
+        RwFree(world);
         return NULL;
     }
-    ((s32 *)inner)[0] = -1;
-    inner[13] = 0;
-    inner[30] = 0;
-    inner[14] = (u32)(inner + 14);
-    inner[15] = (u32)(inner + 14);
-    inner[16] = (u32)(inner + 16);
-    inner[17] = (u32)(inner + 16);
-    ((u16 *)inner)[65] = 0;
-    ((u16 *)inner)[66] = 0;
-    inner[2] = 0;
-    inner[1] = 0;
-    inner[3] = 0;
-    memset(inner + 4, 0, 32);
-    inner[12] = 0;
-    inner[21] = config[3];
-    inner[22] = config[4];
-    inner[23] = config[5];
-    inner[18] = config[0];
-    inner[19] = config[1];
-    inner[20] = config[2];
-    inner[27] = config[3];
-    inner[28] = config[4];
-    inner[29] = config[5];
-    inner[24] = config[0];
-    inner[25] = config[1];
-    inner[26] = config[2];
-    inner[31] = 0;
-    outer[7] = (u32)inner;
-    outer[8] = 0;
-    {
-    f32 outer_value = 0.0f;
-    ((f32 *)outer)[19] = outer_value;
-    ((f32 *)outer)[18] = outer_value;
-    ((f32 *)outer)[17] = outer_value;
-    outer[23] = config[3];
-    outer[24] = config[4];
-    outer[25] = config[5];
-    outer[20] = config[0];
-    outer[21] = config[1];
-    outer[22] = config[2];
-    outer[11] = (u32)(outer + 11);
-    outer[12] = (u32)(outer + 11);
-    outer[9] = 0;
-    outer[10] = (u32)(outer + 11);
-    outer[13] = (u32)(outer + 13);
-    outer[14] = (u32)(outer + 13);
-    outer[15] = (u32)(outer + 15);
-    outer[16] = (u32)(outer + 15);
-    outer[26] = (u32)fn_8045FB10;
-    outer[27] = 0;
-    {
-    u32 config_value = *(u32 *)&lbl_8056D898;
-    u32 *link_node = ((u32 *(*)(u32 *, u32))*(u32 *)(RWENGINEBYTES + 0x118))(
-        *(u32 **)(RWENGINEBYTES + worldModule.globalsOffset), 0x40507);
-    if (link_node != NULL) {
-        link_node[0] = (u32)outer;
-        link_node[1] = config_value;
-        {
-        u32 *link = link_node + 2;
-        link_node[2] = *(u32 *)(RWENGINEBYTES + worldModule.globalsOffset + 4);
-        link_node[3] = (u32)(RWENGINEBYTES + worldModule.globalsOffset + 4);
-        *(u32 *)(*(u32 *)(RWENGINEBYTES + worldModule.globalsOffset + 4) + 4) = (u32)link;
-        *(u32 **)(RWENGINEBYTES + worldModule.globalsOffset + 4) = link;
-    }}
-    fn_8048209C((u8 *)&lbl_8056D898, outer);
-    fn_8048209C((u8 *)&lbl_8056D880, inner);
-    {
-    u32 *node = (u32 *)outer[7];
-    u32 *resolved = outer;
-    s32 index = 0;
-    if (node != NULL) {
-        do {
-            if (*(s32 *)node < 0) {
-                u32 *slot = (u32 *)(resolved[4] + ((u16 *)node)[64] * 4);
-                if (node[30] == 0) {
-                    u32 *value = fn_8045C144(((u16 *)node)[66], resolved[4]);
-                    if (value == NULL) {
-                        resolved = NULL;
-                        break;
-                    }
-                    resolved = fn_8045F458(resolved, value, node, slot);
-                    if (resolved == NULL) {
-                        break;
-                    }
-                }
-                node = (u32 *)resolve_stack[index--];
-            } else {
-                u32 child = node[3];
-                node = (u32 *)node[2];
-                resolve_stack[++index] = child;
-            }
-        } while (index >= 0);
-    }
-    if (resolved == NULL) {
-        u32 *current;
-        u32 *sentinel = (u32 *)(RWENGINEBYTES + worldModule.globalsOffset + 4);
-        current = (u32 *)sentinel[0];
-        while (current != sentinel) {
-            u32 *link = current - 2;
-            if (current[-2] == (u32)outer) {
-                ((u32 *)link[3])[0] = link[2];
-                ((u32 *)link[2])[1] = link[3];
-                ((void (*)(u32 *, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
-                    *(u32 **)(RWENGINEBYTES + worldModule.globalsOffset), link);
-                break;
-            }
-            current = (u32 *)current[0];
-        }
-        node = (u32 *)outer[7];
-        index = 0;
-        if (node != NULL) {
-            u32 zero = index;
-            do {
-                if (*(s32 *)node < 0) {
-                    if (node[30] != 0) {
-                        fn_8045C2D4((u32 *)node[30]);
-                        node[30] = zero;
-                    }
-                    node = (u32 *)cleanup_stack[index--];
-                } else {
-                    u32 child = node[3];
-                    node = (u32 *)node[2];
-                    cleanup_stack[++index] = child;
-                }
-            } while (index >= 0);
-        }
-        fn_8045B6F0(outer + 4);
-        if (((u8 *)outer)[3] & 1) {
-            if (outer[7] != 0) {
-                fn_8045F6E0((u32 *)outer[7]);
-            }
-            fn_80482144((u8 *)&lbl_8056D898, outer);
-            ((void (*)(u32 *))*(u32 *)(RWENGINEBYTES + 0x10C))(outer);
-        } else {
-            if (outer[7] != 0) {
-                fn_8045F7D0((u32 *)outer[7]);
-            }
-            fn_80482144((u8 *)&lbl_8056D898, outer);
-            ((void (*)(u32 *))*(u32 *)(RWENGINEBYTES + 0x10C))(outer);
-        }
+    worldSector->type = -1;
+    worldSector->repEntry = NULL;
+    worldSector->mesh = NULL;
+    rwLinkListInitialize(&worldSector->collAtomicsInWorldSector);
+    rwLinkListInitialize(&worldSector->lightsInWorldSector);
+    worldSector->numVertices = 0;
+    worldSector->numPolygons = 0;
+    worldSector->vertices = NULL;
+    worldSector->polygons = NULL;
+    worldSector->normals = NULL;
+    memset(worldSector->texCoords, 0, sizeof(worldSector->texCoords));
+    worldSector->preLitLum = NULL;
+    worldSector->boundingBox.inf = boundingBox->inf;
+    worldSector->boundingBox.sup = boundingBox->sup;
+    worldSector->tightBoundingBox.inf = boundingBox->inf;
+    worldSector->tightBoundingBox.sup = boundingBox->sup;
+    worldSector->pipeline = NULL;
+    world->rootSector = (RpSector *)worldSector;
+    world->numTexCoordSets = 0;
+    world->worldOrigin.x = world->worldOrigin.y = world->worldOrigin.z = 0.0f;
+    world->boundingBox.inf = boundingBox->inf;
+    world->boundingBox.sup = boundingBox->sup;
+    rwLinkListInitialize(&world->clumpList);
+    world->numClumpsInWorld = 0;
+    world->currentClumpLink = &world->clumpList.link;
+    rwLinkListInitialize(&world->lightList);
+    rwLinkListInitialize(&world->directionalLightList);
+    world->renderCallBack = (RpWorldSector *(*)(RpWorldSector *))fn_8045FB10;
+    world->pipeline = NULL;
+    fn_8045FCFC((u32)world, lbl_8056D898.sizeOfStruct);
+    fn_8048209C((u8 *)&lbl_8056D898, (u32 *)world);
+    fn_8048209C((u8 *)&lbl_8056D880, (u32 *)worldSector);
+    if (fn_8045FDB0(world) == NULL) {
+        fn_8045FFA0(world);
         return NULL;
     }
-    return outer;
-}}}}}
+    return world;
+}
 
 u32 *fn_8046066C(u32 *object, u32 (*callback)(u32 *, u32 *), u32 *argument) {
     s32 count = object[5];

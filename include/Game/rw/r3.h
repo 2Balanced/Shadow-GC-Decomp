@@ -289,18 +289,23 @@ struct RwBBox {
     RwV3d inf;
 };
 
-/* Only the leading fields of a world (its flags share the geometry's offset). */
+/* A world (0x70 bytes; its flags share the geometry's offset). */
 struct RpWorld {
     RwObject object;                /* 0x00 */
     u32 flags;                      /* 0x08 */
     u32 renderOrder;                /* 0x0C */
     RpMaterialList matList;         /* 0x10 */
     RpSector *rootSector;           /* 0x1C */
-    u8 unk20[0x14];                 /* 0x20: texture coordinate sets, clumps */
+    s32 numTexCoordSets;            /* 0x20 */
+    s32 numClumpsInWorld;           /* 0x24 */
+    RwLLLink *currentClumpLink;     /* 0x28 */
+    RwLinkList clumpList;           /* 0x2C */
     RwLinkList lightList;           /* 0x34: lights with a position */
     RwLinkList directionalLightList; /* 0x3C: ambient and directional lights */
     RwV3d worldOrigin;              /* 0x44 */
     RwBBox boundingBox;             /* 0x50 */
+    RpWorldSector *(*renderCallBack)(RpWorldSector *sector); /* 0x68 */
+    RxPipeline *pipeline;           /* 0x6C */
 };
 
 /* A node of a world's sector tree: a world sector (type < 0) or a splitting plane whose type is

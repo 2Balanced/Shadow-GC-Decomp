@@ -14,7 +14,10 @@
  * fn_8046D8C8 differs in its first six instructions (retail stores the two zeroes through r9
  * before the counter's li r9,0; 15 orders probed, probes/RenderWare_RpWorldGameCubeDisplayList.py),
  * fn_8046E3E0 in its registers, fn_8046E594 (first draft, 90%) in registers and scheduling;
- * fn_8046DA24 (the unrolled strip index writer) is not written yet. */
+ * fn_8046DA24 (the strip index writer, written in wave 42 in the shape of fn_8046E3E0) has
+ * retail's 623 instructions, unrolled copies included, but GC 1.3.2 gives its counters and the
+ * copies' pointers other registers (retail: run r12, vertex count r11, strip count r6 and the
+ * copy pointers in r20-r29, a 0x40-byte frame). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -70,6 +73,90 @@ void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices,
     }
     if (run != 0) {
         CLOSE_STRIP();
+    }
+}
+
+/* Copies the attribute indices of the strip that ends before triangle i into its vertices in the
+ * display list, one every vertexSize bytes after the strips written so far: one byte each for
+ * GX_INDEX8 (2), two for GX_INDEX16 (3). */
+#define COPY_STRIP()                                                   \
+    do {                                                               \
+        u8 *dst = &out[numStrips * 3 + numVertices * vertexSize];      \
+        u16 *src = &attrIndices[i - run];                              \
+        u32 k;                                                         \
+        if (indexType == 2) {                                          \
+            for (k = 0; k < run + 2; k++) {                            \
+                *dst = *src;                                           \
+                src++;                                                 \
+                dst += vertexSize;                                     \
+            }                                                          \
+        } else if (indexType == 3) {                                   \
+            for (k = 0; k < run + 2; k++) {                            \
+                *(u16 *)dst = *src;                                    \
+                src++;                                                 \
+                dst += vertexSize;                                     \
+            }                                                          \
+        }                                                              \
+    } while (0)
+#define EMIT_COPY()             \
+    do {                        \
+        COPY_STRIP();           \
+        numVertices += run + 2; \
+        run = 0;                \
+        numStrips++;            \
+    } while (0)
+
+/* Writes one attribute's indices into the vertices of the strips fn_8046D8C8 counts (cut at the
+ * degenerate triangles of stripIndices), or of the one primitive without `split`. */
+void fn_8046DA24(u16 *stripIndices, u16 *attrIndices, u32 numIndices, s32 split, u32 vertexSize,
+                 u32 indexType, s32 swap, u8 *out) {
+    u32 numStrips = 0;
+    u32 numVertices = 0;
+    u32 run = 0;
+    u32 i;
+
+    if (split) {
+        for (i = 0; i < numIndices - 2; i++) {
+            if (stripIndices[0] != stripIndices[1] && stripIndices[0] != stripIndices[2] &&
+                stripIndices[1] != stripIndices[2]) {
+                if (run == 0 && (i & 1) && swap) {
+                    run = 2;
+                } else {
+                    run++;
+                }
+            } else if (run != 0) {
+                if (swap && i < numIndices - 3) {
+                    if (stripIndices[1] != stripIndices[2] && stripIndices[1] != stripIndices[3] &&
+                        stripIndices[2] != stripIndices[3]) {
+                        if (((i + 1) & 1) == 0) {
+                            EMIT_COPY();
+                        } else {
+                            run++;
+                        }
+                    } else {
+                        EMIT_COPY();
+                    }
+                } else {
+                    EMIT_COPY();
+                }
+            }
+            stripIndices++;
+        }
+        if (run != 0) {
+            COPY_STRIP();
+        }
+    } else if (indexType == 2) {
+        for (i = 0; i < numIndices; i++) {
+            *out = *attrIndices;
+            attrIndices++;
+            out += vertexSize;
+        }
+    } else if (indexType == 3) {
+        for (i = 0; i < numIndices; i++) {
+            *(u16 *)out = *attrIndices;
+            attrIndices++;
+            out += vertexSize;
+        }
     }
 }
 

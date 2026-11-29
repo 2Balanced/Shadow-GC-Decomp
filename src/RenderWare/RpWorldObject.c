@@ -11,9 +11,15 @@
  *   fn_80461E20  registers the module, the extensions, the stream plugins and the rights callbacks
  *   fn_804622FC / fn_804623EC  RpWorldAddClump / RpWorldRemoveClump
  *   fn_80462578 / fn_80462618  RpWorldAddLight / RpWorldRemoveLight
- * Most functions are still untyped drafts. Built with cflags_rw_r3 (configure.py).
- * Status: 47 of 55 functions match; fn_80460E74, fn_804612A8, fn_80461658 (drafts), fn_80461B60
- * (argument order), fn_8046221C (two loads), fn_804622FC, fn_804623EC and fn_80462578 are left.
+ * Many older functions are still untyped drafts. Built with cflags_rw_r3 (configure.py).
+ * Status (wave 42): 54 of 55 functions match. The world API, the atomic re-tie (fn_80460E74: its
+ * box as two RwV3d locals; as an RwBBox GC/2.7 hoists the address of its inf half into r31), the
+ * light's sync callback and RpWorldRemoveLight (fn_804612A8, fn_80462618: the removal of a light's
+ * ties is an inline helper of its own, LightRemoveTies, whose list cursor and end are numbered
+ * after the callback's locals and parameters, as retail's registers show) and the mesh write
+ * callback are typed. Left: fn_80461658 (the camera's frustum sector list, typed at 95%: retail
+ * keeps a dead plane-pair counter, coalesces the camera with the walk's sector in r30 and gives
+ * the corner loads other float registers; probes/RenderWare_RpWorldObject_R5.py, _R7.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
@@ -40,6 +46,38 @@ static u32 lbl_805F1510; /* clumps */
 static u32 lbl_805F150C; /* atomics */
 static u32 lbl_805F1508; /* world sectors */
 
+/* The module's globals in the engine block: the free lists of atomic ties and light ties, and a
+ * frame counter that clumps added to a world copy. */
+typedef struct rpWorldObjGlobals {
+    RwFreeList *atomicTieFreeList; /* 0x00 */
+    RwFreeList *lightTieFreeList;  /* 0x04 */
+    u32 frame;                     /* 0x08 */
+} rpWorldObjGlobals;
+
+#define RPWORLDOBJGLOBAL(member) (RWPLUGINGLOBAL(rpWorldObjGlobals, lbl_805F1518).member)
+
+/* The leading fields of a clump. */
+typedef struct rpWorldObjClump {
+    RwObject object;      /* 0x00 */
+    RwLinkList atomicList; /* 0x08 */
+    RwLinkList lightList;  /* 0x10 */
+    RwLinkList cameraList; /* 0x18 */
+    RwLLLink inWorldLink;  /* 0x20 */
+} rpWorldObjClump;
+
+/* The extension of a clump: its world and the frame it was added in. */
+typedef struct rpClumpWorldExt {
+    RpWorld *world; /* 0x00 */
+    u32 frame;      /* 0x04 */
+} rpClumpWorldExt;
+
+#define CLUMPWORLDEXT(clump) ((rpClumpWorldExt *)((u8 *)(clump) + lbl_805F1510))
+#define ATOMICWORLD(atomic) (*(RpWorld **)((u8 *)(atomic) + lbl_805F150C))
+#define LIGHTWORLD(light) (*(RpWorld **)((u8 *)(light) + lbl_805F1514))
+
+#define rwLinkListAddLLLink(list, linkvar)                                                            ((linkvar)->next = (list)->link.next, (linkvar)->prev = &(list)->link,                             (list)->link.next->prev = (linkvar), (list)->link.next = (linkvar))
+#define rwLinkListRemoveLLLink(linkvar)                                                               ((linkvar)->prev->next = (linkvar)->next, (linkvar)->next->prev = (linkvar)->prev)
+
 /* Functions of this file. */
 u32 *fn_80460974(u32 *object, u32 offset);
 u32 *fn_80460A88(u32 *object);
@@ -51,7 +89,7 @@ u32 *fn_80460CA4(u32 *object, u32 *engine);
 u32 *fn_80460D00(u32 *object);
 u32 fn_80460D80(u32 *object);
 u32 fn_80460DF0(u32 *object);
-void fn_80460E74(u32 *tree, u8 *object);
+void fn_80460E74(RpWorld *world, RpAtomic *atomic);
 void *fn_80461030(u8 *object);
 void fn_8046112C(u8 *object);
 void fn_80461164(void);
@@ -59,18 +97,16 @@ void *fn_80461168(u8 *object);
 u8 *fn_80461238(u8 *object);
 void *fn_80461260(void *object, void *entry);
 void fn_804612A4(void);
-void *fn_804612A8(u8 *object);
+RpLight *fn_804612A8(RpLight *light);
 void fn_80461548(u8 *object);
 void *fn_80461570(void *object, void *entry);
 void *fn_804615B4(u8 *object);
-void *fn_80461658(void *argument, u8 *object);
 u32 fn_804619C8(u32 first, u32 second);
 void *fn_80461A00(u8 *object, void *entry);
 u32 fn_80461A50(u32 first, u32 second);
 void *fn_80461A88(u8 *object, void *entry);
 u32 fn_80461AD8(u32 first, u32 second);
 void *fn_80461B10(u8 *object, void *entry);
-void fn_80461B60(u32 first, u32 second, u32 *third);
 void *fn_80461B94(void *stream, void *entry, u32 *object);
 void fn_80461BF0(const u32 *object);
 void fn_80461C18(u32 first, u32 second, u32 third);
@@ -87,25 +123,65 @@ void *fn_80462130(u32 stream, u32 object);
 u32 fn_80462184(u32 unused, u8 *object);
 u32 fn_804621B0(u8 *object);
 void *fn_804621C0(u32 stream, u32 object);
-void *fn_8046221C(void *stream, void *object_);
+RpWorld *fn_8046221C(RpWorld *world, RpAtomic *atomic);
 u32 fn_804622F0(u8 *object);
-void *fn_804622FC(void *stream, void *object_);
-void *fn_804623EC(void *stream, void *object_);
+RpWorld *fn_804622FC(RpWorld *world, rpWorldObjClump *clump);
+RpWorld *fn_804623EC(RpWorld *world, rpWorldObjClump *clump);
 void *fn_804624E8(void *stream, void *callback, void *data);
 u32 fn_8046256C(u8 *object);
-void *fn_80462578(u32 stream, u32 object);
-void *fn_80462618(void *stream, void *object_);
+RpWorld *fn_80462578(RpWorld *world, RpLight *light);
+RpWorld *fn_80462618(RpWorld *world, RpLight *light);
 u32 fn_804626EC(u8 *object);
 
 void *fn_8047FC04(u32, u32, u32, u32, u32, u32);
-u32 *fn_804566D0(u32);
+RwSphere *fn_804566D0(RpAtomic *atomic); /* RpAtomicGetWorldBoundingSphere */
 u32 fn_8045FEA0(u32 *);
 u32 fn_8045C9C8(u32, u32);
 void fn_80463244(void);
 void fn_80463308(void);
 void fn_804631D4(void);
 void *RwFrameGetLTM(void *);
-void fn_8045C56C(u32, u32, u32, u32);
+/* A camera's frustum plane (0x14 bytes): the plane and which corner of a box (0 sup, 1 inf) lies
+ * furthest along its normal on each axis. */
+typedef struct rpWorldObjFrustumPlane {
+    RwV3d normal;  /* 0x00 */
+    f32 distance;  /* 0x0C */
+    u8 closestX;   /* 0x10 */
+    u8 closestY;   /* 0x11 */
+    u8 closestZ;   /* 0x12 */
+    u8 pad;        /* 0x13 */
+} rpWorldObjFrustumPlane;
+
+/* The fields of a camera the frustum walk reads. */
+typedef struct rpWorldObjCamera {
+    RwObjectHasFrame object;                 /* 0x00 */
+    u8 unk14[0x80];                          /* 0x14 */
+    rpWorldObjFrustumPlane frustumPlanes[6]; /* 0x94 */
+    RwBBox frustumBoundBox;                  /* 0x10C */
+} rpWorldObjCamera;
+
+/* The world extension of cameras: the world sectors in the frustum, the world, and the camera's
+ * own callbacks. */
+typedef struct rpCameraWorldExt {
+    RpWorldSector **frustumSectors; /* 0x00 */
+    s32 space;                      /* 0x04 */
+    s32 numSectors;                 /* 0x08 */
+    RpWorld *world;                 /* 0x0C */
+} rpCameraWorldExt;
+
+#define CAMERAWORLDEXT(camera) ((rpCameraWorldExt *)((u8 *)(camera) + lbl_805F1508))
+#define FLOATBITS(f) (*(s32 *)&(f))
+
+RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera);
+/* The world extension of atomics and lights: the world they are in and the object's own sync
+ * callback, which the module's callback calls first. */
+typedef struct rpWorldObjExt {
+    RpWorld *world;                                   /* 0x00 */
+    RwObjectHasFrame *(*sync)(RwObjectHasFrame *object); /* 0x04 */
+} rpWorldObjExt;
+
+RwStream *fn_8045C56C(const RpMeshHeader *meshHeader, const void *owner, RwStream *stream,
+                      const RpMaterialList *matList);
 u32 *fn_8045C770(u8 *, u8 *, u32 *);
 void fn_80465138(u32, u32);
 void fn_80465200(u32, u32);
@@ -209,7 +285,7 @@ u32 *fn_80460BA4(u32 *object) {
         u32 *child = (u32 *)table[3];
         if (child != NULL) {
             void (*notify)(u32, u32, u32) = (void (*)(u32, u32, u32))*(u32 *)(RWENGINEBYTES + 0xA0);
-            fn_80461658(child, (u8 *)object);
+            fn_80461658((RpWorld *)child, (rpWorldObjCamera *)object);
             notify(0, 0, child[3] == 1 ? 1 : 0);
         }
         return object;
@@ -281,56 +357,50 @@ u32 fn_80460DF0(u32 *object) {
     return 1;
 }
 
-void fn_80460E74(u32 *tree, u8 *object) {
-    struct InsertLocals {
-        float upper[3];
-        float lower[3];
-        u32 *parents[64];
-    } locals;
-    {
-    float *matrix = (float *)fn_804566D0((u32)object);
-    locals.lower[0] = matrix[0] - matrix[3];
-    locals.lower[1] = matrix[1] - matrix[3];
-    locals.lower[2] = matrix[2] - matrix[3];
-    locals.upper[0] = matrix[0] + matrix[3];
-    locals.upper[1] = matrix[1] + matrix[3];
-    locals.upper[2] = matrix[2] + matrix[3];
-    {
-    u32 *current = (u32 *)tree[7];
+/* Ties an atomic to every world sector that the box around its world bounding sphere overlaps. */
+void fn_80460E74(RpWorld *world, RpAtomic *atomic) {
+    RpSector *stack[64];
+    RwV3d inf;
+    RwV3d sup;
+    const RwSphere *sphere;
+    RpSector *sector;
     s32 depth = 0;
-    while (depth >= 0) {
-        u32 kind = current[0];
-        if ((s32)kind < 0) {
-            u32 *created = ((u32 *(*)(void *, u32))*(u32 *)(RWENGINEBYTES + 0x118))(
-                *(void **)(RWENGINEBYTES + lbl_805F1518.globalsOffset), 0x507);
-            created[5] = (u32)current;
-            created[2] = (u32)object;
-            {
-            u32 *link = current + 14;
-            current = locals.parents[depth];
-            created[0] = link[0];
-            created[1] = (u32)link;
-            ((u32 *)link[0])[1] = (u32)created;
-            link[0] = (u32)created;
-            created[3] = ((u32 *)object)[0x19];
-            created[4] = (u32)(object + 0x64);
-            ((u32 *)created[3])[1] = (u32)(created + 3);
-            ((u32 *)object)[0x19] = (u32)(created + 3);
-        }} else if (((float *)current)[4] > locals.lower[kind]) {
-            if (((float *)current)[5] < locals.upper[kind]) {
-                depth++;
-                locals.parents[depth] = (u32 *)current[3];
-            } else {
-                current = (u32 *)current[2];
-            }
-        } else if (((float *)current)[5] >= locals.upper[kind]) {
-            current = locals.parents[depth];
-            depth--;
+    sphere = fn_804566D0(atomic);
+    inf = sphere->center;
+    sup = sphere->center;
+    inf.x -= sphere->radius;
+    inf.y -= sphere->radius;
+    inf.z -= sphere->radius;
+    sup.x += sphere->radius;
+    sup.y += sphere->radius;
+    sup.z += sphere->radius;
+    sector = world->rootSector;
+    do {
+        if (sector->type < 0) {
+            RpTie *tie = (RpTie *)RwFreeListAlloc(RPWORLDOBJGLOBAL(atomicTieFreeList), 0x30507);
+            tie->worldSector = (RpWorldSector *)sector;
+            tie->apAtom = atomic;
+            rwLinkListAddLLLink(&((RpWorldSector *)sector)->collAtomicsInWorldSector,
+                                &tie->lAtomicInWorldSector);
+            rwLinkListAddLLLink(&atomic->llWorldSectorsInAtomic, &tie->lWorldSectorInAtomic);
+            sector = stack[depth--];
         } else {
-            current = (u32 *)current[3];
+            /* A plane's type is the byte offset of its axis in a vector. */
+            RpPlaneSector *plane = (RpPlaneSector *)sector;
+            if (*(f32 *)((u8 *)&inf + plane->type) < plane->leftValue) {
+                sector = plane->leftSubTree;
+                if (plane->rightValue < *(f32 *)((u8 *)&sup + plane->type)) {
+                    depth++;
+                    stack[depth] = plane->rightSubTree;
+                }
+            } else if (plane->rightValue < *(f32 *)((u8 *)&sup + plane->type)) {
+                sector = plane->rightSubTree;
+            } else {
+                sector = stack[depth--];
+            }
         }
-    }
-}}}
+    } while (depth >= 0);
+}
 
 /* Validate object, release its linked nodes, then call fn_80460E74.
  * NonMatching: the unlink loop and calls match; retail uses four individual register saves and
@@ -365,7 +435,7 @@ void *fn_80461030(u8 *object) {
                 ((void (*)(u32, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
                     *(u32 *)(RWENGINEBYTES + lbl_805F1518.globalsOffset), node);
             }}
-            fn_80460E74((u32 *)result, object);
+            fn_80460E74((RpWorld *)result, (RpAtomic *)object);
         }
         return object;
     }
@@ -429,95 +499,82 @@ void *fn_80461260(void *object, void *entry) {
 void fn_804612A4(void) {
 }
 
-void *fn_804612A8(u8 *object) {
-    struct InsertLocals {
-        float upper[3];
-        float lower[3];
-        u32 *parents[64];
-    } locals;
-    {
-    u32 *callbacks = (u32 *)(object + lbl_805F1514);
-    u32 (*validate)(u8 *) = (u32 (*)(u8 *))callbacks[1];
-    if (validate(object) == 0) {
-        u32 args[2];
-        args[0] = 2;
-        args[1] = fn_8047DC28(0x80000016);
-        fn_8047DB84((RwError *)args);
-        return object;
+/* Frees the ties of a light to the world sectors it lights. */
+static inline void LightRemoveTies(RpLight *light) {
+    RwLLLink *cur = light->WorldSectorsInLight.link.next;
+    RwLLLink *end = &light->WorldSectorsInLight.link;
+    while (cur != end) {
+        RpLightTie *tie = (RpLightTie *)((u8 *)cur - 12);
+        cur = cur->next;
+        rwLinkListRemoveLLLink(&tie->WorldSectorInLight);
+        rwLinkListRemoveLLLink(&tie->lightInWorldSector);
+        RwFreeListFree(RPWORLDOBJGLOBAL(lightTieFreeList), tie);
     }
-    if ((s32)object[1] < 0x80) {
-        return object;
-    }
-    {
-    u32 *tree = (u32 *)callbacks[0];
-    u32 *frame = (u32 *)((u32 *)object)[1];
-    if (tree == NULL || frame == NULL) {
-        return object;
-    }
-    {
-    float offset = ((float *)object)[5];
-    u32 *link = ((u32 **)object)[0x0B];
-    u32 *sentinel = (u32 *)(object + 0x2C);
-    while (link != sentinel) {
-        u32 *node = link - 3;
-        link = (u32 *)*link;
-        {
-        u32 value = node[3];
-        *(u32 *)node[4] = value;
-        value = node[4];
-        *(u32 *)(node[3] + 4) = value;
-        value = node[0];
-        *(u32 *)node[1] = value;
-        value = node[1];
-        *(u32 *)(node[0] + 4) = value;
-        ((void (*)(u32, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
-            *(u32 *)(RWENGINEBYTES + lbl_805F1518.globalsOffset + 4), node);
-    }}
-    {
-    float *matrix = (float *)RwFrameGetLTM(frame);
-    locals.lower[0] = matrix[0] - offset;
-    locals.lower[1] = matrix[1] - offset;
-    locals.lower[2] = matrix[2] - offset;
-    locals.upper[0] = matrix[0] + offset;
-    locals.upper[1] = matrix[1] + offset;
-    locals.upper[2] = matrix[2] + offset;
-    {
-    u32 *current = (u32 *)tree[7];
-    s32 depth = 0;
-    while (depth >= 0) {
-        u32 kind = current[0];
-        if ((s32)kind < 0) {
-            u32 *created = ((u32 *(*)(void *, u32))*(u32 *)(RWENGINEBYTES + 0x118))(
-                *(void **)(RWENGINEBYTES + lbl_805F1518.globalsOffset), 0x507);
-            created[5] = (u32)current;
-            created[2] = (u32)object;
-            {
-            u32 *link = current + 16;
-            current = locals.parents[depth];
-            created[0] = link[0];
-            created[1] = (u32)link;
-            ((u32 *)link[0])[1] = (u32)created;
-            link[0] = (u32)created;
-            created[3] = ((u32 *)object)[0x0B];
-            created[4] = (u32)(object + 0x2C);
-            ((u32 *)created[3])[1] = (u32)(created + 3);
-            ((u32 *)object)[0x0B] = (u32)(created + 3);
-        }} else if (((float *)current)[4] > locals.lower[kind]) {
-            if (((float *)current)[5] < locals.upper[kind]) {
-                depth++;
-                locals.parents[depth] = (u32 *)current[3];
-            } else {
-                current = (u32 *)current[2];
-            }
-        } else if (((float *)current)[5] >= locals.upper[kind]) {
-            current = locals.parents[depth];
-            depth--;
-        } else {
-            current = (u32 *)current[3];
+}
+
+/* The sync callback of lights: after the light's own one, a positioned light in a world is tied
+ * again to every world sector the box around its radius overlaps. */
+RpLight *fn_804612A8(RpLight *light) {
+    RpSector *stack[64];
+    RwV3d inf;
+    RwV3d sup;
+    rpWorldObjExt *ext = (rpWorldObjExt *)((u8 *)light + lbl_805F1514);
+    if (ext->sync(&light->object) != NULL) {
+        RpWorld *world;
+        void *frame;
+        if ((s32)light->object.object.subType < 0x80) {
+            return light;
         }
+        world = ext->world;
+        frame = light->object.object.parent;
+        if (world != NULL && frame != NULL) {
+            RpSector *sector;
+            s32 depth = 0;
+            f32 radius = light->radius;
+            LightRemoveTies(light);
+            {
+                const RwV3d *pos = &((RwMatrix *)RwFrameGetLTM(frame))->pos;
+                inf = *pos;
+                sup = *pos;
+            }
+            sup.x += radius;
+            sup.y += radius;
+            sup.z += radius;
+            inf.x -= radius;
+            inf.y -= radius;
+            inf.z -= radius;
+            sector = world->rootSector;
+            do {
+                if (sector->type < 0) {
+                    RpLightTie *tie =
+                        (RpLightTie *)RwFreeListAlloc(RPWORLDOBJGLOBAL(lightTieFreeList), 0x30507);
+                    tie->sect = (RpWorldSector *)sector;
+                    tie->light = light;
+                    rwLinkListAddLLLink(&((RpWorldSector *)sector)->lightsInWorldSector,
+                                        &tie->lightInWorldSector);
+                    rwLinkListAddLLLink(&light->WorldSectorsInLight, &tie->WorldSectorInLight);
+                    sector = stack[depth--];
+                } else {
+                    RpPlaneSector *plane = (RpPlaneSector *)sector;
+                    if (*(f32 *)((u8 *)&inf + plane->type) < plane->leftValue) {
+                        sector = plane->leftSubTree;
+                        if (plane->rightValue < *(f32 *)((u8 *)&sup + plane->type)) {
+                            depth++;
+                            stack[depth] = plane->rightSubTree;
+                        }
+                    } else if (plane->rightValue < *(f32 *)((u8 *)&sup + plane->type)) {
+                        sector = plane->rightSubTree;
+                    } else {
+                        sector = stack[depth--];
+                    }
+                }
+            } while (depth >= 0);
+        }
+    } else {
+        RWERROR((0x80000016));
     }
-    return object;
-}}}}}}
+    return light;
+}
 
 void fn_80461548(u8 *object) {
     u32 *target = (u32 *)(object + lbl_805F1514);
@@ -529,7 +586,7 @@ void fn_80461548(u8 *object) {
 void *fn_80461570(void *object, void *entry) {
     void *resource = *(void **)((u8 *)entry + lbl_805F1514);
     if (resource != NULL) {
-        fn_80462578((u32)resource, (u32)object);
+        fn_80462578(resource, object);
     }
     return object;
 }
@@ -565,104 +622,107 @@ void *fn_804615B4(u8 *object) {
  * MFCTR/RLWINM on the CR0 field of the split compare, materialises the allocator result in a
  * register for the shared failure exit, and puts the nine bounds floats at r1+28 with the
  * parent stack at r1+64 in a 0x170 byte frame that saves no f31. */
-void *fn_80461658(void *argument, u8 *object) {
-    struct InsertLocals {
-        float bounds[9];
-        u32 *parents[64];
-    } locals;
-    {
-    u32 *entry = (u32 *)(object + lbl_805F1508);
-    float *matrix = (float *)RwFrameGetLTM(*(void **)(object + 4));
-    locals.bounds[0] = *(float *)(object + 0x10C);
-    locals.bounds[1] = *(float *)(object + 0x110);
-    locals.bounds[2] = *(float *)(object + 0x114);
-    locals.bounds[3] = *(float *)(object + 0x118);
-    locals.bounds[4] = *(float *)(object + 0x11C);
-    locals.bounds[5] = *(float *)(object + 0x120);
-    locals.bounds[6] = matrix[0x30 / 4];
-    locals.bounds[7] = matrix[0x34 / 4];
-    locals.bounds[8] = matrix[0x38 / 4];
-    {
-    u32 inverted = ((s32)((u32 *)argument)[3] == 2);
-    u32 *current = (u32 *)((u32 *)entry[3])[7];
-    s32 depth = 0;
-    s32 count = 0;
-    u32 slot = 0;
-    for (;;) {
-        s32 axis = (s32)current[0];
-        if (axis < 0) {
-            const float *rows = (const float *)current + 0x48 / 4;
-            u32 failed;
-            { u32 section; for (section = 0; section < 3; section++) {
-                const u8 *record = object + 0x94 + section * 0x28;
-                const float *plane = (const float *)record;
-                failed = (rows[record[0x11] * 3 + 1] * plane[1] +
-                          rows[record[0x10] * 3] * plane[0] +
-                          rows[record[0x12] * 3 + 2] * plane[2] - plane[3]) < 0.0f;
-                if (failed != 0) {
+/* Collects the world sectors in a camera's frustum: the sector tree is walked with the frustum's
+ * box (both subtrees in render order where it spans a plane), and each world sector's box is
+ * tested against the six frustum planes at its corner furthest along each normal. */
+RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
+    RpSector *stack[64];
+    RwV3d pos;
+    RwV3d inf;
+    RwV3d sup;
+    RpSector *sector;
+    rpWorldObjFrustumPlane *planes;
+    rpCameraWorldExt *ext;
+    s32 backToFront;
+    s32 depth;
+    s32 count;
+    RwMatrix *ltm;
+    ext = CAMERAWORLDEXT(camera);
+    depth = 0;
+    count = 0;
+    ltm = (RwMatrix *)RwFrameGetLTM(camera->object.object.parent);
+    backToFront = world->renderOrder == 2;
+    planes = camera->frustumPlanes;
+    pos = ltm->pos;
+    inf = camera->frustumBoundBox.inf;
+    sup = camera->frustumBoundBox.sup;
+    sector = ext->world->rootSector;
+    do {
+        if (sector->type < 0) {
+            const RwV3d *corners = (const RwV3d *)&((RpWorldSector *)sector)->boundingBox;
+            const rpWorldObjFrustumPlane *plane = planes;
+            s32 outside;
+            s32 i;
+            for (i = 0; i < 3; i++) {
+                f32 d;
+                d = corners[plane[0].closestX].x * plane[0].normal.x +
+                    corners[plane[0].closestY].y * plane[0].normal.y +
+                    corners[plane[0].closestZ].z * plane[0].normal.z - plane[0].distance;
+                outside = (u32)(-FLOATBITS(d) & ~FLOATBITS(d)) >> 31;
+                if (outside) {
                     break;
                 }
-                failed = (rows[record[0x25] * 3 + 1] * plane[6] +
-                          rows[record[0x24] * 3] * plane[5] +
-                          rows[record[0x26] * 3 + 2] * plane[7] - plane[8]) < 0.0f;
-                if (failed != 0) {
+                d = corners[plane[1].closestX].x * plane[1].normal.x +
+                    corners[plane[1].closestY].y * plane[1].normal.y +
+                    corners[plane[1].closestZ].z * plane[1].normal.z - plane[1].distance;
+                outside = (u32)(-FLOATBITS(d) & ~FLOATBITS(d)) >> 31;
+                if (outside) {
                     break;
                 }
-            }}
-            if (failed == 0) {
-                if (count >= (s32)entry[1]) {
-                    u32 size = (entry[1] + 50) * 4;
-                    u32 *grown;
-                    if (entry[0] == 0) {
-                        grown = ((u32 *(*)(u32, u32))*(u32 *)(RWENGINEBYTES + 0x108))(
-                            size, 0x01030507);
-                    } else {
-                        grown = ((u32 *(*)(void *, u32, u32))*(u32 *)(RWENGINEBYTES + 0x110))(
-                            (void *)entry[0], size, 0x01030507);
-                    }
-                    if (grown == NULL) {
-                        u32 args[2];
-                        args[0] = 2;
-                        args[1] = fn_8047DC28(0x80000013, size);
-                        fn_8047DB84((RwError *)args);
-                        entry[2] = (u32)count;
-                        return argument;
-                    }
-                    entry[0] = (u32)grown;
-                    entry[1] = entry[1] + 50;
-                }
-                count++;
-                *(u32 *)((u8 *)entry[0] + slot) = (u32)current;
-                slot += 4;
+                plane += 2;
             }
-            current = locals.parents[depth];
-            depth--;
+            if (!outside) {
+                if (count >= ext->space) {
+                    u32 size = (ext->space + 50) * sizeof(RpWorldSector *);
+                    RpWorldSector **sectors;
+                    s32 ok;
+                    if (ext->frustumSectors != NULL) {
+                        sectors = (RpWorldSector **)RwRealloc(ext->frustumSectors, size, 0x1030507);
+                    } else {
+                        sectors = (RpWorldSector **)RwMalloc(size, 0x1030507);
+                    }
+                    if (sectors != NULL) {
+                        ext->frustumSectors = sectors;
+                        ok = 1;
+                        ext->space += 50;
+                    } else {
+                        RWERROR((E_RW_NOMEM, size));
+                        ok = 0;
+                    }
+                    if (!ok) {
+                        ext->numSectors = count;
+                        return world;
+                    }
+                }
+                ext->frustumSectors[count] = (RpWorldSector *)sector;
+                count++;
+            }
+            sector = stack[depth--];
         } else {
-            float upper = *(float *)((u8 *)locals.bounds + axis + 0x0C) - ((float *)current)[4];
-            if (upper < 0.0f &&
-                ((float *)current)[5] - *(float *)((u8 *)locals.bounds + axis) < 0.0f) {
-                if (inverted == (((float *)current)[1] <
-                                 *(float *)((u8 *)locals.bounds + axis + 0x18))) {
+            RpPlaneSector *plane = (RpPlaneSector *)sector;
+            f32 left = *(f32 *)((u8 *)&inf + plane->type) - plane->leftValue;
+            f32 right = plane->rightValue - *(f32 *)((u8 *)&sup + plane->type);
+            if (FLOATBITS(left) < 0 && FLOATBITS(right) < 0) {
+                s32 inFront = *(f32 *)((u8 *)&pos + plane->type) > plane->value;
+                if ((backToFront && inFront) || (!backToFront && !inFront)) {
                     depth++;
-                    locals.parents[depth] = (u32 *)current[3];
-                    current = (u32 *)current[2];
+                    stack[depth] = plane->rightSubTree;
+                    sector = plane->leftSubTree;
                 } else {
                     depth++;
-                    locals.parents[depth] = (u32 *)current[2];
-                    current = (u32 *)current[3];
+                    stack[depth] = plane->leftSubTree;
+                    sector = plane->rightSubTree;
                 }
-            } else if (upper < 0.0f) {
-                current = (u32 *)current[2];
+            } else if (FLOATBITS(left) < 0) {
+                sector = plane->leftSubTree;
             } else {
-                current = (u32 *)current[3];
+                sector = plane->rightSubTree;
             }
         }
-        if (depth < 0) {
-            entry[2] = (u32)count;
-            return argument;
-        }
-    }
-}}}
+    } while (depth >= 0);
+    ext->numSectors = count;
+    return world;
+}
 
 u32 fn_804619C8(u32 first, u32 second) {
     fn_804621C0(second, first);
@@ -672,20 +732,20 @@ u32 fn_804619C8(u32 first, u32 second) {
 void *fn_80461A00(u8 *object, void *entry) {
     void *candidate = object + lbl_805F150C;
     if (candidate != NULL && entry == *(void **)candidate) {
-        fn_8046221C(entry, object);
+        fn_8046221C(entry, (RpAtomic *)object);
     }
     return object;
 }
 
 u32 fn_80461A50(u32 first, u32 second) {
-    fn_80462578(second, first);
+    fn_80462578((RpWorld *)second, (RpLight *)first);
     return first;
 }
 
 void *fn_80461A88(u8 *object, void *entry) {
     void *candidate = object + lbl_805F1514;
     if (candidate != NULL && entry == *(void **)candidate) {
-        fn_80462618(entry, object);
+        fn_80462618(entry, (RpLight *)object);
     }
     return object;
 }
@@ -703,8 +763,9 @@ void *fn_80461B10(u8 *object, void *entry) {
     return object;
 }
 
-void fn_80461B60(u32 first, u32 second, u32 *third) {
-    fn_8045C56C(third[0x15], (u32)third, first, (u32)third + 0x20);
+RwStream *fn_80461B60(RwStream *stream, s32 binaryLength, const void *object) {
+    const RpGeometry *geometry = (const RpGeometry *)object;
+    return fn_8045C56C(geometry->mesh, geometry, stream, &geometry->matList);
 }
 
 void *fn_80461B94(void *stream, void *entry, u32 *object) {
@@ -751,7 +812,8 @@ void fn_80461D08(void) {
 
 void fn_80461D28(void *stream, void *entry, u32 *object) {
     u32 value = fn_8045FEA0(object);
-    fn_8045C56C(object[0x1E], value, (u32)stream, value + 0x10);
+    fn_8045C56C((const RpMeshHeader *)object[0x1E], (const void *)value, (RwStream *)stream,
+                (const RpMaterialList *)(value + 0x10));
 }
 
 void *fn_80461D7C(void *stream, void *entry, u32 *object) {
@@ -843,91 +905,68 @@ void *fn_804621C0(u32 stream, u32 object) {
     return (void *)stream;
 }
 
-void *fn_8046221C(void *stream, void *object_) {
-    u32 *object = (u32 *)object_;
-    u32 *target = (u32 *)((u8 *)object + lbl_805F150C);
-    u32 value = object[5];
-    if (value != 0) {
-        fn_8048071C(value);
+/* RpWorldRemoveAtomic: frees the atomic's instance data and the ties to the sectors it was in. */
+RpWorld *fn_8046221C(RpWorld *world, RpAtomic *atomic) {
+    RpWorld **atomicWorld = &ATOMICWORLD(atomic);
+    if (atomic->repEntry != NULL) {
+        fn_8048071C((u32)atomic->repEntry);
     }
     {
-    u32 *link = ((u32 **)object)[0x19];
-    u32 *sentinel = (u32 *)((u8 *)object + 0x64);
-    while (link != sentinel) {
-        u32 *node = link - 3;
-        link = (u32 *)*link;
-        if (node[2] == 0 || node[5] == 0) {
-            continue;
+        RwLLLink *end = &atomic->llWorldSectorsInAtomic.link;
+        RwLLLink *cur = atomic->llWorldSectorsInAtomic.link.next;
+        while (cur != end) {
+            RpTie *tie = (RpTie *)((u8 *)cur - 12);
+            cur = cur->next;
+            if (tie->apAtom != NULL && tie->worldSector != NULL) {
+                rwLinkListRemoveLLLink(&tie->lWorldSectorInAtomic);
+                rwLinkListRemoveLLLink(&tie->lAtomicInWorldSector);
+                RwFreeListFree(RPWORLDOBJGLOBAL(atomicTieFreeList), tie);
+            }
         }
-        {
-        u32 value = node[3];
-        *(u32 *)node[4] = value;
-        value = node[4];
-        *(u32 *)(node[3] + 4) = value;
-        value = node[0];
-        *(u32 *)node[1] = value;
-        value = node[1];
-        *(u32 *)(node[0] + 4) = value;
-        ((void (*)(u32, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
-            *(u32 *)(RWENGINEBYTES + lbl_805F1518.globalsOffset), node);
-    }}
-    *target = 0;
-    return stream;
-}}
+    }
+    *atomicWorld = NULL;
+    return world;
+}
 
 u32 fn_804622F0(u8 *object) {
     return *(u32 *)(object + lbl_805F150C);
 }
 
-void *fn_804622FC(void *stream, void *object_) {
-    u32 *object = (u32 *)object_;
-    u32 *target = (u32 *)((u8 *)object + lbl_805F1510);
-    u32 value = object[1];
-    u32 *link = (u32 *)((u8 *)stream + 0x2C);
-    object[8] = ((u32 *)stream)[0x0B];
-    object[9] = (u32)link;
-    link[1] = (u32)(object + 8);
-    ((u32 *)stream)[0x0B] = (u32)(object + 8);
-    ((u32 *)stream)[9] = ((u32 *)stream)[9] + 1;
-    target[0] = (u32)stream;
-    fn_80456C54(object, (void *)fn_804619C8, stream);
-    fn_80456D54(object, (void *)fn_80461A50, stream);
-    fn_80456CD0(object, (void *)fn_80461AD8, stream);
-    if (value != 0) {
-        fn_8047E990(value + 0x10, 0);
-        fn_8048722C(value);
+/* RpWorldAddClump: links the clump into the world and adds its atomics, lights and cameras. */
+RpWorld *fn_804622FC(RpWorld *world, rpWorldObjClump *clump) {
+    rpClumpWorldExt *ext = CLUMPWORLDEXT(clump);
+    void *frame = clump->object.parent;
+    rwLinkListAddLLLink(&world->clumpList, &clump->inWorldLink);
+    world->numClumpsInWorld++;
+    ext->world = world;
+    fn_80456C54(clump, (void *)fn_804619C8, world);
+    fn_80456D54(clump, (void *)fn_80461A50, world);
+    fn_80456CD0(clump, (void *)fn_80461AD8, world);
+    if (frame != NULL) {
+        fn_8047E990((u32)frame + 0x10, 0);
+        fn_8048722C((u32)frame);
     }
-    target[1] = *(u32 *)(RWENGINEBYTES + lbl_805F1518.globalsOffset + 8);
-    return stream;
+    ext->frame = RPWORLDOBJGLOBAL(frame);
+    return world;
 }
 
-void *fn_804623EC(void *stream, void *object_) {
-    u32 *object = (u32 *)object_;
-    u32 *target = (u32 *)((u8 *)object + lbl_805F1510);
-    u32 *entry = *(u32 **)target;
-    if (entry != NULL) {
-        entry[9] = entry[9] - 1;
-        entry = *(u32 **)target;
-        if ((u32)(object + 8) == entry[0x0A]) {
-            entry[0x0A] = object[8];
+/* RpWorldRemoveClump. */
+RpWorld *fn_804623EC(RpWorld *world, rpWorldObjClump *clump) {
+    rpClumpWorldExt *ext = CLUMPWORLDEXT(clump);
+    if (ext->world != NULL) {
+        ext->world->numClumpsInWorld--;
+        if (&clump->inWorldLink == ext->world->currentClumpLink) {
+            ext->world->currentClumpLink = clump->inWorldLink.next;
         }
-        {
-        u32 *link = (u32 *)object[9];
-        link[0] = object[8];
-        link = (u32 *)object[8];
-        link[1] = object[9];
-        fn_80456C54(object, (void *)fn_80461A00, stream);
-        fn_80456D54(object, (void *)fn_80461A88, stream);
-        fn_80456CD0(object, (void *)fn_80461B10, stream);
-        *target = 0;
-        return stream;
-    }} else {
-        u32 args[2];
-        args[0] = 2;
-        args[1] = fn_8047DC28(4);
-        fn_8047DB84((RwError *)args);
-        return NULL;
+        rwLinkListRemoveLLLink(&clump->inWorldLink);
+        fn_80456C54(clump, (void *)fn_80461A00, world);
+        fn_80456D54(clump, (void *)fn_80461A88, world);
+        fn_80456CD0(clump, (void *)fn_80461B10, world);
+        ext->world = NULL;
+        return world;
     }
+    RWERROR((4));
+    return NULL;
 }
 
 void *fn_804624E8(void *stream, void *callback, void *data) {
@@ -948,61 +987,28 @@ u32 fn_8046256C(u8 *object) {
     return *(u32 *)(object + lbl_805F1510);
 }
 
-void *fn_80462578(u32 stream, u32 object) {
-    u32 *target = (u32 *)(object + lbl_805F1514);
-    *target = stream;
-    if (*(u8 *)(object + 1) < 0x80) {
-        u32 value = *(u32 *)(stream + 0x3C);
-        u32 *link = (u32 *)(stream + 0x3C);
-        ((u32 *)object)[0x0D] = value;
-        ((u32 *)object)[0x0E] = (u32)link;
-        link[1] = object + 0x34;
-        *(u32 *)(stream + 0x3C) = object + 0x34;
+/* RpWorldAddLight: ambient and directional lights go on one list, positioned lights on the other. */
+RpWorld *fn_80462578(RpWorld *world, RpLight *light) {
+    LIGHTWORLD(light) = world;
+    if (light->object.object.subType < 0x80) {
+        rwLinkListAddLLLink(&world->directionalLightList, &light->inWorld);
     } else {
-        u32 value = *(u32 *)(object + 4);
-        if (value != 0) {
-            fn_8048722C(value);
+        void *frame = light->object.object.parent;
+        if (frame != NULL) {
+            fn_8048722C((u32)frame);
         }
-        value = *(u32 *)(stream + 0x34);
-        {
-        u32 *link = (u32 *)(stream + 0x34);
-        ((u32 *)object)[0x0D] = value;
-        ((u32 *)object)[0x0E] = (u32)link;
-        link[1] = object + 0x34;
-        *(u32 *)(stream + 0x34) = object + 0x34;
-    }}
-    return (void *)stream;
+        rwLinkListAddLLLink(&world->lightList, &light->inWorld);
+    }
+    return world;
 }
 
-void *fn_80462618(void *stream, void *object_) {
-    u32 *object = (u32 *)object_;
-    u32 *target = (u32 *)((u8 *)object + lbl_805F1514);
-    *target = 0;
-    {
-    u32 *sentinel = (u32 *)((u8 *)object + 0x2C);
-    u32 *link = ((u32 **)object)[0x0B];
-    while (link != sentinel) {
-        u32 *node = link - 3;
-        link = (u32 *)*link;
-        {
-        u32 value = node[3];
-        *(u32 *)node[4] = value;
-        value = node[4];
-        *(u32 *)(node[3] + 4) = value;
-        value = node[0];
-        *(u32 *)node[1] = value;
-        value = node[1];
-        *(u32 *)(node[0] + 4) = value;
-        ((void (*)(u32, u32 *))*(u32 *)(RWENGINEBYTES + 0x11C))(
-            *(u32 *)(RWENGINEBYTES + lbl_805F1518.globalsOffset + 4), node);
-    }}
-    {
-    u32 value = object[0x0D];
-    *(u32 *)object[0x0E] = value;
-    value = object[0x0E];
-    *(u32 *)(object[0x0D] + 4) = value;
-    return stream;
-}}}
+/* RpWorldRemoveLight. */
+RpWorld *fn_80462618(RpWorld *world, RpLight *light) {
+    LIGHTWORLD(light) = NULL;
+    LightRemoveTies(light);
+    rwLinkListRemoveLLLink(&light->inWorld);
+    return world;
+}
 
 u32 fn_804626EC(u8 *object) {
     return *(u32 *)(object + lbl_805F1514);

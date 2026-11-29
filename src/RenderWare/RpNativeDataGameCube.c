@@ -6,9 +6,11 @@
  *   fn_8046510C / fn_80465138 / fn_80465180  native size / write / read of a geometry
  *   fn_804651AC / fn_80465200 / fn_80465260  native size / write / read of a world sector
  * Built with cflags_rw_r3 (configure.py).
- * Status: fn_80464A94 (the array rebasing loop's walker and counter trade registers; a separate
- * array pointer gets them right but starts the walk 12 bytes on) and fn_80464DAC (the writer) are
- * left.
+ * Matching (wave 42): the reader and the writer turn the offsets back into pointers through one
+ * inline helper (InstanceDataRebase); written out in each, GC/2.7 trades the walker's and the
+ * counter's registers. The writer takes the mesh count as an int: its data base is computed from
+ * numMeshes * 8 apart from the header size's numMeshes * sizeof (an unsigned long), which GC/2.7
+ * would share in a saved register (probes/RenderWare_RpNativeDataGameCube*.py).
  */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
@@ -90,6 +92,18 @@ extern s32 lbl_805F1524; /* offset of the descriptor pointer in a world sector (
 
 /* Reads a native data chunk into a new resource entry of the owner and turns the stored offsets
  * back into pointers. */
+/* Turns the instance data's array and display-list offsets into pointers. */
+static inline void InstanceDataRebase(RxGCInstanceHeader *header, RxGCInstanceMesh *meshes,
+                                      u32 numMeshes, u8 *base) {
+    u32 i;
+    for (i = 0; i < header->numArrays; i++) {
+        header->arrays[i].data = base + (u32)header->arrays[i].data;
+    }
+    for (i = 0; i < numMeshes; i++) {
+        meshes[i].displayList = base + (u32)meshes[i].displayList;
+    }
+}
+
 void *fn_80464A94(RwStream *stream, void *owner, RwResEntry **repEntryRef, u32 numMeshes) {
     u32 version;
     u32 size;
@@ -131,12 +145,7 @@ void *fn_80464A94(RwStream *stream, void *owner, RwResEntry **repEntryRef, u32 n
     meshes = (RxGCInstanceMesh *)((u8 *)(header + 1) +
                                   (header->numArrays - 1) * sizeof(RxGCInstanceArray));
     base = (u8 *)(((u32)meshes + numMeshes * sizeof(RxGCInstanceMesh) + 31) & ~31);
-    for (i = 0; i < header->numArrays; i++) {
-        header->arrays[i].data = base + (u32)header->arrays[i].data;
-    }
-    for (i = 0; i < numMeshes; i++) {
-        meshes[i].displayList = base + (u32)meshes[i].displayList;
-    }
+    InstanceDataRebase(header, meshes, numMeshes, base);
     (*repEntryRef)->link.next = NULL;
     (*repEntryRef)->link.prev = NULL;
     (*repEntryRef)->owner = owner;
@@ -151,7 +160,7 @@ void *fn_80464A94(RwStream *stream, void *owner, RwResEntry **repEntryRef, u32 n
 
 /* Writes a resource entry's instance data as a native data chunk: the platform, the sizes of the
  * header and of the data, then both, with the pointers stored as offsets from the data base. */
-RwStream *fn_80464DAC(RwStream *stream, RwResEntry *repEntry, u32 numMeshes) {
+RwStream *fn_80464DAC(RwStream *stream, RwResEntry *repEntry, int numMeshes) {
     s32 platform;
     u32 headerSize;
     u32 dataSize;
@@ -179,7 +188,7 @@ RwStream *fn_80464DAC(RwStream *stream, RwResEntry *repEntry, u32 numMeshes) {
     if (fn_8047D458(stream, &dataSize, sizeof(dataSize)) == NULL) {
         return NULL;
     }
-    base = (u8 *)(((u32)meshes + (numMeshes * sizeof(RxGCInstanceMesh) + 31)) & ~31);
+    base = (u8 *)(((u32)meshes + numMeshes * 8 + 31) & ~31);
     for (i = 0; i < header->numArrays; i++) {
         header->arrays[i].data = (void *)((u8 *)header->arrays[i].data - base);
     }
@@ -189,12 +198,7 @@ RwStream *fn_80464DAC(RwStream *stream, RwResEntry *repEntry, u32 numMeshes) {
     if (fn_80480ED0(stream, header, headerSize) == NULL) {
         return NULL;
     }
-    for (i = 0; i < header->numArrays; i++) {
-        header->arrays[i].data = base + (u32)header->arrays[i].data;
-    }
-    for (i = 0; i < numMeshes; i++) {
-        meshes[i].displayList = base + (u32)meshes[i].displayList;
-    }
+    InstanceDataRebase(header, meshes, numMeshes, base);
     if (fn_80480ED0(stream, meshes->displayList, dataSize) == NULL) {
         return NULL;
     }

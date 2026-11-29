@@ -4,7 +4,13 @@
  * geometry and world-sector instancing code calls. The file owns the jump tables of its switches
  * (.data 0x8056D978-0x8056DAF8). The vertex-array converters behind it (old Game/RwCpp29, RwCpp30,
  * built with GC/1.3.2) may continue this file; they are left as they are.
- * Most functions are still untyped drafts. */
+ * Most functions are still untyped drafts. Wave 42: fn_80465CDC renumbers each list through an
+ * inline helper (RenumberIndices), which gives most of retail's registers; left are the prologue's
+ * copy of numIndices (retail makes it after the allocation's size) and the inner loop, where retail
+ * keeps the remapped index in r12 apart from the loop bound (probes/RenderWare_RpGameCubeVertex.py).
+ * fn_80465ED4 allocates through RwMalloc itself (through the inline rwAlloc the header size and
+ * the result trade r30/r31); its copy loop's element size and walker offset still trade r26/r27.
+ * fn_80466194 (a draft) is left too. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -135,6 +141,27 @@ static inline u32 *rwAlloc(u32 size) {
     return (u32 *)((void *(*)(u32, u32))*(u32 *)((u8 *)lbl_805F15B4 + 0x108))(size, 0x3050D);
 }
 
+/* Renumbers one index list after a weld. */
+static inline void RenumberIndices(u16 *dst, const u16 *src, const s32 *remap, u32 numIndices) {
+    u32 j;
+    for (j = 0; j < numIndices; j++) {
+        u16 index = *src;
+        u32 below = 0;
+        u16 k;
+        if (remap[index] != -1) {
+            index = remap[index];
+        }
+        for (k = 0; k < index; k++) {
+            if (remap[k] != -1) {
+                below++;
+            }
+        }
+        src++;
+        *dst = index - below;
+        dst++;
+    }
+}
+
 u16 **fn_80465CDC(RpGCIndexRemap *remaps, u16 **indexLists, u32 count, u32 numIndices) {
     u32 rowSize;
     u16 **rows;
@@ -153,50 +180,31 @@ u16 **fn_80465CDC(RpGCIndexRemap *remaps, u16 **indexLists, u32 count, u32 numIn
         offset += rowSize;
     }
     for (i = 0; i < count; i++) {
-        s32 *remap = remaps[i].remap;
-        u16 *src = indexLists[i];
-        u16 *dst = rows[i];
-        u32 j;
-        for (j = 0; j < numIndices; j++) {
-            u16 index = *src;
-            u32 below = 0;
-            u16 k;
-            if (remap[index] != -1) {
-                index = remap[index];
-            }
-            for (k = 0; k < index; k++) {
-                if (remap[k] != -1) {
-                    below++;
-                }
-            }
-            src++;
-            *dst = index - below;
-            dst++;
-        }
+        RenumberIndices(rows[i], indexLists[i], remaps[i].remap, numIndices);
     }
     return rows;
 }
 
 u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
-    u32 bytes = (streams & 0x1FFFFFFF) * 8;
+    u32 headerBytes = (streams & 0x1FFFFFFF) * 8;
+    u32 *result;
+    u32 bytes = headerBytes;
     { u32 i; for (i = 0; i < streams; i++) {
         bytes += descriptors[i * 2 + 1] * rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
     }}
-    {
-    u32 *result = rwAlloc(bytes);
+    result = (u32 *)RwMalloc(bytes, 0x3050D);
     if (result == NULL) return NULL;
-    {
-    u32 headerBytes = (streams & 0x1FFFFFFF) * 8;
     memset(result, 0, headerBytes);
     { u32 i, offset; for (i = 0, offset = headerBytes; i < streams; i++) {
         result[i * 2] = (u32)result + offset;
         offset += descriptors[i * 2 + 1] * rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
     }}
     { u32 i; for (i = 0; i < streams; i++) {
+        u32 j;
         u32 size = rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
         u8 *dest = (u8 *)result[i * 2];
         u8 *source = *(u8 **)(inputs + i * 0x18);
-        { u32 j; for (j = 0; j < vertices; j++) {
+        { for (j = 0; j < vertices; j++) {
             if (((s32 *)descriptors[i * 2])[j] == -1) {
                 memcpy(dest, source, size);
                 dest += size;
@@ -206,7 +214,8 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
         result[i * 2 + 1] = descriptors[i * 2 + 1];
     }}
     return result;
-}}}
+}
+
 
 /* descriptors is an array of 0x18-byte stream descriptors: +0x0 element data
  * pointer, +0x4 element type, +0x8 onward signed stream indices whose elements
