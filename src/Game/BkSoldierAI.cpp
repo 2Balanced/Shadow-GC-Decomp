@@ -17,7 +17,19 @@
  * differing words of the relinked DOL are in those tables at 0x80003144 and 0x80003328, not in the
  * unit's own code (72 words). The unit also emits as its own the three EnemyStatFunc stubs retail
  * imports (fn_8017DE10, vfStat_0x20 and vfStat_0x2C, which retail defines in Game/EggPawnAI.o) and
- * the two unused-parameter helpers (BkSoldierAI_UnusedPara0x4C and BkSoldierAI_UnusedStatus0x34). */
+ * the two unused-parameter helpers (BkSoldierAI_UnusedPara0x4C and BkSoldierAI_UnusedStatus0x34).
+ *
+ * Measured in wave 42: the twelve pairs are weak and fold into Game/EggPawn.o's at link time; what
+ * differs is .bss. Retail's starts with 0x90 bytes nothing references (twelve 12-byte destructor
+ * records), then the record of EnemyBaseAI's GoHome state, the soldier's Standing and Moving
+ * records and the unit's seven. GC/2.7 makes a record for every state getter it reads (twelve for
+ * EnemyBaseAI, GoHome's among them in declaration order), and the link drops the eleven nothing
+ * references, so the unit's .bss starts with GoHome's record 0x90 bytes early. With GetGoHomeState
+ * defined out of the class, after it, its record comes after the other eleven and the linked .bss
+ * is retail's from 0x805805C0 on; the 0x90 bytes in front are what is missing. Only a section the
+ * linker keeps whole (a live reference to its pool base, as in Game/EggPawnAI.cpp) keeps unused
+ * records or an unused array (tried: s_unused[0x90] ahead of the includes is dropped too), and an
+ * unused stand-in that reaches .bss through its pool base is dropped along with the reference. */
 /* See EnemyBaseAI (Game/EnemyAI.h). */
 #define ENEMY_BASE_AI_STATES
 #define SOLDIER_COMMON_AI_STATES

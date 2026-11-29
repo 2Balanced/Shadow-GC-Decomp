@@ -10,7 +10,12 @@
  * HeavyDog0510CtrlUnit's vtable after the mode units' (and its destructor thunk before theirs),
  * while GC/2.7 generates it with the first inline constructor it compiles, before them. No
  * placement of the inline constructor and destructor (in the unit, in the header, in the class,
- * a non-inline destructor, an unused out-of-line user) changes that. */
+ * a non-inline destructor, an unused out-of-line user) changes that. Measured in wave 42 with small
+ * test units: GC/2.7 creates the vtable of a base class without a key function together with the
+ * vtable of the first class derived from it that it creates, here HeavyDog0510ModeCtrlUnit's (Tick
+ * is the first function generated), and the thunks come out in the reverse order of the vtables.
+ * Only a key function of the base generated last moves its vtable last, and retail has no such
+ * function (its destructor is the inline copy at 0x80251790, behind its first caller). */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #define HEAVYDOGVARPARAM_FULL
 #include "Effect/System/EffectElement.h"

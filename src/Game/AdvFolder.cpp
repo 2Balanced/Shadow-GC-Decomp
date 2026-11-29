@@ -1,78 +1,22 @@
 /* AdvReal::AdvFolder (class name from RTTI; its task name is the same string): the front-end task.
  * It sets up the front-end managers, picks the first phase from the stage sequence that just ended
  * (none: the memory card check; a story: the story library, ...) and then runs the phase manager
- * every frame. This unit also holds the phase manager's functions (see Game/AdvPhaseManager.h),
- * which create each phase through a shared_ptr<AdvBase>. File name from the class. Names marked
- * "(name inferred)" are not original. Definitions are in reverse address order (deferred inlining
- * emits functions last-defined first).
+ * (Game/AdvPhaseManager.cpp) every frame. File name from the class. Names marked "(name inferred)"
+ * are not original. Definitions are in reverse address order (deferred inlining emits functions
+ * last-defined first).
  *
- * Every function and section matches in objdiff, but the unit stays NonMatching: retail places the
- * first RTTI name string the compiler emits after the source is read (the control block name for
- * Title::Phase, 0x804FE030) on an 8-byte boundary, leaving a 4-byte gap after "AdvReal::AdvFolder".
- * GC/2.7 aligns it to 4, so the linked .rodata is 8 bytes short. Game/Mission.cpp shows the same
- * gap before its first RTTI name (see docs/research-notes.md on the newer game compiler). */
-#include "Game/AdvBase.h"
+ * Retail's range 0x802B61B8..0x802B7CC0 holds two translation units, this one and the phase
+ * manager's: every data section of this one ends padded to 8 bytes (the 4-byte gap after
+ * "AdvReal::AdvFolder" in .rodata, the 4 bytes after the float constant in .sdata2), and the
+ * manager's sections start on those boundaries, as with Game/Mission.cpp's four units. Written as
+ * one unit, GC/2.7 packed the manager's first RTTI name right behind the folder's name, 8 bytes
+ * short of retail. */
 #include "Game/AdvPhaseManager.h"
 #include "Game/StageSequence.h"
 #include "Game/Task.h"
 #include "boost/shared_ptr.hpp"
 #include <dolphin/types.h>
 #include "size_assert.h"
-
-/* boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out of line; this unit
- * emits the copy for AdvBase (boost 1.32's definition). */
-namespace boost {
-template <> inline void shared_ptr<AdvReal::AdvBase>::reset() {
-    this_type().swap(*this);
-}
-} // namespace boost
-
-/* The phases the manager creates (class names from the RTTI of their shared_ptr control blocks),
- * declared as far as creating and deleting them needs. Each is 8 bytes. */
-namespace AdvReal {
-
-#define ADV_DECLARE_PHASE(ctorArgs)                                                                 \
-    class Phase : public AdvBase {                                                                  \
-      public:                                                                                       \
-        Phase ctorArgs;                                                                             \
-        virtual ~Phase();                                                                           \
-        virtual bool Tick();                                                                        \
-        virtual bool Draw();                                                                        \
-                                                                                                    \
-        /* 0x4 */ void *m_impl;                                                                     \
-    };
-
-namespace Title {
-ADV_DECLARE_PHASE(())
-}
-namespace Option {
-ADV_DECLARE_PHASE(())
-}
-namespace StoryLibrary {
-ADV_DECLARE_PHASE((int mode))
-}
-namespace Synopsis {
-ADV_DECLARE_PHASE(())
-}
-namespace SelectMode {
-ADV_DECLARE_PHASE(())
-}
-namespace BattleMode {
-ADV_DECLARE_PHASE(())
-}
-namespace Movie {
-ADV_DECLARE_PHASE(())
-}
-namespace MemoryCheck {
-ADV_DECLARE_PHASE(())
-}
-namespace Logo {
-ADV_DECLARE_PHASE(())
-}
-
-#undef ADV_DECLARE_PHASE
-
-} // namespace AdvReal
 
 /* An object holding a number display, kept in a function-local static (class name unknown; its
  * constructor 0x80353AB0 and the functions 0x80353A70 and 0x80353A90 are in another unit). */
@@ -126,72 +70,6 @@ void fn_801D2FD4(void);
 /* (behaviour unknown; see AdvMovie.cpp) */
 void fn_80173834(int arg0, float time);
 }
-
-UnkManager_801E5E00::UnkManager_801E5E00() {
-    m_request = 1;
-}
-
-extern "C" bool fn_802B7528(UnkManager_801E5E00 *manager, s32 id) {
-    manager->m_request = id;
-    return true;
-}
-
-bool UnkManager_801E5E00::Update() {
-    ChangePhase();
-    if (m_phase.get() != 0) {
-        return m_phase->Tick();
-    }
-    return false;
-}
-
-bool UnkManager_801E5E00::Draw() {
-    if (m_phase.get() != 0) {
-        return m_phase->Draw();
-    }
-    return false;
-}
-
-void UnkManager_801E5E00::ChangePhase() {
-    if (m_request != m_current) {
-        m_current = m_request;
-        m_phase.reset();
-        switch (m_current) {
-        case 0:
-            break;
-        case 1:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::Title::Phase);
-            break;
-        case 2:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::Option::Phase);
-            break;
-        case 3:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::StoryLibrary::Phase(0));
-            break;
-        case 4:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::StoryLibrary::Phase(1));
-            break;
-        case 5:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::Synopsis::Phase);
-            break;
-        case 6:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::SelectMode::Phase);
-            break;
-        case 7:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::BattleMode::Phase);
-            break;
-        case 8:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::Movie::Phase);
-            break;
-        case 9:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::MemoryCheck::Phase);
-            break;
-        case 10:
-            m_phase = boost::shared_ptr<AdvReal::AdvBase>(new AdvReal::Logo::Phase);
-            break;
-        }
-    }
-}
-
 namespace AdvReal {
 
 class AdvFolder : public Task {

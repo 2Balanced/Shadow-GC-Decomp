@@ -265,7 +265,8 @@ with those tools:
 | `Game/AdvFolder` | +732 | `.data` +24, `.rodata` -10, `.sbss` -7, `.sdata2` -4 |
 | `Game/csdRW` | +568 | `.data` +152, `.rodata` -6, `.bss` -7 |
 
-`Game/EnemyMotion` and `Game/ResourceManagerTask` remain the two to attack. The first is pure
+`Game/EnemyMotion` and `Game/ResourceManagerTask` remained the two to attack (wave 42 flipped the
+second, and `Game/AdvFolder`; see "Levers measured in wave 42"). The first is pure
 placement in a unit whose functions all match, so the question there is how to make GC/2.7 emit the
 same set of inline definitions in that translation unit as retail's did (retail emits only
 `__cl__Q25boost78function1...` inside the range and keeps `__dt__`, `clear__`, the `std::exception`
@@ -707,6 +708,62 @@ Two data-order rules came out of the same units:
   Compiling `~EffectCommandExec` second put its vtable first in `EffectObject`; declaring `Update`
   before `~EffectObject` (both override `EffectElement`'s slots, so the vtable is unchanged) makes
   `Update` the key function and restores retail's order.
+## Levers measured in wave 42
+
+Four of six link blockers flipped (`Game/ResourceManagerTask`, `Game/AdvFolder` with the new
+`Game/AdvPhaseManager`, `Game/VibrationManagerTask`). The emission rules below were measured with small
+test units compiled with the game's flags, then confirmed in the units.
+
+- **How GC/2.7 orders a unit's template instances.** After the unit's ordinary functions (reverse
+  definition order, each followed by the inline functions it referenced, last reference first) come
+  the out-of-line members of class template instances: class by class in the order the classes were
+  instantiated, inside a class its ordinary members in declaration order and then its member
+  template instances in reverse declaration order. A member whose inline members are not
+  instantiated yet is put back on a stack; inline functions that a generated member references go
+  on the same stack, and when the round is over the stack is popped last in, first out, each popped
+  function pushing its own inline callees. That is why `find<i>`'s inline members follow it, why a
+  plain inline function referenced only from the tail comes out late, and why members first needed
+  by the tail (`erase`, `insert_node`, `increment` of the tree) form a second round. Two levers
+  follow from it: declaring a member earlier in the class moves its instance (`MSL_TREE_INSERT_NODE_FIRST`
+  in `<map>`: `insert_node` ahead of `erase`, so that `erase`'s inline helper `fn_80013398` comes
+  out right behind `erase`), and an unused member whose body references an inline function pushes
+  it at the member's place in the round (`MSL_TREE_STEP_ANCHOR`, which puts `fn_80012E90` between
+  `comp` and `destroy`; the linker drops the member and the unused function that needs it).
+- **Whether an inline call is expanded is decided while the callee has no body yet.** An inline
+  function that calls a function with no body is expanded, and keeps that status: the tree
+  iterator's `operator++` is expanded into `fn_80012A30` only while `fn_80012E90` has none. The same
+  holds for an implicit destructor, which GC/2.7 builds once at its first use: a member destructor
+  given an inline body later in the file changes nothing (`Game/TextureUVAnimManagerTask`).
+- **`extern "C"` declarations in two namespaces are two functions to GC/2.7 and one symbol to the
+  linker.** `ResourceManagerTask` defines `fn_80012E90` as an inline function in a namespace of its
+  own, so the tree code in `std` (and every other unit) keeps calling the bodiless declaration.
+- **An unused ordinary function orders weak copies too.** `VibrationManagerTask`'s
+  `VibrationHandleOrderAnchor`, defined between `fn_8034AF24` and `AddRequest`, makes GC/2.7 emit the
+  handle's shared_ptr instances where retail has them, and that alone also fixed the order of the
+  control blocks' `dispose`/`get_deleter`, of the `checked_deleter` type_info records in `.sdata` and
+  of their guard bytes in `.sbss`.
+- **Constants a template binds to a reference follow the RTTI records** when left to the compiler:
+  `insert_unique`'s two `bool`s land after the unit's three RTTI records as in retail;
+  `MSL_TREE_BOOL_OBJECTS` (named objects) had put them first.
+- **8-byte padding at the end of a data section inside one split is a unit boundary**, as with
+  `Game/Mission.cpp`: retail's `Game/AdvFolder.cpp` range held the folder (its `.rodata` is the
+  task name padded to 8, its `.sdata2` a 5-byte string and a float padded to 16) and the phase
+  manager, whose `.rodata` starts with the 8-aligned control block name. Split into two units, both
+  link.
+- **The vtable of a base class without a key function is created with the first derived vtable**
+  (`Game/HeavyDog0510ModeCtrlUnit`): placing the base's inline constructor or destructor anywhere does
+  not move it; only a key function of the base generated last does. Thunks come out in the reverse
+  order of the vtables. Retail has the base's vtable after all derived ones, so the unit stays
+  NonMatching.
+- **The link drops unreferenced local data in a section it does not keep whole.** `Game/BkSoldierAI`'s
+  retail `.bss` starts with 0x90 bytes nothing references; GC/2.7's object has the records (eleven
+  EnemyBaseAI state getters it reads but never calls, plus GoHome's) and the link drops the unused
+  ones. An unused `s_unused[0x90]` is dropped too, and so is an unused function that reaches `.bss`
+  through its pool base, together with that reference. Defining `GetGoHomeState` outside the class
+  moves its record behind the other eleven, which makes the rest of the section retail's.
+- **Units whose functions all match can still have a stale stand-in name**: two units defining the same
+  global stand-in (`UnusedAllocationFailure` in `SavedataAnalyzer` and `TextureUVAnimManagerTask`)
+  link only while one of them is NonMatching; give stand-ins unit-specific names.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

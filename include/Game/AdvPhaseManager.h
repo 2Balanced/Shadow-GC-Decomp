@@ -9,8 +9,8 @@
 /* The front-end phase manager (class name unknown): the singleton fn_801E5E00 returns. It runs one
  * AdvReal phase at a time; fn_802B7528 requests the next one by id and the next Update creates it:
  * 1 Title, 2 Option, 3 and 4 StoryLibrary (mode 0 and 1), 5 Synopsis, 6 SelectMode, 7 BattleMode,
- * 8 Movie, 9 MemoryCheck, 10 Logo. Its functions are in Game/AdvFolder.cpp; the constructor is at
- * 0x802B7534. Member and function names are inferred. */
+ * 8 Movie, 9 MemoryCheck, 10 Logo. Its functions are in Game/AdvPhaseManager.cpp; the constructor
+ * is at 0x802B7534. Member and function names are inferred. */
 class UnkManager_801E5E00 {
   public:
     UnkManager_801E5E00();

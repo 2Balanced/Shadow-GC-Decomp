@@ -8,7 +8,15 @@
  * NonMatching: objdiff matches every function and section, but the linked DOL differs in one call,
  * the blocker of Game/DeltaMorphAnimManagerTask.cpp: retail calls the pair's destructor out of line
  * from the tree (0x801EB718) and inlines it for the temporary pair in fn_801EB660 (0x801EB6FC calls
- * the string's destructor directly); GC/2.7 does one or the other everywhere. */
+ * the string's destructor directly); GC/2.7 does one or the other everywhere. Measured in wave 42:
+ * without the clump's destructor fn_801EB660 and the whole function order come out as retail's
+ * (the pair's destructor is still emitted behind fn_801EB660, inlined or not), but the tree's
+ * destroy and the value allocator's destroy then inline it too. GC/2.7 decides once whether an
+ * implicit destructor can be inlined, when it first builds it: a string destructor given an inline
+ * body later in the file changes nothing, #pragma dont_inline takes the state at the end of the
+ * file for every function, and inline_depth or always_inline around fn_801EB660 have no effect.
+ * The stand-in below is named for this unit: SavedataAnalyzer.cpp defines UnusedAllocationFailure
+ * too, and the flipped unit failed to link on the duplicate. */
 #define MSL_PAIR_CONVERTING_CONSTRUCTOR
 #define MSL_PAIR_COPY_CALL
 #define MSL_STRING_COPY
@@ -81,7 +89,7 @@ const char *TextureUVAnimManagerTask::s_taskName = "TextureUVAnimManagerTask";
 /* Not called anywhere: the linker strips it from the game. Retail's .rodata has the allocation
  * failure message before the tree's length error, the order of a unit that uses it before the
  * tree's instances. */
-void UnusedAllocationFailure() {
+void TextureUVAnimUnusedAllocationFailure() {
     std::__msl_error("Memory allocation failure");
 }
 

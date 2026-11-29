@@ -6,30 +6,31 @@
  * rebalancing before a node is unlinked (fn_80013398). File name from the class; other names are
  * inferred.
  *
- * NonMatching: the unit has retail's 64 functions, with its size for every one of them and for
- * .text as a whole, and 62 of the 64 stand in retail's order. The two shared helpers do not:
- * retail emits them inside the tree's instance run (fn_80012E90 after value_compare's operator(),
- * fn_80013398 right after erase), as if they were instances of a template, while GC/2.7 emits
- * them here as a pair in front of erase_one, and no shape tried moves them apart:
- *  - writing either definition anywhere in the unit (nine places, from in front of the manager's
- *    destructor down to in front of Tick) keeps the two adjacent and moves them as a pair;
- *  - writing them as friends of a class template, the shape that fits fn_8000CD64's group in
- *    Game/CameraFactory.cpp, emits them separately but at 24 and 66 of 68, four too many;
- *  - writing them in <map_impl> between its own members (behind a macro only this unit defines)
- *    emits them where that text sits, at 0 and 1 of 64, never among the instances.
- * Retail's own call graph rules out a place for them too: fn_80012E90's first caller,
- * fn_80012A30, stands four places before value_compare's operator() while the helper itself is
- * after it, so GC/2.7 does not put a non-template function where it is first needed here. What
- * the link needs from them is only the distance: with the pair at 32 and 33, three bl words in
- * other units' callers change (0x800124f8, 0x80012878 and 0x8001294c), which is all that keeps
- * this unit's flip from holding main.dol. Retail's data also needs three tails we do not write: 2 B in .rodata after the last string
- * pool entry, 4 B in .bss after the manager and 3 B in .sdata2 after its pool constant. Its .sdata is
- * the right size but not the right order: the three RTTI records come before the two tree flags,
- * where our trailing #include <map_impl> emits the flags first. */
+ * The two helpers are where retail has them, inside the tree's instance run (fn_80012E90 after
+ * value_compare's operator() and comp, fn_80013398 right after erase), as GC/2.7 emits an inline
+ * function that a template instance references first. That takes three things, all measured:
+ *  - fn_80013398 is an inline function. Its only caller is erase, and <map>'s
+ *    MSL_TREE_INSERT_NODE_FIRST declares insert_node ahead of erase, so GC/2.7 generates insert_node
+ *    after erase's helper instead of between the two (insert_node waits for its own inline members,
+ *    and what waits comes out last first).
+ *  - fn_80012E90 is an inline function too, but one fn_80012A30's loop must not see: its iterator
+ *    increment is expanded there only while the step it calls has no body. The definition stands in
+ *    a namespace of its own, which GC/2.7 treats as a function apart from the std declaration the
+ *    tree code calls (both are the one extern "C" symbol to the linker).
+ *  - <map>'s MSL_TREE_STEP_ANCHOR member, defined below and called only by
+ *    ResourceTreeStepAnchor, references that definition. GC/2.7 generates the member after
+ *    destroy's instance is put back for its inline members and before find's, so the step comes
+ *    out between find's inline members and destroy, as in retail. The linker drops the member and
+ *    its caller.
+ * The tree's result flags of insert_unique are the compiler's own constants (MSL_TREE_BOOL_OBJECTS
+ * is not defined), which GC/2.7 places after the three RTTI records as retail does. Retail's
+ * sections end in alignment tails (2 B of .rodata, 4 B of .bss, 3 B of .sdata2, 2 B of .sdata)
+ * that the link pads the same way. */
 #define MSL_MAP_ERASE_KEY
 #define MSL_TREE_ERASE_VALUE_INLINE
 #define MSL_TREE_ITERATOR_ASSIGN_CALL
-#define MSL_TREE_BOOL_OBJECTS
+#define MSL_TREE_INSERT_NODE_FIRST
+#define MSL_TREE_STEP_ANCHOR
 #define MSL_TREE_END_NODE_NAME __tree_end_node_ResourceManager
 #include "Game/Resource.h"
 #include "Game/Task.h"
@@ -50,13 +51,13 @@ bool fn_8000CF60(__tree_node_base *node);
 void fn_8000CF6C(__tree_node_base *node, bool red);
 void fn_8000CF94(__tree_node_base *node, __tree_node_base *&root);
 void fn_8000D014(__tree_node_base *node, __tree_node_base *&root);
-/* Steps an iterator to the next node; declared here so that <map_impl>'s erase and increment can
- * call it, and defined below along with the rebalancing it uses. */
+/* Steps an iterator to the next node; the tree code calls it through this declaration, and it is
+ * defined below in a namespace of its own (see the header). */
 void fn_80012E90(__tree_node_base **iterator);
 }
 
 /* Rebalances the tree under root before z is unlinked. */
-extern "C" void fn_80013398(__tree_node_base *z, __tree_node_base *root) {
+extern "C" inline void fn_80013398(__tree_node_base *z, __tree_node_base *root) {
     __tree_node_base *y = z;
     if (z->left_ != 0 && z->right_ != 0) {
         fn_80012E90(&y);
@@ -165,9 +166,13 @@ extern "C" void fn_80013398(__tree_node_base *z, __tree_node_base *root) {
     }
 }
 
-/* Steps an iterator to the next node. */
-extern "C" void fn_80012E90(__tree_node_base **iterator) {
-    __tree_node_base *node = (*iterator)->right_;
+} // namespace std
+
+/* Steps an iterator to the next node: the body of std::fn_80012E90 (see the header). */
+namespace ResourceTreeStep {
+
+extern "C" inline void fn_80012E90(std::__tree_node_base **iterator) {
+    std::__tree_node_base *node = (*iterator)->right_;
     if (node != 0) {
         while (node->left_ != 0) {
             node = node->left_;
@@ -175,10 +180,19 @@ extern "C" void fn_80012E90(__tree_node_base **iterator) {
         *iterator = node;
         return;
     }
-    while (*iterator != __tree_parent(*iterator)->left_) {
-        *iterator = __tree_parent(*iterator);
+    while (*iterator != std::__tree_parent(*iterator)->left_) {
+        *iterator = std::__tree_parent(*iterator);
     }
-    *iterator = __tree_parent(*iterator);
+    *iterator = std::__tree_parent(*iterator);
+}
+
+} // namespace ResourceTreeStep
+
+namespace std {
+
+/* Never called: it makes GC/2.7 emit the iterator step where retail has it (see the header). */
+template <class T, class C, class K> void __tree<T, C, K>::step_anchor() {
+    ResourceTreeStep::fn_80012E90(0);
 }
 
 } // namespace std
@@ -357,10 +371,13 @@ extern "C" ResourceManager *fn_800122D4(void) {
     return s_instance;
 }
 
+/* Never called (the linker drops it): it needs the tree's step anchor (see the header). */
+void ResourceTreeStepAnchor() {
+    std::__tree<std::pair<const int, Resource *>, ResourceManager::ResourceMap::value_compare,
+                std::less<int> >::step_anchor();
+}
+
 void ResourceManagerTask::Tick(float dt) {
     fn_80012A30(fn_800122D4(), dt);
 }
-/* Retail's .sdata holds the RTTI records of the task and of Resource before insert_unique's result
- * flags; GC/2.7 emits those records with the two vtables, and the flags are named objects defined
- * where <map_impl> is included (see MSL_TREE_BOOL_OBJECTS there). */
 #include <map_impl>

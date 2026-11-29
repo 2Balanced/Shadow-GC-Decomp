@@ -400,6 +400,12 @@ template <class T, class C, class K = C> class __tree {
 #ifndef MSL_MULTIMAP_MEMBERS
     void clear();
 #endif
+#ifdef MSL_TREE_INSERT_NODE_FIRST
+    /* Only where MSL_TREE_INSERT_NODE_FIRST is defined before this header
+     * (Game/ResourceManagerTask.cpp): declared ahead of erase, GC/2.7 generates insert_node's
+     * instance ahead of erase's too, which puts erase's rebalancing helper right behind erase. */
+    node *insert_node(__tree_node_base *parent, bool left, bool leftmost, const T &v);
+#endif
 #ifdef MSL_MAP_ERASE_KEY
     void erase(iterator position);
 #endif
@@ -457,8 +463,19 @@ template <class T, class C, class K = C> class __tree {
         return begin_.first();
     }
 
+#ifndef MSL_TREE_INSERT_NODE_FIRST
     node *insert_node(__tree_node_base *parent, bool left, bool leftmost, const T &v);
+#endif
     void destroy(node *n);
+#ifdef MSL_TREE_STEP_ANCHOR
+  public:
+    /* Only where MSL_TREE_STEP_ANCHOR is defined before this header (Game/ResourceManagerTask.cpp):
+     * an unused member that unit defines, through which GC/2.7 emits the iterator step where the
+     * game has it (the linker drops the member and its caller). */
+    static void step_anchor();
+
+  private:
+#endif
 
     /* 0x0 */ __tree_size_pair<value_allocator, size_type> size_;
     /* 0x4 */ __tree_end_pair<node_allocator> header_;
