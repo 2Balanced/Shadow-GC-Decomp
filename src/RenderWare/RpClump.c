@@ -18,11 +18,22 @@
  * shows in a compare. fn_80456F0C copies the morph target's bounding sphere as one struct (word
  * pairs, as C copies structs); RpAtomicCreate (fn_80456DD8) and RpClumpCreate (fn_804573A8) match
  * with their list heads initialised as chained assignments (prev = next = &head), which gives
- * retail's scratch registers (probes/RenderWare_RpClump_W41c.py, W41d). fn_80457608
- * (RpClumpAddAtomic) loads the list head after forming
- * the two link addresses, where retail loads it first (7 rows, probes/RenderWare_RpClump_W41b.py).
- * RwCpp19Fail stands in for retail's inlined failure path of fn_80457698 (RpClumpStreamRead, a
- * draft).
+ * retail's scratch registers (probes/RenderWare_RpClump_W41c.py, W41d).
+ * Wave 42 (probes/RenderWare_RpClump_W42*.py): the geometry list reader (fn_80455F18) matches with
+ * the list indexed (its offsets are the compiler's: the cleanup loop, inlined, starts its offset
+ * as a copy of the zeroed counter); RpClumpAddAtomic (fn_80457608) matches written as the
+ * link-list macro over a link structure, returning the clump. The atomic's sphere resync
+ * (fn_80456560), RpAtomicSetGeometry (fn_80456F0C), RpAtomicDestroy (fn_80456FD8), RpClumpCreate
+ * (fn_804573A8) and RpClumpDestroy (fn_80457468) are `inline` definitions with external linkage:
+ * emitted where they stand, called by the code before them and expanded in
+ * RpAtomicGetWorldBoundingSphere (fn_804566D0), RpClumpClone (fn_80457090) and RpClumpStreamRead
+ * (fn_80457698: retail holds eight copies of RpClumpDestroy and no call to it), as in retail.
+ * Near misses: fn_80456560 (8 rows: GC/2.7 adds the bounding sphere's offset to the scaled
+ * morph target index where retail adds it as the loads' displacement), fn_804566D0 (the same, plus
+ * one saved register), RpClumpDestroy (fn_80457468, 12 rows of saved registers in the light and
+ * camera loops) and RpClumpClone (fn_80457090: retail's instructions, four saved registers in
+ * another order). RwCpp19Fail stands in for retail's inlined failure path of fn_80457698
+ * (RpClumpStreamRead, a draft).
  */
 #include <dolphin/types.h>
 
@@ -139,7 +150,7 @@ u32 fn_80456FD8();
 u32 fn_80457090();
 u32 * fn_804573A8();
 u32 fn_80457468();
-void fn_80457608();
+u32 *fn_80457608();
 u8 * fn_80457630();
 u8 * fn_80457664();
 u32 * fn_80457698();
@@ -214,11 +225,11 @@ void *fn_80455EB4(void *object) {
 }
 
 static inline void RwCpp18ClearStreamOwner(u32 *owner) {
-    u32 offset = 0;
-    { s32 i; for (i = 0; i < (s32)owner[1]; i++) {
-        fn_8045985C((u32 *)*(u32 *)(owner[0] + offset));
-        offset += 4;
-    } }
+    s32 i;
+
+    for (i = 0; i < (s32)owner[1]; i++) {
+        fn_8045985C(((u32 **)owner[0])[i]);
+    }
     if (owner[0] != 0) {
         ((void (*)(u32 *))*(u32 *)(lbl_805F15B4 + 0x10C))((u32 *)owner[0]);
         owner[0] = 0;
@@ -253,15 +264,14 @@ u32 *fn_80455F18(void *stream, u32 *owner) {
     } else {
         owner[0] = 0;
     }
-    { u32 offset = 0;
-    { s32 i; for (i = 0; i < (s32)count; i++) {
+    { { s32 i; for (i = 0; i < (s32)count; i++) {
         if (fn_8047CF50(stream, 15, NULL, &version) == 0) {
             RwCpp18ClearStreamOwner(owner);
             return NULL;
         }
         if (version >= 0x00035000 && version <= 0x00037002) {
             void *entry = fn_804599C8(stream);
-            *(u32 *)(owner[0] + offset) = (u32)entry;
+            ((void **)owner[0])[i] = entry;
             if (entry == NULL) {
                 RwCpp18ClearStreamOwner(owner);
                 return NULL;
@@ -271,7 +281,6 @@ u32 *fn_80455F18(void *stream, u32 *owner) {
             RwCpp18ClearStreamOwner(owner);
             return NULL;
         }
-        offset += 4;
     } }
     goto success;
 invalid:
@@ -408,42 +417,38 @@ invalid:
 
 
 
-void fn_80456560(u8 *object) {
+typedef struct ClumpMorphTarget {
+    u32 parent;
+    ClumpSphere boundingSphere;
+    u32 verts;
+    u32 normals;
+} ClumpMorphTarget;
+
+inline void fn_80456560(u8 *object) {
     u32 *fields = (u32 *)object;
-    s32 first = ((s16 *)object)[40];
-    s32 second = ((s16 *)object)[41];
     u32 *current = (u32 *)fields[6];
     if (current == NULL) {
         return;
     }
-    if (first != second && first < (s32)current[6] && second < (s32)current[6]) {
+    if (((s16 *)object)[40] != ((s16 *)object)[41] && ((s16 *)object)[40] < (s32)current[6] && ((s16 *)object)[41] < (s32)current[6]) {
         goto interpolate;
     }
-    if (first < (s32)current[6] && second < (s32)current[6]) {
+    if (((s16 *)object)[40] < (s32)current[6] && ((s16 *)object)[41] < (s32)current[6]) {
         goto copy_indexed;
     }
-    {
-        u32 *source = (u32 *)current[23];
-        fields[7] = source[1];
-        fields[8] = source[2];
-        fields[9] = source[3];
-        fields[10] = source[4];
-    }
+    *(ClumpSphere *)(object + 0x1C) = ((ClumpMorphTarget *)current[23])[0].boundingSphere;
     goto finished;
 copy_indexed:
     {
-        u32 *source = (u32 *)((u8 *)current[23] + first * 28);
-        fields[7] = source[1];
-        fields[8] = source[2];
-        fields[9] = source[3];
-        fields[10] = source[4];
+        ClumpMorphTarget *target = (ClumpMorphTarget *)current[23] + ((s16 *)object)[40];
+        *(ClumpSphere *)(object + 0x1C) = target->boundingSphere;
     }
     goto finished;
 interpolate:
     {
         u32 *base = (u32 *)current[23];
-        u32 *left = (u32 *)((u8 *)base + first * 28);
-        u32 *right = (u32 *)((u8 *)base + second * 28);
+        u32 *left = (u32 *)((u8 *)base + ((s16 *)object)[40] * 28);
+        u32 *right = (u32 *)((u8 *)base + ((s16 *)object)[41] * 28);
         f32 factor = ((f32 *)object)[22] * ((f32 *)object)[23];
         ((f32 *)object)[10] = factor * (((f32 *)right)[4] - ((f32 *)left)[4]) + ((f32 *)left)[4];
         ((f32 *)object)[7] = ((f32 *)right)[1] - ((f32 *)left)[1];
@@ -462,70 +467,23 @@ finished:
 }
 
 
+#define CLUMP_MAX(a, b) ((a) >= (b) ? (a) : (b))
+
 u32 *fn_804566D0(u8 *object) {
     u32 *fields = (u32 *)object;
     u32 *child = (u32 *)fields[1];
-    if ((fields[19] & 2) != 0 && fields[6] != 0) {
-        u32 *current = (u32 *)fields[6];
-        s32 first = ((s16 *)object)[40];
-        s32 second = ((s16 *)object)[41];
-        if (first != second && first < (s32)current[6] && second < (s32)current[6]) {
-            goto interpolate;
-        }
-        if (first < (s32)current[6] && second < (s32)current[6]) {
-            goto copy_indexed;
-        }
-        {
-            u32 *source = (u32 *)current[23];
-            fields[7] = source[1];
-            fields[8] = source[2];
-            fields[9] = source[3];
-            fields[10] = source[4];
-        }
-        goto updated;
-    copy_indexed:
-        {
-            u32 *source = (u32 *)((u8 *)current[23] + first * 28);
-            fields[7] = source[1];
-            fields[8] = source[2];
-            fields[9] = source[3];
-            fields[10] = source[4];
-        }
-        goto updated;
-    interpolate:
-        {
-            u32 *base = (u32 *)current[23];
-            u32 *left = (u32 *)((u8 *)base + first * 28);
-            u32 *right = (u32 *)((u8 *)base + second * 28);
-            f32 factor = ((f32 *)object)[22] * ((f32 *)object)[23];
-            ((f32 *)object)[10] = factor * (((f32 *)right)[4] - ((f32 *)left)[4]) + ((f32 *)left)[4];
-            ((f32 *)object)[7] = ((f32 *)right)[1] - ((f32 *)left)[1];
-            ((f32 *)object)[8] = ((f32 *)right)[2] - ((f32 *)left)[2];
-            ((f32 *)object)[9] = ((f32 *)right)[3] - ((f32 *)left)[3];
-            ((f32 *)object)[7] *= factor;
-            ((f32 *)object)[8] *= factor;
-            ((f32 *)object)[9] *= factor;
-            ((f32 *)object)[7] += ((f32 *)left)[1];
-            ((f32 *)object)[8] += ((f32 *)left)[2];
-            ((f32 *)object)[9] += ((f32 *)left)[3];
-        }
-    updated:
-        fields[19] &= ~2;
-        object[3] |= 1;
+    if ((fields[19] & 2) != 0) {
+        fn_80456560(object);
     }
     if (fn_80486CF0(child) != 0 || (object[3] & 1) != 0) {
         u32 *matrix = (u32 *)RwFrameGetLTM(child);
         fn_80482458((u32 *)(object + 44), fields + 7, matrix);
         if ((matrix[3] & 3) != 3) {
             f32 *m = (f32 *)matrix;
-            f32 first = m[4] * m[4] + m[5] * m[5] + m[6] * m[6];
-            f32 second = m[8] * m[8] + m[9] * m[9] + m[10] * m[10];
-            f32 third = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
-            f32 best = second >= first ? first : second;
-            if (third >= best) {
-                third = second >= first ? first : second;
-            }
-            ((f32 *)object)[14] = ((f32 *)object)[10] * fn_80482340(third);
+            f32 right = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
+            f32 up = m[4] * m[4] + m[5] * m[5] + m[6] * m[6];
+            f32 at = m[8] * m[8] + m[9] * m[9] + m[10] * m[10];
+            ((f32 *)object)[14] = ((f32 *)object)[10] * fn_80482340(CLUMP_MAX(right, CLUMP_MAX(up, at)));
         } else {
             ((f32 *)object)[14] = ((f32 *)object)[10];
         }
@@ -687,7 +645,7 @@ u8 *fn_80456DD8(void) {
  } } }}
 
 
-u8 *fn_80456F0C(u8 *object, u32 *nested, u32 flags) {
+inline u8 *fn_80456F0C(u8 *object, u32 *nested, u32 flags) {
     u32 *fields = (u32 *)object;
     if (nested != (u32 *)fields[6]) {
         if (nested != NULL) {
@@ -710,7 +668,7 @@ u8 *fn_80456F0C(u8 *object, u32 *nested, u32 flags) {
     return object;
 }
 
-u32 fn_80456FD8(u8 *object) {
+inline u32 fn_80456FD8(u8 *object) {
     u32 *fields = (u32 *)object;
     fn_80482144(lbl_8056D7E0, object);
     if (fields[5] != 0) {
@@ -732,104 +690,108 @@ u32 fn_80456FD8(u8 *object) {
     return 1;
 }
 
+/* RpClumpClone's state, handed to the per-atomic callback below. */
+typedef struct ClumpCloneData {
+    u32 *srcClump;
+    u32 *dstClump;
+    s32 success;
+} ClumpCloneData;
+
+/* The atomic's interpolator (0x14 bytes at 0x4C), copied as one structure. */
+typedef struct ClumpInterpolator {
+    u32 words[5];
+} ClumpInterpolator;
+
+/* RpAtomicClone. */
+static inline u8 *ClumpAtomicClone(u8 *atomic) {
+    u32 *fields = (u32 *)atomic;
+    u8 *newAtomic = fn_80456DD8();
+    u32 *newFields = (u32 *)newAtomic;
+
+    if (newAtomic == NULL) {
+        return NULL;
+    }
+    newAtomic[0] = atomic[0];
+    newAtomic[1] = atomic[1];
+    newAtomic[2] = atomic[2];
+    newAtomic[3] = atomic[3];
+    newFields[1] = 0;
+    newAtomic[2] = atomic[2];
+    fn_80458CBC(newAtomic, NULL);
+    fn_80456F0C(newAtomic, (u32 *)fields[6], 0);
+    *(ClumpSphere *)&newFields[7] = *(ClumpSphere *)&fields[7];
+    newFields[0x12] = fields[0x12];
+    newFields[0x1B] = fields[0x1B];
+    *(ClumpInterpolator *)&newFields[0x13] = *(ClumpInterpolator *)&fields[0x13];
+    fn_804821B0(lbl_8056D7E0, newAtomic, atomic);
+    return newAtomic;
+}
+
+/* Clones one atomic of the source clump into the new one. */
+static inline u8 *ClumpCloneAtomic(u8 *atomic, void *pData) {
+    ClumpCloneData *data = (ClumpCloneData *)pData;
+    u8 *newAtomic = ClumpAtomicClone(atomic);
+
+    if (newAtomic == NULL) {
+        data->success = 0;
+        return NULL;
+    }
+    if (((u32 *)atomic)[1] != 0) {
+        fn_80458CBC(newAtomic, *(void **)(((u32 *)atomic)[1] + 0xA0));
+        fn_80457608(data->dstClump, newAtomic);
+    } else {
+        u32 error[2];
+
+        fn_80456FD8(newAtomic);
+        error[0] = 2;
+        error[1] = fn_8047DC28(5);
+        fn_8047DB84(error);
+        return NULL;
+    }
+    return atomic;
+}
+
+/* RpClumpClone. */
 u32 fn_80457090(u32 *object) {
-    u32 *node = fn_804573A8(object);
-    if (node == NULL) {
+    ClumpCloneData data;
+
+    data.srcClump = object;
+    data.dstClump = fn_804573A8(object);
+    if (data.dstClump == NULL) {
         return 0;
     }
-    node[1] = (u32)fn_80486C5C(object[1]);
-    if (node[1] == 0) {
-        fn_80457468(node);
+    data.dstClump[1] = (u32)fn_80486C5C(data.srcClump[1]);
+    if (data.dstClump[1] == 0) {
+        fn_80457468(data.dstClump);
         return 0;
     }
+    data.success = 1;
+    {
+        u32 *end = data.srcClump + 2;
+        u32 *link = (u32 *)data.srcClump[2];
+        u32 *next;
+        u8 *atomic;
 
-    { volatile u32 status = 1;
-    u32 *sentinel = object + 2;
-    u32 *link = (u32 *)object[2];
-    while (link != sentinel) {
-        u32 next = *link;
-        u32 *current = link - 0x10;
-        u32 *created = (u32 *)fn_80456DD8();
-        if (created == NULL) {
-            status = 0;
-            break;
-        }
-
-        ((u8 *)created)[0] = ((u8 *)current)[0];
-        ((u8 *)created)[1] = ((u8 *)current)[1];
-        ((u8 *)created)[2] = ((u8 *)current)[2];
-        ((u8 *)created)[3] = ((u8 *)current)[3];
-        created[1] = 0;
-        ((u8 *)created)[2] = ((u8 *)current)[2];
-        fn_80458CBC(created, 0);
-        { u32 old = current[6];
-        if (old != created[6]) {
-            if (old != 0) fn_8045984C(old);
-            if (created[6] != 0) fn_8045985C(created[6]);
-            created[6] = old;
-            if (old != 0) {
-                u32 *extra = *(u32 **)(old + 0x5C);
-                created[7] = extra[1];
-                created[8] = extra[2];
-                created[9] = extra[3];
-                created[0xA] = extra[4];
+        while (link != end) {
+            next = (u32 *)*link;
+            atomic = (u8 *)(link - 0x10);
+            if (ClumpCloneAtomic(atomic, &data) == NULL) {
+                break;
             }
-            if (created[1] != 0 && fn_804622F0(created) != 0) {
-                fn_8048722C(created[1]);
-            }
+            link = next;
         }
-        created[7] = current[7];
-        created[8] = current[8];
-        created[9] = current[9];
-        created[0xA] = current[0xA];
-        created[0x12] = current[0x12];
-        created[0x1B] = current[0x1B];
-        fn_804821B0(lbl_8056D7E0, created, current);
-
-        if (created == NULL) {
-            status = 0;
-            break;
-        }
-        if (current[1] != 0) {
-            fn_80458CBC(created, *(u32 *)(current[1] + 0xA0));
-            fn_80457608(node, created);
-        } else {
-            fn_80482144(lbl_8056D7E0, created);
-            if (created[5] != 0) {
-                fn_8048071C(created[5]);
-            }
-            if (created[6] != 0) {
-                fn_8045985C(created[6]);
-                created[6] = 0;
-                if (created[1] != 0 && fn_804622F0(created) != 0) {
-                    fn_8048722C(created[1]);
-                }
-            }
-            fn_8048D834(created);
-            ((void (*)(u32 *))*(u32 *)(lbl_805F15B4 + clumpModule.globalsOffset + 0x11C))(created);
-            { u32 statusArgs[2];
-            statusArgs[0] = 2;
-            statusArgs[1] = fn_8047DC28(5);
-            fn_8047DB84(statusArgs);
-            status = 0;
-         }}
-        if (status == 0) {
-            break;
-        }
-        link = (u32 *)next;
-     }}
-
-    fn_80486CA4(object[1]);
-    if (status == 0) {
-        fn_80457468(node);
+    }
+    fn_80486CA4(data.srcClump[1]);
+    if (data.success == 0) {
+        fn_80457468(data.dstClump);
         return 0;
     }
-    node[0xA] = object[0xA];
-    fn_804821B0(lbl_8056D7F8, node, object);
-    return (u32)node;
- }}
+    data.dstClump[0xA] = data.srcClump[0xA];
+    fn_804821B0(lbl_8056D7F8, data.dstClump, data.srcClump);
+    return (u32)data.dstClump;
+}
 
-u32 *fn_804573A8(u32 *object) {
+inline u32 *fn_804573A8(u32 *object) {
     u8 *manager = *(u8 **)(lbl_805F15B4 + clumpModule.globalsOffset + 4);
     u32 *created = (u32 *)((void *(*)(u8 *, u32))*(u32 *)(lbl_805F15B4 + 0x118))(manager, 0x30010);
     if (created == NULL) {
@@ -851,7 +813,36 @@ u32 *fn_804573A8(u32 *object) {
     return created;
 }
 
-u32 fn_80457468(u32 *node) {
+/* RpClumpDestroy's light and camera loops: each member is taken out of the clump and destroyed. */
+static inline void ClumpDestroyLights(u32 *node) {
+    u32 *end = node + 4;
+    u32 *cur = (u32 *)node[4];
+    u32 *light;
+
+    while (cur != end) {
+        light = (u32 *)((u8 *)(cur - 1) - clumpLightExtOffset);
+        cur = *(u32 **)cur;
+        fn_80457630(*(u8 **)((u8 *)light + clumpLightExtOffset), (u8 *)light);
+        fn_8045ACD4(light);
+        if (light == NULL) break;
+    }
+}
+
+static inline void ClumpDestroyCameras(u32 *node) {
+    u32 *end = node + 6;
+    u32 *cur = (u32 *)node[6];
+    u32 *camera;
+
+    while (cur != end) {
+        camera = (u32 *)((u8 *)(cur - 1) - clumpCameraExtOffset);
+        cur = *(u32 **)cur;
+        fn_80457664(*(u8 **)((u8 *)camera + clumpCameraExtOffset), (u8 *)camera);
+        fn_804859F8(camera);
+        if (camera == NULL) break;
+    }
+}
+
+inline u32 fn_80457468(u32 *node) {
     fn_80482144(lbl_8056D7F8, node);
     { u32 *sentinel = node + 2;
     u32 *current;
@@ -879,27 +870,8 @@ u32 fn_80457468(u32 *node) {
         if (current == NULL) break;
      }}
 
-    current = (u32 *)node[4];
-    sentinel = node + 4;
-    while (current != sentinel) {
-        link = (u32 *)((u8 *)(current - 1) - clumpLightExtOffset);
-        { u32 *callback = *(u32 **)((u8 *)link + clumpLightExtOffset);
-        current = *(u32 **)current;
-        fn_80457630((u8 *)callback, (u8 *)link);
-        fn_8045ACD4(link);
-        if (link == NULL) break;
-     }}
-
-    current = (u32 *)node[6];
-    sentinel = node + 6;
-    while (current != sentinel) {
-        link = (u32 *)((u8 *)(current - 1) - clumpCameraExtOffset);
-        { u32 *callback = *(u32 **)((u8 *)link + clumpCameraExtOffset);
-        current = *(u32 **)current;
-        fn_80457664((u8 *)callback, (u8 *)link);
-        fn_804859F8(link);
-        if (link == NULL) break;
-     }}
+    ClumpDestroyLights(node);
+    ClumpDestroyCameras(node);
 
     if (node[1] != 0) {
         fn_80487208(node[1]);
@@ -909,16 +881,18 @@ u32 fn_80457468(u32 *node) {
     return 1;
  } }}
 
-void fn_80457608(u32 *object, u32 *other) {
-    u32 next = object[2];
-    u32 *node = object + 2;
-    u32 newNext = (u32)other + 0x40;
-    other[0x10] = next;
-    other[0x11] = (u32)node;
-    node = (u32 *)object[2];
-    node[1] = newNext;
-    object[2] = newNext;
-    other[0x0F] = (u32)object;
+typedef struct ClumpLLLink {
+    struct ClumpLLLink *next;
+    struct ClumpLLLink *prev;
+} ClumpLLLink;
+
+u32 *fn_80457608(u32 *clump, u32 *atomic) {
+    ((ClumpLLLink *)(atomic + 0x10))->next = ((ClumpLLLink *)(clump + 2))->next;
+    ((ClumpLLLink *)(atomic + 0x10))->prev = (ClumpLLLink *)(clump + 2);
+    ((ClumpLLLink *)(clump + 2))->next->prev = (ClumpLLLink *)(atomic + 0x10);
+    ((ClumpLLLink *)(clump + 2))->next = (ClumpLLLink *)(atomic + 0x10);
+    atomic[0x0F] = (u32)clump;
+    return clump;
 }
 
 u8 *fn_80457630(u8 *callback, u8 *other) {

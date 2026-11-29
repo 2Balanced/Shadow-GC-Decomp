@@ -12,7 +12,9 @@
  * Built as C with cflags_rw_c (configure.py); GC/2.0-2.7 give the same code, 1.3.2 is worse.
  * fn_8045345C (mul-recip) has retail's instructions but other float registers: retail keeps the
  * fourth matrix word in f7 and the determinant in f5, GC/2.7 f5 and f6 (14 rows in about 30
- * shapes, probes/RenderWare_RpUVAnimKeyFrame_W41.py).
+ * shapes, probes/RenderWare_RpUVAnimKeyFrame_W41.py). Wave 42: the float registers follow the
+ * declaration order of the locals; declared in this order 9 rows are left (the fourth word, the
+ * determinant and m01), the floor of every order tried (some 1300, W42.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -160,16 +162,26 @@ void fn_804533E0(float *out, float *from, float *to, float ratio)
 /* Undo the 2x2 block of a record on out, then take its translation back off. */
 void fn_8045345C(float *out, float *from)
 {
-    float determinant = from[2] * from[5] - from[3] * from[4];
+    float upperRight;
+    float inverse;
+    float m10;
+    float m00;
+    float determinant;
+    float m11;
+    float m01;
+    float lowerRight;
+    float lowerLeft;
+
+    determinant = from[2] * from[5] - from[3] * from[4];
     if (determinant != 0.0f) {
-        float inverse = 1.0f / determinant;
-        float upperRight = -from[3] * inverse;
-        float lowerLeft = -from[4] * inverse;
-        float lowerRight = from[5] * inverse;
-        float m10 = out[4];
-        float m11 = out[5];
-        float m00 = out[2];
-        float m01 = out[3];
+        inverse = 1.0f / determinant;
+        upperRight = -from[3] * inverse;
+        lowerLeft = -from[4] * inverse;
+        lowerRight = from[5] * inverse;
+        m10 = out[4];
+        m11 = out[5];
+        m00 = out[2];
+        m01 = out[3];
         out[2] = lowerRight * m00 + upperRight * m10;
         out[3] = lowerRight * m01 + upperRight * m11;
         /* Retail multiplies both second row terms by the same cofactor; the

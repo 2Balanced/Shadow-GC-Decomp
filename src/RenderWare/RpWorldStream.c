@@ -9,8 +9,16 @@
  * module record at 0x805F14B0 closes this file's .sbss. The plugin registries the readers walk
  * (lbl_8056D880, lbl_8056D898) belong to the world-sector and world files further on.
  *
- * Built as C with cflags_rw_c (configure.py). The three readers (fn_80454CE4, fn_804552AC and
- * RpWorldStreamRead) are wave-40 drafts; everything else matches.
+ * Built as C with cflags_rw_c (configure.py). Wave 42: the plane sector reader (fn_804552AC)
+ * matches with the chunk memory taken through an inline helper (WorldStreamAlloc: retail keeps the
+ * new sector in a scratch register for the stores before the first call and copies it to r31) and
+ * the children's results tested as they are stored. The world sector reader (fn_80454CE4, 42 rows
+ * of 370) and RpWorldStreamRead (51 of 380) are near misses: both read their bounding boxes as
+ * word-copied structures, the old-format triangles are unpacked by an inline helper (its offset
+ * starts as a copy of the zeroed counter), and the lists are initialised with chained assignments;
+ * what is left is retail's scratch copy of the sector (r8, then r31) and of the format word (r7,
+ * then r28), which GC/2.7 coalesces into the saved register, and the saved registers that follow
+ * from it (probes/RenderWare_RpWorldStream_W42*.py).
  */
 #include <dolphin/types.h>
 
@@ -131,8 +139,43 @@ u32 fn_80454CBC(u32 *object) {
         fn_8047DB84(error);                                                                  \
     } while (0)
 
+/* A vector as the sector reader copies it: three words. */
+typedef struct SectorV3d {
+    f32 x;
+    f32 y;
+    f32 z;
+} SectorV3d;
+
+static inline void *WorldStreamAlloc(u8 **cursor, u32 size) {
+    void *memory = *cursor;
+    *cursor += size;
+    return memory;
+}
+
+/* Pre-3.6.0.2 streams pack each triangle as two words; this unpacks them to four halfwords. */
+static inline void SectorConvertTriangles(u32 *sector, const s32 *header) {
+    s32 i;
+
+    for (i = 0; i < header[1]; i++) {
+        u32 packed[2];
+
+        u32 *source = (u32 *)sector[1] + i * 2;
+
+        packed[0] = source[0];
+        packed[1] = source[1];
+        ((u16 *)sector[1])[i * 4] = ((u16 *)packed)[1];
+        ((u16 *)sector[1])[i * 4 + 1] = ((u16 *)packed)[2];
+        ((u16 *)sector[1])[i * 4 + 2] = ((u16 *)packed)[3];
+        ((u16 *)sector[1])[i * 4 + 3] = ((u16 *)packed)[0];
+    }
+}
+
 u32 *fn_80454CE4(void *stream, u8 **cursor, u32 *object, u32 flags) {
+    u32 *base;
+    s32 status = 1;
     u32 version;
+    s32 header[11];
+
     if (fn_8047CF50(stream, 1, NULL, &version) == 0) {
         return NULL;
     }
@@ -143,24 +186,18 @@ u32 *fn_80454CE4(void *stream, u8 **cursor, u32 *object, u32 flags) {
         fn_8047DB84(error);
         return NULL;
     }
-    { u32 header[11];
     if (fn_80480D4C(stream, header, 44) != 44) {
         return NULL;
     }
     fn_8047D254(header, 44);
-    { u32 *base = (u32 *)*cursor;
-    *cursor += lbl_8056D880[0];
+    base = (u32 *)WorldStreamAlloc(cursor, lbl_8056D880[0]);
     if (base == NULL) {
         RWCPP17_ERROR13(lbl_8056D880[0]);
         return NULL;
     }
     base[0] = 0xFFFFFFFF;
-    base[27] = header[3];
-    base[28] = header[4];
-    base[29] = header[5];
-    base[24] = header[6];
-    base[25] = header[7];
-    base[26] = header[8];
+    *(SectorV3d *)&base[27] = *(SectorV3d *)&header[3];
+    *(SectorV3d *)&base[24] = *(SectorV3d *)&header[6];
     ((u16 *)base)[64] = (u16)header[0];
     ((u16 *)base)[66] = (u16)header[1];
     ((u16 *)base)[65] = (u16)header[2];
@@ -172,126 +209,108 @@ u32 *fn_80454CE4(void *stream, u8 **cursor, u32 *object, u32 flags) {
     base[31] = 0;
     base[13] = 0;
     base[30] = 0;
-    base[14] = (u32)(base + 14);
-    base[15] = (u32)(base + 14);
-    base[16] = (u32)(base + 16);
-    base[17] = (u32)(base + 16);
-    { s32 status = 1;
-    if ((object[2] & 0x01000000) != 0) {
-        goto finalize;
-    }
-    if (header[2] != 0) {
-        u32 bytes = header[2] * 12;
-        u32 *entries = (u32 *)*cursor;
-        *cursor += bytes;
-        base[2] = (u32)entries;
-        if (entries == NULL) {
-            RWCPP17_ERROR13(bytes);
-            status = 0;
-        }
-        if (status != 0 && fn_8047D784(stream, entries, bytes) == 0) {
-            status = 0;
-        }
-    }
-    if (status != 0 && (flags & 0x10) != 0) {
-        u32 bytes = header[2] * 4;
-        u32 *entries = (u32 *)*cursor;
-        *cursor += bytes;
-        base[3] = (u32)entries;
-        if (entries == NULL) {
-            RWCPP17_ERROR13(bytes);
-            status = 0;
-        }
-        if (status != 0 && fn_80480D4C(stream, entries, bytes) != bytes) {
-            status = 0;
-        }
-    }
-    if (status != 0 && (flags & 0x08) != 0) {
-        u32 bytes = header[2] * 4;
-        u32 *entries = (u32 *)*cursor;
-        *cursor += bytes;
-        base[12] = (u32)entries;
-        if (entries == NULL) {
-            RWCPP17_ERROR13(bytes);
-            status = 0;
-        }
-        if (status != 0 && fn_80480D4C(stream, entries, bytes) == 0) {
-            status = 0;
-        }
-    }
-    if (status != 0 && (s32)object[8] > 0) {
-        u32 stride = ((u16 *)base)[65] * 8;
-        u32 *current = base;
-        { s32 i; for (i = 0; i < (s32)object[8]; i++) {
-            u32 *entries = (u32 *)*cursor;
-            *cursor += stride;
-            current[4] = (u32)entries;
-            if (status != 0 && entries == NULL) {
-                RWCPP17_ERROR13(stride);
+    base[15] = base[14] = (u32)(base + 14);
+    base[17] = base[16] = (u32)(base + 16);
+    if ((object[2] & 0x01000000) == 0) {
+        if (header[2] != 0) {
+            u32 size;
+
+            size = header[2] * 12;
+            base[2] = (u32)WorldStreamAlloc(cursor, size);
+            if (base[2] == 0) {
+                RWCPP17_ERROR13(size);
                 status = 0;
-                break;
             }
-            if (status != 0 && fn_8047D784(stream, entries, stride) == 0) {
+            if (status != 0 && fn_8047D784(stream, (void *)base[2], size) == 0) {
                 status = 0;
-                break;
             }
-            current++;
-        } }
-    }
-    if (status != 0 && header[1] != 0) {
-        u32 bytes = header[1] * 8;
-        u32 *entries = (u32 *)*cursor;
-        *cursor += bytes;
-        base[1] = (u32)entries;
-        if (entries == NULL) {
-            RWCPP17_ERROR13(bytes);
-            status = 0;
+            if (status != 0 && (flags & 0x10) != 0) {
+                size = header[2] * 4;
+                base[3] = (u32)WorldStreamAlloc(cursor, size);
+                if (base[3] == 0) {
+                    RWCPP17_ERROR13(size);
+                    status = 0;
+                }
+                if (status != 0 && fn_80480D4C(stream, (void *)base[3], size) != size) {
+                    status = 0;
+                }
+            }
+            if (status != 0 && (flags & 0x08) != 0) {
+                size = header[2] * 4;
+                base[12] = (u32)WorldStreamAlloc(cursor, size);
+                if (base[12] == 0) {
+                    RWCPP17_ERROR13(size);
+                    status = 0;
+                }
+                if (status != 0 && fn_80480D4C(stream, (void *)base[12], size) == 0) {
+                    status = 0;
+                }
+            }
+            if (status != 0 && (s32)object[8] > 0) {
+                u32 stride;
+                s32 i;
+
+                stride = ((u16 *)base)[65] * 8;
+
+                for (i = 0; i < (s32)object[8]; i++) {
+                    base[4 + i] = (u32)WorldStreamAlloc(cursor, stride);
+                    if (status != 0 && base[4 + i] == 0) {
+                        RWCPP17_ERROR13(stride);
+                        status = 0;
+                        break;
+                    }
+                    if (status != 0 && fn_8047D784(stream, (void *)base[4 + i], stride) == 0) {
+                        status = 0;
+                        break;
+                    }
+                }
+            }
         }
-        if (status != 0 && fn_8047D684(stream, entries, bytes) == 0) {
-            status = 0;
+        if (status != 0 && header[1] != 0) {
+            u32 size = header[1] * 8;
+            base[1] = (u32)WorldStreamAlloc(cursor, size);
+            if (base[1] == 0) {
+                RWCPP17_ERROR13(size);
+                status = 0;
+            }
+            if (status != 0 && fn_8047D684(stream, (void *)base[1], size) == 0) {
+                status = 0;
+            }
+            if (status != 0 && version < 0x00036002) {
+                SectorConvertTriangles(base, header);
+            }
         }
     }
-    if (status != 0 && version < 0x00036002) {
-        u32 *entries = (u32 *)base[1];
-        { u32 i; for (i = 0; i < header[1]; i++) {
-            u32 *entry = entries + i * 2;
-            u32 first = entry[0];
-            u32 second = entry[1];
-            u16 *dest = (u16 *)entry;
-            dest[0] = (u16)(first >> 16);
-            dest[1] = (u16)(second >> 16);
-            dest[2] = (u16)first;
-            dest[3] = (u16)second;
-        } }
-    }
-finalize:
     if (status != 0) {
         fn_8048209C(lbl_8056D880, base);
         sectorExtA = 0;
         sectorExtB = 0;
-        if (fn_804816AC(lbl_8056D880, stream, base) == 0) {
+        if (status != 0 && fn_804816AC(lbl_8056D880, stream, base) == 0) {
             status = 0;
         }
         if (status != 0 && sectorExtA != 0) {
             fn_80481870(lbl_8056D880, sectorExtA, base, sectorExtB);
         }
     }
-    if (status != 0) {
-        return base;
+    if (status == 0) {
+        if ((((u8 *)object)[3] & 1) != 0) {
+            fn_8045F6E0(base);
+        } else {
+            fn_8045F7D0(base);
+        }
+        return NULL;
     }
-    if ((((u8 *)object)[3] & 1) != 0) {
-        fn_8045F6E0(base);
-    } else {
-        fn_8045F7D0(base);
-    }
-    return NULL;
- } } }}
+    return base;
+}
 
 
 u32 *fn_804552AC(void *stream, u8 **cursor, u32 *object, u32 flags) {
+    u32 *base;
+    s32 status = 1;
     u32 length;
     u32 version;
-    s32 status = 1;
+    s32 header[6];
+
     if (fn_8047CF50(stream, 1, &length, &version) == 0) {
         return NULL;
     }
@@ -302,21 +321,19 @@ u32 *fn_804552AC(void *stream, u8 **cursor, u32 *object, u32 flags) {
         fn_8047DB84(error);
         return NULL;
     }
-    { u32 header[6];
     memset(header, 0, 24);
     if (fn_80480D4C(stream, header, length) != length) {
         return NULL;
     }
     fn_8047D254(header, 24);
-    { u32 *base = (u32 *)*cursor;
-    *cursor += 24;
+    base = (u32 *)WorldStreamAlloc(cursor, 24);
     if (base == NULL) {
         RWCPP17_ERROR13(24);
         return NULL;
     }
     base[0] = header[0];
     ((f32 *)base)[1] = ((f32 *)header)[1];
-    if ((flags & 0x80000000) != 0) {
+    if ((flags & 0x40000000) != 0) {
         ((f32 *)base)[4] = ((f32 *)header)[4];
         ((f32 *)base)[5] = ((f32 *)header)[5];
     } else {
@@ -335,9 +352,7 @@ u32 *fn_804552AC(void *stream, u8 **cursor, u32 *object, u32 flags) {
             status = 0;
         }
         if (status != 0) {
-            u32 result = (u32)fn_80454CE4(stream, cursor, object, flags);
-            base[2] = result;
-            if (result == 0) {
+            if ((base[2] = (u32)fn_80454CE4(stream, cursor, object, flags)) == 0) {
                 status = 0;
             }
         }
@@ -353,63 +368,66 @@ u32 *fn_804552AC(void *stream, u8 **cursor, u32 *object, u32 flags) {
             status = 0;
         }
         if (status != 0) {
-            u32 result = (u32)fn_804552AC(stream, cursor, object, flags);
-            base[2] = result;
-            if (result == 0) {
-                status = 0;
-            }
-        }
-    }
-    if (status != 0 && header[3] != 0) {
-        if (fn_8047CF50(stream, 9, NULL, &version) == 0) {
-            status = 0;
-        }
-        if (status != 0 && (version < 0x00035000 || version > 0x00037002)) {
-            u32 error[2];
-            error[0] = 2;
-            error[1] = fn_8047DC28(0x80000004);
-            fn_8047DB84(error);
-            status = 0;
-        }
-        if (status != 0) {
-            u32 result = (u32)fn_80454CE4(stream, cursor, object, flags);
-            base[3] = result;
-            if (result == 0) {
-                status = 0;
-            }
-        }
-    } else if (status != 0) {
-        if (fn_8047CF50(stream, 10, NULL, &version) == 0) {
-            status = 0;
-        }
-        if (status != 0 && (version < 0x00035000 || version > 0x00037002)) {
-            u32 error[2];
-            error[0] = 2;
-            error[1] = fn_8047DC28(0x80000004);
-            fn_8047DB84(error);
-            status = 0;
-        }
-        if (status != 0) {
-            u32 result = (u32)fn_804552AC(stream, cursor, object, flags);
-            base[3] = result;
-            if (result == 0) {
+            if ((base[2] = (u32)fn_804552AC(stream, cursor, object, flags)) == 0) {
                 status = 0;
             }
         }
     }
     if (status != 0) {
-        return base;
-    }
-    if (base[2] != 0) {
-        if ((((u8 *)object)[3] & 1) != 0) {
-            fn_8045F6E0((u32 *)base[2]);
+        if (header[3] != 0) {
+            if (fn_8047CF50(stream, 9, NULL, &version) == 0) {
+                status = 0;
+            }
+            if (status != 0 && (version < 0x00035000 || version > 0x00037002)) {
+                u32 error[2];
+                error[0] = 2;
+                error[1] = fn_8047DC28(0x80000004);
+                fn_8047DB84(error);
+                status = 0;
+            }
+            if (status != 0) {
+                if ((base[3] = (u32)fn_80454CE4(stream, cursor, object, flags)) == 0) {
+                    status = 0;
+                }
+            }
         } else {
-            fn_8045F7D0((u32 *)base[2]);
+            if (fn_8047CF50(stream, 10, NULL, &version) == 0) {
+                status = 0;
+            }
+            if (status != 0 && (version < 0x00035000 || version > 0x00037002)) {
+                u32 error[2];
+                error[0] = 2;
+                error[1] = fn_8047DC28(0x80000004);
+                fn_8047DB84(error);
+                status = 0;
+            }
+            if (status != 0) {
+                if ((base[3] = (u32)fn_804552AC(stream, cursor, object, flags)) == 0) {
+                    status = 0;
+                }
+            }
         }
-        base[2] = 0;
     }
-    return NULL;
- } }}
+    if (status == 0) {
+        if (base[2] != 0) {
+            if ((((u8 *)object)[3] & 1) != 0) {
+                fn_8045F6E0((u32 *)base[2]);
+            } else {
+                fn_8045F7D0((u32 *)base[2]);
+            }
+            base[2] = 0;
+        }
+        return NULL;
+    }
+    return base;
+}
+
+
+/* A bounding box as the world reader copies it: six words. */
+typedef struct WorldBBox {
+    f32 sup[3];
+    f32 inf[3];
+} WorldBBox;
 
 u32 *fn_804556F4(void *stream) {
     u32 *type;
@@ -492,12 +510,9 @@ u32 *fn_804556F4(void *stream) {
     object[8] = stride;
     object[7] = 0;
     object[27] = 0;
-    object[11] = (u32)(object + 11);
-    object[12] = (u32)(object + 11);
-    object[13] = (u32)(object + 13);
-    object[14] = (u32)(object + 13);
-    object[15] = (u32)(object + 15);
-    object[16] = (u32)(object + 15);
+    object[12] = object[11] = (u32)(object + 11);
+    object[14] = object[13] = (u32)(object + 13);
+    object[16] = object[15] = (u32)(object + 15);
     if (fn_8047CF50(stream, 8, NULL, &nestedVersion) == 0) {
         fn_8045FFA0(object);
         return NULL;
@@ -555,12 +570,7 @@ u32 *fn_804556F4(void *stream) {
      }}
     object[9] = 0;
     object[10] = (u32)(object + 11);
-    object[20] = header[10];
-    object[21] = header[11];
-    object[22] = header[12];
-    object[23] = header[13];
-    object[24] = header[14];
-    object[25] = header[15];
+    *(WorldBBox *)&object[20] = *(WorldBBox *)&header[10];
     fn_8045FBA4(object);
     fn_80460120(object, 0);
     { u32 offset = 0;

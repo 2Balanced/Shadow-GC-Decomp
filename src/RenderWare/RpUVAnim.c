@@ -19,8 +19,12 @@
  * and the identity matrix written as chained assignments.
  * Floors: fn_80454294 and fn_804549DC test the eight interpolators in an unrolled loop whose copies
  * step the pointer (lwz 12(p); addi p,p,4); GC 1.3.2-2.7 fold every step into the offset, unrolled
- * by hand or by `#pragma opt_unroll_loops` (probes/RenderWare_RpUVAnim_W41b.py). fn_80453C04,
- * fn_80453E24 and fn_8045462C are wave-40 drafts.
+ * by hand or by `#pragma opt_unroll_loops` (probes/RenderWare_RpUVAnim_W41b.py). Wave 42: a plain
+ * counted loop compiled with GC 1.0-1.2.5n gives exactly retail's copies; 1.3 and later
+ * (1.3.2r, 2.0p1-2.7, 3.0a3-3.0a5) fold them, and no -opt flag or pragma of 2.7 keeps the steps
+ * (probes/RenderWare_RpUVAnim_W42.py), while 1.2.5n's prologues miss every other function of the
+ * file. fn_80453E24 (the stream write) has the same loop (unrolled by four, ctr 2) and is down to
+ * those steps. fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -208,37 +212,40 @@ u32 *fn_80453B64(u32 *object)
    element count; on failure the copies made so far are released again. */
 u32 *fn_80453C04(u32 *dest, u32 *source)
 {
-    u32 *destData = (u32 *)((u8 *)dest + uvAnimMaterialOffset);
     u32 *sourceData = (u32 *)((u8 *)source + uvAnimMaterialOffset);
-    u32 slot = 0;
-    for (; slot < 8; slot++) {
-        u32 node = sourceData[2 + slot];
-        if (node == 0) {
+    u32 *destData = (u32 *)((u8 *)dest + uvAnimMaterialOffset);
+    u32 slot;
+    s32 ok = 1;
+
+    for (slot = 0; slot < 8; slot++) {
+        u32 *node = (u32 *)sourceData[2 + slot];
+        if (node != NULL) {
+            u32 *anim = (u32 *)*node;
+            destData[2 + slot] = fn_804779DC(fn_804779A8(anim), *(u32 *)(*anim + 4));
+            if (destData[2 + slot] != 0) {
+                fn_80477BF0((u32 *)destData[2 + slot], node);
+                fn_80454618(anim);
+            } else {
+                ok = 0;
+                break;
+            }
+        } else {
             destData[2 + slot] = 0;
-            continue;
         }
-        { u32 list = *(u32 *)node;
-        u32 copy = fn_804779DC(fn_804779A8((u32 *)list), *(u32 *)(*(u32 *)list + 4));
-        destData[2 + slot] = copy;
-        if (copy == 0) {
-            break;
-        }
-        fn_80477BF0((u32 *)copy, (u32 *)node);
-        /* Not reached when the copy above failed, which is what retail does. */
-        fn_80454618((u32 *)list);
-     }}
-    if (slot == 8) {
-        return dest;
     }
-    { u32 i; for (i = 0; i < slot; i++) {
-        u32 copy = destData[2 + i];
-        if (copy != 0) {
-            fn_8045459C((u32 *)*(u32 *)copy);
-            fn_80477A8C(copy);
+    if (!ok) {
+        u32 i;
+        for (i = 0; i < slot; i++) {
+            if (destData[2 + i] != 0) {
+                fn_8045459C((u32 *)*(u32 *)destData[2 + i]);
+                fn_80477A8C(destData[2 + i]);
+            }
         }
-    } }
-    return 0;
+        return NULL;
+    }
+    return dest;
 }
+
 
 /* Create or drop the frame for each of the two slots by looking for a node whose
    element list names that slot. The argument is the payload block itself. */
@@ -283,31 +290,32 @@ u32 *fn_80453D08(u32 *object)
    node's 0x20 byte chunk. The length handed to the header call is not used. */
 void *fn_80453E24(void *stream, u32 length, u8 *object)
 {
-    u32 *slots = (u32 *)(object + uvAnimMaterialOffset + 0x08);
+    u32 *slots = (u32 *)(object + uvAnimMaterialOffset);
     u32 mask = 0;
     u32 size = 4;
-    { u32 pass; for (pass = 0; pass < 2; pass++) {
-        { u32 bit; for (bit = pass * 4; bit < pass * 4 + 4; bit++) {
-            if (slots[bit] != 0) {
-                mask |= 1u << bit;
-                size += 0x20;
-            }
-        } }
-    } }
+    u32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (slots[2 + i] != 0) {
+            mask |= 1 << i;
+            size += 0x20;
+        }
+    }
     if (fn_8047CEF0(stream, 1, size, 0x37002, 0x37) == 0) {
         return 0;
     }
     if (fn_8047D458(stream, &mask, 4) == 0) {
         return 0;
     }
-    { u32 i; for (i = 0; i < 8; i++) {
-        if (slots[i] != 0) {
-            /* Retail never checks the result of the node write. */
-            fn_80480ED0(stream, (void *)fn_804548E4((u32 *)*(u32 *)slots[i]), 0x20);
+    for (i = 0; i < 8; i++) {
+        if (slots[2 + i] != 0) {
+            u32 *name = (u32 *)fn_804548E4((u32 *)*(u32 *)slots[2 + i]);
+            fn_80480ED0(stream, name, 0x20);
         }
-    } }
+    }
     return stream;
 }
+
 
 
 /* A stand-in for an animation the dictionary does not hold: one node, two identity keyframes a
@@ -532,105 +540,108 @@ u32 *fn_80454618(u32 *object) {
 
 
 
+/* RpUVAnimMaterialApplyUpdate: resets the material's two UV matrices, then builds each animated
+ * channel's matrix from its interpolated keyframe and multiplies it in. Retail forms the two
+ * keyframe callbacks' addresses inside the loop; GC/2.7 hoists them unless loop-invariant code
+ * motion is off for this function. */
+#pragma push
+#pragma opt_loop_invariants off
 u32 *fn_8045462C(u32 *object) {
-    u32 *base = (u32 *)((u8 *)object + uvAnimMaterialOffset);
+    u32 *channel;
+    u32 *slot;
+    u32 *ext = (u32 *)((u8 *)object + uvAnimMaterialOffset);
     f32 first = 1.0f;
     f32 second = 0.0f;
-    u32 *record = (u32 *)base[0];
-    if (record != NULL) {
-        ((f32 *)record)[10] = first;
-        ((f32 *)record)[5] = first;
-        ((f32 *)record)[0] = first;
-        ((f32 *)record)[4] = second;
-        ((f32 *)record)[2] = second;
-        ((f32 *)record)[1] = second;
-        ((f32 *)record)[9] = second;
-        ((f32 *)record)[8] = second;
-        ((f32 *)record)[6] = second;
-        ((f32 *)record)[14] = second;
-        ((f32 *)record)[13] = second;
-        ((f32 *)record)[12] = second;
-        record[3] |= 0x00020003;
+    R2Matrix *uv;
+    s32 k;
+    s32 i;
+    u32 *interp;
+    u32 stride;
+    u32 callback;
+    s32 j;
+    f32 *data;
+    R2Matrix *target;
+
+    for (k = 0; k < 2; k++) {
+        uv = (R2Matrix *)ext[k];
+        if (uv != NULL) {
+            uv->at.z = first;
+            uv->up.y = first;
+            uv->right.x = first;
+            uv->up.x = second;
+            uv->right.z = second;
+            uv->right.y = second;
+            uv->at.y = second;
+            uv->at.x = second;
+            uv->up.z = second;
+            uv->pos.z = second;
+            uv->pos.y = second;
+            uv->pos.x = second;
+            uv->flags |= 0x00020003;
+        }
     }
-    record = (u32 *)base[1];
-    if (record != NULL) {
-        ((f32 *)record)[10] = first;
-        ((f32 *)record)[5] = first;
-        ((f32 *)record)[0] = first;
-        ((f32 *)record)[4] = second;
-        ((f32 *)record)[2] = second;
-        ((f32 *)record)[1] = second;
-        ((f32 *)record)[9] = second;
-        ((f32 *)record)[8] = second;
-        ((f32 *)record)[6] = second;
-        ((f32 *)record)[14] = second;
-        ((f32 *)record)[13] = second;
-        ((f32 *)record)[12] = second;
-        record[3] |= 0x00020003;
-    }
-    { u32 *current = base;
-    { s32 i; for (i = 0; i < 8; i++) {
-        u32 *entry = (u32 *)current[2];
-        if (entry != NULL) {
-            u32 *config = (u32 *)entry[0];
-            u32 stride = entry[9];
-            u32 callback = entry[15];
-            s32 count = (s32)entry[11];
-            u32 *data = entry + 19;
-            u32 *types = (u32 *)(config[5] + 32);
-            { s32 j; for (j = 0; j < count; j++) {
-                u32 type = types[0];
-                types++;
-                if (type < 2) {
-                    u32 *target = (u32 *)base[type];
+    for (i = 0, slot = ext; i < 8; i++) {
+        interp = (u32 *)slot[2];
+        if (interp != NULL) {
+            data = (f32 *)(interp + 19);
+            stride = interp[9];
+            j = 0;
+            channel = (u32 *)(((u32 *)interp[0])[5] + 0x20);
+            callback = interp[15];
+
+            for (; j < (s32)interp[11]; j++) {
+                if (*channel < 2) {
+                    target = (R2Matrix *)ext[*channel];
                     if (target != NULL) {
-                        u32 buffer[15];
-                        if (callback == (u32)fn_804532E4) {
-                            ((f32 *)buffer)[0] = ((f32 *)data)[2];
-                            ((f32 *)buffer)[1] = ((f32 *)data)[3];
-                            ((f32 *)buffer)[2] = 0.0f;
-                            ((f32 *)buffer)[4] = ((f32 *)data)[4];
-                            ((f32 *)buffer)[5] = ((f32 *)data)[5];
-                            ((f32 *)buffer)[6] = 0.0f;
-                            ((f32 *)buffer)[8] = 0.0f;
-                            ((f32 *)buffer)[9] = 0.0f;
-                            ((f32 *)buffer)[10] = 0.0f;
-                            ((f32 *)buffer)[12] = ((f32 *)data)[6];
-                            ((f32 *)buffer)[13] = ((f32 *)data)[7];
-                            ((f32 *)buffer)[14] = 0.0f;
-                            fn_8047EBA0(buffer);
-                        } else if (callback == (u32)fn_804535C8) {
-                            R2V3d extra = {0.0f, 0.0f, 1.0f};
-                            ((f32 *)buffer)[0] = ((f32 *)data)[3];
-                            ((f32 *)buffer)[1] = ((f32 *)data)[5];
-                            ((f32 *)buffer)[2] = 0.0f;
-                            ((f32 *)buffer)[4] = 0.0f;
-                            ((f32 *)buffer)[5] = ((f32 *)data)[4];
-                            ((f32 *)buffer)[6] = 0.0f;
-                            ((f32 *)buffer)[8] = 0.0f;
-                            ((f32 *)buffer)[9] = 0.0f;
-                            ((f32 *)buffer)[10] = 0.0f;
-                            ((f32 *)buffer)[12] = ((f32 *)data)[6];
-                            ((f32 *)buffer)[13] = ((f32 *)data)[7];
-                            ((f32 *)buffer)[14] = 0.0f;
-                            fn_8047EBA0(buffer);
-                            fn_8047F59C(buffer, (u32 *)lbl_8051BD40, 2);
-                            { f32 value = 180.0f * (((f32 *)data)[2] / 3.1415927f);
-                            fn_8047EFC8(buffer, (u32 *)&extra, 2, value);
-                            fn_8047F59C(buffer, (u32 *)lbl_8051BD4C, 2);
-                         }} else {
-                            ((void (*)(u32 *, u32 *))callback)(buffer, data);
+                        R2Matrix matrix;
+                        if ((u32)fn_804532E4 == callback) {
+                            matrix.right.x = data[2];
+                            matrix.right.y = data[3];
+                            matrix.right.z = 0.0f;
+                            matrix.up.x = data[4];
+                            matrix.up.y = data[5];
+                            matrix.up.z = 0.0f;
+                            matrix.at.x = 0.0f;
+                            matrix.at.y = 0.0f;
+                            matrix.at.z = 0.0f;
+                            matrix.pos.x = data[6];
+                            matrix.pos.y = data[7];
+                            matrix.pos.z = 0.0f;
+                            fn_8047EBA0((u32 *)&matrix);
+                        } else if ((u32)fn_804535C8 == callback) {
+                            R2V3d axis = {0.0f, 0.0f, 1.0f};
+                            matrix.right.x = data[3];
+                            matrix.right.y = data[5];
+                            matrix.right.z = 0.0f;
+                            matrix.up.x = 0.0f;
+                            matrix.up.y = data[4];
+                            matrix.up.z = 0.0f;
+                            matrix.at.x = 0.0f;
+                            matrix.at.y = 0.0f;
+                            matrix.at.z = 0.0f;
+                            matrix.pos.x = data[6];
+                            matrix.pos.y = data[7];
+                            matrix.pos.z = 0.0f;
+                            fn_8047EBA0((u32 *)&matrix);
+                            fn_8047F59C((u32 *)&matrix, (u32 *)lbl_8051BD40, 2);
+                            fn_8047EFC8((u32 *)&matrix, (u32 *)&axis, 2, 180.0f * (data[2] / 3.1415927f));
+                            fn_8047F59C((u32 *)&matrix, (u32 *)lbl_8051BD4C, 2);
+                        } else {
+                            ((void (*)(R2Matrix *, f32 *))callback)(&matrix, data);
                         }
-                        fn_8047F72C(target, buffer, 1);
+                        fn_8047F72C((u32 *)target, (u32 *)&matrix, 1);
+                        data = (f32 *)((u8 *)data + stride);
                     }
                 }
-                data = (u32 *)((u8 *)data + stride);
-            } }
+                channel++;
+            }
         }
-        current++;
-    } }
-    return fn_804A2BE0(object, (u32 *)base[0], (u32 *)base[1]);
- }}
+        slot++;
+    }
+    fn_804A2BE0(object, (u32 *)ext[0], (u32 *)ext[1]);
+    return object;
+}
+#pragma pop
 
 u32 fn_804548E4(u32 *object) {
     return object[5];

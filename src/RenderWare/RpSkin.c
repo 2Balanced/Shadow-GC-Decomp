@@ -9,9 +9,14 @@
  * shared with the back end, which also owns the pipelines kept in them.
  *
  * Built as C with cflags_rw_c (configure.py), the flags the code was matched with in wave 40.
- * Near misses: fn_8044BDF0 (RpSkinCreate: loop registers) and fn_8044C8C0 (5 rows: the skin
- * RpSkinCreate returns passes through r0, and the bone-shift counter gets an `li` of its own where
- * retail copies the zeroed loop counter; probes/RenderWare_RpSkin_W41*.py).
+ * Near misses: fn_8044BDF0 (RpSkinCreate: loop registers) and fn_8044C8C0 (3 rows: the bone-shift
+ * counter gets an `li` of its own where retail copies the zeroed loop counter;
+ * probes/RenderWare_RpSkin_W41*.py, W42*.py). Wave 42: keeping RpSkinGeometryGetSkin's result in
+ * `skin` gives retail's direct `mr r31,r3` after RpSkinCreate (tested by itself, the skin passed
+ * to the final RpSkinGeometrySetSkin made GC/2.7 copy the new skin through r0). The scans written as
+ * inline helpers do give retail's copied zero, but then the bone-matrix loop's counter and offset
+ * trade r26/r27 (one helper doing both scans with a shared `weights` keeps them, then `weights`
+ * and the bone count trade r12/r26); RpSkinCreate's scan as a helper copies its count in and out.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -523,7 +528,8 @@ void *fn_8044C8C0(void *stream, s32 length, void *object, s32 offset, s32 size) 
     u32 numBones;
     u32 i;
 
-    if (fn_8044CCAC(geometry) == NULL) {
+    skin = fn_8044CCAC(geometry);
+    if (skin == NULL) {
         if (!fn_8047D868(stream, &numBones, sizeof(u32))) {
             return NULL;
         }

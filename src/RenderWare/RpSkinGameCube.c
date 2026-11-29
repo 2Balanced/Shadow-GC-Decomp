@@ -8,18 +8,24 @@
  * boundary); RpUserData.c follows. Built as C with cflags_rw_c (configure.py), the flags the skin
  * code was matched with in wave 40.
  *
- * Not written:
- * - fn_8044D554 (positions only) and fn_8044D6E8 (positions and normals) set GQR5-GQR7 in the
- *   middle of compiled code; they own the u8[5] initializers at 0x805FB0A8-0x805FB0D0.
- * - fn_80450D6C, fn_80450F68, fn_80451080, fn_80451254, fn_804513C4, fn_80451618, fn_804517C8:
- *   hand-written paired-single assembly (they save their own registers and use psq_l/psq_st),
- *   which stays unwritten.
+ * Not written: fn_80450D6C, fn_80450F68, fn_80451080, fn_80451254, fn_804513C4, fn_80451618,
+ * fn_804517C8: hand-written paired-single assembly (they save their own registers and use
+ * psq_l/psq_st), which stays unwritten, so this file cannot become Matching.
+ * fn_8044D554 (positions only) and fn_8044D6E8 (positions and normals) set GQR5-GQR7 around the
+ * paired-single routines with short `asm` statements that only read or write those special
+ * registers (wave 42); the saved GQR5 is a volatile local, which keeps it at 8(r1) as retail has
+ * it, and the vertex-format tables are local u8[5] initializers (their templates are the
+ * .sdata2 objects at 0x805FB0A8-0x805FB0D0). fn_8044D554 matches; fn_8044D6E8 has retail's
+ * instructions but other registers in its format setup and its one-weight loop (W42f).
+ * RpSkinAtomicSetType (fn_80451E6C) matches with a `case 0:` beside the default (MWCC then
+ * splits the switch at 1, as retail does).
  * Near misses: fn_8044DA3C (retail forms lbl_8056D708's address in r3 after the object's copy;
  * GC/2.7 schedules it first, into r5), fn_8044DD1C and fn_8044DE74 (retail keeps incrementing the
  * run's bone counter beside its strength-reduced matrix offset; GC/2.7 drops the dead counter),
- * fn_80451BCC, and fn_80451E6C (RpSkinAtomicSetType: its switch compares 2 first where retail
- * compares 1, 3 rows; probes/RenderWare_RpSkinGameCube_W41b.py). The display-list instancing functions
- * (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts.
+ * fn_80451BCC (the display list address is read before the instance token is stored, and the
+ * matrix index declared ahead of the counter; 5 rows left: the mesh pointer's saved register and
+ * one scratch register; probes/RenderWare_RpSkinGameCube_W42b.py). The display-list instancing
+ * functions (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -343,6 +349,159 @@ void fn_8044D344(R2Matrix *out, R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *h
     }
 }
 
+void fn_80450F68(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_80451254(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_80451618(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_80482458(R2V3d *out, const R2V3d *in, const R2Matrix *matrix);
+
+/* Skins the positions on the CPU: one weight per vertex here, two to four in the paired-single
+ * routines, which read the source through GQR6 (set up for the vertex format) and write floats
+ * through GQR5. */
+void fn_8044D554(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *dstPositions,
+                 R2VertexDesc *desc, s32 numVertices) {
+    R2SkinBlendJob job;
+    volatile u32 savedGqr5;
+    register u32 gqr;
+    register u32 gqr5 = 0x07040000;
+    register u32 gqr6 = 0;
+
+    job.dst = dstPositions;
+    job.src = srcPositions;
+    job.numVertices = numVertices;
+    if (desc != NULL) {
+        u8 types[5] = {4, 6, 5, 7, 0};
+        u8 sizes[5] = {1, 1, 2, 2, 4};
+
+        gqr6 = types[desc->type[0]] | (desc->frac[0] << 8);
+        gqr6 |= gqr6 << 16;
+        job.componentSize = sizes[desc->type[0]];
+    } else {
+        job.componentSize = 4;
+    }
+    /* The GQRs are special registers C cannot reach. */
+    asm {
+        mfspr gqr, GQR5
+    }
+    savedGqr5 = gqr;
+    asm {
+        mtspr GQR5, gqr5
+        mtspr GQR6, gqr6
+    }
+    switch (skin->maxWeights) {
+    case 1: {
+        R2V3d *dst = dstPositions;
+        s32 i;
+
+        for (i = 0; i < numVertices; i++) {
+            fn_80482458(&dst[i], &((R2V3d *)skin->positions)[i],
+                        &matrices[(u8)skin->indices[i]]);
+        }
+        break;
+    }
+    case 2:
+        fn_80450F68(matrices, skin, &job);
+        break;
+    case 3:
+        fn_80451254(matrices, skin, &job);
+        break;
+    case 4:
+        fn_80451618(matrices, skin, &job);
+        break;
+    }
+    gqr = savedGqr5;
+    asm {
+        mtspr GQR5, gqr
+    }
+    DCFlushRange(dstPositions, (numVertices * (job.componentSize * 3) + 31) & ~31);
+    fn_80394F2C();
+}
+
+void fn_80451080(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_804513C4(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_804517C8(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job);
+void fn_80482504(R2V3d *out, const R2V3d *in, const R2Matrix *matrix);
+
+/* As fn_8044D554, with the normals: their format goes to GQR7, with the scale their type implies. */
+void fn_8044D6E8(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *srcNormals,
+                 void *dstPositions, void *dstNormals, R2VertexDesc *desc, s32 numVertices) {
+    R2SkinBlendJob job;
+    volatile u32 savedGqr5;
+    register u32 gqr;
+    register u32 gqr5 = 0x07040000;
+    register u32 gqr6 = 0;
+    register u32 gqr7 = 0;
+
+    job.dst = dstPositions;
+    job.unk04 = (u32)dstNormals;
+    job.src = srcPositions;
+    job.unk0C = (u32)srcNormals;
+    job.numVertices = numVertices;
+    if (desc != NULL) {
+        u8 types[5] = {4, 6, 5, 7, 0};
+        u8 sizes[5] = {1, 1, 2, 2, 4};
+        u8 normalFrac[5] = {0, 6, 0, 14, 0};
+
+        job.componentSize = sizes[desc->type[0]];
+        job.unk14 = sizes[desc->type[1]];
+        gqr6 = types[desc->type[0]] | (desc->frac[0] << 8);
+        gqr7 = types[desc->type[1]] | (normalFrac[desc->type[1]] << 8);
+        gqr6 |= gqr6 << 16;
+        gqr7 |= gqr7 << 16;
+        job.unk18 = desc->frac[1] != 0 ? job.unk14 * 6 : 0;
+    } else {
+        job.componentSize = 4;
+        job.unk14 = 4;
+        job.unk18 = 0;
+    }
+    /* The GQRs are special registers C cannot reach. */
+    asm {
+        mfspr gqr, GQR5
+    }
+    savedGqr5 = gqr;
+    asm {
+        mtspr GQR5, gqr5
+        mtspr GQR6, gqr6
+        mtspr GQR7, gqr7
+    }
+    switch (skin->maxWeights) {
+    case 1: {
+        R2V3d *srcNrm = srcNormals;
+        R2V3d *dstNrm = dstNormals;
+        R2V3d *srcPos = srcPositions;
+        R2V3d *dstPos = dstPositions;
+        const R2Matrix *matrix;
+        s32 i;
+
+        for (i = 0; i < numVertices; i++) {
+            matrix = &matrices[(u8)skin->indices[i]];
+            fn_80482458(dstPos, srcPos, matrix);
+            fn_80482504(dstNrm, srcNrm, matrix);
+            srcPos++;
+            dstPos++;
+            srcNrm++;
+            dstNrm++;
+        }
+        break;
+    }
+    case 2:
+        fn_80451080(matrices, skin, &job);
+        break;
+    case 3:
+        fn_804513C4(matrices, skin, &job);
+        break;
+    case 4:
+        fn_804517C8(matrices, skin, &job);
+        break;
+    }
+    gqr = savedGqr5;
+    asm {
+        mtspr GQR5, gqr
+    }
+    DCFlushRange(dstPositions, ((numVertices * (job.componentSize * 3) + 31) & ~31) +
+                                   numVertices * (job.unk18 + job.unk14 * 3));
+    fn_80394F2C();
+}
+
 /* Instance callback of the skinned atomic pipeline. */
 R2Atomic *fn_8044D924(void *object, R2ResEntry **instance) {
     R2Atomic *atomic = object;
@@ -513,8 +672,8 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
     u32 remaining;
     R2Mesh *mesh;
 
-    node->resEntry->instance.token = lbl_805EDF40;
     list = (R2DisplayList *)&instance->normals + (instance->numArrays - 1);
+    node->resEntry->instance.token = lbl_805EDF40;
     ltm = RwFrameGetLTM(atomic->object.parent);
     fn_80462C30(VERTEX_DESC(atomic->geometry), node);
     skin = fn_8044CCAC(atomic->geometry);
@@ -1550,8 +1709,8 @@ R2Atomic *fn_80451BCC(R2Atomic *atomic, R2GxNodeData *node) {
     R2Matrix *ltm;
     R2SkinInstance *instance = &node->resEntry->instance;
 
-    node->resEntry->instance.token = lbl_805EDF40;
     list = (R2DisplayList *)&instance->normals + (instance->numArrays - 1);
+    node->resEntry->instance.token = lbl_805EDF40;
     meshHeader = atomic->geometry->mesh;
     ltm = RwFrameGetLTM(atomic->object.parent);
     fn_80462C30(R2_PLUGIN(R2VertexDesc, atomic->geometry, lbl_805F1520), node);
@@ -1562,10 +1721,10 @@ R2Atomic *fn_80451BCC(R2Atomic *atomic, R2GxNodeData *node) {
         fn_80394500(0, 1);
     }
     if (skin->maxWeights == 1 && skin->split.numMeshes == 0) {
+        s32 id;
         u32 i;
-        s32 id = 0;
 
-        for (i = 0; i < skin->numUsedBones; i++) {
+        for (i = 0, id = 0; i < skin->numUsedBones; i++) {
             fn_8044DC4C((R2Matrix *)SKIN_GLOBALS->matrixCache + skin->usedBones[i], id,
                         (node->flags >> 4) & 1);
             id += 3;
@@ -1630,6 +1789,7 @@ u32 *fn_80451E6C(u32 *object, s32 mode) {
         record[11] = 2;
         value = 2;
         break;
+    case 0:
     default:
         if (fn_80458C90(0x120) > 0 && fn_804A2064(object) != 0) {
             record[11] = 2;
