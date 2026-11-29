@@ -8,19 +8,17 @@
  * UnusedEnd below stands for. Definitions are in reverse address order (deferred inlining), the
  * tree's template members follow at the end of the unit (<map_impl>).
  *
- * NonMatching: every function matches (17 of 17, in retail's order since wave 42: fn_8036F470's key
- * comes through an inline function, see there), but the unit does not link. Add calls the pair's
- * converting constructor in csdmProject's code (0x8036C804), as retail does, so that symbol is
- * global in symbols.txt; GC/2.7 gives every instance of a member template internal linkage, so this
- * unit keeps a local copy of its own (0x40 bytes, the whole difference of a flip: text1 grows by
- * 0x40). Declaring that instance as an explicit specialization without a body still makes a local
- * undefined reference that the linker cannot resolve, and defining it gives a local copy again
- * (wave 42, probes/Game_csdmSceneList_W42.py). */
+ * Matching (wave 42): every function matches (17 of 17, in retail's order: fn_8036F470's key comes
+ * through an inline function, see there). Add calls the pair's conversion in csdmProject's code
+ * (0x8036C804), as retail does. As a member template GC/2.7 gave this unit a local copy of its own
+ * (0x40 bytes, which failed the flip); with MSL_PAIR_CONST_FIRST, the macro csdmProject uses, the
+ * conversion is an ordinary constructor of pair<const T1, T2>, both units reach the one global copy,
+ * and the unit links. */
 #define CSD_OBJECT_LAYER
 #define CSD_PROJECT
 #define CSD_RCPTR_DEALLOC_CTOR
 #define CSD_RCOBJECT_DTOR_DECL_ONLY
-#define MSL_PAIR_CONVERTING_CONSTRUCTOR
+#define MSL_PAIR_CONST_FIRST
 #define MSL_TREE_CONST_ITERATOR_MIXED
 #define MSL_TREE_ITERATOR_ASSIGN_CALL
 #define MSL_TREE_END_NODE_NAME __tree_end_node_csdmSceneList
