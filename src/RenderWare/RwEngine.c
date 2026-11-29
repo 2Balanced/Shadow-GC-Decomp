@@ -4,9 +4,10 @@
  * mode queries, RwEngineStop/Start/Close/Open/Term/Init (the core modules registered as engine
  * plugins). The file owns the engine count and RwEngineInstance (.sbss), the static engine globals
  * (.bss), the engine plugin registry and the subsystem name (.data 0x8056DFB0-0x8056DFE8).
- * NonMatching: fn_80485C3C (_rwDeviceSystemRequest), 2 rows: retail loads the 1 that request 13
- * stores separately from the TRUE it returns; GC/2.7 shares one register (nine spellings in
- * probes/Game_RwCpp48.py). C, cflags_rw_core (configure.py). */
+ * Request 13 stores its 1 and returns TRUE in one chained assignment (`result = *out = 1`): retail
+ * loads the two 1s into separate registers, which GC/2.7 does only for the chain; as two
+ * statements it shares one register (probes/Game_RwCpp48.py, probes/RenderWare_RwEngine.py).
+ * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
 void fn_8047FA28(RwBool enable);
@@ -86,8 +87,7 @@ static inline RwBool DeviceSystemRequest(RwDevice *device, s32 request, void *ou
             result = TRUE;
             break;
         case 13:
-            *(s32 *)out = 1;
-            result = TRUE;
+            result = *(s32 *)out = 1;
             break;
         case 14:
             result = (number == 0);

@@ -9,7 +9,9 @@
  * quad builder before it calls it, the functions after it have it inlined.
  *
  * NonMatching: fn_8047832C (the quad builder: float and saved-register allocation of its
- * clipping) and fn_80478C14 (RtCharsetSetColors: the drawing loop's induction registers).
+ * clipping) and fn_80478C14 (RtCharsetSetColors, 47 rows of probes/RenderWare_RtCharset_W42.py's
+ * count, 62 before wave 42: its saved registers, and retail multiplies the tile row by the stride
+ * in every character where GC/2.7 strength-reduces it).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -382,6 +384,39 @@ RtCharset *fn_80478B5C(RtCharset *charSet, RtCharsetDesc *desc) {
 }
 
 /* RtCharsetSetColors: draws the font into the raster in the two colours. */
+/* Draws the font into the character set's image, one tile per character (palette index 1 for a
+ * set bit). An inline helper: retail starts the column at the row's zero with an `mr`, which
+ * GC/2.7 does for loops in inline functions only. */
+static void CharsetDrawFont(u8 *pixels, s32 stride, const RtCharsetDesc *desc, const u8 *font) {
+    s32 row;
+    s32 column;
+    s32 c;
+
+    row = 0;
+    column = 0;
+    for (c = 0; c < 91; c++) {
+        u8 *line = pixels + row * stride * desc->height_internal + column * desc->width_internal;
+        s32 y;
+
+        for (y = 0; y < desc->height_internal; y++) {
+            u8 *p = line;
+            u8 bits;
+
+            line += stride;
+            memset(p, 0, desc->width_internal);
+            for (bits = *font; bits != 0; bits >>= 1) {
+                *p++ = bits & 1;
+            }
+            font++;
+        }
+        column++;
+        if (desc->tile_width == column) {
+            column = 0;
+            row++;
+        }
+    }
+}
+
 RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGBA *backGround) {
     RtCharset *result = 0;
 
@@ -395,42 +430,12 @@ RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGB
         if (image != 0) {
             if (fn_80487E18(image) != 0) {
                 R5Image *img = (R5Image *)image;
-                u8 *pixels;
-                s32 stride;
                 const u8 *font;
-                s32 row;
-                s32 column;
-                s32 c;
 
                 img->palette[0] = *backGround;
                 img->palette[1] = *foreGround;
-                pixels = img->cpPixels;
-                stride = img->stride;
-                fn_80478AE8(&desc, &size);
-                font = lbl_8051BD68;
-                row = 0;
-                column = 0;
-                for (c = 1; c <= 91; c++) {
-                    u8 *line = pixels + row * stride * desc.height_internal + column * desc.width_internal;
-                    s32 y;
-
-                    for (y = 0; y < desc.height_internal; y++) {
-                        u8 *p = line;
-                        u32 bits;
-
-                        line += stride;
-                        memset(p, 0, desc.width_internal);
-                        for (bits = *font; (u8)bits != 0; bits >>= 1) {
-                            *p++ = bits & 1;
-                        }
-                        font++;
-                    }
-                    column++;
-                    if (desc.tile_width == column) {
-                        column = 0;
-                        row++;
-                    }
-                }
+                font = fn_80478AE8(&desc, &size);
+                CharsetDrawFont(img->cpPixels, img->stride, &desc, font);
                 fn_80489A1C(charSet, image);
                 result = charSet;
             }

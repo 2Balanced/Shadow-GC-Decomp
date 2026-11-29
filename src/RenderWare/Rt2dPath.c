@@ -449,18 +449,22 @@ Rt2dPath *fn_80476490(void) {
 
 /* Locks a path for editing: every sub-path's node array becomes a growable list. Inlined three
  * times.
- * NonMatching (53 rows): the outer level matches; in the inlined levels retail keeps the next
- * sub-path in r28 and its list in r29 where this source reuses r27 for the sub-path. Six
- * declaration orders and an early-return form were tried. */
+ * NonMatching (36 rows of probes/RenderWare_Rt2dPath_W42e.py's count): with the list assigned
+ * after its declaration and the count declared before the nodes, the outer level matches; in the
+ * first inlined level retail keeps the next sub-path in r28, its list in r29 and its count in r27
+ * (here r27, r28, r29), and in the two after it the count and the nodes trade r27/r28. Wave 42 tried
+ * the 120 orders of all five locals at the top (W42f), their block placement (W42g), the node and
+ * count reads as conditional expressions or inline helpers (W42d/e) and an early return. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;
 
     if (path != 0 && path->numSegment != -1) {
-        RwSList *list = fn_8047DC90(sizeof(Rt2dPathNode), 0x301A1);
-        Rt2dPathNode *nodes;
+        RwSList *list;
         s32 count;
+        Rt2dPathNode *nodes;
 
+        list = fn_8047DC90(sizeof(Rt2dPathNode), 0x301A1);
         if (list != 0) {
             if (path->numSegment == -1) {
                 nodes = (Rt2dPathNode *)fn_8047DFAC(path->segments);

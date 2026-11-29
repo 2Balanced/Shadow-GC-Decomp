@@ -6,8 +6,9 @@
  * and the two jump tables of the status function (0x8056DD80..0x8056DEE0, reached through one base
  * register), and its .sdata the last DVD error and the empty root path (0x805EDE90..0x805EDE98).
  *
- * NonMatching: fn_8047AC10 (the read: retail's frame is 0x10 larger and its 64-bit position
- * arithmetic uses other registers).
+ * NonMatching: fn_8047AC10 (the read), 55 rows of probes/RenderWare_RtFSystDVD_W42c.py's count
+ * (98 before wave 42): the retry counter and the byte counts trade r26/r29 in every declaration
+ * order, and the high words of the 64-bit refill bounds differ.
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -202,13 +203,23 @@ s32 fn_8047A978(RtFile *file, void *buffer, s32 size, s32 offset, s32 async) {
     return 0;
 }
 
+/* The file position as the read's message passes it: retail copies the 64-bit position into the
+ * frame with lfd/stfd and passes its address, which is how a structure goes to a variadic
+ * function (an s64 would go in r5/r6); this is the 0x10 bytes by which retail's frame is larger. */
+typedef struct R5Int64 {
+    s64 value;
+} R5Int64;
+
 /* Reads from a file on the DVD: whole aligned blocks straight into `buffer`, the rest through
  * the file's 32-byte aligned buffer. Returns the number of bytes read. */
 u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
-    s32 retries = 0;
     s32 remaining;
+    s32 retries;
     s32 bufferMisalign;
     s32 fileMisalign;
+    s32 sizeMisalign;
+
+    retries = 0;
 
     file->startPosition = file->position;
     if (file->field_0x18 != 0) {
@@ -218,7 +229,7 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
         return 0;
     }
     if (file->position + size > file->length) {
-        size = (u32)file->length - (u32)file->position;
+        size = file->length - file->position;
         if (file->field_0x18 != 0) {
             size = (size + 31) & ~31;
         }
@@ -230,8 +241,7 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
     bufferMisalign = (u32)buffer & 31;
     fileMisalign = (u32)file->position & 31;
     if (file->field_0x18 != 0) {
-        s32 sizeMisalign = (s32)size % 32;
-
+        sizeMisalign = (s32)size % 32;
         if (bufferMisalign == 0 && fileMisalign == 0 && sizeMisalign == 0) {
             while (remaining > 0 && retries < 1) {
                 remaining = fn_8047A978(file, buffer, remaining, (u32)file->position, file->field_0x18);
@@ -248,19 +258,20 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
             if (remaining > 0) {
                 return 0;
             }
-            return size;
+        } else {
+            OSReport("Unaligned async read failed\n");
+            if (bufferMisalign != 0) {
+                OSReport("Buffer offset not multiple of 32 %p\n", buffer);
+            }
+            if (fileMisalign != 0) {
+                OSReport("File pointer offset not multiple of 32 %d\n", *(R5Int64 *)&file->position);
+            }
+            if (sizeMisalign != 0) {
+                OSReport("Num bytes to read not multiple of 32 %d\n", remaining);
+            }
+            return 0;
         }
-        OSReport("Unaligned async read failed\n");
-        if (bufferMisalign != 0) {
-            OSReport("Buffer offset not multiple of 32 %p\n", buffer);
-        }
-        if (fileMisalign != 0) {
-            OSReport("File pointer offset not multiple of 32 %d\n", file->position);
-        }
-        if (sizeMisalign != 0) {
-            OSReport("Num bytes to read not multiple of 32 %d\n", remaining);
-        }
-        return 0;
+        return size;
     }
     while (remaining > 0 && retries < 1) {
         fn_80377BC0();
@@ -290,19 +301,21 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
                 count = remaining;
             }
             memcpy(buffer, file->buffer + file->bufferPos, count);
-            bufferMisalign = (bufferMisalign + count) % 32;
+            bufferMisalign += count;
+            bufferMisalign %= 32;
             file->bufferPos += count;
             if (file->bufferPos >= file->bufferSize) {
                 file->bufferValid = 0;
                 file->bufferPos = 0;
             }
             file->position += count;
-            fileMisalign = (fileMisalign + count) % 32;
+            fileMisalign += count;
+            fileMisalign %= 32;
             remaining -= count;
             buffer = (u8 *)buffer + count;
         } else {
-            s32 offset = (u32)file->position - fileMisalign;
-            s32 end = ((u32)file->length + 31) & ~31;
+            s32 offset = file->position - fileMisalign;
+            s32 end = (file->length + 31) & ~31;
             s32 count = file->bufferSize;
 
             if (end < count + offset) {

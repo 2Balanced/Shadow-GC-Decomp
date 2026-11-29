@@ -8,11 +8,14 @@
  * ends with the ftell (fn_8047A7C0, the generic file position, called by RwStreamOpen); the DVD
  * file system's functions, which the DVD file system's constructor stores, start at 0x8047A7C8.
  *
- * The file interface takes its file as a void * (fread/fwrite match only with the typed pointer as
- * a local of its own, see probes/RenderWare_RtFSyst_R3.py).
- * NonMatching: fn_8047A044 and fn_8047A67C, which inlines it (saved-register permutation of the
- * device-prefix loop; ~150 declaration orders tried), fn_8047A178 (retail keeps `flags |= 2` and
- * `flags |= 8` as two ori, GC/2.7 merges them) and fn_8047A518 (fgets: register allocation).
+ * The file interface takes its file (fgets also its buffer) as a void * (fread/fwrite match only
+ * with the typed pointer as a local of its own, see probes/RenderWare_RtFSyst_R3.py; fgets as
+ * well, probes/RenderWare_RtFSyst_W42e..i.py).
+ * NonMatching: fn_8047A044 and the two functions that inline it, fn_8047A178 (fopen) and
+ * fn_8047A67C, 12 rows each: in the device-prefix loop retail keeps the scanning pointer in r31,
+ * the name's length in r30 and the file system in r29, GC/2.7 the length, the file system and the
+ * pointer (~150 declaration orders before wave 42; wave 42 added the loop's increment order, the
+ * 720 orders and scopes of its locals and the pointer's type, probes/RenderWare_RtFSyst_W42b..d,j).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -383,7 +386,7 @@ RtFileSystem *fn_8047A044(const char *name) {
         length = RWSRCGLOBAL(vecStrlen)(name);
         p = name;
         q = device;
-        for (i = 0; i < length; i++, p++, q++) {
+        for (i = 0; i < length; q++, i++, p++) {
             if (*p == ':') {
                 fn_803ACABC(device, name, i + 1);
                 q[1] = 0;
@@ -417,9 +420,19 @@ RtFileSystem *fn_8047A170(void) {
     return lbl_805F1548;
 }
 
+/* The access flags the fopen builds from its mode string. They are an enumeration: retail ORs
+ * `flags |= 2; flags |= 8;` in with two ori, which GC/2.7 keeps apart only for an enum variable
+ * (on an integer it folds them into one; probes/RenderWare_RtFSyst_W42.py). */
+typedef enum RtFileAccess {
+    RTFILEACCESS_READ = 1,
+    RTFILEACCESS_WRITE = 2,
+    RTFILEACCESS_CREATE = 4,
+    RTFILEACCESS_APPEND = 8
+} RtFileAccess;
+
 /* The file interface's fopen: the access string's flags, then the file system of the name. */
 RtFile *fn_8047A178(const char *name, const char *access) {
-    u32 flags = 0;
+    RtFileAccess flags = 0;
     RwBool plus = 0;
     RwBool binary = 0;
     RtFileSystem *fs;
@@ -488,8 +501,9 @@ u32 fn_8047A428(const void *buffer, u32 size, u32 count, void *fptr) {
     return fs->fileWrite(file, buffer, size * count) / size;
 }
 
-/* fseek. */
-s32 fn_8047A470(RtFile *file, s32 offset, s32 whence) {
+/* fseek (its file a void *, as the file interface's other functions). */
+s32 fn_8047A470(void *fptr, s32 offset, s32 whence) {
+    RtFile *file = (RtFile *)fptr;
     RtFileSystem *fs = file->fs;
 
     if (file->field_0x18 != 0) {
@@ -512,30 +526,46 @@ s32 fn_8047A470(RtFile *file, s32 offset, s32 whence) {
     return 0;
 }
 
-/* fgets: reads a line, dropping the carriage return before its line feed. */
-char *fn_8047A518(char *buffer, s32 maxLength, RtFile *file) {
-    s32 i = 0;
-    s32 count = file->fs->fileRead(file, buffer, maxLength - 1);
+/* A read through the file's file system, inlined into fgets: its arguments are evaluated before
+ * the file system's function is loaded, which is retail's order. */
+static u32 FileRead(void *fptr, void *buffer, u32 size) {
+    RtFile *file = (RtFile *)fptr;
 
+    return file->fs->fileRead(file, buffer, size);
+}
+
+/* fgets: reads a line, dropping the carriage return before its line feed. Its buffer and file
+ * come in as void * and are used through typed locals, as fread's file; the size it reads is
+ * --maxLength and the seek back is i -= count (probes/RenderWare_RtFSyst_W42e..i.py). */
+void *fn_8047A518(void *buffer, s32 maxLength, void *fptr) {
+    s32 count;
+    char *buf = (char *)buffer;
+    RtFile *file = (RtFile *)fptr;
+    s32 i = 0;
+
+    count = FileRead(file, buf, --maxLength);
     if (count == 0) {
         return 0;
     }
     while (count > i) {
-        char *p = buffer + i;
-
-        if (*p == '\n') {
-            buffer[++i] = 0;
-            fn_8047A470(file, i - count, 1);
+        if (buf[i] == '\n') {
+            buf[++i] = 0;
+            i -= count;
+            fn_8047A470(file, i, 1);
             return buffer;
         }
-        if (*p == '\r' && i < count - 1 && p[1] == '\n') {
-            memcpy(p, p + 1, count - i - 1);
-            count--;
+        if (buf[i] == '\r') {
+            if (i < count - 1 && buf[i + 1] == '\n') {
+                memcpy(&buf[i], &buf[i + 1], count - i - 1);
+                count--;
+            } else {
+                i++;
+            }
         } else {
             i++;
         }
     }
-    buffer[count] = 0;
+    buf[count] = 0;
     return buffer;
 }
 

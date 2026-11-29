@@ -9,11 +9,16 @@
  * .sdata2 the pool 0.0f, 1.0f, pi/180 (0x805FB2A0..0x805FB2B0). The default multiply at
  * 0x8047E100 is the function the module open stores, not an rwSList one.
  * Not written: fn_8047EBB8 (RwMatrixMultiply) is hand-written paired-single assembly in the
- * original (psq_l/ps_madds blocks behind a bare frame) and stays unwritten; fn_8047E298
- * (orthonormalise) and fn_8047E990 (optimise) are ordinary C not written yet.
+ * original (psq_l/ps_madds blocks behind a bare frame) and stays unwritten, so this unit cannot
+ * link. fn_8047E298 (the orthonormalise worker) and fn_8047E990 (RwMatrixOptimize) were written in
+ * wave 42.
  * NonMatching: fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine: float register allocation and the
- * spill of the axis), fn_8047F0B0 (RwMatrixInvert: the general case's schedule and frame) and
- * fn_8047E750, fn_8047E7A8 (float register numbering).
+ * spill of the axis), fn_8047F0B0 (RwMatrixInvert: the general case's schedule and frame),
+ * fn_8047E750, fn_8047E7A8 (float register numbering), fn_8047E298 (6 rows: the three absolute
+ * dot products are negated in place behind a `bne`/`b` pair in retail; written as ternaries they
+ * get that branch shape but other registers, probes/RenderWare_RwMatrix_W42.py) and fn_8047E990
+ * (it inlines fn_8047E7A8 and fn_8047E750, whose registers are not right yet, and keeps more
+ * floats live: retail saves f29-f31).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -59,6 +64,143 @@ RwMatrix *fn_8047E100(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b) {
     dst->pos.z = b->pos.z + (a->pos.x * b->right.z + a->pos.y * b->up.z + a->pos.z * b->at.z);
     return dst;
 }
+
+/* Orthonormalises a matrix (RwMatrixOrthoNormalize's worker): the three axes are normalised, the
+ * pair closest to orthogonal is kept, and the other axes are rebuilt from cross products. */
+#pragma auto_inline off
+RwMatrix *fn_8047E298(RwMatrix *dst, const RwMatrix *src) {
+    RwV3d right;
+    RwV3d up;
+    RwV3d at;
+    RwV3d pos;
+    RwV3d *a;
+    RwV3d *b;
+    RwV3d *c;
+    f32 rightScale;
+    f32 upScale;
+    f32 atScale;
+
+    right = src->right;
+    up = src->up;
+    at = src->at;
+    pos = src->pos;
+    {
+        RwV3d sq;
+
+        sq.x = right.x * right.x;
+        sq.y = right.y * right.y;
+        sq.z = right.z * right.z;
+        rightScale = fn_80482394(sq.x + sq.y + sq.z);
+    }
+    right.x *= rightScale;
+    right.y *= rightScale;
+    right.z *= rightScale;
+    {
+        RwV3d sq;
+
+        sq.x = up.x * up.x;
+        sq.y = up.y * up.y;
+        sq.z = up.z * up.z;
+        upScale = fn_80482394(sq.x + sq.y + sq.z);
+    }
+    up.x *= upScale;
+    up.y *= upScale;
+    up.z *= upScale;
+    {
+        RwV3d sq;
+
+        sq.x = at.x * at.x;
+        sq.y = at.y * at.y;
+        sq.z = at.z * at.z;
+        atScale = fn_80482394(sq.x + sq.y + sq.z);
+    }
+    at.x *= atScale;
+    at.y *= atScale;
+    at.z *= atScale;
+    if (rightScale > 0.0f) {
+        if (upScale > 0.0f) {
+            if (atScale > 0.0f) {
+                f32 upAt;
+                f32 atRight;
+                f32 rightUp;
+
+                upAt = up.x * at.x + up.y * at.y + up.z * at.z;
+                if (upAt >= 0.0f) {
+                } else {
+                    upAt = -upAt;
+                }
+                atRight = at.x * right.x + at.y * right.y + at.z * right.z;
+                if (atRight >= 0.0f) {
+                } else {
+                    atRight = -atRight;
+                }
+                rightUp = right.x * up.x + right.y * up.y + right.z * up.z;
+                if (rightUp >= 0.0f) {
+                } else {
+                    rightUp = -rightUp;
+                }
+                if (upAt < atRight) {
+                    if (upAt < rightUp) {
+                        a = &up;
+                        b = &at;
+                        c = &right;
+                    } else {
+                        a = &right;
+                        b = &up;
+                        c = &at;
+                    }
+                } else if (atRight < rightUp) {
+                    a = &at;
+                    b = &right;
+                    c = &up;
+                } else {
+                    a = &right;
+                    b = &up;
+                    c = &at;
+                }
+            } else {
+                a = &right;
+                b = &up;
+                c = &at;
+            }
+        } else {
+            a = &at;
+            b = &right;
+            c = &up;
+        }
+    } else {
+        a = &up;
+        b = &at;
+        c = &right;
+    }
+    c->x = a->y * b->z - a->z * b->y;
+    c->y = a->z * b->x - a->x * b->z;
+    c->z = a->x * b->y - a->y * b->x;
+    {
+        f32 scale = fn_80482394(c->x * c->x + c->y * c->y + c->z * c->z);
+
+        c->x *= scale;
+        c->y *= scale;
+        c->z *= scale;
+    }
+    b->x = c->y * a->z - c->z * a->y;
+    b->y = c->z * a->x - c->x * a->z;
+    b->z = c->x * a->y - c->y * a->x;
+    {
+        f32 scale = fn_80482394(b->x * b->x + b->y * b->y + b->z * b->z);
+
+        b->x *= scale;
+        b->y *= scale;
+        b->z *= scale;
+    }
+    dst->right = right;
+    dst->up = up;
+    dst->at = at;
+    dst->pos = pos;
+    dst->flags = (dst->flags | 3) & ~0x20000;
+    return dst;
+}
+#pragma auto_inline reset
 
 /* The determinant of the rotation part. */
 f32 fn_8047E704(const RwMatrix *matrix) {
@@ -138,14 +280,54 @@ RwBool fn_8047E960(const RwV3d *tolerance) {
     return 1;
 }
 
+/* RwMatrixOptimize: sets the flags that say the axes are normal, orthogonal and the identity,
+ * as far as the tolerances (the module's when none are given) allow. */
+RwMatrix *fn_8047E990(RwMatrix *matrix, const RwV3d *tolerance) {
+    RwBool isNormal;
+    RwBool isOrthogonal;
+    RwBool isIdentity = 0;
+    RwBool check;
+    u32 flags;
+
+    if (tolerance == 0) {
+        tolerance = &R5MATRIXGLOBAL->tolerance;
+    }
+    isNormal = tolerance->x >= fn_8047E7A8(matrix);
+    isOrthogonal = tolerance->y >= fn_8047E750(matrix);
+    check = isNormal && isOrthogonal;
+    if (check) {
+        f32 rightError;
+        f32 upError;
+        f32 atError;
+        f32 posError;
+
+        rightError = (matrix->right.x - 1.0f) * (matrix->right.x - 1.0f) + matrix->right.y * matrix->right.y;
+        rightError = matrix->right.z * matrix->right.z + rightError;
+        upError = matrix->up.x * matrix->up.x + (matrix->up.y - 1.0f) * (matrix->up.y - 1.0f);
+        upError = matrix->up.z * matrix->up.z + upError;
+        atError = matrix->at.x * matrix->at.x + matrix->at.y * matrix->at.y;
+        atError = (matrix->at.z - 1.0f) * (matrix->at.z - 1.0f) + atError;
+        posError = matrix->pos.x * matrix->pos.x + matrix->pos.y * matrix->pos.y;
+        posError = matrix->pos.z * matrix->pos.z + posError;
+        if (tolerance->z >= rightError + upError + atError + posError) {
+            isIdentity = 1;
+        }
+    }
+    flags = matrix->flags;
+    flags = isNormal ? (flags | 1) : (flags & ~1);
+    flags = isOrthogonal ? (flags | 2) : (flags & ~2);
+    flags = isIdentity ? (flags | 0x20000) : (flags & ~0x20000);
+    matrix->flags = flags;
+    return matrix;
+}
+
 void fn_8047EBA0(u32 *object) {
     object[3] &= 0xFFFDFFFC;
 }
 
-void fn_8047E298(void);
-
-void fn_8047ECB4(void) {
-    fn_8047E298();
+/* RwMatrixOrthoNormalize. */
+RwMatrix *fn_8047ECB4(RwMatrix *dst, const RwMatrix *src) {
+    return fn_8047E298(dst, src);
 }
 
 #define R5MATRIXFREELIST (*(void **)((u8 *)lbl_805F15B4 + lbl_805F1560.globalsOffset))
