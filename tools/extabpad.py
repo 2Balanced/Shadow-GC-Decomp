@@ -15,6 +15,7 @@ Usage: python tools/extabpad.py OBJECT STAMP FUNCTION:OFFSET=HEXBYTES ...
 The object is only rewritten when a byte differs, so a second run leaves it untouched.
 """
 
+import os
 import struct
 import sys
 
@@ -67,8 +68,12 @@ def main():
             d[pos:pos + len(data)] = data
             changed = True
     if changed:
+        # Keep the compiler's timestamp: ninja would otherwise see the object as newer than
+        # its stamp and recompile the unit on every build.
+        st = os.stat(obj)
         with open(obj, "wb") as f:
             f.write(d)
+        os.utime(obj, ns=(st.st_atime_ns, st.st_mtime_ns))
     with open(stamp, "w") as f:
         f.write("ok\n")
 
