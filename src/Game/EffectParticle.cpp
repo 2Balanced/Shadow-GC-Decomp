@@ -6,10 +6,12 @@
  * out here). File name from the class; member names are inferred. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching, with all 15 functions matching since wave 41; what keeps the unit from linking is its
- * exception tables: EffectParticleExecUnit's operator delete has its code last in the unit and its
- * extab record right behind Generate's, and GC/2.7 writes the records in code order (the shape of
- * Game/EffectRay.cpp and Game/EffectObject.cpp). Generate's float constants are each loaded with
+ * Matching since wave 42 (all 15 functions since wave 41). EffectParticleExecUnit's operator delete
+ * has its code last in the unit and its extab record right behind Generate's: the records are in
+ * GC/2.7's generation order (the inline operator delete right behind Generate, the first function
+ * whose exception table names it), and only the copy's code was put after the unit's own functions,
+ * which tools/tailcode.py does after the compile (configure.py; docs/research-notes.md, "Exception
+ * records out of step with the code"). Generate's float constants are each loaded with
  * their own lis in retail: the unit is built without pooled data (cflags_effect_nopool, as
  * EffectObject and EffectCommandExec). The rest of Generate came with EffectRay's Generate shapes
  * (probes/Game_EffectParticle_W41f.py): the shape and the floats the cases share (spread, angle,

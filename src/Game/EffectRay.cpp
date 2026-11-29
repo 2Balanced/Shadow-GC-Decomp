@@ -6,8 +6,8 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching, with all 16 functions matching since wave 41 (probes/Game_EffectRay_W41f.py,
- * _W41g.py, _W41h.py, _W41i.py); what keeps the unit from linking is its exception tables (below).
+ * Matching since wave 42 (all 16 functions since wave 41: probes/Game_EffectRay_W41f.py, _W41g.py,
+ * _W41h.py, _W41i.py).
  * - The unit is built without pooled data (cflags_effect_nopool, as Game/EffectParticle.cpp):
  *   retail addresses each float constant with its own lis.
  * - The constructor takes the description as a pointer to non-const (the wave 40 constructor
@@ -23,17 +23,29 @@
  *   the radius pick is a conditional expression, which loads the radius straight into its result's
  *   register. Its conversions share their stack slots as retail's without further change.
  * - Retail's exception tables are not in its code order: EffectRayExecUnit's operator delete has
- *   its code last in the unit and its extab record right behind Generate's (the shape
- *   docs/research-notes.md records for EffectLensFlareRW3, EffectManagerRW3 and EffectObject).
- *   GC/2.7 emits the operator delete, code and record, behind Generate, its first caller, and it
- *   always writes the records in code order (see Game/EffectObject.cpp), so neither placement of
- *   the code links: flipped, main.dol differs in the .text order and in extab/extabindex.
+ *   its code last in the unit and its extab record right behind Generate's. The records are in
+ *   the order GC/2.7 generates the functions in (the inline operator delete right behind
+ *   Generate, the first function whose exception table names it); only the copy's code was put
+ *   after the unit's own functions, as the linker does with a function in a code section of its
+ *   own (docs/research-notes.md, "Exception records out of step with the code"). GC/2.7 writes
+ *   the code right behind the record, so tools/tailcode.py moves it to the end of .text after the
+ *   compile (configure.py, post-compile).
+ * - .data and .rodata (wave 42): GC/2.7 writes a unit's weak vtables, with their RTTI, ahead of its
+ *   strong ones, in the order the functions first need them. Retail has the width, length, top and
+ *   last commands' vtables first (each command's RTTI name ahead of EffCmdSingleExec's or its
+ *   colour/alpha base's) and EffectRayExecUnit's last. So the six destructors are inline (the top
+ *   and last ones through EFFECT_RAY_COMMANDS in Effect/System/EffectCommandExec.h): their weak
+ *   vtables come out in EffectRayExecUnit::ParseCommands' order, ahead of EffectRayExecUnit's,
+ *   and the destructors after the unit's own functions. The same macro declares the generation
+ *   quantity and friction commands' destructors, so that this unit refers to the particle unit's
+ *   vtables (retail links those) instead of writing weak copies whose RTTI would come first and
+ *   put EffCmdSingleExec's name ahead of the width command's.
  * Move matched in wave 39 as Game/EffectParticle.cpp's did: the last loop has a pointer of its own,
- * declared third. The unit's .data also holds the GenQuantity and Friction command vtables (weak
- * copies; retail links the particle unit's). */
+ * declared third. */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_SYSTEM_FULL
+#define EFFECT_RAY_COMMANDS
 
 #include "Effect/System/EffectCommandExec.h"
 #include "Effect/System/EffectDesc.h"
@@ -125,34 +137,23 @@ inline void AssignVector(Vec3f &dst, const Vec3f &src) {
 namespace Effect {
 namespace System {
 
+/* The six command classes' destructors are inline (the top and last ones through
+ * EFFECT_RAY_COMMANDS in Effect/System/EffectCommandExec.h, where Game/EffectLocus.cpp, which also
+ * uses them, sees them declared): their vtables come out here as weak ones, which GC/2.7 writes
+ * ahead of EffectRayExecUnit's, and their destructors after the unit's last function. */
 class EffCmdWidthExec : public EffCmdSingleExec {
   public:
     EffCmdWidthExec(const u8 *data, u32 *state, float *target)
         : EffCmdSingleExec(data, state, target) {}
-    virtual ~EffCmdWidthExec();
+    virtual ~EffCmdWidthExec() {}
 };
 
 class EffCmdLengthExec : public EffCmdSingleExec {
   public:
     EffCmdLengthExec(const u8 *data, u32 *state, float *target)
         : EffCmdSingleExec(data, state, target) {}
-    virtual ~EffCmdLengthExec();
+    virtual ~EffCmdLengthExec() {}
 };
-
-/* The six command classes' destructors are not inline (the top and last ones are declared in
- * Effect/System/EffectCommandExec.h, where Game/EffectLocus.cpp uses them), so their vtables
- * come out here. */
-EffCmdTopColorExec::~EffCmdTopColorExec() {}
-
-EffCmdTopAlphaExec::~EffCmdTopAlphaExec() {}
-
-EffCmdLastColorExec::~EffCmdLastColorExec() {}
-
-EffCmdLastAlphaExec::~EffCmdLastAlphaExec() {}
-
-EffCmdLengthExec::~EffCmdLengthExec() {}
-
-EffCmdWidthExec::~EffCmdWidthExec() {}
 
 EffectRayExecUnit::EffectRayExecUnit(const UnkRayDesc_804298D4 *desc,
                                      UnkEffectPool_8042A344 *pool)

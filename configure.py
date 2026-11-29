@@ -502,6 +502,11 @@ config.custom_build_rules = [
         "command": "$python tools/extabpad.py $in $out $pads",
         "description": "EXTABPAD $in",
     },
+    {
+        "name": "tail_code",
+        "command": "$python tools/tailcode.py $in $out $funcs",
+        "description": "TAILCODE $in",
+    },
 ]
 config.custom_build_steps = {
     "post-compile": [
@@ -514,6 +519,40 @@ config.custom_build_steps = {
         },
     ],
 }
+
+# Moves functions' code to the end of a unit's .text, in place (tools/tailcode.py). Retail's effect
+# library has the code of these out-of-line copies after the unit's own functions while their
+# exception records stay where the compiler generated them, right behind the record of the
+# function that first needed them (the index follows the code). That is what the linker makes of a
+# function in a code section of its own, so the original build evidently emitted these copies
+# that way; GC/2.7 writes every function into the unit's one .text right behind its record, so
+# the step moves the code after the compile ("post-compile"). The functions go last in the order
+# given. See docs/research-notes.md ("Exception records out of step with the code").
+tail_code = {
+    "Game/EffectObject": [
+        "__dt__Q36Effect6System17EffectCommandExecFv",
+        "__dl__Q36Effect6System17EffectCommandExecFPv",
+        "__dl__Q36Effect6System22UnkEffectPool_8042A344FPv",
+        "__dt__Q36Effect6System15EffCmd3DVelExecFv",
+        "__dt__Q36Effect6System15EffCmd3DRotExecFv",
+        "__dt__Q36Effect6System15EffCmd3DPosExecFv",
+    ],
+    "Game/EffectParticle": ["__dl__Q36Effect6System22EffectParticleExecUnitFPv"],
+    "Game/EffectRay": ["__dl__Q36Effect6System17EffectRayExecUnitFPv"],
+    "Game/EffectLocus": ["__dl__Q36Effect6System19EffectLocusExecUnitFPv"],
+    "Game/EffectLensFlareRW3": ["__ct__Q36Effect3RW326UnkLensFlareParam_8043232CFUcUcUc"],
+    "Game/EffectManagerRW3": ["__dl__Q36Effect6System13EffectElementFPv"],
+}
+for unit, funcs in tail_code.items():
+    config.custom_build_steps["post-compile"].append(
+        {
+            "rule": "tail_code",
+            "inputs": Path("build") / config.version / "src" / f"{unit}.o",
+            "outputs": Path("build") / config.version / f"{unit.split('/')[-1]}.tailcode",
+            "implicit": Path("tools") / "tailcode.py",
+            "variables": {"funcs": " ".join(funcs)},
+        }
+    )
 
 
 # Helper function for Dolphin libraries
@@ -1218,8 +1257,8 @@ config.libs = [
             Object(Matching, "Game/EffectKage.cpp"),
             Object(Matching, "Game/EffectLauncherTable.cpp"),
             Object(Matching, "Game/EffectLensFlare.cpp", cflags=cflags_effect),
-            Object(NonMatching, "Game/EffectLensFlareRW3.cpp", cflags=cflags_effect_lib),
-            Object(NonMatching, "Game/EffectLocus.cpp", cflags=cflags_effect_lib),
+            Object(Matching, "Game/EffectLensFlareRW3.cpp", cflags=cflags_effect_lib),
+            Object(Matching, "Game/EffectLocus.cpp", cflags=cflags_effect_lib),
             Object(NonMatching, "Game/EffectLocusRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectLocusUSA.cpp"),
             Object(Matching, "Game/RwObjectUtil.cpp"),
@@ -1230,17 +1269,17 @@ config.libs = [
             Object(NonMatching, "Game/RwCpp63.cpp", cflags=[*cflags_rw_no_lmw, "-O4,p", "-lang=c", "-inline noauto,level=2,deferred"]),
             Object(NonMatching, "Game/EffectManager.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectManagerPJS.cpp"),
-            Object(NonMatching, "Game/EffectManagerRW3.cpp", cflags=cflags_effect_lib),
+            Object(Matching, "Game/EffectManagerRW3.cpp", cflags=cflags_effect_lib),
             Object(Matching, "Game/EffectManagerUSA.cpp"),
-            Object(NonMatching, "Game/EffectObject.cpp", cflags=cflags_effect_nopool),
+            Object(Matching, "Game/EffectObject.cpp", cflags=cflags_effect_nopool),
             Object(Matching, "Game/EffectObjectPJS.cpp"),
             Object(Matching, "Game/EffectObjectRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectObjectUSA.cpp"),
-            Object(NonMatching, "Game/EffectParticle.cpp", cflags=cflags_effect_nopool),
+            Object(Matching, "Game/EffectParticle.cpp", cflags=cflags_effect_nopool),
             Object(Matching, "Game/EffectParticle3DPJS.cpp"),
             Object(Matching, "Game/EffectParticleRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectParticleUSA.cpp"),
-            Object(NonMatching, "Game/EffectRay.cpp", cflags=cflags_effect_nopool),
+            Object(Matching, "Game/EffectRay.cpp", cflags=cflags_effect_nopool),
             Object(Matching, "Game/EffectRayRW3.cpp", cflags=cflags_effect_lib),
             Object(Matching, "Game/EffectRayUSA.cpp"),
             Object(Matching, "Game/EffectPJS.cpp"),

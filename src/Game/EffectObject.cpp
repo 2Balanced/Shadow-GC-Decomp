@@ -1,23 +1,29 @@
 /* Effect::System::EffectObject (class name and base from RTTI): the effect library's model effect,
  * which runs the commands of its description, and the base of all command executors,
- * Effect::System::EffectCommandExec, whose destructor is the unit's first function in the source.
+ * Effect::System::EffectCommandExec, whose destructor (and with it the class's vtable) is here.
  * The unit also emits the inline destructors of the position, rotation and velocity commands
  * (their only users are here), EffCmdVector3Exec's (0x80421C18), and the executors' and the
  * command pool's operator delete, which the exception tables of the constructor and
  * ParseCommands name. File name from the class. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: all 11 functions match (wave 40: the constructor takes the description as a
- * pointer to non-const, which keeps the colour loads behind the stores, and adds the pool's
- * size with `+=`), but the unit cannot link:
- * - GC/2.7 emits the two operator deletes right after the functions whose exception tables name
- *   them (ParseCommands, the constructor); retail has their code after ~EffectCommandExec.
- *   Retail's exception tables are not in its code order either: Update, ~EffectCommandExec,
- *   ParseCommands, ~EffCmdVector3Exec, the executors' delete, ~EffectObject, the constructor, the
- *   pool's delete. Defining the two deletes out of line ahead of ~EffectCommandExec under
- *   `#pragma auto_inline on` gives retail's code order and every function (wave 40), but then the
- *   tables follow the code and main.dol differs in extab/extabindex only; GC/2.7 always writes
- *   the tables in code order, so neither form links. */
+ * Matching since wave 42 (all 11 functions since wave 40: the constructor takes the description as
+ * a pointer to non-const, which keeps the colour loads behind the stores, and adds the pool's size
+ * with `+=`). Retail's exception records are in the order GC/2.7 generates the functions in -
+ * Update, ~EffectCommandExec, ParseCommands, ~EffCmdVector3Exec, the executors' delete,
+ * ~EffectObject, the constructor, the pool's delete, the three command destructors - while the code
+ * of ~EffectCommandExec and the two operator deletes is after the constructor (the shape of
+ * Game/EffectRay.cpp; docs/research-notes.md, "Exception records out of step with the code").
+ * - ~EffectCommandExec is defined right before Update, so that GC/2.7 compiles it second; the two
+ *   operator deletes are the classes' inline ones, compiled behind ParseCommands and the
+ *   constructor, the first functions whose exception tables name them.
+ * - tools/tailcode.py then moves the code of those three (and of the three command destructors,
+ *   which stay last) to the end of .text after the compile (configure.py, post-compile).
+ * - EffectObject's vtable stays at the start of .data and EffectCommandExec's at its end only
+ *   while Update is EffectObject's first declared virtual (Effect/System/EffectObject.h): GC/2.7
+ *   writes the vtable of the class whose first declared non-inline virtual it compiles first
+ *   ahead of the unit's other data and the others at the end, and Update is compiled first,
+ *   ~EffectCommandExec second. */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_SYSTEM_FULL
@@ -40,8 +46,6 @@ struct UnkObjectDesc_80421D38 {
     /* 0x3C */ u8 field_0x3C[0x40 - 0x3C];
     /* 0x40 */ const u8 *m_commands;
 };
-
-EffectCommandExec::~EffectCommandExec() {}
 
 EffectObject::EffectObject(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
                            EffectManager *manager)
@@ -179,6 +183,12 @@ void EffectObject::ParseCommands() {
         }
     }
 }
+
+/* Defined right before Update, so that GC/2.7 compiles it right after Update: its exception
+ * record then stands second, as in retail. Its code is after the constructor in retail, with the
+ * two operator deletes: tools/tailcode.py moves the three there after the compile
+ * (configure.py; docs/research-notes.md, "Exception records out of step with the code"). */
+EffectCommandExec::~EffectCommandExec() {}
 
 void EffectObject::Update(float dt) {
     if (!(m_flags & 1)) {

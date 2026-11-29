@@ -2,17 +2,16 @@
  * It creates the RenderWare element classes, keeps a cache of particle textures and two copies of
  * the camera's frame buffer for the screen effects. Member and method names other than the
  * class's are inferred. Definitions are in reverse address order (deferred inlining emits
- * functions last-defined first). Retail owns the one global EffectElement::operator delete here;
- * the out-of-line definition also places it after this unit's constructor and destructor.
+ * functions last-defined first). Retail owns the one global EffectElement::operator delete here.
  *
- * NonMatching: all ten function bodies and their text order match. The only DOL differences left
- * are 20 bytes in the exception records for the last three functions: retail lays their extab
- * records out as operator delete, destructor, constructor (08080000, 10080000, 08080000), while
- * this definition order gives destructor, constructor, operator delete. Moving the delete
- * definition after the destructor gives retail's extab order and anonymous labels, but then emits
- * the text as operator delete, destructor, constructor instead; making it inline also makes it
- * weak and leaves its text first. #pragma auto_inline and #pragma dont_inline change neither
- * order. The trailing four-byte .data and two-byte .rodata alignment gaps do not affect the DOL. */
+ * Matching since wave 42 (all ten functions match). Retail lays the exception records of the last
+ * three functions out as operator delete, destructor, constructor (08080000, 10080000, 08080000),
+ * with the delete's record right behind CreateElement's, whose DELETEPOINTER actions name it, but
+ * the delete's code last: the records follow the order GC/2.7 compiles the functions in when the
+ * delete is defined between the destructor and CreateElement, and only the code was put after
+ * the unit's own functions, which tools/tailcode.py does after the compile (configure.py;
+ * docs/research-notes.md, "Exception records out of step with the code"). The trailing four-byte
+ * .data and two-byte .rodata alignment gaps do not affect the DOL. */
 #define EFFECT_ELEMENT_DELETE_OUT_OF_LINE
 #include "Game/EffectRW3.h"
 #include <dolphin/types.h>
@@ -73,13 +72,6 @@ struct UnkManagerRW3View_804329C4 {
 #define View(manager) ((UnkManagerRW3View_804329C4 *)(manager))
 
 namespace Effect {
-namespace System {
-
-void EffectElement::operator delete(void *p) {
-    fn_8042A5D0()->Free(p);
-}
-
-} // namespace System
 namespace RW3 {
 
 EffectManagerRW3::EffectManagerRW3() {
@@ -94,6 +86,20 @@ EffectManagerRW3::~EffectManagerRW3() {
         View(this)->screenRaster = 0;
     }
 }
+
+} // namespace RW3
+namespace System {
+
+/* Defined between the destructor and CreateElement, so that GC/2.7 compiles it right after
+ * CreateElement, the first function whose exception table names it: its record then stands
+ * behind CreateElement's, as in retail, and tools/tailcode.py moves the code to the end of
+ * the unit (configure.py). */
+void EffectElement::operator delete(void *p) {
+    fn_8042A5D0()->Free(p);
+}
+
+} // namespace System
+namespace RW3 {
 
 EffectElement *EffectManagerRW3::CreateElement(const UnkEffectDesc_801D0AFC *desc,
                                                EffectLaunchInfo *info) {

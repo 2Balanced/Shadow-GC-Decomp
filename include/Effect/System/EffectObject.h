@@ -22,8 +22,13 @@ class EffectObject : public EffectElement {
     EffectObject(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
                  EffectManager *manager);
 #endif
-    virtual ~EffectObject();
+    /* Update is declared first (both override EffectElement's slots, so the order leaves the
+     * vtable alone): GC/2.7 takes the first declared non-inline virtual as the function whose
+     * unit emits the vtable, and with Update, compiled first, EffectObject's vtable comes out at
+     * the start of .data and EffectCommandExec's at its end, as in retail (Game/EffectObject.cpp
+     * compiles ~EffectCommandExec second). */
     virtual void Update(float dt);
+    virtual ~EffectObject();
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Turns commands into executors until a wait (0x80421834). */

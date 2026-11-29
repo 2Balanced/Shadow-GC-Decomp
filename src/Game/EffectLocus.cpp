@@ -5,12 +5,13 @@
  * names are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching, though every function matches since wave 41 (the constructor's description is not
- * const: retail reloads the rate after storing the point count, as EffectParticleRW3 does). The
- * unit does not link: retail has EffectLocusExecUnit::operator delete's code last in the unit but
- * its extab record right behind AddPoints' record (AddPoints' DELETEPOINTER actions name it), the
- * shape docs/research-notes.md records for EffectLensFlareRW3 and EffectManagerRW3. GC/2.7 emits the
- * inline operator delete behind AddPoints, code and record together. */
+ * Matching since wave 42 (every function since wave 41: the constructor's description is not
+ * const, so retail reloads the rate after storing the point count, as EffectParticleRW3 does).
+ * Retail has EffectLocusExecUnit::operator delete's code last in the unit but its extab record
+ * right behind AddPoints' record (AddPoints' DELETEPOINTER actions name it): GC/2.7 compiles the
+ * inline operator delete there, record and code together, so the records already stand in retail's
+ * order, and tools/tailcode.py moves the copy's code to the end of .text after the compile
+ * (configure.py; docs/research-notes.md, "Exception records out of step with the code"). */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_SYSTEM_FULL

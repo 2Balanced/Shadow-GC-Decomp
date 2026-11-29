@@ -382,48 +382,69 @@ class EffCmdPtnAnimExec : public EffectCommandExec {
 };
 
 /* Single-float commands the particle and ray elements share (Game/EffectParticle.cpp and
- * Game/EffectRay.cpp; retail keeps their vtables and destructors in the first). */
+ * Game/EffectRay.cpp; retail keeps their vtables and destructors in the first). Game/EffectRay.cpp
+ * defines EFFECT_RAY_COMMANDS: there the destructors are declared, so the unit refers to the
+ * particle unit's vtables instead of emitting weak copies, whose RTTI would come out ahead of its
+ * own commands' (GC/2.7 writes a unit's weak vtables first). */
 class EffCmdGenQuantityExec : public EffCmdSingleExec {
   public:
     EffCmdGenQuantityExec(const u8 *data, u32 *state, float *target)
         : EffCmdSingleExec(data, state, target) {}
+#ifdef EFFECT_RAY_COMMANDS
+    virtual ~EffCmdGenQuantityExec();
+#endif
 };
 
 class EffCmdFrictionExec : public EffCmdSingleExec {
   public:
     EffCmdFrictionExec(const u8 *data, u32 *state, float *target)
         : EffCmdSingleExec(data, state, target) {}
+#ifdef EFFECT_RAY_COMMANDS
+    virtual ~EffCmdFrictionExec();
+#endif
 };
 
 /* The colour and alpha executors Game/EffectLocus.cpp also starts (constructors and vtables in
- * the units before; colours are four words, 8 bits each from bit 22). */
+ * the units before; colours are four words, 8 bits each from bit 22). Their vtables and
+ * destructors are Game/EffectRay.cpp's, where the destructors are inline (EFFECT_RAY_COMMANDS):
+ * GC/2.7 then writes the vtables, as weak ones, ahead of EffectRayExecUnit's, as retail has them,
+ * and the destructors after the unit's own functions. */
+#ifdef EFFECT_RAY_COMMANDS
+#define EFFECT_RAY_COMMAND_DTOR(name) \
+    virtual ~name() {}
+#else
+#define EFFECT_RAY_COMMAND_DTOR(name) virtual ~name();
+#endif
+
 class EffCmdTopColorExec : public EffCmdMatColorExec {
   public:
     EffCmdTopColorExec(const u8 *data, u32 *state, u32 *target)
         : EffCmdMatColorExec(data, state, target) {}
-    virtual ~EffCmdTopColorExec();
+    EFFECT_RAY_COMMAND_DTOR(EffCmdTopColorExec)
 };
 
 class EffCmdLastColorExec : public EffCmdMatColorExec {
   public:
     EffCmdLastColorExec(const u8 *data, u32 *state, u32 *target)
         : EffCmdMatColorExec(data, state, target) {}
-    virtual ~EffCmdLastColorExec();
+    EFFECT_RAY_COMMAND_DTOR(EffCmdLastColorExec)
 };
 
 class EffCmdTopAlphaExec : public EffCmdMatAlphaExec {
   public:
     EffCmdTopAlphaExec(const u8 *data, u32 *state, u32 *target)
         : EffCmdMatAlphaExec(data, state, target) {}
-    virtual ~EffCmdTopAlphaExec();
+    EFFECT_RAY_COMMAND_DTOR(EffCmdTopAlphaExec)
 };
 
 class EffCmdLastAlphaExec : public EffCmdMatAlphaExec {
   public:
     EffCmdLastAlphaExec(const u8 *data, u32 *state, u32 *target)
         : EffCmdMatAlphaExec(data, state, target) {}
-    virtual ~EffCmdLastAlphaExec();
+    EFFECT_RAY_COMMAND_DTOR(EffCmdLastAlphaExec)
 };
+
+#undef EFFECT_RAY_COMMAND_DTOR
 
 } // namespace System
 } // namespace Effect

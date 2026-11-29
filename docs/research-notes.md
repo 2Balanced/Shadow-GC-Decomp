@@ -463,7 +463,8 @@ build described above):
   `Game/EffectManagerRW3.cpp` retail has one function's code last in the unit and its `extab`
   record right behind the record of the first function that calls it. GC/2.7 puts both where the
   function is defined (out of line) or both behind the caller (inline); no shape tried splits
-  them, and it is all that keeps the two units from linking.
+  them, and it is all that keeps the two units from linking. (Wave 42: the records are in
+  GC/2.7's own generation order; see "Exception records out of step with the code".)
 
 ## Levers measured in wave 40
 
@@ -507,7 +508,8 @@ Try these before recording a floor:
   line ahead of `~EffectCommandExec` under `#pragma auto_inline on`, so that the deleting
   destructors still inline them), but retail's tables are in another order than its code
   (`Update`, `~EffectCommandExec`, `ParseCommands`, ...), so the unit differs in `extab` and
-  `extabindex` either way. `Game/EffectManager.cpp` shows the same.
+  `extabindex` either way. `Game/EffectManager.cpp` shows the same. (Wave 42: true of GC/2.7, but
+  the linker is not bound by it; see "Exception records out of step with the code".)
 - **`fnside.py` rows that differ only in a branch's printed target are not differences**: the
   target is printed as an offset in the object, and it moves when the function order differs.
 
@@ -566,7 +568,7 @@ Try these before recording a floor:
 - **Exception records out of code order, two more units.** `Game/EffectRay.cpp` and
   `Game/EffectParticle.cpp` now match every function but have retail's executor `operator delete`
   code last in the unit with its `extab` record right behind `Generate`'s, the shape of
-  `Game/EffectObject.cpp`; they stay NonMatching.
+  `Game/EffectObject.cpp`; they stay NonMatching. (All six link since wave 42, below.)
 - **`#pragma opt_propagation off` (the wave 41 lever) did not help here.** Around
   `EffectParticle3DUSA::Update` it took the function from 5 rows to 19 (the inline setter's
   parameter copies keep float registers of their own), with or without named copies of the alpha,
@@ -638,6 +640,73 @@ Five units whose functions all matched now link: `Game/NpcControlNoControl`,
   (retail creates checked_deleter's when the template's `get_deleter` is compiled, last), and
   sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
   names it behind the control block). See the unit's header comment.
+## Exception records out of step with the code (wave 42)
+
+Seven units with exception tables have one or more functions whose code stands after the unit's
+own functions while the function's `extab` record stands right behind the record of the function
+that first needed it: `Game/EffectRay`, `EffectParticle`, `EffectLocus` (the executors' operator
+delete, named by `Generate`'s or `AddPoints`' DELETEPOINTER action), `EffectManagerRW3`
+(`EffectElement::operator delete`, behind `CreateElement`), `EffectLensFlareRW3` (the lens flare
+parameters' constructor, behind the element's constructor), `EffectObject` (`~EffectCommandExec`
+behind `Update`, the two operator deletes behind `ParseCommands` and the constructor) and
+`EffectManager` (four boost template instances behind `Launch`). A scan of the dtk assembly
+(index entries whose records are not in ascending order) finds no other unit among the 61 that
+have exception tables.
+
+- **The records are in GC/2.7's own order.** With the natural source (inline operator deletes,
+  emitted behind their first user), `EffectRay`, `EffectParticle` and `EffectLocus` already had
+  retail's record order exactly; only the code of the out-of-line copy differs, and the index
+  (`extabindex`) follows the code, not the records.
+- **The linker makes exactly this split.** A probe whose function is put in a code section of its
+  own (`#pragma section RX ".text$5"`, `__declspec(section ".text$5")`) links with that
+  function's code after all of `.text` while its record stays where the compiler wrote it, and
+  its index entry moves with the code: mwldeppc keeps `extab` in input order and lays `extabindex`
+  out in code order. The original build evidently emitted these copies into sections of their own
+  that its link put right after the unit's code; dtk's link script puts any second code section
+  after all of `.text`, so that cannot be reproduced from the source.
+- **GC/2.7 cannot split them.** Probed and ruled out (all give code and record together): every
+  compiler from GC/1.2.5n to 3.0a5.2 (3.0a3 with `-ipa file`/`function` too); deferred and
+  non-deferred inlining; `#pragma defer_codegen`, `inline_bottom_up`, `auto_inline`,
+  `dont_inline`, `internal`, `force_active`, `no_tfuncinline`, `def_inline_tfuncs`, `optEH`,
+  `optEH2` (`delete_exception off` drops the action and the copy); `__declspec(section ".text")`
+  and `#pragma section` with `.text` (merged into the one section); the function as a member of a
+  class template (in class: behind the user; out of class: code and record at the end), explicit
+  instantiation, `inline` on the declaration or the definition, definitions before or after the
+  first use. MWLD keeps a dropped function's record out (also when a strong definition elsewhere
+  wins), keeps the first of two weak copies in two objects in place, and of two weak definitions
+  of one name in one object keeps the last with its own record; a partial link (`-r`) keeps the
+  first copy in place.
+- **The fix: `tools/tailcode.py`,** a post-compile step (`tail_code` in `configure.py`, the way
+  `tools/extabpad.py` patches `Gecko_ExceptionPPC`). It moves the named functions' code to the end
+  of the object's `.text` in the order given and updates the symbol values, the `.text` relocations
+  and the order of `extabindex`; `extab` and every instruction stay as compiled. The source is
+  written so that GC/2.7 generates the functions in retail's record order: the inline operator
+  deletes as they are (`EffectRay`, `EffectParticle`, `EffectLocus`); `EffectElement::operator
+  delete` defined between the destructor and `CreateElement` (`EffectManagerRW3`); the parameters'
+  constructor `inline`, defined ahead of its callers (`EffectLensFlareRW3`; defined out of line
+  right before the element's constructor instead, its 12-byte aggregate initializer, which GC/2.7
+  creates where it parses the function, moves behind the unit's other `.rodata`);
+  `~EffectCommandExec` defined right before `Update` (`EffectObject`). All six units link.
+  `Game/EffectManager.cpp` has the same shape for its boost instances and could use the step too.
+
+Two data-order rules came out of the same units:
+
+- **Weak vtables first.** GC/2.7 writes a unit's weak vtables (classes whose virtuals are all
+  inline), each with its RTTI and followed by its inline virtuals, ahead of the strong ones, in the
+  order the functions first need them (inside one function, last reference first). A class's RTTI
+  name comes before its base's when the base's RTTI is created with it. `EffectRay` needed its six
+  command destructors inline (the top and last ones through `EFFECT_RAY_COMMANDS` in
+  `Effect/System/EffectCommandExec.h`) so that their vtables precede `EffectRayExecUnit`'s, and the
+  generation quantity and friction commands' destructors declared there so that it refers to the
+  particle unit's vtables instead of writing weak copies whose RTTI came first and put
+  `EffCmdSingleExec`'s name ahead of the width command's.
+- **The first strong vtable early in `.data`.** Of a unit's strong vtables, the one whose key
+  function (the class's first *declared* non-inline virtual) is compiled first is written ahead of
+  the data the compiled functions create (jump tables), the rest at the end of `.data`, in
+  key-function compile order (a probe with two classes and two functions with jump tables).
+  Compiling `~EffectCommandExec` second put its vtable first in `EffectObject`; declaring `Update`
+  before `~EffectObject` (both override `EffectElement`'s slots, so the vtable is unchanged) makes
+  `Update` the key function and restores retail's order.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

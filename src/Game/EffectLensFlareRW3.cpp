@@ -4,7 +4,19 @@
  * the manager keeps at 0x50. It projects the light onto the screen, lays the flare's parts out
  * along the line through the screen centre, draws them, and whitens the screen when the light is
  * near its middle. Member and function names are inferred. Definitions are in reverse address
- * order (deferred inlining emits functions last-defined first). */
+ * order (deferred inlining emits functions last-defined first).
+ *
+ * Matching since wave 42 (every function matched in wave 40). Retail has the lens flare
+ * parameters' constructor's code last in the unit (0x8043232C) but its exception record fourth,
+ * right behind the record of EffectLensFlareRW3's constructor, the first function that calls it:
+ * the records are in the order GC/2.7 compiles the functions in when the parameters' constructor
+ * is inline (its weak copy follows its first caller), and only the copy's code was put after the
+ * unit's own functions, which tools/tailcode.py does after the compile (configure.py;
+ * docs/research-notes.md, "Exception records out of step with the code"). Defined out of line
+ * and first, as before wave 42, the code was in place and the record last; defined out of line
+ * right before the element's constructor, the record was in place but the constructor's 12-byte
+ * zero moved behind the unit's other .rodata (an aggregate initializer is created where the
+ * function is parsed). */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 
@@ -163,18 +175,14 @@ struct UnkManagerView_804322E0 {
 
 #define View(manager) ((UnkManagerView_804322E0 *)(manager))
 
-/* NonMatching: every function matches and stands at retail's address; linked as Matching, the DOL
- * differs only in the order of the unit's extab records. Retail has this constructor's code last
- * in the unit (0x8043232C) but its exception record fourth, right behind the record of
- * EffectLensFlareRW3's constructor, which is the first function emitted that calls it: the record
- * stands where an inline function's weak copy is generated, the code where a function defined
- * first in the file is. Defined here out of line and first, the code is in place and the record
- * is last; defined inline (here or at the end of the file) both follow the element's constructor.
- * Game/EffectManagerRW3.cpp has the same pair for EffectElement's operator delete (record behind
- * CreateElement's, code last), so it is a property of how this library was built, perhaps a weak
- * copy here and the kept definition elsewhere (probes/Game_EffectLensFlareRW3_W40b.py). */
-UnkLensFlareParam_8043232C::UnkLensFlareParam_8043232C(u8 enabled_, u8 alpha_,
-                                                              u8 whiteout_)
+/* Inline, and defined here, ahead of its callers: its 12-byte zero comes first in .rodata (GC/2.7
+ * creates a local aggregate's initializer where it parses the function), and GC/2.7 compiles the
+ * weak copy right after EffectLensFlareRW3's constructor, the first function that calls it, so
+ * that its exception record stands fourth, behind the element constructor's, as in retail. Its
+ * code is last in retail (0x8043232C): tools/tailcode.py moves it there after the compile
+ * (configure.py; docs/research-notes.md, "Exception records out of step with the code"). */
+inline UnkLensFlareParam_8043232C::UnkLensFlareParam_8043232C(u8 enabled_, u8 alpha_,
+                                                                     u8 whiteout_)
     : enabled(enabled_), alpha(alpha_), whiteout(whiteout_) {
     ::Effect::RW3::UnkLensFlarePosition_8043232C zero = {0.0f, 0.0f, 0.0f};
     SetPosition(zero);
