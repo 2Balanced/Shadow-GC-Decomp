@@ -18,11 +18,17 @@ class LockonTarget {
   public:
     LockonTarget();
 
-    /* Sets the target to follow. An inline function in the original: it calls the inline
-     * weak_ptr assignment, so it is emitted as a weak copy (0x80061054). */
+#ifdef WEAPON_LOCKON_TARGET_MEMBERS
+    /* Sets the target to follow (0x80061054). Game/WeaponLockonBase.cpp defines it out of line
+     * among the other members, where retail emits it. */
+    void SetTarget(const boost::weak_ptr<Target> &target);
+#else
+    /* Sets the target to follow (0x80061054; defined out of line in Game/WeaponLockonBase.cpp, a
+     * weak copy here). */
     void SetTarget(const boost::weak_ptr<Target> &target) {
         m_target = target;
     }
+#endif
     /* Creates the lock-on mark task for the target (0x80060F70; behaviour inferred from its
      * allocation of 0x30 bytes). */
     void fn_80060F70();

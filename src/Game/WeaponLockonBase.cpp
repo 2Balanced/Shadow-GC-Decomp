@@ -5,15 +5,23 @@
  * by one through the weapon's slot 0x34. Other units call the functions without class names by
  * their addresses. File name from the class name; the other names are inferred.
  *
- * NonMatching: every function's code matches, but not the unit's function order. fn_8006127C
- * (clear a flag bit), which about 70 other units call by its address name, sits in retail among the
- * template functions the unit emits at its end, so it was a member of a class template there; a
- * C-linkage definition is emitted with the unit's own functions instead. The order of the
- * out-of-line copies of inline functions is not arranged either. */
+ * The function order is retail's (wave 42): definitions in reverse address order; the destructors
+ * of the search and of its targets, the targets' Count, Clear, At and constructor, and
+ * LockonTarget's destructor, SetTarget, ResetTarget and ReleaseMark are out of line where retail
+ * emits them, with checked_delete kept out of line by the EnergyCore specialization; destroy_all
+ * is emitted with the vector's late members (MSL_VECTOR_DESTROY_ALL_LATE/_FIRST/_OUTLINE). Three
+ * functions nobody calls (the linker drops them) stand where retail's unit had a function that
+ * used the vector's begin and end, the search function's destructor, and the control blocks'
+ * destructors first. fn_8006127C is a plain C function defined first, so GC/2.7 generates it
+ * last, behind those destructors, which is retail's place for it (it was a class template's
+ * member there; other units call it by this name). */
 #define WEAPON_LOCKON_TARGET_MEMBERS
 #define MSL_VECTOR_MIDDLE
 #define MSL_VECTOR_ERASE_ONE
 #define MSL_VECTOR_INDEX
+#define MSL_VECTOR_DESTROY_ALL_LATE
+#define MSL_VECTOR_DESTROY_ALL_FIRST
+#define MSL_VECTOR_DESTROY_ALL_OUTLINE
 #define MSL_ALGORITHM_COPY
 #define BOOST_SP_RESET_POINTER
 #include <algorithm>
@@ -94,20 +102,8 @@ class UnkTargetManager_80060058 {
     /* 0x00 */ u8 field_0x0[0x14];
 };
 
-/* The target manager object: a function-local static, built on first use. */
-inline UnkTargetManager_80060058 &TargetManagerObject() {
-    static UnkTargetManager_80060058 s_manager;
-    return s_manager;
-}
-
-/* The target manager (other units call it by its address). It calls TargetManagerObject, so it
- * stays out of line. */
-extern "C" inline UnkTargetManager_80060058 *fn_80060058(void) {
-    if (lbl_805EE200 == 0) {
-        lbl_805EE200 = &TargetManagerObject();
-    }
-    return lbl_805EE200;
-}
+/* The target manager (other units call it by its address; defined before SearchTarget). */
+extern "C" inline UnkTargetManager_80060058 *fn_80060058(void);
 
 namespace Weapon {
 
@@ -128,18 +124,6 @@ class LockonMark : public Task {
     /* 0x28 */ void *m_impl;
     /* 0x2C */ LockonMark **m_slot;
 };
-
-inline void LockonTarget::ResetTarget() {
-    m_target.reset();
-}
-
-inline void LockonTarget::ReleaseMark() {
-    if (m_mark != 0) {
-        m_mark->fn_80061D04();
-        m_mark->Kill();
-        m_mark = 0;
-    }
-}
 
 inline void LockonTarget::CreateMark() {
     new LockonMark(&m_mark, this);
@@ -173,7 +157,7 @@ struct UnkFlags_80014E04 {
     u32 m_bits;
 };
 
-/* Clears bit (other units call it by its address). */
+/* Clears bit (other units call it by its address; defined below the classes). */
 extern "C" void fn_8006127C(u32 *flags, int bit);
 
 inline void UnkFlags_80014E04::Clear(int bit) {
@@ -213,26 +197,20 @@ class UnkLockonFilter_80060510 {
         return m_function(query);
     }
 
-    /* 0x0 */ boost::function1<bool, const UnkLockonQuery_80060510 &> m_function;
+    typedef boost::function1<bool, const UnkLockonQuery_80060510 &> SearchFunction;
+
+    /* 0x0 */ SearchFunction m_function;
 };
 
 /* The targets held (class name unknown): their LockonTargets, and the weapon told of each new one. */
 class UnkLockonTargets_80060D3C {
   public:
-    UnkLockonTargets_80060D3C() {
-        m_targets.reserve(8);
-        m_weapon = 0;
-    }
+    UnkLockonTargets_80060D3C();
+    ~UnkLockonTargets_80060D3C();
 
-    int Count() {
-        return m_targets.size();
-    }
-    void Clear() {
-        m_targets.clear();
-    }
-    boost::shared_ptr<LockonTarget> At(int index) {
-        return m_targets[index];
-    }
+    int Count();
+    void Clear();
+    boost::shared_ptr<LockonTarget> At(int index);
 
     /* Moves the marks to position, drops the targets that can no longer be targeted, takes the
      * targets held out of list, and holds a new target. */
@@ -251,6 +229,7 @@ SIZE_ASSERT(UnkLockonTargets_80060D3C, 0x10);
 class UnkLockonSearch_8006065C {
   public:
     UnkLockonSearch_8006065C(int count);
+    ~UnkLockonSearch_8006065C();
 
     void SetColor(const UnkColor_8040D2D8 *color);
     void SetLine(const Mtx34f *muzzle, float range);
@@ -297,13 +276,60 @@ class UnkLockonSearch_8006065C {
 };
 SIZE_ASSERT(UnkLockonSearch_8006065C, 0x58);
 
+/* Delete a search and a lock-on (names inferred; see checked_delete below). */
+inline void DeleteLockonSearch(UnkLockonSearch_8006065C *search) {
+    delete search;
+}
+
+inline void DeleteLockonTarget(LockonTarget *lockon) {
+    delete lockon;
+}
+
+} // namespace Weapon
+
+/* Retail keeps boost::checked_delete of the search and of a lock-on out of line (0x8005FB60,
+ * 0x80060BB8) with the destructors at their own places. GC/2.7 only keeps checked_delete out of
+ * line when its body calls an inline function (see docs/research-notes.md, Game/EnergyCore.cpp). */
+namespace boost {
+template <> inline void checked_delete<Weapon::UnkLockonSearch_8006065C>(Weapon::UnkLockonSearch_8006065C *x) {
+    Weapon::DeleteLockonSearch(x);
+}
+template <> inline void checked_delete<Weapon::LockonTarget>(Weapon::LockonTarget *x) {
+    Weapon::DeleteLockonTarget(x);
+}
+} // namespace boost
+
+/* Clears bit (other units call it by its address). Retail emits it among the template functions
+ * at the end of the unit, right after the two control blocks' destructors (see
+ * UnkControlBlockDtors below): it was an out-of-line member of a class template there, generated
+ * at its first use (the flag word's other members, 0x80014E04..0x80014E4C, sit among the string
+ * members of an early unit). Other units call it by this C name, so it is defined first here:
+ * GC/2.7 generates it last of the unit's own functions. */
+extern "C" void fn_8006127C(u32 *flags, int bit) {
+    *flags &= ~(1 << bit);
+}
+
+/* Not called anywhere (the linker drops it): it makes GC/2.7 emit the two control blocks'
+ * destructors (the first two of the unit's late template functions in retail) ahead of
+ * fn_8006127C. */
+typedef boost::detail::sp_counted_base_impl<Weapon::LockonTarget *, boost::checked_deleter<Weapon::LockonTarget> >
+    UnkLockonTargetCount;
+typedef boost::detail::sp_counted_base_impl<TargetSearchList *, boost::checked_deleter<TargetSearchList> >
+    UnkTargetSearchListCount;
+extern "C" void UnkControlBlockDtors(UnkTargetSearchListCount *a, UnkLockonTargetCount *b) {
+    a->UnkTargetSearchListCount::~UnkTargetSearchListCount();
+    b->UnkLockonTargetCount::~UnkLockonTargetCount();
+}
+
+namespace Weapon {
+
 /* LockonTarget's functions. */
 
 LockonTarget::LockonTarget() {
     m_mark = 0;
 }
 
-inline LockonTarget::~LockonTarget() {
+LockonTarget::~LockonTarget() {
     ResetTarget();
     ReleaseMark();
 }
@@ -320,6 +346,14 @@ extern "C" void fn_800610B4(LockonTarget *lockon, const Vec3f *position) {
     lockon->UpdateMark(*position);
 }
 
+namespace Weapon {
+
+void LockonTarget::SetTarget(const boost::weak_ptr<Target> &target) {
+    m_target = target;
+}
+
+} // namespace Weapon
+
 /* The lock-on's target. */
 extern "C" const boost::weak_ptr<Target> *fn_80061050(LockonTarget *lockon) {
     return &lockon->m_target;
@@ -327,8 +361,20 @@ extern "C" const boost::weak_ptr<Target> *fn_80061050(LockonTarget *lockon) {
 
 namespace Weapon {
 
+void LockonTarget::ResetTarget() {
+    m_target.reset();
+}
+
 void LockonTarget::fn_80060F70() {
     CreateMark();
+}
+
+void LockonTarget::ReleaseMark() {
+    if (m_mark != 0) {
+        m_mark->fn_80061D04();
+        m_mark->Kill();
+        m_mark = 0;
+    }
 }
 
 } // namespace Weapon
@@ -346,6 +392,17 @@ extern "C" void fn_80060E58(LockonTarget *lockon, const boost::weak_ptr<CharInfo
 namespace Weapon {
 
 /* The targets' functions. */
+
+UnkLockonTargets_80060D3C::UnkLockonTargets_80060D3C() {
+    m_targets.reserve(8);
+    m_weapon = 0;
+}
+
+UnkLockonTargets_80060D3C::~UnkLockonTargets_80060D3C() {}
+
+boost::shared_ptr<LockonTarget> UnkLockonTargets_80060D3C::At(int index) {
+    return m_targets[index];
+}
 
 void UnkLockonTargets_80060D3C::Hold(const boost::weak_ptr<Target> &target) {
     if (m_weapon != 0) {
@@ -376,6 +433,14 @@ void UnkLockonTargets_80060D3C::DropLost() {
     }
 }
 
+void UnkLockonTargets_80060D3C::Clear() {
+    m_targets.clear();
+}
+
+int UnkLockonTargets_80060D3C::Count() {
+    return m_targets.size();
+}
+
 void UnkLockonTargets_80060D3C::UpdateMarks(const Vec3f &position) {
     for (std::vector<boost::shared_ptr<LockonTarget> >::iterator it = m_targets.begin(); it != m_targets.end();
          ++it) {
@@ -383,11 +448,25 @@ void UnkLockonTargets_80060D3C::UpdateMarks(const Vec3f &position) {
     }
 }
 
+} // namespace Weapon
+
+/* Not called anywhere (the linker drops it): retail emits the vector's end and begin between the
+ * search's constructor and UpdateMarks, so a function defined here used them first. */
+extern "C" int UnkLockonTargetsSpan(Weapon::UnkLockonTargets_80060D3C *targets) {
+    std::vector<boost::shared_ptr<LockonTarget> >::iterator first = targets->m_targets.begin();
+    std::vector<boost::shared_ptr<LockonTarget> >::iterator last = targets->m_targets.end();
+    return last - first;
+}
+
+namespace Weapon {
+
 /* The search's functions. */
 
 UnkLockonSearch_8006065C::UnkLockonSearch_8006065C(int count) : m_count(count) {
     m_color = UnkColor_8040D2D8(200, 0xFF, 0, 0);
 }
+
+UnkLockonSearch_8006065C::~UnkLockonSearch_8006065C() {}
 
 void UnkLockonSearch_8006065C::SetWeapon(WeaponLockonBase *weapon) {
     m_weapon = weapon;
@@ -473,6 +552,27 @@ void UnkLockonSearch_8006065C::SetColor(const UnkColor_8040D2D8 *color) {
     m_color = *color;
 }
 
+} // namespace Weapon
+
+/* The target manager object: a function-local static, built on first use. Defined here, between
+ * Hold and SearchTarget: retail's .sbss has the static's guard between the two checked_deleter
+ * temporaries those functions create (numbered in source order). */
+inline UnkTargetManager_80060058 &TargetManagerObject() {
+    static UnkTargetManager_80060058 s_manager;
+    return s_manager;
+}
+
+/* The target manager (other units call it by its address). It calls TargetManagerObject, so it
+ * stays out of line. */
+extern "C" inline UnkTargetManager_80060058 *fn_80060058(void) {
+    if (lbl_805EE200 == 0) {
+        lbl_805EE200 = &TargetManagerObject();
+    }
+    return lbl_805EE200;
+}
+
+namespace Weapon {
+
 void UnkLockonSearch_8006065C::SearchTarget() {
     boost::shared_ptr<TargetSearchList> list;
     list.reset(fn_801E7930(fn_80060058()));
@@ -552,6 +652,12 @@ int fn_8005F9A0(WeaponLockonBase *weapon) {
     return weapon->m_search->Shots();
 }
 
+/* Not called anywhere (the linker drops it): retail emits the search function's destructor and
+ * clear between fn_8005F8C8 and fn_8005F9A0, so a function defined here destroyed one first. */
+void UnkLockonSearchFunctionDtor(Weapon::UnkLockonFilter_80060510 *filter) {
+    delete &filter->m_function;
+}
+
 bool fn_8005F8C8(WeaponLockonBase *weapon) {
     return fn_80014E34(&weapon->m_search->m_flags.m_bits, 1);
 }
@@ -575,6 +681,4 @@ extern "C" void fn_8005F830(WeaponLockonBase *weapon, const UnkColor_8040D2D8 *c
     weapon->m_search->SetColor(color);
 }
 
-extern "C" void fn_8006127C(u32 *flags, int bit) {
-    *flags &= ~(1 << bit);
-}
+#include <vector_impl>

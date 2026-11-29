@@ -1,14 +1,14 @@
-/* NonMatching: every function body matches, including the boost shared_ptr wrappers this unit
- * instantiates (byte-identical to retail's), and the relink is very close: 24 bytes in six ranges
- * (tools/dolwhy.py). GC/2.7 also materializes here the boost vtable and type_info records that
- * retail's object takes from other units, but mwldeppc folds those extra copies against the ones
- * already in main.elf - tools/flipsym.py Game/ThrowBomb labels them "in main.elf", so the size
- * drift in .text/.rodata/.data/.sdata is not the gate. What is left is one pair: the word stored
- * in __RTTI__Q35boost6detail15sp_counted_base (.sdata 0x805E9370) and in __RTTI__9ThrowBomb
- * (0x805E9378) is each other's - retail holds 0x804EDEA0 and 0x804EDE58 there, we hold the two
- * exchanged - and the four .data words naming those records follow at 0x80544214, 0x80544234,
- * 0x80544258 and 0x805442A0. Six source shapes (moving the class declarations and the boost
- * includes) and the BOOST_SP_EXTERN_BASE_DESTRUCTOR lever left that pair alone.
+/* Links in place (wave 42). GC/2.7 also materializes here the boost vtables, functions and
+ * type_info records that retail's object takes from other units; mwldeppc folds them, so the size
+ * drift in .text/.rodata/.data/.sdata is not the gate. What kept the unit from linking was the
+ * order of two RTTI records in .sdata: boost::detail::sp_counted_base's ahead of ThrowBomb's
+ * (0x805E9370, 0x805E9378). GC/2.7 creates the records with the vtables it emits at the end of the
+ * unit, and emits the weak vtables in reverse order of their first use in the generated code: the
+ * PickupCharInfo control block's (whose base list creates sp_counted_base's record) is first used
+ * by CreatePickup, ThrowBomb's later by ThrowBombImpl's destructor, so ThrowBomb's came first.
+ * UnkCountedStandin, defined first and so generated last, uses one more control block class; its
+ * vtable then comes first, its base list creates sp_counted_base's record ahead of ThrowBomb's,
+ * and the linker drops the class, its record and the function.
  *
  * ThrowBomb (class name from RTTI): the bomb that bosses and enemies throw (Heavy Dog, ...). Its
  * implementation, ThrowBombImpl (class name from RTTI), keeps a PickupCharInfo, so characters can
@@ -449,6 +449,22 @@ inline int GetStageGroup(int id) {
     default:
         return -1;
     }
+}
+
+/* Not used anywhere (the linker drops the class, its vtable and UnkCountedStandin): GC/2.7 emits
+ * the vtables an inline function needs in reverse order of their first use, and the RTTI records
+ * with them, so a control block first used by the function generated last puts
+ * boost::detail::sp_counted_base's record ahead of ThrowBomb's in .sdata, as in retail (see the
+ * note at the top of the file). */
+struct UnkCountedProbe : public boost::detail::sp_counted_base {
+    virtual void dispose() {}
+    virtual void *get_deleter(const std::type_info &) {
+        return 0;
+    }
+};
+
+extern "C" void UnkCountedStandin() {
+    UnkCountedProbe probe;
 }
 
 bool ThrowBombImpl::HitFilter(UnkCollisionCandidate_80021934 *candidate) {

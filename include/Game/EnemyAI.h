@@ -437,7 +437,17 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
     /* 0x60 */ UnkAITurn_8019F53C m_turn;
     /* 0x6C */ float field_0x6C; /* a timer the states count down (inferred) */
     /* 0x70 */ float field_0x70;
+#ifdef ENEMY_BASE_AI_KEEP_RECORDS
+/* Units that define ENEMY_BASE_AI_KEEP_RECORDS with ENEMY_BASE_AI_STATES (Game/GunSoldierAI.cpp)
+ * keep the twelve states' 12-byte destructor records in their .bss although nothing references
+ * them, as the game's objects do; the linker strips them otherwise. MWCC creates an inline member's
+ * statics at the end of the class, so the pragma spans its closing brace. */
+#pragma force_active on
+#endif
 };
+#ifdef ENEMY_BASE_AI_KEEP_RECORDS
+#pragma force_active reset
+#endif
 
 /* The soldiers' states (class names from RTTI): waiting at a point while moving between the
  * points or standing. Behind their own macro for the reason given at ENEMY_BASE_AI_STATES: only

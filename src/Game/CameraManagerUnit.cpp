@@ -5,19 +5,29 @@
  * pointers. The file name and the names of the members and functions are inferred. Definitions are
  * in reverse address order (deferred inlining emits functions last-defined first).
  *
- * Every function matches, but the unit does not link yet: retail emits the dispose and get_deleter
- * of sp_counted_base_impl<CameraRequest *, ...> (with the type_info name of its deleter) before
- * those of sp_counted_base_impl<CameraMode *, ...>, while their vtables and RTTI come in the
- * other order; GC/2.7 emits both in vtable order. This looks like another difference of the
- * game's compiler (see docs/research-notes.md). Tried without success: an explicit instantiation
- * of the request's control block (it puts get_deleter before dispose), unused functions that
- * inline or call dispose and get_deleter at several points of the file, and a local class
- * template whose virtual function calls them. */
+ * Links in place (wave 42). Retail emits the dispose and get_deleter of
+ * sp_counted_base_impl<CameraRequest *, ...> (with the type_info record of its deleter) before
+ * those of sp_counted_base_impl<CameraMode *, ...>, while their vtables and RTTI come in the other
+ * order. GC/2.7 emits those inline virtuals in the reverse order in which the two class template
+ * instances were made; made by the shared_ptr constructors only, the request's comes first (its
+ * function is generated first) and the mode's virtuals were emitted first. The two sizeof
+ * typedefs below instantiate the mode's control block and then the request's at the top of the
+ * file, which gives retail's order. (Tried without success before: an explicit instantiation of
+ * the request's control block, unused functions that inline or call dispose and get_deleter, and
+ * a local class template whose virtual function calls them.) */
 #define BOOST_SP_DELETER_CONSTRUCTOR
 #define MSL_LIST_ACCESSORS
 #include "Game/CameraManagerUnit.h"
 
 using namespace SonicteamUSA::System::Camera;
+
+/* The two control blocks, instantiated here, the mode's first: GC/2.7 emits the dispose and
+ * get_deleter of class template instances made at this point in the reverse order of their
+ * instantiation, which is retail's order (the request's first). Instantiated only by the
+ * shared_ptr constructors below, the classes would come in the order those are generated. */
+typedef char UnkModeCountSize[sizeof(boost::detail::sp_counted_base_impl<CameraMode *, void (*)(CameraMode *)>)];
+typedef char UnkRequestCountSize[sizeof(
+    boost::detail::sp_counted_base_impl<CameraRequest *, void (*)(CameraRequest *)>)];
 
 /* What fn_80009548 returns: the factory comes first. */
 class UnkCameraManager_80009548 {

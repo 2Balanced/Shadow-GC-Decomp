@@ -267,6 +267,10 @@ with those tools:
 
 `Game/EnemyMotion` and `Game/ResourceManagerTask` remained the two to attack (wave 42 flipped the
 second, and `Game/AdvFolder`; see "Levers measured in wave 42"). The first is pure
+(Wave 42: `Game/CameraManagerUnit`, `Game/WeaponLockonBase` and `Game/csdRW` now link; see "Link
+blockers resolved in wave 42" below. `csdRW`'s hole was a second translation unit.)
+
+`Game/EnemyMotion` and `Game/ResourceManagerTask` remain the two to attack. The first is pure
 placement in a unit whose functions all match, so the question there is how to make GC/2.7 emit the
 same set of inline definitions in that translation unit as retail's did (retail emits only
 `__cl__Q25boost78function1...` inside the range and keeps `__dt__`, `clear__`, the `std::exception`
@@ -764,6 +768,82 @@ test units compiled with the game's flags, then confirmed in the units.
 - **Units whose functions all match can still have a stale stand-in name**: two units defining the same
   global stand-in (`UnusedAllocationFailure` in `SavedataAnalyzer` and `TextureUVAnimManagerTask`)
   link only while one of them is NonMatching; give stand-ins unit-specific names.
+## Link blockers resolved in wave 42
+
+Six units whose functions all matched but whose relink was not byte-identical now link:
+`Game/WeaponLockonBase`, `GunSoldierAI`, `ThrowBomb`, `CameraManagerUnit`, `NowLoading` and
+`csdRW`; two of them turned out to be two translation units each (`Game/NowLoadingScreen.cpp`,
+`Game/csdTexListRW2.cpp`). The findings, most general first:
+
+- **A hole of 1 to 7 bytes in the middle of a split, with the next object 8-byte aligned, means two
+  translation units.** `Game/NowLoading` had 7 zero bytes behind the project name in `.rodata` and 4
+  ahead of "Task" in `.sdata2`; `Game/csdRW` a 4-byte hole between `CMemoryAllocRW`'s and
+  `CTexListRW2`'s vtables in `.data`. Both are the 8-byte alignment of one object's sections ahead
+  of the next object's. Cut at the hole (the three `NowLoadingScreen` functions, and the '.RW2'
+  texture list's four), each pair links without any other change, and the earlier notes' "RTTI name
+  placed after the constants" there was only the second object's data. Check this before reaching
+  for an ordering lever (see also `Game/Mission.cpp` in wave 39).
+- **The vtable (and RTTI) of the class whose key function is defined last in the file is made as
+  soon as the file is parsed; the other classes' after the functions are generated.** Measured in
+  `Game/NowLoading.cpp`: a polymorphic class whose key function is defined at the end of the file
+  takes that place, one defined at the top does not. So that class's RTTI names, and its bases'
+  ("Task"), come ahead of every constant the functions create. This is the symptom recorded for
+  `Game/FadeTask.cpp` and `Game/SecretKey.cpp`; when it is not a second unit (above), a never-called
+  class whose key function is defined last moves the early slot away from the real class.
+- **Weak vtables are emitted in reverse order of their first use in the generated code (functions
+  in emission order), each with its RTTI records.** In `Game/ThrowBomb.cpp` the `PickupCharInfo`
+  control block's vtable (whose base list makes `sp_counted_base`'s record) was first used by
+  `CreatePickup`, ThrowBomb's later by `~ThrowBombImpl`, so ThrowBomb's record came first.
+  `UnkCountedStandin`, defined first and therefore generated last, uses one more control block
+  class: its vtable comes first and `sp_counted_base`'s record lands ahead of ThrowBomb's, as in
+  retail; the linker drops the class, its vtable, its records and the function.
+- **The order of the control blocks' `dispose`/`get_deleter` at the end of a unit follows the order
+  in which the class template instances were made, last made first** (measured in
+  `Game/CameraManagerUnit`, whose two blocks have function-pointer deleters): made by the shared_ptr
+  constructors, the request's block came first and its virtuals last; two `sizeof` typedefs at the
+  top of the file make the mode's block and then the request's, which gives retail's order (the
+  deleters' type_info records follow it). Retail has this order reversed against the vtables' in
+  nearly every unit with two blocks; `Game/GadgetModelInfo` (function-pointer deleters too) is the
+  other one that GC/2.7 got wrong, and is worth the same try.
+- **What GC/2.7 emits after the unit's last function, in order** (`Game/WeaponLockonBase`,
+  `Game/DiablonBehaviorEvent`, probes): the inline virtual destructors of the late vtables; inline
+  virtuals of non-template classes (`what`); out-of-line members of class templates whose bodies
+  call nothing still pending, in order of first use (a never-called function's uses count); the
+  class templates' other inline virtuals (`dispose`, `get_deleter`); then what had to wait: members
+  that call a pending function (`__vec_base::erase`, `function1::operator()`, any member calling a
+  friend defined late) and friends of class templates defined during that phase. A C-linkage
+  function therefore cannot take the place of a class template's member there:
+  `WeaponLockonBase`'s `fn_8006127C` (the flag word's clear, a template member in the game, called
+  by C name from over 100 units) is defined first in the file, so it is generated last of the
+  unit's own functions, and the never-called `UnkControlBlockDtors` calls the two control blocks'
+  destructors (qualified, so not through the vtable) so that they are emitted just ahead of it.
+- **Function order of a unit whose inline copies were scattered** (`WeaponLockonBase`): destructors,
+  accessors and constructors that retail emits at their own place are out-of-line definitions
+  (the search's and its targets' destructors, the targets' `Count`, `Clear`, `At` and constructor,
+  `LockonTarget`'s destructor, `SetTarget`, `ResetTarget`, `ReleaseMark`); the `checked_delete`
+  specialization of `Game/EnergyCore.cpp` keeps `checked_delete` out of line once they are;
+  `MSL_VECTOR_DESTROY_ALL_LATE` + `_FIRST` + `_OUTLINE` put `destroy_all` with the vector's late
+  members; and two never-called functions stand where retail's unit used the vector's `begin`/`end`
+  and a `boost::function1` destructor first.
+- **A function-local static's guard is numbered, and placed in `.sbss`, where its inline function
+  is defined.** `WeaponLockonBase`'s target manager getter moved between `Hold` and `SearchTarget`
+  puts the guard between the two `checked_deleter` temporaries those functions create.
+- **Our link strips unreferenced local data that the game's link kept.** `GunSoldierAI`'s `.bss`
+  starts with the twelve 12-byte destructor records of `EnemyBaseAI`'s state getters, which nothing
+  references (dtk's 0x90-byte `pad_08_805808A0_bss`). `ENEMY_BASE_AI_STATES` materialises them
+  (MWCC makes an inline member's statics at the closing brace of its class) and
+  `ENEMY_BASE_AI_KEEP_RECORDS` spans that brace with `#pragma force_active` (`Game/EnemyAI.h`).
+  The pragma's state is read when an object is made; for constants and literals that is when the
+  functions are generated, at the end of the file, so it cannot single those out. A pool base
+  (`...bss.0`) used only by a stripped function does not keep the section either.
+  `Game/BkSoldierAI` has the same 0x90 bytes at the head of its `.bss` (not tried).
+- **Weak duplicate data folds like weak functions.** The `.sbss` guard pairs GC/2.7 materialises
+  from inline base-class members (`GunSoldierAI`'s old note: `.sbss` 140 bytes against 112) are weak
+  and disappear in the link; they were not the blocker.
+- `tools/textorder.py` misses functions whose `symbols.txt` size has upper-case hex digits and,
+  under Python 3.14 on Windows, cannot start `objdump` through its forward-slash relative path;
+  a walk that drops the duplicates retail keeps elsewhere and the never-referenced functions is
+  what predicted these flips.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

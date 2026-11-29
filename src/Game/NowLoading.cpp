@@ -3,17 +3,12 @@
  * not original. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function matches (NowLoadingScreen::Load since wave 40, with the language
- * in a local and copy propagation off; see there), but the data does not. Retail places the RTTI
- * name "Task" after the float constants in .sdata2, where GC/2.7 puts it first: the name is made
- * when the vtables are (at parse time), while the constants of Update, Load and the screen's
- * constructor are made as the functions are generated, so a stand-in function at either end of
- * the file does not move them ahead of it (wave 40); Game/Parachute.cpp and Game/VacuumObject.cpp get a constant
- * ahead of "Task" with a named const, which here would not reach the int-to-float constant.
- * .rodata also leaves 7 bytes after s_projectName where ours leaves 3. */
+ * The NowLoadingScreen functions that stood at the head of this unit are a translation unit of
+ * their own (Game/NowLoadingScreen.cpp, wave 42): the game's split held two objects, and the 8-byte
+ * alignment of the first one's .rodata and .sdata2 is what put this unit's RTTI name
+ * "CNowLoadingThread" 7 bytes behind the project name and "Task" behind the float constants. Split
+ * in two, the unit links. */
 #include "Game/NowLoading.h"
-
-#include <stdio.h>
 
 #include "Game/Task.h"
 #include <dolphin/types.h>
@@ -77,9 +72,6 @@ SIZE_ASSERT(UnkGameState_8057D6A0, 0x150);
 
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-/* The language suffixes of the file names (see Game/TGi.h). */
-extern const char *lbl_8051D528[];
-
 /* Set while the loading screen runs (meaning inferred; see Game/PjsEventActionManager.cpp). */
 extern u8 lbl_805EF948;
 
@@ -98,14 +90,6 @@ class UnkObject_801E67EC {
     void Stop();
 };
 
-class UnkCsdHandle_80042DF0 {
-  public:
-    UnkCsdHandle_80042DF0(const UnkCsdHandle_80042DF0 &other);
-    ~UnkCsdHandle_80042DF0();
-
-    /* 0x0 */ void *m_object;
-};
-
 class UnkObject_802E5B2C;
 
 extern "C" {
@@ -122,9 +106,8 @@ RwCamera *fn_804854DC(RwCamera *camera);
 RwCamera *fn_804854B4(RwCamera *camera);
 RwCamera *fn_80485808(RwCamera *camera, void *device, u32 flags);
 
-/* The time in microseconds, and in ticks (behaviour inferred). */
+/* The time in microseconds (behaviour inferred). */
 u64 fn_80051328(void);
-u64 fn_80051A94(void);
 
 void *fn_8001C4F8(void);
 Task *fn_801EB304(void *root, int layer);
@@ -141,22 +124,11 @@ void *fn_80053164(void);
 void fn_801D51EC(void *sound);
 void fn_801D520C(void *sound);
 void fn_801D515C(void *sound);
-
-/* CSD projects (see Game/TGi.h). */
-void *fn_8003F8D4(void);
-const char *fn_800423B8(void *arg0, const char *name, int arg2);
-int fn_8036E114(Chao::CSD::CProject *resource, const char *file);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-void fn_8036DA1C(Chao::CSD::CProject *project, float dt);
-void fn_8036D94C(Chao::CSD::CProject *project);
 }
 
 NowLoading *NowLoading::s_instance;
 
 static RwRGBA s_clearColor = {0, 0, 0, 0};
-
-/* The project of the "Now Loading" screen, before its language suffix. */
-static const char s_projectName[] = "csdFiles/Loading";
 
 extern "C" void fn_802BEBE0(s32 stage) {
     if (lbl_8057D6A0.field_0xB1 || lbl_8057D6A0.m_twoPlayer) {
@@ -330,35 +302,4 @@ int CNowLoadingThread::Run() {
 
 void CNowLoadingThread::Tick(float dt) {
     Run();
-}
-
-NowLoadingScreen::NowLoadingScreen() {
-    m_time = 0.0f;
-}
-
-/* NonMatching (96.9%): see the note at the top of the file. */
-/* Copy propagation is off for this function: retail keeps the game state's address in r6 (the
- * register the suffix is loaded into), which GC/2.7 gives only to a named language local that
- * propagation does not fold back (wave 40, probes/Game_NowLoading.py rerun with the pragma). */
-#pragma opt_propagation off
-bool NowLoadingScreen::Load() {
-    char path[0x20];
-    s32 language = lbl_8057D6A0.m_language;
-    sprintf(path, "%s%s", s_projectName, lbl_8051D528[language]);
-    m_loaded = fn_8036E114(&m_project, fn_800423B8(fn_8003F8D4(), path, 0)) != 0;
-    if (m_loaded) {
-        fn_8036D598(&m_project, 0);
-    }
-    return m_loaded;
-}
-#pragma opt_propagation reset
-
-bool NowLoadingScreen::Update() {
-    if (m_loaded) {
-        float time = 1e-6f * fn_80051A94();
-        fn_8036DA1C(&m_project, 1.0f / lbl_8057D6A0.m_frameRate);
-        fn_8036D94C(&m_project);
-        m_time = time;
-    }
-    return m_loaded;
 }

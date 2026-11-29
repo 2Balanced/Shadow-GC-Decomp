@@ -4869,13 +4869,18 @@ Game/AdvTitle.cpp:
 	.sbss       start:0x805F0540 end:0x805F0548
 	.sdata2     start:0x805F8B08 end:0x805F8B60
 
+Game/NowLoadingScreen.cpp:
+	.text       start:0x802BE374 end:0x802BE4FC
+	.rodata     start:0x804FF618 end:0x804FF630
+	.sdata2     start:0x805F8B60 end:0x805F8B80
+
 Game/NowLoading.cpp:
-	.text       start:0x802BE374 end:0x802BEC5C
-	.rodata     start:0x804FF618 end:0x804FF678
+	.text       start:0x802BE4FC end:0x802BEC5C
+	.rodata     start:0x804FF630 end:0x804FF678
 	.data       start:0x805579A0 end:0x805579E0
 	.sdata      start:0x805EBF48 end:0x805EBF68
 	.sbss       start:0x805F0548 end:0x805F0550
-	.sdata2     start:0x805F8B60 end:0x805F8B88
+	.sdata2     start:0x805F8B80 end:0x805F8B88
 
 Game/AdvMessage.cpp:
 	.text       start:0x802BEC5C end:0x802BF244
@@ -6566,10 +6571,16 @@ Game/csdTexListRW.cpp:
 	.bss        start:0x80585A28 end:0x80585A30
 
 Game/csdRW.cpp:
-	.text       start:0x80363B80 end:0x8036442C
-	.rodata     start:0x80513038 end:0x80513080
-	.data       start:0x8055FC70 end:0x8055FCF8
-	.bss        start:0x80585A30 end:0x80585B48
+	.text       start:0x80363B80 end:0x80364058
+	.rodata     start:0x80513038 end:0x80513040
+	.data       start:0x8055FC70 end:0x8055FCD0
+	.bss        start:0x80585A30 end:0x80585B40
+
+Game/csdTexListRW2.cpp:
+	.text       start:0x80364058 end:0x8036442C
+	.rodata     start:0x80513040 end:0x80513080
+	.data       start:0x8055FCD0 end:0x8055FCF8
+	.bss        start:0x80585B40 end:0x80585B48
 
 Game/csdmScene.cpp:
 	.text       start:0x8036442C end:0x8036872C

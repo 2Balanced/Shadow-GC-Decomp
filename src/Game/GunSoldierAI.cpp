@@ -7,20 +7,19 @@
  * from the class. Names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: the unit does not link in place, and as in Game/BkSoldierAI.cpp the difference is
- * its statics, not its code. GC/2.7 materialises the function-local statics of inline base-class
- * members here (the guard pair of EnemyStatFunc's vfStat_0xA8 and the state pairs of the
- * SoldierCommonAI states it defines), which leaves .sbss at 140 bytes where retail's object has
- * 112, and .bss at 132 where retail's has 280: retail's unit holds most of those state objects as
- * plain .bss records (its s_state$489-style records), where we build them behind a guard. The two
- * sizes are recorded in _rom_copy_info and _bss_init_info, so the differing words start in those
- * tables at 0x80003144 and 0x80003328 rather than in the unit's code (72 words). Its own extras
- * are SoldierCommonAI's destructor (retail's is out of line at 0x8017EE3C) and the three
- * EnemyStatFunc stubs retail imports from Game/EggPawnAI.o (fn_8017DE10, vfStat_0x20 and
- * vfStat_0x2C). */
+ * Links in place (wave 42). The weak statics GC/2.7 materialises here (the guard pairs of
+ * EnemyStatFunc's vfStat_0xA8 and of the inline state getters) and the weak functions that retail
+ * keeps in other units fold away at link time. What was missing is the first 0x90 bytes of
+ * retail's .bss: the 12-byte destructor records of EnemyBaseAI's twelve states (the inline getters
+ * of Game/EnemyAI.h, materialised here as in every AI unit), which nothing in the unit references.
+ * Retail's linker kept them; GC/2.7's object has them (ENEMY_BASE_AI_STATES) but the linker strips
+ * unreferenced local data, so ENEMY_BASE_AI_KEEP_RECORDS marks them force_active (see EnemyAI.h).
+ * The section sizes the old note blamed (.sbss 140 against 112) were the weak duplicates, which do
+ * not survive the link. */
 /* See SoldierCommonAI and EnemyBaseAI (Game/EnemyAI.h). */
 #define SOLDIER_COMMON_AI_STATES
-#define ENEMY_BASE_AI_HELPERS
+#define ENEMY_BASE_AI_STATES
+#define ENEMY_BASE_AI_KEEP_RECORDS
 
 #include "Game/GunSoldier.h"
 #include "Game/EnemyAIState.h"

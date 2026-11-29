@@ -1,7 +1,8 @@
 #ifndef GAME_NOWLOADING_H
 #define GAME_NOWLOADING_H
 
-/* The loading screen (Game/NowLoading.cpp). NowLoading (class name from RTTI) is the task the
+/* The loading screen (Game/NowLoading.cpp; the screen's functions are in Game/NowLoadingScreen.cpp).
+ * NowLoading (class name from RTTI) is the task the
  * stages start and stop (fn_802BEBE0, fn_802BEB90); while a stage loads it runs a
  * CNowLoadingThread (class name from RTTI), which draws either the stage's title (when a stage is
  * given) or the "Now Loading" screen, NowLoadingScreen, into the frame buffer about 60 times a
