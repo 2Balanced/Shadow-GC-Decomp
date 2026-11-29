@@ -13,7 +13,8 @@
  * helpers, every operand order of the opposite area, locals for its parts. Wave 40, 38 more
  * (probes/Game_EggLastMechArea_W40*.py): the 10 as a variable set in a loop of one pass after the
  * areas gives the player retail's r5 (12 rows), but the boss (r4) and the 10 (r6) stay exchanged;
- * locals for the opposite row and column change nothing.
+ * locals for the opposite row and column change nothing. Wave 42: the part as a pointer to const
+ * gives 18 rows (probes/Game_EggLastMechArea_W42.py).
  *
  * fn_80334A70 matched in wave 39 through two levers: SetArea takes its index as a u32 (with an int
  * GC/2.7 keeps &part->m_area[i] in a saved register across the operator-> call, where retail

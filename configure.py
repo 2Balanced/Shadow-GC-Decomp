@@ -1586,7 +1586,7 @@ config.libs = [
             Object(Matching, "Game/RangePlane.cpp"),
             Object(Matching, "Game/RangeSphere.cpp"),
             Object(Matching, "Game/RangeTriangle.cpp"),
-            Object(NonMatching, "Game/RegularRing.cpp"),
+            Object(Matching, "Game/RegularRing.cpp"),
             Object(Matching, "Game/RenderStatic.cpp"),
             Object(Matching, "Game/RenderUnit.cpp"),
             Object(Matching, "Game/Researcher.cpp"),

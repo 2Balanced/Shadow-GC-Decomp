@@ -20,7 +20,12 @@
  * __construct_new_array, which retail passes straight from count's register, and that shifts n
  * and the frame by one register. Count spelled as long, u32, a const, assigned inside the new[]
  * or read back from m_frameCount, the array in a named pointer, and the pragma placed inside the
- * body do not remove the copy (probes/Game_EnemyModel_W41*.py).
+ * body do not remove the copy (probes/Game_EnemyModel_W41*.py). Wave 42
+ * (probes/Game_EnemyModel_W42.py): the entries pointer declared first with each loop's count and
+ * counter in a block of its own gives the same picture with propagation off (12 rows, the copy
+ * again; with it on, 47), and the count as `register`, declared apart from its value, u32, the
+ * new[] in an inline function or reading m_frameCount keep the copy; the first loop in an
+ * inline function, or the allocation in one, change the code (64 to 68 rows).
  * Part::SetAlpha matches since wave 40: its second branch reads m_area into a local and compares
  * that with m_baseArea (`int area = m_area; if (area != m_baseArea)`), which loads m_area into r3
  * and m_baseArea into r0; the members compared directly, two locals, or an inline setter swap

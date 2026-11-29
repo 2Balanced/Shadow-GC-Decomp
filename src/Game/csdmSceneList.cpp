@@ -8,13 +8,14 @@
  * UnusedEnd below stands for. Definitions are in reverse address order (deferred inlining), the
  * tree's template members follow at the end of the unit (<map_impl>).
  *
- * NonMatching (16 of 17 functions; the order matches): fn_8036F470 gives the key a stack slot below
- * the end() temporary where retail has it above, between the find() result and the end()
- * temporary. Tried (probes/Game_csdmProject*.py, waves 39-41): the lookup in inline helpers, the
- * iterator initialised, the key as a char *, u8 * or void * converted at the call, the map's find
- * taking its key by value, and copy propagation off with a named key (5 rows: the key then sits
- * above the find() result). Add calls the pair's converting constructor in csdmProject's code
- * (0x8036C804), as retail does, so that symbol is global in symbols.txt. */
+ * NonMatching: every function matches (17 of 17, in retail's order since wave 42: fn_8036F470's key
+ * comes through an inline function, see there), but the unit does not link. Add calls the pair's
+ * converting constructor in csdmProject's code (0x8036C804), as retail does, so that symbol is
+ * global in symbols.txt; GC/2.7 gives every instance of a member template internal linkage, so this
+ * unit keeps a local copy of its own (0x40 bytes, the whole difference of a flip: text1 grows by
+ * 0x40). Declaring that instance as an explicit specialization without a body still makes a local
+ * undefined reference that the linker cannot resolve, and defining it gives a local copy again
+ * (wave 42, probes/Game_csdmSceneList_W42.py). */
 #define CSD_OBJECT_LAYER
 #define CSD_PROJECT
 #define CSD_RCPTR_DEALLOC_CTOR
@@ -40,10 +41,17 @@ void CSceneList::Add(const RCPtr<CScene> &scene) {
     m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->GetOwner(), scene));
 }
 
+/* The key a scene is filed under (name and form inferred): read through an inline function, the
+ * key is a temporary of the find() call, which gives it retail's stack slot between the find()
+ * result and the end() temporary. */
+inline const char *SceneKey(const char *name) {
+    return name;
+}
+
 /* The scene of list named name (game code's fn_8036F470). */
 extern "C" RCPtr<CScene> fn_8036F470(CSceneList *list, const char *name) {
     CSceneList::SceneMap::const_iterator it;
-    it = list->m_scenes.find(name);
+    it = list->m_scenes.find(SceneKey(name));
     if (it != list->m_scenes.end()) {
         return (*it).second;
     }

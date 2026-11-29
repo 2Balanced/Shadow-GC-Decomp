@@ -276,7 +276,16 @@ void EggShadowAndroid::vfStat_0x38() {
  * that matched fn_8029EB5C) the copy of this is still merged into this, declared first, const,
  * after the loader or assigned twice, and the pragma alone reorders the call set-up (16 rows);
  * the body as an inline function of the android is not inlined (it calls inline functions)
- * (probes/Game_EggShadowAndroid_W41.py, _W41b.py). */
+ * (probes/Game_EggShadowAndroid_W41.py, _W41b.py). Wave 42 (probes/Game_EggShadowAndroid_W42.py):
+ * propagation off with the handle in a local of its own (`u32 handle = ...GetHandle(0xC);`) gives
+ * retail's registers (this r31, loader r30, model r29) and the motion call's set-up; 4 rows are
+ * left, the place of the motion table temporary's address (addi r5 right after mr r7, where
+ * retail forms it after the return slot): without propagation the temporary's address is copied
+ * when it is constructed, the residual of NpcSonicType::UpdateAttack in
+ * Game/NpcControlSonicType.cpp. The table as a named local (constructed, assigned field by field
+ * or aggregate-initialised, declared anywhere) puts this last again (11 rows), a reference bound
+ * to the temporary changes nothing, and with propagation on a const copy of this, the handle
+ * local and the body in an inner block leave 11 or 12 rows. */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

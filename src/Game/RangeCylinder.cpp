@@ -6,22 +6,24 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
  *
- * Not matching yet (unit NonMatching, 40/43; the functions are in retail's order):
+ * Not matching yet (unit NonMatching, 41/43; the functions are in retail's order):
  * - HitRim (18 of 190 rows): the same instructions in the same order, but the float registers of
  *   the quartic's coefficients differ (the box's lowered z sits in f8 here and f5 in retail, which
  *   moves five others). What got it this far: the scale of the rim goes through the inline product
  *   `Scaled` (its by-value scale is read before the vector is built), the coefficients are
  *   multiplied by the reciprocal in place (`c *= inv`), and the lowered z is a named local.
- * - fn_80030E08, cylinder against cylinder (15 of 445 rows): one block, where retail loads the
- *   middle column's x before the other two columns and interleaves the cylinders' sizes with the
- *   third column's stores. Declaration order of the columns and sizes, one declaration for the
- *   three columns and plain floats for the middle one all leave it as it is.
  * - fn_800315C4, cylinder against capsule (about 54 of 584 rows): the square of the middle
  *   column's x, which the compiler keeps across the square-root calls, takes f28 here and f24 in
  *   retail (the four sizes are one register higher there), the two distance checks keep the third
  *   dot product in f22 where retail uses f26, and the first cap's negated half height goes through
  *   a copy in retail (fmr f0,f28; fneg f1,f0). Declaring `end` first fixed the saved general
- *   registers, a named dot product the order of the cap's arguments, and `Scaled` the rim.
+ *   registers, a named dot product the order of the cap's arguments, and `Scaled` the rim. Its
+ *   shapes as pointers to const (the lever that matched fn_80030E08) take two rows off (wave 42,
+ *   probes/Game_RangeCylinder_W42.py).
+ * fn_80030E08, cylinder against cylinder, matches since wave 42 with its two shapes as pointers to
+ * const (see there): retail loads the middle column's x before the other two columns and the
+ * cylinders' sizes between the third column's stores, which GC/2.7 does only through pointers to
+ * const (declaration orders of the columns and sizes had left 12 rows).
  * vf_0x3C matches since the normal's temporary is built in place (fn_800091EC called directly, so
  * that the Vec3f constructor is no longer an argument of an inline call) and the start's z and the
  * sphere's radius are named in retail's register order. SinCos and SinCos2 are plain functions
@@ -201,7 +203,7 @@ typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
 extern "C" bool fn_800325D8(RangeBase *self, RangeBase *other);
 extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other);
 extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other);
-extern "C" bool fn_80030E08(RangeBase *self, RangeBase *other);
+extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other);
 
 /* v * scale, as the inline product whose out-of-line copy is fn_800091A4: its scale is read before
  * its vector is built. */
@@ -238,7 +240,7 @@ extern "C" inline Vec2f fn_80033934(const Vec2f *v, float scale) {
 }
 
 /* The tests by the other shape's kind (sphere, box, capsule, cylinder). */
-static HitFn s_hitTable[] = {fn_800325D8, fn_80031EEC, fn_800315C4, fn_80030E08};
+static HitFn s_hitTable[] = {fn_800325D8, fn_80031EEC, fn_800315C4, (HitFn)fn_80030E08};
 
 UnkCylinder_80034854::UnkCylinder_80034854(const Vec3f &center, float halfHeight, float radius,
                                            const Vec3f &rotation, int arg4) {
@@ -1162,9 +1164,12 @@ void SinCos2(float *s, float *c, float y, float x) {
     }
 }
 
-extern "C" bool fn_80030E08(RangeBase *self, RangeBase *other) {
-    RangeCylinder *a = static_cast<RangeCylinder *>(self);
-    RangeCylinder *b = static_cast<RangeCylinder *>(other);
+/* Cylinder against cylinder. The two shapes come in as pointers to const (the const lever of
+ * docs/research-notes.md): only then does GC/2.7 load the cylinders' sizes between the stores of
+ * the third column and the middle column's x first, as retail does (wave 42). */
+extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
+    RangeCylinder *a = (RangeCylinder *)self;
+    RangeCylinder *b = (RangeCylinder *)other;
     if (fn_80029118(a, b)) {
         Fn8040CopyVector3 t(fn_8040B618(&a->m_inverse,
                                         &((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<const Vec3f *>(&b->m_position),

@@ -643,7 +643,19 @@ void NpcSonicType::UpdateState(float dt) {
  * CharaParam and copy propagation off for the function (about 15 earlier shapes, and some 30 in
  * wave 41, probes/Game_NpcControlSonicType_W41.py, swap them: 8 instructions). With propagation
  * off, the address of the empty weak_ptr passed to WatchJump is set before the other arguments
- * (addi r5 two rows early), where retail sets it last. */
+ * (addi r5 two rows early), where retail sets it last. Wave 42 (probes/Game_NpcControlSonicType_W42.py):
+ * with scheduling off the two orders show where it comes from: with propagation on GC/2.7
+ * evaluates the kind and its offset first and builds the table's address last, right before the
+ * add (so the sum takes the offset's register), and with it off the table's copy comes first, as
+ * retail has it, but so does the temporary's address. Other optimiser pragmas in its place
+ * (dead assignments off gives the same 2 rows; common subexpressions, lifetimes, strength
+ * reduction, loop invariants and unrolling off give 2 or 8), the pragma reset inside the body,
+ * the WatchJump statement in braces, a comma expression, a cast to void, a typedef of the
+ * weak_ptr, 0.0 or 0 for the delay, and the table through ParamTable()/ParamEntry() inline
+ * helpers, a comma expression or a byte offset with propagation on (8 to 12 rows) leave it.
+ * EggShadowAndroid::vfDisp_0x64 (Game/EggShadowAndroid.cpp) is left with the same residual: a
+ * temporary passed by reference whose address GC/2.7 copies at its construction when propagation
+ * is off. */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;

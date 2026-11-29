@@ -10,14 +10,12 @@
  * name from the namespace. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * Not yet matching (65 of 66 functions match; the data matches): LayoutRings is the same code,
- * but the "liner" step lives in f31 instead of the original's f30. About twenty shapes were
- * tried in wave 40 (probes/Game_RegularRing_R2.py: a second float declared before the step, the
- * length or the count in locals, the negated step in a local, floats shared between the cases at
- * function level); it looks like the register choice of the original compiler described in
- * docs/research-notes.md. OnCommand matches with loop-invariant code motion off (see there).
- * Wave 41 (probes/Game_RegularRing_W41.py): copy propagation off, alone or with copies of the step,
- * its negation, the length, the count, params or this, costs 78 rows. */
+ * Matching. OnCommand matches with loop-invariant code motion off (see there). LayoutRings (wave
+ * 42, probes/Game_RegularRing_W42.py) keeps the "liner" step in the original's f30 only with the
+ * circle's radius and angle step declared at function level (radius first; the parabola assigns
+ * the same angle step) and the negated step in a local of its own set just before the loop; the
+ * one-expression `-step * i` or any one of the two changes alone leaves it, or its negation, in
+ * f31 (waves 40 and 41 tried the other shapes: probes/Game_RegularRing_R2.py and _W41.py). */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cmath>
@@ -537,6 +535,8 @@ void Ring::LayoutRings(const RingParams *params) {
         return;
     }
 
+    float radius;
+    float angleStep;
     switch (params->type) {
     case 0:
         for (int i = 0; i < m_count; i++) {
@@ -555,9 +555,10 @@ void Ring::LayoutRings(const RingParams *params) {
         fn_8040B884(&matrix, m_chara->m_rotation.x);
         fn_8040B80C(&matrix, m_chara->m_rotation.z);
         Vec3f offset(0.0f, 0.0f, 0.0f);
+        float back = -step;
         for (int i = 0; i < m_count; i++) {
             if (m_elements[i].m_flags.Test(1)) {
-                offset.z = -step * i;
+                offset.z = back * i;
                 AssignVector(m_elements[i].m_position, fn_8040B67C(&matrix, &offset));
                 m_elements[i].m_rotation.y = m_chara->m_rotation.y;
             }
@@ -565,8 +566,8 @@ void Ring::LayoutRings(const RingParams *params) {
         break;
     }
     case 2: {
-        float angleStep = (360.0f / m_count) * (lbl_805FAD38 / 180.0f);
-        float radius = params->param0;
+        angleStep = (360.0f / m_count) * (lbl_805FAD38 / 180.0f);
+        radius = params->param0;
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
         Vec3f offset(0.0f, 0.0f, radius);
@@ -585,7 +586,6 @@ void Ring::LayoutRings(const RingParams *params) {
         break;
     }
     case 3: {
-        float angleStep;
         float step = params->param0 / m_count;
         angleStep = (180.0f / m_count) * (lbl_805FAD38 / 180.0f);
         float height = params->param1;

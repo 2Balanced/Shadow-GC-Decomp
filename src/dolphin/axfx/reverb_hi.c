@@ -13,10 +13,13 @@
  * length/size swap is in ReverbSTDCreate, so a change to the shared DLcreate shape probably
  * settles both.
  *
- * Wave 41: the two asm functions here are assembly transcriptions, which CONTRIBUTING.md no longer
- * counts as source (routines that were hand-written assembly in the original stay unwritten), so
- * this unit cannot become Matching as it stands; copy propagation off for ReverbHICreate gives
- * more rows, not fewer. */
+ * Wave 41: copy propagation off for ReverbHICreate gives more rows, not fewer. (That wave also read
+ * the two asm functions as a bar to linking; CONTRIBUTING.md now keeps routines that were
+ * hand-written assembly in the Dolphin SDK as asm functions, so ReverbHICreate is the only one.)
+ * Wave 42 (probes/dolphin_axfx_reverb_hi_W42.py): DLcreate without the size local (the size
+ * written out, or read back from dl->length) gives 139 to 143 rows, either inline's parameters in
+ * the other order changes nothing, `rv->C + n` for `&rv->C[n]` gives 384, and the counters
+ * declared k first give 232 or as int 101 (with nine instructions fewer). */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

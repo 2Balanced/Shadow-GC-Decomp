@@ -21,7 +21,8 @@
  * after `still`, change nothing: the copies are coalesced away. Wave 41
  * (probes/Game_CharaColliManager_W41.py): with copy propagation off the copies stay, but they add
  * instructions (fn_800C5478 258 of 256) and move nothing the right way; a copy of filter declared
- * first in fn_800C4DE0 is no better. */
+ * first in fn_800C4DE0 is no better. Wave 42 (probes/Game_CharaColliManager_W42.py): the manager
+ * as a pointer to const (with a plain local made from it) costs 9 more rows in either query. */
 #define CHARACOLLI_BASE_MEMBERS
 #include "Game/AttackIgnoreList.h"
 #include "Game/BitTable.h"

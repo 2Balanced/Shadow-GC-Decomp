@@ -25,8 +25,8 @@
  * return by value too. The constructor also renumbers the @N locals of every unit that includes
  * the header. InterpolateHermite (24 rows) is a scheduling difference either way: retail squares
  * t late and loads the conversion constant through an addi (d, dv, t2 and t3 as locals or inline,
- * six combinations). SwapEndian (4 rows) loads the value into r4 where GC/2.7 uses r0 (named
- * locals, typed pointers, the size parameter reused, inline helpers; probes/Game_csdLoader.py). */
+ * six combinations). SwapEndian matches since wave 42 with its swaps written in C (see there;
+ * probes/Game_csdLoader_W42.py). */
 #include <string.h>
 
 #include <dolphin/types.h>
@@ -898,17 +898,24 @@ void UpdateScene(SSceneState *state, const SSceneInfo *info, const SMotion *moti
 
 
 
-/* Swaps the byte order of a value of size bytes. */
+/* Swaps the byte order of a value of size bytes. The swaps are written in C: GC/2.7 turns these
+ * shift-and-mask forms into lhz/sthbrx and lwz/stwbrx with the value in a free argument register
+ * (r4), as retail has it, where the __sthbrx/__stwbrx intrinsics use r0 (wave 42, as in
+ * Game/TExpandBG.cpp's helpers). */
 void SwapEndian(void *p, s32 size) {
     switch (size) {
-    case 2:
-        __sthbrx(*(u16 *)p, p, 0);
+    case 2: {
+        u16 *h = (u16 *)p;
+        *h = ((*h >> 8) & 0xFF) | ((*h << 8) & 0xFF00);
         break;
+    }
     case 3:
         break;
-    case 4:
-        __stwbrx(*(u32 *)p, p, 0);
+    case 4: {
+        u32 *w = (u32 *)p;
+        *w = (*w >> 24) | ((*w >> 8) & 0xFF00) | ((*w << 8) & 0xFF0000) | (*w << 24);
         break;
+    }
     }
 }
 
@@ -1109,6 +1116,10 @@ void DrawCast(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList
 }
 
 
+/* NonMatching (3 rows): retail loads the layer's casts right after the info's casts, GC/2.7 after
+ * the loop's three zeros. The assignments in any order, the casts read in the call, and
+ * propagation, loop invariants, strength reduction, lifetimes, common subexpressions or dead
+ * assignments off keep it (wave 42, probes/Game_csdLoader_W42.py). */
 #pragma dont_inline on
 void DrawLayer(void *scene, const SLayerInfo *info, const RCPtr<CTexList> &texList, void *unused, SLayer *layer) {
     s32 count;

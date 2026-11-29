@@ -1059,7 +1059,12 @@ struct TextPlace {
 };
 
 /* Prints the chosen stage's name and its missions' ranks, scores and times, or the number of keys
- * found. */
+ * found.
+ * NonMatching (31 rows): in case 1's loop retail gives place r28 and the mission
+ * (stage->m_missions[i], a common subexpression) r27, GC/2.7 the other way round. Wave 42
+ * (probes/Game_AdvSelectMode_W42.py): place declared in the loop (35 rows), a reference for it
+ * (35), places[i + 1] written out everywhere (56), and a named mission pointer before or after
+ * place (21, but it folds m_missions' offset into the pointer, which retail adds per field). */
 void Screen::DrawTexts() {
     static float s_messageScale = Pixels(0.03f);
     static float s_numberScaleX = Pixels(0.45f);

@@ -43,7 +43,9 @@
  * - fn_8041CFB0 (const model: 3 rows left) forms the weight scale's address with the base and the
  *   scaled index in each other's registers (wave 41, probes/Game_MotionPlayWork_W41c.py: the
  *   address as a sum, in two statements, through a named array pointer or inline accessors, with
- *   and without copy propagation, all keep them swapped);
+ *   and without copy propagation, all keep them swapped; wave 42, probes/Game_MotionPlayWork_W42.py:
+ *   so do `index + base`, `index[base]`, byte offsets added in either order and the index as u32,
+ *   long or unsigned long);
  * - fn_804165D8 and fn_804175C8 still differ in structure. */
 #include <dolphin/types.h>
 #include <cmath>

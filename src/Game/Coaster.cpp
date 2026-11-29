@@ -18,7 +18,15 @@
  *   allocation only). Wave 41 (probes/Game_Coaster_W41.py, 17 shapes): copy propagation off for
  *   the function (38 rows), the record or the flag in a local or through inline functions, casts
  *   of the flag, the callee's parameter as u8, s8, bool, u16 or u32, and the record pointer to
- *   non-const leave it.
+ *   non-const leave it. Wave 42 (probes/Game_Coaster_W42.py): with scheduling off the arguments
+ *   come out left to right with the record in r8, so the difference is made by the scheduler that
+ *   runs before register allocation: retail has the flag's lbz between the path's and
+ *   m_backward's loads, so the record's live range ends before r5 is set. A u8 parameter (its
+ *   zero extension, removed later, makes the lbz more urgent) moves the lbz ahead of m_backward
+ *   but also ahead of the path, which gives the record r4 (5 rows); a sign-extending type adds an
+ *   extsb. The field as bool, long or unsigned long parameters, `dt * speed`, `!= 0`, the manager
+ *   or the flag in a local, `bool end; end = ...` and the flag through an inline function (which
+ *   moves it ahead of the manager's call) do not give retail's order.
  * OnCameraUpdate matches since wave 41 with copy propagation off (see there).
  * The zeroed vtables at the end of .data keep placeholder names in symbols.txt while the unit is
  * not linked: with their real names the assembly of this range would resolve the live

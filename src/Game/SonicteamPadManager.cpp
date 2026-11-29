@@ -13,7 +13,11 @@
  * case's status through states[i] is what brought the saved registers into line. Wave 41
  * (probes/Game_SonicteamPadManager_W41.py, 7 shapes): copy propagation off, with the pad, state
  * and status declared in every order at the top of the loop or a copy of the manager, keeps the
- * 14 rows. */
+ * 14 rows. Wave 42 (probes/Game_SonicteamPadManager_W42.py, 15 shapes): with propagation on, the
+ * status read before the state pointer, the state as a reference, as a pointer to const or as
+ * `states + i`, the status as u32, the switch value in a local, and lifetimes, dead assignments,
+ * strength reduction or loop invariants off all keep the same 14 rows; every use written as
+ * states[i] (no state pointer) gives 43 to 47. */
 #include <algorithm>
 
 #include "Game/SonicteamPeripheral.h"

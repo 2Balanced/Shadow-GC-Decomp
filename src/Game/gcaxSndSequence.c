@@ -6,7 +6,12 @@
  * C with the game's flags: definitions in reverse address order.
  * Function and member names are inferred from behavior. NonMatching: fn_8043FDF8 (5 rows: retail
  * stores the format through the sequence pointer and gives the file pointer the player's r30;
- * probes/Game_gcaxSndSequence*.py) and fn_8043FF5C (draft). */
+ * probes/Game_gcaxSndSequence*.py) and fn_8043FF5C (draft). Wave 42
+ * (probes/Game_gcaxSndSequence_W42.py): GC/2.7 folds the store into 72(player) whatever the
+ * spelling of the sequence's address (a cast of player + 0x48, a u16 pointer to the format, a
+ * void * destination shared with memset, the format as the struct's first u16) and whatever the
+ * optimiser pragma (propagation, common subexpressions, dead assignments, lifetimes, strength
+ * reduction or loop invariants off), so player stays live and the file takes r29. */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
