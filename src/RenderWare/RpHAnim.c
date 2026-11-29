@@ -15,10 +15,15 @@
  * with its body in an inline function (AttachHierarchy: retail copies the zeroed counter), the
  * keyframe stream functions with their locals declared in retail's register order (the write
  * takes the animation first, as RpHAnimKeyFrameStreamWrite does).
- * NonMatching: fn_80445CF4, fn_80445E08, fn_8044621C, fn_80446790, fn_804468D0 (drafts),
+ * NonMatching: fn_80445E08, fn_8044621C, fn_80446790, fn_804468D0 (drafts), fn_80445CF4 (58 of
+ * 69 rows: written as the nine matrix entries over the quaternion's components, retail keeps only z,
+ * w and w*y in saved float registers where GC/2.7 keeps all four components; wave 42),
  * fn_80446780 (retail multiplies by 36 with li + mullw where every compiler and spelling tried
- * gives mulli), fn_804472AC (6 rows: retail gives the key frame size and the new hierarchy the
- * same r31). */
+ * gives mulli; wave 42 also tried the constant on the left, inline helpers, long long, unsigned
+ * and signed operands, static const scalars, arrays and structs, null-pointer sizes and the
+ * optimizer pragmas, probes/RenderWare_RpHAnim_W42*: GC/2.7 picks mulli at every optimization
+ * level, and a value it cannot fold stays a load), fn_804472AC (6 rows: retail gives the key frame
+ * size and the new hierarchy the same r31). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -51,37 +56,49 @@ int fn_8044758C(void *frame);
 int fn_80447418(R1Hierarchy *);
 R1Hierarchy *fn_804472AC(int, int *, int *, int, int);
 
-/* Keyframe apply: the quaternion and translation as a matrix. NonMatching draft. */
-void fn_80445CF4(float *out, const float *q) {
-    float x = q[2];
-    float y = q[3];
-    float z = q[4];
-    float w = q[5];
-    float two = 2.0f;
-    float one = 1.0f;
-    float xx = x * x;
-    float yy = y * y;
-    float zz = z * z;
-    float xy = x * y;
-    float wz = w * z;
-    float yz = y * z;
-    float wx = w * x;
-    float zx = z * x;
-    float wy = w * y;
+/* A key frame of the standard scheme: the previous frame of the same node, the time, the
+ * rotation as a quaternion and the translation (36 bytes). */
+typedef struct R1HAnimKeyFrame {
+    struct R1HAnimKeyFrame *prevFrame;
+    float time;
+    R1V3d imag;
+    float real;
+    R1V3d t;
+} R1HAnimKeyFrame;
 
-    out[0] = one - two * (yy + zz);
-    out[1] = two * (xy + wz);
-    out[2] = two * (zx - wy);
-    *(u32 *)(out + 3) = 3;
-    out[4] = two * (xy - wz);
-    out[5] = one - two * (xx + zz);
-    out[6] = two * (yz + wx);
-    out[8] = two * (zx + wy);
-    out[9] = two * (yz - wx);
-    out[10] = one - two * (xx + yy);
-    out[12] = q[6];
-    out[13] = q[7];
-    out[14] = q[8];
+typedef struct R1HAnimMatrix {
+    R1V3d right;
+    u32 flags;
+    R1V3d up;
+    u32 pad1;
+    R1V3d at;
+    u32 pad2;
+    R1V3d pos;
+    u32 pad3;
+} R1HAnimMatrix;
+
+/* Keyframe apply: the rotation and translation as a matrix. */
+void fn_80445CF4(R1HAnimMatrix *matrix, R1HAnimKeyFrame *frame) {
+    float x = frame->imag.x;
+    float y = frame->imag.y;
+    float z = frame->imag.z;
+    float w = frame->real;
+    matrix->right.x = 1.0f - 2.0f * (y * y + z * z);
+    matrix->right.y = 2.0f * (x * y + w * z);
+    matrix->right.z = 2.0f * (z * x - w * y);
+    matrix->up.x = 2.0f * (x * y - w * z);
+    matrix->up.y = 1.0f - 2.0f * (x * x + z * z);
+    matrix->up.z = 2.0f * (y * z + w * x);
+    matrix->at.x = 2.0f * (z * x + w * y);
+    matrix->at.y = 2.0f * (y * z - w * x);
+    matrix->at.z = 1.0f - 2.0f * (x * x + y * y);
+    matrix->pos.x = 0.0f;
+    matrix->pos.y = 0.0f;
+    matrix->pos.z = 0.0f;
+    matrix->flags = 3;
+    matrix->pos.x = frame->t.x;
+    matrix->pos.y = frame->t.y;
+    matrix->pos.z = frame->t.z;
 }
 
 static inline float AnglePolynomial(float dot) {

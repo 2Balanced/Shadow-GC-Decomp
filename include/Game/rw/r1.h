@@ -500,8 +500,23 @@ struct R1MorphTarget {
  * geometry (object type 8) and a world sector. */
 struct R1Geometry {
     /* 0x00 */ u8 m_type;
-    /* 0x01 */ u8 field_0x1[0x5B];
+    /* 0x01 */ u8 field_0x1[0x1F];
+    /* 0x20 */ void **m_materials; /* the material list's array */
+    /* 0x24 */ u8 field_0x24[0xC];
+    /* 0x30 */ u8 *m_preLitLum; /* RwRGBA per vertex */
+    /* 0x34 */ float *m_texCoords; /* the first set, two floats per vertex */
+    /* 0x38 */ u8 field_0x38[0x24];
     /* 0x5C */ R1MorphTarget *m_morphTarget;
+};
+
+/* An atomic, as far as these units read it. */
+typedef struct R1Atomic R1Atomic;
+typedef R1Atomic *(*R1AtomicCallBackRender)(R1Atomic *atomic);
+struct R1Atomic {
+    /* 0x00 */ u8 field_0x0[0x18];
+    /* 0x18 */ R1Geometry *m_geometry;
+    /* 0x1C */ u8 field_0x1C[0x2C];
+    /* 0x48 */ R1AtomicCallBackRender m_renderCallBack;
 };
 
 /* A frame hierarchy (plugin 0x11E, fn_80447200), as far as these units read it. */
@@ -530,9 +545,89 @@ struct R1FrameHierarchyData {
     /* 0x4 */ R1Hierarchy *m_hierarchy;
 };
 
+/* A triangle of a world sector: three vertex indices and the material. */
+typedef struct R1Triangle {
+    u16 vertIndex[3];
+    s16 matIndex;
+} R1Triangle;
+
 struct R1WorldSector {
-    /* 0x00 */ u8 field_0x0[0x60];
+    /* 0x00 */ s32 m_type; /* -1: a world sector, not a plane */
+    /* 0x04 */ R1Triangle *m_triangles;
+    /* 0x08 */ R1V3d *m_vertices;
+    /* 0x0C */ u8 field_0xC[0x54];
     /* 0x60 */ R1BBox m_boundingBox;
 };
+
+
+/* RpDMorph (plugin 0x122): a geometry's named delta targets, and the animation that plays their
+ * weights on an atomic. */
+typedef struct R1DMorphTarget {
+    /* 0x00 */ void *m_geometry;
+    /* 0x04 */ char *m_name;
+    /* 0x08 */ u32 m_flags; /* the arrays present: 2 positions, 0x10 normals, 8 colours, 4 UVs */
+    /* 0x0C */ u32 m_lockFlags;
+    /* 0x10 */ u8 *m_runs; /* which vertices the deltas apply to */
+    /* 0x14 */ u32 m_runsSize;
+    /* 0x18 */ u32 m_numPoints;
+    /* 0x1C */ void *m_deltas; /* one block holding the arrays below */
+    /* 0x20 */ R1V3d *m_vertices;
+    /* 0x24 */ R1V3d *m_normals;
+    /* 0x28 */ u32 *m_preLitLum;
+    /* 0x2C */ float *m_texCoords;
+    /* 0x30 */ R1Sphere m_boundingSphere;
+} R1DMorphTarget;
+
+/* The plugin's data in a geometry (0x1C bytes). */
+typedef struct R1DMorphGeometryData {
+    /* 0x00 */ u32 m_numTargets;
+    /* 0x04 */ R1DMorphTarget *m_targets;
+    /* 0x08 */ float *m_currentValues; /* the weights last applied, behind the targets */
+    /* 0x0C */ u8 field_0xC[0x10];
+} R1DMorphGeometryData;
+
+typedef struct R1DMorphFrame {
+    float m_startValue;
+    float m_endValue;
+    float m_duration;
+    float m_recipDuration;
+    u32 m_nextFrame;
+} R1DMorphFrame;
+
+typedef struct R1DMorphInterpolator {
+    u32 m_numFrames;
+    R1DMorphFrame *m_frames;
+} R1DMorphInterpolator;
+
+typedef struct R1DMorphAnimation {
+    u32 m_numInterpolators;
+    R1DMorphInterpolator *m_interpolators;
+} R1DMorphAnimation;
+
+SIZE_ASSERT(R1DMorphTarget, 0x40);
+SIZE_ASSERT(R1DMorphGeometryData, 0x1C);
+SIZE_ASSERT(R1DMorphFrame, 0x14);
+
+/* An atomic's animation state, in one block with its two per-interpolator arrays behind it: the
+ * frame each interpolator is on and the time into it. */
+typedef struct R1DMorphAtomicAnimation {
+    /* 0x00 */ R1DMorphAnimation *m_animation;
+    /* 0x04 */ float m_time;
+    /* 0x08 */ R1DMorphFrame **m_currentFrames;
+    /* 0x0C */ float *m_frameTimes;
+    /* 0x10 */ R1Atomic *(*m_callBack)(R1Atomic *atomic, void *data); /* when a frame loops */
+    /* 0x14 */ void *m_callBackData;
+} R1DMorphAtomicAnimation;
+
+/* The plugin's data in an atomic (0xC bytes): the weight of each target, the animation playing
+ * them, and the render callback the plugin's own one calls after applying the weights. */
+typedef struct R1DMorphAtomicData {
+    /* 0x0 */ float *m_values;
+    /* 0x4 */ R1DMorphAtomicAnimation *m_animation;
+    /* 0x8 */ R1AtomicCallBackRender m_renderCallBack;
+} R1DMorphAtomicData;
+
+/* Defined in RenderWare/RpDMorphGeometry.c: the plugin's offset in a geometry. */
+extern s32 lbl_805F1428;
 
 #endif
