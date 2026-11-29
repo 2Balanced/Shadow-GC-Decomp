@@ -21,7 +21,9 @@
  * from (`const Vec3f *const end = to;`, to's first) give retail's to r31, from r30 and result r29,
  * and with LineContacts 11 rows are left (the contact list in r28 and the object in r24, retail
  * r24 and r28, and the copy of to scheduled first); copy propagation off, plain copies and the
- * object, node and list declared at the top in any order do not move the last two. */
+ * object, node and list declared at the top in any order do not move the last two. Wave 42
+ * (probes/Game_BulletUtil_W42.py): fn_8005AFE4 with the node read through the iterator each time,
+ * or the object declared ahead of the node, keeps its node/object swap (11 or 12 rows). */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"

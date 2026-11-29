@@ -20,7 +20,9 @@
  * offset, texel value and parity expressions, and the loop shapes of earlier waves. Computing the
  * pointer from xpos per character is not strength-reduced (retail's source steps the pointer),
  * an offset instead of a pointer keeps xfb in r26 but adds the address arithmetic, and inline
- * helpers for the clear or the glyph loops are worse. */
+ * helpers for the clear or the glyph loops are worse. Wave 42: `#pragma opt_propagation off`
+ * (alone and with six declaration orders) renumbers every register (245 rows;
+ * probes/dolphin_os_OSFatal_W42.py). */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */

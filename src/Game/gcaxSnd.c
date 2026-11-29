@@ -11,7 +11,9 @@
  * an inline function (NewAramBanks: retail copies the zeroed counter), fn_8043E9C4 with the
  * choice of memory in an inline function that returns early (TakeMemory).
  * NonMatching: fn_8043F70C (22 rows: the loader, command, count, base and result registers rotate;
- * about 25 declaration orders and statement shapes tried, probes/Game_gcaxSnd_R4.py, _R5.py). */
+ * about 25 declaration orders and statement shapes tried, probes/Game_gcaxSnd_R4.py, _R5.py; wave
+ * 42, probes/Game_gcaxSnd_W42.py: all of them again with `#pragma opt_propagation off`, const or
+ * byte pointers, and the loader check written out in place stay at 22 rows or more). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"

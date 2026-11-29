@@ -12,11 +12,15 @@
  * (deferred inlining emits functions last-defined first).
  *
  * NonMatching: 15 of 18 functions match.
- * - fn_80413318 (72 rows of 136): retail keeps a branch for the event offset
- *   (desc->m_eventAddr ? addr & 0x1F : 0) where GC/2.7 always turns it into a subfic/subfe mask
- *   (if/else, ternary, "init then if", an inline helper and `% 32` all tried). Retail's saved
- *   registers follow the declaration list below exactly (entry r31 ... eventLength r22); ours do
- *   too, except that entry falls to r21 and the rest move up one.
+ * - fn_80413318: retail keeps a branch for the event offset
+ *   (desc->m_eventAddr ? addr & 0x1F : 0) where GC/2.7 turned the one-assignment if/else into a
+ *   subfic/subfe mask (if/else, ternary, "init then if", an inline helper and `% 32` all tried).
+ *   Wave 42 (probes/Game_SonicteamMotionBank_W42.py): with two statements in the taken arm
+ *   (the address, then `&= 0x1F`) the branch is kept and the function has retail's 136
+ *   instructions. Retail's saved registers follow the declaration list below exactly (entry r31
+ *   ... eventLength r22); ours do too, except that entry falls to r21 and the rest move up one
+ *   (entry declared second or last, initialised, assigned in the test or through a void pointer,
+ *   and copy propagation off do not move it; _W42b.py).
  * - fn_80412BFC (29 rows of 96): only the saved register of the bare name is left (r31 in retail,
  *   above the parameters; r27 here, below them; declaring it first, `register`, a for loop and
  *   using it as the first strstr argument do not move it). The allocation size matched once the
@@ -28,7 +32,8 @@
  *   (15 shapes) is worse.
  * Wave 41 (probes/Game_SonicteamMotionBank_W41.py): the event offset reached through labels (the
  * lever that kept Game/Target.cpp's test a branch) still becomes the subfic/subfe mask, and copy
- * propagation off does not move fn_80412BFC's bare name.
+ * propagation off does not move fn_80412BFC's bare name; nor (wave 42) the separator as a literal,
+ * the name declared ahead of the separator, or a static separator.
  *
  * What matched the others in wave 39, as it may help elsewhere in this library:
  * - fn_804124DC: FindRecord names the bank's base id (`int base = bank->m_base;`).
@@ -466,7 +471,8 @@ void fn_80413318(u16 id) {
             nameLength = nameOffset + desc->m_nameSize;
             dataLength = dataOffset + desc->m_dataSize;
             if (desc->m_eventAddr != 0) {
-                eventOffset = desc->m_eventAddr & 0x1F;
+                eventOffset = desc->m_eventAddr;
+                eventOffset &= 0x1F;
             } else {
                 eventOffset = 0;
             }

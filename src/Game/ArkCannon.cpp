@@ -18,7 +18,10 @@
  *   (probes/Game_ArkCannon_W41*.py, 18 shapes): copy propagation off for Aim, with either return
  *   type and named copies of dt, the step or the ratio, the comparison through another local or a
  *   cast, the step declared first and the clamp's argument without the cast all leave 4 to 11
- *   rows.
+ *   rows. Wave 42 (probes/Game_ArkCannon_W42.py): an explicit cast, a separate assignment, the
+ *   comparison turned round or through a copy, the double kept in a local and compared as a
+ *   cast, the step as a double and a reference to the clamp's result do not give retail's
+ *   unrounded store either.
  *   Fire, once 0x10 bytes of frame apart, matches as written. */
 #include "Game/CharInfo.h"
 #include "Game/CharaColliAttack.h"

@@ -195,7 +195,9 @@ TGiCommandWindowImpl::~TGiCommandWindowImpl() {
  * and one more use of project in the source gives retail's order (the compilers break the tie
  * differently). Local copies, casts, a const parameter, an inline accessor, named string arrays and
  * using this did not change it, nor (wave 41, probes/Game_TGiCommandWindow_W41.py) copy propagation
- * off with a copy of project declared first or after the scene (12 to 21 rows). */
+ * off with a copy of project declared first or after the scene (12 to 21 rows), nor (wave 42,
+ * probes/Game_TGiCommandWindow_W42.py) a const copy of project (the wave-40 lever), with or
+ * without that pragma (10 to 21 rows). */
 void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
     RCPtr<CScene> scene;
 

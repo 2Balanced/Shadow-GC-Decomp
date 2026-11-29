@@ -6,7 +6,11 @@
  * pool after it (0x805FAF28) repeats 0.0f, 1.0f and 5.0f: Game/gcaxSndPlayer.c starts there.
  * C with the game's flags: definitions in reverse address order.
  * Function and member names are inferred from behavior. NonMatching: fn_8043C2A4, fn_8043C89C,
- * fn_8043C9D0 and fn_8043CA7C (drafts). */
+ * fn_8043CA7C (drafts); fn_8043C9D0 matches since wave 42 (see there). Wave 42: fn_8043C89C with
+ * copy propagation off and its locals declared at the top in orders after retail's saved
+ * registers stays at 54 rows or more (probes/Game_gcaxSndVoice_W42b.py); fn_8043C2A4's volume
+ * block with one variable for the intermediate values or under the pragma stays at 35
+ * (probes/Game_gcaxSndVoice_W42c.py). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -593,19 +597,32 @@ void fn_8043CA7C(u32 bank, GcaxVoice *object, u32 groupEntry, u32 table, u32 ent
     }
 }
 
-/* Counts the regions of a program that cover the key. */
+/* Counts the regions of a program that cover the key. Matches since wave 42
+ * (probes/Game_gcaxSndVoice_W42.py): with copy propagation off the program table's pointer is
+ * formed before it is indexed, as in retail, and the locals take the volatile registers in their
+ * declaration order (layers r8, regions r9, table r10, numLayers r11, i r12). */
+#pragma opt_propagation off
 int fn_8043C9D0(int bank, u32 program, int key) {
-    int count = 0;
-    GcaxProgramBank *table = (GcaxProgramBank *)lbl_805F1404->m_programBanks[bank].m_data;
+    int count;
+    GcaxLayer *layers;
+    GcaxRegion *regions;
+    GcaxProgramBank *table;
+    int numLayers;
+    int i;
+    GcaxTableRef *programs;
+    GcaxTableRef layerRef;
+    GcaxTableRef regionRef;
+    int j;
+    count = 0;
+    table = (GcaxProgramBank *)lbl_805F1404->m_programBanks[bank].m_data;
     if (table != NULL && GCAX_REF_COUNT(table->m_programs) > program) {
-        GcaxTableRef *programs = (GcaxTableRef *)((u8 *)table + GCAX_REF_OFFSET(table->m_programs));
-        GcaxTableRef layerRef = programs[program];
-        GcaxLayer *layers = (GcaxLayer *)((u8 *)table + GCAX_REF_OFFSET(layerRef));
-        int i;
-        for (i = 0; i < (int)GCAX_REF_COUNT(layerRef); i++) {
-            GcaxTableRef regionRef = layers[i].m_regions;
-            GcaxRegion *regions = (GcaxRegion *)((u8 *)table + GCAX_REF_OFFSET(regionRef));
-            int j;
+        programs = (GcaxTableRef *)((u8 *)table + GCAX_REF_OFFSET(table->m_programs));
+        layerRef = programs[program];
+        layers = (GcaxLayer *)((u8 *)table + GCAX_REF_OFFSET(layerRef));
+        numLayers = GCAX_REF_COUNT(layerRef);
+        for (i = 0; i < numLayers; i++) {
+            regionRef = layers[i].m_regions;
+            regions = (GcaxRegion *)((u8 *)table + GCAX_REF_OFFSET(regionRef));
             for (j = 0; j < (int)GCAX_REF_COUNT(regionRef); j++) {
                 if (regions[j].m_keyLow <= key && key <= regions[j].m_keyHigh) {
                     count++;
@@ -615,6 +632,7 @@ int fn_8043C9D0(int bank, u32 program, int key) {
     }
     return count;
 }
+#pragma opt_propagation reset
 
 /* Starts one voice of the list for every region of the program that covers the key. */
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, u32 data) {

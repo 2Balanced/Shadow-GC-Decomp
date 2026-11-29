@@ -6,16 +6,17 @@
  * marked "(name inferred)" are not original. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * NonMatching: fn_801D78C4 differs only in which registers hold the priority; every other
- * function and all data match. fn_801D7A50 and fn_801D7CB8 match since wave 40, with the slots
- * read through the inline GetSerif and GetBgm (fn_801D7CB8 also with one counter for both loops),
- * which also took fn_801D78C4 from 19 rows to 12 (probes/Game_TObjBGM_R3.py). In fn_801D78C4
- * retail keeps the sign-extended priority in one register for both CanInterrupt calls where
- * GC/2.7 keeps the loaded byte and extends it twice (an s8 or int local, declared in the loop or
- * at the top, with or without copy propagation, int, const or reference parameters for
- * CanInterrupt, an inline getter and a split declaration do not change that; wave 40). Wave 41
- * (probes/Game_TObjBGM_W41.py): propagation off with s8 locals, a copy inside CanInterrupt, and
- * CanInterrupt as a member of TObjSERIF keep the 12 rows. */
+ * fn_801D7A50 and fn_801D7CB8 match since wave 40, with the slots read through the inline GetSerif
+ * and GetBgm (fn_801D7CB8 also with one counter for both loops), which also took fn_801D78C4 from
+ * 19 rows to 12 (probes/Game_TObjBGM_R3.py). In fn_801D78C4 retail extends the priority byte right
+ * after loading it and keeps only the extended value for both CanInterrupt calls, where GC/2.7
+ * kept the loaded byte and extended it at each use (s8 or int locals, copy propagation, the
+ * parameters' types and an inline getter did not change that; waves 40 and 41). Wave 42
+ * (probes/Game_TObjBGM_W42.py): the field is not an s8. Declared as a plain char (u8 gives the
+ * same code), every read converts it to CanInterrupt's s8 parameter at the load, and the function
+ * matches as written; so do (s8) casts at each read of an s8 field. fn_801D7A50 is defined ahead of
+ * fn_801D78C4 (which it calls; declared before it), so the two come out in retail's order; the
+ * unit is Matching since wave 42. */
 #include "Game/Task.h"
 #include <dolphin/types.h>
 #include "size_assert.h"
@@ -167,7 +168,7 @@ class TObjSERIF : public Task {
 
     /* 0x28 */ s8 m_index;
     /* 0x29 */ s8 m_state; /* 1 playing */
-    /* 0x2A */ s8 m_priority;
+    /* 0x2A */ char m_priority; /* plain char: see fn_801D78C4 */
     /* 0x2B */ u8 m_paused;
     /* 0x2C */ int m_voice;
     /* 0x30 */ int m_owner;
@@ -514,6 +515,26 @@ extern "C" int fn_801D7B0C(void) {
     return s_bgm[0]->m_status;
 }
 
+/* The voice player to use for owner's voice of priority, or -1 (defined below; name inferred). */
+extern "C" int fn_801D78C4(int owner, s8 priority);
+
+/* Plays voice for owner with priority; returns the player used, or -1 (name inferred). */
+extern "C" int fn_801D7A50(int voice, int priority, int owner) {
+    TObjSERIF *serif;
+    int index = fn_801D78C4(owner, priority);
+    if (index >= 0) {
+        s_serif[index]->Stop();
+        serif = GetSerif(index);
+        serif->m_voice = voice;
+        serif->m_priority = priority;
+        serif->m_owner = owner;
+        fn_803C2DF0(serif->m_player, 0, serif->m_voice);
+        serif->m_state = 1;
+        return index;
+    }
+    return -1;
+}
+
 /* Whether a voice of priority current gives way to one of priority incoming (name inferred). */
 inline bool CanInterrupt(s8 current, s8 incoming) {
     if (current == 3) {
@@ -555,23 +576,6 @@ extern "C" int fn_801D78C4(int owner, s8 priority) {
         }
     }
     return found;
-}
-
-/* Plays voice for owner with priority; returns the player used, or -1 (name inferred). */
-extern "C" int fn_801D7A50(int voice, int priority, int owner) {
-    TObjSERIF *serif;
-    int index = fn_801D78C4(owner, priority);
-    if (index >= 0) {
-        s_serif[index]->Stop();
-        serif = GetSerif(index);
-        serif->m_voice = voice;
-        serif->m_priority = priority;
-        serif->m_owner = owner;
-        fn_803C2DF0(serif->m_player, 0, serif->m_voice);
-        serif->m_state = 1;
-        return index;
-    }
-    return -1;
 }
 
 /* Stops owner's voice (name inferred). */

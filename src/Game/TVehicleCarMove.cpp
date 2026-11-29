@@ -26,7 +26,9 @@
  * - ReadInput: the 1.0f of the smoothing has a name since wave 41, which gives retail's
  *   rate + 1.0f (16 rows to 10); the first call still has the rate in f2 and the stick in f3
  *   where retail has them the other way round (the stick declared first, the rate in a local:
- *   no change; probes/Game_TVehicleCarMove_W41.py).
+ *   no change; probes/Game_TVehicleCarMove_W41.py). Wave 42 (probes/Game_TVehicleCarMove_W42.py):
+ *   the stick passed directly, the rate in a local before or after it, a const stick and copy
+ *   propagation off give 10 to 42 rows.
  * Matched in wave 40 (probes/Game_TVehicleCarMove_R*.py): GetNode, SetLamp and GetDamage are const
  * members (GC/2.7 then loads above the prologue's stores, as retail does), UpdateSpring names the
  * spring's speed and force, and SetCamera, SetPlacement, UpdateBoost, UpdateMotion and Move read

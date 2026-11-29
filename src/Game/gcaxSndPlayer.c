@@ -9,9 +9,19 @@
  *   0 (`mr r23,r21`), the sign of the loop being in an inline function; with the loop in one
  *   (and the reset written as a macro, since an inline calling an inline is not inlined at level
  *   1) the copy appears but the counter and the channel pointer trade r21/r22 (about 20 shapes,
- *   probes/Game_gcaxSndPlayer.py).
- * - fn_8043DAE4 (5 rows): retail masks the bend in place in r5 and puts the channel in r4; every
- *   spelling tried (parameter types, a channel pointer, a local) keeps the reverse. */
+ *   probes/Game_gcaxSndPlayer.py). Wave 42: `#pragma opt_propagation off` around the function, in
+ *   place or over every inline form of the earlier table, gives 5 to 53 rows
+ *   (probes/Game_gcaxSndPlayer_W42b.py); in the inline form the swap stays with the counter as
+ *   `register`, a copy of the player (const or not, before or after the counter), the counter
+ *   initialised at its declaration, an int return, a const parameter, two counters and a named
+ *   count (17 rows each); the counter passed by pointer goes back to the in-place 5 rows
+ *   (probes/Game_gcaxSndPlayer_W42c.py). In place, ++j, a do loop and a per-channel inline
+ *   (over the player or the channel) stay at 5 rows, a u32 counter or the counter declared last
+ *   go to 22 to 54, the whole set-up as an inline to 29; `j = 0` as its own statement after the
+ *   memset, the flag, the volume or the fades (with and without propagation off) stays at 5.
+ * - fn_8043DAE4 matches with `#pragma opt_propagation off` scoped to it (wave 42,
+ *   probes/Game_gcaxSndPlayer_W42.py): the masked bend then stays in the parameter's r5 and the
+ *   channel takes r4. */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -242,11 +252,13 @@ void fn_8043DB08(GcaxPlayer *player, u8 channel, u8 controller, u32 value) {
 }
 
 /* Sets a channel's 14-bit pitch bend. */
+#pragma opt_propagation off
 void fn_8043DAE4(GcaxPlayer *player, u8 channel, u32 value) {
     value &= 0x3FFF;
     player->m_channels[channel].m_bendRaw = value;
     player->m_channels[channel].m_bend = player->m_channels[channel].m_bendRaw - 0x2000;
 }
+#pragma opt_propagation reset
 
 void fn_8043DAB0(GcaxPlayer *player) {
     int i;

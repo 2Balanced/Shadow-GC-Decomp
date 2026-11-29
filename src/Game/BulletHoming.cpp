@@ -10,7 +10,10 @@
  * constants, but GC/2.7 restores r31 at the end, where retail restores it right after the store to
  * the first record that uses it (the same scheduling difference as in Game/BulletGun.cpp; see
  * docs/research-notes.md). Everything else, including the data, matches, and linking this unit
- * changes only those instructions. */
+ * changes only those instructions. Wave 42: across the DOL only this initializer, BulletGun's and
+ * the ones in the excluded band at 0x8020D394 have a saved-register restore scheduled above
+ * stores; WeaponStick's initializer (Matching) keeps its lmw behind two trailing stores in
+ * retail too, so retail's scheduler does it only sometimes, and no source handle is known. */
 #include <boost/function.hpp>
 
 #include "Game/AttackIgnoreList.h"

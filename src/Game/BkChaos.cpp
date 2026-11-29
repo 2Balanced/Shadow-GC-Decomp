@@ -28,7 +28,9 @@
  * added after (6 rows; the yaw update in four spellings, the ternary or an if in u32, a bool or s32
  * index: 6 to 41 rows, probes/Game_BkChaos_W41b.py to _W41d.py). Update's case 1 as a direct call
  * of fn_8040CD74, through m_info.px or through a named reference stays at 2 or 3 rows
- * (probes/Game_BkChaos_W41.py).
+ * (probes/Game_BkChaos_W41.py). Wave 42 (probes/Game_BkChaos_W42.py): StretchCallback's
+ * parameter through a const local copy declared first (the wave-40 lever), with the index as the
+ * u32 comparison, the u32 or the int ternary and with or without the pragma: 6 to 39 rows.
  *
  * What matched the other four (wave 39): vfStat_0x98 takes its attacker through a non-const
  * reference and GetChibiLife is defined over a const chaos - GC/2.7 moves a load above the

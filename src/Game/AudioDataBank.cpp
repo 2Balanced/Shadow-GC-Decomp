@@ -15,7 +15,13 @@
  * either order, and a u16 key after the entry also stay at 5 rows (probes/Game_AudioDataBank_R3.py).
  * Wave 41: `#pragma opt_propagation off` with the three locals in all six declaration orders (5 or
  * 13 rows), a u16 key, a copy of the id, and the masked id in the comparison in four spellings
- * with and without the pragma all stay at 5 rows or more (probes/Game_AudioDataBank_W41*.py). */
+ * with and without the pragma all stay at 5 rows or more (probes/Game_AudioDataBank_W41*.py).
+ * Wave 42 (probes/Game_AudioDataBank_W42.py, 17 shapes): the key, the entry and the entry's id
+ * through static inline helpers (alone and together), a while loop, an `& 0xFFFF` key as u32 or
+ * int, `m_entries + i`, a const entry or key, the locals declared ahead of the group lookup, and
+ * the search as an inline member of the group all stay at 5 rows or more; so do all 120 orders of
+ * the five locals declared without initializers under `#pragma opt_propagation off` (the shape
+ * that put Game/gcaxSndVoice.c's fn_8043C9D0 in declaration order). */
 #include "Game/SoundManager.h"
 #include <dolphin/types.h>
 #include "size_assert.h"

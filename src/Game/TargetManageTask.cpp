@@ -6,7 +6,10 @@
  * File name from the task. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (188 of 197 functions match):
+ * NonMatching (191 of 197 functions match). HasFlags and LacksFlags match since wave 42 with the
+ * test in an inline function that takes the target's pointer (AnyFlag; a member of Target that
+ * returns the bool gives the same code), probes/Game_TargetManageTask_W42.py; that table also has
+ * StoreDistance through a pointer, a reference or the macro on the lock (14 to 20 rows).
  * - fn_801E7FB4, fn_801E81B0, fn_801E8218: retail copies the placeholder _1 before the vectors it
  *   binds by value. GC/2.7 evaluates inline calls in an argument list first, and the vector's copy
  *   constructor here is inline (it calls fn_800091EC). With an out-of-line copy constructor (a
@@ -16,14 +19,17 @@
  *   shared_ptr destructors and compares afterwards; GC/2.7 compares before the destructors.
  * - StoreDistance (0x801E91D8): retail reads the first lock's pointer between the subtraction and
  *   fn_8040CF2C; GC/2.7 calls operator-> out of line or reads it earlier.
- * - HasFlags (0x801E8FBC), LacksFlags (0x801E8F5C): the operands of one and are swapped.
+ * - HasFlags (0x801E8FBC), LacksFlags (0x801E8F5C): the operands of one and were swapped (fixed
+ *   in wave 42, see above).
  * - fn_801E848C: retail loads 999999.9 straight into f31 on the null branch.
  * Forms tried for each are in the history of this unit; they look like the compiler differences of
  * docs/research-notes.md. Wave 41: the shared pointers of IsNotOfKind in a block with the
  * comparison after it does compare after the destructors, but lays the null path out first and
  * swaps kind and the owner's kind (r30/r31); HasFlags with the operands of & swapped, a ternary,
  * a named lock or `#pragma opt_propagation off` with named copies keeps the and's operand order
- * (probes/Game_TargetManageTask_W41*.py). */
+ * (probes/Game_TargetManageTask_W41*.py). Wave 42: IsNotOfKind with a goto to the comparison
+ * after the block (either path first) or the comparison in an inline function over the kind's
+ * address stays above the 12 rows (probes/Game_TargetManageTask_W42b.py). */
 #define MSL_ALGORITHM_FOR_EACH
 #define MSL_ALGORITHM_REMOVE_IF
 #define MSL_LIST_ACCESSORS
@@ -150,14 +156,20 @@ static bool IsFacing(TargetEntry target, const TargetVector &position) {
     return fn_8040CF90(&direction, &locked->m_setPosition) < locked->m_radius;
 }
 
+/* Whether target has any of flags (name inferred). Read through this inline function, the and
+ * takes the target's flags as its first operand, as retail's does (wave 42). */
+static inline bool AnyFlag(const Target *target, u32 flags) {
+    return (target->m_flags & flags) != 0;
+}
+
 /* Whether the target has any of flags. */
 static bool HasFlags(TargetEntry target, u32 flags) {
-    return (target->lock()->m_flags & flags) != 0;
+    return AnyFlag(target->lock().get(), flags);
 }
 
 /* Whether the target has none of flags. */
 static bool LacksFlags(TargetEntry target, u32 flags) {
-    bool has = (target->lock()->m_flags & flags) != 0;
+    bool has = AnyFlag(target->lock().get(), flags);
     return !has;
 }
 

@@ -12,7 +12,10 @@
  * first; an out-pointer call over named points built by an inline setter gets within 4 rows, two
  * float registers apart, and is not kept; wave 41, probes/Game_EggMecaCtrlUnit_W41.py: the points
  * as temporaries call Vec2f's constructor out of line, an inline helper that builds them is not
- * inlined, and the second point declared first gets 9 rows with the temporary still lowest).
+ * inlined, and the second point declared first gets 9 rows with the temporary still lowest; wave
+ * 42, probes/Game_EggMecaCtrlUnit_W42.py: references bound to temporaries, the points in an inner
+ * block in either order, one declaration, members assigned, the result copy-constructed, the
+ * length's vector or both points passed by value all keep the return slot below the points).
  * FixLookCharCamera::IsEnabled matches since wave 41 (the ratios named, with copy propagation
  * off). Matched in wave 39:
  * the ShockWave constructor (fn_800C7EA8 declared with its radius ahead of the offset),

@@ -22,7 +22,9 @@
  * nothing (79 rows: the r30/r31 exchange and r29). Wave 41: a copy of this with copy propagation
  * off and the iterator declared first (probes/Game_GadgetModelInfo_W41b.py) stay at 79-80 rows;
  * SetMaterialAlpha with copies of the material, the data or the alpha, a colour pointer and
- * propagation off keeps r0 (probes/Game_GadgetModelInfo_W41.py). */
+ * propagation off keeps r0 (probes/Game_GadgetModelInfo_W41.py); wave 42: char, s8, int and
+ * masked reads, the byte read as an RwRGBA's, a ternary and the colour copied and stored back keep
+ * it too (probes/Game_GadgetModelInfo_W42.py). */
 /* The motions own their work through a shared_ptr with a deleter (see boost/shared_ptr.hpp). */
 #define BOOST_SP_DELETER_CONSTRUCTOR
 /* boost::function's operator() puts a bad_function_call on the stack (see the MSL's stdexcept). */

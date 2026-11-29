@@ -588,7 +588,9 @@ inline RwFrame *FindNodeFrame(RwFrame *frame, UnkNodeSearch_80038D24 *search) {
  * and in wave 40 the counter or the frame declared elsewhere, a node pointer, the comparison turned
  * around and the id in a local (probes/Game_UnkClumpFade_80038120_R4.py). Wave 41: copy propagation
  * off keeps 5 rows; inline getters for either id make FindNodeFrame call an inline function, so it
- * is no longer inlined (probes/Game_UnkClumpFade_80038120_W41.py). */
+ * is no longer inlined (probes/Game_UnkClumpFade_80038120_W41.py). Wave 42: copy propagation off
+ * with the locals declared at the top in all orders, with or without the node count in a local of
+ * its own, keeps 5 rows each (probes/Game_UnkClumpFade_80038120_W42b.py). */
 extern "C" RwFrame *fn_80038DD8(RwFrame *frame, UnkNodeSearch_80038D24 *search) {
     return FindNodeFrame(frame, search);
 }
@@ -711,8 +713,13 @@ extern "C" RpMaterial *fn_80038950(RpMaterial *material, void *data) {
 }
 
 /* Applies a fade's colour to a material. */
-/* NonMatching (49 instructions): retail addresses the alpha factors through a base it computes
- * first (fade + 0x10) and schedules the second half differently; ~8 shapes tried. */
+/* NonMatching: retail addresses the alpha factors through a base it computes first (fade + 0x10,
+ * then lfsx); ~8 shapes tried before wave 42. Wave 42 (probes/Game_UnkClumpFade_80038120_W42.py):
+ * the factors through a pointer of their own declared in an earlier block (here, or ahead of any of
+ * the four tests) give the lfsx and take the function from 45 rows to 5: GC/2.7 still puts the
+ * base's addi first in the last block where retail has it fourth, and the red byte in r4 where
+ * retail has r3. Declared in the last block the pointer is folded back (45 rows), and an inline
+ * getter of the array behaves the same. */
 extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     UnkFade_80038198 *fade = (UnkFade_80038198 *)data;
     if (fade == 0) {
@@ -720,6 +727,7 @@ extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     }
     fn_800389A4(material, 0);
     RwRGBA color = material->color;
+    float *alpha = fade->m_alpha;
     if (fade->m_color[0] >= 0.0f) {
         color.red = 255.0f * fade->m_color[0];
     }
@@ -735,7 +743,7 @@ extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     color.red = color.red * fade->m_scaleRed + 0.5f;
     color.green = color.green * fade->m_scaleGreen + 0.5f;
     color.blue = color.blue * fade->m_scaleBlue + 0.5f;
-    color.alpha = color.alpha * fade->m_alpha[lbl_805F0170] + 0.5f;
+    color.alpha = color.alpha * alpha[lbl_805F0170] + 0.5f;
     material->color = color;
     return material;
 }
