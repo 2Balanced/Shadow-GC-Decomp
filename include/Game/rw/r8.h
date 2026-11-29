@@ -1,9 +1,9 @@
 #ifndef GAME_RW_R8_H
 #define GAME_RW_R8_H
 
-/* Private types of range r8's RenderWare files (0x8049D934..0x804A9BF8: Game/RwCpp63.cpp and
- * src/RenderWare/Rx*.c, RwIm3DGameCubePipes.c, RpMatFX*.c, RpMultiTexture*.c), inferred from the
- * disassembly and the public RenderWare 3.7 object model.  A later pass unifies these with the
+/* Private types of range r8's RenderWare files (0x8049D408..0x804A9BF8: src/RenderWare/Rx*.c,
+ * RwIm3DGameCubePipes.c, RpMatFX*.c, RpMultiTexture*.c), inferred from the disassembly and the
+ * public RenderWare 3.7 object model.  A later pass unifies these with the
  * neighbouring agents' headers; nothing outside those files should include this one. */
 #include <dolphin/types.h>
 
@@ -228,6 +228,8 @@ typedef struct RwGameCubeLightState {
     s32 numLights;      /* 0x24 */
 } RwGameCubeLightState;
 
+/* The GX calls by their link names; a file that includes <dolphin/gx.h> gets them from there. */
+#ifndef DOLPHIN_GX_H
 void fn_80396A6C(s32 channel, GXColor color); /* GXSetChanAmbColor */
 void fn_80396B54(s32 channel, GXColor color); /* GXSetChanMatColor */
 void fn_80396C3C(u8 count);                   /* GXSetNumChans */
@@ -241,6 +243,7 @@ void fn_80398804(s32 stage, s32 coord, s32 map, s32 color); /* GXSetTevOrder */
 void fn_803982A8(s32 stage, s32 mode);        /* GXSetTevOp */
 void fn_80399000(void *list, u32 size);       /* GXCallDisplayList */
 void fn_803992BC(f32 mtx[][4], u32 id, s32 type); /* GXLoadTexMtxImm */
+#endif
 
 /* One mesh as the instancing code hands it to a render callback (+8 is all these units read). */
 typedef struct RwGameCubeMesh {
@@ -425,6 +428,13 @@ typedef struct RxPipelineNode {
     u32 initializationDataSize;             /* 0x24 */
 } RxPipelineNode;
 
+/* A cluster the pipeline's first node requires or accepts, and its packet slot. */
+typedef struct RxPipelineRequiresCluster {
+    RxClusterDefinition *clusterDef; /* 0x00 */
+    s32 rqdOrOpt;                    /* 0x04: rxCLREQ_REQUIRED or rxCLREQ_OPTIONAL */
+    u32 slotIndex;                   /* 0x08 */
+} RxPipelineRequiresCluster;
+
 typedef struct RxPipeline {
     s32 locked;                /* 0x00 */
     u32 numNodes;              /* 0x04 */
@@ -433,7 +443,7 @@ typedef struct RxPipeline {
     s32 embeddedPacketState;   /* 0x10 */
     struct RxPacket *embeddedPacket; /* 0x14 */
     u32 numInputRequirements;  /* 0x18 */
-    void *inputRequirements;   /* 0x1C */
+    RxPipelineRequiresCluster *inputRequirements; /* 0x1C */
     void *superBlock;          /* 0x20 */
     u32 superBlockSize;        /* 0x24 */
     u32 entryPoint;            /* 0x28 */
@@ -441,17 +451,39 @@ typedef struct RxPipeline {
     u32 pluginData;            /* 0x30 */
 } RxPipeline;
 
-/* The dependency chase's view of one node: which clusters it touches (RwCpp63). */
+/* A packet's cluster (0x1C bytes) and the packet; a pipeline embeds one with a cluster per slot. */
+typedef struct RxCluster {
+    u16 flags;                      /* 0x00 */
+    u16 stride;                     /* 0x02 */
+    void *data;                     /* 0x04 */
+    void *currentData;              /* 0x08 */
+    u32 numAlloced;                 /* 0x0C */
+    u32 numUsed;                    /* 0x10 */
+    RxPipelineCluster *clusterRef;  /* 0x14 */
+    u32 attributes;                 /* 0x18 */
+} RxCluster;
+
+typedef struct RxPacket {
+    u16 flags;                           /* 0x00 */
+    u16 numClusters;                     /* 0x02 */
+    RxPipeline *pipeline;                /* 0x04 */
+    u32 *inputToClusterSlot;             /* 0x08 */
+    u32 *slotsContinue;                  /* 0x0C */
+    RxPipelineCluster **slotClusterRefs; /* 0x10 */
+    RxCluster clusters[1];               /* 0x14 */
+} RxPacket;
+
+/* The dependency chase's view of one node: which clusters it touches (RxDependencyChase.c). */
 typedef struct RxDepEntry {
     RxClusterDefinition *clusterDef; /* 0x00 */
     s32 required;                    /* 0x04: the node's rxCLREQ_* for the cluster */
-    u32 unk08;
+    u32 refCount;                    /* 0x08: the inputs that want the cluster */
     struct RxDepGroup *group;        /* 0x0C: the set of entries that share one packet slot */
     struct RxDepEntry *next;         /* 0x10: next entry of that set */
     struct RxDepReq *req;            /* 0x14: owner */
     u32 outputMask;                  /* 0x18: outputs the cluster leaves by */
     u32 slot;                        /* 0x1C: packet slot */
-    u32 unk20;
+    struct RxPipelineNode *consumer; /* 0x20: the node downstream that requires the cluster */
 } RxDepEntry;
 
 typedef struct RxDepReq {
@@ -690,6 +722,28 @@ typedef struct MTData {
 } MTData;
 
 void *fn_804A90C8(void *object, s32 platform); /* a material's MTData for a platform, or NULL */
+
+/* The SDK's vertex writers (GXVert.h), for the files that include <dolphin/gx/GXPrivate.h>: every
+ * value goes through the write-gather pipe. */
+#ifdef DOLPHIN_GX_GXPRIVATE_H
+static inline void GXPosition3f32(const f32 x, const f32 y, const f32 z) {
+    GXWGFifo.f32 = x;
+    GXWGFifo.f32 = y;
+    GXWGFifo.f32 = z;
+}
+
+static inline void GXColor4u8(const u8 r, const u8 g, const u8 b, const u8 a) {
+    GXWGFifo.u8 = r;
+    GXWGFifo.u8 = g;
+    GXWGFifo.u8 = b;
+    GXWGFifo.u8 = a;
+}
+
+static inline void GXTexCoord2f32(const f32 s, const f32 t) {
+    GXWGFifo.f32 = s;
+    GXWGFifo.f32 = t;
+}
+#endif
 
 #ifdef __cplusplus
 }

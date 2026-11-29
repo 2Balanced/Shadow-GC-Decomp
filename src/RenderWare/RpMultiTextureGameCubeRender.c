@@ -5,8 +5,10 @@
  * Data: .sbss 0x805F16C8 (the plugin offset, padded to 8 bytes), .sdata2 0x805FB488..0x805FB498.
  * Built with cflags_rw_r5 like RpMatFX.c: fn_804A6170 is too large to be expanded in fn_804A62E4.
  * Functions keep their fn_ symbols.
- * Status: fn_804A6128, fn_804A616C, fn_804A6A08 and fn_804A6C30 match; near: fn_804A6170 (retail
- * routes the identity matrix's address through r0), fn_804A62E4 (stack slots and saved registers). */
+ * Status: every function matches except fn_804A62E4 (frame 16 bytes short of retail's, so its
+ * stack slots and saved registers differ).  Wave 42: fn_804A6170 returns its type-3 matrix
+ * through a result variable (retail's r0 copy), and fn_804A6A08 expands the restore loops as a
+ * helper of their own (GcnMatEffectRestore: the copied counters of an expanded loop). */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -85,11 +87,14 @@ RwMatrix *fn_804A6170(s32 type, RwMatrix *matrix, RwMatrix *out) {
         return out;
     }
     if (type == 3) {
+        RwMatrix *result;
         if (matrix != NULL) {
             fn_8047EBB8(out, matrix, &lbl_805E31CC);
-            return out;
+            result = out;
+        } else {
+            result = &lbl_805E31CC;
         }
-        return &lbl_805E31CC;
+        return result;
     }
     if (type == 2) {
         if (matrix != NULL) return matrix;
@@ -259,6 +264,28 @@ u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matri
     return instance;
 }
 
+/* Puts back what an effect's GX set-up changed beyond the TEV stages: manual texture coordinate
+ * scaling and the indirect stages. */
+static inline void GcnMatEffectRestore(GcnMatInstanceBody *body) {
+    s32 j;
+    for (j = 0; j < body->numTexGens; j++) {
+        if (body->texGens[j].flags & 4) {
+            GXSetTexCoordScaleManually(j, 0, 0, 0);
+        }
+    }
+    if (body->numIndStages != 0) {
+        GXSetNumIndStages(0);
+        for (j = 0; j < body->numIndStages; j++) {
+            GXSetIndTexCoordScale(j, 0, 0);
+        }
+        for (j = 0; j < body->numTevStages; j++) {
+            if (body->tevStages[j].indirect != 0) {
+                GXSetTevDirect(j);
+            }
+        }
+    }
+}
+
 /* Draws a mesh with a multi-texture material: its textures, the instance data's texture
  * coordinate and TEV set-up around the display list, and the definition's callbacks. */
 void fn_804A6A08(RwGameCubeDisplayList *list, RpMaterial *material, void *a, void *b, void *object) {
@@ -277,27 +304,9 @@ void fn_804A6A08(RwGameCubeDisplayList *list, RpMaterial *material, void *a, voi
         callbacks->preRender(material, a, b, callbacks->data);
     }
     if (data->effect != NULL) {
-        GcnMatInstanceBody *body;
-        s32 j;
         fn_804A62E4(data->effect, data->numTextures, data->textureCoords, object);
         fn_80399000(list->data, list->size);
-        body = (GcnMatInstanceBody *)fn_804A60D0(data->effect);
-        for (j = 0; j < body->numTexGens; j++) {
-            if (body->texGens[j].flags & 4) {
-                GXSetTexCoordScaleManually(j, 0, 0, 0);
-            }
-        }
-        if (body->numIndStages != 0) {
-            GXSetNumIndStages(0);
-            for (j = 0; j < body->numIndStages; j++) {
-                GXSetIndTexCoordScale(j, 0, 0);
-            }
-            for (j = 0; j < body->numTevStages; j++) {
-                if (body->tevStages[j].indirect != 0) {
-                    GXSetTevDirect(j);
-                }
-            }
-        }
+        GcnMatEffectRestore((GcnMatInstanceBody *)fn_804A60D0(data->effect));
     } else {
         fn_80399000(list->data, list->size);
     }

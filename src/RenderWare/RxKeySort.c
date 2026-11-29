@@ -3,7 +3,10 @@
  * bits down to runs of five, then an insertion sort behind a sentinel.  Its only caller is the
  * dependency chase (fn_8049E54C), which is why it sits among the PowerPipe files; it has no data,
  * and the module it belongs to has no public name we know of, hence the descriptive file name.
- * Status: fn_8049F3F8 matches; fn_8049F5B4's swap loop gets other scratch registers. */
+ * The insertion sort is a helper of its own expanded into fn_8049F5B4 (written in place, GC/2.7
+ * hands its pointers and the swap's the scratch registers in the reverse order), and its loop
+ * steps the element in the loop test, as retail does (probes/RenderWare_RxKeySort.py).
+ * Status: both functions match. */
 #include <dolphin/types.h>
 
 #define SORT_KEY(element, keyOffset) (*(u32 *)((u8 *)(element) + (keyOffset)))
@@ -79,16 +82,28 @@ void fn_8049F3F8(u8 *low, u8 *high, u32 size, u32 keyOffset, u32 bit) {
     } while (top != stack);
 }
 
+/* Insertion sort behind the sentinel the caller has put first. */
+static inline void SortInsertion(u8 *base, u32 count, u32 size, u32 keyOffset) {
+    u32 remaining = count;
+    u8 *element = base;
+    while (element += size, --remaining != 0) {
+        u32 key;
+        u8 *slot;
+        key = SORT_KEY(element, keyOffset);
+        slot = element;
+        while (SORT_KEY(slot -= size, keyOffset) > key) {
+            SORT_SWAP(slot, slot + size, size);
+        }
+    }
+}
+
 /* Sorts `count` elements of `size` bytes by the unsigned word at `keyOffset`; the keys lie in
  * [minKey, maxKey]. */
 void fn_8049F5B4(u8 *base, u32 count, u32 size, u32 keyOffset, u32 minKey, u32 maxKey) {
     u32 index;
     u32 bestKey;
     u32 best;
-    u32 remaining;
-    u8 *element;
     u32 key;
-    u8 *slot;
 
     if (base == NULL) return;
     if (keyOffset + 4 > size) return;
@@ -122,14 +137,5 @@ void fn_8049F5B4(u8 *base, u32 count, u32 size, u32 keyOffset, u32 minKey, u32 m
         SORT_SWAP(base, base + best * size, size);
     }
 
-    remaining = count;
-    element = base;
-    while (--remaining != 0) {
-        element += size;
-        key = SORT_KEY(element, keyOffset);
-        slot = element;
-        for (slot -= size; SORT_KEY(slot, keyOffset) > key; slot -= size) {
-            SORT_SWAP(slot, slot + size, size);
-        }
-    }
+    SortInsertion(base, count, size, keyOffset);
 }

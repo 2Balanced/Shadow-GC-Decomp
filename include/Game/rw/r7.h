@@ -197,6 +197,9 @@ typedef struct RwDlNodeDefinition {
     void *inputRequirements;            /* 0x28 */
     RwUInt32 numOutputs;                /* 0x2C */
     void *outputs;                      /* 0x30 */
+    RwUInt32 pipelineNodePrivateDataSize; /* 0x34 */
+    RwBool editable;                    /* 0x38: allocated by RenderWare, freed with its last node */
+    RwInt32 inputPipesCnt;              /* 0x3C: the nodes made from it */
 } RwDlNodeDefinition;
 
 /* A node's sort data (0x0C bytes). */
@@ -359,7 +362,8 @@ typedef struct RwDlGlobals {
     u8 unk0EC[0x1C];
     void *(*malloc)(RwUInt32 size, RwUInt32 hint);     /* 0x108: RwMalloc */
     void (*free)(void *block);                        /* 0x10C: RwFree */
-    u8 unk110[0x8];
+    void *(*realloc)(void *block, RwUInt32 size, RwUInt32 hint); /* 0x110: RwRealloc */
+    u8 unk114[0x4];
     void *(*freeListAlloc)(void *freeList, u32 hint);  /* 0x118: RwFreeListAlloc */
     void (*freeListFree)(void *freeList, void *block); /* 0x11C: RwFreeListFree */
 } RwDlGlobals;

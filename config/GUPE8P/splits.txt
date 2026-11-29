@@ -8371,13 +8371,13 @@ RenderWare/RwGameCubeIm3D.c:
 	.sbss       start:0x805F1680 end:0x805F1690
 
 RenderWare/RwPowerPipe.c:
-	.text       start:0x8049B0CC end:0x8049D934
+	.text       start:0x8049B0CC end:0x8049D408
 	.bss        start:0x805E3260 end:0x805E32A0
 	.sdata      start:0x805EDF48 end:0x805EDF60
 	.sbss       start:0x805F1690 end:0x805F16A0
 
-Game/RwCpp63.cpp:
-	.text       start:0x8049D934 end:0x8049EA2C
+RenderWare/RxDependencyChase.c:
+	.text       start:0x8049D408 end:0x8049EA2C
 
 RenderWare/RxHeap.c:
 	.text       start:0x8049EA2C end:0x8049F2A4

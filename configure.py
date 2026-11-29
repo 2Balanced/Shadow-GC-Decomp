@@ -1263,11 +1263,6 @@ config.libs = [
             Object(NonMatching, "Game/EffectLocusRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectLocusUSA.cpp"),
             Object(Matching, "Game/RwObjectUtil.cpp"),
-            # RwCpp63 (wave 41, r8): only 0x8049D934..0x8049EA2C is left here, the tail of the
-            # PowerPipe dependency-chase file that starts at 0x8049D408 in range r7 (its helpers
-            # fn_8049D408/43C/4B8 are inlined into fn_8049D4FC and fn_8049D934).  Built as C with
-            # deferred inlining two levels deep, as the old cut was matched.
-            Object(NonMatching, "Game/RwCpp63.cpp", cflags=[*cflags_rw_no_lmw, "-O4,p", "-lang=c", "-inline noauto,level=2,deferred"]),
             Object(NonMatching, "Game/EffectManager.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectManagerPJS.cpp"),
             Object(Matching, "Game/EffectManagerRW3.cpp", cflags=cflags_effect_lib),
@@ -1913,8 +1908,8 @@ config.libs = [
             # stream write and 3.0a3/a5 and 1.2.5 break nearly everything.
             Object(NonMatching, "RenderWare/RxHeap.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RxRenderStateVector.c", cflags=cflags_rw_driver),
-            Object(NonMatching, "RenderWare/RxKeySort.c", cflags=cflags_rw_driver),
-            Object(NonMatching, "RenderWare/RwIm3DGameCubePipes.c", cflags=cflags_rw_driver),
+            Object(Matching, "RenderWare/RxKeySort.c", cflags=cflags_rw_driver),
+            Object(Matching, "RenderWare/RwIm3DGameCubePipes.c", cflags=cflags_rw_driver),
             Object(NonMatching, "RenderWare/RpMatFX.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMatFXGameCube.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTextureGameCubeEffect.c", cflags=cflags_rw_r5),
@@ -2010,6 +2005,11 @@ config.libs = [
             Object(Matching, "RenderWare/RwGameCubeDrawSync.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeIm3D.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(NonMatching, "RenderWare/RwPowerPipe.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline noauto,deferred"]),
+            # The PowerPipe dependency chase, 0x8049D408..0x8049EA2C (wave 42: old Game/RwCpp63 plus the
+            # requirements-list helpers cut from the end of RwPowerPipe.c): the driver's flags with
+            # automatic, deferred inlining (fn_8049D4FC is expanded into itself twice, the third level
+            # calls it and the helpers, which come out first, in retail's order and sizes).
+            Object(NonMatching, "RenderWare/RxDependencyChase.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline auto,deferred"]),
         ],
     },
 ]
