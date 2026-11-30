@@ -3,33 +3,47 @@
  * Game/csdMatrix.cpp), builds the quads of sprite and text casts, frees the state, and holds the
  * accessors of a cast's packed render flags. All names are inferred.
  *
- * Code generation follows Game/csdLoader.cpp: float constants are addressed on their own
- * (#pragma pool_data off) and the statics through one base register (pool_data on around their
- * definitions and the functions that reach three of them); #pragma dont_inline marks the callers
- * the library's compiler did not inline into.
+ * Code generation follows Game/csdAccess.cpp: the unit's first .rodata object is weak
+ * (kCsdWeakRodataHead), so GC/2.7 addresses each float constant and string on its own and still
+ * reaches the statics through one base register where a function uses three of them; #pragma
+ * dont_inline marks the callers the library's compiler did not inline into.
  *
- * NonMatching (23/25): InitScene and InitTextCast. Wave 41 (probes/Game_csdMotionPalette_W41.py):
- * retail's InitScene reaches the three matrix-pool statics through one base register but its two
- * float constants and the file name each through their own lis/addi; under pool_data on GC/2.7
- * pools the constants too, and SetMatrixPool and ResetMatrixPool inlined into a pool_data off
- * InitScene give retail's constants but address the statics one by one. An unused function creating
- * the constants under pool_data off first and the -pool off option change nothing. The loop over
- * the layers also differs (retail reloads the layer's cast count after the inner loop). Wave 43
- * (probes/Game_csdMotionPalette_W43.py): the three statics as one struct under pool_data off give
- * InitScene its single base but break SetMatrixPool (stwu) and AllocMatrices (one base for two
- * fields), which match as three objects; the two constants as named static consts are folded.
- * Wave 43 pragma sweep (probes/Game_csdMotionPalette_W43p.py; each of opt_common_subs,
- * opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
- * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around one function):
- * nothing helps (InitTextCast 143 rows, InitScene 96; common subexpressions, scheduling or the
- * peephole pass off make either worse, the others leave the code as it is). */
+ * NonMatching (24/25): InitTextCast, 41 of 345 rows (143 before wave 44).
+ * - InitScene matches since wave 44. With the weak object in place of the `#pragma pool_data`
+ *   pairs of waves 41 to 43 the constants and the pooled statics come out together (SetMatrixPool
+ *   and ResetMatrixPool are simply called). Two source shapes were left: the layer's cast count is
+ *   added to the cast index before m_updated is cleared, and the layer table is read as
+ *   info->m_layers[i] where it is used. A named local holding info->m_layers takes the register
+ *   below the statics' pooled base (r30, the base r31); the load the optimizer hoists out of the
+ *   loop by itself takes the one above it (r31, the base r30), as retail
+ *   (probes/Game_csdMotionPalette_W44.py and _W44b.py).
+ * - InitTextCast, wave 44 (probes/Game_csdMotionPalette_W44c.py to _W44h.py): retail counts the
+ *   quads in each branch (its three induction temporaries step inside the branches) and keeps
+ *   two temporaries of step 80, so the quad pointer and the width read-back index the vertices
+ *   through two counters (n * 4 and a vertex index); the quad pointer is formed in each branch;
+ *   the byte is a u32 and the two-byte code masks it ((c << 8) & 0xFF00: retail's rlwimi 16,23 and
+ *   a plain copy for one byte); the pattern's width is a variable of its own (fmuls and fadds, no
+ *   fmadds); i and the final loop's vertex pointer are declared ahead of the other locals; the
+ *   font index is a variable; the buffer size is len * 4 + len * 0xA0. Left: the volatile float
+ *   registers of the textured branch (retail x0 f5 and the scale f8; twelve declaration orders
+ *   and the branch locals declared once at the top change nothing) and the final loop, where
+ *   retail gives the q * 4 temporary r24 and q r23, the vertex offset r21 and the pointer r20
+ *   (GC/2.7 the pairs the other way round; an index variable, a vertex counter stepped by hand,
+ *   q and k declared at the top do not turn them). tools/shapesearch.py (pragmas, declaration
+ *   moves, hoists, climb 4) finds nothing below 41.
+ * Earlier notes: waves 41 and 43 (probes/Game_csdMotionPalette_W41.py, _W43.py, _W43p.py) worked
+ * under `#pragma pool_data off`, where InitScene could have either the constants or the pooled
+ * statics.
+ */
 #include <string.h>
 
 #include <dolphin/types.h>
 
 #include "Game/CsdLib.h"
 
-#pragma pool_data off
+/* The weak first object of the unit's .rodata (see Game/csdAccess.cpp): with it GC/2.7 addresses
+ * every string and float constant on its own and still pools the statics. */
+__declspec(weak) extern const s32 kCsdWeakRodataHead = 0;
 
 namespace Chao {
 namespace CSD {
@@ -40,23 +54,19 @@ void ScaleCorner(float *x, float *y);
 void GetCharSize(float *w, float *h);
 
 /* The pool the casts' companion matrices come from while a scene is set up. */
-#pragma pool_data on
 static f32 *s_matrixPool;
 static s32 s_matrixPoolSize;
 static s32 s_matrixPoolUsed;
-#pragma pool_data off
 
 void ResetMatrixPool() {
     s_matrixPool = 0;
 }
 
-#pragma pool_data on
 void SetMatrixPool(f32 *pool, s32 size) {
     s_matrixPool = pool;
     s_matrixPoolSize = size;
     s_matrixPoolUsed = 0;
 }
-#pragma pool_data off
 
 /* Marks the casts that need their own companion matrices: those not both scale-locked
  * (0x400 | 0x800) and keeping their parent's scale (2), and the parents of such casts. */
@@ -225,6 +235,7 @@ inline int IsLeadByte(u8 c) {
 
 /* Builds the quads of a text cast from its string and font. */
 void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *fontList) {
+    SVertexT *vt;
     SFontList *fonts = (SFontList *)fontList;
     if (fonts == 0) {
         return;
@@ -252,7 +263,8 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     if (cast->m_font != 0) {
         font = cast->m_font;
     }
-    SFont *f = &fonts->m_fonts[FindIndex(fonts->m_names, fonts->m_count, font)];
+    s32 fontIndex = FindIndex(fonts->m_names, fonts->m_count, font);
+    SFont *f = &fonts->m_fonts[fontIndex];
     s32 len = strlen(text);
     if (len <= 0) {
         return;
@@ -265,24 +277,26 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
             spacing = cast->m_textWidth;
         }
     }
+    s32 i;
     const u8 *p = (const u8 *)text;
     float x = 0.0f;
     float height = info->m_corners[1].m_y - info->m_corners[0].m_y;
     float w = 16.0f;
     float h = 16.0f;
     GetCharSize(&w, &h);
-    u8 *buffer = (u8 *)fn_80360564(len * 0xA0 + len * 4, "csdMotionPalette.cpp", 0x1BA);
+    u8 *buffer = (u8 *)fn_80360564(len * 4 + len * 0xA0, "csdMotionPalette.cpp", 0x1BA);
     cast->m_vertices = buffer;
     cast->m_transformed = buffer + len * 0x50;
     cast->m_textures = (s32 *)(buffer + len * 0xA0);
     cast->m_allocated = 1;
     SVertexT *v = (SVertexT *)cast->m_vertices;
     s32 n = 0;
-    for (s32 i = 0; i < len; i++) {
-        u8 c = *p;
+    s32 nv = 0;
+    for (i = 0; i < len; i++) {
+        u32 c = *p;
         u32 code;
         if (IsLeadByte(c)) {
-            code = (c << 8) | *++p;
+            code = ((c << 8) & 0xFF00) | *++p;
             i++;
         } else {
             code = c;
@@ -295,8 +309,8 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
         SFontChar *found = (SFontChar *)fn_803A7B40(&key, f->m_chars, f->m_count, sizeof(SFontChar),
                                                     (int (*)(const void *, const void *))CompareInt);
         s32 pattern = found != 0 ? found->m_pattern : -1;
-        SVertexT *q = &v[n * 4];
         if (pattern < 0) {
+            SVertexT *q = &v[nv];
             cast->m_textures[n] = -1;
             float x0 = info->m_corners[0].m_x + x;
             float scale = h / height;
@@ -321,13 +335,18 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
             q[3].m_uv.m_x = 0.0f;
             q[3].m_uv.m_y = 0.0f;
             x += w + spacing;
+            n++;
+            nv += 4;
         } else {
+            SVertexT *q = &v[nv];
+            SVertexT *first = &v[n * 4];
             SPattern *pat = &scene->m_patterns[pattern];
             cast->m_textures[n] = pat->m_texture;
             SVec2 *size = &scene->m_textureSizes[pat->m_texture];
             float x0 = info->m_corners[0].m_x + x;
+            float pw = size->m_x * (pat->m_uv[1].m_x - pat->m_uv[0].m_x);
+            float x1 = pw + x0;
             float scale = size->m_y * (pat->m_uv[1].m_y - pat->m_uv[0].m_y) / height;
-            float x1 = size->m_x * (pat->m_uv[1].m_x - pat->m_uv[0].m_x) + x0;
             q[0].m_pos.m_x = x0;
             q[0].m_pos.m_y = info->m_corners[0].m_y * scale;
             q[0].m_color = cast->m_cornerColors[0];
@@ -348,16 +367,17 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
             q[3].m_color = cast->m_cornerColors[3];
             q[3].m_uv.m_x = pat->m_uv[1].m_x;
             q[3].m_uv.m_y = pat->m_uv[1].m_y;
-            x += spacing + (v[n * 4 + 2].m_pos.m_x - v[n * 4].m_pos.m_x);
+            x += spacing + (first[2].m_pos.m_x - first[0].m_pos.m_x);
+            n++;
+            nv += 4;
         }
-        n++;
     }
     cast->m_quadCount = n;
     float width = v[(n - 1) * 4 + 2].m_pos.m_x - v[0].m_pos.m_x;
     float offset = info->m_corners[0].m_x * (width / (info->m_corners[2].m_x - info->m_corners[0].m_x)) - v[0].m_pos.m_x;
     for (s32 q = 0; q < n; q++) {
         for (s32 k = 0; k < 4; k++) {
-            SVertexT *vt = &v[q * 4 + k];
+            vt = &v[q * 4 + k];
             vt->m_pos.m_x += offset;
             ScaleCorner(&vt->m_pos.m_x, &vt->m_pos.m_y);
             ((SVertexT *)cast->m_transformed)[q * 4 + k].m_uv.m_x = vt->m_uv.m_x;
@@ -448,22 +468,20 @@ void InitLayers(SSceneState *state, const SSceneInfo *info, void *texList) {
 
 #pragma dont_inline reset
 
-#pragma pool_data on
 void InitScene(SSceneState *state, const SSceneInfo *info, void *texList) {
-    SLayerInfo *layers = info->m_layers;
     s32 castIndex = 0;
     state->m_layerCount = info->m_layerCount;
     state->m_layers = (SLayer *)(state + 1);
     for (s32 i = 0; i < state->m_layerCount; i++) {
-        state->m_layers[i].m_castCount = layers[i].m_castCount;
+        state->m_layers[i].m_castCount = info->m_layers[i].m_castCount;
         state->m_layers[i].m_casts =
             (SCast *)((u8 *)state + state->m_layerCount * sizeof(SLayer) + castIndex * sizeof(SCast) + sizeof(SSceneState));
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
             InitCast(&state->m_layers[i].m_casts[j]);
             state->m_layers[i].m_casts[j].m_layer = &state->m_layers[i];
         }
+        castIndex += info->m_layers[i].m_castCount;
         state->m_layers[i].m_updated = 0;
-        castIndex += layers[i].m_castCount;
         state->m_layers[i].m_scene = state;
     }
     state->m_updated = 0;
@@ -477,13 +495,10 @@ void InitScene(SSceneState *state, const SSceneInfo *info, void *texList) {
     if (n > 0) {
         state->m_matrices = fn_80360564(n * 0x18, "csdMotionPalette.cpp", 0xEA);
     }
-    s_matrixPool = (f32 *)state->m_matrices;
-    s_matrixPoolSize = n;
-    s_matrixPoolUsed = 0;
+    SetMatrixPool((f32 *)state->m_matrices, n);
     InitLayers(state, info, texList);
-    s_matrixPool = 0;
+    ResetMatrixPool();
 }
-#pragma pool_data off
 
 /* The size of the run-time state of a scene. */
 s32 GetSceneStateSize(const SSceneInfo *info) {

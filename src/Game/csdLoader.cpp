@@ -4,9 +4,10 @@
  * and geometry down each layer's cast tree, draws the layers through a cached render state and the
  * platform layer, and loads and relocates project files. All names are inferred.
  *
- * Code generation (see Game/csdAccess.cpp for the library's flags): float constants are each
- * addressed on their own (#pragma pool_data off), while statics are reached from one base register
- * where a function uses three of them (pool_data on around GetRenderState). The library's compiler
+ * Code generation (see Game/csdAccess.cpp for the library's flags and for the weak first .rodata
+ * object, kCsdWeakRodataHead, that makes GC/2.7 address every string and float constant on its
+ * own while the statics keep their pooled base; until wave 44 `#pragma pool_data off` around the
+ * file and `on` around GetRenderState stood in for it). The library's compiler
  * did not inline calls made inside loops, nor Invalidate into Begin; #pragma dont_inline marks
  * those callers, as GC/2.7 would inline them.
  *
@@ -26,14 +27,33 @@
  * the header. InterpolateHermite (24 rows) is a scheduling difference either way: retail squares
  * t late and loads the conversion constant through an addi (d, dv, t2 and t3 as locals or inline,
  * six combinations). SwapEndian matches since wave 42 with its swaps written in C (see there;
- * probes/Game_csdLoader_W42.py). */
+ * probes/Game_csdLoader_W42.py).
+ *
+ * Wave 44 (NonMatching, 47 of 53 functions):
+ * - RelocateFile matches: the chunk pointer is a byte pointer formed first (the base is its copy)
+ *   and advanced with `+=` twice; two cast assignments are merged into a temporary and lose the
+ *   variable's register (15 rows, probes/Game_csdLoader_W44c.py).
+ * - LoadFile, 8 rows left of 67 (probes/Game_csdLoader_W44d.py, _W44e.py): each branch has its
+ *   own pointer and sizes (retail reuses the registers of the parameters that are dead in the
+ *   branch), the pointer is declared ahead of the size in the plain branch and the texture size
+ *   at the top of the function; SwapEndian is called, not expanded (#pragma dont_inline). Left is
+ *   scheduling only: retail reads the file id after the six parameter copies and forms the
+ *   swapped branch's pointer after loading the size. The id as a local, through a typed pointer or
+ *   as a signed word, the declarations split from their values, and the optimizer pragmas change
+ *   nothing; `#pragma peephole off` gives the entry's order but leaves the load on the copy (5
+ *   rows), `#pragma scheduling off` 50 rows.
+ * - DrawLayer (3 rows, scheduling), Interpolate (the by-value shape of wave 39),
+ *   InterpolateHermite, DrawQuads and DrawSprite are as before; hoisted loads in place of
+ *   DrawLayer's named locals are worse (probes/Game_csdLoader_W44b.py). */
 #include <string.h>
 
 #include <dolphin/types.h>
 
 #include "Game/CsdLib.h"
 
-#pragma pool_data off
+/* The weak first object of the unit's .rodata (see Game/csdAccess.cpp): with it GC/2.7 addresses
+ * every string and float constant on its own and still pools the statics. */
+__declspec(weak) extern const s32 kCsdWeakRodataHead = 0;
 
 #define FP_NAN 1
 #define FP_INFINITE 2
@@ -1282,12 +1302,10 @@ void SRenderState::SetTexture(const RCPtr<CTexList> &texList, s32 index) {
     }
 }
 
-#pragma pool_data on
 SRenderState *GetRenderState() {
     static SRenderState s_state;
     return &s_state;
 }
-#pragma pool_data off
 
 
 /* Shuts the library down (name inferred). */
@@ -1304,32 +1322,33 @@ void Initialize() {
 
 /* Copies a loaded project file: the project part, and the texture part when the file has one (a
  * "CPAF" file, in either byte order). */
+#pragma dont_inline on
 void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, const void *data, u32 size) {
-    const u32 *p = (const u32 *)data;
-    if (p[0] == 'CPAF') {
-        u32 n = p[1];
-        p += 2;
-        *project = fn_80360564(n, "csdLoader.cpp", 0x1D7);
-        *projectSize = n;
-        memcpy(*project, p, n);
-        p = (const u32 *)((const u8 *)p + n);
-        n = p[0];
-        *textures = fn_80360564(n, "csdLoader.cpp", 0x1E0);
-        *texturesSize = n;
-        memcpy(*textures, p + 1, n);
-    } else if (p[0] == 'FAPC') {
-        u32 n = p[1];
-        p += 2;
+    u32 texturesLen;
+    if (*(const u32 *)data == 'CPAF') {
+        const u8 *p = (const u8 *)data + 8;
+        u32 projectLen = ((const u32 *)data)[1];
+        *project = fn_80360564(projectLen, "csdLoader.cpp", 0x1D7);
+        *projectSize = projectLen;
+        memcpy(*project, p, projectLen);
+        p += projectLen;
+        texturesLen = *(const u32 *)p;
+        *textures = fn_80360564(texturesLen, "csdLoader.cpp", 0x1E0);
+        *texturesSize = texturesLen;
+        memcpy(*textures, p + 4, texturesLen);
+    } else if (*(const u32 *)data == 'FAPC') {
+        u32 n = ((const u32 *)data)[1];
+        const u8 *p = (const u8 *)data + 8;
         SwapEndian(&n, 4);
         *project = fn_80360564(n, "csdLoader.cpp", 0x1EE);
         *projectSize = n;
         memcpy(*project, p, n);
-        p = (const u32 *)((const u8 *)p + n);
-        n = p[0];
+        p += n;
+        n = *(const u32 *)p;
         SwapEndian(&n, 4);
         *textures = fn_80360564(n, "csdLoader.cpp", 0x1F8);
         *texturesSize = n;
-        memcpy(*textures, p + 1, n);
+        memcpy(*textures, p + 4, n);
     } else {
         *textures = 0;
         *project = fn_80360564(size, "csdLoader.cpp", 0x200);
@@ -1338,6 +1357,7 @@ void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSi
         memcpy(*project, data, size);
     }
 }
+#pragma dont_inline reset
 
 
 /* A chunk of a project file. */
@@ -1370,7 +1390,7 @@ struct SRelocTable {
 void RelocateFile(void **project, void *data) {
     s32 count;
     u8 *base;
-    SChunk *chunk;
+    u8 *ptr;
     s32 i;
     u32 size;
     if (project == 0) {
@@ -1383,8 +1403,8 @@ void RelocateFile(void **project, void *data) {
         return;
     }
     count = ((SFileHeader *)data)->m_chunkCount;
-    base = (u8 *)data + ((SFileHeader *)data)->m_dataOffset;
-    chunk = (SChunk *)base;
+    ptr = (u8 *)data + ((SFileHeader *)data)->m_dataOffset;
+    base = ptr;
     {
         SRelocTable *relocs = (SRelocTable *)((u8 *)data + ((SFileHeader *)data)->m_relocOffset);
         u32 *offset = relocs->m_offsets;
@@ -1393,23 +1413,23 @@ void RelocateFile(void **project, void *data) {
             *p += (u32)base;
         }
     }
-    
+
     for (i = 0; i < count; i++) {
-        if (chunk->m_id == 'nCPJ') {
+        if (((SChunk *)ptr)->m_id == 'nCPJ') {
             if (project != 0) {
-                *project = base + chunk->m_offset;
+                *project = base + ((SChunk *)ptr)->m_offset;
             }
-        } else if (chunk->m_id == g_chunkEnd) {
+        } else if (((SChunk *)ptr)->m_id == g_chunkEnd) {
             return;
         }
         if (GetPlatform()->IsSwapped()) {
-            u32 v = chunk->m_size;
+            u32 v = ((SChunk *)ptr)->m_size;
             size = (v >> 24) | ((v >> 8) & 0xFF00) | ((v & 0xFF00) << 8) | (v << 24);
         } else {
-            size = chunk->m_size;
+            size = ((SChunk *)ptr)->m_size;
         }
-        chunk = (SChunk *)((u8 *)chunk + size);
-        chunk = (SChunk *)((u8 *)chunk + 8);
+        ptr += size;
+        ptr += 8;
     }
 }
 

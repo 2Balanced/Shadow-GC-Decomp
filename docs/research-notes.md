@@ -1059,6 +1059,58 @@ MetroTRK's vector table, 28 this wave). What closed them, by kind:
   functions as a difference; fixed this wave. `tools/pprobe.py` does not find build statements
   that ninja wraps after `build $` (`strtold`); a wrapper worked around it (fixed in wave 44).
 
+## Levers measured in wave 44 (g4: CSD library, pooled bases, register rank)
+
+Found with small test units compiled with the unit's flags (`build/t` scripts of the wave, not
+tracked; the probe tables named below are) and, for the pooling rule, by reading GC/2.7's
+`mwcceppc.exe` (the pragma table gives `pool_data`'s offset in the option block; the functions that
+test it are the pooled-object predicate and the reference counter of `TOC.c`).
+
+- **A section gets its pooled base only when its first object is not weak.** This is the
+  "constant-pooling blocker" of the Chao CSD library (`Game/csdAccess.cpp` and the units after it):
+  retail addresses every string and float constant of those units on its own (`lis`/`addi`, or
+  `lis`/`lfs @l`) and still reaches three or more statics through one base register. How GC/2.7
+  pools: while it rewrites a function's expressions it turns each float constant and string into
+  an object reference and counts the distinct objects referenced per section (in 64 KB windows);
+  at the third (the fourth beyond the first window) the section's base (`...rodata.0`,
+  `...bss.0`, `...data.0`) becomes a local variable of the function. An object is never pooled
+  when it is a function, lies in a small-data section (`.sdata`, `.sbss`, `.sdata2`, `.sbss2`,
+  `.PPC.EMB.sdata0`/`sbss0`), or is weak, and **a section whose first emitted object is weak has
+  no base at all**: `__declspec(weak) extern const s32 k = 0;` ahead of the first constant (or the
+  `static const` local of an inline function that is used) leaves `.rodata` unpooled for the whole
+  unit while `.bss` and `.data` keep their bases. The linker drops the unreferenced weak object,
+  so retail shows no trace of it. `kCsdWeakRodataHead` stands for whatever the library's headers
+  put first (`Game/csdAccess.cpp` links with it; `Game/csdLoader.cpp` and
+  `Game/csdMotionPalette.cpp` use it instead of the `#pragma pool_data off`/`on` pairs of waves 41
+  to 43, which could give a function either the constants or the pooled statics, never both).
+  Ruled out on the way: every compiler from 1.0 to 3.0a5 and the Wii builds pool the constants;
+  `-pool`, `-opt`, `-str`, `-sym`, `-proc`, about 150 pragmas and `#pragma section` forms (a
+  section named `.rodata` is always poolable; `.sdata2` with `data_mode=far_abs` is not pooled but
+  is the wrong section); a `.bss` object beyond 32 KB of the unit's section is addressed alone;
+  named `const` floats (static, extern, class members) are folded like literals.
+  The effect library's units (`cflags_effect_lib`, `-pool off`) and RTTI-carrying units without
+  small data are the same case seen from the other side: their first `.rodata` object is a weak
+  RTTI name.
+- **Rank among the saved registers.** GC/2.7 hands out r31 downwards in this order: the
+  optimizer's own temporaries for hoisted loop-invariant loads; the pooled bases; the function's
+  locals in declaration order (those of an expanded inline function in reverse); the parameters,
+  last one first. So a named local holding a table pointer sits below the pooled base, while the
+  same load left in the loop (`info->m_layers[i]`, `info` a pointer to const, hoisted by the
+  optimizer) sits above it: that was `InitScene`'s last difference (`Game/csdMotionPalette.cpp`,
+  `probes/Game_csdMotionPalette_W44b.py`). Strength-reduction temporaries do not follow one rule
+  (above everything in `DrawLayer`, below the parameters in `InitScene`).
+- **`p += n; p += 8;` on a byte pointer keeps the variable in place; `p = (T *)((u8 *)p + n);`
+  twice is merged into a temporary and loses the variable's rank** (`RelocateFile`,
+  `Game/csdLoader.cpp`: 15 rows to 0, `probes/Game_csdLoader_W44c.py`).
+- **Two induction temporaries of the same step mean two counters in the source.** Retail's
+  `InitTextCast` steps a quad count, `n * 4` and two temporaries of 80 inside each branch; one
+  counter indexed twice (`&v[n * 4]`, `v[n * 4 + 2]`, a byte offset, a quad struct) always gives
+  one temporary, a quad count plus a vertex index stepped by 4 gives retail's two
+  (`probes/Game_csdMotionPalette_W44c.py`).
+- **Locals of their own in each branch** instead of one pointer and size shared by the branches
+  give `LoadFile` (`Game/csdLoader.cpp`) retail's registers: each branch's variables are coloured
+  after the parameters and take the registers of parameters that are dead in that branch.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

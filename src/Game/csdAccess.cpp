@@ -9,23 +9,21 @@
  * definition order and only functions that call no inline function are inlined. Its read-only
  * data is declared const (GC/2.7 then keeps loads of it out of loops).
  *
- * NonMatching: 20 of 21 functions match, and every data section. InitCast (0x8035C294) uses five
- * float constants. GC/2.7 addresses three or more constants of a function through one pooled base
- * register; retail never does so anywhere in the CSD library (each constant is addressed alone,
- * as GC/2.7 does for an external const object whose initializer it has not seen), while it still
- * pools the file's static variables. No flag (-pool, -opt, -str, compiler 1.0..3.0a5) reproduces
- * that, and const objects defined after use land in .data. The same blocker affects 9 functions
- * of the library. Wave 41 (probes/Game_csdAccess_W41*.py): `#pragma pool_data off` around
- * InitCast gives retail's constant loads exactly (lis/addi/lfs 0 for three of the four, lfs @l
- * for the last), but it also stops pooling the statics, which retail pools here as in
- * GetAttribute (38 rows); the state is read per function, so the inlined SetDefaults cannot keep
- * it, and the statics in one struct (19 rows) address the defaults off the struct's base where
- * retail adds 4 first. Namespace-scope const floats are pooled like literals (33 rows).
- * Wave 43 (probes/Game_csdAccess_W43*.py): the struct with pool_data off and the defaults through
- * a local pointer (plain, const, before or after the first default, with copy propagation off)
- * stay at 19 rows; a nested defaults table with an inline setter stops SetDefaults from being
- * inlined (37 and 63 rows, GetAttribute 73 to 76); the pragmas float_constants, pool_strings,
- * readonly_strings, opt_pointer_analysis and ppc_opt_bclr_bcctr change nothing. */
+ * Matching since wave 44. InitCast (0x8035C294) uses five float constants, and retail addresses
+ * each of them alone (lis/addi/lfs) although it pools the file's static variables; no function of
+ * the CSD library reaches a string or float constant through a pooled base. The mechanism (found
+ * with small test units, probes/Game_csdAccess_W44.py): GC/2.7 gives a section its pooled base
+ * ('...rodata.0') only when the first object the unit puts into that section is not weak. A weak
+ * const object ahead of the first constant (a `__declspec(weak)` const, or the static const of an
+ * inline function that is used) leaves .rodata without a base, so every later string and float
+ * constant is addressed on its own, while .bss and .data keep theirs. The library's headers
+ * evidently put such an object first into every unit's .rodata (the linker drops unreferenced
+ * weak objects, so retail shows none); kCsdWeakRodataHead below stands for it.
+ * Earlier attempts, for the record: `#pragma pool_data off` around InitCast gives the constant
+ * loads but stops pooling the statics (wave 41, 38 rows; the state is read per function); the
+ * statics in one struct (19 rows); -pool, -opt, -str and compilers 1.0 to 3.0a5 change nothing
+ * (waves 41 and 43, probes/Game_csdAccess_W41*.py and _W43*.py).
+ */
 #include <string.h>
 
 #include <dolphin/types.h>
@@ -46,6 +44,10 @@ void fn_8036017C(void *cast);
 
 namespace Chao {
 namespace CSD {
+
+/* The first object of the unit's .rodata is weak (see the header comment); nothing refers to it and
+ * the linker drops it. */
+__declspec(weak) extern const s32 kCsdWeakRodataHead = 0;
 
 /* strchr for a modifiable string (the C++ overload of the original library headers, which is
  * inline). */
