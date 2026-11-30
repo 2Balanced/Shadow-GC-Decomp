@@ -79,4 +79,77 @@ typedef struct {
 
 typedef void (*SjErrFunc)(void *obj, s32 code);
 
+/* ADXF, the ADX file system (CRI/adxf_init.c defines its variables, CRI/adx_fs.c uses them). */
+typedef struct {
+    struct {
+        void (*f[16])(void *sj);
+    } *vtbl;
+} AdxfSj;
+
+typedef struct {
+    s8 used;            /* 0x00 */
+    s8 stat;            /* 0x01: 1 stop, 2 reading, 3 end, 4 error */
+    s8 stopnw;          /* 0x02 */
+    s8 stopping;        /* 0x03 */
+    void *stm;          /* 0x04 */
+    AdxfSj *sj;         /* 0x08 */
+    s32 fsize_sct;      /* 0x0C */
+    s32 fsize;          /* 0x10 */
+    s32 pos;            /* 0x14 */
+    s32 rq_ofs;         /* 0x18 */
+    s32 rq_sct;         /* 0x1C */
+    s32 nread;          /* 0x20 */
+    void *buf;          /* 0x24 */
+    s32 bufsize;        /* 0x28 */
+    s32 rd_sct;         /* 0x2C */
+    s32 ofs;            /* 0x30 */
+    void *dir;          /* 0x34 */
+    const char *fname;  /* 0x38 */
+    s32 fofs;           /* 0x3C */
+    s32 fnsct;          /* 0x40 */
+} AdxfHn;
+
+typedef struct {
+    s32 x00;            /* 0x000 */
+    s32 size;           /* 0x004: bytes the block needs for the file table */
+    s32 nfile;          /* 0x008 */
+    u16 nfile16;        /* 0x00C */
+    u8 x0E;             /* 0x00E */
+    s8 type;            /* 0x00F: 1 = 32-bit file sizes, else 16-bit */
+    char fname[256];    /* 0x010 */
+    void *dir;          /* 0x110 */
+    s32 ofs;            /* 0x114 */
+    union {
+        u32 l[1];
+        u16 s[2];
+    } top;              /* 0x118: the first file's sector, then each file's size in sectors */
+} AdxfPtInfo;
+
+typedef struct {
+    s8 type;
+    s8 flag;            /* 0 entry, 1 exit */
+    u16 cnt;
+    s32 a;
+    s32 b;
+    s32 c;
+} AdxfTrc;
+
+extern s32 adxf_init_cnt;
+extern s32 adxf_ld_stat;
+extern s32 adxf_ld_ptid;
+extern AdxfHn *adxf_ld_hn;
+extern s32 adxf_ld_idx;
+extern s32 adxf_trc_idx;
+extern u16 adxf_trc_cnt[16];
+extern AdxfTrc adxf_trc[16];
+extern s32 adxf_dcinv;
+extern AdxfPtInfo *adxf_ptinfo[256];
+extern AdxfHn adxf_hn[16];
+extern const char *adxf_build_ptr;
+extern void *adxf_ld_tmpbuf;
+extern s32 adxf_ld_tbsize;
+extern u8 adxf_ldbuf[0x2080];
+
+void fn_803C5AC0(void); /* ADXF_CloseAll (CRI/adx_fs.c) */
+
 #endif

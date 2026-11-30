@@ -6,7 +6,9 @@
  * banner "LSC/GC Ver.2.22" that follows them, after 5 bytes of padding, opens the second file
  * (CRI/lsc.c, the server). Retail keeps the messages of the API functions the game does not link
  * (821, 811 to 818, 808); the unused functions below hold them in place.
- * C, built with cflags_cri_adx. */
+ * C, built with cflags_cri_adx. Retail calls the two lock wrappers (fn_803C8084, fn_803C80A4) out
+ * of line everywhere, so they are defined under "#pragma auto_inline off" (wave 46, which also wrote
+ * LSC_Create's stream-clearing loop out in place, with its counter declared there). */
 #include "CRI/c2.h"
 
 typedef struct __va_list_struct {
@@ -65,6 +67,7 @@ void fn_803C8050(LscErrFunc func, void *obj) {
     }
 }
 
+#pragma auto_inline off
 void fn_803C8084(void *state) {
     fn_803C8D94(state);
 }
@@ -72,6 +75,7 @@ void fn_803C8084(void *state) {
 void fn_803C80A4(void *state) {
     fn_803C8DE0(state);
 }
+#pragma auto_inline reset
 
 void fn_803C80C4(Lsc *lsc, s32 flag) {
     if (lsc == NULL) {
@@ -273,17 +277,10 @@ static inline Lsc *lsc_Alloc(void) {
     return lsc;
 }
 
-static inline void lsc_ClearStms(Lsc *lsc) {
-    s32 i;
-
-    for (i = 0; i < 16; i++) {
-        lsc->stms[i].stat = 0;
-    }
-}
-
 Lsc *LSC_Create(Sj *sj) {
     u8 state[8];
     Lsc *lsc;
+    s32 i;
 
     if (sj == NULL) {
         fn_803C7F90("E2005012801: Illigal parameter=sj (LSC_Create)\n");
@@ -298,7 +295,9 @@ Lsc *LSC_Create(Sj *sj) {
         lsc->stat = 0;
         lsc->bufsize = sj->vtbl->vtbl[9](sj, 0) + sj->vtbl->vtbl[9](sj, 1);
         lsc->minval = (lsc->bufsize * 8) / 10;
-        lsc_ClearStms(lsc);
+        for (i = 0; i < 16; i++) {
+            lsc->stms[i].stat = 0;
+        }
         lsc->used = 1;
     }
     fn_803C8084(state);

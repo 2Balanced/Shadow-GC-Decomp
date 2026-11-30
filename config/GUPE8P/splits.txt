@@ -7589,10 +7589,14 @@ CRI/adx_adpcm.c:
 	.text       start:0x803C4A78 end:0x803C5180
 	.rodata     start:0x80515A00 end:0x80515A40
 
-CRI/adx_fs.c:
-	.text       start:0x803C5180 end:0x803C6B98
-	.rodata     start:0x80515A40 end:0x80516100
+CRI/adxf_init.c:
+	.text       start:0x803C5180 end:0x803C52D8
+	.rodata     start:0x80515A40 end:0x80515A90
 	.bss        start:0x805B3608 end:0x805B6010
+
+CRI/adx_fs.c:
+	.text       start:0x803C52D8 end:0x803C6B98
+	.rodata     start:0x80515A90 end:0x80516100
 
 CRI/cvfs.c:
 	.text       start:0x803C6B98 end:0x803C7F90
@@ -7644,11 +7648,15 @@ CRI/mfci.c:
 	.data       start:0x80568EA0 end:0x80568F08
 	.bss        start:0x805C00F8 end:0x805C0AF0
 
+CRI/cri_val.c:
+	.text       start:0x803CC9D0 end:0x803CCA88
+	.bss        start:0x805C0AF0 end:0x805C0AF8
+
 CRI/gcci.c:
-	.text       start:0x803CC9D0 end:0x803CDAC4
+	.text       start:0x803CCA88 end:0x803CDAC4
 	.rodata     start:0x80517928 end:0x80517B60
 	.data       start:0x80568F08 end:0x80568F78
-	.bss        start:0x805C0AF0 end:0x805C1BB0
+	.bss        start:0x805C0AF8 end:0x805C1BB0
 
 CRI/axrna.c:
 	.text       start:0x803CDAC4 end:0x803CF7C4

@@ -186,10 +186,10 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 }
 
 s32 fn_803C502C(s8 *src, s32 nblk, s16 *dst, s16 *hist, s16 k0, s16 k1, s16 *key, s16 mul, s16 add) {
-    s32 i;
     s32 j;
     s32 s1;
     s32 s2;
+    s32 i;
     s32 scale;
     s32 d;
     s32 v1;
