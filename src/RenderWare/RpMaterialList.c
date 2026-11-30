@@ -12,9 +12,10 @@
  * parameters first, which GC/2.7 does for values with 19 or more interference neighbours; with
  * RwRealloc an inline function its result is one value more, which takes them there; the counter
  * is declared first and the read count is an `int` (W45c-W45e and tools/shapesearch.py).
- * Left: fn_8045B8EC (the material array loaded into r5 and the scaled count into r0, retail the
- * other way round; 3 rows; probes/Game_RwCpp21.py and W45, W45f: int counters, the list's field
- * types, integer address arithmetic). */
+ * Wave 46: fn_8045B8EC matches as an indexed `for (i = n; i-- > 0;)` loop that breaks out and
+ * returns i once (probes/RenderWare_RpMaterialList_W46b.py): the strength-reduced pointer's offset
+ * is then made before the array is loaded, so the array takes r0 as in retail. Every hand-walked
+ * pointer form (Game_RwCpp21.py, W42-W46) left the two registers swapped. */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
 
@@ -107,11 +108,10 @@ s32 fn_8045B7AC(RpMaterialList *matList, RpMaterial *material) {
 }
 
 s32 fn_8045B8EC(const RpMaterialList *matList, const RpMaterial *material) {
-    s32 i = matList->numMaterials;
-    RpMaterial **entry = matList->materials + i;
-    while (entry--, i-- > 0) {
-        if (*entry == material) {
-            return i;
+    s32 i;
+    for (i = matList->numMaterials; i-- > 0;) {
+        if (matList->materials[i] == material) {
+            break;
         }
     }
     return i;

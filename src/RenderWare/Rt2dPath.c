@@ -337,8 +337,8 @@ void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
             mid.y = 0.5f * (y1 + p[2].y);
             right[2].x = 0.5f * (p[3].x + p[2].x);
             right[2].y = 0.5f * (p[3].y + p[2].y);
-            left[2].x = 0.5f * (left[1].x + mid.x);
             left[2].y = 0.5f * (left[1].y + mid.y);
+            left[2].x = 0.5f * (left[1].x + mid.x);
             right[1].x = 0.5f * (right[2].x + mid.x);
             right[1].y = 0.5f * (right[2].y + mid.y);
             left[3].x = 0.5f * (left[2].x + right[1].x);

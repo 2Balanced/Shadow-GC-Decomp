@@ -12,13 +12,15 @@
  * between them use no data and stay with the images they convert.
  * RwImageCopy (fn_804893B8) matches since wave 43 with `#pragma opt_loop_invariants off` around it
  * and the source stride declared first (probes/RenderWare_RwImage_W43d.py).
+ * RwImageMakeMask (fn_80487FA8) matches since wave 46 (probes/RenderWare_RwImage_W46.py): the
+ * largest channel is an `int`, not an `s32` (long), which loads red ahead of green, and the 32-bit
+ * case declares the pixel pointer ahead of the row counter and the row.
  * NonMatching, every opcode right but registers (probes/Game_RwCpp49.py, Game_RwCpp50.py,
- * RenderWare_RwImage_W43*.py): fn_80487FA8 (10 rows since wave 43, from 23: the palette indexed by
- * the counter; the colours' red and green are loaded in the other order, and the 32-bit loop's
- * row and pixel pointers trade r4/r6), fn_80488088 (27 rows since wave 43, from 92, with
- * `#pragma opt_propagation off` around it and the mask copy's locals in this order: the mask
- * copy's volatile registers, and retail shifts the mask's palette index with slwi where GC/2.7
- * masks the byte with rlwinm), fn_804886CC (the directory length and the buffer size trade
+ * RenderWare_RwImage_W43*.py): fn_80488088 (10 rows since wave 46, from 27, with
+ * `#pragma opt_propagation off` around it: the palette indexed by the column, `maskPalette[src[x]]`,
+ * gives retail's slwi where `*src++` masks the byte with rlwinm, and the mask copy's locals are
+ * declared and assigned in the orders an exhaustive search found (W46b, W46c); left is the stride
+ * in r7 for retail's r3 and the loops' cursors one register off), fn_804886CC (the directory length and the buffer size trade
  * r27/r28), fn_80488B94 (the image and the mask name trade r30/r31), fn_8048915C (register
  * numbering) and fn_804894B8 (retail unrolls the gamma loop by four, GC/2.7 by two).
  * C, cflags_rw_core (configure.py). */
@@ -195,7 +197,7 @@ RwImage *fn_80487FA8(RwImage *image) {
         s32 i;
 
         for (i = 0; i < count; i++) {
-            s32 max = color[i].red;
+            int max = color[i].red;
 
             if (color[i].green > max) {
                 max = color[i].green;
@@ -208,15 +210,16 @@ RwImage *fn_80487FA8(RwImage *image) {
         break;
     }
     case 32: {
-        u8 *row = image->cpPixels;
+        u8 *pixel;
         s32 y;
+        u8 *row = image->cpPixels;
 
         for (y = 0; y < image->height; y++) {
-            u8 *pixel = row;
             s32 x;
+            pixel = row;
 
             for (x = 0; x < image->width; x++) {
-                s32 max = pixel[0];
+                int max = pixel[0];
 
                 if (pixel[1] > max) {
                     max = pixel[1];
@@ -265,12 +268,18 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
         fn_80487DB0(temp);
     }
     case 32: {
-        u8 *imageRow = image->cpPixels;
-        s32 maskDepth = mask->depth;
+        s32 maskDepth;
         s32 y;
-        const RwRGBA *maskPalette = mask->palette;
-        s32 maskStride = mask->stride;
-        const u8 *maskRow = mask->cpPixels;
+        s32 maskStride;
+        const u8 *maskRow;
+        const RwRGBA *maskPalette;
+        u8 *imageRow;
+
+        maskRow = mask->cpPixels;
+        maskPalette = mask->palette;
+        imageRow = image->cpPixels;
+        maskDepth = mask->depth;
+        maskStride = mask->stride;
 
         for (y = 0; y < image->height; y++) {
             u8 *dst = imageRow;
@@ -282,7 +291,7 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
                 s32 x;
 
                 for (x = 0; x < image->width; x++) {
-                    dst[3] = maskPalette[*src++].alpha;
+                    dst[3] = maskPalette[src[x]].alpha;
                     dst += 4;
                 }
                 break;

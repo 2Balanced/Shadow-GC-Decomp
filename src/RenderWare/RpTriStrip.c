@@ -18,6 +18,9 @@
  * same code; 1.0-1.2.5n and 3.0 do not). The sort-key constant lbl_805FB170 is a one-element const
  * array: C puts a const scalar in .sdata, an aggregate in .sdata2, and the comparator loads it.
  *
+ * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
+ * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
+ * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
  * Wave 43 (probes/RenderWare_RpTriStrip_W43*.py): fn_8045D898 and fn_8045E51C match. What they
  * needed: every local of fn_8045D898 at the top in retail's register order (GC/2.7 gives the
  * locals saved registers in declaration order, after the hoisted temporaries and before the
@@ -31,10 +34,12 @@
  *     W43q, W43r). Its dead-end and turn tests are inline helpers: the dead-end test is two
  *     nested helpers, the turn test one helper in the caller, which is what gives retail's
  *     `mr` copies of the constants.
- *   fn_8045E904 (13 rows): the final mesh copy's mesh pointer (retail r22, ours r21) and two
- *     scratch registers; the locals are at the top in retail's order, the final block's three
- *     in a block of their own, the group loop counted by i (W43d, W43e).
- *   fn_8045EF64 (2 rows): the constant 1 of the mesh count goes to r6, retail r3 (W43, W43b).
+ *   fn_8045E904 (6 rows since wave 46, from 13): the final mesh header (retail r23, ours r21);
+ *     the locals are at the top in retail's order, the final block's three in a block of their
+ *     own, the group loop counted by i (W43d, W43e). Wave 46 (statement and declaration climbs):
+ *     the serial number read before the index pointer is formed, the mesh stepped before its
+ *     source is freed and the header declared after `next`; the header declared in the final
+ *     block at each place does not move it (W46b).
  *   fn_8045CA38 (15 rows): the comparator's index fields take r26-r30 where retail has r27-r31
  *     (W42, W43j: every statement order of the eight comparisons). */
 #include <dolphin/types.h>
@@ -846,9 +851,9 @@ RpMeshHeader *fn_8045E904(RpBuildMesh *buildMesh, s32 mode, s32 keepWinding) {
     RpMesh **meshes;
     TriStripGroup *groups;
     u32 i;
-    RpMeshHeader *header;
     u32 numGroups;
     RpBuildMeshTriangle **next;
+    RpMeshHeader *header;
     RpBuildMeshTriangle *copy;
     u32 numMaterials;
     TriStripList *stripHead;
@@ -939,8 +944,8 @@ RpMeshHeader *fn_8045E904(RpBuildMesh *buildMesh, s32 mode, s32 keepWinding) {
     header->flags = 1;
     header->numMeshes = numMeshes;
     mesh = (RpMesh *)(header + 1);
-    indices = (u16 *)(mesh + numMeshes);
     header->serialNum = RWPLUGINGLOBAL(rpMeshGlobals, lbl_805F14F0).nextSerialNum;
+    indices = (u16 *)(mesh + numMeshes);
     header->firstMeshOffset = 0;
     header->totalIndicesInMesh = totalIndices;
     RWPLUGINGLOBAL(rpMeshGlobals, lbl_805F14F0).nextSerialNum++;
@@ -950,8 +955,8 @@ RpMeshHeader *fn_8045E904(RpBuildMesh *buildMesh, s32 mode, s32 keepWinding) {
         mesh->material = meshes[i]->material;
         memcpy(indices, meshes[i]->indices, meshes[i]->numIndices * sizeof(u16));
         indices += mesh->numIndices;
-        RwFree(meshes[i]);
         mesh++;
+        RwFree(meshes[i]);
         meshes[i] = NULL;
     }
     RwFree(sorted);
@@ -1012,9 +1017,9 @@ u32 *fn_8045EF64(u32 *object, u32 data) {
             RWPLUGINGLOBAL(rpMeshGlobals, lbl_805F14F0).nextSerialNum++;
             mesh->numIndices = 0;
             mesh->material = sorted[0]->material;
-            mesh->indices = indices;
-            triangle = sorted;
             i = 0;
+            triangle = sorted;
+            mesh->indices = indices;
             do {
                 if ((*triangle)->material != mesh->material) {
                     mesh[1].numIndices = 0;

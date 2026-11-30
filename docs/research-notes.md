@@ -1665,6 +1665,7 @@ functions stand in reverse definition order, and every one with a frame has an `
   `__start`/`__init_registers` ahead of `__init_data` in `dolphin/os/__start.c`, the C functions
   after them come out with retail's unscheduled prologues and redundant branches, with no pragma.
 
+<<<<<<< main
 ## Levers measured in wave 46 (game long tail, agent g1)
 
 Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
@@ -1700,3 +1701,44 @@ place and why, where several hundred shapes over earlier waves had not.
   29 neighbours because the inline `FileExists` keeps two coalesced copies of the file system
   (call result and local); one fewer would very probably close both. `Game/EggShadowAndroid`'s
   `vfDisp_0x64` has `this` at 27 (28 with the handle in a local) and needs 29.
+=======
+## RenderWare, fifth pass (wave 46, agent r1)
+
+- **Statement-order climbs.** Every single move and swap of one *line* of a function body (not
+  only of the declarations), compiled and scored per round, best kept, repeated (the climber is a
+  table writer around `tools/pprobe.py`, one pprobe process per round; about 2000 variants a
+  minute). It finds orders no earlier sweep tried: `RpTriStrip`'s `fn_8045EF64` matched with the
+  loop's counter and cursor set before the first mesh's index pointer is stored (two rows, the
+  constant 1 of the mesh count in r6 for retail's r3, which three waves of header-store
+  permutations had not moved), and `fn_8045E904` went from 13 rows to 6. Read every proposal
+  before keeping it: most of what the climb offers in a long function moves a line across a
+  brace or a condition, changes behaviour and is not retail's shape (a `values++` moved into one
+  arm, a `case` label moved into the previous case's block, a flag set before the read that it
+  reports).
+- **`int` and `long` are different types to the scheduler.** RenderWare's `RwInt32` is `int`;
+  this project's `s32` is `long`. A byte widened into an `s32` local (`s32 max = color->red`)
+  loads after the next byte, into an `int` local before it (`RwImage`'s `fn_80487FA8`: with that
+  change and the pixel pointer declared ahead of the row counter it matches). Toggling every
+  other open function's `s32`/`u32` declarations to `int`/`unsigned int` one at a time changed
+  nothing else, so it is not a general lever.
+- **An indexed byte as an array index** (`palette[src[x]]`) gives retail's `slwi`; the same index
+  read through a post-incremented pointer (`palette[*src++]`) masks the byte with `rlwinm`
+  (`RwImage`'s `fn_80488088`, 27 rows to 10 with an exhaustive search over the declaration and
+  assignment orders of the mask copy's locals under its `opt_propagation off`).
+- **A strength-reduced pointer of GC 1.3.2 written as a declared pointer.** Where GC 1.3.2's own
+  pointer for `font->texture[i]` took the counter's register, a declared pointer that walks from
+  the font itself (`slot = (RwTexture **)font; ... slot[0x14 / 4] = ...; slot++;`, declared ahead
+  of the counter) gives retail's `mr` of the font, its stores at 20 and both registers
+  (`Rt2dFont`'s `fn_80472A60`); a pointer to the array itself (`font->texture`) gets the registers
+  but adds the `addi`.
+- **A `for` that breaks out and returns the counter** (`for (i = n; i-- > 0;) if (a[i] == x)
+  break; return i;`) forms the strength-reduced pointer's offset before the array is loaded:
+  every hand-walked pointer form left the two registers swapped (`RpMaterialList`'s
+  `fn_8045B8EC`, which linked the unit).
+- Unsolved, for the next pass: the reassociation of `(lists + listsSize) + 31` (GC 1.3.2 this
+  time, `RpGeometryGameCubeInstance`'s `fn_8046C0D4`; casts, a pointer sum and an inline helper
+  for the rounding do not stop it); `RwPowerPipe`'s two stack allocators (the aligned size in r5
+  for retail's r4 under every spelling, type and flag set tried, GC 1.3 to 3.0a3); `RwImage`'s
+  depth conversion `fn_8048915C`, whose palette case colours the image's width and palette
+  ahead of the loop's temporaries where retail colours them behind.
+>>>>>>> theirs

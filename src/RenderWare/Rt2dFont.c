@@ -20,7 +20,7 @@
  * Matching: fn_80470AC4 (wave 43: the string cursor is taken from the parameter inside the
  * font test, after the flag set-up, which puts its prologue move first), fn_80472C14,
  * fn_80473118, fn_80473260, fn_80473460, fn_80473528, fn_8047353C, fn_80473584, fn_804736CC,
- * fn_80473CE0, fn_80473D10, fn_80473D38, fn_80473E8C.
+ * fn_80473CE0, fn_80473D10, fn_80473D38, fn_80473E8C, fn_80472A60 (wave 46).
  * Wave 43 wrote the three missing readers and the bitmap show function (probes/
  * RenderWare_Rt2dFont_W43*.py record the shapes tried). Under GC 1.3.2 the saved registers
  * follow the declaration order of the locals, and two levers came out of the readers: the new
@@ -33,9 +33,14 @@
  * array trade r17/r18), fn_8047149C (METRICS1, 99.4%: scratch registers of the image path and
  * the new code list), fn_80471A54 (METRICS2, 83%: a draft with retail's control flow; retail
  * spills a dozen values to the stack and does not hoist the cell's bottom edge),
- * fn_80471300 (its fill loop's bound is the count, kept across the allocation),
- * fn_80472A60 (the texture loop's pointer and counter trade r29/r30) and fn_804737E4 (the path
- * cursor and the file trade registers with the globals' base). The scoped optimizer pragmas
+ * fn_80471300 (its fill loop's bound is the count, kept across the allocation; wave 46, 24 rows
+ * to 12 with the bound `num`, the width as `range + 1` and a climbed declaration order,
+ * probes/RenderWare_Rt2dFont_W46c.py: retail still forms the unrolled count from the range,
+ * `range - 7`, where this forms `num - 8`, and has the count and range in r31/r27 swapped),
+ * and fn_804737E4 (the path cursor and the file trade registers with the globals' base).
+ * Wave 46: fn_80472A60 matches with its texture loop written over a declared pointer that walks
+ * from the font (`slot[0x14 / 4]`, declared ahead of the counter; probes/RenderWare_Rt2dFont_W46.py):
+ * GC 1.3.2's own strength-reduced pointer for `font->texture[i]` is coloured ahead of the counter. The scoped optimizer pragmas
  * (opt_common_subs, opt_loop_invariants, opt_lifetimes, ...; probes/RenderWare_W43_pragmas.py)
  * change none of these for the better. */
 #include <dolphin/types.h>
@@ -363,12 +368,12 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
 /* Builds a font's table of glyphs for the character codes from 0x80 on (the codes are in the
  * toolkit's glyph code list while the font is read). */
 Rt2dFont *fn_80471300(Rt2dFont *font) {
-    s32 lowest;
     s32 num;
     Rt2dGlobals *globals;
     s32 highest;
     s32 found;
     s32 range;
+    s32 lowest;
     s16 *table;
     s32 *codes;
     s32 i;
@@ -397,7 +402,7 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
         if (table == NULL) {
             return NULL;
         }
-        for (i = 0; i < range + 1; i++) {
+        for (i = 0; i < num; i++) {
             table[i] = -1;
         }
         for (i = 0; i < font->glyphCount; i++) {
@@ -406,7 +411,7 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
                 table[code - lowest] = i;
             }
         }
-        font->wideCount = num;
+        font->wideCount = range + 1;
         font->wideBase = lowest;
         font->wideMap = table;
     }
@@ -422,13 +427,13 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
     s32 lineHeight;
     s32 capacity;
     s32 numGlyphs;
-    s32 numItems;
+    RwTexture *texture;
     s32 *codes;
-    s32 height;
+    Rt2dFont *result;
     s16 *map;
     Rt2dFontGlyph *glyphs;
-    Rt2dFont *result;
-    RwTexture *texture;
+    s32 height;
+    s32 numItems;
     RwTexDictionary *current;
     s32 code;
     s32 left;
@@ -937,6 +942,7 @@ Rt2dFont *fn_80472A60(Rt2dFont *font, RwStream *stream) {
     char name[32];
     s32 numTextures;
     Rt2dFontGlyph *glyph;
+    RwTexture **slot;
     s32 i;
     Rt2dFontGlyph *glyphs;
 
@@ -958,13 +964,18 @@ Rt2dFont *fn_80472A60(Rt2dFont *font, RwStream *stream) {
     if (fn_8047D868(stream, &numTextures, 4) == NULL) {
         return NULL;
     }
+    /* The texture slots through a pointer that walks from the font itself (retail's `mr` of the
+     * font and stores at 20 from it), declared ahead of the counter: GC 1.3.2 then gives the
+     * pointer r29 and the counter r30, which `font->texture[i]` swaps. */
+    slot = (RwTexture **)font;
     for (i = 0; i < numTextures; i++) {
         if (fn_80480D4C(stream, name, 32) != 32) {
             return NULL;
         }
-        if ((font->texture[i] = fn_8048D130(name, NULL)) == NULL) {
+        if ((slot[0x14 / sizeof(RwTexture *)] = fn_8048D130(name, NULL)) == NULL) {
             return NULL;
         }
+        slot++;
     }
     glyph = glyphs;
     for (i = 0; i < font->glyphCount; i++) {
