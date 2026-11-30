@@ -5,12 +5,13 @@
  * owns the empty string written for a NULL string (.sdata2 0x805FB2D0, padded to 8).
  * Boundary: the frame list binary at 0x804836EC has its own constants (0x805FB2D8); the absolute
  * path test (0x80483444) and RwBBoxCalculate (0x8048349C) are other modules.
- * NonMatching: fn_80483060 (_rwStringStreamFindAndRead), 34 rows (44 before wave 43): with the
- * string reader's chunk count written as a default of 64 lowered to the length, and declared after
- * the output pointer, the string reader has retail's registers (its count in r31); the unicode
- * reader's length copy then takes r31 instead of r28, in every count form and declaration order
- * of that reader tried (probes/RenderWare_RwString_W43*.py; with the old ternary the unicode reader
- * matches and the string reader does not).
+ * fn_80483060 (_rwStringStreamFindAndRead) expands both readers. The string reader's chunk count
+ * is a default of 64 lowered to the length, declared after the output pointer (its count in r31).
+ * The unicode reader takes its length as a const parameter and counts down a copy declared after
+ * its other locals (the copy in r28, below the string, the output pointer and the allocation flag;
+ * a plain u32 parameter keeps a register of its own up to the loop), and its character count (half
+ * the byte count) is a variable declared after the loop index (wave 44,
+ * probes/RenderWare_RwString_W44*.py; waves 42-43: probes/RenderWare_RwString_W4[23]*.py).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -203,35 +204,38 @@ static inline char *StringStreamRead(char *string, RwStream *stream, u32 length)
     return string;
 }
 
-static inline char *UnicodeStringStreamRead(char *string, RwStream *stream, u32 length) {
+static inline char *UnicodeStringStreamRead(char *string, RwStream *stream, const u32 length) {
     u16 buffer[64];
-    u32 count;
     char *out;
     RwBool allocated = FALSE;
+    u32 count;
+    u32 i;
+    u32 chars;
+    u32 remaining = length;
 
     if (!string) {
-        string = (char *)RwEngineInstance->memoryFuncs.rwmalloc(length, 0x30002);
+        string = (char *)RwEngineInstance->memoryFuncs.rwmalloc(remaining, 0x30002);
         if (!string) {
-            RWERROR((0x80000013, length));
+            RWERROR((0x80000013, remaining));
             return NULL;
         }
         allocated = TRUE;
     }
     out = string;
-    while (length > 0) {
-        u32 i;
-        count = (length > 128) ? 128 : length;
+    while (remaining > 0) {
+        count = (remaining > 128) ? 128 : remaining;
         if (count != fn_80480D4C(stream, buffer, count)) {
             if (allocated) {
                 RwEngineInstance->memoryFuncs.rwfree(string);
             }
             return NULL;
         }
-        length -= count;
-        for (i = 0; i < count / 2; i++) {
+        remaining -= count;
+        chars = count / 2;
+        for (i = 0; i < chars; i++) {
             out[i] = (char)buffer[i];
         }
-        out += count / 2;
+        out += chars;
     }
     return string;
 }

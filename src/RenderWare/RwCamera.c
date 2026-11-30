@@ -8,12 +8,16 @@
  * 0x805FB2E0-0x805FB308).
  * The depth range helper is a static function defined first: the setters inline it, and its own
  * copy (dead-stripped in retail) puts its constants at the head of the pool, as in retail.
- * NonMatching (floors from wave 40, probes/Game_RwCpp47.py): fn_804842C8 (the perspective frustum:
- * GC/2.7 keeps another count of float values in saved registers and strength-reduces the corner
- * loop differently) and fn_80484C10 (float registers of the corner sums: 12 rows since wave 43,
- * from 22, with `#pragma opt_propagation off` around it, the negated offset in a local of its own
- * and the float locals one per line in this order, found by a local search over the orders,
- * probes/RenderWare_RwCamera_W43b.py, _W43c.py).
+ * NonMatching: fn_804842C8 (the perspective frustum), float registers of its head only (35 rows).
+ * Wave 44 (probes/RenderWare_RwCamera_W44b.py .. W44f.py): with the right, up and offset vectors
+ * as scalars GC/2.7 keeps retail's seven float values in saved registers (eight with RwV3d
+ * locals, 77 rows) and the corner loop matches; sampled and hill-climbed declaration orders, the
+ * doubled components in place or in variables of their own, locals for the frame's axes and the
+ * view window, and the same with copy propagation off (55 rows at best) stop there.
+ * fn_80484C10 (the parallel frustum) matches since wave 44: copy propagation off (wave 43), the
+ * two depth factors in locals of their own and the float locals in the declaration order a hill
+ * climb over the orders found (probes/RenderWare_RwCamera_W44.py, build/t/climb.py's method:
+ * every single move and swap of one declaration, best kept, repeated).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -98,65 +102,74 @@ void fn_804842C8(RwCamera *camera) {
     RwV3d *corners = camera->frustumCorners;
     const RwMatrix *ltm = &CameraFrame(camera)->ltm;
     RwV3d temp;
-    RwV3d right;
-    RwV3d up;
-    RwV3d offset;
+    f32 offsetX;
+    f32 upX;
+    f32 upY;
+    f32 rightZ;
+    f32 upZ;
+    f32 right2Z;
+    f32 offsetY;
+    f32 right2X;
+    f32 rightX;
+    f32 offsetZ;
+    f32 rightY;
+    f32 right2Y;
     RwV3d edge;
     s32 i;
     RwV3d *corner;
 
-    right.x = ltm->right.x * camera->viewWindow.x;
-    right.y = ltm->right.y * camera->viewWindow.x;
-    right.z = ltm->right.z * camera->viewWindow.x;
-    temp.x = ltm->at.x + right.x;
-    temp.y = ltm->at.y + right.y;
-    temp.z = ltm->at.z + right.z;
-    up.x = ltm->up.x * camera->viewWindow.y;
-    up.y = ltm->up.y * camera->viewWindow.y;
-    up.z = ltm->up.z * camera->viewWindow.y;
-    temp.x = temp.x + up.x;
-    temp.y = temp.y + up.y;
-    temp.z = temp.z + up.z;
-    offset.x = ltm->right.x * -camera->viewOffset.x;
-    offset.y = ltm->right.y * -camera->viewOffset.x;
-    offset.z = ltm->right.z * -camera->viewOffset.x;
-    offset.x += ltm->up.x * camera->viewOffset.y;
-    offset.y += ltm->up.y * camera->viewOffset.y;
-    offset.z += ltm->up.z * camera->viewOffset.y;
+    rightX = ltm->right.x * camera->viewWindow.x;
+    rightY = ltm->right.y * camera->viewWindow.x;
+    rightZ = ltm->right.z * camera->viewWindow.x;
+    temp.x = ltm->at.x + rightX;
+    temp.y = ltm->at.y + rightY;
+    temp.z = ltm->at.z + rightZ;
+    upX = ltm->up.x * camera->viewWindow.y;
+    upY = ltm->up.y * camera->viewWindow.y;
+    upZ = ltm->up.z * camera->viewWindow.y;
+    temp.x = temp.x + upX;
+    temp.y = temp.y + upY;
+    temp.z = temp.z + upZ;
+    offsetX = ltm->right.x * -camera->viewOffset.x;
+    offsetY = ltm->right.y * -camera->viewOffset.x;
+    offsetZ = ltm->right.z * -camera->viewOffset.x;
+    offsetX += ltm->up.x * camera->viewOffset.y;
+    offsetY += ltm->up.y * camera->viewOffset.y;
+    offsetZ += ltm->up.z * camera->viewOffset.y;
     corners[0] = temp;
-    right.x = 2.0f * right.x;
-    right.y = 2.0f * right.y;
-    right.z = 2.0f * right.z;
-    temp.x = temp.x - right.x;
-    temp.y = temp.y - right.y;
-    temp.z = temp.z - right.z;
+    right2X = 2.0f * rightX;
+    right2Y = 2.0f * rightY;
+    right2Z = 2.0f * rightZ;
+    temp.x = temp.x - right2X;
+    temp.y = temp.y - right2Y;
+    temp.z = temp.z - right2Z;
     corners[1] = temp;
-    up.x = 2.0f * up.x;
-    up.y = 2.0f * up.y;
-    up.z = 2.0f * up.z;
-    temp.x = temp.x - up.x;
-    temp.y = temp.y - up.y;
-    temp.z = temp.z - up.z;
+    upX *= 2.0f;
+    upY *= 2.0f;
+    upZ *= 2.0f;
+    temp.x = temp.x - upX;
+    temp.y = temp.y - upY;
+    temp.z = temp.z - upZ;
     corners[2] = temp;
-    temp.x = temp.x + right.x;
-    temp.y = temp.y + right.y;
-    temp.z = temp.z + right.z;
+    temp.x = temp.x + right2X;
+    temp.y = temp.y + right2Y;
+    temp.z = temp.z + right2Z;
     corners[3] = temp;
 
     for (i = 0; i < 4; i++) {
-        temp.x = corners[i].x - offset.x;
-        temp.y = corners[i].y - offset.y;
-        temp.z = corners[i].z - offset.z;
-        corners[i].x = offset.x + ltm->pos.x;
-        corners[i].y = offset.y + ltm->pos.y;
-        corners[i].z = offset.z + ltm->pos.z;
+        temp.x = corners[i].x - offsetX;
+        temp.y = corners[i].y - offsetY;
+        temp.z = corners[i].z - offsetZ;
+        corners[i].x = offsetX + ltm->pos.x;
+        corners[i].y = offsetY + ltm->pos.y;
+        corners[i].z = offsetZ + ltm->pos.z;
         corners[i].x += temp.x * camera->nearPlane;
         corners[i].y += temp.y * camera->nearPlane;
         corners[i].z += temp.z * camera->nearPlane;
         corner = &corners[i + 4];
-        corner->x = offset.x + ltm->pos.x;
-        corner->y = offset.y + ltm->pos.y;
-        corner->z = offset.z + ltm->pos.z;
+        corner->x = offsetX + ltm->pos.x;
+        corner->y = offsetY + ltm->pos.y;
+        corner->z = offsetZ + ltm->pos.z;
         corner->x += temp.x * camera->farPlane;
         corner->y += temp.y * camera->farPlane;
         corner->z += temp.z * camera->farPlane;
@@ -276,19 +289,21 @@ void fn_80484C10(RwCamera *camera) {
     const RwMatrix *ltm = &CameraFrame(camera)->ltm;
     RwV3d edge0;
     RwV3d edge1;
-    f32 x1;
-    f32 negX;
-    f32 x0;
     f32 farY;
+    f32 nearY;
+    f32 x1;
+    f32 nearF;
+    f32 x0;
+    f32 nearZ;
+    f32 farF;
+    f32 farX;
+    f32 negX;
+    f32 offX;
     f32 y1;
     f32 y0;
-    f32 farX;
-    f32 nearZ;
     f32 farZ;
-    f32 nearX;
-    f32 offX;
     f32 offY;
-    f32 nearY;
+    f32 nearX;
 
     /* Read into locals first: the corners are stored through a pointer into the camera. */
     x0 = camera->viewWindow.x;
@@ -300,10 +315,12 @@ void fn_80484C10(RwCamera *camera) {
     x1 = -x0;
     y1 = -y0;
     negX = -offX;
-    nearX = (1.0f - nearZ) * negX;
-    nearY = (1.0f - nearZ) * offY;
-    farX = (1.0f - farZ) * negX;
-    farY = (1.0f - farZ) * offY;
+    nearF = 1.0f - nearZ;
+    nearX = nearF * negX;
+    nearY = nearF * offY;
+    farF = 1.0f - farZ;
+    farX = farF * negX;
+    farY = farF * offY;
     corners[0].z = corners[1].z = corners[2].z = corners[3].z = nearZ;
     corners[4].z = corners[5].z = corners[6].z = corners[7].z = farZ;
     corners[0].x = corners[3].x = x0 + nearX;

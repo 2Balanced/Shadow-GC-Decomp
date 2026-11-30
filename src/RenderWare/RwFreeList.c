@@ -12,17 +12,24 @@
  * A block is an R5Link, a bitmap of heapSize bytes (bit 7 of byte 0 is entry 0) and the entries,
  * aligned to the free list's alignment.
  *
- * NonMatching: fn_8047FC24, and fn_8047FCDC and fn_8048038C, which inline it: retail recomputes
- * the block list's address in the release loop where GC/2.7 keeps it in a saved register (every
- * loop shape and compiler version tried, probes/RenderWare_RwFreeList*.py); fn_8047FDB0,
- * fn_8047FF50 and fn_804800DC: other register allocation (retail keeps the block search's
- * variables in saved registers that the new block reuses). Wave 43 (probes/RenderWare_RwFreeList_
- * W43*.py) took fn_8047FDB0 from 66 rows to 39 and fn_804800DC from 30 to 29: retail keeps the
- * bitmap's byte counter live (the bytes are indexed by it, which also adds the saved register
- * retail has), and MWCC's reassociation of the address sums depends on where the constant stands
- * (`sizeof(R5Link) + heapSize + ...` for the new block's size, `block + heapSize + alignment +
- * sizeof(R5Link) - 1` for its first entry, `block + (heapSize + sizeof(R5Link) + alignment - 1)`
- * in the walk over the used entries).
+ * Wave 44 (probes/RenderWare_RwFreeList_W44*.py): the block release (fn_8047FC24) and
+ * RwFreeListDestroy match with the list's terminator in a variable that the loop writes again
+ * after each block (retail forms the address in r0 at every test; with `!= &list` in the
+ * condition GC/2.7 hoists it into a saved register); RwFreeListFree (fn_8047FF50) matches with
+ * the terminator in a variable, the bit's byte and position formed separately
+ * (index - (byte << 3)), the bitmap's sum in an inline helper and strength reduction off.
+ * NonMatching: fn_8048038C (the memory close, one row: retail has a dead `li r0,0` ahead of the
+ * first load; a zero variable, other statement orders and the dead-code, dead-assignment,
+ * lifetime and propagation pragmas do not produce it); fn_8047FDB0 and fn_804800DC: other
+ * register allocation (retail keeps the block search's block and end in the saved registers r28
+ * and r29 that the new block and its bitmap take after the allocation; one variable for each
+ * pair in either pairing and order leaves them in volatile registers, W44e). Wave 43
+ * (probes/RenderWare_RwFreeList_W43*.py) took fn_8047FDB0 from 66 rows to 39 and fn_804800DC
+ * from 30 to 29: retail keeps the bitmap's byte counter live (the bytes are indexed by it, which
+ * also adds the saved register retail has), and MWCC's reassociation of the address sums
+ * depends on where the constant stands (`sizeof(R5Link) + heapSize + ...` for the new block's
+ * size, `block + heapSize + alignment + sizeof(R5Link) - 1` for its first entry,
+ * `block + (heapSize + sizeof(R5Link) + alignment - 1)` in the walk over the used entries).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -139,11 +146,16 @@ R5FreeList *fn_8047FC04(u32 entrySize, u32 entriesPerBlock, u32 alignment, u32 p
 /* Frees a free list's blocks and the list itself. */
 void fn_8047FC24(R5FreeList *freeList) {
     R5Link *block;
+    R5Link *end;
 
-    for (block = freeList->blockList.next; block != &freeList->blockList; block = freeList->blockList.next) {
+    end = &freeList->blockList;
+    block = freeList->blockList.next;
+    while (block != end) {
         block->prev->next = block->next;
         block->next->prev = block->prev;
         RWSRCGLOBAL(rwfree)(block);
+        block = freeList->blockList.next;
+        end = &freeList->blockList;
     }
     if (!(freeList->flags & 1)) {
         if (lbl_805F156C == freeList || lbl_805F156C == 0) {
@@ -220,26 +232,39 @@ void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
 }
 
 /* RwFreeListFree: clears the entry's bit; a block left empty is freed when the list says so. */
+#pragma opt_strength_reduction off
+/* The sum of a block's bitmap bytes (zero: no entry in use). An inline helper: retail copies the
+ * sum's zero into the index with an `mr`, which GC/2.7 does for an inlined loop only, and indexes
+ * the bytes by the counter (strength reduction off). */
+static inline u32 BlockUsedBytes(const u8 *heap, u32 heapSize) {
+    u32 i;
+    u32 used = 0;
+
+    for (i = 0; i < heapSize; i++) {
+        used += heap[i];
+    }
+    return used;
+}
+
 R5FreeList *fn_8047FF50(R5FreeList *freeList, void *entry) {
+    u8 *first;
     u32 heapSize = freeList->heapSize;
     R5Link *block;
+    R5Link *end;
 
-    for (block = freeList->blockList.next; block != &freeList->blockList; block = block->next) {
-        u8 *first = (u8 *)block + heapSize + sizeof(R5Link);
-
+    end = &freeList->blockList;
+    for (block = freeList->blockList.next; block != end; block = block->next) {
+        first = (u8 *)block + heapSize + sizeof(R5Link);
         if ((u8 *)entry >= first && (u8 *)entry <= first + freeList->entriesPerBlock * freeList->entrySize) {
             u32 index = ((u8 *)entry - first) / freeList->entrySize;
             u8 *heap = (u8 *)(block + 1);
+            u32 byte = index >> 3;
+            u32 bit = index - (byte << 3);
+            u8 mask = 0x80 >> bit;
 
-            heap[index >> 3] &= ~(u8)(0x80 >> (index & 7));
+            heap[byte] &= (u8)~mask;
             if (freeList->flags & 2) {
-                u32 used = 0;
-                u32 i;
-
-                for (i = 0; i < heapSize; i++) {
-                    used += heap[i];
-                }
-                if (used == 0) {
+                if (BlockUsedBytes(heap, heapSize) == 0) {
                     block->prev->next = block->next;
                     block->next->prev = block->prev;
                     RWSRCGLOBAL(rwfree)(block);
@@ -250,6 +275,7 @@ R5FreeList *fn_8047FF50(R5FreeList *freeList, void *entry) {
     }
     return 0;
 }
+#pragma opt_strength_reduction reset
 
 /* RwFreeListForAllUsed: calls `callBack` for every used entry, from a copy of each block's bitmap
  * (the callback may free entries). */
@@ -341,8 +367,12 @@ RwBool fn_80480274(const R5MemoryFunctions *functions) {
 
 /* Closes the memory module: destroys every free list, then the free list of free lists. */
 void fn_8048038C(void) {
-    while (lbl_805F1570.next != &lbl_805F1570) {
-        fn_8047FCDC((R5FreeList *)((u8 *)lbl_805F1570.next - 0x1C));
+    R5Link *link;
+
+    for (link = lbl_805F1570.next; link != &lbl_805F1570; link = lbl_805F1570.next) {
+        R5FreeList *freeList = (R5FreeList *)((u8 *)link - 0x1C);
+
+        fn_8047FCDC(freeList);
     }
     fn_8047FCDC(lbl_805F156C);
     lbl_805F156C = 0;

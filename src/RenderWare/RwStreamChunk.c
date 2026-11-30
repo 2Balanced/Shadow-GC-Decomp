@@ -8,8 +8,6 @@
  * follow them. The basic stream functions (RwStreamOpen, Read, Write, Skip, Close) are another
  * file, in range r6.
  *
- * NonMatching: fn_8047D94C (see its comment).
- *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
  * Flags: GC/2.7 -O4,p, no stmw/lmw, automatic inlining, -lang=c, writable pooled strings
@@ -173,15 +171,13 @@ void *fn_8047D1C8(void *mem, u32 size) {
     return mem;
 }
 
-/* RwMemNative32. */
+/* RwMemNative32. The size parameter is shifted in place and the word is read through the pointer
+ * each time (no temporary): fn_8047D94C's expansion depends on both (see there). */
 void *fn_8047D254(void *mem, u32 size) {
-    u32 v;
-    u32 n;
     u32 *p = (u32 *)mem;
 
-    for (n = size >> 2; n != 0; n--) {
-        v = *p;
-        *p = (v >> 24) | ((v >> 8) & 0xFF00) | ((v & 0xFF00) << 8) | (v << 24);
+    for (size >>= 2; size != 0; size--) {
+        *p = (*p >> 24) | ((*p >> 8) & 0xFF00) | ((*p & 0xFF00) << 8) | (*p << 24);
         p++;
     }
     return mem;
@@ -293,23 +289,19 @@ RwStream *fn_8047D868(RwStream *stream, s32 *ints, u32 numBytes) {
 }
 
 /* RwStreamReadChunkHeaderInfo.
- * NonMatching (61 rows, 103 of retail's 113 instructions): retail inlines the header reader and,
- * inside it, RwMemNative32 as a loop over the constant 12 that is not unrolled, and it keeps the
- * header reader's null tests of the addresses of this function's locals. GC/2.7 (and 1.3.2-2.6)
- * unrolls the loop and drops the tests; no inlining or optimisation pragma tried reproduces it
- * (probes/RenderWare_RwStreamChunk_R4.py). Retail's inlined copy is RwMemNative32's standalone
- * code (the ctr loop unrolled by four over a size held in a register) and it also tests the
- * reader's constant result (`li r0,1; cmpwi r0,0`), as if the inlined bodies were not optimised
- * again in this function. Wave 43 (probes/RenderWare_RwStreamChunk_W43.py): `#pragma
- * optimization_level 2` around this function keeps the tests and a loop (37 rows) but not the
- * unrolling; the level of the callees' own definitions changes nothing here, and the
- * opt_propagation, opt_unroll_loops, opt_dead_code and global_optimizer pragmas, -inline levels 1-8,
- * smart and deferred inlining and inline_bottom_up do not reproduce it. */
+ * Retail inlines the header reader and, inside it, RwMemNative32 as a loop over the constant 12
+ * that is not folded (`li r4,12; srwi. r4,r4,2`, then the ctr loop unrolled by four), and keeps
+ * the header reader's null tests of the addresses of this function's locals. That is what
+ * GC/2.7 does when RwMemNative32 shifts its size parameter in place: the inliner then keeps the
+ * argument in a variable, and nothing of the expansion is folded (wave 44,
+ * probes/RenderWare_RwStreamChunk_W44*.py; with a count of its own, `n = size >> 2`, the loop is
+ * unrolled over the constant and the tests go). The locals are declared in the order of their
+ * stack slots. */
 RwStream *fn_8047D94C(RwStream *stream, R5ChunkHeaderInfo *headerInfo) {
     u32 type;
     u32 length;
-    u32 build;
     u32 version;
+    u32 build;
 
     if (!fn_8047CDB4(stream, &type, &length, &version, &build)) {
         return 0;

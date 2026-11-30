@@ -6,14 +6,24 @@
  * and the two jump tables of the status function (0x8056DD80..0x8056DEE0, reached through one base
  * register), and its .sdata the last DVD error and the empty root path (0x805EDE90..0x805EDE98).
  *
- * NonMatching: fn_8047AC10 (the read), 25 rows (55 before wave 43), all volatile registers of the
- * loop's position test and of the refill bounds. Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py)
- * gave it retail's saved registers: the size's misalignment is local to the asynchronous block and
- * one function-scope count serves the buffered copy (with separate counts the retry counter and
- * the byte counts traded r26/r29 in every declaration order); the asynchronous test is bare
- * (`else if (file->field_0x18)`), which lets the refill pass the flag it already loaded; and the
- * loop reads the position and length into locals for its test (the zero then takes r3, and the
- * buffer test r3, as in retail).
+ * NonMatching: fn_8047AC10 (the read), 98.4% (94.9% before wave 44): retail's instructions, with
+ * the volatile registers of the loop's position test and of the refill's bounds numbered
+ * differently (29 rows). Retail keeps the position's high word in r0 from the test to the refill
+ * (so the test's zero, the buffer test and the refill's constants take r3) and the length's words
+ * in r10/r8; GC/2.7 gives the zero r0, the position's high word r9 and the length r5/r10.
+ * Wave 44 (probes/RenderWare_RtFSystDVD_W44*.py): the refill forms the rounded length before the
+ * block's offset (retail's dead `adde` of the length and no `subfe` of the offset), the aligned
+ * read's size is a variable set before the call (its `clrrwi` ahead of the argument moves), and
+ * the loop tests the file's fields directly (locals for them load the length before the first
+ * test). Tried on top of that: seven spellings of the test, locals for the position and length at
+ * loop and function scope in both orders (with copy propagation off too), 32-bit spellings of
+ * the bounds (other instructions), the optimizer pragmas alone and in pairs, and
+ * tools/shapesearch.py (pragma, flags, hoist, decl, split, depth 2 and climbing: nothing below
+ * the start).
+ * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
+ * misalignment is local to the asynchronous block and one function-scope count serves the
+ * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the
+ * refill pass the flag it already loaded.
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -280,17 +290,14 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
         return size;
     }
     while (remaining > 0 && retries < 1) {
-        s64 position;
-        s64 length;
-
         fn_80377BC0();
-        position = file->position;
-        length = file->length;
-        if (position < 0 || !(position < length)) {
+        if (file->position < 0 || !(file->position < file->length)) {
             return 0;
         }
         if (bufferMisalign == 0 && fileMisalign == 0 && remaining >= 32) {
-            s32 count = fn_8047A978(file, buffer, remaining & ~31, (u32)file->position, file->field_0x18);
+            s32 count = remaining & ~31;
+
+            count = fn_8047A978(file, buffer, count, (u32)file->position, file->field_0x18);
 
             if (count > 0) {
                 file->position += count;
@@ -324,8 +331,8 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
             remaining -= bytes;
             buffer = (u8 *)buffer + bytes;
         } else {
-            s32 offset = file->position - fileMisalign;
             s32 end = (file->length + 31) & ~31;
+            s32 offset = file->position - fileMisalign;
             s32 count = file->bufferSize;
 
             if (end < count + offset) {

@@ -101,23 +101,20 @@ Rt2dPath *fn_80476C4C(RwStream *stream) {
     return result;
 }
 
-/* RwIm3DVertexSetRGBA as a function: its arguments are read before the stores. */
-static inline void R5VertexSetRGBA(RwIm3DVertex *vertex, u8 r, u8 g, u8 b, u8 a) {
-    vertex->color.red = r;
-    vertex->color.green = g;
-    vertex->color.blue = b;
-    vertex->color.alpha = a;
-}
-
 /* Strokes a path with a brush: a triangle strip along both sides of the flattened path, shaded
  * and textured along its length when the brush says so; then the sub-paths chained to it.
- * NonMatching (same instructions; 52 rows of float and scratch register numbering, 94 before
- * wave 43): copy propagation is off for this function and the flat colour is set through
- * R5VertexSetRGBA, which give retail's shading registers and the four colour loads ahead of the
- * stores; with the half width declared first the half width and the inset take retail's f29/f30
- * (probes/RenderWare_Rt2dStroke_W43b.py). Left: the side positions' float registers, the order of
- * the colour's loads and the scratch registers of the shaded colours' conversions. 3500 sampled
- * declaration orders and four spellings of the colour copies were tried before wave 43. */
+ * Copy propagation is off for this function (wave 43), so its scalar temporaries keep registers
+ * of their own, numbered in declaration order; the code is written to that (wave 44,
+ * probes/RenderWare_Rt2dStroke_W44*.py):
+ *  - the side positions are scalars worked in place and declared x, pos.x, y, pos.y (RwV2d
+ *    temporaries take other registers in every order);
+ *  - the first side's shaded colour goes through RwRGBAReal temporaries (its factor in f7), the
+ *    second side's through scalars declared factor, sums, products (its factor in f4);
+ *  - the shaded bytes are converted through s32, which loads each converted byte before the
+ *    store of the one before it (r4, r0, r4, r0);
+ *  - the flat colour's green, blue and alpha are read into locals ahead of the stores and its
+ *    red is stored straight from the brush (r4-r6, then r0).
+ * With the half width declared first the half width and the inset take f29/f30. */
 #pragma opt_propagation off
 Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
     if (path != 0) {
@@ -187,15 +184,21 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
                 node--;
             }
             {
-                RwV2d offset;
-                RwV2d pos;
+                f32 x;
+                f32 posX;
+                f32 y;
+                f32 posY;
 
-                offset.x = node->normal.x * outer;
-                offset.y = node->normal.y * outer;
-                pos.x = node->pos.x - offset.x;
-                pos.y = node->pos.y - offset.y;
-                vertex[0].objVertex.x = pos.x;
-                vertex[0].objVertex.y = pos.y;
+                x = node->normal.x;
+                x *= outer;
+                posX = node->pos.x;
+                x = posX - x;
+                y = node->normal.y;
+                y *= outer;
+                posY = node->pos.y;
+                y = posY - y;
+                vertex[0].objVertex.x = x;
+                vertex[0].objVertex.y = y;
                 vertex[0].objVertex.z = z;
             }
             if (brush->flag & 1) {
@@ -211,13 +214,19 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
                 col.green = brush->top.col.green + delta.green;
                 col.blue = brush->top.col.blue + delta.blue;
                 col.alpha = brush->top.col.alpha + delta.alpha;
-                vertex[0].color.red = col.red;
-                vertex[0].color.green = col.green;
-                vertex[0].color.blue = col.blue;
-                vertex[0].color.alpha = col.alpha;
+                vertex[0].color.red = (s32)col.red;
+                vertex[0].color.green = (s32)col.green;
+                vertex[0].color.blue = (s32)col.blue;
+                vertex[0].color.alpha = (s32)col.alpha;
             } else {
-                R5VertexSetRGBA(&vertex[0], brush->colorCache.red, brush->colorCache.green,
-                                brush->colorCache.blue, brush->colorCache.alpha);
+                u8 green = brush->colorCache.green;
+                u8 blue = brush->colorCache.blue;
+                u8 alpha = brush->colorCache.alpha;
+
+                vertex[0].color.red = brush->colorCache.red;
+                vertex[0].color.green = green;
+                vertex[0].color.blue = blue;
+                vertex[0].color.alpha = alpha;
             }
             if (brush->flag & 2) {
                 f32 t = node->dist * scale;
@@ -232,37 +241,56 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
                 vertex[0].v = uv.y;
             }
             {
-                RwV2d offset;
-                RwV2d pos;
+                f32 x;
+                f32 posX;
+                f32 y;
+                f32 posY;
 
-                offset.x = node->normal.x * inner;
-                offset.y = node->normal.y * inner;
-                pos.x = node->pos.x + offset.x;
-                pos.y = node->pos.y + offset.y;
-                vertex[1].objVertex.x = pos.x;
-                vertex[1].objVertex.y = pos.y;
+                x = node->normal.x;
+                x *= inner;
+                posX = node->pos.x;
+                x = posX + x;
+                y = node->normal.y;
+                y *= inner;
+                posY = node->pos.y;
+                y = posY + y;
+                vertex[1].objVertex.x = x;
+                vertex[1].objVertex.y = y;
                 vertex[1].objVertex.z = z;
             }
             if (brush->flag & 1) {
-                f32 t = node->dist * scale;
-                RwRGBAReal delta;
-                RwRGBAReal col;
+                f32 t;
+                f32 cr;
+                f32 cg;
+                f32 cb;
+                f32 ca;
+                f32 dr;
+                f32 dg;
+                f32 db;
+                f32 da;
 
-                delta.red = brush->dbottom.col.red * t;
-                delta.green = brush->dbottom.col.green * t;
-                delta.blue = brush->dbottom.col.blue * t;
-                delta.alpha = brush->dbottom.col.alpha * t;
-                col.red = brush->bottom.col.red + delta.red;
-                col.green = brush->bottom.col.green + delta.green;
-                col.blue = brush->bottom.col.blue + delta.blue;
-                col.alpha = brush->bottom.col.alpha + delta.alpha;
-                vertex[1].color.red = col.red;
-                vertex[1].color.green = col.green;
-                vertex[1].color.blue = col.blue;
-                vertex[1].color.alpha = col.alpha;
+                t = node->dist * scale;
+                dr = brush->dbottom.col.red * t;
+                dg = brush->dbottom.col.green * t;
+                db = brush->dbottom.col.blue * t;
+                da = brush->dbottom.col.alpha * t;
+                cr = brush->bottom.col.red + dr;
+                cg = brush->bottom.col.green + dg;
+                cb = brush->bottom.col.blue + db;
+                ca = brush->bottom.col.alpha + da;
+                vertex[1].color.red = (s32)cr;
+                vertex[1].color.green = (s32)cg;
+                vertex[1].color.blue = (s32)cb;
+                vertex[1].color.alpha = (s32)ca;
             } else {
-                R5VertexSetRGBA(&vertex[1], brush->colorCache.red, brush->colorCache.green,
-                                brush->colorCache.blue, brush->colorCache.alpha);
+                u8 green = brush->colorCache.green;
+                u8 blue = brush->colorCache.blue;
+                u8 alpha = brush->colorCache.alpha;
+
+                vertex[1].color.red = brush->colorCache.red;
+                vertex[1].color.green = green;
+                vertex[1].color.blue = blue;
+                vertex[1].color.alpha = alpha;
             }
             if (brush->flag & 2) {
                 f32 t = node->dist * scale;

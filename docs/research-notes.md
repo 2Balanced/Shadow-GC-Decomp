@@ -1564,6 +1564,53 @@ late: the local of an expanded inline function (`CopyPosition`).
   the colour words of `GiGameOver` follow the bound callback's RTTI record, the fader pointer of
   `FadeTask` the guard byte of the inline function's static.
 
+## Source levers measured in wave 44 (RenderWare, third pass, agent w4)
+
+Four units flipped (`RenderWare/RwString`, `Rt2dStroke`, `RwStreamChunk`, `RtIntersection`) and
+six more functions closed in units that stay open. What closed them:
+
+- **A callee that writes to its parameter keeps the argument in a variable when it is inlined, and
+  then nothing of the expansion is folded.** `RwMemNative32` written `for (size >>= 2; size != 0;
+  size--)` (no count of its own, the word read through the pointer each time) gives
+  `RwStreamReadChunkHeaderInfo` retail's `li r4,12; srwi. r4,r4,2`, the generic unrolled ctr loop
+  and the header reader's null tests of the caller's locals' addresses - the shape earlier waves
+  read as "the inlined bodies were not optimised again". With `n = size >> 2` GC/2.7 substitutes
+  the constant and folds everything.
+- **Scalar float temporaries take their registers in declaration order; RwV3d/RwRGBAReal members
+  do not.** With `#pragma opt_propagation off` the order is strict (`Rt2dStroke`: positions as
+  `x, posX, y, posY` worked in place; one side's colour through a struct, the other's through
+  scalars declared factor, sums, products). With propagation on it still moves the registers
+  (`RtIntersection`'s edge tests; `RwCamera`'s frustum head), but less predictably: sample the
+  orders and hill-climb (every single move and swap of one declaration, keep the best, repeat).
+  Whether a product or difference is written in place (`y *= t; y = p - y`) or into a variable of
+  its own decides whether it keeps the operand's register; mixed forms per component are worth
+  sampling (`RtIntersection`'s first edge).
+- **`(s32)` on a float stored to a byte** makes each converted byte's load precede the store of
+  the one before (r4, r0, r4, r0); a plain store converts and stores one at a time.
+- **Bytes read into locals ahead of the stores, the first stored straight from its source**
+  (`g, b, a` locals, then `dst.red = src.red`) gives loads r4-r6 then r0.
+- **An inline function's saved registers (`-inline auto` C files):** its parameters rank above its
+  locals, the last parameter highest; locals follow in declaration order. A `const` parameter
+  copied into a local declared after the others is merged with it and takes the local's rank
+  (`RwString`'s unicode reader: `const u32 length` and `u32 remaining = length` declared last);
+  with a non-const parameter the copy keeps a register of its own up to the first write.
+- **A subexpression the optimizer would share, written as a variable,** changes the volatile
+  registers: `chars = count / 2` declared after the loop index (`RwString`).
+- **A list's terminator in a variable that the loop writes again** (`end = &list` before the loop
+  and after each step) makes GC/2.7 form the address in r0 at every test, as retail; in the
+  condition (`!= &list`) it is hoisted into a saved register (`RwFreeList`).
+- **A loop in an inline helper** starts its second counter with an `mr` of the first one's zero
+  (`RwFreeList`'s bitmap sum, `RtCharset`'s font loop); written in place GC/2.7 emits two `li`.
+  Such helpers need `static inline`: a plain `static` one is also emitted on its own.
+- **The first of two dead 64-bit halves is kept.** `s32 end = (length64 + 31) & ~31;` ahead of
+  `s32 offset = position64 - misalign;` keeps the dead `adde` and drops the `subfe`
+  (`RtFSystDVD`); the other order keeps the `subfe`.
+- **`vertices[n + k]` through a block-local pointer each** gives one `mulli` per vertex where the
+  indexed form shares one product (`RtCharset`'s quad builder).
+- **Tools:** per-region scoring (rows of each retail offset range) lets the parts of a long
+  function be searched separately; register-only differences (shapesearch's regb = 0) respond to
+  declaration sampling plus hill climbing, structural ones do not.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

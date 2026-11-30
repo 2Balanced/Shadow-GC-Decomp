@@ -10,12 +10,11 @@
  * blocks of the retail code suggest; vector products that retail does not fuse into multiply-adds
  * are separate statements (a squared length summed from its squares, the projection on an edge
  * computed before it is subtracted).
- * NonMatching: fn_8047B720, 21 rows of probes/RenderWare_RtIntersection_W42.py's count, float
- * register numbering in the three edge tests (the edge, projection and closest point trade
- * f10-f13/f31). Tried: 240 declaration orders in the macro's block and at function scope (the
- * latter took it from 37 rows to 23), an inline function, four ways of forming the closest point
- * and all 216 statement orders of the edge, the projection and the closest point. fn_8047BDD0 matches (the edge test's `!(codeP & codeQ)` keeps the first
- * edge's common bits in the register the outcode test left them in).
+ * The edge tests of fn_8047B720 are written with block-local scalars in the declaration orders
+ * that give retail's float registers (wave 44, probes/RenderWare_RtIntersection_W44*.py: sampled
+ * orders scored per edge; with RwV3d temporaries, waves 42-43, the edge, projection and closest
+ * point traded f10-f13/f31 in every order tried). fn_8047BDD0's edge test `!(codeP & codeQ)` keeps
+ * the first edge's common bits in the register the outcode test left them in.
  *
  * C, built with cflags_rw_r5 like the rest of the range. */
 #include "Game/rw/r5.h"
@@ -71,22 +70,69 @@ typedef struct R5Sphere {
     }
 
 /* Whether the edge p-q keeps the sphere off the triangle: the point of its line closest to the
- * centre is outside the sphere and the third vertex r is beyond it. Its temporaries (e, proj, near,
- * t, nearSq) are the caller's locals, shared by the three edges. */
+ * centre is outside the sphere and the third vertex r is beyond it. The test is written with
+ * scalars local to its block: GC/2.7 numbers their float registers by their declaration order
+ * (RwV3d temporaries take other registers in every order), so the declarations below are in the
+ * order that gives retail's f10-f13/f31. */
 #define R5EDGETEST(p, q, r)                                                                       \
     {                                                                                             \
-        e.x = (q).x - (p).x;                                                                      \
-        e.y = (q).y - (p).y;                                                                      \
-        e.z = (q).z - (p).z;                                                                      \
-        t = R5DOT(e, p) / R5DOT(e, e);                                                            \
-        proj.x = e.x * t;                                                                         \
-        proj.y = e.y * t;                                                                         \
-        proj.z = e.z * t;                                                                         \
-        near.y = (p).y - proj.y;                                                                  \
-        near.x = (p).x - proj.x;                                                                  \
-        near.z = (p).z - proj.z;                                                                  \
-        nearSq = R5DOT(near, near);                                                               \
-        if (nearSq > radiusSq && nearSq < R5DOT(near, r)) {                                       \
+        f32 t;                                                                                    \
+        f32 nearSq;                                                                               \
+        f32 nearX;                                                                                \
+        f32 projY;                                                                                \
+        f32 edgeX;                                                                                \
+        f32 edgeY;                                                                                \
+        f32 edgeZ;                                                                                \
+        f32 projX;                                                                                \
+        f32 nearY;                                                                                \
+        f32 nearZ;                                                                                \
+        f32 projZ;                                                                                \
+                                                                                                  \
+        edgeX = (q).x - (p).x;                                                                    \
+        edgeY = (q).y - (p).y;                                                                    \
+        edgeZ = (q).z - (p).z;                                                                    \
+        t = (edgeX * (p).x + edgeY * (p).y + edgeZ * (p).z) /                                     \
+            (edgeX * edgeX + edgeY * edgeY + edgeZ * edgeZ);                                      \
+        projX = edgeX * t;                                                                        \
+        projY = edgeY * t;                                                                        \
+        projZ = edgeZ * t;                                                                        \
+        nearY = (p).y - projY;                                                                    \
+        nearX = (p).x - projX;                                                                    \
+        nearZ = (p).z - projZ;                                                                    \
+        nearSq = nearX * nearX + nearY * nearY + nearZ * nearZ;                                   \
+        if (nearSq > radiusSq && nearSq < nearX * (r).x + nearY * (r).y + nearZ * (r).z) {        \
+            return 0;                                                                             \
+        }                                                                                         \
+    }
+
+/* The same test as the first edge has it: retail keeps the y product in the register of the y
+ * difference there (one variable for both) and numbers the others differently. */
+#define R5EDGETEST_FIRST(p, q, r)                                                                 \
+    {                                                                                             \
+        f32 nearX;                                                                                \
+        f32 projZ;                                                                                \
+        f32 edgeX;                                                                                \
+        f32 projX;                                                                                \
+        f32 nearY;                                                                                \
+        f32 edgeY;                                                                                \
+        f32 t;                                                                                    \
+        f32 nearZ;                                                                                \
+        f32 edgeZ;                                                                                \
+        f32 nearSq;                                                                               \
+                                                                                                  \
+        edgeY = (q).y - (p).y;                                                                    \
+        edgeX = (q).x - (p).x;                                                                    \
+        edgeZ = (q).z - (p).z;                                                                    \
+        t = (edgeX * (p).x + edgeY * (p).y + edgeZ * (p).z) /                                     \
+            (edgeX * edgeX + edgeY * edgeY + edgeZ * edgeZ);                                      \
+        nearY = edgeY * t;                                                                        \
+        projX = edgeX * t;                                                                        \
+        projZ = edgeZ * t;                                                                        \
+        nearY = (p).y - nearY;                                                                    \
+        nearX = (p).x - projX;                                                                    \
+        nearZ = (p).z - projZ;                                                                    \
+        nearSq = nearX * nearX + nearY * nearY + nearZ * nearZ;                                   \
+        if (nearSq > radiusSq && nearSq < nearX * (r).x + nearY * (r).y + nearZ * (r).z) {        \
             return 0;                                                                             \
         }                                                                                         \
     }
@@ -104,11 +150,6 @@ RwBool fn_8047B720(const R5Sphere *sphere, const RwV3d *v0, const RwV3d *v1, con
     f32 aSq;
     f32 bSq;
     f32 cSq;
-    RwV3d e;
-    RwV3d near;
-    RwV3d proj;
-    f32 nearSq;
-    f32 t;
 
     a.x = v0->x - sphere->center.x;
     a.y = v0->y - sphere->center.y;
@@ -179,7 +220,7 @@ RwBool fn_8047B720(const R5Sphere *sphere, const RwV3d *v0, const RwV3d *v1, con
     } else if (R5DOT(b, a) > bSq && R5DOT(b, c) > bSq) {
         return 0;
     }
-    R5EDGETEST(a, b, c)
+    R5EDGETEST_FIRST(a, b, c)
     R5EDGETEST(b, c, a)
     R5EDGETEST(c, a, b)
     return 1;

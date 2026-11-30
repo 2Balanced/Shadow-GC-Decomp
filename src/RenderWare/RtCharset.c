@@ -8,11 +8,14 @@
  * (0x805FB288..0x805FB298). The layout function (fn_80478AE8) is defined where retail has it: the
  * quad builder before it calls it, the functions after it have it inlined.
  *
- * NonMatching: fn_8047832C (the quad builder: float and saved-register allocation of its
- * clipping; 192 rows with `#pragma opt_strength_reduction off` around it, 214 without, wave 43's
- * pragma sweep, probes/RenderWare_W43_pragmas_b.py) and fn_80478C14 (RtCharsetSetColors, 47 rows of probes/RenderWare_RtCharset_W42.py's
- * count, 62 before wave 42: its saved registers, and retail multiplies the tile row by the stride
- * in every character where GC/2.7 strength-reduces it).
+ * NonMatching: fn_8047832C (the quad builder, 86.7%: float and saved-register allocation of its
+ * clipping; `#pragma opt_strength_reduction off` around it, wave 43's pragma sweep,
+ * probes/RenderWare_W43_pragmas_b.py; wave 44, probes/RenderWare_RtCharset_W44f.py and W44g: the
+ * second to fourth vertices through a pointer local to a block each, which gives retail's three
+ * `mulli` and its 245 instructions; retail also walks copies of the string, the indices and the
+ * base and tests the length unsigned, and 65 rows still differ register-blind with those written
+ * out) and fn_80478C14 (RtCharsetSetColors: saved
+ * registers only, see the comment at CharsetDrawFont).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -246,21 +249,33 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
             v->emissiveColor.blue = 255;
             v->emissiveColor.alpha = 255;
         }
-        vertices[numVertices + 1].z = z;
-        vertices[numVertices + 1].emissiveColor.red = 255;
-        vertices[numVertices + 1].emissiveColor.green = 255;
-        vertices[numVertices + 1].emissiveColor.blue = 255;
-        vertices[numVertices + 1].emissiveColor.alpha = 255;
-        vertices[numVertices + 2].z = z;
-        vertices[numVertices + 2].emissiveColor.red = 255;
-        vertices[numVertices + 2].emissiveColor.green = 255;
-        vertices[numVertices + 2].emissiveColor.blue = 255;
-        vertices[numVertices + 2].emissiveColor.alpha = 255;
-        vertices[numVertices + 3].z = z;
-        vertices[numVertices + 3].emissiveColor.red = 255;
-        vertices[numVertices + 3].emissiveColor.green = 255;
-        vertices[numVertices + 3].emissiveColor.blue = 255;
-        vertices[numVertices + 3].emissiveColor.alpha = 255;
+        {
+            RwIm2DVertex *v = &vertices[numVertices + 1];
+
+            v->z = z;
+            v->emissiveColor.red = 255;
+            v->emissiveColor.green = 255;
+            v->emissiveColor.blue = 255;
+            v->emissiveColor.alpha = 255;
+        }
+        {
+            RwIm2DVertex *v = &vertices[numVertices + 2];
+
+            v->z = z;
+            v->emissiveColor.red = 255;
+            v->emissiveColor.green = 255;
+            v->emissiveColor.blue = 255;
+            v->emissiveColor.alpha = 255;
+        }
+        {
+            RwIm2DVertex *v = &vertices[numVertices + 3];
+
+            v->z = z;
+            v->emissiveColor.red = 255;
+            v->emissiveColor.green = 255;
+            v->emissiveColor.blue = 255;
+            v->emissiveColor.alpha = 255;
+        }
         indices[0] = base;
         indices[1] = base + 1;
         indices[2] = base + 2;
@@ -386,25 +401,41 @@ RtCharset *fn_80478B5C(RtCharset *charSet, RtCharsetDesc *desc) {
     return 0;
 }
 
-/* RtCharsetSetColors: draws the font into the raster in the two colours. */
 /* Draws the font into the character set's image, one tile per character (palette index 1 for a
- * set bit). An inline helper: retail starts the column at the row's zero with an `mr`, which
- * GC/2.7 does for loops in inline functions only. */
-static void CharsetDrawFont(u8 *pixels, s32 stride, const RtCharsetDesc *desc, const u8 *font) {
+ * set bit). An inline helper: retail starts the column at the row's zero with an `mr` and loads
+ * the font's address straight into its register, which GC/2.7 does for an inlined function only.
+ * Retail multiplies the tile row by the stride for every character and tests the character count
+ * before incrementing it: strength reduction is off for the helper and its caller, the count runs
+ * from 1 (`do ... while (c++ < 91)`) and the line is an index into the pixels.
+ *
+ * RtCharsetSetColors (fn_80478C14) below is NonMatching, 98.7% (87.2% before wave 44): retail's
+ * instructions with other saved registers (24 rows). Retail ranks the colours r31/r30 (shared by
+ * the stride and the pixels), the result r29, the image r28, the character set r27, then column
+ * r26, row r25, count r24, y r23, p r22, font r21, line r20, which is the order of declaration of
+ * a function that draws the font itself; written so (probes/RenderWare_RtCharset_W44.py, W44e)
+ * GC/2.7 gives the loop exactly those registers but folds the column's zero, loads the font
+ * through r0 and keeps the colours below the result and the image (24 rows as well). With the
+ * helper the best of 6000 sampled declaration and parameter orders is the one below (W44d);
+ * tools/shapesearch.py on the helper and on the caller (decl, hoist, split, pragma, depth 2,
+ * climbing) finds nothing lower. */
+#pragma opt_strength_reduction off
+static inline void CharsetDrawFont(s32 stride, u8 *pixels, const RtCharsetDesc *desc, const u8 *font) {
+    u8 *line;
     s32 row;
     s32 column;
+    u8 *p;
+    s32 y;
     s32 c;
 
     row = 0;
     column = 0;
-    for (c = 0; c < 91; c++) {
-        u8 *line = pixels + row * stride * desc->height_internal + column * desc->width_internal;
-        s32 y;
-
+    c = 1;
+    do {
+        line = &pixels[stride * row * desc->height_internal + column * desc->width_internal];
         for (y = 0; y < desc->height_internal; y++) {
-            u8 *p = line;
             u8 bits;
 
+            p = line;
             line += stride;
             memset(p, 0, desc->width_internal);
             for (bits = *font; bits != 0; bits >>= 1) {
@@ -417,28 +448,31 @@ static void CharsetDrawFont(u8 *pixels, s32 stride, const RtCharsetDesc *desc, c
             column = 0;
             row++;
         }
-    }
+    } while (c++ < 91);
 }
 
 RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGBA *backGround) {
     RtCharset *result = 0;
+    void *image;
+    s32 stride;
+    u8 *pixels;
 
     if (charSet != 0 && foreGround != 0 && backGround != 0) {
         RtCharsetDesc desc;
         s32 size;
-        void *image;
 
         fn_80478AE8(&desc, &size);
         image = fn_80487D08(size, size, 8);
         if (image != 0) {
             if (fn_80487E18(image) != 0) {
                 R5Image *img = (R5Image *)image;
-                const u8 *font;
+                RwRGBA *palette = img->palette;
 
-                img->palette[0] = *backGround;
-                img->palette[1] = *foreGround;
-                font = fn_80478AE8(&desc, &size);
-                CharsetDrawFont(img->cpPixels, img->stride, &desc, font);
+                palette[0] = *backGround;
+                palette[1] = *foreGround;
+                pixels = img->cpPixels;
+                stride = img->stride;
+                CharsetDrawFont(stride, pixels, &desc, fn_80478AE8(&desc, &size));
                 fn_80489A1C(charSet, image);
                 result = charSet;
             }
@@ -449,6 +483,7 @@ RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGB
     }
     return result;
 }
+#pragma opt_strength_reduction reset
 
 /* RtCharsetDestroy. Not in the binary on its own: the game never calls it, and RtCharsetCreate
  * below has it inlined (its error block is why that function's two error records sit where they
