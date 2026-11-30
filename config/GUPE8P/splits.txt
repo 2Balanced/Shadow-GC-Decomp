@@ -7492,6 +7492,85 @@ dolphin/si/SISamplingRate.c:
 	.data       start:0x805689A0 end:0x80568A38
 	.sbss       start:0x805F1350 end:0x805F1358
 
+CRI/adxt_init.c:
+	.text       start:0x803B61F0 end:0x803B6464
+	.rodata     start:0x80514558 end:0x805145E0
+	.bss        start:0x805A5850 end:0x805A64B0
+
+CRI/adxsjd.c:
+	.text       start:0x803B6464 end:0x803B7808
+	.rodata     start:0x805145E0 end:0x80514668
+	.bss        start:0x805A64B0 end:0x805A6F38
+
+CRI/adxb_wav.c:
+	.text       start:0x803B7808 end:0x803B8690
+	.rodata     start:0x80514668 end:0x80514688
+	.data       start:0x80568A38 end:0x80568A40
+
+CRI/adxb_ahx.c:
+	.text       start:0x803B8690 end:0x803B879C
+	.bss        start:0x805A6F38 end:0x805A6F48
+
+CRI/adxb_aiff.c:
+	.text       start:0x803B879C end:0x803B9314
+	.rodata     start:0x80514688 end:0x80514698
+
+CRI/adxb_au.c:
+	.text       start:0x803B9314 end:0x803BA1EC
+	.rodata     start:0x80514698 end:0x805146A8
+	.data       start:0x80568A40 end:0x80568C40
+
+CRI/adxb.c:
+	.text       start:0x803BA1EC end:0x803BBAC4
+	.rodata     start:0x805146A8 end:0x80514F30
+	.bss        start:0x805A6F48 end:0x805A7EF0
+
+CRI/adxb_spsd.c:
+	.text       start:0x803BBAC4 end:0x803BBFE0
+	.rodata     start:0x80514F30 end:0x80514F38
+
+CRI/adx_sjsel.c:
+	.text       start:0x803BBFE0 end:0x803BC1F0
+
+CRI/adx_crs.c:
+	.text       start:0x803BC1F0 end:0x803BC298
+	.bss        start:0x805A7EF0 end:0x805A7F00
+
+CRI/adx_dcd.c:
+	.text       start:0x803BC298 end:0x803BCB40
+	.rodata     start:0x80514F38 end:0x80514F80
+
+CRI/adx_err.c:
+	.text       start:0x803BCB40 end:0x803BD190
+	.rodata     start:0x80514F80 end:0x80514F88
+	.bss        start:0x805A7F00 end:0x805A8028
+
+CRI/adxt_svr.c:
+	.text       start:0x803BD190 end:0x803BD688
+	.rodata     start:0x80514F88 end:0x80515090
+	.bss        start:0x805A8028 end:0x805A8478
+
+CRI/adx_enc.c:
+	.text       start:0x803BD688 end:0x803BE194
+	.bss        start:0x805A8478 end:0x805AA608
+
+CRI/adx_encd.c:
+	.text       start:0x803BE194 end:0x803BF880
+	.rodata     start:0x80515090 end:0x805150A8
+	.data       start:0x80568C40 end:0x80568C48
+
+CRI/adx_stmf.c:
+	.text       start:0x803BF880 end:0x803C0A90
+	.rodata     start:0x805150A8 end:0x805150D8
+	.data       start:0x80568C48 end:0x80568C58
+	.bss        start:0x805AA608 end:0x805AB520
+
+CRI/adxt.c:
+	.text       start:0x803C0A90 end:0x803C3C54
+	.rodata     start:0x805150D8 end:0x80515950
+	.data       start:0x80568C58 end:0x80568C60
+	.bss        start:0x805AB520 end:0x805AB588
+
 CRI/mfci.c:
 	.text       start:0x803CBD04 end:0x803CC9D0
 	.rodata     start:0x80517690 end:0x80517928

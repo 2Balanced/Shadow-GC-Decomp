@@ -59,12 +59,12 @@ void fn_803B6288(void);
 void fn_803B61F0(void);
 void fn_803C6AF0(int partition, const char *file, int arg2, void *info);
 int fn_803C6720(int partition);
-/* The ADX seamless-loop player (names unknown). */
-int fn_803BD464(void *loop);
-void fn_803BD5D0(void *loop, void *entry);
-void fn_803BD4C0(void *loop, int arg);
-void fn_803BD520(void *loop);
-void fn_803BD408(void *loop);
+/* The ADX seamless-loop player (names from its error messages, CRI/adxt_svr.c). */
+int adxt_GetNumFiles(void *loop);
+void adxt_EntryFnameRange(void *loop, void *entry);
+void adxt_SetSeamlessLp(void *loop, int arg);
+void adxt_StartSeamless(void *loop);
+void adxt_ResetEntry(void *loop);
 /* Memory, the task tree and whether a task is alive (behaviours inferred). */
 void *fn_80049B90(int size, int align);
 void fn_80049B34(void *block);
@@ -794,7 +794,7 @@ void TObjBGM::Stop() {
     fn_803C1174(m_player, 0);
     UnkBgmLoop_801D6914 *loop = m_loop;
     if (loop != 0) {
-        fn_803BD408(loop->m_loop);
+        adxt_ResetEntry(loop->m_loop);
         loop->m_current = -1;
     }
     m_state = 0;
@@ -998,15 +998,15 @@ static void DeleteLoop(UnkBgmLoop_801D6914 *loop) {
 void UnkBgmLoop_801D6914::Start() {
     SetNext(m_next);
     if (m_current >= 0) {
-        fn_803BD5D0(m_loop, m_entries[m_current]);
-        fn_803BD4C0(m_loop, 0);
-        fn_803BD520(m_loop);
+        adxt_EntryFnameRange(m_loop, m_entries[m_current]);
+        adxt_SetSeamlessLp(m_loop, 0);
+        adxt_StartSeamless(m_loop);
         m_time = fn_803C1868(m_loop);
     }
 }
 
 void UnkBgmLoop_801D6914::Update() {
-    if (fn_803BD464(m_loop) == 0) {
+    if (adxt_GetNumFiles(m_loop) == 0) {
         int start = fn_803C0ED4(m_loop);
         m_time = fn_803C1868(m_loop);
         if (m_time - start < 32000) {
@@ -1014,7 +1014,7 @@ void UnkBgmLoop_801D6914::Update() {
                 m_current = m_next;
             }
             if (m_current >= 0) {
-                fn_803BD5D0(m_loop, m_entries[m_current]);
+                adxt_EntryFnameRange(m_loop, m_entries[m_current]);
             }
         }
     }
