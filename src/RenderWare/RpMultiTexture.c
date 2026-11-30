@@ -10,6 +10,12 @@
  * itself) as retail does.  Functions keep their fn_ symbols; comments say what they do.
  * Status: every function matches except fn_804A9914 (wave 43: 31 rows, registers of the expanded
  * dictionary search; retail copies the search's result into the effect, GC/2.7 merges the two).
+ * Wave 44 (probes/RenderWare_RpMultiTexture_W44*.py, about 300 variants, also crossed with every
+ * optimizer pragma): the search and the stream read as inline functions of their own, a result
+ * local or goto in the search, its parameter and local orders, the dictionary cursor and the
+ * dictionary as locals in every order, the effect read from the stream in a variable of its own:
+ * none below 31 rows.  Retail: name r31, effect r30 (shared with the two effect cursors), the
+ * first search's result r29, the second's r28, the effect read from the stream r31.
  * Wave 43: fn_804A87D8 and fn_804A8B08 match with MTDataCreate's count and size as unsigned int
  * (RenderWare's RwUInt32, not dolphin's u32 = unsigned long) and fn_804A8B08's definition in a
  * local of its own; the search's loop variable is declared ahead of its link in

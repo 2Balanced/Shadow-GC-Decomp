@@ -7,14 +7,15 @@
  * inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049A518 (13 rows: the scheduling of GXInitTexObj's arguments in the
- * unpalettised branch; locals, getters, casts and groupings of the wrap modes do not move it) and
- * fn_80499C38 (written in wave 42: retail's instruction count, with five inlined copies of the
+ * Status: Matching (wave 44; probes/RenderWare_RwGameCubeTexture_W44*.py).  fn_8049A518: retail's
+ * order of GXInitTexObj's argument loads comes with the mip flag spelled as a conditional
+ * (GX_TRUE / GX_FALSE) instead of a shifted bit.  fn_80499C38 (wave 42: five inlined copies of the
  * texture object set-up, an inline function with a TLUT name parameter; the LOD getters are its
- * arguments, evaluated right to left. Its copies differ from retail in the same place as
- * fn_8049A518, mirrored: retail's copies take the registers our standalone fn_8049A518 takes, and
- * the other way round, so the two functions are not yet one inline body; register numbering of
- * the set-up's raster pointers differs as well). */
+ * arguments, evaluated right to left): the same mip flag in the inline's GXInitTexObj call, the
+ * default texture read from its global for the variable and again for the call (one load into r3,
+ * copied to r31), the inline's locals declared raster, texture object, extension (every copy had
+ * the raster's and the extension's registers swapped) and the filter word on the left of the
+ * flags comparison. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include "Game/rw/r7.h"
@@ -84,9 +85,9 @@ void fn_80499BF8(void) {
  * modes, with the given LOD settings. */
 static inline void RwDlTextureSetUp(RwDlTexture *texture, u32 tlutName, f32 lodBias, RwBool biasClamp,
                                     RwBool edgeLOD, RwInt32 maxAniso) {
-    RwDlRasterExt *ext;
-    GXTexObj *texObj;
     RwDlRaster *raster;
+    GXTexObj *texObj;
+    RwDlRasterExt *ext;
     RwInt32 format;
     RwInt32 minFilter;
     RwInt32 magFilter;
@@ -117,7 +118,7 @@ static inline void RwDlTextureSetUp(RwDlTexture *texture, u32 tlutName, f32 lodB
     } else {
         GXInitTexObj(texObj, ext->pixels, raster->width, raster->height, ext->texFormat,
                      sDlAddressModes[(texture->filterAddressing >> 8) & 0xF],
-                     sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format >> 15) & 1);
+                     sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format & 0x8000) ? GX_TRUE : GX_FALSE);
         minFilter = sDlFilterModes[texture->filterAddressing & 0xFF][0];
         magFilter = sDlFilterModes[texture->filterAddressing & 0xFF][1];
     }
@@ -136,7 +137,7 @@ void fn_80499C38(RwDlTexture *texture, RwInt32 map) {
     RwDlRaster *raster;
     if (texture == NULL) {
         texture = (RwDlTexture *)lbl_805F1664;
-        fn_8049714C(texture, lbl_805F1660, 0);
+        fn_8049714C(lbl_805F1664, lbl_805F1660, 0);
     }
     raster = texture->raster;
     texObj = (GXTexObj *)((u8 *)texture + lbl_805F1670);
@@ -145,7 +146,7 @@ void fn_80499C38(RwDlTexture *texture, RwInt32 map) {
     if (RW_RASTER_FORMAT(raster) & 0x6000) {
         if (((RwDlTexExt *)texObj)->flags & 0x1000000) {
             RwDlTextureSetUp(texture, map, 0.0f, 1, 1, 0);
-        } else if ((((RwDlTexExt *)texObj)->flags & 0xFFFF) != (texture->filterAddressing & 0xFFFF)) {
+        } else if ((texture->filterAddressing & 0xFFFF) != (((RwDlTexExt *)texObj)->flags & 0xFFFF)) {
             RwDlTextureSetUp(texture, map, GXGetTexObjLODBias(texObj), GXGetTexObjBiasClamp(texObj),
                              GXGetTexObjEdgeLOD(texObj), GXGetTexObjMaxAniso(texObj));
         } else if (!(((RwDlTexExt *)texObj)->flags & 0x2000000) && GXGetTexObjTlut(texObj) != map) {
@@ -157,7 +158,7 @@ void fn_80499C38(RwDlTexture *texture, RwInt32 map) {
         }
     } else if (((RwDlTexExt *)texObj)->flags & 0x1000000) {
         RwDlTextureSetUp(texture, 0, 0.0f, 1, 1, 0);
-    } else if ((((RwDlTexExt *)texObj)->flags & 0xFFFF) != (texture->filterAddressing & 0xFFFF)) {
+    } else if ((texture->filterAddressing & 0xFFFF) != (((RwDlTexExt *)texObj)->flags & 0xFFFF)) {
         RwDlTextureSetUp(texture, 0, GXGetTexObjLODBias(texObj), GXGetTexObjBiasClamp(texObj),
                          GXGetTexObjEdgeLOD(texObj), GXGetTexObjMaxAniso(texObj));
     }
@@ -205,7 +206,7 @@ void fn_8049A518(RwDlTexture *texture, f32 lodBias, RwBool biasClamp, RwBool edg
     } else {
         GXInitTexObj(texObj, ext->pixels, raster->width, raster->height, ext->texFormat,
                      sDlAddressModes[(texture->filterAddressing >> 8) & 0xF],
-                     sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format >> 15) & 1);
+                     sDlAddressModes[(texture->filterAddressing >> 12) & 0xF], (format & 0x8000) ? GX_TRUE : GX_FALSE);
         minFilter = sDlFilterModes[texture->filterAddressing & 0xFF][0];
         magFilter = sDlFilterModes[texture->filterAddressing & 0xFF][1];
     }

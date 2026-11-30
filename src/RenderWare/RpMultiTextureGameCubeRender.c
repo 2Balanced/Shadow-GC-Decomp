@@ -5,9 +5,14 @@
  * Data: .sbss 0x805F16C8 (the plugin offset, padded to 8 bytes), .sdata2 0x805FB488..0x805FB498.
  * Built with cflags_rw_r5 like RpMatFX.c: fn_804A6170 is too large to be expanded in fn_804A62E4.
  * Functions keep their fn_ symbols.
- * Status: every function matches except fn_804A62E4 (wave 43: retail's frame once the environment
- * matrix is a 3x4 buffer; its saved registers are a permutation of retail's, the matrix parameter
- * r30 for retail's r25, and neither declaration orders nor the scoped optimizer pragmas move it).  Wave 42: fn_804A6170 returns its type-3 matrix
+ * Status: Matching (wave 44; probes/RenderWare_RpMultiTextureGameCubeRender_W44*.py).  What closed
+ * fn_804A62E4: the byte parameters of the GX calls declared const (retail loads GXSetTevColorOp's
+ * and GXSetTevAlphaOp's clamp and GXSetTevIndirect's addPrev ahead of the word arguments), the
+ * zeroed translation column as three statements (rows 0, 1, 2), the colour channel count read by
+ * an inline function with a result local (1, overwritten with 2; retail's r28 ahead of the later
+ * loops' counters) and dead-assignment elimination off for the function (alone it gives the
+ * matrix loops retail's registers, the matrix parameter in r25).  The environment matrix is a 3x4
+ * buffer (wave 43).  Wave 42: fn_804A6170 returns its type-3 matrix
  * through a result variable (retail's r0 copy), and fn_804A6A08 expands the restore loops as a
  * helper of their own (GcnMatEffectRestore: the copied counters of an expanded loop). */
 #include <dolphin/types.h>
@@ -42,13 +47,13 @@ void GXSetTevKColor(s32 id, GXColor color);
 void GXSetIndTexMtx(s32 id, f32 offset[2][3], s8 scaleExp);
 void GXSetIndTexOrder(s32 stage, s32 coord, s32 map);
 void GXSetTevIndirect(s32 stage, s32 indStage, s32 format, s32 biasSel, s32 matrixSel, s32 wrapS,
-                      s32 wrapT, u8 addPrev, u8 utcLod, s32 alphaSel);
+                      s32 wrapT, const u8 addPrev, const u8 utcLod, s32 alphaSel);
 void GXSetTevColorIn(s32 stage, s32 a, s32 b, s32 c, s32 d);
 void GXSetTevAlphaIn(s32 stage, s32 a, s32 b, s32 c, s32 d);
 void GXSetTevKColorSel(s32 stage, s32 sel);
 void GXSetTevKAlphaSel(s32 stage, s32 sel);
-void GXSetTevColorOp(s32 stage, s32 op, s32 bias, s32 scale, u8 clamp, s32 outReg);
-void GXSetTevAlphaOp(s32 stage, s32 op, s32 bias, s32 scale, u8 clamp, s32 outReg);
+void GXSetTevColorOp(s32 stage, s32 op, s32 bias, s32 scale, const u8 clamp, s32 outReg);
+void GXSetTevAlphaOp(s32 stage, s32 op, s32 bias, s32 scale, const u8 clamp, s32 outReg);
 void fn_80378924(f32 a[3][4], f32 b[3][4], f32 ab[3][4]); /* PSMTXConcat */
 GcnMatSettings *fn_804A60D8(GcnMatSettings *settings, const u32 *packed);
 RwMatrix *fn_804A6170(s32 type, RwMatrix *matrix, RwMatrix *out);
@@ -107,6 +112,15 @@ RwMatrix *fn_804A6170(s32 type, RwMatrix *matrix, RwMatrix *out) {
 /* Sets the GX state the instance data describes: TEV colours and constants, the texture and
  * indirect matrices (made relative to `matrix` where their source asks for it), indirect stages,
  * TEV stages and texture coordinate generation; textureFlags renumbers texture sources. */
+/* The number of colour channels the effect lights: 2 with the flag, else 1. */
+static inline s32 GcnMatColorChannels(const GcnMatInstanceBody *body) {
+    s32 count = 1;
+
+    if (body->unk00 & 0x10) count = 2;
+    return count;
+}
+
+#pragma opt_dead_assignments off
 u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matrix) {
     RwMatrix product;
     f32 envMtx[3][4]; /* the 2x4 environment matrix in a 3x4 buffer, as retail's frame has it */
@@ -168,7 +182,9 @@ u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matri
                 rwMtx[1][3] = m->pos.y;
                 rwMtx[2][3] = m->pos.z;
             } else {
-                rwMtx[0][3] = rwMtx[1][3] = rwMtx[2][3] = 0.0f;
+                rwMtx[0][3] = 0.0f;
+                rwMtx[1][3] = 0.0f;
+                rwMtx[2][3] = 0.0f;
             }
             fn_80378924((f32(*)[4])element->matrix, rwMtx, texMtx);
             fn_803992BC(texMtx, element->unk00[0], element->unk00[2] & 1);
@@ -194,8 +210,7 @@ u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matri
         }
         GXSetIndTexMtx(element->unk00[0], offset, (s8)element->unk24);
     }
-    colorChannel = 1;
-    if (body->unk00 & 0x10) colorChannel = 2;
+    colorChannel = GcnMatColorChannels(body);
     for (i = 0; i < body->numTexGens; i++) {
         coordMap[i] = -1;
     }
@@ -264,6 +279,7 @@ u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matri
     }
     return instance;
 }
+#pragma opt_dead_assignments reset
 
 /* Puts back what an effect's GX set-up changed beyond the TEV stages: manual texture coordinate
  * scaling and the indirect stages. */

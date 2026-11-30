@@ -1915,10 +1915,10 @@ config.libs = [
             Object(Matching, "RenderWare/RxRenderStateVector.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RxKeySort.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RwIm3DGameCubePipes.c", cflags=cflags_rw_driver),
-            Object(NonMatching, "RenderWare/RpMatFX.c", cflags=cflags_rw_r5),
+            Object(Matching, "RenderWare/RpMatFX.c", cflags=cflags_rw_r5),
             Object(Matching, "RenderWare/RpMatFXGameCube.c", cflags=cflags_rw_r5),
             Object(Matching, "RenderWare/RpMultiTextureGameCubeEffect.c", cflags=cflags_rw_r5),
-            Object(NonMatching, "RenderWare/RpMultiTextureGameCubeRender.c", cflags=cflags_rw_r5),
+            Object(Matching, "RenderWare/RpMultiTextureGameCubeRender.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTextureGameCube.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTexture.c", cflags=cflags_rw_r5),
             Object(Matching, "RenderWare/Rt2dDevice.c", cflags=cflags_rw_r5),
@@ -2006,7 +2006,7 @@ config.libs = [
             Object(Matching, "RenderWare/RwGameCubeRenderState.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRasterRender.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeNativeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
-            Object(NonMatching, "RenderWare/RwGameCubeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
+            Object(Matching, "RenderWare/RwGameCubeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeDrawSync.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeIm3D.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(NonMatching, "RenderWare/RwPowerPipe.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline noauto,deferred"]),
@@ -2014,7 +2014,7 @@ config.libs = [
             # requirements-list helpers cut from the end of RwPowerPipe.c): the driver's flags with
             # automatic, deferred inlining (fn_8049D4FC is expanded into itself twice, the third level
             # calls it and the helpers, which come out first, in retail's order and sizes).
-            Object(NonMatching, "RenderWare/RxDependencyChase.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline auto,deferred"]),
+            Object(Matching, "RenderWare/RxDependencyChase.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline auto,deferred"]),
         ],
     },
 ]

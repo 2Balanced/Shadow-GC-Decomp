@@ -14,8 +14,14 @@
  * The bump texture name is built by a static function that the compiler expands in fn_804A1A08 and
  * fn_804A2304 (its loop leaves retail's two dead branches at the end of fn_804A2304); its own copy
  * is never called, and the linker drops it.
- * Open: fn_804A09D0 (retail keeps the effect offset in r0 and the switch value in r3; 7 rows) and
- * fn_804A1A08 (saved registers permuted). */
+ * Status: Matching (wave 44; probes/RenderWare_RpMatFX_W44*.py).  The last two functions:
+ * fn_804A09D0 keeps the effect offset in r0 and the switch value in r3 once the switch value is a
+ * local and copy propagation is off for the function (the local then stays a variable, coloured
+ * after the offset).  fn_804A1A08: GC/2.7 turns `(u == v) ? v : 0`, and an `if`/`return` pair, into
+ * a branchless select; retail branches, which an `if` that overwrites a zero result inside an
+ * inline function gives (the result in r3, copied to r6), with the filter read ahead of it so that
+ * one load serves both; the two addressing fields are joined before the texture's other bits; and
+ * with that the saved locals take retail's registers in their declaration order. */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -172,6 +178,7 @@ void *fn_804A0894(void *object, s32 offset, s32 size) {
 }
 
 /* Material copy. */
+#pragma opt_propagation off
 void *fn_804A09D0(void *dstObject, const void *srcObject, s32 offset, s32 size) {
     RpMaterial *src = (RpMaterial *)srcObject;
     const MatFXMaterialData *srcData = MATFXMATERIALGETDATA(src);
@@ -185,7 +192,8 @@ void *fn_804A09D0(void *dstObject, const void *srcObject, s32 offset, s32 size) 
     fn_804A20D0(dst, srcData->flags);
     for (i = 0; i < 2; i++) {
         const MatFXEffectData *srcEffect = &srcData->data[i];
-        switch (srcEffect->flag) {
+        s32 flag = srcEffect->flag;
+        switch (flag) {
         case rpMATFXEFFECTBUMPMAP: {
             MatFXEffectData *dstEffect = &dstData->data[i];
             RwFrame *frame = fn_804A26BC(src);
@@ -239,6 +247,7 @@ void *fn_804A09D0(void *dstObject, const void *srcObject, s32 offset, s32 size) 
     }
     return dstObject;
 }
+#pragma opt_propagation reset
 
 /* Writes "texture present" and the texture chunk. */
 RwStream *fn_804A0C50(RwStream *stream, const RwTexture *texture) {
@@ -528,16 +537,25 @@ static void MatFXBumpTextureName(char *name, RwTexture *baseTexture, RwTexture *
 
 /* Builds the bump texture of a base texture and a height map: the height map becomes the alpha
  * channel of a copy of the base texture (white when there is none). */
+/* The addressing mode of a texture's filter/addressing word: the V mode when U has the same, else
+ * none (RwTextureGetAddressing's test). */
+static inline s32 MatFXAddressing(u32 word) {
+    s32 result = 0;
+
+    if (((word >> 8) & 0xF) == ((word >> 12) & 0xF)) result = (word >> 12) & 0xF;
+    return result;
+}
+
 RwTexture *fn_804A1A08(RwTexture *baseTexture, RwTexture *heightTexture) {
-    RwImage *heightImage;
+    RwRaster *baseRaster = NULL;
     RwRaster *heightRaster = heightTexture->raster;
     s32 heightWidth = heightRaster->width;
     s32 heightHeight = heightRaster->height;
     s32 width;
     s32 height;
-    RwTexture *texture;
-    RwRaster *baseRaster = NULL;
+    RwImage *heightImage;
     RwImage *image;
+    RwTexture *texture;
     RwRaster *raster;
     s32 rasterWidth;
     s32 rasterHeight;
@@ -592,18 +610,13 @@ RwTexture *fn_804A1A08(RwTexture *baseTexture, RwTexture *heightTexture) {
     fn_80489A1C(raster, image);
     texture = fn_8048CCDC(raster);
     if (baseTexture != NULL) {
-        u32 u = (baseTexture->filterAddressing >> 8) & 0xF;
-        u32 v = (baseTexture->filterAddressing >> 12) & 0xF;
-        addressing = (u == v) ? v : 0;
         filter = baseTexture->filterAddressing & 0xFF;
+        addressing = MatFXAddressing(baseTexture->filterAddressing);
     } else {
-        u32 u = (heightTexture->filterAddressing >> 8) & 0xF;
-        u32 v = (heightTexture->filterAddressing >> 12) & 0xF;
-        addressing = (u == v) ? v : 0;
         filter = heightTexture->filterAddressing & 0xFF;
+        addressing = MatFXAddressing(heightTexture->filterAddressing);
     }
-    texture->filterAddressing = (texture->filterAddressing & 0xFFFF00FF) | ((addressing << 8) & 0xF00) |
-                                ((addressing << 12) & 0xF000);
+    texture->filterAddressing = (texture->filterAddressing & 0xFFFF00FF) | (((addressing << 8) & 0xF00) | ((addressing << 12) & 0xF000));
     texture->filterAddressing = (texture->filterAddressing & 0xFFFFFF00) | (filter & 0xFF);
     fn_80487DB0(image);
     fn_80487DB0(heightImage);

@@ -23,10 +23,11 @@
  * where a fresh counter gets `li`); helpers expanded inline where retail keeps a parameter or a
  * count in a register of its own (DepGroupMerge's argument order, DepNodeCountRequired).
  *
- * Status: everything matches except fn_8049D934 (7 rows): the counter of its first loop and that
- * counter's stride come out in each other's registers (r6/r5 for retail's r5/r6); declaration
- * orders and scopes, separate counters, the duplicate test as an inline function and the
- * bound in a variable or re-read all keep it or make it worse.
+ * Status: Matching.  fn_8049D934 was the last (7 rows, wave 43): indexed by its counter, the first
+ * loop's counter and the stride the compiler derives from it came out in each other's registers
+ * (r6/r5 for retail's r5/r6) under every declaration order.  With the byte offset into the
+ * clusters of interest as a variable of its own, declared right after the counter and stepped
+ * ahead of it, both have retail's registers (probes/RenderWare_RxDependencyChase_W44.py).
  *
  * Functions keep their fn_ symbols; comments say what they do. */
 #include <dolphin/types.h>
@@ -418,6 +419,7 @@ u32 fn_8049D934(RxPipeline *pipeline) {
     u32 numNodes;
     RxPipelineNode *node;
     u32 j;
+    u32 off;
     u32 numClusters;
     u32 k;
     RxPipelineNode *dest;
@@ -428,8 +430,8 @@ u32 fn_8049D934(RxPipeline *pipeline) {
     do {
         nodeDef = node->nodeDef;
         numClusters = nodeDef->io.numClustersOfInterest;
-        for (j = 0; j < numClusters; j++) {
-            RxClusterDefinition *clusterDef = nodeDef->io.clustersOfInterest[j].clusterDef;
+        for (j = 0, off = 0; j < numClusters; off += sizeof(RxClusterRef), j++) {
+            RxClusterDefinition *clusterDef = *(RxClusterDefinition **)((u8 *)nodeDef->io.clustersOfInterest + off);
             if (clusterDef == NULL) {
                 RWERROR(1, (0x1F, node->nodeDef->name));
                 return 0x1F;

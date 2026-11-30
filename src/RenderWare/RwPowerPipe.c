@@ -26,8 +26,15 @@
  * (RxLockedPipeUnlock, 43 rows, register numbers only; it expands fn_8049B9A4, which therefore has
  * automatic inlining on, and the sort and node block grow as inline functions);
  * probes/RenderWare_RwPowerPipe_W43*.py.
- * NonMatching: fn_8049B674 (10 rows), fn_8049B8BC and fn_8049B92C (5 rows each), fn_8049BC4C
- * (15 rows), fn_8049C1E0 (43 rows); see the notes there. */
+ * Wave 44 (probes/RenderWare_RwPowerPipe_W44*.py) matched fn_8049BA30 and fn_8049CCB8 (the node
+ * offset of their loops as a variable of its own, declared and stepped next to the counter: the
+ * lever of RxDependencyChase's fn_8049D934), fn_8049B674 (the context's address formed behind the
+ * heap reset, and the node body's zero result stored itself) and fn_8049BC4C (the outputs address
+ * in two steps and walked by the fill loop, the sort data's address in three).
+ * NonMatching: fn_8049B8BC and fn_8049B92C (5 rows each: the aligned size and the stack pointer in
+ * each other's registers; inline, local and pointer spellings under pragma pairs leave it),
+ * fn_8049B350 (33 rows: retail tests the removed node's index in r6 and copies it to r31 and to
+ * the first loop's counter) and fn_8049C1E0 (43 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -272,18 +279,19 @@ RwDlPipeline *fn_8049CCB8(RwDlPipeline *pipeline) {
         }
         pipeline->locked = 1;
         if (pipeline->nodes != NULL) {
+            RwUInt32 offset;
             RwDlNodeDefinition *nodeDef;
             RwUInt32 i;
-            for (i = 0; i < pipeline->numNodes; i++) {
-                nodeDef = pipeline->nodes[i].nodeDef;
+            for (i = 0, offset = 0; i < pipeline->numNodes; offset += sizeof(RwDlPipelineNode), i++) {
+                nodeDef = ((RwDlPipelineNode *)((u8 *)pipeline->nodes + offset))->nodeDef;
                 if ((RwDlPipelineNodeTerm)nodeDef->nodeMethods[4] != NULL) {
-                    ((RwDlPipelineNodeTerm)nodeDef->nodeMethods[4])(&pipeline->nodes[i]);
+                    ((RwDlPipelineNodeTerm)nodeDef->nodeMethods[4])(((RwDlPipelineNode *)((u8 *)pipeline->nodes + offset)));
                 }
-                if (--pipeline->nodes[i].nodeDef->inputPipesCnt == 0 &&
+                if (--((RwDlPipelineNode *)((u8 *)pipeline->nodes + offset))->nodeDef->inputPipesCnt == 0 &&
                     (RwDlNodeTerm)nodeDef->nodeMethods[2] != NULL) {
-                    ((RwDlNodeTerm)nodeDef->nodeMethods[2])(pipeline->nodes[i].nodeDef);
+                    ((RwDlNodeTerm)nodeDef->nodeMethods[2])(((RwDlPipelineNode *)((u8 *)pipeline->nodes + offset))->nodeDef);
                 }
-                pipeline->nodes[i].slotClusterRefs = NULL;
+                ((RwDlPipelineNode *)((u8 *)pipeline->nodes + offset))->slotClusterRefs = NULL;
             }
         }
     }
@@ -598,12 +606,17 @@ RwBool fn_8049BC4C(RwDlPipeline *pipeline, RwDlPipelineNode *node, RwDlNodeDefin
         RwUInt32 i;
         RwUInt32 *outputs;
         RwDlTopSortData *sort;
-        outputs = (RwUInt32 *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38)) + pipeline->numNodes * 32;
+        outputs = (RwUInt32 *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38));
+        outputs += pipeline->numNodes * 32;
         node->outputs = outputs;
         node->numOutputs = numOutputs;
-        for (i = 0; i < node->numOutputs; i++) outputs[i] = (RwUInt32)-1;
-        sort = (RwDlTopSortData *)((RwUInt32 *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38)) +
-                                   RW_PIPE_GLOBAL(RwUInt32, 0x38) * 32) + pipeline->numNodes;
+        for (i = 0; i < node->numOutputs; i++) {
+            *outputs = (RwUInt32)-1;
+            outputs++;
+        }
+        sort = (RwDlTopSortData *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38));
+        sort = (RwDlTopSortData *)((RwUInt32 *)sort + RW_PIPE_GLOBAL(RwUInt32, 0x38) * 32);
+        sort += pipeline->numNodes;
         sort->word[0] = 0;
         sort->word[1] = 0;
         sort->word[2] = 0;
@@ -621,12 +634,13 @@ RwBool fn_8049BC4C(RwDlPipeline *pipeline, RwDlPipelineNode *node, RwDlNodeDefin
 static inline void RwDlPipelineSetNodeBlock(RwDlPipeline *dst, RwDlPipeline *src) {
     RwUInt32 *block = (RwUInt32 *)(dst->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38));
     RwInt32 i = src->numNodes - 1;
+    RwInt32 offset;
     RwUInt32 *outputs = block + i * 32;
     RwDlTopSortData *sort;
-    for (; i >= 0; i--) {
-        dst->nodes[i].outputs = outputs;
-        if (src->nodes[i].outputs != NULL) {
-            memcpy(dst->nodes[i].outputs, src->nodes[i].outputs, 32 * sizeof(RwUInt32));
+    for (offset = i * (RwInt32)sizeof(RwDlPipelineNode); i >= 0; offset -= (RwInt32)sizeof(RwDlPipelineNode), i--) {
+        ((RwDlPipelineNode *)((u8 *)dst->nodes + offset))->outputs = outputs;
+        if (((RwDlPipelineNode *)((u8 *)src->nodes + offset))->outputs != NULL) {
+            memcpy(((RwDlPipelineNode *)((u8 *)dst->nodes + offset))->outputs, ((RwDlPipelineNode *)((u8 *)src->nodes + offset))->outputs, 32 * sizeof(RwUInt32));
         }
         outputs -= 32;
     }
@@ -774,16 +788,18 @@ typedef void *(*RwDlNodeBody)(RwDlPipelineNode *node, void **params);
 RwDlPipeline *fn_8049B674(RwDlPipeline *pipeline, void *data, RwBool heapReset) {
     RwDlExecution *exec;
     void **params;
-    exec = &sExecution;
-    params = &exec->dataParam;
+    void *ret;
     if (heapReset && *(RwInt32 *)((u8 *)lbl_805F169C + 0x18) != 0) fn_8049ECFC(lbl_805F169C);
+    exec = &sExecution;
     exec->result = 1;
+    params = &exec->dataParam;
     exec->pipeline = pipeline;
     exec->dataParam = data;
     exec->heap = lbl_805F169C;
     pipeline->embeddedPacketState = 0;
-    if (((RwDlNodeBody)pipeline->nodes->nodeDef->nodeMethods[0])(pipeline->nodes, params) == NULL) {
-        exec->result = 0;
+    ret = ((RwDlNodeBody)pipeline->nodes->nodeDef->nodeMethods[0])(pipeline->nodes, params);
+    if (ret == NULL) {
+        exec->result = (RwBool)ret;
     }
     if (pipeline->embeddedPacketState > 1) {
         pipeline->embeddedPacketState = 2;

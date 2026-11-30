@@ -250,7 +250,14 @@ void fn_80493C84(RwDlRenderMode *mode, RwInt32 format) {
          * if (aa) used = 2;` swaps the address and copy registers of the mode copy above (39
          * rows). Probes: probes/Game_RwCpp56_R9.py; wave 42 (probes/RenderWare_RwGameCubeDevice_W42.py)
          * added the tested flag in a local, chained stores, other copy spellings and inline
-         * helpers with an if: the same two outcomes. */
+         * helpers with an if: the same two outcomes. Wave 44 (probes/RenderWare_RwGameCubeDevice_W44*.py,
+         * about 500 variants): GC/1.3.2 to 2.7 all load the constant arm of a conditional ahead of
+         * the branch whatever the condition's spelling; a variable (of the function, of a block
+         * or of an inline function) is coloured behind the structure copy's registers under every
+         * optimizer pragma pair. Retail's shape - the false arm first, then the true arm behind
+         * the test, in a value coloured like a temporary - is the one RpMatFX's fn_804A1A08 and
+         * RpMultiTextureGameCubeRender's fn_804A62E4 had, where an inline function's result local
+         * gave it; here that local is coloured too late. */
         used = (lbl_805F164C->gx.aa != 0) ? 2 : format;
         lbl_805F15E4 = used;
         lbl_805F15E8 = used;

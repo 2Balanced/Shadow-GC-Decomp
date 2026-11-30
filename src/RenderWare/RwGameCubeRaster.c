@@ -8,12 +8,15 @@
  * (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049572C and fn_804959C0, the two tiling copies, written the same way and 9
+ * NonMatching: fn_8049572C and fn_804959C0, the two tiling copies, written the same way and 5
  * rows from retail each (wave 43: the 4- and 8-bit cases match, x >> 3 and x >> 1 reducing to
- * retail's two counters; retail's 16-bit case keeps the row offset in r26 and leaves r23 unused,
- * and its 32-bit case swaps the registers of the pixel offset and its address), fn_80496408
- * (code identical: our object reaches the .data pool through the section
- * symbol where retail's split names the first object, @32). RasterLock (fn_80495C54) matches with
+ * retail's two counters.  Wave 44, probes/RenderWare_RwGameCubeRaster_W44*.py: the 32-bit case's
+ * registers are retail's with the pixel address as a local declared behind the offset and the row
+ * offset; what is left there is `li offset,0` standing last among the row's set-up where retail
+ * has it first, under every statement order, and the 16-bit case's row offset in r23 for retail's
+ * r26 with r23 unused, under all 720 declaration orders and with a second walking pointer).
+ * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
+ * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
  * fn_804955CC and fn_80496A20 are inlined into their later callers (#pragma auto_inline on). */
 #include <dolphin/types.h>
@@ -228,8 +231,9 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         break;
     }
     case 32: {
-        RwInt32 srcRow;
         RwInt32 offset;
+        RwInt32 srcRow;
+        u16 *from;
         RwInt32 tilesPerRow;
         RwInt32 y;
         u8 *line;
@@ -248,8 +252,9 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
             for (x = 0; x < width; x++) {
                 if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
                 at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
-                *(u16 *)(dst + at) = *(u16 *)(line + offset);
-                *(u16 *)(dst + (at + 0x20)) = *(u16 *)(line + offset + 2);
+                from = (u16 *)(line + offset);
+                *(u16 *)(dst + at) = from[0];
+                *(u16 *)(dst + (at + 0x20)) = from[1];
                 offset += 4;
             }
             srcRow += stride;
@@ -337,8 +342,9 @@ void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         break;
     }
     case 32: {
-        RwInt32 dstRow;
         RwInt32 offset;
+        RwInt32 dstRow;
+        u16 *to;
         RwInt32 tilesPerRow;
         RwInt32 y;
         u8 *line;
@@ -357,8 +363,9 @@ void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
             for (x = 0; x < width; x++) {
                 if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
                 at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
-                *(u16 *)(line + offset) = *(u16 *)(src + at);
-                *(u16 *)(line + offset + 2) = *(u16 *)(src + (at + 0x20));
+                to = (u16 *)(line + offset);
+                to[0] = *(u16 *)(src + at);
+                to[1] = *(u16 *)(src + (at + 0x20));
                 offset += 4;
             }
             dstRow += stride;
@@ -679,34 +686,8 @@ invalid_format:
         goto done;
     }
 dispatch:
-    if (sub == 0x600) goto case600;
-    if (sub < 0x600) {
-        if (sub == 0x300) goto case300;
-        if (sub < 0x300) {
-            if (sub == 0x200) goto case200;
-            if (sub < 0x200) {
-                if (sub == 0x100) goto case100;
-            }
-            goto invalid_sub;
-        }
-        if (sub == 0x500) goto case500;
-        if (sub < 0x500) {
-            if (sub == 0x400) goto case400;
-        }
-        goto invalid_sub;
-    }
-    if (sub == 0x900) goto case900;
-    if (sub < 0x900) {
-        if (sub == 0x800) goto case800;
-        if (sub < 0x800) {
-            if (sub == 0x700) goto case700;
-        }
-        goto invalid_sub;
-    }
-    if (sub == 0xA00) goto caseA00;
-    if (sub != 0xA00) goto invalid_sub;
-
-caseA00: {
+    switch (sub) {
+    case 0xA00: {
         if ((other & 0x4000) != 0) {
             viewport[3] = 8;
             viewport[4] = 2;
@@ -722,7 +703,7 @@ caseA00: {
         viewport[5] = 0;
         goto done;
     }
-case200: {
+    case 0x200: {
         if ((other & 0x4000) != 0) {
             viewport[3] = 8;
             viewport[4] = 1;
@@ -738,8 +719,8 @@ case200: {
         viewport[5] = 0;
         goto done;
     }
-case100:
-case300: {
+    case 0x100:
+    case 0x300: {
         if ((other & 0x4000) != 0) {
             viewport[3] = 8;
             viewport[4] = 2;
@@ -755,7 +736,7 @@ case300: {
         viewport[5] = 1;
         goto done;
     }
-case600: {
+    case 0x600: {
         if ((other & 0x6000) != 0) {
             RW_ERROR_STRING(2, "rwRASTERFORMAT888 invalid format");
             return 0;
@@ -765,7 +746,7 @@ case600: {
         object[5] = 0x20;
         goto done;
     }
-case500: {
+    case 0x500: {
         if ((other & 0x6000) != 0) {
             RW_ERROR_STRING(2, "rwRASTERFORMAT8888 invalid format");
             return 0;
@@ -775,25 +756,26 @@ case500: {
         object[5] = 0x20;
         goto done;
     }
-case400: {
+    case 0x400: {
         RW_ERROR_STRING(2, "rwRASTERFORMATLUM8 invalid format");
         return 0;
     }
-case700: {
+    case 0x700: {
         RW_ERROR_STRING(2, "rwRASTERFORMAT16 invalid format");
         return 0;
     }
-case800: {
+    case 0x800: {
         RW_ERROR_STRING(2, "rwRASTERFORMAT24 invalid format");
         return 0;
     }
-case900: {
+    case 0x900: {
         RW_ERROR_STRING(2, "rwRASTERFORMAT32 invalid format");
         return 0;
     }
-invalid_sub:
-    RW_ERROR(0x8000000D);
-    return 0;
+    default:
+        RW_ERROR(0x8000000D);
+        return 0;
+    }
 
 low_kind:
     if ((other & 0xF00) == 0) {
