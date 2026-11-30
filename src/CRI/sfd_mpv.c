@@ -4,8 +4,2872 @@
  * 0x805CB5E8-0x805DD688). The table lists fn_803F8348 (the init), fn_803F82B0 and fn_803F8290
  * at the file's top end and fn_803F4084 down to fn_803F3564; the code after the init (to
  * 0x803F90A8, the accessors on handle +0x1FC0) is the module's too (neighbour c7 started at
- * 0x803F90A8). The file runs past this share's end at 0x803F5AA8. The constant tables at
- * 0x80518708-0x8051892C (frame rates, time codes, the library's default parameters) are the next
- * file's .rodata. Not written yet (wave 45); no hand-written assembly in it.
+ * 0x803F90A8). The constant tables at 0x80518708-0x8051892C (frame rates, time codes, the
+ * library's default parameters) are the next file's .rodata. No hand-written assembly in it.
+ *
+ * The handle keeps the module's work at +0x23A8 (pointer at +0x1FC0): the MPV decoder, the
+ * creation parameters the library keeps in lbl_805CB5E8 between handles, the picture the decoder
+ * is working on, 16 frame entries of 0xE8 bytes (buffer, time code, picture information and a
+ * slot of the user data buffer kept at +0x1000) and the frame queues. The handle's time code
+ * block at +0xD30 is shared with CRI/sfd_time.c (fn_803FD830, fn_803FD868 take it).
+ *
+ * Written in full (wave 46); .rodata and .bss match, .text is 200 bytes longer than retail. 24 of
+ * 55 functions match. Open, mostly register allocation: retail keeps an inline function's pointer
+ * parameter (or a pointer local) in a register of its own and folds only its first use into the
+ * base (fn_803F3CF4's parameter checks, fn_803F6A70's time code, also CRI/sfd_sfh.c's
+ * fn_803F11A4 and CRI/sfd_mps.c's fn_803F1890, which matched once the pointer was a local
+ * assigned after a call); no pragma, flag set or compiler version reproduces it here. The search
+ * macros SFD_MPV_FIND/FINDB stand for code retail repeats with the caller's variables.
  */
 #include <CRI/c6.h>
+
+/* A time code (0x20 bytes): frame rate index, drop-frame flag, hours, minutes, seconds,
+ * frames, the temporal reference and two field counts. */
+typedef struct SfdMpvTcv {
+    s32 rate;
+    s32 drop;
+    s32 h;
+    s32 m;
+    s32 s;
+    s32 f;
+    s32 tref;
+    s16 x1c;
+    s16 x1e;
+} SfdMpvTcv;
+
+/* A time code record (0x2C bytes). */
+typedef struct SfdMpvTc {
+    s32 valid;
+    SfdMpvTcv v;        /* 0x04 */
+    s32 x24;
+    s32 x28;
+} SfdMpvTc;
+
+typedef struct SfdMpvTcRef {
+    s16 a;
+    s16 b;
+} SfdMpvTcRef;
+
+/* Frames per drop-frame time code unit (lbl_8051872C, lbl_8051874C). */
+typedef struct SfdMpvDf {
+    s32 hour;
+    s32 tenmin;
+    s32 min0;
+    s32 min;
+    s32 sec0;
+    s32 sec;
+    s32 ten;
+    s32 skip;
+} SfdMpvDf;
+
+/* The creation parameters (0x24 bytes). */
+typedef struct SfdMpvPrm {
+    s32 x00;
+    s32 x04;
+    s32 x08;
+    s32 x0c;
+    void *x10;
+    s32 x14;
+    s32 x18;
+    s32 nbuf;           /* 0x1C */
+    void *x20;
+} SfdMpvPrm;
+
+/* One frame's plane addresses and pitches. */
+typedef struct SfdMpvPlane {
+    u8 *x00;
+    u8 *x04;
+    u8 *x08;
+    s16 x0c;
+    s16 x0e;
+} SfdMpvPlane;
+
+typedef struct SfdMpvPlanes {
+    SfdMpvPlane p[2];
+    u8 *buf;            /* 0x20 */
+    void *pic;          /* 0x24 */
+    s32 x28;
+    s32 x2c;
+} SfdMpvPlanes;
+
+typedef struct SfdMpvPair {
+    u8 *p;
+    s32 len;
+} SfdMpvPair;
+
+/* The user data buffer: one slot per frame entry after the first. */
+typedef struct SfdMpvBuf {
+    u8 *buf;
+    s32 count;
+    s32 size;
+    SfdMpvPair pair[17];
+} SfdMpvBuf;
+
+typedef struct SfdMpvTime {
+    s32 x00[8];
+} SfdMpvTime;
+
+/* The parameters the library keeps between handles (lbl_805CB5E8). */
+typedef struct SfdMpvLib {
+    s32 x00;
+    s32 size;           /* 0x04 */
+    s32 count;          /* 0x08 */
+    u8 *buf;            /* 0x0C */
+    void *bufs[16];     /* 0x10 */
+    void *wk[2];        /* 0x50 */
+    SfdMpvPrm prm;      /* 0x58 */
+} SfdMpvLib;
+
+typedef struct SfdMpvFrmInfo {
+    s32 valid;
+    s32 x04;
+    s32 x08;
+    SfdMpvTc tc;        /* 0x0C */
+    u8 data[0x200];     /* 0x38 */
+    s32 len;            /* 0x238 */
+} SfdMpvFrmInfo;
+
+typedef struct SfdMpvFrmHdr {
+    u8 pad0[0xAD0];
+    SfdMpvFrmInfo info; /* 0xAD0 */
+} SfdMpvFrmHdr;
+
+/* The picture record handed to the user. */
+typedef struct SfdMpvOut {
+    s32 x00;
+    s32 x04;
+    s32 x08;
+    s32 x0c;
+    s32 x10;
+    s32 x14;
+    s32 x18;
+    s32 x1c;
+    void *x20;
+    s32 x24;
+    s32 x28;
+    s32 x2c;
+    s32 x30;
+    s32 x34;
+    SfdMpvPair *x38;
+    s32 x3c;
+    s32 x40;
+    s32 x44;
+    s32 x48;
+    s32 x4c;
+    s64 x50;
+    s32 x58;
+    s32 x5c;
+    s32 x60;
+    s32 x64;
+    s16 x68;
+    s16 x6a;
+    u8 b[0x0F];         /* 0x6C */
+    u8 pad[0x80 - 0x7B];
+} SfdMpvOut;
+
+typedef struct SfdMpvUsr {
+    s32 ref;
+    s32 x04;
+    SfdMpvOut out;      /* 0x08 */
+} SfdMpvUsr;
+
+/* The sequence header values kept in the handle (+0x90C). */
+typedef struct SfdMpvSeq {
+    s32 x00;
+    s32 x04;
+    s32 x08;
+    s32 x0c;
+    s32 x10;
+    s32 x14;
+    s32 x18;
+    s32 x1c;
+    s32 x20;
+} SfdMpvSeq;
+
+/* A 16-byte time stamp record (fn_803FB4C0). */
+typedef struct SfdMpvPtsRec {
+    s64 t;
+    u32 pos;
+    u32 len;
+} SfdMpvPtsRec;
+
+typedef struct SfdMpvRec {
+    u8 *data;
+    s32 len;
+} SfdMpvRec;
+
+typedef struct SfdMpvTm {
+    u8 pad0[0x18 - 0x0];
+    s32 (*fn)(void *hn, s32 type, s32 t, s32 arg); /* 0x18 */
+    SfdMpvTcv tcv; /* 0x1C */
+    SfdMpvTc tc3c; /* 0x3C */
+    SfdMpvTc tc68; /* 0x68 */
+    SfdMpvTc tc94; /* 0x94 */
+    SfdMpvTc tcC0; /* 0xC0 */
+    SfdMpvTc tcEC; /* 0xEC */
+    SfdMpvTc tc118; /* 0x118 */
+    u8 pad1[0x150 - 0x144];
+    s64 x150; /* 0x150 */
+    u8 pad2[0x164 - 0x158];
+    s32 x164; /* 0x164 */
+    u8 pad3[0x1F0 - 0x168];
+    s32 x1F0; /* 0x1F0 */
+    u8 pad4[0x27C - 0x1F4];
+    s32 x27C; /* 0x27C */
+    s32 x280; /* 0x280 */
+    s32 x284; /* 0x284 */
+    s32 x288; /* 0x288 */
+    u8 pad5[0x4B0 - 0x28C];
+    SfdMpvTcRef tbl[64]; /* 0x4B0 */
+} SfdMpvTm;
+
+typedef struct SfdMpvPic {
+    s32 x00; /* 0x0 */
+    s32 x04; /* 0x4 */
+    s32 x08; /* 0x8 */
+    s32 x0C; /* 0xC */
+    s32 x10; /* 0x10 */
+    s32 x14; /* 0x14 */
+    s32 x18; /* 0x18 */
+    s32 x1C; /* 0x1C */
+    s32 x20; /* 0x20 */
+    s32 x24; /* 0x24 */
+    s32 x28; /* 0x28 */
+    s32 x2C; /* 0x2C */
+    s32 x30; /* 0x30 */
+    s32 x34; /* 0x34 */
+    s32 x38; /* 0x38 */
+    s32 x3C; /* 0x3C */
+    s32 x40; /* 0x40 */
+    s32 x44; /* 0x44 */
+    s32 x48; /* 0x48 */
+    s32 x4C; /* 0x4C */
+    s16 x50; /* 0x50 */
+    s16 x52; /* 0x52 */
+    u8 b[0x14]; /* 0x54 */
+    s32 x68; /* 0x68 */
+    u8 pad0[0x80 - 0x6C];
+} SfdMpvPic;
+
+typedef struct SfdMpvFrm {
+    s32 x000; /* 0x0 */
+    s32 x004; /* 0x4 */
+    u8 *buf; /* 0x8 */
+    SfdMpvTc tc; /* 0xC */
+    s32 x038; /* 0x38 */
+    s32 x03C; /* 0x3C */
+    s32 x040; /* 0x40 */
+    s32 x044; /* 0x44 */
+    s32 x048; /* 0x48 */
+    s32 x04C; /* 0x4C */
+    s32 x050; /* 0x50 */
+    SfdMpvPair *pair; /* 0x54 */
+    s32 x058; /* 0x58 */
+    SfdMpvPic pic; /* 0x5C */
+    u8 pad0[0xE0 - 0xDC];
+    s64 xE0; /* 0xE0 */
+} SfdMpvFrm;
+
+typedef struct SfdMpvWork {
+    void *mpv; /* 0x0 */
+    SfdMpvPrm prm; /* 0x4 */
+    u8 *wk[2]; /* 0x28 */
+    u8 *buf[16]; /* 0x30 */
+    s32 x070; /* 0x70 */
+    s32 x074; /* 0x74 */
+    s32 x078; /* 0x78 */
+    s32 x07C; /* 0x7C */
+    s32 x080; /* 0x80 */
+    s32 x084; /* 0x84 */
+    s32 x088; /* 0x88 */
+    SfdMpvPic pic; /* 0x8C */
+    s32 x10C; /* 0x10C */
+    s32 x110; /* 0x110 */
+    s32 x114; /* 0x114 */
+    s32 x118; /* 0x118 */
+    s32 x11C; /* 0x11C */
+    s32 x120; /* 0x120 */
+    u8 pad0[0x128 - 0x124];
+    SfdMpvPtsRec pts; /* 0x128 */
+    s32 x138; /* 0x138 */
+    s32 x13C; /* 0x13C */
+    SfdMpvPlane rec[2]; /* 0x140 */
+    SfdMpvFrm *x160; /* 0x160 */
+    SfdMpvFrm *x164; /* 0x164 */
+    SfdMpvFrm *x168; /* 0x168 */
+    s32 x16C; /* 0x16C */
+    s32 x170; /* 0x170 */
+    s32 x174; /* 0x174 */
+    s32 x178; /* 0x178 */
+    u8 pad1[0x180 - 0x17C];
+    SfdMpvFrm frm[16]; /* 0x180 */
+    SfdMpvBuf bufs; /* 0x1000 */
+    u8 pad2[0x1098 - 0x1094];
+    s64 x1098; /* 0x1098 */
+} SfdMpvWork;
+
+typedef struct SfdMpvHn {
+    const void **x000; /* 0x0 */
+    u8 pad0[0x28 - 0x4];
+    s32 x028; /* 0x28 */
+    s32 x02C; /* 0x2C */
+    u8 pad1[0x38 - 0x30];
+    s32 x038; /* 0x38 */
+    u8 pad2[0x48 - 0x3C];
+    s32 x048; /* 0x48 */
+    u8 pad3[0x58 - 0x4C];
+    s32 x058; /* 0x58 */
+    s32 x05C; /* 0x5C */
+    u8 pad4[0x78 - 0x60];
+    s32 x078; /* 0x78 */
+    u8 pad5[0xF4 - 0x7C];
+    s32 x0F4; /* 0xF4 */
+    u8 pad6[0x90C - 0xF8];
+    SfdMpvSeq seq; /* 0x90C */
+    u8 pad7[0x950 - 0x930];
+    s32 x950; /* 0x950 */
+    u8 pad8[0x958 - 0x954];
+    s32 x958; /* 0x958 */
+    s32 x95C; /* 0x95C */
+    s32 x960; /* 0x960 */
+    s32 x964; /* 0x964 */
+    s32 x968; /* 0x968 */
+    s32 x96C; /* 0x96C */
+    u8 pad9[0x978 - 0x970];
+    s32 x978; /* 0x978 */
+    s32 x97C; /* 0x97C */
+    u8 pad10[0x9A0 - 0x980];
+    s64 x9A0; /* 0x9A0 */
+    s64 x9A8; /* 0x9A8 */
+    s64 x9B0; /* 0x9B0 */
+    u8 pad11[0xA04 - 0x9B8];
+    s32 xA04; /* 0xA04 */
+    s32 xA08; /* 0xA08 */
+    u8 pad12[0xA14 - 0xA0C];
+    s32 xA14; /* 0xA14 */
+    s32 xA18; /* 0xA18 */
+    s32 xA1C; /* 0xA1C */
+    u8 pad13[0xA68 - 0xA20];
+    s32 xA68; /* 0xA68 */
+    u8 pad14[0xAA4 - 0xA6C];
+    s32 xAA4; /* 0xAA4 */
+    u8 pad15[0xAB4 - 0xAA8];
+    s32 xAB4; /* 0xAB4 */
+    s32 xAB8; /* 0xAB8 */
+    u8 pad16[0xD30 - 0xABC];
+    SfdMpvTm tm; /* 0xD30 */
+    u8 pad17[0x16B0 - 0x12E0];
+    SfdMpvUsr usr[16]; /* 0x16B0 */
+    u8 pad18[0x1FC0 - 0x1F30];
+    SfdMpvWork *work; /* 0x1FC0 */
+    u8 pad19[0x1FC8 - 0x1FC4];
+    s32 x1FC8; /* 0x1FC8 */
+    s32 x1FCC; /* 0x1FCC */
+    u8 pad20[0x1FD8 - 0x1FD0];
+    s32 x1FD8; /* 0x1FD8 */
+    u8 pad21[0x23A8 - 0x1FDC];
+    SfdMpvWork mpvwork; /* 0x23A8 */
+    u8 pad22[0x3550 - 0x3448];
+    SfdMpvFrmHdr *frm; /* 0x3550 */
+    u8 pad23[0x3558 - 0x3554];
+    s32 x3558; /* 0x3558 */
+    s32 x355C; /* 0x355C */
+    SfdMpvTime time[8]; /* 0x3560 */
+} SfdMpvHn;
+
+extern const s32 lbl_80518708[9];
+extern const SfdMpvDf lbl_8051872C;
+extern const SfdMpvDf lbl_8051874C;
+extern const s32 lbl_80518908[9];
+u8 lbl_805CB664[0x12024];
+SfdMpvLib lbl_805CB5E8;
+
+
+
+s32 fn_803F1378(void *hn);
+void fn_803F1338(void *lock);
+void fn_803F1358(void *lock);
+s32 fn_803FC0D8(void *hn, s32 id);
+void fn_803FC178(void *hn, s32 id, s32 val);
+void *memcpy(void *dst, const void *src, u32 n);
+void *memset(void *dst, s32 c, u32 n);
+s32 fn_803EF8B8(SfdMpvHn *hn, s32 i, SfdSjInfo *out);
+s32 fn_803EF558(SfdMpvHn *hn, s32 i, s32 n);
+void fn_803EF370(SfdMpvHn *hn, s32 i, s32 n);
+s32 fn_803C9A7C(void *sj, s32 a, s32 b);
+s32 fn_803FC728(SfdMpvHn *hn, SfdMpvOut *out);
+void fn_803FD904(SfdMpvTc *tc, s32 a);
+void fn_803FD868(SfdMpvTm *tm, s32 t);
+s32 fn_803FD830(SfdMpvTm *tm, s32 t);
+void fn_803FD398(SfdMpvHn *hn, s32 *a, s32 *b);
+s32 fn_804021BC(s32 a, s32 b, s32 c, s32 d);
+s32 fn_803FC458(SfdMpvHn *hn);
+s64 fn_804023A0(s64 a, s64 b, s64 c);
+s32 fn_803D7654(u8 *buf, s32 len, s32 n);
+s32 fn_803D72D4(u8 *buf, s32 len, s32 n);
+void fn_803D7CAC(void *mpv, s32 *a, s32 *b);
+void fn_804022CC(void *p, s32 v, s32 n);
+void fn_803FCE40(SfdMpvTcv *tc, s32 *a, s32 *b);
+s64 fn_803FEA5C(void);
+void fn_803FE8A8(SfdMpvTime *t, s64 dt);
+void fn_803F9F50(SfdMpvHn *hn, s32 a, s32 type);
+s32 fn_803F9BE0(void);
+s32 fn_803D94D0(void *mpv, SfdMpvRec *rec, s32 *out);
+s32 fn_803D9FD8(void *mpv);
+void *fn_803DA2D8(void);
+s32 fn_803D79C8(void *mpv, void (*fn)(void *obj, s32 code), void *obj);
+s32 fn_803D9EF0(void *mpv, s32 id, s32 val);
+void fn_803D9E60(void *mpv, s32 id, s32 *val);
+s32 fn_803FC4F0(SfdMpvHn *hn, s32 a, s32 b);
+u8 *fn_803D7038(u8 *buf, s32 len, u32 mask);
+u32 fn_803D7224(u8 *p);
+s32 fn_803D7B38(void *mpv, void *sj, SfdMpvPlanes *pl);
+void fn_803DA090(void *mpv, s32 *a, s32 *b);
+void fn_803DA39C(void);
+s32 fn_803DA4D8(s32 n, void *work);
+s32 fn_803F08F0(SfdMpvHn *hn);
+s32 fn_803EF390(SfdMpvHn *hn, s32 i, void **sj);
+void fn_803EF068(void *sj, s32 *a, s32 *b);
+s64 fn_803EF03C(s64 t, u32 v);
+s32 fn_803EF2A0(SfdMpvHn *hn, s32 i);
+void fn_803EF2B0(SfdMpvHn *hn, s32 i, s32 v);
+s32 fn_803EF280(SfdMpvHn *hn, s32 i);
+void fn_803EF290(SfdMpvHn *hn, s32 i, s32 v);
+s32 fn_803EF3E4(SfdMpvHn *hn, s32 i);
+s32 fn_803EF488(SfdMpvHn *hn, s32 i);
+s32 fn_803FDCE8(SfdMpvHn *hn, s32 i);
+s32 fn_803D7DE8(void *mpv, s32 *st);
+void fn_803EF4F4(SfdMpvHn *hn, s32 i, u8 **a, u8 **b);
+void fn_803EF498(SfdMpvHn *hn, s32 i, u8 *a, u8 *b);
+s32 fn_803EF168(SfdMpvHn *hn, s32 i);
+u8 *fn_803D7124(u8 *end, s32 len, u32 mask);
+s32 fn_803F0864(void *hn);
+s32 fn_803F07B4(void *hn);
+s32 fn_803EF478(SfdMpvHn *hn, s32 i);
+s32 fn_803D7A90(void *mpv, void *sj);
+void fn_803F9EDC(SfdMpvHn *hn, s32 a, s32 type);
+s32 fn_803F05D0(SfdMpvHn *hn, s32 *a, s32 *b);
+s32 fn_80402344(s32 a, s32 b, s32 c);
+void fn_803F0734(SfdMpvHn *hn);
+void fn_803D9D04(void *mpv, u8 *buf, s32 size);
+s32 fn_803D9580(void *mpv, void *sj);
+s32 fn_803D7E48(void *mpv, SfdMpvPic *pic);
+void fn_803D9CE0(void *mpv, s32 a, s32 *len);
+s32 fn_803FB4C0(SfdMpvHn *hn, s32 idx, u8 *pos, SfdMpvPtsRec *out);
+s32 fn_803A8DA8(const void *a, const void *b, u32 n);
+void fn_803D7D20(void *mpv, s32 *a, s32 *b, s32 *c);
+void fn_803D35D4(void *dst, const void *src, s32 n);
+extern const SfdTrnIf lbl_80518560;
+
+static inline void SfdMpvFrmInit(SfdMpvFrm *fr, u8 **buf) {
+    fr->x000 = 0;
+    fr->x004 = 0;
+    fn_803FD904(&fr->tc, 0);
+    fr->buf = *buf;
+    fr->x038 = 0;
+    fr->x03C = 1;
+    fr->x040 = 0;
+    fr->x044 = 0;
+    fr->x048 = 0;
+    fr->x04C = 0;
+    fr->x050 = 0;
+    fr->x058 = -1;
+    fn_804022CC(&fr->pic, -1, 0x20);
+}
+
+static inline void SfdMpvFrmTime(SfdMpvHn *hn, SfdMpvFrm *fr) {
+    fr->x03C = fr->tc.x28;
+    fr->x038 = hn->tm.x164 + (fr->tc.x24 - hn->tm.tc118.x24);
+    fr->x04C = fr->tc.x24;
+    fr->x050 = fr->tc.x24 + hn->tm.x164;
+    if (hn->tm.x284 < fr->x038) {
+        hn->tm.x284 = fr->x038;
+        hn->tm.x288 = fr->x03C;
+    }
+}
+
+static inline void SfdMpvClrBuf(SfdMpvBuf *b) {
+    b->buf = NULL;
+    b->count = 0;
+    b->size = 0;
+    b->pair[0].p = NULL;
+    b->pair[0].len = 0;
+    b->pair[1].p = NULL;
+    b->pair[1].len = 0;
+    b->pair[2].p = NULL;
+    b->pair[2].len = 0;
+    b->pair[3].p = NULL;
+    b->pair[3].len = 0;
+    b->pair[4].p = NULL;
+    b->pair[4].len = 0;
+    b->pair[5].p = NULL;
+    b->pair[5].len = 0;
+    b->pair[6].p = NULL;
+    b->pair[6].len = 0;
+    b->pair[7].p = NULL;
+    b->pair[7].len = 0;
+    b->pair[8].p = NULL;
+    b->pair[8].len = 0;
+    b->pair[9].p = NULL;
+    b->pair[9].len = 0;
+    b->pair[10].p = NULL;
+    b->pair[10].len = 0;
+    b->pair[11].p = NULL;
+    b->pair[11].len = 0;
+    b->pair[12].p = NULL;
+    b->pair[12].len = 0;
+    b->pair[13].p = NULL;
+    b->pair[13].len = 0;
+    b->pair[14].p = NULL;
+    b->pair[14].len = 0;
+    b->pair[15].p = NULL;
+    b->pair[15].len = 0;
+    b->pair[16].p = NULL;
+    b->pair[16].len = 0;
+}
+
+static inline s32 SfdMpvSetBuf(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
+    SfdMpvBuf *b = &hn->work->bufs;
+    s32 i;
+    s32 n;
+    if (buf == NULL || count == 0 || size == 0) {
+        SfdMpvClrBuf(b);
+        return 0;
+    }
+    if (count < hn->x02C + 3) {
+        return fn_803F1478(hn, 0xFF000F1D);
+    }
+    b->buf = buf;
+    b->count = count;
+    b->size = size;
+    b->pair[0].p = buf;
+    buf += size;
+    b->pair[0].len = 0;
+    n = count - 1;
+    for (i = 0; i < ((n < 16) ? n : 16); i++) {
+        b->pair[i + 1].p = buf;
+        buf += size;
+        b->pair[i + 1].len = 0;
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvFrmLess(SfdMpvFrm *a, SfdMpvFrm *b) {
+    if (b == NULL) {
+        return 1;
+    }
+    if (a->x048 < b->x048) {
+        return 1;
+    }
+    if (a->x048 > b->x048) {
+        return 0;
+    }
+    if (a->pic.x34 < b->pic.x34) {
+        return 1;
+    }
+    if (a->pic.x34 > b->pic.x34) {
+        return 0;
+    }
+    if (a->pic.x30 < b->pic.x30) {
+        return 1;
+    }
+    if (a->pic.x30 > b->pic.x30) {
+        return 0;
+    }
+    if (a->pic.x68 < b->pic.x68) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
+    void *mpv;
+    if (hn == NULL) {
+        mpv = NULL;
+    } else {
+        if (fn_803F1378(hn) != 0) {
+            return fn_803F1478(NULL, 0xFF000181);
+        }
+        mpv = hn->work->mpv;
+    }
+    if (id == 5) {
+        val = 0;
+    }
+    if (fn_803D9EF0(mpv, id, val) != 0) {
+        return fn_803F1478(hn, 0xFF000F12);
+    }
+    return 0;
+}
+
+/* Finds the next start code whose type bit is in mask in the two chunks of an SJ, also across the
+ * chunk boundary (a macro: it sets the caller's code). */
+#define SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                       \
+    n1 = ((si).c1.len < 3) ? (si).c1.len : 3;                                                    \
+    n2 = ((si).c2.len < 3) ? (si).c2.len : 3;                                                    \
+    memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                             \
+    memcpy(tmp + n1, (si).c2.data, n2);                                                          \
+    lim = n1 + (n2 - 3);                                                                         \
+    p = tmp;                                                                                     \
+    for (i = 0; i < lim; i++, p++) {                                                             \
+        if ((code = fn_803D7224(p)) & (mask)) {                                                  \
+            pos = (si).c1.data + (si).c1.len - n1 + i;                                           \
+            goto found;                                                                          \
+        }                                                                                        \
+    }
+
+#define SFD_MPV_FIND(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
+    pos = fn_803D7038((si).c1.data, (si).c1.len, (mask));                                        \
+    if (pos != NULL) {                                                                           \
+        code = fn_803D7224(pos);                                                                 \
+    } else if ((si).c2.len == 0) {                                                               \
+        pos = NULL;                                                                              \
+    } else {                                                                                     \
+        SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
+        pos = fn_803D7038((si).c2.data, (si).c2.len, (mask));                                    \
+        if (pos != NULL) {                                                                       \
+            code = fn_803D7224(pos);                                                             \
+        } else {                                                                                 \
+            pos = NULL;                                                                          \
+        }                                                                                        \
+    }                                                                                            \
+found:
+
+#define SFD_MPV_FINDB(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
+    if ((si).c2.len != 0) {                                                                      \
+        pos = fn_803D7124((si).c2.data + (si).c2.len, (si).c2.len, (mask));                      \
+        if (pos != NULL) {                                                                       \
+            code = fn_803D7224(pos);                                                             \
+            goto found;                                                                          \
+        }                                                                                        \
+        SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
+    }                                                                                            \
+    pos = fn_803D7124((si).c1.data + (si).c1.len, (si).c1.len, (mask));                          \
+    if (pos != NULL) {                                                                           \
+        code = fn_803D7224(pos);                                                                 \
+    } else {                                                                                     \
+        pos = NULL;                                                                              \
+    }                                                                                            \
+found:
+
+static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
+    s32 fld = tc->v.x1c + tc->v.x1e;
+    s32 fps = lbl_80518708[tc->v.rate];
+    s32 n = tc->v.f + (tc->v.tref + 1) + fld / 2;
+    s32 sec = n / fps;
+    s32 s = tc->v.s + sec;
+    s32 m = tc->v.m + s / 60;
+    s32 h;
+    s32 f;
+    s = s % 60;
+    h = tc->v.h + m / 60;
+    m = m % 60;
+    f = n - sec * fps;
+    if (tc->v.drop != 0 && s == 0 && m % 10 != 0 && (f == 0 || f == 1)) {
+        f = 2;
+    }
+    v->rate = tc->v.rate;
+    v->drop = tc->v.drop;
+    v->h = h;
+    v->m = m;
+    v->s = s;
+    v->f = f;
+    v->x1e = fld % 2;
+}
+
+static inline SfdMpvFrmInfo *SfdMpvGetFrmInfo(SfdMpvHn *hn, SfdMpvWork *w) {
+    if (hn->frm == NULL) {
+        return NULL;
+    }
+    if (w->x088 > 0) {
+        return NULL;
+    }
+    return &hn->frm->info;
+}
+SfdMpvFrm *fn_803F9064(SfdMpvHn *hn, u8 *pic);
+SfdMpvFrm *fn_803F8FC0(SfdMpvHn *hn, s32 id);
+s32 *fn_803F8F74(SfdMpvHn *hn, SfdMpvFrm *fr);
+void fn_803F8F64(SfdMpvHn *hn);
+s32 fn_803F8F58(SfdMpvHn *hn);
+void fn_803F8F4C(SfdMpvHn *hn, s32 v);
+s32 fn_803F8EB0(SfdMpvHn *hn);
+SfdMpvFrm *fn_803F8E1C(SfdMpvHn *hn);
+void fn_803F8E08(SfdMpvFrm *fr);
+void fn_803F8DF4(SfdMpvFrm *fr);
+void fn_803F8DE0(SfdMpvFrm *fr);
+void fn_803F8DAC(SfdMpvFrm *fr);
+void fn_803F8D80(SfdMpvFrm *fr);
+SfdMpvFrm *fn_803F8C30(SfdMpvHn *hn);
+s32 fn_803F8BD0(SfdMpvHn *hn);
+SfdMpvFrm *fn_803F8974(SfdMpvHn *hn);
+s32 fn_803F894C(SfdMpvHn *hn);
+void fn_803F87EC(SfdMpvPrm *prm, s32 *wk, s32 *bufs);
+void fn_803F8764(u8 *buf, s32 w, s32 h, SfdMpvPlane *pl);
+s32 fn_803F86B8(SfdMpvHn *hn, s32 id, s32 val);
+s32 fn_803F861C(SfdMpvHn *hn, s32 *val, u32 size);
+void fn_803F85A0(SfdMpvHn *hn, s32 *val, s32 n);
+s32 fn_803F83FC(SfdMpvHn *hn, u8 *buf, s32 count, s32 size);
+s32 fn_803F8348(void);
+s32 fn_803F82D4(void);
+s32 fn_803F82B0(void);
+s32 fn_803F8290(SfdMpvHn *hn);
+s32 fn_803F7E74(SfdMpvHn *hn);
+s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more);
+s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q);
+s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more);
+s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj);
+s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res);
+void fn_803F5AA8(SfdMpvHn *hn, SfdMpvPic *pic, s32 reset);
+void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on);
+void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc);
+s32 fn_803F5134(SfdMpvHn *hn, SfdMpvSeq *pic);
+s32 fn_803F4D04(SfdMpvHn *hn, SfdChunk *ck);
+s32 fn_803F47F4(SfdMpvHn *hn, void *sj);
+s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out);
+s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask);
+s32 fn_803F4084(SfdMpvHn *hn);
+s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w);
+void fn_803F3CB0(void *obj, s32 code);
+s32 fn_803F3BA0(SfdMpvHn *hn);
+s32 fn_803F3B98(void);
+s32 fn_803F3B90(void);
+s32 fn_803F3B80(SfdMpvHn *hn);
+s32 fn_803F3B78(void);
+s32 fn_803F3B50(SfdMpvHn *hn);
+s32 fn_803F3B28(SfdMpvHn *hn);
+s32 fn_803F3A58(SfdMpvHn *hn, SfdMpvOut **out, s32 *id);
+void fn_803F37F4(SfdMpvHn *hn, SfdMpvFrm *fr, SfdMpvOut **out);
+s32 fn_803F36D8(SfdMpvHn *hn, u8 *pic, s32 id);
+s32 fn_803F3564(SfdMpvHn *hn);
+
+SfdMpvFrm *fn_803F9064(SfdMpvHn *hn, u8 *pic) {
+    SfdMpvFrm *fr = hn->work->frm;
+    SfdMpvUsr *u = hn->usr;
+    s32 i;
+    for (i = 0; i < 16; i++, u++) {
+        if ((u8 *)&u->out == pic) {
+            return &fr[i];
+        }
+    }
+    return NULL;
+}
+
+SfdMpvFrm *fn_803F8FC0(SfdMpvHn *hn, s32 id) {
+    SfdMpvFrm *fr = hn->work->frm;
+    s32 i;
+    for (i = 0; i < 16; i++, fr++) {
+        if (fr->x058 == id) {
+            return fr;
+        }
+    }
+    return NULL;
+}
+
+s32 *fn_803F8F74(SfdMpvHn *hn, SfdMpvFrm *fr) {
+    SfdMpvFrm *p = hn->work->frm;
+    s32 i;
+    for (i = 0; i < hn->work->x178; i++, p++) {
+        if (p == fr) {
+            return &hn->usr[i].ref;
+        }
+    }
+    return NULL;
+}
+
+void fn_803F8F64(SfdMpvHn *hn) {
+    hn->work->x07C = 1;
+}
+
+s32 fn_803F8F58(SfdMpvHn *hn) {
+    return hn->work->x07C;
+}
+
+void fn_803F8F4C(SfdMpvHn *hn, s32 v) {
+    hn->work->x080 = v;
+}
+
+s32 fn_803F8EB0(SfdMpvHn *hn) {
+    s32 lock[2];
+    SfdMpvWork *w;
+    SfdMpvFrm *fr;
+    s32 n;
+    s32 i;
+    fn_803F1358(lock);
+    w = hn->work;
+    n = 0;
+    fr = w->frm;
+    for (i = 0; i < w->x178; i++, fr++) {
+        if ((fr->x000 == 2 || fr->x000 == 4) && fr->x058 == -1) {
+            n++;
+        }
+    }
+    if (w->x07C == 1 && n == 0) {
+        n = -1;
+    }
+    fn_803F1338(lock);
+    return n;
+}
+
+SfdMpvFrm *fn_803F8E1C(SfdMpvHn *hn) {
+    s32 lock[2];
+    SfdMpvWork *w;
+    SfdMpvFrm *fr;
+    s32 i;
+    fn_803F1358(lock);
+    w = hn->work;
+    fr = w->frm;
+    for (i = 0; i < w->x178; i++, fr++) {
+        if (fr->x000 == 0 && fr->x004 == 0) {
+            fr->x000 = 1;
+            break;
+        }
+    }
+    if (i == w->x178) {
+        fr = NULL;
+    }
+    fn_803F1338(lock);
+    return fr;
+}
+
+void fn_803F8E08(SfdMpvFrm *fr) {
+    if (fr == NULL) {
+        return;
+    }
+    fr->x000 = 0;
+}
+
+void fn_803F8DF4(SfdMpvFrm *fr) {
+    if (fr == NULL) {
+        return;
+    }
+    fr->x000 = 2;
+}
+
+void fn_803F8DE0(SfdMpvFrm *fr) {
+    if (fr == NULL) {
+        return;
+    }
+    fr->x000 = 4;
+}
+
+void fn_803F8DAC(SfdMpvFrm *fr) {
+    if (fr == NULL) {
+        return;
+    }
+    if (fr->x000 == 4) {
+        fr->x000 = 3;
+    } else {
+        fr->x000 = 0;
+    }
+    fr->x058 = -1;
+}
+
+void fn_803F8D80(SfdMpvFrm *fr) {
+    if (fr == NULL) {
+        return;
+    }
+    if (fr->x000 == 4) {
+        fr->x000 = 2;
+    } else {
+        fr->x000 = 0;
+    }
+}
+
+SfdMpvFrm *fn_803F8C30(SfdMpvHn *hn) {
+    s32 lock[2];
+    SfdMpvWork *w;
+    SfdMpvFrm *fr;
+    SfdMpvFrm *best;
+    s32 n;
+    s32 i;
+    fn_803F1358(lock);
+    w = hn->work;
+    best = NULL;
+    n = 0;
+    fr = w->frm;
+    for (i = 0; i < w->x178; i++, fr++) {
+        if ((fr->x000 == 2 || fr->x000 == 4) && fr->x058 == -1) {
+            n++;
+            if (SfdMpvFrmLess(fr, best) != 0) {
+                best = fr;
+            }
+        }
+    }
+    if (n == 1 && w->x07C == 0 && w->x080 == 0) {
+        best = NULL;
+    }
+    fn_803F1338(lock);
+    return best;
+}
+
+s32 fn_803F8BD0(SfdMpvHn *hn) {
+    if (fn_803F1378(hn) != 0) {
+        fn_803F1478(NULL, 0xFF000183);
+        return 0;
+    }
+    return fn_803F8974(hn) != NULL;
+}
+
+SfdMpvFrm *fn_803F8974(SfdMpvHn *hn) {
+    s32 lock[2];
+    SfdMpvWork *w;
+    SfdMpvFrm *fr;
+    SfdMpvFrm *best;
+    SfdMpvFrm *next;
+    s32 n;
+    s32 i;
+    fn_803F1358(lock);
+    if (hn->x048 != 4) {
+        next = NULL;
+    } else {
+        w = hn->work;
+        best = NULL;
+        next = NULL;
+        n = 0;
+        fr = w->frm;
+        for (i = 0; i < w->x178; i++, fr++) {
+            if ((fr->x000 == 2 || fr->x000 == 4) && fr->x058 == -1) {
+                n++;
+                if (SfdMpvFrmLess(fr, best) != 0) {
+                    next = best;
+                    best = fr;
+                } else if (SfdMpvFrmLess(fr, next) != 0) {
+                    next = fr;
+                }
+            }
+        }
+        if (w->x07C == 0) {
+            n--;
+        }
+        if (n <= 0) {
+            next = NULL;
+        } else if (n == 1) {
+            next = NULL;
+        }
+        if (next != NULL && fn_803FC0D8(hn, 0xF) != 0 && fn_803FC4F0(hn, next->x038, next->x03C) == 0) {
+            next = NULL;
+        }
+    }
+    fn_803F1338(lock);
+    return next;
+}
+
+s32 fn_803F894C(SfdMpvHn *hn) {
+    s32 id = hn->x05C++;
+    if (hn->x05C < 0) {
+        hn->x05C = 0;
+    }
+    return id;
+}
+
+void fn_803F87EC(SfdMpvPrm *prm, s32 *wk, s32 *bufs) {
+    SfdMpvLib *lib = &lbl_805CB5E8;
+    s32 i;
+    lib->prm = *prm;
+    lib->prm.x10 = NULL;
+    lib->prm.x20 = NULL;
+    lib->wk[0] = (void *)((wk[0] + 31) & ~31);
+    lib->wk[1] = (void *)((wk[1] + 31) & ~31);
+    for (i = 0; i < 16; i++) {
+        if (i < prm->nbuf) {
+            lib->bufs[i] = (void *)((bufs[i] + 31) & ~31);
+        } else {
+            lib->bufs[i] = NULL;
+        }
+    }
+}
+
+void fn_803F8764(u8 *buf, s32 w, s32 h, SfdMpvPlane *pl) {
+    s32 mbw = (w + 15) / 16 * 16;
+    s32 mbh = (h + 15) / 16 * 16;
+    s32 ypitch = (mbw + 31) / 32 * 32;
+    s32 cpitch = (mbw / 2 + 31) / 32 * 32;
+    pl->x0e = ypitch;
+    pl->x0c = cpitch;
+    pl->x08 = buf;
+    pl->x00 = pl->x08 + mbh * ypitch;
+    pl->x04 = pl->x00 + mbh / 2 * cpitch;
+}
+
+s32 fn_803F86B8(SfdMpvHn *hn, s32 id, s32 val) {
+    return SfdMpvSetPrm(hn, id, val);
+}
+
+s32 fn_803F861C(SfdMpvHn *hn, s32 *val, u32 size) {
+    void *mpv = hn->work->mpv;
+    s32 n;
+    s32 i;
+    if (mpv == NULL) {
+        return 0;
+    }
+    n = (size / 4 > 16) ? 16 : size / 4;
+    for (i = 0; i < n; i++) {
+        fn_803D9E60(mpv, i, val++);
+    }
+    return n;
+}
+
+void fn_803F85A0(SfdMpvHn *hn, s32 *val, s32 n) {
+    void *mpv = hn->work->mpv;
+    s32 i;
+    if (mpv != NULL) {
+        for (i = 0; i < n; i++) {
+            fn_803D9EF0(mpv, i, *val++);
+        }
+    }
+}
+
+s32 fn_803F83FC(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
+    if (fn_803F1378(hn) != 0) {
+        return fn_803F1478(NULL, 0xFF000185);
+    }
+    return SfdMpvSetBuf(hn, buf, count, size);
+}
+
+s32 fn_803F8348(void) {
+    SfdMpvLib *lib = &lbl_805CB5E8;
+    s32 err;
+    if (fn_803F82D4() != 0) {
+        for (;;) {
+        }
+    }
+    if ((err = fn_803DA4D8(8, lbl_805CB664)) != 0) {
+        return fn_803F1478(NULL, (err == 0xFF03FF05) ? 0xFF000F13 : 0xFF000F01);
+    }
+    memset(&lib->prm, 0, sizeof(lib->prm));
+    memset(lib->wk, 0, sizeof(lib->wk));
+    memset(lib->bufs, 0, sizeof(lib->bufs));
+    lib->x00 = 0;
+    return 0;
+}
+
+/* The library's size checks, kept as retail has them: the sizes are read from variables, so the
+ * compares of two constants stay in the code. */
+s32 fn_803F82D4(void) {
+    s32 size = 0x204;
+    s32 a = 0x80;
+    s32 n = 4;
+    if (a != 0x80) {
+        return fn_803F1478(NULL, 0xFF000F1A);
+    }
+    if (size > 0x204) {
+        return fn_803F1478(NULL, 0xFF000F1A);
+    }
+    if (n != 4) {
+        return fn_803F1478(NULL, 0xFF000F1E);
+    }
+    return 0;
+}
+
+s32 fn_803F82B0(void) {
+    fn_803DA39C();
+    return 0;
+}
+
+s32 fn_803F8290(SfdMpvHn *hn) {
+    return fn_803F7E74(hn);
+}
+
+static inline s32 SfdMpvInFull(SfdMpvHn *hn) {
+    SfdMpvWork *w = hn->work;
+    void *mpv = w->mpv;
+    s32 st;
+    s32 k;
+    s32 m;
+    if (fn_803EF280(hn, hn->x1FC8) == 1) {
+        return 1;
+    }
+    if (hn->x078 != 0 && hn->x0F4 == 0) {
+        return 1;
+    }
+    fn_803D7DE8(mpv, &st);
+    if (st == 0x3FFFF) {
+        return 1;
+    }
+    if (fn_803EF3E4(hn, 1) >= w->x114) {
+        return 1;
+    }
+    k = fn_803FDCE8(hn, 1) == 0;
+    m = fn_803EF488(hn, k);
+    if (fn_803EF3E4(hn, k) >= m) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvOutFull(SfdMpvHn *hn) {
+    s32 lim;
+    s32 n;
+    if (fn_803F8F58(hn) != 0) {
+        return 1;
+    }
+    lim = hn->xA68;
+    if (lim == -1) {
+        lim = hn->x02C;
+    }
+    if (hn->x02C < lim) {
+        lim = hn->x02C;
+    }
+    n = fn_803F8EB0(hn);
+    if (hn->x058 == 2) {
+        n += hn->x968;
+    }
+    if (n < lim) {
+        return 0;
+    }
+    if (SfdMpvInFull(hn) != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvDone(SfdMpvHn *hn, s32 n) {
+    if (fn_803F8F58(hn) == 0) {
+        return 0;
+    }
+    if (n == 0) {
+        return 1;
+    }
+    if (hn->x058 == 1 && n == 1 && hn->x968 > hn->x96C) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 fn_803F7E74(SfdMpvHn *hn) {
+    SfdMpvWork *w;
+    void *mpv;
+    SfdMpvRec rec;
+    s32 out;
+    s32 err;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 more;
+    void *sj;
+    s32 x;
+    s32 y;
+    s32 sjo;
+    s32 sji;
+    s32 n;
+    if (fn_803FC0D8(hn, 5) == 0) {
+        return 0;
+    }
+    if (fn_803EF280(hn, hn->x1FCC) == 1) {
+        return 0;
+    }
+    if (fn_803FC0D8(hn, 0x1C) != 0 && fn_803F08F0(hn) != -1) {
+        SfdMpvSetPrm(hn, 5, 0);
+    }
+    if (hn->x048 == 2) {
+        w = hn->work;
+        mpv = w->mpv;
+        rec.data = (u8 *)fn_803FC0D8(hn, 0x5D);
+        rec.len = fn_803FC0D8(hn, 0x5E);
+        if (rec.data != NULL && rec.len != 0 && w->x078 == 0xC0 && fn_803D94D0(mpv, &rec, &out) == 0) {
+            w->x074 = 2;
+            w->x078 = 0xC8;
+        }
+    }
+    do {
+        if ((err = fn_803F770C(hn, &a, &b, &c)) != 0) {
+            break;
+        }
+        if ((err = fn_803F6DB8(hn, a, b, c, &more)) != 0) {
+            break;
+        }
+    } while (more != 0);
+    fn_803EF390(hn, hn->x1FC8, &sj);
+    if (sj != NULL) {
+        fn_803EF068(sj, &x, &y);
+        hn->x9A0 = fn_803EF03C(hn->x9A0, x);
+    }
+    sjo = hn->x1FCC;
+    sji = hn->x1FC8;
+    if (fn_803EF2A0(hn, sjo) != 1 && fn_803EF2A0(hn, sji) == 1 && SfdMpvOutFull(hn) != 0) {
+        fn_803EF2B0(hn, sjo, 1);
+        if (hn->tm.tc118.x24 != 0x7FFFFFFF) {
+            hn->tm.tc118.valid = 1;
+        }
+    }
+    n = fn_803F8EB0(hn);
+    if (n == -1 || SfdMpvDone(hn, n) != 0) {
+        fn_803EF290(hn, hn->x1FCC, 1);
+        if (hn->x950 == 0) {
+            fn_803FC178(hn, 5, 0);
+        }
+    }
+    return err;
+}
+
+static inline s32 SfdMpvChkSpace(SfdMpvHn *hn) {
+    s32 sj = hn->x1FC8;
+    if (fn_803EF488(hn, sj) - fn_803EF168(hn, sj) < hn->x028) {
+        return fn_803F1478(hn, 0xFF000F1C);
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvOff(SfdSjInfo *si, u8 *p) {
+    if (si->c1.data <= p && p < si->c1.data + si->c1.len) {
+        return p - si->c1.data;
+    }
+    if (si->c2.data <= p && p < si->c2.data + si->c2.len) {
+        return si->c1.len + (p - si->c2.data);
+    }
+    return 0;
+}
+
+s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
+    s32 sj;
+    SfdSjInfo si;
+    u8 tmp1[8];
+    u8 tmp2[8];
+    u8 tmp3[8];
+    u8 tmp4[8];
+    u8 *q;
+    u8 *r;
+    s32 err;
+    u32 code;
+    u32 c;
+    u32 t;
+    u8 *pos;
+    s32 n1;
+    s32 n2;
+    s32 lim;
+    u8 *p;
+    s32 i;
+    u8 *end;
+    *len = 0;
+    sj = hn->x1FC8;
+    *pcode = 0;
+    *more = 0;
+    if ((err = fn_803EF8B8(hn, sj, &si)) != 0) {
+        return err;
+    }
+    if (si.c1.len == 0) {
+        return 0;
+    }
+    code = 0;
+    SFD_MPV_FIND(si, 0xCE, tmp1, pos, code, t, n1, n2, lim, p, i, found1)
+    if (pos != si.c1.data) {
+        if (pos == NULL) {
+            n1 = si.c1.len + (si.c2.len - 3);
+            *len = (n1 > 0) ? n1 : 0;
+        } else {
+            *len = SfdMpvOff(&si, pos);
+        }
+        if (*len > 0) {
+            *more = 1;
+            return 0;
+        }
+    }
+    *pcode = code;
+    *len = 4;
+    if (code & 0x80) {
+        return 0;
+    }
+    fn_803EF4F4(hn, sj, &q, &r);
+    if (fn_803F7368(&si, code, q) != 0) {
+        q = NULL;
+        if (si.c2.len == 0) {
+            end = si.c1.data + si.c1.len;
+        } else {
+            end = si.c2.data + si.c2.len;
+        }
+        if (r != end) {
+            r = end;
+            SFD_MPV_FINDB(si, 0xCC, tmp2, pos, c, t, n1, n2, lim, p, i, found2)
+            q = pos;
+            fn_803EF498(hn, sj, pos, r);
+        }
+    }
+    if (q == NULL) {
+        return SfdMpvChkSpace(hn);
+    }
+    switch (fn_803D7224(q)) {
+    case 8:
+        if (code & 0x40) {
+            SFD_MPV_FIND(si, 8, tmp3, pos, c, t, n1, n2, lim, p, i, found3)
+            if (pos == NULL || pos == q) {
+                return SfdMpvChkSpace(hn);
+            }
+        }
+        break;
+    case 4:
+        if (code & 0x48) {
+            SFD_MPV_FIND(si, 4, tmp4, pos, c, t, n1, n2, lim, p, i, found4)
+            if (pos == NULL || pos == q) {
+                return SfdMpvChkSpace(hn);
+            }
+        }
+        break;
+    case 0x40:
+    case 0x80:
+        break;
+    }
+    *len = SfdMpvOff(&si, q);
+    return 0;
+}
+
+s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
+    u8 buf[4];
+    u8 tmp3[8];
+    u8 tmp4[8];
+    s32 k;
+    u32 c;
+    u32 t;
+    u8 *pos;
+    s32 n1;
+    s32 n2;
+    s32 lim;
+    u8 *p;
+    s32 i;
+    if (q == NULL) {
+        return 1;
+    }
+    if (q == si->c1.data) {
+        return 1;
+    }
+    if (q > si->c1.data && q - si->c1.data <= 3) {
+        return 1;
+    }
+    if (q >= si->c1.data && q < si->c1.data + si->c1.len) {
+        k = (q + 4) - (si->c1.data + si->c1.len);
+        if (k > 0) {
+            if (k > si->c2.len) {
+                return 1;
+            }
+            memcpy(buf, q, 4 - k);
+            memcpy(buf + 4 - k, si->c2.data, k);
+        } else {
+            memcpy(buf, q, 4);
+        }
+    } else if (q >= si->c2.data && q < si->c2.data + si->c2.len) {
+        if ((q + 4) - (si->c2.data + si->c2.len) > 0) {
+            return 1;
+        }
+        memcpy(buf, q, 4);
+    } else {
+        return 1;
+    }
+    switch (fn_803D7224(buf)) {
+    case 8:
+        if (code & 0x40) {
+            SFD_MPV_FIND(*si, 8, tmp3, pos, c, t, n1, n2, lim, p, i, found3)
+            if (pos == NULL || pos == q) {
+                return 1;
+            }
+        }
+        break;
+    case 4:
+        if (code & 0x48) {
+            SFD_MPV_FIND(*si, 4, tmp4, pos, c, t, n1, n2, lim, p, i, found4)
+            if (pos == NULL || pos == q) {
+                return 1;
+            }
+        }
+        break;
+    case 0x40:
+    case 0x80:
+        break;
+    default:
+        return 1;
+    }
+    return 0;
+}
+
+static inline void SfdMpvGetData(SfdMpvHn *hn, SfdChunk *ck) {
+    SfdSjInfo si;
+    if (fn_803EF8B8(hn, hn->x1FC8, &si) != 0) {
+        ck->data = NULL;
+        ck->len = 0;
+    } else {
+        *ck = si.c1;
+    }
+}
+
+static inline s32 SfdMpvSkipDec(SfdMpvHn *hn, SfdSj *sj) {
+    SfdMpvWork *w = hn->work;
+    void *mpv = w->mpv;
+    s32 used;
+    s32 res;
+    s32 err;
+    if (hn->tm.tcC0.x24 < hn->tm.tc118.x24) {
+        hn->tm.tcEC = hn->tm.tcC0;
+    }
+    used = fn_803C9A7C(sj, 0, 1);
+    res = fn_803D7A90(mpv, sj);
+    used = fn_803C9A7C(sj, 0, 1) - used;
+    switch (res) {
+    case 0:
+        err = 0;
+        break;
+    case -2:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -2);
+        }
+        break;
+    case -3:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -3);
+        }
+        break;
+    default:
+        err = fn_803F1478(hn, 0xFF000F07);
+        break;
+    }
+    fn_803EF370(hn, hn->x1FC8, used);
+    hn->x9A8 += used;
+    if (err != 0) {
+        return err;
+    }
+    if ((s8)w->pic.b[4] == 0) {
+        w->x16C = 1;
+    }
+    fn_803F9EDC(hn, 1, w->pic.x18);
+    return 0;
+}
+
+static inline s32 SfdMpvIsEnd(SfdMpvHn *hn, s32 len, s32 code, s32 flag) {
+    if (flag != 0) {
+        return 0;
+    }
+    if (code == 0x80) {
+        return 1;
+    }
+    if (len <= 4 && fn_803EF280(hn, hn->x1FC8) == 1) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
+    SfdMpvWork *w;
+    s32 err;
+    SfdSj *sj;
+    SfdMpvTc *tc;
+    SfdSj *s;
+    SfdChunk ck;
+    SfdChunk cd;
+    s32 res;
+    *more = 0;
+    w = hn->work;
+    hn->x978 = 0;
+    if (w->x078 != 0xCC || w->x170 == 0) {
+        code &= 0xCC;
+    }
+    if ((err = fn_803EF390(hn, hn->x1FC8, (void **)&sj)) != 0) {
+        return 0;
+    }
+    if (sj == NULL) {
+        return 0;
+    }
+    if (code & 0xC8) {
+        fn_803F8F4C(hn, 1);
+    }
+    if (code == 0x80) {
+        tc = &hn->tm.tc94;
+        if (hn->x1FD8 < 0) {
+            hn->x1FD8 = fn_803EF478(hn, hn->x1FC8) + 4;
+        }
+        if (tc->x24 < 0) {
+            *tc = hn->tm.tc68;
+        }
+    }
+    if (code == 0x80 && fn_803F0864(hn) != 0) {
+        if (fn_803F6A70(hn, sj) == 0) {
+            *more = 1;
+        }
+        return err;
+    }
+    if (code == 0x80 && fn_803F07B4(hn) != 0) {
+        for (;;) {
+            s = sj;
+            s->vt->getchunk(s, 1, 4, &ck);
+            if (ck.len == 4 && fn_803D7224(ck.data) == 0x80) {
+                s->vt->putchunk(s, 0, &ck);
+                fn_803EF370(hn, hn->x1FC8, 4);
+                hn->x9A8 += 4;
+                continue;
+            }
+            s->vt->ungetchunk(s, 1, &ck);
+            *more = 1;
+            return err;
+        }
+    }
+    if (SfdMpvIsEnd(hn, len, code, flag) != 0) {
+        fn_803F8F64(hn);
+        return err;
+    }
+    if (flag == 0 && len <= 4) {
+        hn->x978 = 1;
+        return err;
+    }
+    if (code & 0x4C) {
+        SfdMpvGetData(hn, &cd);
+        if ((err = fn_803F5F78(hn, &cd, sj, code, &res)) != 0) {
+            return err;
+        }
+        if (res == 0) {
+            if (code & w->x078) {
+                w->x078 = 0xCC;
+            }
+            w->x170 = 1;
+        }
+        if (code == 0x40 && res == -2) {
+            w->x078 = 0xC0;
+        }
+        *more = 1;
+        return err;
+    }
+    if (code & 2) {
+        SfdMpvGetData(hn, &cd);
+        if (fn_803F4D04(hn, &cd) != 0) {
+            err = SfdMpvSkipDec(hn, sj);
+            if (err == 0) {
+                *more = 1;
+            }
+            return err;
+        }
+        return fn_803F47F4(hn, sj);
+    }
+    if (code != 0x80 && fn_803F42F4(hn, sj, 0xCC) > 0) {
+        *more = 1;
+    }
+    return err;
+}
+
+s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
+    SfdMpvWork *w = hn->work;
+    SfdMpvTc *tc;
+    SfdMpvTc *base;
+    SfdMpvTcv v;
+    SfdChunk ck;
+    s32 a;
+    s32 b;
+    s32 d;
+    s32 r;
+    if (fn_803FC0D8(hn, 6) == 0) {
+        tc = &hn->tm.tc68;
+        base = &hn->tm.tc3c;
+        if (tc->valid == 0) {
+            d = 0;
+        } else {
+            SfdMpvTcNext(tc, &v);
+            v.tref = 0;
+            fn_803FCE40(&v, &a, &b);
+            d = a - base->x24;
+        }
+    } else {
+        if (hn->x000[3] != &lbl_80518560) {
+            a = 0;
+            b = 44100;
+        } else if (fn_803F05D0(hn, &a, &b) == 0) {
+            d = -1;
+            goto check;
+        }
+        hn->tm.x1F0 += a;
+        d = fn_80402344(hn->tm.x1F0, hn->tm.tc3c.x28, b) - hn->tm.x164;
+        if (d < 0) {
+            d = 0;
+        }
+    }
+check:
+    if (d < 0) {
+        r = -1;
+    } else {
+        if (d > 0) {
+            fn_803F0734(hn);
+            w->x088++;
+        }
+        fn_803FD904(&hn->tm.tc3c, 0x7FFFFFFF);
+        fn_803FD904(&hn->tm.tc68, -1);
+        w->x078 = 0xC0;
+        r = 0;
+    }
+    if (r == -1) {
+        return -1;
+    }
+    for (;;) {
+        sj->vt->getchunk(sj, 1, 4, &ck);
+        if (ck.len == 4 && fn_803D7224(ck.data) == 0x80) {
+            sj->vt->putchunk(sj, 0, &ck);
+            fn_803EF370(hn, hn->x1FC8, 4);
+            hn->x9A8 += 4;
+            continue;
+        }
+        sj->vt->ungetchunk(sj, 1, &ck);
+        return 0;
+    }
+}
+
+static inline s32 SfdMpvTcOut(SfdMpvHn *hn, s32 nw) {
+    SfdMpvTc *tc = &hn->tm.tc68;
+    SfdMpvTcv v;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 k;
+    if (nw == 0) {
+        return 0;
+    }
+    if (tc->valid == 0) {
+        return 0;
+    }
+    v = hn->tm.tcv;
+    fn_803FCE40(&v, &a, &b);
+    fn_803FCE40(&tc->v, &c, &b);
+    k = fn_803FC0D8(hn, 0x35);
+    if (a <= c) {
+        return 1;
+    }
+    if (a >= c + b * k) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
+    SfdMpvWork *w = hn->work;
+    void *mpv = w->mpv;
+    SfdMpvPic *pic = &w->pic;
+    s32 used;
+    s32 err;
+    s32 seq;
+    s32 (*fn)(void *obj, s32 w, s32 h);
+    void *obj;
+    s32 type;
+    s32 last;
+    void (*cb)(void *obj, u8 *data, s32 len);
+    void *arg;
+    u8 *p;
+    s32 nw;
+    SfdMpvWork *w2;
+    s64 pts;
+    s64 d;
+    s64 e;
+    SfdMpvPtsRec pk;
+    s32 rt;
+    s32 tref;
+    s32 k;
+    s32 on;
+    SfdMpvTc *tc;
+    SfdMpvTcv v2;
+    SfdMpvTcv v3;
+    s32 a;
+    s32 b;
+    s32 st;
+    s32 u;
+    s32 uv;
+    s32 x;
+    s32 m;
+    SfdMpvFrmInfo *info;
+    w->bufs.pair[0].len = 0;
+    fn_803D9D04(mpv, w->bufs.pair[0].p, w->bufs.size);
+    used = fn_803C9A7C(sj, 0, 1);
+    *res = fn_803D9580(mpv, sj);
+    used = fn_803C9A7C(sj, 0, 1) - used;
+    switch (*res) {
+    case 0:
+        err = 0;
+        break;
+    case -2:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -2);
+        }
+        break;
+    case -3:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -3);
+        }
+        break;
+    default:
+        err = fn_803F1478(hn, 0xFF000F04);
+        break;
+    }
+    fn_803EF370(hn, hn->x1FC8, used);
+    hn->x9A8 += used;
+    if (err != 0) {
+        return err;
+    }
+    if (*res == -2) {
+        return 0;
+    }
+    if ((*res = fn_803D7E48(mpv, pic)) != 0) {
+        return fn_803F1478(hn, 0xFF000F05);
+    }
+    seq = code & 0x40;
+    if (seq) {
+        if (hn->seq.x00 > 0 && (hn->seq.x00 != pic->x00 || hn->seq.x04 != pic->x04)) {
+            *res = -2;
+            return 0;
+        }
+        fn = (s32 (*)(void *, s32, s32))fn_803FC0D8(hn, 0x5F);
+        obj = (void *)fn_803FC0D8(hn, 0x5F);
+        if (fn != NULL && fn(obj, pic->x00, pic->x04) != 0) {
+            *res = -2;
+            return 0;
+        }
+    }
+    type = pic->x18;
+    if (type == 1) {
+        w->x174 = 0;
+    } else if (hn->x038 == 3 && w->x164 != NULL) {
+        last = w->x164->pic.x14;
+        if (type == 2) {
+            if (pic->x14 < last && last < 0x200) {
+                w->x174 = 1;
+            }
+        } else if (type == 3) {
+            if (pic->x14 >= last) {
+                w->x174 = 1;
+            }
+        }
+    }
+    fn_803D9CE0(mpv, 0, &w->bufs.pair[0].len);
+    if (w->x10C != pic->x30) {
+        w->x10C = pic->x30;
+        w->x110 = 1;
+    } else {
+        w->x110 = 0;
+    }
+    if (seq) {
+        cb = (void (*)(void *, u8 *, s32))fn_803FC0D8(hn, 0x4D);
+        arg = (void *)fn_803FC0D8(hn, 0x4E);
+        if (cb != NULL && (p = fn_803D7038(ck->data, ck->len, 1)) != NULL) {
+            cb(arg, ck->data, (p + 4) - ck->data);
+        }
+    }
+    p = fn_803D7038(ck->data, ck->len, 4);
+    nw = w->x110;
+    w2 = hn->work;
+    d = -1;
+    pts = -1;
+    if (p != NULL) {
+        fn_803FB4C0(hn, hn->x1FC8, p, &pk);
+        if (pk.t >= 0) {
+            rt = lbl_80518908[pic->x10];
+            tref = pic->x14;
+            if (hn->tm.x150 < 0) {
+                e = pk.t - (s64)tref * 90000000 / rt;
+                hn->tm.x150 = (e > 0) ? e : 0;
+            }
+            d = pk.t - hn->tm.x150;
+            d = (d > 0) ? d : 0;
+            if (fn_803A8DA8(&w2->pts, &pk, 4) != 0) {
+                w2->pts = pk;
+                w2->x11C = 0;
+                w2->x118 = tref;
+                if (pic->x18 == 3) {
+                    w2->x120 = 1;
+                } else {
+                    w2->x120 = 0;
+                }
+                pts = pk.t;
+            } else {
+                if (nw != 0) {
+                    w2->x11C = w2->x120 + w2->x11C + 1;
+                    w2->x120 = 0;
+                    w2->x118 = 0;
+                }
+                k = tref - w2->x118;
+                w2->x120 = (w2->x120 > k) ? w2->x120 : k;
+                d += (s64)(w2->x11C + k) * 90000000 / rt;
+                d = (d > 0) ? d : 0;
+            }
+        }
+    }
+    w->x1098 = pts;
+    if ((code & w->x078) == 0) {
+        return 0;
+    }
+    fn_803F5AA8(hn, pic, w->x110);
+    nw = w->x110;
+    on = fn_803FC0D8(hn, 0x34);
+    if (on == 0) {
+        if (d < 0 || pic->x30 == 0 || (s8)pic->b[3] != 0 || SfdMpvTcOut(hn, nw) != 0) {
+            fn_803FC178(hn, 0x34, 1);
+            on = 1;
+        }
+    }
+    if (on == 1) {
+        fn_803F5858(hn, pic, d, nw);
+    }
+    tc = &hn->tm.tc3c;
+    if (tc->valid == 0) {
+        v2 = hn->tm.tcv;
+        v2.tref = 0;
+        fn_803FCE40(&v2, &a, &b);
+        tc->v = v2;
+        tc->x24 = a;
+        tc->x28 = b;
+        tc->valid = 1;
+    }
+    v3 = hn->tm.tcv;
+    fn_803FCE40(&v3, &a, &b);
+    tc = &hn->tm.tcC0;
+    tc->v = v3;
+    tc->x24 = a - hn->tm.tc3c.x24;
+    tc->x28 = b;
+    tc->valid = 1;
+    if (hn->tm.tc68.x24 <= tc->x24) {
+        hn->tm.tc68 = *tc;
+    }
+    w2 = hn->work;
+    if (hn->seq.x10 != 0) {
+        return 0;
+    }
+    if (fn_803D7DE8(mpv, &st) != 0) {
+        return fn_803F1478(hn, 0xFF000F16);
+    }
+    fn_803D7D20(mpv, &u, &uv, &x);
+    if (fn_803FC0D8(hn, 0x3C) == 0) {
+        w2->x114 = 0;
+    } else {
+        m = fn_803EF488(hn, 1);
+        if (x == -1) {
+            x = u;
+        }
+        w2->x114 = (x < m) ? x : m;
+    }
+    info = SfdMpvGetFrmInfo(hn, hn->work);
+    if (info != NULL && info->valid == 0) {
+        info->len = (ck->len < 0x200) ? ck->len : 0x200;
+        fn_803D35D4(info->data, ck->data, info->len);
+        if (st == 0x3FFFF) {
+            info->x04 = 0;
+            info->x08 = 0;
+        } else {
+            info->x04 = st * 50;
+            info->x08 = 1;
+        }
+        info->tc = hn->tm.tc3c;
+        info->valid = 1;
+    }
+    hn->seq.x00 = pic->x00;
+    hn->seq.x04 = pic->x04;
+    hn->seq.x08 = pic->x08;
+    hn->seq.x0c = pic->x0C;
+    hn->seq.x14 = pic->x10;
+    hn->seq.x10 = st;
+    hn->seq.x20 = u;
+    return fn_803F5134(hn, &hn->seq);
+}
+
+void fn_803F5AA8(SfdMpvHn *hn, SfdMpvPic *pic, s32 reset) {
+    SfdMpvWork *w = hn->work;
+    SfdMpvTcRef *tbl = hn->tm.tbl;
+    s32 i;
+    s32 t;
+    s32 k;
+    s32 j;
+    s32 v;
+    SfdMpvTcRef *e;
+    SfdMpvFrm *fr;
+    s32 a;
+    s32 b;
+    hn->tm.tcv.rate = pic->x10;
+    hn->tm.tcv.drop = pic->x1C;
+    hn->tm.tcv.h = pic->x20;
+    hn->tm.tcv.m = pic->x24;
+    hn->tm.tcv.s = pic->x28;
+    hn->tm.tcv.f = pic->x2C;
+    hn->tm.tcv.tref = pic->x14;
+    hn->tm.tcv.x1c = (s8)pic->b[0];
+    hn->tm.tcv.x1e = 0;
+    if (reset != 0) {
+        for (i = 0; i < 64; i++) {
+            tbl[i].a = -1;
+        }
+        tbl[0].b = -1;
+    } else if (pic->x18 == 1 || pic->x18 == 2) {
+        t = pic->x14;
+        if (t < w->x164->pic.x14) {
+            t += 0x400;
+        }
+        for (i = w->x164->pic.x14 + 1; i < t; i++) {
+            tbl[i % 64].a = -1;
+        }
+    }
+    k = pic->x14 % 64;
+    e = &tbl[k];
+    e->a = hn->tm.tcv.x1c;
+    if (reset != 0) {
+        e->b = 0;
+    } else if (pic->x14 == 0 && tbl[0].b == -1) {
+        tbl[0].b = 0;
+    } else {
+        for (i = 0; i < 64; i++) {
+            j = (k - i + 63) % 64;
+            v = tbl[j].a;
+            if (v != -1) {
+                tbl[k].b = v + tbl[j].b;
+                break;
+            }
+        }
+    }
+    hn->tm.tcv.x1e = tbl[k].b;
+    if (pic->x18 == 3 && e->a != 0) {
+        v = e->a + tbl[k].b;
+        tbl[w->x164->pic.x14 % 64].b = v;
+        w->x164->tc.v.x1e = tbl[w->x164->pic.x14 % 64].b;
+        fr = w->x164;
+        fn_803FCE40(&fr->tc.v, &a, &b);
+        fr->tc.x24 = a - hn->tm.tc3c.x24;
+        fr->tc.x28 = b;
+        fr->tc.valid = 1;
+        if (hn->tm.tc68.x24 <= fr->tc.x24) {
+            hn->tm.tc68 = fr->tc;
+        }
+        SfdMpvFrmTime(hn, w->x164);
+    }
+}
+
+void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on) {
+    SfdMpvTm *tm = &hn->tm;
+    s32 rate = pic->x10;
+    s32 drop = pic->x1C;
+    s32 tref = pic->x14;
+    s32 fps;
+    s32 n;
+    s32 sec;
+    s32 h;
+    s32 m;
+    s32 s;
+    s32 f;
+    s32 fld;
+    if (on != 0 && t >= 0) {
+        fn_803F567C(t, rate, drop, tref, &tm->tcv);
+        return;
+    }
+    if (tm->tc68.valid == 0) {
+        if (hn->frm == NULL) {
+            tm->tcv.rate = rate;
+            tm->tcv.drop = 0;
+            tm->tcv.h = 0;
+            tm->tcv.m = 0;
+            tm->tcv.s = 0;
+            tm->tcv.f = 0;
+        }
+        return;
+    }
+    if (on != 0) {
+        SfdMpvTcNext(&tm->tc68, &tm->tcv);
+        tm->tbl[0].b = tm->tcv.x1e;
+        tm->tbl[tref].b = tm->tcv.x1e;
+    } else {
+        tm->tcv.rate = tm->tc68.v.rate;
+        tm->tcv.drop = tm->tc68.v.drop;
+        tm->tcv.h = tm->tc68.v.h;
+        tm->tcv.m = tm->tc68.v.m;
+        tm->tcv.s = tm->tc68.v.s;
+        tm->tcv.f = tm->tc68.v.f;
+    }
+}
+
+void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
+    s32 rt = lbl_80518908[rate];
+    s32 fps = lbl_80518708[rate];
+    s32 n;
+    s32 h;
+    s32 m;
+    s32 s;
+    s32 f;
+    s32 r;
+    s32 m10;
+    const SfdMpvDf *df;
+    n = fn_804023A0(t, rt * 2, 90000000);
+    tc->x1e = n & 1;
+    n = (n >> 1) - bias;
+    n = (n > 0) ? n : 0;
+    tc->rate = rate;
+    tc->drop = drop;
+    if (drop != 0 && (rt == 29970 || rt == 59940)) {
+        df = (rt == 29970) ? &lbl_8051872C : &lbl_8051874C;
+        h = n / df->hour;
+        r = n % df->hour;
+        m10 = r / df->tenmin;
+        r = r % df->tenmin;
+        if (r < df->min0) {
+            m = 0;
+            s = r / df->sec;
+            f = r % df->sec;
+        } else {
+            r -= df->min0;
+            m = r / df->min + 1;
+            r = r % df->min;
+            if (r < df->sec0) {
+                s = 0;
+                f = r + df->skip;
+            } else {
+                r -= df->sec0;
+                s = r / df->sec + 1;
+                f = r % df->sec;
+            }
+        }
+        m += df->ten * m10;
+    } else {
+        h = n / fps / 60 / 60;
+        m = n / fps / 60 % 60;
+        s = n / fps % 60;
+        f = n % fps;
+    }
+    tc->h = h;
+    tc->m = m;
+    tc->s = s;
+    tc->f = f;
+}
+
+s32 fn_803F5134(SfdMpvHn *hn, SfdMpvSeq *pic) {
+    SfdMpvWork *w = hn->work;
+    SfdMpvFrm *fr = w->frm;
+    s32 ypitch;
+    s32 cpitch;
+    s32 ysize;
+    s32 csize;
+    s32 fsize;
+    s32 psize;
+    s32 n;
+    s32 nbuf;
+    s32 off;
+    s32 total;
+    s32 i;
+    s32 m;
+    s32 mbw;
+    s32 mbh;
+    s32 pw;
+    s32 ph;
+    mbw = (pic->x00 + 15) / 16 * 16;
+    mbh = (pic->x04 + 15) / 16 * 16;
+    pw = (w->prm.x08 + 15) / 16 * 16;
+    ph = (w->prm.x0c + 15) / 16 * 16;
+    nbuf = w->prm.nbuf;
+    ypitch = (mbw + 31) / 32 * 32;
+    cpitch = (mbw / 2 + 31) / 32 * 32;
+    ysize = mbh * ypitch;
+    csize = mbh / 2 * cpitch;
+    fsize = ysize + (csize * 2 + 0x20);
+    psize = ph * ((pw + 31) / 32 * 32) + (ph / 2 * ((pw / 2 + 31) / 32 * 32) * 2 + 0x20);
+    if (fsize * 2 > psize * 2) {
+        return fn_803F1478(hn, 0xFF000F17);
+    }
+    if (w->prm.x20 == NULL) {
+        n = nbuf;
+    } else {
+        total = nbuf * psize;
+        off = fsize;
+        for (n = 0; n < 16; n++) {
+            if (off > total) {
+                break;
+            }
+            off += fsize;
+        }
+        if (n < nbuf) {
+            return fn_803F1478(hn, 0xFF000F17);
+        }
+        w->wk[0] = w->prm.x10;
+        w->wk[1] = (u8 *)w->wk[0] + fsize;
+        for (i = 0; i < n; i++) {
+            w->buf[i] = (u8 *)w->prm.x20 + i * fsize;
+        }
+    }
+    w->rec[0].x0e = ypitch;
+    w->rec[0].x0c = cpitch;
+    w->rec[0].x08 = w->wk[0];
+    w->rec[0].x00 = w->rec[0].x08 + ysize;
+    w->rec[0].x04 = w->rec[0].x00 + csize;
+    w->rec[1].x0e = ypitch;
+    w->rec[1].x0c = cpitch;
+    w->rec[1].x08 = w->wk[1];
+    w->rec[1].x00 = w->rec[1].x08 + ysize;
+    w->rec[1].x04 = w->rec[1].x00 + csize;
+    if (hn->x038 == 3) {
+        m = (n < 14) ? n : 14;
+        w->x178 = m + 2;
+        for (i = 0; i < 2; i++) {
+            SfdMpvFrmInit(&fr[i], &w->wk[i]);
+        }
+        for (i = 0; i < m; i++) {
+            SfdMpvFrmInit(&fr[i + 2], &w->buf[i]);
+        }
+        w->x160 = fn_803F8E1C(hn);
+        w->x164 = fn_803F8E1C(hn);
+    } else {
+        m = (n < 16) ? n : 16;
+        w->x178 = m;
+        for (i = 0; i < m; i++) {
+            SfdMpvFrmInit(&fr[i], &w->buf[i]);
+        }
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvSkipTime(SfdMpvHn *hn) {
+    SfdMpvTc *tc = &hn->tm.tcC0;
+    if (hn->x3558 < 0) {
+        return 0;
+    }
+    if (hn->tm.tc118.valid != 0) {
+        return 0;
+    }
+    if (fn_804021BC(hn->x3558, hn->x355C, tc->x24, tc->x28) != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static inline s32 SfdMpvSkipType(SfdMpvHn *hn, s32 type) {
+    s32 on;
+    switch (type) {
+    case 1:
+        on = hn->xA14;
+        break;
+    case 2:
+        on = hn->xA18;
+        break;
+    case 3:
+        on = hn->xA1C;
+        break;
+    default:
+        return 1;
+    }
+    if (on == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvSkipPic(SfdMpvHn *hn, s32 type, SfdChunk *ck) {
+    s32 r;
+    if (fn_803FC0D8(hn, 7) != 0) {
+        return 0;
+    }
+    if (type == 3) {
+        r = fn_803D7654(ck->data, ck->len, hn->seq.x08 * hn->seq.x0c);
+        if (r != 0) {
+            hn->x960++;
+        }
+    } else if (type == 2) {
+        r = fn_803D72D4(ck->data, ck->len, hn->seq.x08 * hn->seq.x0c);
+        if (r != 0) {
+            hn->x964++;
+        }
+    } else {
+        r = 0;
+    }
+    return r;
+}
+
+static inline s32 SfdMpvSkipState(SfdMpvHn *hn, s32 type) {
+    SfdMpvWork *w = hn->work;
+    s32 r = 0;
+    switch (w->x074) {
+    case 2:
+        if (type == 2 || type == 3) {
+            r = 1;
+        }
+        break;
+    case 3:
+        if (type == 3) {
+            r = 1;
+        }
+        break;
+    case 4:
+        break;
+    }
+    return r;
+}
+
+static inline s32 SfdMpvSkipLate(SfdMpvHn *hn, s32 type) {
+    SfdMpvTm *tm = &hn->tm;
+    SfdMpvWork *w = hn->work;
+    s32 t;
+    s32 arg;
+    s32 a;
+    s32 b;
+    if (hn->tm.tc118.valid == 0) {
+        t = 0;
+    } else {
+        t = tm->x164 + (tm->tcC0.x24 - tm->tc118.x24);
+    }
+    arg = tm->tcC0.x28;
+    if (tm->fn != NULL) {
+        return tm->fn(hn, type, t, arg);
+    }
+    if (type == 1) {
+        fn_803FD868(tm, t);
+    }
+    if (type == 1 || type == 2) {
+        t = fn_803FD830(tm, t);
+    }
+    if (fn_803FC458(hn) <= 1000 && w->x084 >= hn->xAA4) {
+        return 0;
+    }
+    fn_803FD398(hn, &a, &b);
+    if (a < 0) {
+        return 0;
+    }
+    t -= arg * hn->xAB4 / hn->xAB8;
+    if (fn_804021BC(a, b, t, arg) != 0) {
+        return 0;
+    }
+    w->x084++;
+    return 1;
+}
+
+s32 fn_803F4D04(SfdMpvHn *hn, SfdChunk *ck) {
+    SfdMpvWork *w = hn->work;
+    s32 type;
+    s32 skip;
+    SfdMpvWork *w2;
+    void *mpv;
+    s32 st;
+    s32 a;
+    s32 b;
+    if (fn_803FC0D8(hn, 0x2F) == 1) {
+        return 1;
+    }
+    if (fn_803FC0D8(hn, 0x27) == 1) {
+        return 0;
+    }
+    if ((s8)w->pic.b[4] != 0) {
+        return w->x16C;
+    }
+    type = w->pic.x18;
+    if (SfdMpvSkipTime(hn) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipType(hn, type) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipPic(hn, type, ck) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipState(hn, type) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipLate(hn, type) != 0) {
+        skip = 1;
+    } else {
+        skip = 0;
+    }
+    w2 = hn->work;
+    mpv = w2->mpv;
+    st = w2->x074;
+    if (w2->x110 != 0) {
+        fn_803D7CAC(mpv, &a, &b);
+        if (a == 1) {
+            st = 5;
+        } else {
+            if (hn->tm.tc118.valid == 0 && fn_803FC0D8(hn, 0x49) == 1) {
+                b = 1;
+            }
+            if (b == 1) {
+                st = 2;
+            }
+        }
+    }
+    if (skip == 1) {
+        if (w->pic.x18 == 1 || w->pic.x18 == 2) {
+            st = 2;
+        }
+    } else if (st == 2) {
+        st = 3;
+    } else if (st == 3) {
+        st = 5;
+    }
+    w2->x074 = st;
+    return skip;
+}
+
+s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
+    SfdMpvWork *w = hn->work;
+    SfdMpvPic *pic = &w->pic;
+    void *mpv = w->mpv;
+    SfdMpvPlanes pl;
+    SfdMpvFrm *fr;
+    s32 a;
+    s32 b;
+    SfdMpvPair *pair;
+    SfdMpvTc *ti;
+    SfdMpvTcv tc;
+    s32 f;
+    s32 ta;
+    s32 tb;
+    s64 t0;
+    s32 used;
+    s32 res;
+    s32 err;
+    if (fn_803F4584(hn, pic, &pl, &fr) != 0) {
+        return 0;
+    }
+    if (hn->x038 == 3) {
+        switch (w->pic.x18) {
+        case 2:
+            a = w->x160->x040;
+            b = w->x160->x044;
+            break;
+        case 3:
+            a = w->x160->x040 + w->x164->x040;
+            b = w->x160->x044 + w->x164->x044;
+            break;
+        default:
+            a = 0;
+            b = 0;
+            break;
+        }
+    } else {
+        a = 0;
+        b = 0;
+    }
+    pair = fr->pair;
+    memcpy(pair->p, (void *)w->bufs.pair[0].p, w->bufs.pair[0].len);
+    pair->len = w->bufs.pair[0].len;
+    ti = &hn->tm.tc118;
+    if (ti->valid == 0) {
+        f = 0;
+        tc = hn->tm.tcC0.v;
+        switch (hn->work->x074) {
+        case 2:
+            f = 1;
+            break;
+        case 3:
+            f = 1;
+            break;
+        case 4:
+            break;
+        }
+        if (f == 0 && hn->xA1C != 0) {
+            tc.tref = 0;
+        }
+        fn_803FCE40(&tc, &ta, &tb);
+        ti->v = tc;
+        ti->x24 = ta - hn->tm.tc3c.x24;
+        ti->x28 = tb;
+        ti->valid = 1;
+    }
+    t0 = fn_803FEA5C();
+    used = fn_803C9A7C(sj, 0, 1);
+    res = fn_803D7B38(mpv, sj, &pl);
+    used = fn_803C9A7C(sj, 0, 1) - used;
+    fn_803FE8A8(&hn->time[pic->x18], fn_803FEA5C() - t0);
+    hn->xA04 += pl.x28;
+    hn->xA08 += pl.x2c;
+    switch (res) {
+    case 0:
+        err = 0;
+        break;
+    case -2:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -2);
+        }
+        break;
+    case -3:
+        if (used > 0) {
+            err = 0;
+        } else {
+            err = fn_803F1478(hn, -3);
+        }
+        break;
+    default:
+        err = fn_803F1478(hn, 0xFF000F06);
+        break;
+    }
+    fn_803EF370(hn, hn->x1FC8, used);
+    hn->x9A8 += used;
+    if (err != 0) {
+        fn_803F8E08(fr);
+        return err;
+    }
+    if (used > 0) {
+        fn_803F8F4C(hn, 0);
+        fr->tc = hn->tm.tcC0;
+        SfdMpvFrmTime(hn, fr);
+        fr->x048 = w->x088;
+        fr->x040 = pl.x28 + (a + w->x174);
+        fr->x044 = pl.x2c + b;
+        if (pic->x38 != 3 && w->x168 == NULL) {
+            w->x168 = fr;
+        } else {
+            w->x168 = NULL;
+        }
+        w->x16C = 0;
+        w->x170 = 0;
+        if (w->x168 == NULL) {
+            if (hn->x038 == 3 && (pic->x18 == 1 || pic->x18 == 2)) {
+                fn_803F8DE0(fr);
+            } else {
+                fn_803F8DF4(fr);
+            }
+            fn_803DA090(mpv, &hn->x958, &hn->x95C);
+            w->x084 = 0;
+        }
+        fn_803F9F50(hn, 1, pic->x18);
+    } else if (w->x168 == NULL) {
+        fn_803F8E08(fr);
+    }
+    return 0;
+}
+
+s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out) {
+    SfdMpvWork *w = hn->work;
+    s32 mbw;
+    s32 mbh;
+    s32 ypitch;
+    s32 cpitch;
+    s32 ysize;
+    s32 csize;
+    if (w->x168 != NULL) {
+        *out = w->x168;
+    } else {
+        *out = fn_803F8E1C(hn);
+        if (*out == NULL) {
+            hn->x97C = 1;
+            return -1;
+        }
+    }
+    (*out)->pic = *pic;
+    (*out)->xE0 = w->x1098;
+    if (hn->x038 == 3) {
+        if ((pic->x18 == 1 || pic->x18 == 2) && w->x168 == NULL) {
+            fn_803F8D80(w->x160);
+            w->x160 = w->x164;
+            w->x164 = *out;
+        }
+        mbw = (pic->x00 + 15) / 16 * 16;
+        mbh = (pic->x04 + 15) / 16 * 16;
+        ypitch = (mbw + 31) / 32 * 32;
+        cpitch = (mbw / 2 + 31) / 32 * 32;
+        pl->p[0].x0e = ypitch;
+        pl->p[0].x0c = cpitch;
+        ysize = mbh * ypitch;
+        csize = mbh / 2 * cpitch;
+        pl->p[0].x08 = w->x160->buf;
+        pl->p[0].x00 = pl->p[0].x08 + ysize;
+        pl->p[0].x04 = pl->p[0].x00 + csize;
+        pl->p[1].x0e = ypitch;
+        pl->p[1].x0c = cpitch;
+        pl->p[1].x08 = w->x164->buf;
+        pl->p[1].x00 = pl->p[1].x08 + ysize;
+        pl->p[1].x04 = pl->p[1].x00 + csize;
+    } else {
+        if (pic->x18 == 1 || pic->x18 == 2) {
+            w->x138 ^= 1;
+            w->x13C ^= 1;
+            w->x164 = *out;
+        }
+        pl->p[0] = w->rec[w->x138];
+        pl->p[1] = w->rec[w->x13C];
+    }
+    pl->buf = (*out)->buf;
+    pl->pic = &(*out)->pic;
+    pl->x28 = 0;
+    pl->x2c = 0;
+    hn->x97C = 0;
+    return 0;
+}
+
+static inline u8 *SfdMpvAt(SfdSjInfo *si, s32 i, u8 *p) {
+    if (i < si->c1.len) {
+        return p;
+    }
+    return si->c2.data + (i - si->c1.len);
+}
+
+s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
+    SfdSjInfo si;
+    u8 tmp[8];
+    u8 *pos;
+    s32 n1;
+    s32 n2;
+    s32 lim;
+    u8 *p;
+    s32 i;
+    s32 skip;
+    s32 nz;
+    u8 *q;
+    if (fn_803EF8B8(hn, hn->x1FC8, &si) != 0) {
+        return 0;
+    }
+    if (si.c1.len == 0) {
+        return 0;
+    }
+    pos = fn_803D7038(si.c1.data, si.c1.len, mask);
+    if (pos != NULL) {
+        fn_803D7224(pos);
+    } else if (si.c2.len == 0) {
+        pos = NULL;
+    } else {
+        n1 = (si.c1.len < 3) ? si.c1.len : 3;
+        n2 = (si.c2.len < 3) ? si.c2.len : 3;
+        memcpy(tmp, si.c1.data + si.c1.len - n1, n1);
+        memcpy(tmp + n1, si.c2.data, n2);
+        lim = n1 + (n2 - 3);
+        p = tmp;
+        for (i = 0; i < lim; i++, p++) {
+            if (fn_803D7224(p) & mask) {
+                pos = si.c1.data + si.c1.len - n1 + i;
+                goto found;
+            }
+        }
+        pos = fn_803D7038(si.c2.data, si.c2.len, mask);
+        if (pos != NULL) {
+            fn_803D7224(pos);
+        } else {
+            pos = NULL;
+        }
+    }
+found:
+    if (pos == NULL) {
+        skip = si.c1.len + si.c2.len - 3;
+        skip = (skip > 0) ? skip : 0;
+    } else if (si.c1.data <= pos && pos < si.c1.data + si.c1.len) {
+        skip = pos - si.c1.data;
+    } else if (si.c2.data <= pos && pos < si.c2.data + si.c2.len) {
+        skip = si.c1.len + (pos - si.c2.data);
+    } else {
+        skip = 0;
+    }
+    fn_803EF558(hn, hn->x1FC8, skip);
+    nz = 0;
+    q = si.c1.data;
+    for (i = 0; i < ((skip < 3) ? skip : 3); i++, q++) {
+        if (*(s8 *)SfdMpvAt(&si, i, q) != 0) {
+            nz = 1;
+            break;
+        }
+    }
+    if (nz != 0) {
+        hn->x9B0 += skip;
+    }
+    hn->x9A8 += skip;
+    return skip;
+}
+
+s32 fn_803F4084(SfdMpvHn *hn) {
+    SfdMpvLib *lib = &lbl_805CB5E8;
+    SfdMpvWork *w;
+    void *mpv;
+    s32 err;
+    if (fn_803FC0D8(hn, 5) == 0) {
+        return 0;
+    }
+    w = &hn->mpvwork;
+    hn->work = w;
+    if ((err = fn_803F3CF4(hn, w)) != 0) {
+        return err;
+    }
+    mpv = fn_803DA2D8();
+    if (mpv == NULL) {
+        return fn_803F1478(NULL, 0xFF000F0A);
+    }
+    if (fn_803D79C8(mpv, fn_803F3CB0, hn) != 0) {
+        fn_803D9FD8(mpv);
+        return fn_803F1478(NULL, 0xFF000F0B);
+    }
+    fn_803D9EF0(mpv, 1, fn_803FC0D8(hn, 0));
+    fn_803D9EF0(mpv, 2, fn_803FC0D8(hn, 1));
+    fn_803D9EF0(mpv, 6, hn->x038);
+    w->mpv = mpv;
+    if (fn_803F9BE0() != 0) {
+        SfdMpvSetBuf(hn, lib->buf, lib->count, lib->size);
+    }
+    return 0;
+}
+
+static inline s32 SfdMpvChkPrm(SfdMpvPrm *prm) {
+    s32 i;
+    if (prm->nbuf <= 0 || prm->nbuf > 16) {
+        return -1;
+    }
+    if (prm->x10 == NULL || prm->x20 == NULL) {
+        if (lbl_805CB5E8.wk[0] == NULL) {
+            return -1;
+        }
+        if (lbl_805CB5E8.wk[1] == NULL) {
+            return -1;
+        }
+        for (i = 0; i < prm->nbuf; i++) {
+            if (lbl_805CB5E8.bufs[i] == NULL) {
+                return -1;
+            }
+        }
+    }
+    return 0;
+}
+
+s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
+    SfdMpvLib *lib = &lbl_805CB5E8;
+    s32 i;
+    SfdMpvFrm *fr;
+    if (SfdMpvChkPrm(&lib->prm) != 0) {
+        return fn_803F1478(NULL, 0xFF000F15);
+    }
+    w->prm = lib->prm;
+    memcpy(w->wk, lib->wk, sizeof(w->wk));
+    memcpy(w->buf, lib->bufs, sizeof(w->buf));
+    w->mpv = NULL;
+    w->x070 = 0;
+    w->x074 = 5;
+    w->x078 = 0xC0;
+    w->x138 = 0;
+    w->x13C = 1;
+    w->x07C = 0;
+    w->x080 = 0;
+    w->x160 = NULL;
+    w->x164 = NULL;
+    w->x168 = NULL;
+    w->x16C = 0;
+    w->x170 = 0;
+    w->x174 = 0;
+    for (i = 0; i < 16; i++) {
+        SfdMpvFrmInit(&w->frm[i], &w->buf[i]);
+    }
+    w->x084 = 0;
+    w->x088 = 0;
+    fn_804022CC(&w->pic, -1, 0x20);
+    w->x10C = -1;
+    w->x110 = 0;
+    w->x114 = 0x7FFFFFFF;
+    w->x118 = 0;
+    w->x11C = 0;
+    w->x120 = 0;
+    w->pts.t = -1;
+    w->pts.pos = 0;
+    w->pts.len = -1;
+    SfdMpvClrBuf(&w->bufs);
+    w->frm[0].pair = &w->bufs.pair[1];
+    w->frm[1].pair = &w->bufs.pair[2];
+    w->frm[2].pair = &w->bufs.pair[3];
+    w->frm[3].pair = &w->bufs.pair[4];
+    w->frm[4].pair = &w->bufs.pair[5];
+    w->frm[5].pair = &w->bufs.pair[6];
+    w->frm[6].pair = &w->bufs.pair[7];
+    w->frm[7].pair = &w->bufs.pair[8];
+    w->frm[8].pair = &w->bufs.pair[9];
+    w->frm[9].pair = &w->bufs.pair[10];
+    w->frm[10].pair = &w->bufs.pair[11];
+    w->frm[11].pair = &w->bufs.pair[12];
+    w->frm[12].pair = &w->bufs.pair[13];
+    w->frm[13].pair = &w->bufs.pair[14];
+    w->frm[14].pair = &w->bufs.pair[15];
+    w->frm[15].pair = &w->bufs.pair[16];
+    return 0;
+}
+
+void fn_803F3CB0(void *obj, s32 code) {
+    switch (code) {
+    case 0:
+    case -2:
+    case -3:
+        break;
+    default:
+        fn_803F1478(obj, code);
+        break;
+    }
+}
+
+s32 fn_803F3BA0(SfdMpvHn *hn) {
+    SfdMpvLib *lib = &lbl_805CB5E8;
+    SfdMpvWork *w = hn->work;
+    void *mpv = w->mpv;
+    if (mpv == NULL) {
+        return 0;
+    }
+    lib->prm = w->prm;
+    memcpy(lib->wk, w->wk, sizeof(lib->wk));
+    memcpy(lib->bufs, w->buf, sizeof(lib->bufs));
+    lib->buf = w->bufs.buf;
+    lib->count = w->bufs.count;
+    lib->size = w->bufs.size;
+    if (fn_803D9FD8(mpv) != 0) {
+        return fn_803F1478(hn, 0xFF000F0C);
+    }
+    w->mpv = NULL;
+    return 0;
+}
+
+s32 fn_803F3B98(void) {
+    return 0;
+}
+
+s32 fn_803F3B90(void) {
+    return 0;
+}
+
+s32 fn_803F3B80(SfdMpvHn *hn) {
+    s32 r = 0;
+    if (hn->work == NULL) {
+        r = 0;
+    }
+    return r;
+}
+
+s32 fn_803F3B78(void) {
+    return 0;
+}
+
+s32 fn_803F3B50(SfdMpvHn *hn) {
+    return fn_803F1478(hn, 0xFF000F0D);
+}
+
+s32 fn_803F3B28(SfdMpvHn *hn) {
+    return fn_803F1478(hn, 0xFF000F0D);
+}
+
+s32 fn_803F3A58(SfdMpvHn *hn, SfdMpvOut **out, s32 *id) {
+    SfdMpvFrm *fr = fn_803F8C30(hn);
+    s32 n;
+    if (fr == NULL) {
+        *out = NULL;
+        return 0;
+    }
+    fn_803F37F4(hn, fr, out);
+    hn->tm.x27C = (*out)->x14;
+    hn->tm.x280 = (*out)->x18;
+    if (fn_803FC728(hn, *out) == 0) {
+        *out = NULL;
+        return 0;
+    }
+    if (hn->x058 == 2) {
+        n = fn_803F894C(hn);
+        fr->x058 = n;
+        *id = n;
+    }
+    return 0;
+}
+
+void fn_803F37F4(SfdMpvHn *hn, SfdMpvFrm *fr, SfdMpvOut **out) {
+    SfdMpvWork *w = hn->work;
+    s32 *ref = fn_803F8F74(hn, fr);
+    *out = (SfdMpvOut *)(ref + 2);
+    *ref = 1;
+    w->x070 = (s32)fr;
+    (*out)->x00 = fr->pic.x00;
+    (*out)->x04 = fr->pic.x04;
+    (*out)->x08 = fr->pic.x08;
+    (*out)->x0c = fr->pic.x0C;
+    (*out)->x10 = fr->pic.x18;
+    (*out)->x14 = fr->x038;
+    (*out)->x18 = fr->x03C;
+    (*out)->x1c = hn->x038;
+    (*out)->x20 = fr->buf;
+    (*out)->x24 = fr->x040;
+    (*out)->x28 = fr->x044;
+    (*out)->x2c = fr->x048;
+    (*out)->x30 = fr->x04C;
+    (*out)->x34 = fr->x050;
+    (*out)->x38 = fr->pair;
+    (*out)->x3c = fr->pic.x40;
+    (*out)->x40 = fr->pic.x44;
+    if (fr->pic.x40 == 0) {
+        (*out)->x48 = 2;
+    } else {
+        (*out)->x48 = 1;
+    }
+    (*out)->x50 = fr->xE0;
+    (*out)->x58 = fr->pic.x38;
+    (*out)->x5c = fr->pic.x3C;
+    (*out)->x60 = fr->pic.x48;
+    (*out)->x64 = fr->pic.x4C;
+    (*out)->x68 = fr->pic.x50;
+    (*out)->x6a = fr->pic.x52;
+    (*out)->b[0] = fr->pic.b[1];
+    (*out)->b[1] = fr->pic.b[2];
+    (*out)->b[2] = fr->pic.b[3];
+    (*out)->b[3] = fr->pic.b[5];
+    (*out)->b[4] = fr->pic.b[6];
+    (*out)->b[5] = fr->pic.b[7];
+    (*out)->b[6] = fr->pic.b[8];
+    (*out)->b[7] = fr->pic.b[9];
+    (*out)->b[8] = fr->pic.b[10];
+    (*out)->b[9] = fr->pic.b[11];
+    (*out)->b[10] = fr->pic.b[12];
+    (*out)->b[11] = fr->pic.b[13];
+    (*out)->b[12] = fr->pic.b[14];
+    (*out)->b[13] = fr->pic.b[15];
+    (*out)->b[14] = fr->pic.b[16];
+}
+
+s32 fn_803F36D8(SfdMpvHn *hn, u8 *pic, s32 id) {
+    s32 lock[2];
+    SfdMpvWork *w;
+    SfdMpvFrm *fr;
+    s32 *ref;
+    s32 err;
+    fn_803F1358(lock);
+    w = hn->work;
+    if (hn->x058 == 2) {
+        fr = fn_803F8FC0(hn, id);
+        if (fr == NULL) {
+            err = fn_803F1478(hn, 0xFF000F1F);
+            goto end;
+        }
+        ref = fn_803F8F74(hn, fr);
+    } else {
+        ref = (s32 *)(pic - 8);
+        if (*ref != 1) {
+            err = fn_803F1478(hn, 0xFF000F0E);
+            goto end;
+        }
+        fr = fn_803F9064(hn, pic);
+        if ((SfdMpvFrm *)w->x070 != fr) {
+            err = fn_803F1478(hn, 0xFF000F0F);
+            goto end;
+        }
+    }
+    *ref = 0;
+    fn_803F8DAC(fr);
+    err = 0;
+end:
+    fn_803F1338(lock);
+    return err;
+}
+
+s32 fn_803F3564(SfdMpvHn *hn) {
+    s32 ok = 0;
+    SfdMpvWork *w = hn->work;
+    SfdMpvFrmInfo *info;
+    SfdMpvRec rec;
+    s32 out;
+    s32 err;
+    info = SfdMpvGetFrmInfo(hn, w);
+    if (info == NULL) {
+        return 0;
+    }
+    if (info->valid == 0) {
+        return 0;
+    }
+    hn->tm.tc3c = info->tc;
+    rec.data = info->data;
+    rec.len = info->len;
+    if (fn_803D94D0(w->mpv, &rec, &out) != 0) {
+        err = fn_803F1478(hn, 0xFF000F1B);
+    } else {
+        ok = 1;
+        err = 0;
+    }
+    if (err != 0) {
+        return err;
+    }
+    w->x074 = 2;
+    if (ok == 0 || fn_803FC0D8(hn, 0x30) == 0) {
+        w->x078 = 0xC0;
+    } else {
+        w->x078 = 0xC8;
+    }
+    return 0;
+}
+
+const SfdTrnIf lbl_805186D0 = {
+    {
+        fn_803F8348, fn_803F82B0, fn_803F8290, fn_803F4084, fn_803F3BA0, fn_803F3B98, fn_803F3B90,
+        fn_803F3B80, fn_803F3B78, fn_803F3B50, fn_803F3B28, fn_803F3A58, fn_803F36D8, fn_803F3564,
+    },
+};
