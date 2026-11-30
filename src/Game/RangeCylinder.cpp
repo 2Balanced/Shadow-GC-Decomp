@@ -20,6 +20,12 @@
  *   registers, a named dot product the order of the cap's arguments, and `Scaled` the rim. Its
  *   shapes as pointers to const (the lever that matched fn_80030E08) take two rows off (wave 42,
  *   probes/Game_RangeCylinder_W42.py).
+ *   Wave 43 (probes/Game_RangeCylinder_W43*.py): the nine optimizer pragmas alone and in every
+ *   pair, for either function, opt_pointer_analysis on (alone and with each pass off),
+ *   float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr, and for HitRim the 1
+ *   named, the lowered z through a reference or the member, the store back to p first or last, k2
+ *   first, py reduced with -= and p through a reference, and named copies of the lowered z, k, k2
+ *   and the 1 with propagation or dead assignments off (24 rows) leave 18 and 58 rows or more.
  * fn_80030E08, cylinder against cylinder, matches since wave 42 with its two shapes as pointers to
  * const (see there): retail loads the middle column's x before the other two columns and the
  * cylinders' sizes between the third column's stores, which GC/2.7 does only through pointers to

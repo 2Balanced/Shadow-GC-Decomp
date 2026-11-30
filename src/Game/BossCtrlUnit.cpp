@@ -18,7 +18,15 @@
  * 40 more): the two hits, or the hits and the area's world, as one variable (11 to 17 rows), the
  * hits declared at every position, one clump variable for both branches, copy propagation,
  * lifetimes, loop invariants, strength reduction or dead assignments off for the function, and the
- * release in an inline helper all keep the 8 rows. */
+ * release in an inline helper all keep the 8 rows. Wave 43 (probes/Game_BossCtrlUnit_W43*.py): the
+ * nine optimizer pragmas (propagation, dead assignments, lifetimes, common subexpressions, loop
+ * invariants, strength reduction, dead code, scheduling, peephole) alone and in every pair,
+ * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
+ * readonly_strings and ppc_opt_bclr_bcctr, and named copies of the hits, the second hits and the
+ * world (alone and in pairs, with and without copy propagation) keep 8 rows or more. If each saved
+ * register goes to the highest free one, the hits stay off r30 only if they interfere with the
+ * loop's offset, which points to one variable for the hits and the area's world; written that way
+ * (wave 41's `hitsaw`) it takes r29 and the camera index and world move to r27, the two swapped. */
 #define BOSSCTRLUNIT_HELPERS
 
 #include <boost/bind.hpp>

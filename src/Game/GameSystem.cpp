@@ -21,7 +21,15 @@
  * store, the count stored as m_first[i + 1] and the count re-read for the store give the same
  * row; the loop or the store in static inline members of the index give 41 rows, and
  * `#pragma scheduling off` 7. Wave 41 (probes/Game_GameSystem_W41.py): copy propagation off,
- * with the table through a pointer local or the counter declared apart, keeps the row. */
+ * with the table through a pointer local or the counter declared apart, keeps the row. Wave 43
+ * (probes/Game_GameSystem_W43.py, _W43b.py): the nine optimizer pragmas alone and in every pair,
+ * and a named copy of the count, the table or the count's slot through a pointer or reference and
+ * the loop's start in a local, with or without propagation or dead assignments off, and
+ * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
+ * readonly_strings and ppc_opt_bclr_bcctr (_W43c.py) keep it too.
+ * Unscheduled, GC/2.7 has retail's order (store, then the second loop's start); its scheduler then
+ * issues the start's `li r3,100` in the cycle of the table's `addi r4,r3`, which it may only
+ * follow (it overwrites r3), where retail's waits for the store. */
 #include "Effect/System/EffectSystem.h"
 #include "Game/GameSystem.h"
 #include "Game/NowLoading.h"

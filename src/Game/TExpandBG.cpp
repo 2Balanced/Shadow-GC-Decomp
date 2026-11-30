@@ -18,7 +18,11 @@
  * (tried: for (;;), while (1), do/while, goto loops, a break with the return at the end, an inline
  * body, C instead of C++, scheduling, peephole and optimisation pragmas); it leaves it out only
  * when no return statement exists, as in Game/csdPlatform.cpp's fn_80361D18. Probably the later
- * compiler build of docs/research-notes.md. */
+ * compiler build of docs/research-notes.md. Wave 43 (probes/Game_TExpandBG_W43.py): the set-up
+ * in other orders, start through a copy or a const local, with copy propagation or dead
+ * assignments off, keeps the 3 rows or adds 30, and opt_pointer_analysis on (alone and with each
+ * pass off), float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr (_W43b.py)
+ * keep them. */
 #include "Game/Task.h"
 #include "Game/Thread.h"
 #include <dolphin/types.h>

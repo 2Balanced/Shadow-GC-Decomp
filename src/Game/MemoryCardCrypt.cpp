@@ -10,7 +10,11 @@
  *
  * NonMatching: 9 of 10 functions match, and the data. CardDes::Crypt (0x80297AB0) differs in the
  * S-box step only (22 instructions): retail loads the six bits in the order 1, 2, 0, 5, 3, 4 and
- * keeps the row in r20; about 40 source forms of that step were tried under GC/2.7. */
+ * keeps the row in r20; about 40 source forms of that step were tried under GC/2.7. Wave 43
+ * (probes/Game_MemoryCardCrypt_W43*.py): the nine optimizer pragmas alone and in every pair,
+ * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
+ * readonly_strings and ppc_opt_bclr_bcctr, and the column or'd one bit at a time,
+ * in one expression or from six named bits do not change it. */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>

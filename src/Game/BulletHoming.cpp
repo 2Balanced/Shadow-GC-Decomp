@@ -13,7 +13,15 @@
  * changes only those instructions. Wave 42: across the DOL only this initializer, BulletGun's and
  * the ones in the excluded band at 0x8020D394 have a saved-register restore scheduled above
  * stores; WeaponStick's initializer (Matching) keeps its lmw behind two trailing stores in
- * retail too, so retail's scheduler does it only sometimes, and no source handle is known. */
+ * retail too, so retail's scheduler does it only sometimes, and no source handle is known.
+ * Wave 43: the stores through the pool registers and WeaponStick's two trailing stores are the same
+ * kind (pool-based float stores), so alias information alone does not explain why retail moves the
+ * restore here. The unit compiled with -O4,p, -O3, -O2, -proc 750 or 7400, and with GC 1.3.2, 2.0,
+ * 2.5 and 2.6 keeps the restore last as GC/2.7 does; -proc 603e, 604, 603 and generic and `-opt
+ * nopeephole` move other instructions (5 to 16 rows) and never the restore. At the top of the file
+ * or before the records, opt_pointer_analysis on or off, float_constants, pool_strings,
+ * readonly_strings and ppc_opt_bclr_bcctr, and common subexpressions, lifetimes, dead assignments
+ * or propagation off leave it too (probes/Game_BulletHoming_W43.py). */
 #include <boost/function.hpp>
 
 #include "Game/AttackIgnoreList.h"

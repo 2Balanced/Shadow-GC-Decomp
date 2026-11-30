@@ -18,8 +18,13 @@
  * and the first loop's address r29 where retail has r29 and r23
  * (probes/Game_PlayerShadowMotionHand_W41d.py, _W41f.py and _W41g.py: declaration orders, a shared
  * counter, block scopes, the loops in inline helpers, which GC/2.7 does not inline, and copy
- * propagation off). UpdatePose matches since wave 40: the hand's motion id is narrowed to u16 by a
- * cast with the base, less one, added first (`m_motionBase - 1 + motion`). */
+ * propagation off). Wave 43 (probes/Game_PlayerShadowMotionHand_W43.py): the nine optimizer
+ * pragmas alone and in every pair, and named copies of the loader and the first loop's clump and
+ * animation slot with and without copy propagation (_W43b.py), and opt_pointer_analysis on (alone
+ * and with each pass off), float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr
+ * (_W43c.py), leave Load at its 10 rows or more. UpdatePose matches since wave 40: the hand's
+ * motion id is narrowed to u16 by a cast with the base, less one, added first (`m_motionBase - 1 +
+ * motion`). */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"

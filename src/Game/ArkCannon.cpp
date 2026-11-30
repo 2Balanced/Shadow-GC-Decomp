@@ -7,22 +7,19 @@
  * inferred from the class. Method names marked "(name inferred)" are not original. Definitions are
  * in reverse address order (deferred inlining emits functions last-defined first).
  *
- * Not yet matching (37 of 38 functions and every data section match; Fire matches as written):
- * - Aim: retail stores the angle straight from fn_8040F8FC's result (stfs f1) and rounds a second
- *   copy with frsp for the comparison; with the double return declared here GC/2.7 rounds once
- *   and stores the rounded value, which shifts three float registers. Declared as returning float
- *   (the lever of Game/Helicopter.cpp and Game/EggLastMechAIState.cpp) GC/2.7 has retail's store
- *   and frsp, but keeps the rounded angle in f0 and the step in f1 where retail has f4 and f0
- *   (seven rows instead of three; nine orders of the two declarations and of the comparison in
- *   probes/Game_ArkCannon.py do not move them), so the double stays. Wave 41
- *   (probes/Game_ArkCannon_W41*.py, 18 shapes): copy propagation off for Aim, with either return
- *   type and named copies of dt, the step or the ratio, the comparison through another local or a
- *   cast, the step declared first and the clamp's argument without the cast all leave 4 to 11
- *   rows. Wave 42 (probes/Game_ArkCannon_W42.py): an explicit cast, a separate assignment, the
- *   comparison turned round or through a copy, the double kept in a local and compared as a
- *   cast, the step as a double and a reference to the clamp's result do not give retail's
- *   unrounded store either.
- *   Fire, once 0x10 bytes of frame apart, matches as written. */
+ * Matching since wave 43. Aim was the last function: retail stores the angle straight from
+ * fn_8040F8FC's result (stfs f1) and rounds a second copy into f4 for the comparison, with the
+ * step in f0. Declared returning double, GC/2.7 rounds once and stores the rounded value; declared
+ * returning float (the lever of Game/Helicopter.cpp and Game/EggLastMechAIState.cpp) it has
+ * retail's store and frsp but the rounded angle in f0 and the step in f1 (waves 39-42,
+ * probes/Game_ArkCannon*.py: declaration orders, named copies of dt, the step and the ratio, the
+ * comparison turned round, casts, a double local, copy propagation off). What gives retail's code
+ * is the float return with the comparison made through a copy of the angle, the clamp's limit
+ * named, and copy propagation off for the function; without the pragma the copy changes nothing,
+ * and without the named limit the clamp's two addresses are formed in the other order (wave 43,
+ * probes/Game_ArkCannon_W43.py, about 90 shapes: helpers for the step, other groupings and the
+ * other optimizer pragmas alone and in pairs left 2 to 16 rows). Fire, once 0x10 bytes of frame
+ * apart, matches as written. */
 #include "Game/CharInfo.h"
 #include "Game/CharaColliAttack.h"
 #include "Game/DebugDraw.h"
@@ -150,7 +147,7 @@ float fn_8040CE74(Vec3f *vector); /* normalises; returns the former length */
 void fn_8040F990(Vec3f *along, Vec3f *across, const Vec3f *vector,
                  const Vec3f *normal);
 /* The angle between two unit vectors. */
-double fn_8040F8FC(const Vec3f *a, const Vec3f *b);
+float fn_8040F8FC(const Vec3f *a, const Vec3f *b);
 /* The smaller of two values. */
 const float &fn_800704AC(const float &a, const float &b);
 /* a x b. */
@@ -444,6 +441,8 @@ bool ArkCannon::IsEnemyInRange() {
     return false;
 }
 
+/* Copy propagation off for Aim only (see the note at the top of the file). */
+#pragma opt_propagation off
 bool ArkCannon::Aim(boost::shared_ptr<CharInfo> enemy, float dt) {
     Vec3f up(0.0f, 1.0f, 0.0f);
     Vec3f front(0.0f, 0.0f, -1.0f);
@@ -476,11 +475,16 @@ bool ArkCannon::Aim(boost::shared_ptr<CharInfo> enemy, float dt) {
     fn_8040CE74(&direction);
     float angle = fn_8040F8FC(&front, &direction);
     float step = 45.0f * dt * (lbl_805FAD38 / 180.0f);
-    if (angle < step) {
+    /* Compared through a copy (with copy propagation off): retail rounds the angle into f4 for the
+     * comparison while it stores the unrounded result. */
+    float a = angle;
+    if (a < step) {
         aimed = true;
     }
-    /* The cast keeps the store of step after the branch, as in retail. */
-    angle = fn_800704AC(angle, (float)step);
+    /* The limit has a name: the store of the step stays after the branch, and the angle's address
+     * is formed first, as in retail. */
+    float limit = step;
+    angle = fn_800704AC(angle, limit);
 
     Vec3f axis;
     fn_800091EC(&axis, &(const Vec3f &)fn_8040CFB8(&front, &direction));
@@ -493,6 +497,7 @@ bool ArkCannon::Aim(boost::shared_ptr<CharInfo> enemy, float dt) {
     return aimed;
 }
 
+#pragma opt_propagation reset
 void ArkCannon::Fire(u32 index, boost::shared_ptr<CharInfo> enemy) {
     Mtx34f muzzle;
 

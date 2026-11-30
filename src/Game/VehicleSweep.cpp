@@ -16,7 +16,12 @@
  * r18, and &filter the mask parameter's r17, which GC/2.7 hands out the other way round (the
  * blocker of Game/VehicleColliMove.cpp's Sweep and Settle). Wave 41 (probes/Game_VehicleSweep_W41*.py):
  * the loop's node and object declared with the scalars at every position (57 orders) stay at 21
- * rows, copy propagation off gives 27, and passing &filter without the named pointer 56 or more. */
+ * rows, copy propagation off gives 27, and passing &filter without the named pointer 56 or more.
+ * Wave 43 (probes/Game_VehicleSweep_W43.py, _W43b.py, _W43c.py): the nine optimizer pragmas alone
+ * and in every pair, the loop's node and object through references to the node, the iterator or
+ * the object (with propagation on or off), and opt_pointer_analysis on (alone and with each pass
+ * off), float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr keep 21 rows or
+ * more. */
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
 #include "Game/CharaColliBaseCharInfo.h"

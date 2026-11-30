@@ -285,7 +285,21 @@ void EggShadowAndroid::vfStat_0x38() {
  * Game/NpcControlSonicType.cpp. The table as a named local (constructed, assigned field by field
  * or aggregate-initialised, declared anywhere) puts this last again (11 rows), a reference bound
  * to the temporary changes nothing, and with propagation on a const copy of this, the handle
- * local and the body in an inner block leave 11 or 12 rows. */
+ * local and the body in an inner block leave 11 or 12 rows. Wave 43
+ * (probes/Game_EggShadowAndroid_W43.py, about 120 shapes): what puts this first is its weight
+ * against the loader's, not the locals' order: two more member accesses (two stores to
+ * m_noGround at the end) or any conditional in the function (an early return at the start or in
+ * the middle, a test at the end, a conditional argument) give retail's registers with the table's
+ * address formed late, but each adds code; one more access does not. Statements that leave no code
+ * (if (0), constant and dead locals with dead assignments or dead code off, switch (0) with a
+ * default, for (;;) with a break, gotos and labels, a loop run once) keep this last, and the dead
+ * compare a dead store leaves behind does not move it either. With the handle in a local, dead
+ * assignments off behaves like propagation off (4 rows, the address formed at the construction);
+ * common subexpressions, lifetimes or loop invariants off with propagation, the table filled by an
+ * inline helper (void or returning the table), the table by value (a copy), GetHandle inline, the
+ * slot read through inline getters, an unused copy of this and the body in a static inline helper
+ * (not inlined) do not give both, nor do opt_pointer_analysis on, float_constants and
+ * ppc_opt_bclr_bcctr off or the other pass pairs with the handle in a local. */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

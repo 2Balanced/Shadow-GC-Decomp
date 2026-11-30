@@ -8,23 +8,21 @@
  * inferred; the functions other units call keep their fn_ names. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 92 of 93 functions match, and every data section.  Only PollOpen (0x8029AD94) is
- * open, and it is a switch-lowering floor rather than a source-shape problem: retail lowers the
- * request switch as a binary search rooted at case 3 (test 3, then 2 below it, then 6 above it,
- * nine instructions) with all five failure arms reaching one shared five-instruction block, while
- * GC/2.7 range-folds the {2,3,6,default} arm into three tests (test 6, then >=7, then >=4).  Every
- * label grouping that keeps retail's tree (case 2 as its own group, case 3/6/default merged, tried
- * with the switch expression as s32, u32, an enum and a local copy, and with every order of the
- * groups) clones the failure block instead of sharing it, and every grouping that shares the block
- * folds the ranges; 50+ shapes land on 52-73 instructions against retail's 58.  Wave 39
- * (probes/Game_MemoryCardCtrl*.py, about 150 more): retail's two pairs of branches to one target
- * (`bge`/`b` below 3, `beq`/`bge` at 6) show that its 2, 3, 6 and default arms were still separate
- * blocks when the switch was lowered and became one afterwards.  GC/2.7 joins labels on one block
- * before it lowers the switch whatever stands between them (every order of the labels, an empty
- * statement, an empty block, (void)0, an empty inline call, do {} while (0), if (0), gotos to one
- * label): all give 53 instructions. Wave 41 (probes/Game_MemoryCardCtrl_W41.py): the failure written
- * after the switch, with 2, 3 and 6 breaking out of it (grouped, separate, with and without
- * default) and 4 and 5 returning, gives 54. */
+ * Matching since wave 43. PollOpen (0x8029AD94) was the last function: retail lowers the request
+ * switch as a binary search rooted at case 3 (test 3, then 2 below it, then 6 above it) with all
+ * five failure arms reaching one shared block, so its 2, 3, 6 and default arms were still separate
+ * blocks when the switch was lowered and became one afterwards. GC/2.7 joins labels on one block
+ * before it lowers a switch (every grouping, separator statement and goto of waves 39-41 gave 52
+ * to 73 instructions against retail's 58), and arms with code of their own are kept apart to the
+ * end (cloned blocks). What reproduces retail: a dead store to `result` in each of the 2, 3 and 6
+ * arms, falling through to the failure, with `#pragma opt_dead_assignments off` and
+ * `#pragma opt_propagation off` scoped to the function; the stores keep the arms apart until the
+ * switch is lowered, and the back end then drops them and threads the branches
+ * (probes/Game_MemoryCardCtrl_W43.py; either pragma alone gives 53 instructions, and arms that
+ * jump to the failure with goto keep a copy of their code each). The flip also needed
+ * RequestFormat and RequestFreeBlocks in each other's places: the two have the same size, so
+ * objdiff matched them by name while the DOL had their code (BeginRequest(1) and
+ * BeginRequest(6)) swapped. */
 #include "Game/MemoryCardCtrl.h"
 #include "Game/MemoryCardCrypt.h"
 #include "Game/Task.h"
@@ -465,8 +463,8 @@ bool MemoryCard::BeginRequest(s32 request) {
     return false;
 }
 
-bool MemoryCard::RequestFreeBlocks() {
-    if (BeginRequest(6)) {
+bool MemoryCard::RequestFormat() {
+    if (BeginRequest(1)) {
         m_started = 1;
         m_command = CMD_MOUNT;
         return true;
@@ -533,8 +531,8 @@ bool MemoryCard::RequestSearch(const char *name) {
     return false;
 }
 
-bool MemoryCard::RequestFormat() {
-    if (BeginRequest(1)) {
+bool MemoryCard::RequestFreeBlocks() {
+    if (BeginRequest(6)) {
         m_started = 1;
         m_command = CMD_MOUNT;
         return true;
@@ -897,6 +895,14 @@ bool MemoryCard::StartOpen() {
     return result != CARD_RESULT_BUSY;
 }
 
+/* Retail lowers the request switch as a binary search rooted at case 3 (test 3, then 2 below it,
+ * then 6 above it) with every failure arm reaching one shared block, so its 2, 3 and 6 arms were
+ * still blocks of their own when the switch was lowered. With dead assignments and copy
+ * propagation off for this function, the dead stores to result (already CARD_RESULT_READY here)
+ * keep the arms apart until the switch is lowered; the back end then drops them and joins the
+ * arms, as in retail (wave 43; see the note at the top of this file). */
+#pragma opt_dead_assignments off
+#pragma opt_propagation off
 void MemoryCard::PollOpen() {
     s32 result;
     if (CheckCard()) {
@@ -913,14 +919,13 @@ void MemoryCard::PollOpen() {
     if (result == CARD_RESULT_READY) {
         m_flags |= 2;
         m_work->m_fileNo = m_work->m_fileInfo.fileNo;
-        /* Retail lowers this switch as a binary search rooted at case 3 (test 3, then 2 below it,
-         * then 6 above it) with all five failure arms reaching one shared block; GC/2.7 range-folds
-         * the {2,3,6,default} arm into three tests, and every grouping that keeps retail's tree
-         * clones the block instead (see the note at the top of this file). */
         switch (m_request) {
         case 2:
+            result = CARD_RESULT_READY;
         case 3:
+            result = CARD_RESULT_READY;
         case 6:
+            result = CARD_RESULT_READY;
         default:
             m_result = 2;
             Fail();
@@ -934,6 +939,8 @@ void MemoryCard::PollOpen() {
         SetError(result);
     }
 }
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
 
 bool MemoryCard::StartGetStatus() {
     s32 result;

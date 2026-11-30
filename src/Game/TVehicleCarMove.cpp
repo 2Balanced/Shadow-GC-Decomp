@@ -13,9 +13,13 @@
  * pointers to members of the bound callbacks, and dead copies of weak vtables, among them
  * Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h).
  *
- * NonMatching (four functions left). The functions that differ do so in register allocation,
+ * NonMatching (three functions left). The functions that differ do so in register allocation,
  * scheduling or the order of commutative operands, which no source shape tried changed (see
- * docs/research-notes.md and Game/VehicleColliMove.cpp):
+ * docs/research-notes.md and Game/VehicleColliMove.cpp; wave 43,
+ * probes/Game_TVehicleCarMove_W43*.py: the optimizer pragmas alone and in pairs,
+ * opt_pointer_analysis on, float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr
+ * close none of them; propagation or dead assignments off takes Move from 76 rows to 67,
+ * scheduling off Sweep from 246 to 120):
  * - Sweep (0x801B9CA8): the register blocker of Game/VehicleColliMove.cpp's Sweep (retail gives
  *   the locals the high saved registers).
  * - UpdateModel and Move: register allocation (retail ranks the handling-table pointer
@@ -23,12 +27,14 @@
  *   Retail keeps the address of a local vector in a saved register where the source assigns it to
  *   a pointer inside the expression (Run's rearAddress, Move's rearAddress and rearEnd); Move
  *   still differs in the registers after that.
- * - ReadInput: the 1.0f of the smoothing has a name since wave 41, which gives retail's
- *   rate + 1.0f (16 rows to 10); the first call still has the rate in f2 and the stick in f3
- *   where retail has them the other way round (the stick declared first, the rate in a local:
- *   no change; probes/Game_TVehicleCarMove_W41.py). Wave 42 (probes/Game_TVehicleCarMove_W42.py):
- *   the stick passed directly, the rate in a local before or after it, a const stick and copy
- *   propagation off give 10 to 42 rows.
+ * Matched in wave 43: ReadInput. The 1.0f of the smoothing has a name since wave 41, which gives
+ * retail's rate + 1.0f (16 rows to 10); the first call then had the rate in f2 and the stick in f3
+ * where retail has them the other way round (a stick local, the rate in a local, the stick passed
+ * directly, a const stick and copy propagation off: 10 to 42 rows,
+ * probes/Game_TVehicleCarMove_W41.py and _W42.py). The stick read through a reference to the pad
+ * (`UnkCarPad_80051734 &pad = Pad(m_pad);` and pad.m_stickX as the target) gives retail's
+ * registers; Smooth's parameters in the other order, its locals declared otherwise or the value by
+ * pointer do not (probes/Game_TVehicleCarMove_W43b.py).
  * Matched in wave 40 (probes/Game_TVehicleCarMove_R*.py): GetNode, SetLamp and GetDamage are const
  * members (GC/2.7 then loads above the prologue's stores, as retail does), UpdateSpring names the
  * spring's speed and force, and SetCamera, SetPlacement, UpdateBoost, UpdateMotion and Move read
@@ -1158,8 +1164,8 @@ void TVehicleCarMove::UpdateSound() {
 
 void TVehicleCarMove::ReadInput(float dt) {
     Input &input = m_states[0].m_input;
-    float stick = Pad(m_pad).m_stickX;
-    Smooth(input.m_steer, stick, s_steerRate);
+    UnkCarPad_80051734 &pad = Pad(m_pad);
+    Smooth(input.m_steer, pad.m_stickX, s_steerRate);
     if ((Pad(m_pad).m_held & 1) == 1) {
         input.m_accel = 1;
         Smooth(input.m_accelLevel, 1.0f, s_accelRiseRate);
