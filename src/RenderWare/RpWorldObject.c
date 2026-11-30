@@ -17,9 +17,16 @@
  * light's sync callback and RpWorldRemoveLight (fn_804612A8, fn_80462618: the removal of a light's
  * ties is an inline helper of its own, LightRemoveTies, whose list cursor and end are numbered
  * after the callback's locals and parameters, as retail's registers show) and the mesh write
- * callback are typed. Left: fn_80461658 (the camera's frustum sector list, typed at 95%: retail
- * keeps a dead plane-pair counter, coalesces the camera with the walk's sector in r30 and gives
- * the corner loads other float registers; probes/RenderWare_RpWorldObject_R5.py, _R7.py).
+ * callback are typed. Left: fn_80461658 (the camera's frustum sector list). Wave 43 took it from
+ * 72 rows to one pair of instructions (probes/RenderWare_RpWorldObject_W43*.py): the plane test
+ * is a loop over the six planes, which GC/2.7 unrolls twice keeping retail's dead counter; the
+ * box corner is gathered into a vector first (the products then multiply corner by normal);
+ * the plane distances are unions (the left one's bits are read again, not reused); the
+ * one-sided child goes through a temporary; the size is declared at the top and the list
+ * written through an offset started with the count; and the world is a callback's data taken
+ * after the frame's matrix is read. Retail still schedules the render-order test's subfic two
+ * loads later (statement orders, spellings of the test, const pointees, every compiler from
+ * GC 1.3.2 to 2.7 and the scoped optimizer pragmas of probes/RenderWare_W43_pragmas.py tried).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
@@ -172,7 +179,7 @@ typedef struct rpCameraWorldExt {
 #define CAMERAWORLDEXT(camera) ((rpCameraWorldExt *)((u8 *)(camera) + lbl_805F1508))
 #define FLOATBITS(f) (*(s32 *)&(f))
 
-RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera);
+RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera);
 /* The world extension of atomics and lights: the world they are in and the object's own sync
  * callback, which the module's callback calls first. */
 typedef struct rpWorldObjExt {
@@ -612,21 +619,14 @@ void *fn_804615B4(u8 *object) {
     return object;
 }
 
-/* Collect the tree nodes whose box the object's own box overlaps, appending every accepted
- * leaf to the growth pool of the stream entry block: entry[0] = pool, entry[1] = capacity in
- * nodes, entry[2] = collected count, entry[3] = tree. argument[3] == 2 selects the opposite
- * child of a node whose box contains the query box. A leaf tests six planes; each transforms
- * the node's 3x3 matrix at +0x48 with the plane record's three byte row selectors.
- * NonMatching: MWCC runs the plane loop through CTR/BDNZ, spills the two box differences and
- * every plane value to the stack for their integer sign tests, selects the child with
- * MFCTR/RLWINM on the CR0 field of the split compare, materialises the allocator result in a
- * register for the shared failure exit, and puts the nine bounds floats at r1+28 with the
- * parent stack at r1+64 in a 0x170 byte frame that saves no f31. */
+/* The camera's begin-update hook (fn_80460BA4) calls this with the camera's world as `data`;
+ * retail reads it into a typed local between the walk's variables. */
 /* Collects the world sectors in a camera's frustum: the sector tree is walked with the frustum's
  * box (both subtrees in render order where it spans a plane), and each world sector's box is
  * tested against the six frustum planes at its corner furthest along each normal. */
-RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
+RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera) {
     RpSector *stack[64];
+    u32 size;
     RwV3d pos;
     RwV3d inf;
     RwV3d sup;
@@ -637,10 +637,14 @@ RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
     s32 depth;
     s32 count;
     RwMatrix *ltm;
+    RpWorld *world;
+    s32 offset;
     ext = CAMERAWORLDEXT(camera);
     depth = 0;
     count = 0;
+    offset = 0;
     ltm = (RwMatrix *)RwFrameGetLTM(camera->object.object.parent);
+    world = (RpWorld *)data;
     backToFront = world->renderOrder == 2;
     planes = camera->frustumPlanes;
     pos = ltm->pos;
@@ -649,33 +653,29 @@ RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
     sector = ext->world->rootSector;
     do {
         if (sector->type < 0) {
-            const RwV3d *corners = (const RwV3d *)&((RpWorldSector *)sector)->boundingBox;
-            const rpWorldObjFrustumPlane *plane = planes;
             s32 outside;
             s32 i;
-            for (i = 0; i < 3; i++) {
+            const RwV3d *corners = (const RwV3d *)&((RpWorldSector *)sector)->boundingBox;
+            for (i = 0; i < 6; i++) {
                 f32 d;
-                d = corners[plane[0].closestX].x * plane[0].normal.x +
-                    corners[plane[0].closestY].y * plane[0].normal.y +
-                    corners[plane[0].closestZ].z * plane[0].normal.z - plane[0].distance;
+                RwV3d corner;
+
+                corner.x = corners[planes[i].closestX].x;
+                corner.y = corners[planes[i].closestY].y;
+                corner.z = corners[planes[i].closestZ].z;
+                d = corner.x * planes[i].normal.x + corner.y * planes[i].normal.y +
+                    corner.z * planes[i].normal.z - planes[i].distance;
                 outside = (u32)(-FLOATBITS(d) & ~FLOATBITS(d)) >> 31;
                 if (outside) {
                     break;
                 }
-                d = corners[plane[1].closestX].x * plane[1].normal.x +
-                    corners[plane[1].closestY].y * plane[1].normal.y +
-                    corners[plane[1].closestZ].z * plane[1].normal.z - plane[1].distance;
-                outside = (u32)(-FLOATBITS(d) & ~FLOATBITS(d)) >> 31;
-                if (outside) {
-                    break;
-                }
-                plane += 2;
             }
             if (!outside) {
                 if (count >= ext->space) {
-                    u32 size = (ext->space + 50) * sizeof(RpWorldSector *);
                     RpWorldSector **sectors;
                     s32 ok;
+
+                    size = (ext->space + 50) * sizeof(RpWorldSector *);
                     if (ext->frustumSectors != NULL) {
                         sectors = (RpWorldSector **)RwRealloc(ext->frustumSectors, size, 0x1030507);
                     } else {
@@ -694,15 +694,19 @@ RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
                         return world;
                     }
                 }
-                ext->frustumSectors[count] = (RpWorldSector *)sector;
+                *(RpWorldSector **)((u8 *)ext->frustumSectors + offset) = (RpWorldSector *)sector;
+                offset += sizeof(RpWorldSector *);
                 count++;
             }
             sector = stack[depth--];
         } else {
             RpPlaneSector *plane = (RpPlaneSector *)sector;
-            f32 left = *(f32 *)((u8 *)&inf + plane->type) - plane->leftValue;
-            f32 right = plane->rightValue - *(f32 *)((u8 *)&sup + plane->type);
-            if (FLOATBITS(left) < 0 && FLOATBITS(right) < 0) {
+            union { f32 f; s32 i; } left;
+            union { f32 f; s32 i; } right;
+
+            left.f = *(f32 *)((u8 *)&inf + plane->type) - plane->leftValue;
+            right.f = plane->rightValue - *(f32 *)((u8 *)&sup + plane->type);
+            if (left.i < 0 && right.i < 0) {
                 s32 inFront = *(f32 *)((u8 *)&pos + plane->type) > plane->value;
                 if ((backToFront && inFront) || (!backToFront && !inFront)) {
                     depth++;
@@ -713,10 +717,15 @@ RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
                     stack[depth] = plane->leftSubTree;
                     sector = plane->rightSubTree;
                 }
-            } else if (FLOATBITS(left) < 0) {
-                sector = plane->leftSubTree;
             } else {
-                sector = plane->rightSubTree;
+                RpSector *next;
+
+                if (left.i < 0) {
+                    next = plane->leftSubTree;
+                } else {
+                    next = plane->rightSubTree;
+                }
+                sector = next;
             }
         }
     } while (depth >= 0);

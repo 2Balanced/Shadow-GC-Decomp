@@ -17,12 +17,27 @@
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw, with writable strings
  * (cflags_rw_132_sdata: retail keeps the literals in .data and .sdata).
- * Matching: fn_80472C14, fn_80473118, fn_80473260, fn_80473460, fn_80473528, fn_8047353C,
- * fn_80473584, fn_804736CC, fn_80473CE0, fn_80473D10, fn_80473D38, fn_80473E8C.
- * fn_80470AC4 differs in the order of two prologue moves, fn_80471300 in its unrolled fill
- * loop, fn_80472A60 in two registers of its texture loop, fn_804737E4 in four saved registers,
- * fn_8047149C (96%) in its saved registers. fn_80470C54 (the bitmap show function),
- * fn_80471A54 (METRICS2) and fn_804724AC (METRICS3) are not written yet. */
+ * Matching: fn_80470AC4 (wave 43: the string cursor is taken from the parameter inside the
+ * font test, after the flag set-up, which puts its prologue move first), fn_80472C14,
+ * fn_80473118, fn_80473260, fn_80473460, fn_80473528, fn_8047353C, fn_80473584, fn_804736CC,
+ * fn_80473CE0, fn_80473D10, fn_80473D38, fn_80473E8C.
+ * Wave 43 wrote the three missing readers and the bitmap show function (probes/
+ * RenderWare_Rt2dFont_W43*.py record the shapes tried). Under GC 1.3.2 the saved registers
+ * follow the declaration order of the locals, and two levers came out of the readers: the new
+ * glyph taken with a post-increment (glyphs[numGlyphs++]) gives retail's two induction
+ * registers for the glyph array, and the capacity step written ahead of the memset of the new
+ * glyphs is scheduled before the call, as retail has it; the code list's size is signed.
+ * Left: fn_80470C54 (98.8%: the float registers of three of its four shaded vertices; its
+ * colour is four products, four sums and a (u8)(RwInt32) conversion, the flat colour an inline
+ * byte copy that loads before it stores), fn_804724AC (METRICS3, 99.7%: the path and the glyph
+ * array trade r17/r18), fn_8047149C (METRICS1, 99.4%: scratch registers of the image path and
+ * the new code list), fn_80471A54 (METRICS2, 83%: a draft with retail's control flow; retail
+ * spills a dozen values to the stack and does not hoist the cell's bottom edge),
+ * fn_80471300 (its fill loop's bound is the count, kept across the allocation),
+ * fn_80472A60 (the texture loop's pointer and counter trade r29/r30) and fn_804737E4 (the path
+ * cursor and the file trade registers with the globals' base). The scoped optimizer pragmas
+ * (opt_common_subs, opt_loop_invariants, opt_lifetimes, ...; probes/RenderWare_W43_pragmas.py)
+ * change none of these for the better. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -32,11 +47,20 @@ void fn_804748C8(void);             /* Rt2dCTMPop */
 void fn_804748FC(f32 x, f32 y);     /* Rt2dCTMScale */
 void fn_80474964(f32 x, f32 y);     /* Rt2dCTMTranslate */
 void fn_80473FD0(RwV2d *origin, RwV2d *xstep, RwV2d *ystep); /* Rt2dDeviceGetMetric */
+RwMatrix *fn_804749CC(void);        /* the current 2D-to-world matrix */
 f32 fn_804823F0(const RwV2d *v);    /* RwV2dLength */
 
 /* Paths (the path files). */
 void fn_804771C0(Rt2dPath *path, Rt2dBrush *brush); /* Rt2dPathFill */
 s32 fn_80475E2C(Rt2dPath *path);                    /* Rt2dPathDestroy */
+Rt2dPath *fn_80476490(void);                        /* Rt2dPathCreate */
+Rt2dPath *fn_80476510(Rt2dPath *path);              /* Rt2dPathLock */
+Rt2dPath *fn_80476830(Rt2dPath *path);              /* Rt2dPathUnlock */
+Rt2dPath *fn_80475B4C(Rt2dPath *path);              /* drops the empty sub-paths */
+Rt2dPath *fn_80474C7C(Rt2dPath *path, f32 x, f32 y); /* Rt2dPathMoveto */
+Rt2dPath *fn_80474EA0(Rt2dPath *path, f32 x, f32 y); /* Rt2dPathLineto */
+Rt2dPath *fn_80474FF8(Rt2dPath *path, f32 x1, f32 y1, f32 x2, f32 y2, f32 x3, f32 y3); /* Rt2dPathCurveto */
+Rt2dPath *fn_80475260(Rt2dPath *path);              /* Rt2dPathClose */
 
 /* rwSList, a growable array (RwCpp43). */
 RwSList *fn_8047DC90(s32 entrySize, u32 hint); /* create */
@@ -61,6 +85,21 @@ RwBool fn_8047CF50(RwStream *stream, u32 type, u32 *lengthOut, u32 *versionOut);
 void *fn_8047DEA0(RwSList *list, s32 count, u32 hint);       /* rwSList: count new entries */
 Rt2dPath *fn_80476C4C(RwStream *stream);                     /* Rt2dPathStreamRead */
 s32 fn_8048CB38(RwTexDictionary *dict);                      /* RwTexDictionaryDestroy */
+int fn_803A8DA8(const void *a, const void *b, unsigned long n); /* memcmp */
+
+/* RenderWare's image (RwImage): the METRICS2 reader cuts its glyphs from one. */
+typedef struct RwImage {
+    /* 0x00 */ s32 flags;
+    /* 0x04 */ s32 width;
+    /* 0x08 */ s32 height;
+    /* 0x0C */ s32 depth;
+    /* 0x10 */ s32 stride;
+    /* 0x14 */ u8 *cpPixels;
+} RwImage;
+RwImage *fn_80487D08(s32 width, s32 height, s32 depth); /* RwImageCreate */
+RwBool fn_80487DB0(RwImage *image);                     /* RwImageDestroy */
+RwImage *fn_80487E18(RwImage *image);                   /* RwImageAllocatePixels */
+RwImage *fn_804899A8(RwImage *image, RwRaster *raster); /* RwImageSetFromRaster */
 
 Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *anchor,
                       Rt2dBrush *brush);
@@ -74,6 +113,7 @@ s32 fn_804736CC(Rt2dFont *font);
 Rt2dFont *fn_804737E4(const RwChar *name);
 const RwChar *fn_80473460(const RwChar *path);
 u32 fn_80473528(Rt2dFont *(*callback)(const RwChar *name));
+f32 fn_80473584(Rt2dFont *font, const u8 *string, f32 height);
 
 /* Shows `string` with an outline font from `anchor`, each glyph's path filled with `brush` and
  * scaled by `height` (the show function of METRICS3 fonts). */
@@ -88,7 +128,6 @@ Rt2dFont *fn_80470AC4(Rt2dFont *font, const RwChar *text, const RwV2d *anchor, R
     s32 shiftHi;
     s32 code;
 
-    string = (const u8 *)text;
     if (font != NULL) {
         glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
         if (font->flag & 2) {
@@ -104,6 +143,7 @@ Rt2dFont *fn_80470AC4(Rt2dFont *font, const RwChar *text, const RwV2d *anchor, R
             shiftLo = 0;
             shiftHi = 0;
         }
+        string = (const u8 *)text;
         fn_804747A0();
         fn_80474964(anchor->x, anchor->y);
         fn_804748FC(height, height);
@@ -132,6 +172,189 @@ Rt2dFont *fn_80470AC4(Rt2dFont *font, const RwChar *text, const RwV2d *anchor, R
             }
             code = (string[0] << shiftLo) | ((mask & string[hi]) << shiftHi);
         }
+        fn_804748C8();
+    }
+    return font;
+}
+
+/* A vertex colour: the brush colour at `t` across the string (base + delta * t), or its flat
+ * colour. */
+#define FONTSHADE(out, base, d, t)                 \
+    do {                                           \
+        RwRGBAReal col;                            \
+        col.red = (d).red * (t);                   \
+        col.green = (d).green * (t);               \
+        col.blue = (d).blue * (t);                 \
+        col.alpha = (d).alpha * (t);               \
+        col.red = (base).red + col.red;            \
+        col.green = (base).green + col.green;      \
+        col.blue = (base).blue + col.blue;         \
+        col.alpha = (base).alpha + col.alpha;      \
+        (out).red = (u8)(RwInt32)col.red;          \
+        (out).green = (u8)(RwInt32)col.green;      \
+        (out).blue = (u8)(RwInt32)col.blue;        \
+        (out).alpha = (u8)(RwInt32)col.alpha;      \
+    } while (0)
+static void FontCopyRGBA(RwRGBA *out, const RwRGBA *in) {
+    RwUInt8 r = in->red;
+    RwUInt8 g = in->green;
+    RwUInt8 b = in->blue;
+    RwUInt8 a = in->alpha;
+
+    out->red = r;
+    out->green = g;
+    out->blue = b;
+    out->alpha = a;
+}
+#define FONTFLAT(out, in) FontCopyRGBA(&(out), &(in))
+
+/* Shows `string` with a bitmap font from `anchor`, scaled by `height`: each glyph is a quad of
+ * its texture, coloured with the brush (shaded across the string's width when the brush's
+ * colours vary) and drawn through Im3D in batches of up to 16 quads, a batch ending where the
+ * texture changes. The anchor moves to the end of the string. */
+Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *anchor,
+                      Rt2dBrush *brush) {
+    f32 pos;
+    f32 x;
+    f32 recip;
+    f32 layerDepth = lbl_805E1950.layerDepth;
+    Rt2dFontGlyph *glyphs;
+    RwIm3DVertex *vert;
+    RwTexture *texture;
+    s32 numIndices;
+    s32 step;
+    u8 mask;
+    s32 hi;
+    s32 shiftLo;
+    s32 shiftHi;
+    s32 code;
+    const u8 *s;
+    RwMatrix *ltm;
+
+    if (font != NULL) {
+        glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
+        if (font->flag & 2) {
+            step = 2;
+            mask = 0xFF;
+            hi = 1;
+            shiftLo = 8;
+            shiftHi = 0;
+        } else {
+            step = 1;
+            mask = 0;
+            hi = 0;
+            shiftLo = 0;
+            shiftHi = 0;
+        }
+        fn_804747A0();
+        fn_80474964(anchor->x, anchor->y);
+        fn_804748FC(height, height);
+        fn_80474964(0.0f, -font->baseline);
+        ltm = fn_804749CC();
+        s = (const u8 *)string;
+        recip = 1.0f / fn_80473584(font, s, 1.0f);
+        pos = 0.0f;
+        code = (s[0] << shiftLo) | ((mask & s[hi]) << shiftHi);
+        vert = (RwIm3DVertex *)lbl_805E1950.brushBuffer;
+        x = pos;
+        texture = NULL;
+        numIndices = 0;
+        while (code > 0) {
+            s32 glyph;
+
+            if (code >= 0x80) {
+                s32 ext = code - font->wideBase;
+                if (ext >= 0 && ext < font->wideCount) {
+                    glyph = font->wideMap[ext];
+                } else {
+                    glyph = -1;
+                }
+            } else {
+                glyph = font->map[code];
+            }
+            s += step;
+            if (glyph >= 0) {
+                Rt2dFontGlyph *g = &glyphs[glyph];
+                f32 t;
+
+                if (g->texture != texture || numIndices > 90) {
+                    if (numIndices != 0) {
+                        if (fn_8049A82C((RwIm3DVertex *)lbl_805E1950.brushBuffer,
+                                        vert - (RwIm3DVertex *)lbl_805E1950.brushBuffer, ltm, 5)) {
+                            fn_8049A95C(3, &lbl_805E1950.quadIndices[0][0], numIndices);
+                            fn_8049A90C();
+                        }
+                    }
+                    if (g->texture != texture) {
+                        RwRenderStateSet(9, g->texture->filterAddressing & 0xFF);
+                        RwRenderStateSet(1, g->texture->raster);
+                        texture = g->texture;
+                    }
+                    numIndices = 0;
+                    vert = (RwIm3DVertex *)lbl_805E1950.brushBuffer;
+                    if (brush->texture != NULL && (brush->flags & 2)) {
+                        brush->flags &= ~2;
+                    }
+                }
+                vert[0].objVertex.x = x;
+                vert[0].objVertex.y = 0.0f;
+                vert[0].objVertex.z = layerDepth;
+                vert[0].u = g->rect[0];
+                vert[0].v = g->rect[3];
+                if (brush->flags & 1) {
+                    t = pos * recip;
+                    FONTSHADE(vert[0].color, brush->v[2].color, brush->v[3].color, t);
+                } else {
+                    FONTFLAT(vert[0].color, brush->color);
+                }
+                vert[1].objVertex.x = x;
+                vert[1].objVertex.y = 1.0f;
+                vert[1].objVertex.z = layerDepth;
+                vert[1].u = g->rect[0];
+                vert[1].v = g->rect[1];
+                if (brush->flags & 1) {
+                    t = pos * recip;
+                    FONTSHADE(vert[1].color, brush->v[0].color, brush->v[1].color, t);
+                } else {
+                    FONTFLAT(vert[1].color, brush->color);
+                }
+                vert[2].objVertex.x = x + g->width;
+                vert[2].objVertex.y = 0.0f;
+                vert[2].objVertex.z = layerDepth;
+                vert[2].u = g->rect[2];
+                vert[2].v = g->rect[3];
+                if (brush->flags & 1) {
+                    t = (pos + g->width) * recip;
+                    FONTSHADE(vert[2].color, brush->v[2].color, brush->v[3].color, t);
+                } else {
+                    FONTFLAT(vert[2].color, brush->color);
+                }
+                vert[3].objVertex.x = x + g->width;
+                vert[3].objVertex.y = 1.0f;
+                vert[3].objVertex.z = layerDepth;
+                vert[3].u = g->rect[2];
+                vert[3].v = g->rect[1];
+                if (brush->flags & 1) {
+                    t = (pos + g->width) * recip;
+                    FONTSHADE(vert[3].color, brush->v[0].color, brush->v[1].color, t);
+                } else {
+                    FONTFLAT(vert[3].color, brush->color);
+                }
+                vert += 4;
+                numIndices += 6;
+                x += g->width + font->intergap;
+                pos += g->width + font->intergap;
+            }
+            code = (s[0] << shiftLo) | ((mask & s[hi]) << shiftHi);
+        }
+        if (numIndices != 0) {
+            if (fn_8049A82C((RwIm3DVertex *)lbl_805E1950.brushBuffer,
+                            vert - (RwIm3DVertex *)lbl_805E1950.brushBuffer, ltm, 5)) {
+                fn_8049A95C(3, &lbl_805E1950.quadIndices[0][0], numIndices);
+                fn_8049A90C();
+            }
+        }
+        anchor->x += x * height;
         fn_804748C8();
     }
     return font;
@@ -194,23 +417,23 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
  * an "m" file next to it), the height of a line in pixels, then a line for each glyph with its
  * character code and its rectangle in the texture. */
 Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) {
-    RwTexDictionary *current;
-    Rt2dFont *result;
     RwChar *name;
-    RwTexture *texture;
-    s32 numItems;
-    s32 numGlyphs;
+    s32 width;
+    s32 lineHeight;
     s32 capacity;
+    s32 numGlyphs;
+    s32 numItems;
     s32 *codes;
+    s32 height;
     s16 *map;
     Rt2dFontGlyph *glyphs;
-    s32 width;
-    s32 height;
-    s32 lineHeight;
+    Rt2dFont *result;
+    RwTexture *texture;
+    RwTexDictionary *current;
     s32 code;
     s32 left;
-    s32 top;
     s32 right;
+    s32 top;
     s32 bottom;
     f32 invWidth;
     f32 invHeight;
@@ -284,8 +507,7 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                     } else {
                         map[code] = numGlyphs;
                     }
-                    glyph = &glyphs[numGlyphs];
-                    numGlyphs++;
+                    glyph = &glyphs[numGlyphs++];
                     glyph->rect[0] = (0.5f + (f32)left) * invWidth;
                     glyph->rect[1] = (0.5f + (f32)top) * invHeight;
                     glyph->rect[2] = (0.5f + (f32)right) * invWidth;
@@ -296,8 +518,8 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                     if (numGlyphs >= capacity) {
                         fn_8047DEA0(font->glyphs, 32, 0x30190);
                         glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
-                        memset(&glyphs[numGlyphs], 0, 32 * sizeof(Rt2dFontGlyph));
                         capacity += 32;
+                        memset(&glyphs[numGlyphs], 0, 32 * sizeof(Rt2dFontGlyph));
                     }
                 }
             }
@@ -316,6 +538,367 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
         }
     }
     fn_8048D0C4(current);
+    return result;
+}
+
+/* Decodes the UTF-8 character at `s` into `code`; returns its length in bytes, or -1. */
+static s32 FontDecodeUTF8(const RwChar *s, s32 *code) {
+    s32 c = s[0];
+
+    if ((c & 0x80) == 0) {
+        *code = c;
+        return 1;
+    }
+    if ((c & 0xE0) == 0xC0) {
+        *code = ((c & 0x1F) << 6) | (s[1] & 0x3F);
+        return 2;
+    }
+    if ((c & 0xF0) == 0xE0) {
+        *code = ((c & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+        return 3;
+    }
+    if ((c & 0xF8) == 0xF0) {
+        *code = ((c & 0x07) << 18) | ((s[1] & 0x3F) << 12) | ((s[2] & 0x3F) << 6) | (s[3] & 0x3F);
+        return 4;
+    }
+    if ((c & 0xFC) == 0xF8) {
+        *code = ((c & 0x03) << 24) | ((s[1] & 0x3F) << 18) | ((s[2] & 0x3F) << 12) |
+                ((s[3] & 0x3F) << 6) | (s[4] & 0x3F);
+        return 5;
+    }
+    if ((c & 0xFE) == 0xFC) {
+        *code = ((c & 0x01) << 30) | ((s[1] & 0x3F) << 24) | ((s[2] & 0x3F) << 18) |
+                ((s[3] & 0x3F) << 12) | ((s[4] & 0x3F) << 6) | (s[5] & 0x3F);
+        return 6;
+    }
+    return -1;
+}
+
+/* Reads a METRICS2 font (a bitmap font cut from up to four images): for each texture a line with
+ * its name (and its mask's), the height of a line in pixels, then the characters of its glyphs
+ * in reading order (UTF-8, over as many lines as needed). The image is cut into rows of cells
+ * at the pixels that have the colour of its top-left pixel; each cell is one glyph. */
+Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) {
+    RwTexDictionary *current;
+    Rt2dFont *result;
+    RwUInt32 index;
+    RwUInt32 numItems;
+    s32 capacity;
+    s32 numGlyphs;
+    s32 *codes;
+    s16 *map;
+    Rt2dFontGlyph *glyphs;
+    RwChar *name;
+    RwChar *cursor;
+    RwImage *image;
+    s32 imageWidth;
+    s32 imageHeight;
+    s32 lineHeight;
+
+    index = 0;
+    current = fn_8048D0D8();
+    fn_8048D0C4(lbl_805E1950.currentTexDict);
+    result = font;
+    numGlyphs = 0;
+    font->isOutline = 0;
+    capacity = font->glyphCount;
+    if (capacity == 0) {
+        capacity = 0x100;
+    }
+    codes = lbl_805E1950.glyphCodes;
+    map = font->map;
+    cursor = NULL;
+    fn_8047DEA0(font->glyphs, capacity, 0x30190);
+    glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
+    memset(glyphs, 0, capacity * sizeof(Rt2dFontGlyph));
+    image = NULL;
+    imageHeight = 0;
+    name = lbl_805E1950.fontName;
+    imageWidth = 0;
+    while (index < 4 && fn_8047A518(line, 0x100, file) != NULL &&
+           (numItems = lbl_805F15B4->stringFuncs.rwsscanf(line, "%s %s\n", buffer, name)) != 0) {
+        RwTexture *texture;
+        RwRaster *raster;
+        s32 width;
+        s32 height;
+
+        if (numItems != 1 && numItems != 2) {
+            break;
+        }
+        fn_804885DC(lbl_805E1950.fontPath);
+        if (numItems == 1) {
+            texture = fn_8048D130(buffer, NULL);
+        } else {
+            texture = fn_8048D130(buffer, name);
+        }
+        if (texture != NULL) {
+            s32 cellHeight;
+            s32 i;
+            u8 *pixels;
+            s32 bpp;
+            f32 invWidth;
+            f32 invHeight;
+
+            font->texture[index] = texture;
+            raster = texture->raster;
+            width = raster->width;
+            height = raster->height;
+            if (image != NULL) {
+                if (imageWidth != width) {
+                    fn_80487DB0(image);
+                    image = NULL;
+                } else if (imageHeight != height) {
+                    fn_80487DB0(image);
+                    image = NULL;
+                }
+            }
+            if (image == NULL) {
+                image = fn_80487D08(width, height, 32);
+                fn_80487E18(image);
+            }
+            fn_804899A8(image, raster);
+            imageWidth = width;
+            imageHeight = height;
+            invWidth = 1.0f / (f32)width;
+            invHeight = 1.0f / (f32)height;
+            fn_8047A518(line, 0x100, file);
+            lbl_805F15B4->stringFuncs.rwsscanf(line, "%d", &lineHeight);
+            cellHeight = 0;
+            pixels = image->cpPixels;
+            bpp = image->depth >> 3;
+            for (i = 1; i < height; i++) {
+                if (fn_803A8DA8(pixels, pixels + image->stride * i, bpp) == 0) {
+                    cellHeight = i;
+                    break;
+                }
+            }
+            if (cellHeight > 0) {
+                s32 row;
+
+                for (row = 0; row < height && result == font; row += cellHeight) {
+                    s32 start = 0;
+                    s32 x;
+                    s32 offset = bpp;
+                    s32 bottom = row + cellHeight;
+                    f32 top = (2.5f + (f32)row) * invHeight;
+
+                    for (x = 1; x < width && result == font; x++, offset += bpp) {
+                        if (fn_803A8DA8(pixels, pixels + image->stride * row + offset, bpp) == 0) {
+                            s32 cellWidth = x - start;
+                            s32 code;
+                            s32 n;
+
+                            if (cellWidth == 1) {
+                                break;
+                            }
+                            if (cursor == NULL || *cursor == '\n' || *cursor == '\0') {
+                                fn_8047A518(line, 0x100, file);
+                                cursor = line;
+                            } else if (cursor - line >= 0x80) {
+                                s32 len = rwstrlen(cursor);
+
+                                if (cursor + len - line == 0xFF) {
+                                    memcpy(line, cursor, len + 1);
+                                    cursor = line;
+                                    if (line[len - 1] == '\n') {
+                                        len--;
+                                    }
+                                    fn_8047A518(line + len, 0x100 - len, file);
+                                }
+                            } else if (cursor - line >= 0x80) {
+                                s32 len = rwstrlen(cursor);
+
+                                memcpy(line, cursor, len + 1);
+                                cursor = line;
+                                if (line[len - 1] == '\n') {
+                                    len--;
+                                }
+                                fn_8047A518(line + len, 0x100 - len, file);
+                            }
+                            n = FontDecodeUTF8(cursor, &code);
+                            if (n > 0 && code <= 0xFFFF) {
+                                Rt2dFontGlyph *glyph;
+
+                                cursor += n;
+                                if (numGlyphs >= lbl_805E1950.numGlyphCodes) {
+                                    s32 newCount = lbl_805E1950.numGlyphCodes + 32;
+                                    s32 *newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
+                                    s32 k;
+
+                                    memcpy(newCodes, codes, lbl_805E1950.numGlyphCodes * sizeof(s32));
+                                    for (k = lbl_805E1950.numGlyphCodes; k < newCount; k++) {
+                                        newCodes[k] = -1;
+                                    }
+                                    if (codes != NULL) {
+                                        RwFree(codes);
+                                    }
+                                    lbl_805E1950.glyphCodes = newCodes;
+                                    codes = newCodes;
+                                    lbl_805E1950.numGlyphCodes = newCount;
+                                }
+                                if (code >= 0x80) {
+                                    font->flag |= 2;
+                                    codes[numGlyphs] = code;
+                                } else {
+                                    map[code] = numGlyphs;
+                                }
+                                glyph = &glyphs[numGlyphs++];
+                                glyph->width = (f32)(cellWidth - 3) / (f32)(bottom - row - 3);
+                                glyph->rect[0] = (2.5f + (f32)start) * invWidth;
+                                glyph->rect[1] = top;
+                                glyph->rect[2] = ((f32)x - 0.5f) * invWidth;
+                                glyph->rect[3] = ((f32)bottom - 0.5f) * invHeight;
+                                glyph->texture = texture;
+                                glyph->textureIndex = index;
+                                if (numGlyphs >= capacity) {
+                                    fn_8047DEA0(font->glyphs, 32, 0x30190);
+                                    glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
+                                    capacity += 32;
+                                    memset(&glyphs[numGlyphs], 0, 32 * sizeof(Rt2dFontGlyph));
+                                }
+                            } else {
+                                index = 4;
+                                result = NULL;
+                            }
+                            start = x;
+                        }
+                    }
+                }
+                cursor = NULL;
+                font->height = (f32)cellHeight - 3.0f;
+                index++;
+                font->baseline = (f32)lineHeight / font->height;
+                font->intergap = 0.0f;
+            } else {
+                index = 4;
+                result = NULL;
+            }
+        } else {
+            index = 4;
+            result = NULL;
+        }
+    }
+    if (image != NULL) {
+        fn_80487DB0(image);
+    }
+    if (result == font) {
+        font->glyphCount = numGlyphs;
+        fn_80471300(font);
+        if (lbl_805E1950.glyphCodes != NULL) {
+            memset(lbl_805E1950.glyphCodes, -1, lbl_805E1950.numGlyphCodes * sizeof(s32));
+        }
+    }
+    fn_8048D0C4(current);
+    return result;
+}
+
+
+/* Reads a METRICS3 font (an outline font): the font's name, then for each glyph a line with its
+ * character (UTF-8, after one leading character) and the glyph's path between "begin" and "end"
+ * as moveto, lineto, curveto and closepath lines; the last point read before "end" gives the
+ * glyph's width. */
+Rt2dFont *fn_804724AC(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) {
+    RwChar name[128];
+    f32 x[3];
+    f32 y[3];
+    Rt2dFont *result;
+    s32 code;
+    s32 capacity;
+    s32 numGlyphs;
+    s32 newCount;
+    s32 *codes;
+    Rt2dPath *path;
+    Rt2dFontGlyph *glyphs;
+    s16 *map;
+
+    font->isOutline = 1;
+    font->height = 1.0f;
+    font->baseline = 0.0f;
+    font->intergap = 0.0f;
+    result = font;
+    path = NULL;
+    fn_8047A518(line, 0x100, file);
+    numGlyphs = 0;
+    capacity = font->glyphCount;
+    if (capacity == 0) {
+        capacity = 0x100;
+    }
+    codes = lbl_805E1950.glyphCodes;
+    map = font->map;
+    fn_8047DEA0(font->glyphs, capacity, 0x30190);
+    glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
+    memset(glyphs, 0, capacity * sizeof(Rt2dFontGlyph));
+    if (lbl_805F15B4->stringFuncs.rwsscanf(line, "%[^\n]", name) == 1) {
+        code = 0;
+        while (result == font && fn_8047A518(line, 0x100, file) != NULL) {
+            if (code == 0) {
+                if (FontDecodeUTF8(&line[1], &code) < 0 || code > 0xFFFF) {
+                    result = NULL;
+                }
+            } else if (lbl_805F15B4->stringFuncs.rwstrcmp(line, "begin\n") == 0) {
+                path = fn_80476490();
+                fn_80476510(path);
+            } else if (lbl_805F15B4->stringFuncs.rwstrcmp(line, "end\n") == 0) {
+                Rt2dPath *outline = fn_80475B4C(path);
+                Rt2dFontGlyph *glyph;
+
+                fn_80476830(outline);
+                if (numGlyphs >= lbl_805E1950.numGlyphCodes) {
+                    s32 *newCodes;
+                    s32 k;
+
+                    newCount = lbl_805E1950.numGlyphCodes + 32;
+                    newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
+                    memcpy(newCodes, codes, lbl_805E1950.numGlyphCodes * sizeof(s32));
+                    for (k = lbl_805E1950.numGlyphCodes; k < newCount; k++) {
+                        newCodes[k] = -1;
+                    }
+                    if (codes != NULL) {
+                        RwFree(codes);
+                    }
+                    lbl_805E1950.glyphCodes = newCodes;
+                    codes = newCodes;
+                    lbl_805E1950.numGlyphCodes = newCount;
+                }
+                if (code >= 0x80) {
+                    font->flag |= 2;
+                    codes[numGlyphs] = code;
+                } else {
+                    map[code] = numGlyphs;
+                }
+                glyph = &glyphs[numGlyphs++];
+                glyph->path = outline;
+                glyph->width = x[0];
+                code = 0;
+                path = NULL;
+                if (numGlyphs >= capacity) {
+                    fn_8047DEA0(font->glyphs, 32, 0x30190);
+                    glyphs = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
+                    capacity += 32;
+                    memset(&glyphs[numGlyphs], 0, 32 * sizeof(Rt2dFontGlyph));
+                }
+            } else if (path != NULL) {
+                if (lbl_805F15B4->stringFuncs.rwsscanf(line, "moveto %f %f\n", &x[0], &y[0]) == 2) {
+                    fn_80474C7C(path, x[0], y[0]);
+                } else if (lbl_805F15B4->stringFuncs.rwsscanf(line, "lineto %f %f\n", &x[0], &y[0]) == 2) {
+                    fn_80474EA0(path, x[0], y[0]);
+                } else if (lbl_805F15B4->stringFuncs.rwsscanf(line, "curveto %f %f %f %f %f %f\n", &x[0],
+                                                              &y[0], &x[1], &y[1], &x[2], &y[2]) == 6) {
+                    fn_80474FF8(path, x[0], y[0], x[1], y[1], x[2], y[2]);
+                } else if (lbl_805F15B4->stringFuncs.rwstrcmp(line, "closepath\n") == 0) {
+                    fn_80475260(path);
+                }
+            }
+        }
+    }
+    if (result == font) {
+        font->glyphCount = numGlyphs;
+        fn_80471300(font);
+        if (lbl_805E1950.glyphCodes != NULL) {
+            memset(lbl_805E1950.glyphCodes, -1, lbl_805E1950.numGlyphCodes * sizeof(s32));
+        }
+        font->show = (Rt2dFontShowFunc)fn_80470AC4;
+    }
     return result;
 }
 

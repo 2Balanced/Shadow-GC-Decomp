@@ -12,7 +12,11 @@
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
  * Matching: fn_8046C4D0 (the sector a typed parameter), fn_8046C94C, fn_8046D2B8. fn_8046CB94
- * and fn_8046D4C8 have retail's instruction count but other saved-register assignments. */
+ * and fn_8046D4C8 have retail's instruction count but other saved-register assignments.
+ * Wave 43: `#pragma opt_lifetimes off` around fn_8046D4C8 takes it from 125 to 118 rows (not
+ * kept); the other scoped optimizer pragmas change neither function for the better
+ * (probes/RenderWare_W43_pragmas.py).
+ */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 

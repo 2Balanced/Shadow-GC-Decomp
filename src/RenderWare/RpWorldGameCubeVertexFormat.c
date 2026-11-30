@@ -12,11 +12,15 @@
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
  * Matching: fn_8046EE8C, fn_8046EEA0, fn_8046F208 (its counters declared in retail's register
- * order, initialised), fn_8046FC1C, fn_8046FC48, fn_8046FC50, fn_8047046C. fn_8046FF34 differs
- * in two scratch registers of its texture-matrix and colour cases (attribute and type
- * parameter types, mask spellings and statement forms probed: no change), fn_8046F6CC (92%) in
- * the scheduling of its texture cases. The texture shifts of TEX1..TEX3 are masked after the
- * shift, as retail computes them. */
+ * order, initialised), fn_8046FC1C, fn_8046FC48, fn_8046FC50, fn_8047046C, and since wave 43
+ * fn_8046FF34: the field update is an inline function (SetField, mask & value), which shifts a
+ * variable mask in the register of its constant, and the first texture's count declares its
+ * count ahead of its counter (the other seven declare the counter first), as retail's
+ * registers show (probes/RenderWare_RpWorldGameCubeVertexFormat_W43.py). fn_8046F6CC (92%)
+ * differs in the scheduling of its texture cases: retail keeps the shifted one in r3 and forms
+ * the array record's address after it, except in TEX4, whose shift reads another word (named
+ * scale, shift and word locals tried, _W43b.py). The texture shifts of TEX1..TEX3 are masked
+ * after the shift, as retail computes them. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -377,11 +381,12 @@ void fn_8046FC48(RwGameCubeVtxDesc *desc, u32 value) {
     desc->unk0 = value;
 }
 
-#define SET_FIELD(reg, mask, value) \
-    do {                            \
-        (reg) &= ~(mask);           \
-        (reg) |= (value) & (mask);  \
-    } while (0)
+/* Sets the bits of `mask` in a descriptor register to those of `value`. */
+static void SetField(u32 *reg, u32 mask, u32 value) {
+    *reg &= ~mask;
+    *reg |= mask & value;
+}
+#define SET_FIELD(reg, mask, value) SetField(&(reg), (mask), (value))
 
 /* GXSetVtxAttrFmt on the descriptor: the component count, component type and fixed-point
  * shift of one attribute. */
@@ -448,6 +453,20 @@ void fn_8046FC50(RwGameCubeVtxDesc *desc, s32 attr, s32 count, s32 type, u8 frac
         }                                       \
         SET_FIELD(desc->unk18, 0xF0, num << 4); \
     } while (0)
+/* The same count as the first texture's case writes it (its count declared first). */
+#define COUNT_TEX_FIRST()                       \
+    do {                                        \
+        u32 num;                                \
+        u32 i;                                  \
+        i = 8;                                  \
+        num = 0;                                \
+        while (i-- != 0) {                      \
+            if (desc->vcdHi & (3 << (i * 2))) { \
+                num++;                          \
+            }                                   \
+        }                                       \
+        SET_FIELD(desc->unk18, 0xF0, num << 4); \
+    } while (0)
 
 /* GXSetVtxDesc on the descriptor: how one attribute reaches the display list (GX_NONE,
  * GX_DIRECT, GX_INDEX8 or GX_INDEX16). `unk18` keeps the counts GX derives from it: colours
@@ -503,7 +522,7 @@ void fn_8046FF34(RwGameCubeVtxDesc *desc, s32 attr, GXAttrType type) {
     }
     case GX_VA_TEX0:
         SET_FIELD(desc->vcdHi, 3 << 0, type << 0);
-        COUNT_TEX();
+        COUNT_TEX_FIRST();
         break;
     case GX_VA_TEX1:
         SET_FIELD(desc->vcdHi, 3 << 2, type << 2);

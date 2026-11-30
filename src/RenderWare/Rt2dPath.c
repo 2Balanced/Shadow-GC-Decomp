@@ -12,7 +12,12 @@
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C, built with cflags_rw_r5 (-O4,p, no stmw/lmw, automatic inlining in definition order); the
- * recursion depths retail inlines are set per function with #pragma inline_depth. */
+ * recursion depths retail inlines are set per function with #pragma inline_depth.
+ * Wave 43: scoped optimizer pragmas (probes/RenderWare_W43_pragmas.py, not kept): fn_80475260
+ * goes from 22 to 16 rows with opt_dead_assignments or opt_propagation off (its float
+ * registers then differ only by declaration-independent swaps, _W43.py), fn_804754F4 from 60
+ * to 55 with opt_common_subs off; fn_80476510 does not change.
+ */
 #include "Game/rw/r5.h"
 
 void *memcpy(void *dst, const void *src, u32 n);

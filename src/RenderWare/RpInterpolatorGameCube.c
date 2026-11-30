@@ -8,7 +8,11 @@
  * reach); it has retail's instructions and stack, but GC/2.7 gives the component size r27 where
  * retail has r31 above the morph targets and the parameters (declaration orders and scopes probed:
  * probes/RenderWare_RpInterpolatorGameCube.py).
- * NonMatching: fn_804649C0 is assembly in the original and stays unwritten. */
+ * NonMatching: fn_804649C0 is assembly in the original and stays unwritten.
+ * Wave 43: `#pragma opt_lifetimes off` around fn_80464814 gives the size retail's r31 (58 -> 41
+ * rows; the normals' scratch registers and table copies still differ, 40 declaration orders
+ * tried, probes/RenderWare_RpInterpolatorGameCube_W43.py); not kept, as it does not match.
+ */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

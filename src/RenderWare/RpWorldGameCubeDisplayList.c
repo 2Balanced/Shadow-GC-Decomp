@@ -17,7 +17,11 @@
  * fn_8046DA24 (the strip index writer, written in wave 42 in the shape of fn_8046E3E0) has
  * retail's 623 instructions, unrolled copies included, but GC 1.3.2 gives its counters and the
  * copies' pointers other registers (retail: run r12, vertex count r11, strip count r6 and the
- * copy pointers in r20-r29, a 0x40-byte frame). */
+ * copy pointers in r20-r29, a 0x40-byte frame).
+ * Wave 43: `#pragma opt_common_subs off` around fn_8046E3E0 takes it from 58 to 46 rows (not
+ * kept); no scoped optimizer pragma changes fn_8046D8C8 (probes/RenderWare_W43_pragmas.py,
+ * RenderWare_RpWorldGameCubeDisplayList_W43.py: initialisation orders).
+ */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 

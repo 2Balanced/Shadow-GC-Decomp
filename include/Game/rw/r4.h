@@ -122,7 +122,9 @@ typedef struct RwMemoryFunctions {
 
 /* RwEngineInstance (lbl_805F15B4): only the members these units use. */
 typedef struct RwGlobals {
-    u8 unk0[0xC4];
+    u8 unk0[0x20];
+    /* 0x020 */ RwBool (*renderStateSet)(s32 state, void *value); /* the device's RwRenderStateSet */
+    u8 unk24[0xC4 - 0x24];
     /* 0x0C4 */ RwStringFunctions stringFuncs;
     /* 0x108 */ RwMemoryFunctions memoryFuncs;
     /* 0x118 */ void *(*memoryAlloc)(RwFreeList *freeList, u32 hint);
@@ -138,6 +140,7 @@ extern RwGlobals *lbl_805F15B4;
 #define RwFreeListFree(fl, data) (lbl_805F15B4->memoryFree((fl), (data)))
 #define rwstrlen(s) (lbl_805F15B4->stringFuncs.rwstrlen(s))
 #define rwstrcpy(d, s) (lbl_805F15B4->stringFuncs.rwstrcpy((d), (s)))
+#define RwRenderStateSet(state, value) (lbl_805F15B4->renderStateSet((state), (void *)(value)))
 
 /* ---- The world plugin's GameCube display lists ------------------------------------------- */
 
@@ -412,9 +415,24 @@ typedef struct Rt2dPath Rt2dPath;
 
 typedef struct RwTexture {
     /* 0x00 */ RwRaster *raster;
-    /* 0x04 */ u8 unk4[0x54 - 0x04];
+    /* 0x04 */ u8 unk4[0x50 - 0x04];
+    /* 0x50 */ u32 filterAddressing; /* the filter mode in bits 0-7 */
     /* 0x54 */ s32 refCount;
 } RwTexture;
+
+/* An immediate-mode 3D vertex of the GameCube driver (RwIm3DVertex, 0x24 bytes). */
+typedef struct RwIm3DVertex {
+    /* 0x00 */ RwV3d objVertex;
+    /* 0x0C */ RwV3d objNormal;
+    /* 0x18 */ RwRGBA color;
+    /* 0x1C */ f32 u;
+    /* 0x20 */ f32 v;
+} RwIm3DVertex;
+
+typedef struct RwMatrix RwMatrix;
+void *fn_8049A82C(RwIm3DVertex *vertices, s32 count, RwMatrix *ltm, u32 flags); /* RwIm3DTransform */
+RwBool fn_8049A95C(s32 type, u16 *indices, s32 count); /* RwIm3DRenderIndexedPrimitive */
+RwBool fn_8049A90C(void);                              /* RwIm3DEnd */
 
 /* One corner of a brush (two bases and two edge deltas: corner[1] = corner - corner[0],
  * corner[3] = corner - corner[2], so a flat brush is the deltas being zero). */
@@ -490,12 +508,14 @@ typedef struct Rt2dGlobals {
     /* 0x158 */ Rt2dFontDictNode *fontDict;
     /* 0x15C */ RwTexDictionary *texDict;
     /* 0x160 */ RwTexDictionary *currentTexDict;
-    /* 0x164 */ u8 unk164[0x840 - 0x164];
+    /* 0x164 */ u8 unk164[0x320 - 0x164];
+    /* 0x320 */ f32 layerDepth; /* the z of the toolkit's vertices */
+    /* 0x324 */ u8 unk324[0x840 - 0x324];
     /* 0x840 */ Rt2dFont *(*fontRead)(const RwChar *name);
     /* 0x844 */ u8 unk844[0x94C - 0x844];
     /* 0x94C */ RwChar fontName[0xD4C - 0x94C]; /* a file name being built */
     /* 0xD4C */ s32 *glyphCodes; /* the character code of each glyph of the font being read */
-    /* 0xD50 */ u32 numGlyphCodes;
+    /* 0xD50 */ s32 numGlyphCodes;
     /* 0xD54 */ u8 unkD54[0xD58 - 0xD54];
 } Rt2dGlobals;
 
