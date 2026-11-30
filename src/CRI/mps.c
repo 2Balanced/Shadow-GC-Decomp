@@ -1,9 +1,713 @@
-/* CRI MPS/GC Ver.1.924: Sofdec's MPEG picture/sequence layer (the zig-zag scan and the default
- * intra quantiser matrix at 0x805182C8), 0x803D35D4..0x803D6FC0 (40 functions), .rodata
- * 0x80518270..0x80518390, .bss 0x805C8C98..0x805C8D48. The file runs past the end of agent c3's
- * share (0x803D5DF0); it ends where MPV's first user of its own .rodata (0x803D6FC0, the "1.958"
- * version check) begins. The small variables at 0x805CA8CC..0x805CA91C that 0x803D50D4 and
- * 0x803D5A20..0x803D6BC8 use sit among MPV's and are not part of this split.
+/* CRI MPS/GC Ver.1.924: Sofdec's MPEG system-stream (pack and PES header) layer,
+ * 0x803D35D4..0x803D50D4 (25 functions), .rodata 0x80518270..0x805182C8 (the banner with its
+ * "Append: MW2407 GC20Apr2004Patch2" line and the byte-order probe), .bss 0x805C8C98..0x805C8CA8.
+ * A pool of 0x100-byte handles in a work area the caller supplies (init fn_803D4F90, finish
+ * fn_803D4EAC, create fn_803D4BBC, destroy fn_803D4B24). Wave 46 moved 0x803D50D4..0x803D6FC0,
+ * which belongs to MPV, to mpv_pic.c (see there).
  *
- * Not written yet (NonMatching): C, to be built with cflags_cri_adx. */
+ * Written from the retail code; no string names these functions, so they keep their fn_ names.
+ * C, built with cflags_cri_sf (functions in definition order; retail calls even the empty functions
+ * defined before their callers, so the file has no automatic inlining). The handle check and the error
+ * setter exist twice, as static inline functions that the functions after them expand and as the
+ * global fn_803D4D3C and fn_803D4E20 that the header readers before them call.
+ *
+ * The pack, system and PES header readers (fn_803D42D4, fn_803D3DE0, fn_803D35F4) are CRI's
+ * bit-reader macros expanded in place (MPS_GET_BITS and friends below); a 32-bit read has a macro
+ * of its own, and the system header's entry loop tests at the top (written for (;;) with a break).
+ * The byte-order probe is read as the first byte of a word (dtk had split it in two).
+ *
+ * NonMatching (23 of 25 functions match, data matches): fn_803D42D4 is 3 rows off: in its first
+ * 2-bit read retail folds the shifts as if it knew the bit position was below 32 (`next >> 1`,
+ * `next << 1`), which no spelling of the reader's start tried here reproduces; fn_803D4F90 (init)
+ * is 28 rows off: retail shares one zero register between the cleared error fields and the loop
+ * index and has two dead branches after the loop. */
 #include "CRI/c3.h"
+
+typedef long long Sint64;
+
+typedef int (*MpsErrFunc)(void *obj, int code);
+typedef int (*MpsDecFunc)(struct MpsHn *hn, unsigned char *buf, int len, int *used, int *kind);
+
+typedef struct MpsTime {
+    Sint64 pts;             /* 0x00 */
+    int field_08;           /* 0x08 */
+    int field_0C;           /* 0x0C */
+} MpsTime;
+
+typedef struct MpsInfo {
+    int field[8];           /* 0x00 */
+} MpsInfo;
+
+typedef struct MpsPes {
+    Sint64 pts;             /* 0x00 */
+    Sint64 dts;             /* 0x08 */
+    int field[6];           /* 0x10 */
+} MpsPes;
+
+typedef struct MpsHn {
+    int stat;               /* 0x00: 1 free, 2 in use */
+    MpsErrFunc err_func;    /* 0x04 */
+    void *err_obj;          /* 0x08 */
+    int err_code;           /* 0x0C */
+    int field_10;           /* 0x10 */
+    int field_14;           /* 0x14 */
+    MpsTime time;           /* 0x18 */
+    MpsInfo info;           /* 0x28 */
+    MpsInfo stm[3];         /* 0x48 */
+    MpsPes pes;             /* 0xA8 */
+    int field_D0;           /* 0xD0 */
+    MpsDecFunc dec_func;    /* 0xD4 */
+    int field_D8;           /* 0xD8 */
+    int field_DC;           /* 0xDC */
+    int field_E0;           /* 0xE0 */
+    void *cb0_func;         /* 0xE4 */
+    void *cb0_obj;          /* 0xE8 */
+    void *cb1_func;         /* 0xEC */
+    void *cb1_obj;          /* 0xF0 */
+    void *cb2_func;         /* 0xF4 */
+    void *cb2_obj;          /* 0xF8 */
+    int field_FC;           /* 0xFC */
+} MpsHn;
+
+typedef struct MpsWork {
+    MpsErrFunc err_func;    /* 0x00 */
+    void *err_obj;          /* 0x04 */
+    int err_code;           /* 0x08 */
+    int count;              /* 0x0C */
+    MpsHn hn[1];            /* 0x10 */
+} MpsWork;
+
+void fn_804022CC(void *dst, int val, unsigned int nwords); /* sftmr.c: fills words */
+int fn_803D4874(unsigned char *p);
+void fn_803D35F4(MpsHn *hn, unsigned char *buf, int *size, int mode);
+void fn_803D3DE0(MpsHn *hn, unsigned char *buf, int *size);
+
+static const char mps_build[] =
+    "\nCRI MPS/GC Ver.1.924 Build:Feb 28 2005 19:36:08\n\0Append: MW2407 GC20Apr2004Patch2\n";
+static const unsigned int mps_endian = 0x01020304;
+
+static MpsHn *mps_cur = 0;
+static const char *mps_version = 0;
+static MpsWork *mps_work;
+
+int fn_803D4D3C(MpsHn *hn);
+int fn_803D4E20(MpsHn *hn, int code);
+
+void fn_803D35D4(void *dst, void *src, size_t n) {
+    memcpy(dst, src, n);
+}
+
+/* CRI's bit reader, expanded in place: `p` is the next word, `cur` holds the bits being read
+ * (left-aligned), `next` the word after them and `pos` how many bits of `cur` were used. */
+#define MPS_BIT_INIT(start)                                                                     \
+    p = (unsigned int *)((unsigned int)(start) & ~3);                                           \
+    pos = (int)((unsigned int)(start) - (unsigned int)p) << 3;                                        \
+    cur = p[0];                                                                                 \
+    next = p[1];                                                                                \
+    p += 2;                                                                                     \
+    cur <<= pos;
+
+#define MPS_GET_BITS(n, v)                                                                      \
+    if (pos >= 32 - (n)) {                                                                      \
+        pos -= 32 - (n);                                                                        \
+        if (pos != 0) {                                                                         \
+            cur |= next >> ((n) - pos);                                                         \
+            v = cur >> (32 - (n));                                                              \
+            cur = next << pos;                                                                  \
+        } else {                                                                                \
+            v = cur >> (32 - (n));                                                              \
+            cur = next;                                                                         \
+        }                                                                                       \
+        next = *p++;                                                                            \
+    } else {                                                                                    \
+        v = cur >> (32 - (n));                                                                  \
+        cur <<= (n);                                                                            \
+        pos += (n);                                                                             \
+    }
+
+#define MPS_SKIP_BITS(n)                                                                        \
+    pos += (n);                                                                                 \
+    if (pos >= 32) {                                                                            \
+        pos -= 32;                                                                              \
+        cur = next << pos;                                                                      \
+        next = *p++;                                                                            \
+    } else {                                                                                    \
+        cur <<= (n);                                                                            \
+    }
+
+#define MPS_GET_BIT(v)                                                                          \
+    v = cur >> 31;                                                                              \
+    if (pos == 31) {                                                                            \
+        cur = next;                                                                             \
+        next = *p++;                                                                            \
+        pos = 0;                                                                                \
+    } else {                                                                                    \
+        cur <<= 1;                                                                              \
+        pos++;                                                                                  \
+    }
+
+#define MPS_PEEK_BITS(n, v)                                                                     \
+    v = cur >> (32 - (n));                                                                      \
+    if (pos > 32 - (n)) {                                                                       \
+        v |= next >> (64 - (n) - pos);                                                          \
+    }
+
+#define MPS_GET_WORD(v)                                                                         \
+    if (pos != 0) {                                                                             \
+        v = cur | (next >> (32 - pos));                                                         \
+        cur = next << pos;                                                                      \
+    } else {                                                                                    \
+        v = cur;                                                                                \
+        cur = next;                                                                             \
+    }                                                                                           \
+    next = *p++;
+
+/* Reads a PES packet header; `mode` 2 is the MPEG-2 layout. */
+void fn_803D35F4(MpsHn *hn, unsigned char *buf, int *size, int mode) {
+    int pos;
+    unsigned int cur;
+    unsigned int next;
+    unsigned int *p;
+    int id;
+    int type;
+    int no;
+    unsigned int v;
+    unsigned int t2;
+    unsigned int t1;
+    unsigned int t0;
+    int scale;
+    int len;
+    MPS_BIT_INIT(buf + 3);
+    MPS_GET_BITS(8, id);
+    hn->pes.field[0] = id;
+    if (id >= 0xE0 && id <= 0xEF) {
+        no = id - 0xE0;
+        type = 1;
+    } else if (id >= 0xC0 && id <= 0xDF) {
+        no = id - 0xC0;
+        type = 0;
+    } else if (id == 0xBD) {
+        type = 2;
+        no = 1;
+    } else if (id == 0xBF) {
+        type = 2;
+        no = 2;
+    } else if (id == 0xBE) {
+        type = 3;
+        no = 0;
+    } else {
+        type = 4;
+        no = 0;
+    }
+    hn->pes.field[1] = type;
+    hn->pes.field[2] = no;
+    if (mode == 2) {
+        MPS_GET_BITS(16, hn->pes.field[3]);
+        len = 6;
+    } else {
+        MPS_GET_WORD(hn->pes.field[3]);
+        len = 8;
+    }
+    if (id == 0xBF || id == 0xBE) {
+        *size = len;
+        hn->pes.field[5] = hn->pes.field[3];
+        return;
+    }
+    for (;;) {
+        MPS_PEEK_BITS(8, v);
+        if (v != 0xFF) {
+            break;
+        }
+        MPS_SKIP_BITS(8);
+    }
+    MPS_PEEK_BITS(2, v);
+    if (v == 1) {
+        MPS_SKIP_BITS(2);
+        MPS_GET_BIT(scale);
+        MPS_GET_BITS(13, t0);
+        t0 <<= 7;
+        if (scale != 0) {
+            t0 <<= 3;
+        }
+        hn->pes.field[4] = t0;
+    }
+    MPS_PEEK_BITS(4, v);
+    if (v == 2) {
+        MPS_SKIP_BITS(4);
+        MPS_GET_BITS(3, t2);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t1);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t0);
+        MPS_SKIP_BITS(1);
+        hn->pes.pts = ((Sint64)t2 << 30) | ((Sint64)t1 << 15) | t0;
+        hn->pes.dts = -1;
+    } else if (v == 3) {
+        MPS_SKIP_BITS(4);
+        MPS_GET_BITS(3, t2);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t1);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t0);
+        MPS_SKIP_BITS(1);
+        hn->pes.pts = ((Sint64)t2 << 30) | ((Sint64)t1 << 15) | t0;
+        MPS_SKIP_BITS(4);
+        MPS_GET_BITS(3, t2);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t1);
+        MPS_SKIP_BITS(1);
+        MPS_GET_BITS(15, t0);
+        MPS_SKIP_BITS(1);
+        hn->pes.dts = ((Sint64)t2 << 30) | ((Sint64)t1 << 15) | t0;
+    } else {
+        MPS_SKIP_BITS(8);
+        hn->pes.pts = -1;
+        hn->pes.dts = -1;
+    }
+    *size = (unsigned char *)(p - 2) + ((pos + 7) >> 3) - buf;
+    hn->pes.field[5] = hn->pes.field[3] + len - *size;
+}
+
+typedef struct MpsSysEntry {
+    unsigned char id;       /* 0x00 */
+    unsigned char scale;    /* 0x01 */
+    unsigned short size;    /* 0x02 */
+} MpsSysEntry;
+
+/* What a system header tells the callback at 0xE4. */
+typedef struct MpsSysInfo {
+    int rate;               /* 0x00 */
+    unsigned char audio;    /* 0x04 */
+    unsigned char fixed;    /* 0x05 */
+    unsigned char csps;     /* 0x06 */
+    unsigned char alock;    /* 0x07 */
+    unsigned char vlock;    /* 0x08 */
+    unsigned char video;    /* 0x09 */
+    unsigned char restrict; /* 0x0A */
+    unsigned char reserved; /* 0x0B */
+    int count;              /* 0x0C */
+    MpsSysEntry ent[50];    /* 0x10 */
+} MpsSysInfo;
+
+/* Reads a system header. */
+void fn_803D3DE0(MpsHn *hn, unsigned char *buf, int *size) {
+    int pos;
+    unsigned int *p;
+    unsigned int cur;
+    unsigned int next;
+    unsigned int flags;
+    unsigned int id;
+    unsigned int scale;
+    unsigned int bsize;
+    unsigned char *end;
+    MpsSysInfo info;
+    MPS_BIT_INIT(buf + 4);
+    MPS_GET_BITS(16, hn->info.field[0]);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(22, hn->info.field[1]);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(6, hn->info.field[2]);
+    MPS_GET_BIT(hn->info.field[4]);
+    MPS_GET_BIT(hn->info.field[5]);
+    MPS_GET_BIT(hn->info.field[6]);
+    MPS_GET_BIT(hn->info.field[7]);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(5, hn->info.field[3]);
+    MPS_GET_BITS(8, flags);
+    info.count = 0;
+    for (;;) {
+        if ((cur >> 31) == 0) {
+            break;
+        }
+        MPS_GET_BITS(8, id);
+        MPS_SKIP_BITS(2);
+        MPS_GET_BIT(scale);
+        MPS_GET_BITS(13, bsize);
+        info.ent[info.count].id = id;
+        info.ent[info.count].scale = scale;
+        info.ent[info.count].size = bsize;
+        info.count++;
+    }
+    end = (unsigned char *)(p - 2) + ((pos + 7) >> 3);
+    *size = end - buf;
+    if (fn_803D4874(end) == 0 && fn_803D4874(end + 1) == 0x40000) {
+        (*size)++;
+    }
+    if (hn->cb0_func != 0) {
+        info.rate = hn->info.field[1];
+        info.audio = hn->info.field[2];
+        info.fixed = hn->info.field[4];
+        info.csps = hn->info.field[5];
+        info.alock = hn->info.field[6];
+        info.vlock = hn->info.field[7];
+        info.video = hn->info.field[3];
+        info.restrict = (flags >> 7) & 1;
+        info.reserved = flags & 0x7F;
+        ((void (*)(void *, MpsSysInfo *))hn->cb0_func)(hn->cb0_obj, &info);
+    }
+}
+
+/* Reads a pack header. */
+void fn_803D42D4(MpsHn *hn, unsigned char *buf, int *size) {
+    unsigned int *p;
+    int pos;
+    unsigned int cur;
+    unsigned int next;
+    unsigned int kind;
+    unsigned int scr2;
+    unsigned int scr1;
+    unsigned int scr0;
+    unsigned int rate;
+    MPS_BIT_INIT(buf + 4);
+    MPS_GET_BITS(2, kind);
+    MPS_SKIP_BITS(2);
+    MPS_GET_BITS(3, scr2);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(15, scr1);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(15, scr0);
+    MPS_SKIP_BITS(1);
+    MPS_SKIP_BITS(1);
+    MPS_GET_BITS(22, rate);
+    hn->time.pts = ((Sint64)scr2 << 30) | ((Sint64)scr1 << 15) | scr0;
+    hn->time.field_08 = (kind == 0);
+    hn->time.field_0C = rate;
+    *size = 12;
+}
+
+/* The default stream reader: walks the headers in `buf`. */
+int fn_803D4540(MpsHn *hn, unsigned char *buf, int len, int *used, int *kind) {
+    int found;
+    int code;
+    int size;
+    while (len >= 4) {
+        size = found = 0;
+        code = fn_803D4874(buf);
+        switch (code) {
+        case 0x10000:
+            fn_803D42D4(hn, buf, &size);
+            found = 1;
+            break;
+        case 0x20000:
+            fn_803D3DE0(hn, buf, &size);
+            found = 1;
+            break;
+        case 0x40000:
+            fn_803D35F4(hn, buf, &size, hn->field_10);
+            if (hn->cb2_func != 0) {
+                ((void (*)(void *, int))hn->cb2_func)(hn->cb2_obj, (unsigned char)hn->pes.field[0]);
+            }
+            break;
+        case 0x80000:
+            break;
+        }
+        *kind |= code;
+        buf += size;
+        len -= size;
+        *used += size;
+        if (found == 0) {
+            break;
+        }
+    }
+    if (*kind & 0x20000) {
+        int no;
+        if (hn->info.field[2] != 0) {
+            no = 0;
+        } else if (hn->info.field[3] != 0) {
+            no = 1;
+        } else {
+            no = 2;
+        }
+        hn->stm[no] = hn->info;
+    }
+    return 0;
+}
+
+int fn_803D46EC(MpsHn *hn, unsigned char *buf, int len, int *used, int *kind) {
+    *used = 0;
+    *kind = 0;
+    if (fn_803D4D3C(hn) != 0) {
+        return fn_803D4E20(0, 0xFF020301);
+    }
+    return hn->dec_func(hn, buf, len, used, kind);
+}
+
+void fn_803D4770(MpsHn *hn, void *func, void *obj) {
+    if (fn_803D4D3C(hn) == 0) {
+        hn->cb2_func = func;
+        hn->cb2_obj = obj;
+    }
+}
+
+void fn_803D47C4(MpsHn *hn, void *func, void *obj) {
+    if (fn_803D4D3C(hn) == 0) {
+        hn->cb1_func = func;
+        hn->cb1_obj = obj;
+    }
+}
+
+void fn_803D4818(MpsHn *hn, void *func, void *obj) {
+    if (fn_803D4D3C(hn) == 0) {
+        hn->cb0_func = func;
+        hn->cb0_obj = obj;
+    }
+}
+
+void fn_803D486C(void) {
+}
+
+void fn_803D4870(void) {
+}
+
+/* The kind of start code at `p` (pack, system header, other stream headers). */
+int fn_803D4874(unsigned char *p) {
+    if (p[0] == 0 && p[1] == 0 && p[2] == 1) {
+        switch (p[3]) {
+        case 0xB9:
+            return 0x80000;
+        case 0xBA:
+            return 0x10000;
+        case 0xBB:
+            return 0x20000;
+        default:
+            if (p[3] >= 0xBC) {
+                return 0x40000;
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
+int fn_803D48F0(MpsHn *hn, MpsPes *pes) {
+    if (fn_803D4D3C(hn) != 0) {
+        return fn_803D4E20(0, 0xFF020203);
+    }
+    *pes = hn->pes;
+    return 0;
+}
+
+int fn_803D4970(MpsHn *hn, MpsInfo *info) {
+    if (fn_803D4D3C(hn) != 0) {
+        return fn_803D4E20(0, 0xFF020202);
+    }
+    *info = hn->info;
+    return 0;
+}
+
+int fn_803D4A08(MpsHn *hn, MpsInfo *info, int no) {
+    if (fn_803D4D3C(hn) != 0) {
+        return fn_803D4E20(0, 0xFF020202);
+    }
+    *info = hn->stm[no];
+    return 0;
+}
+
+int fn_803D4AB4(MpsHn *hn, MpsTime *time) {
+    if (fn_803D4D3C(hn) != 0) {
+        return fn_803D4E20(0, 0xFF020201);
+    }
+    *time = hn->time;
+    return 0;
+}
+
+void fn_803D4B1C(void) {
+}
+
+void fn_803D4B20(void) {
+}
+
+static inline int mps_ChkHn(MpsHn *hn) {
+    mps_cur = hn;
+    if (hn == 0) {
+        return -1;
+    }
+    if (hn->stat == 1) {
+        return -1;
+    }
+    return 0;
+}
+
+static inline int mps_SetErr(MpsHn *hn, int code) {
+    if (hn == 0) {
+        MpsWork *work = mps_work;
+        work->err_code = code;
+        if (code != 0 && work->err_func != 0) {
+            work->err_func(work->err_obj, code);
+        }
+    } else {
+        hn->err_code = code;
+        if (code != 0 && hn->err_func != 0) {
+            hn->err_func(hn->err_obj, code);
+        }
+    }
+    return code;
+}
+
+static inline int mps_Destroy(MpsHn *hn) {
+    if (mps_ChkHn(hn) != 0) {
+        return mps_SetErr(0, 0xFF020103);
+    }
+    hn->stat = 1;
+    return 0;
+}
+
+/* Destroy. */
+int fn_803D4B24(MpsHn *hn) {
+    if (mps_ChkHn(hn) != 0) {
+        return mps_SetErr(0, 0xFF020103);
+    }
+    hn->stat = 1;
+    return 0;
+}
+
+static inline MpsHn *mps_SearchFree(void) {
+    MpsHn *hn = mps_work->hn;
+    int i;
+    for (i = 0; i < mps_work->count; i++, hn++) {
+        if (hn->stat == 1) {
+            return hn;
+        }
+    }
+    return 0;
+}
+
+/* Create. */
+MpsHn *fn_803D4BBC(void) {
+    MpsHn *hn = mps_SearchFree();
+    if (hn == 0) {
+        return 0;
+    }
+    fn_804022CC(hn, 0, sizeof(MpsHn) / 4);
+    hn->stat = 2;
+    hn->err_func = 0;
+    hn->err_obj = 0;
+    hn->err_code = 0;
+    hn->field_10 = 2;
+    hn->time.pts = -1;
+    hn->time.field_08 = -1;
+    hn->time.field_0C = -1;
+    hn->info.field[0] = -1;
+    hn->info.field[1] = -1;
+    hn->info.field[2] = -1;
+    hn->info.field[3] = -1;
+    hn->info.field[4] = -1;
+    hn->info.field[5] = -1;
+    hn->info.field[6] = -1;
+    hn->info.field[7] = -1;
+    hn->stm[0].field[0] = -1;
+    hn->stm[0].field[1] = -1;
+    hn->stm[0].field[2] = -1;
+    hn->stm[0].field[3] = -1;
+    hn->stm[0].field[4] = -1;
+    hn->stm[0].field[5] = -1;
+    hn->stm[0].field[6] = -1;
+    hn->stm[0].field[7] = -1;
+    hn->stm[1].field[0] = -1;
+    hn->stm[1].field[1] = -1;
+    hn->stm[1].field[2] = -1;
+    hn->stm[1].field[3] = -1;
+    hn->stm[1].field[4] = -1;
+    hn->stm[1].field[5] = -1;
+    hn->stm[1].field[6] = -1;
+    hn->stm[1].field[7] = -1;
+    hn->stm[2].field[0] = -1;
+    hn->stm[2].field[1] = -1;
+    hn->stm[2].field[2] = -1;
+    hn->stm[2].field[3] = -1;
+    hn->stm[2].field[4] = -1;
+    hn->stm[2].field[5] = -1;
+    hn->stm[2].field[6] = -1;
+    hn->stm[2].field[7] = -1;
+    hn->pes.pts = -1;
+    hn->pes.dts = -1;
+    hn->pes.field[0] = -1;
+    hn->pes.field[1] = -1;
+    hn->pes.field[2] = -1;
+    hn->pes.field[3] = -1;
+    hn->pes.field[4] = -1;
+    hn->pes.field[5] = -1;
+    hn->field_D0 = 0;
+    hn->dec_func = fn_803D4540;
+    hn->field_D8 = 0;
+    hn->field_DC = 0;
+    hn->field_E0 = 0;
+    hn->cb0_func = 0;
+    hn->cb0_obj = 0;
+    return hn;
+}
+
+/* Checks a handle (and remembers it). */
+int fn_803D4D3C(MpsHn *hn) {
+    mps_cur = hn;
+    if (hn == 0) {
+        return -1;
+    }
+    if (hn->stat == 1) {
+        return -1;
+    }
+    return 0;
+}
+
+/* Sets the error callback of a handle, or the module's with a null handle. */
+int fn_803D4D6C(MpsHn *hn, MpsErrFunc func, void *obj) {
+    if (hn == 0) {
+        MpsWork *work = mps_work;
+        work->err_func = func;
+        work->err_obj = obj;
+    } else {
+        if (mps_ChkHn(hn) != 0) {
+            return mps_SetErr(0, 0xFF020101);
+        }
+        hn->err_func = func;
+        hn->err_obj = obj;
+    }
+    return 0;
+}
+
+int fn_803D4E20(MpsHn *hn, int code) {
+    return mps_SetErr(hn, code);
+}
+
+/* Finish. */
+void fn_803D4EAC(void) {
+    MpsHn *hn = mps_work->hn;
+    int i = 0;
+    int n = mps_work->count;
+    for (; i < n; hn++, i++) {
+        if (hn->stat != 1) {
+            mps_Destroy(hn);
+        }
+    }
+    fn_803D486C();
+    fn_803D4B1C();
+}
+
+static inline void mps_ResetErr(MpsWork *work) {
+    work->err_func = 0;
+    work->err_obj = 0;
+    work->err_code = 0;
+}
+
+/* Init: `n` handles in `work`. */
+int fn_803D4F90(int n, MpsWork *work) {
+    MpsHn *hn;
+    int i;
+    mps_version = mps_build;
+    if (*(const unsigned char *)&mps_endian != 1) {
+        for (;;) {
+            ((void (*)(void))-1)();
+        }
+    }
+    mps_work = work;
+    fn_804022CC(work, 0, (sizeof(MpsWork) + (n - 1) * sizeof(MpsHn)) / 4);
+    mps_ResetErr(mps_work);
+    mps_work->count = n;
+    hn = mps_work->hn;
+    for (i = 0; i < n; i++) {
+        hn[i].stat = 1;
+    }
+    fn_803D4870();
+    fn_803D4B20();
+    return 0;
+}

@@ -4,5 +4,203 @@
  * the file ends with the finish (0x803D1384) and the init (0x803D13D4), which start and stop
  * sfxa.c, sfxz.c, sfxsud.c and CFT.
  *
- * Not written yet (NonMatching): C, to be built with cflags_cri_adx. */
+ * Written from the retail code; the messages name only sfx_InitHn, which is expanded into the
+ * create, so the functions keep their fn_ names. C, built with cflags_cri_adx (functions in
+ * definition order). The work-size test is a static inline returning 1 or 0 through an if (retail
+ * materialises the comparison and tests it against 1); the init counter is zero-initialised so
+ * that it comes first in .bss, ahead of the state word, the pool and the version pointer. */
 #include "CRI/c3.h"
+
+typedef struct SfxPool {
+    int count;              /* 0x000 */
+    int max;                /* 0x004 */
+    SfxErrFunc err_func;    /* 0x008 */
+    void *err_obj;          /* 0x00C */
+    int err_count;          /* 0x010 */
+    int flag;               /* 0x014 */
+    SfxHn hn[8];            /* 0x018 */
+    char pad_4D8[0x10];     /* 0x4D8 */
+} SfxPool;
+
+void *fn_803D2710(void);            /* sfxz.c: create */
+void fn_803D26EC(void *zhn);        /* sfxz.c: destroy */
+void fn_803D2790(void);             /* sfxz.c: finish */
+void fn_803D2794(void);             /* sfxz.c: init */
+SfxAHn *fn_803D1568(void);          /* sfxa.c: create */
+void fn_803D1544(SfxAHn *ahn);      /* sfxa.c: destroy */
+void fn_803D15F8(void);             /* sfxa.c: finish */
+void fn_803D15FC(void);             /* sfxa.c: init */
+void fn_803D27DC(void);             /* sfxsud.c: finish */
+void fn_803D27FC(void);             /* sfxsud.c: init */
+void fn_8040AB94(void);             /* cft.c: finish */
+void fn_8040AB98(void);             /* cft.c: init */
+
+static const char sfx_build[] = "\nCRI SFX/GC Ver.2.29 Build:Feb 28 2005 19:36:34\n";
+
+static int sfx_init_count = 0;
+static int sfx_state;
+static SfxPool sfx_pool;
+static const char *sfx_version;
+
+void fn_803D0FE8(SfxHn *hn, SfxTblFunc func) {
+    hn->tbl_func = func;
+}
+
+void fn_803D0FF0(SfxHn *hn, SfxAlphaFunc func) {
+    hn->ahn->func1 = func;
+}
+
+void fn_803D0FFC(SfxHn *hn, SfxAlphaFunc func) {
+    hn->ahn->func0 = func;
+}
+
+void fn_803D1008(SfxHn *hn, SfxAlphaTermFunc func) {
+    hn->ahn->term = func;
+}
+
+void fn_803D1014(SfxHn *hn, SfxCnvFunc func) {
+    hn->alpha_func = func;
+}
+
+void fn_803D101C(SfxHn *hn, SfxCnvFunc func) {
+    hn->cnv_func = func;
+}
+
+int fn_803D1024(SfxFrm *frm, const char *tag) {
+    return 0x11;
+}
+
+int fn_803D102C(void) {
+    return sfx_state;
+}
+
+int fn_803D103C(void) {
+    return sfx_pool.flag;
+}
+
+/* Error. */
+void fn_803D104C(SfxHn *hn, void *frm, const char *msg) {
+    SfxErrFunc func = sfx_pool.err_func;
+    void *obj = sfx_pool.err_obj;
+    sfx_pool.err_count++;
+    if (func != 0) {
+        func(obj, msg);
+    }
+}
+
+/* Destroy. */
+void fn_803D1098(SfxHn *hn) {
+    void *zhn;
+    SfxAHn *ahn;
+    if (hn == 0) {
+        return;
+    }
+    zhn = hn->zhn;
+    ahn = hn->ahn;
+    hn->used = 0;
+    fn_803D26EC(zhn);
+    fn_803D1544(ahn);
+    sfx_pool.count--;
+}
+
+static inline SfxHn *sfx_search_free(void) {
+    SfxHn *hn = sfx_pool.hn;
+    int i;
+    for (i = 0; i < sfx_pool.max; i++, hn++) {
+        if (hn->used == 0) {
+            return hn;
+        }
+    }
+    return 0;
+}
+
+static inline int sfx_ChkWorkSize(int wsize) {
+    if (wsize >= 0x301F) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline void sfx_InitHn(SfxHn *hn, void *work, int wsize) {
+    memset(hn, 0, sizeof(SfxHn));
+    hn->compo = 0;
+    hn->out_width = 0;
+    hn->out_height = 0;
+    hn->field_28 = 1;
+    hn->field_2C = 0;
+    hn->tbl_mode = 0;
+    hn->tbl0 = (unsigned char *)(((unsigned int)work + 0x1F) & ~0x1F);
+    hn->tbl1 = hn->tbl0 + 0x400;
+    hn->tbl2 = hn->tbl1 + 0x400;
+    hn->tbl3 = hn->tbl2 + 0x400;
+    hn->work = work;
+    hn->wsize = wsize;
+    hn->updown = -1;
+    hn->flip = 0;
+    hn->used = 1;
+}
+
+/* Create. */
+SfxHn *fn_803D10F8(void *work, int wsize) {
+    SfxHn *hn = sfx_search_free();
+    void *zhn;
+    SfxAHn *ahn;
+    if (hn == 0) {
+        return hn;
+    }
+    if (sfx_ChkWorkSize(wsize) != 1) {
+        fn_803D104C(0, 0, "E201194: sfx_InitHn: work size is short.");
+        return 0;
+    }
+    sfx_InitHn(hn, work, wsize);
+    zhn = fn_803D2710();
+    if (zhn == 0) {
+        fn_803D104C(0, 0, "E201281: SfxZHn: can't create.");
+        fn_803D1098(hn);
+        return 0;
+    }
+    hn->zhn = zhn;
+    ahn = fn_803D1568();
+    if (ahn == 0) {
+        fn_803D104C(0, 0, "E202011: SfxAHn: can't create.");
+        fn_803D1098(hn);
+        return 0;
+    }
+    hn->ahn = ahn;
+    sfx_pool.count++;
+    return hn;
+}
+
+void fn_803D1370(SfxErrFunc func, void *obj) {
+    sfx_pool.err_func = func;
+    sfx_pool.err_obj = obj;
+}
+
+/* Finish. */
+void fn_803D1384(void) {
+    if (sfx_init_count <= 0) {
+        return;
+    }
+    fn_803D2790();
+    fn_803D15F8();
+    fn_803D27DC();
+    fn_8040AB94();
+    sfx_init_count--;
+}
+
+/* Init. */
+void fn_803D13D4(void) {
+    if (sfx_init_count >= 1) {
+        return;
+    }
+    sfx_version = sfx_build;
+    memset(&sfx_pool, 0, sizeof(sfx_pool));
+    sfx_pool.max = 8;
+    sfx_pool.flag = 1;
+    fn_8040AB98();
+    fn_803D27FC();
+    fn_803D2794();
+    fn_803D15FC();
+    sfx_state = 0;
+    sfx_init_count++;
+}

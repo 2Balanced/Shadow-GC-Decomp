@@ -11,23 +11,6 @@
  * other compilers left it so. */
 #include "CRI/c3.h"
 
-typedef void (*SfxAlphaFunc)(void *dst, int a0, int a1, int a2);
-typedef void (*SfxAlphaTermFunc)(int p0, int p1, int p2, void *arg);
-
-typedef struct SfxAHn {
-    int used;               /* 0x00 */
-    int busy;               /* 0x04 */
-    int param0;             /* 0x08 */
-    int param1;             /* 0x0C */
-    int param2;             /* 0x10 */
-    unsigned char alpha0;   /* 0x14 */
-    unsigned char alpha1;   /* 0x15 */
-    unsigned char alpha2;   /* 0x16 */
-    SfxAlphaTermFunc term;  /* 0x18 */
-    SfxAlphaFunc func1;     /* 0x1C */
-    SfxAlphaFunc func0;     /* 0x20 */
-} SfxAHn;
-
 typedef struct SfxAPool {
     int count;              /* 0x00 */
     int max;                /* 0x04 */

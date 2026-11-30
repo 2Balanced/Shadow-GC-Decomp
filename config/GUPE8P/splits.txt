@@ -7661,9 +7661,12 @@ CRI/sud.c:
 	.rodata     start:0x80517DA8 end:0x80517DF8
 	.bss        start:0x805C3DE8 end:0x805C3DF0
 
+CRI/sfxtag.c:
+	.rodata     start:0x80517DF8 end:0x80517E08
+
 CRI/sfxcnv.c:
 	.text       start:0x803CF97C end:0x803D0FE8
-	.rodata     start:0x80517DF8 end:0x80517FB8
+	.rodata     start:0x80517E08 end:0x80517FB8
 
 CRI/sfx.c:
 	.text       start:0x803D0FE8 end:0x803D1460
@@ -7689,9 +7692,14 @@ CRI/dct.c:
 	.bss        start:0x805C4680 end:0x805C8C98
 
 CRI/mps.c:
-	.text       start:0x803D35D4 end:0x803D6FC0
-	.rodata     start:0x80518270 end:0x80518390
-	.bss        start:0x805C8C98 end:0x805C8D48
+	.text       start:0x803D35D4 end:0x803D50D4
+	.rodata     start:0x80518270 end:0x805182C8
+	.bss        start:0x805C8C98 end:0x805C8CA8
+
+CRI/mpv_pic.c:
+	.text       start:0x803D50D4 end:0x803D6FC0
+	.rodata     start:0x805182C8 end:0x80518390
+	.bss        start:0x805C8CA8 end:0x805C8D48
 
 CRI/mpv_ver.c:
 	.text       start:0x803D6FC0 end:0x803D7038
