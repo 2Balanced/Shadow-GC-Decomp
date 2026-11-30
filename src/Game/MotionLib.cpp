@@ -4,10 +4,17 @@
  * that tells the library's loaders whether to use them. The library's file readers (0x804108F0
  * to 0x804139B4) are the callers. Definitions are in reverse address order (deferred inlining
  * emits functions last-defined first). */
-/* NonMatching: 11 of 12 functions match. fn_804210E4 (78%): its inlined byte swaps test the
- * address of the first half-word twice (two addic.) and do not fold the branches of the second
- * test; GC/2.7 keeps the address in a register and folds them (about fifteen spellings of the
- * temporary and the helper tried). Wave 40, about 60 more variants (probes/Game_MotionLib*.py): a
+/* NonMatching: 11 of 12 functions match. fn_804210E4 is down to 4 rows of 42 since wave 43:
+ * `#pragma opt_pointer_analysis on` around it gives retail's two addic. tests of r1+8 and r1+10
+ * in r6, the count-down helper loop retail's unfolded bne/b, and the byte temporaries declared
+ * high first and read low first retail's r0/r5. Left: retail hoists r1+10 into a preheader block
+ * of its own placed after the loop (`bne` to it, `b` back to the loop guard), GC/2.7 into the
+ * block after the null tests (outer loop as for, count-down for, while, reversed for, guarded
+ * do-while, break and goto forms, the half-words or their addresses outside the loop, a nested
+ * null test, and further pragmas on top give 4 to 16 rows). Before wave 43: its inlined byte
+ * swaps tested the address of the first half-word twice (two addic.) and did not fold the
+ * branches of the second test; GC/2.7 kept the address in a register and folded them (about
+ * fifteen spellings of the temporary and the helper tried). Wave 40, about 60 more variants (probes/Game_MotionLib*.py): a
  * `for (; count > 0; count--)` loop in the helper gives retail's bne/b shape (40 instructions,
  * 11 to 16 rows); #pragma auto_inline, a real inline function and the compilers from 1.2.5 to
  * 3.0a5 at -O1 to -O4 do not. Retail tests r1+8 twice with addic. and hoists r1+10 into a
@@ -55,14 +62,17 @@ void fn_80420C30(void);
 /* Whether the library swaps the byte order of the data it loads. */
 u32 lbl_805F13E8;
 
-/* Swaps the two bytes of each of count 16-bit values. */
+/* Swaps the two bytes of each of count 16-bit values (the bytes are declared high first and
+ * read low first: the registers follow the declarations, the loads the assignments). */
 inline void SwapBytes16(u8 *dst, const u8 *src, int count) {
     if (src == 0 || dst == 0) {
         return;
     }
-    for (int i = 0; i < count; i++) {
-        int lo = src[0];
-        int hi = src[1];
+    for (; count > 0; count--) {
+        int hi;
+        int lo;
+        lo = src[0];
+        hi = src[1];
         src += 2;
         dst[0] = hi;
         dst[1] = lo;
@@ -95,7 +105,10 @@ void fn_8042118C(u8 *dst, const u8 *src, int count) {
     }
 }
 
-/* Reverses the byte order of count 32-bit values. */
+/* Reverses the byte order of count 32-bit values. Pointer analysis is on for this function: it
+ * is what makes GC/2.7 test the address of the first half-word with addic. twice, as retail does,
+ * and keep the second's in r6 (wave 43, probes/Game_MotionLib_W43*.py). */
+#pragma opt_pointer_analysis on
 void fn_804210E4(u16 *dst, const u16 *src, int count) {
     if (src == 0 || dst == 0) {
         return;
@@ -104,16 +117,15 @@ void fn_804210E4(u16 *dst, const u16 *src, int count) {
         u16 half[2];
         half[0] = src[0];
         half[1] = src[1];
-        u8 *p0 = (u8 *)&half[0];
-        SwapBytes16(p0, p0, 1);
-        u8 *p1 = (u8 *)&half[1];
-        SwapBytes16(p1, p1, 1);
+        SwapBytes16((u8 *)&half[0], (u8 *)&half[0], 1);
+        SwapBytes16((u8 *)&half[1], (u8 *)&half[1], 1);
         dst[0] = half[1];
         dst[1] = half[0];
         src += 2;
         dst += 2;
     }
 }
+#pragma opt_pointer_analysis reset
 
 UnkMotionNameList_80420C74 *fn_804210AC(void) {
     UnkMotionNameList_80420C74 *list =

@@ -14,13 +14,13 @@
  * order of their instances at the end of the unit holds because the set's tree is the same template
  * as the maps' (see <set>).
  *
- * NonMatching (203 of 204 functions match, in retail's order; .data, .rodata, .sbss, .sdata2 and
- * .ctors match, .sdata up to the RTTI record of checked_deleter<CharCommandUnit>, which retail does
- * not keep). Left: fn_801EEB2C, the label function: retail keeps the pooled .data address in r4 and
- * the guards' string in r5, GC/2.7 the other way round (declaration orders of the statics tried;
- * wave 41: `#pragma opt_propagation off` and the query pointer declared first, between the check
- * and the guards, or with its value in a local leave all 22 rows, probes/Game_LightColli_W41.py;
- * wave 42: the query as a pointer to const gives 45, probes/Game_LightColli_W42.py).
+ * Matching since wave 43 (204 of 204 functions, in retail's order; the link drops the RTTI record
+ * of checked_deleter<CharCommandUnit> in .sdata that retail does not keep). The last function was
+ * fn_801EEB2C, the label function: retail keeps the pooled .data address in r4 and the guards'
+ * strings in r5, GC/2.7 the other way round. Declaration orders of the statics, the query pointer
+ * declared first, between the check and the guards or with its value in a local, `#pragma
+ * opt_propagation off` (waves 40 and 41) and the query as a pointer to const (wave 42) did not
+ * change it; `#pragma opt_common_subs off` around that one function does (see there).
  * Matched in wave 40: the three find_or_insert instances (map::operator[]) take the last node as a
  * local of their own in <map_impl>, and Behave reads the contact list through the inline
  * ContactsOf (a compiler temporary, coloured after this). */
@@ -354,7 +354,12 @@ void LightColli::CreateCollision() {
 }
 
 /* The label function of the parameter table: the names of the parameters' values, which depend on
- * the values chosen before (name inferred). */
+ * the values chosen before (name inferred). Retail forms the address of the pooled tables once at
+ * the top in one register (`lis r4; addi r4,r4`) where GC/2.7's common-subexpression pass makes it
+ * a variable of its own (`lis r4; addi r5,r4`) that is coloured after every case temporary; with
+ * that pass off for this function the base is a code-generator temporary again and takes r4 (wave
+ * 43, probes/Game_LightColli_W43.py). */
+#pragma opt_common_subs off
 extern "C" const char *fn_801EEB2C(UnkLabelQuery_800CBC20 *query) {
     struct Query {
         u32 field_0x0;
@@ -421,6 +426,7 @@ extern "C" const char *fn_801EEB2C(UnkLabelQuery_800CBC20 *query) {
     }
     return 0;
 }
+#pragma opt_common_subs reset
 
 static GadgetParamDesc lbl_8053DED0[] = {
     {1, "Type", 0, 0, 2, 0.0f, 0.0f, 0.0f, fn_801EEB2C, 0},

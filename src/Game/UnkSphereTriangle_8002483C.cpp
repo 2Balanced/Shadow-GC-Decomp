@@ -5,7 +5,13 @@
  * whether two segments from a common point cross (fn_800259C0 through the game's vector routines,
  * fn_80025E2C with them inlined). Other units call these functions by their C names; names and
  * meanings are inferred. Definitions are in reverse address order (deferred inlining emits
- * functions last-defined first). */
+ * functions last-defined first).
+ *
+ * NonMatching: 4 of 6 functions match; fn_80024AC8 and fn_80025E2C differ in about 400 and 200
+ * rows (registers and scheduling throughout). Wave 43
+ * (probes/Game_UnkSphereTriangle_8002483C_W43scan.py): of the optimizer pragmas over the file only
+ * common subexpressions off moves fn_80024AC8 (to 299 rows, with fn_80025E2C at 256); the others
+ * leave both or make them worse. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>

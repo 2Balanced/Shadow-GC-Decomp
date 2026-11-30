@@ -15,6 +15,8 @@
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
  *   do not bring it closer; the declaration-order levers below have not been run over it yet.
+ *   Wave 43 (probes/Game_EffectShimmerRW3_W43.py): `this` through a local pointer (merged back,
+ *   578 rows as before), with lifetimes off too, and pointer analysis on change nothing.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function

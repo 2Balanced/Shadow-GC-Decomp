@@ -20,7 +20,10 @@
  * blocks retail schedules as if their loads came first: the three position components before
  * the vertex stores, and the four section colour bytes before the conversions (inline setters
  * taking the values as arguments lose the m_vertices reloads retail has). The twelve colour
- * conversions at the top take retail's stack slots once the frame is right. */
+ * conversions at the top take retail's stack slots once the frame is right. Wave 43
+ * (probes/Game_EffectLocusRW3_W43.py): lifetimes, copy propagation, dead assignments or strength
+ * reduction off for the function leave the 137 rows; loop invariants or common subexpressions off
+ * make it worse (331, 185). */
 #include "Game/EffectRW3.h"
 #include "Game/Quaternion.h"
 

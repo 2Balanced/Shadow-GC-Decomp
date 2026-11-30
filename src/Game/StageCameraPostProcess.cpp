@@ -4,9 +4,10 @@
  * other names are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * Not linking yet: Tick (8 rows of 298) gives the last loop's counter copy r29 and its iterator
- * r28, retail the other way round (index r28, iterator r29, the inner iterator r30 in both).
- * Linking the unit changes those seven words of main.dol and nothing else. About 45 shapes were
+ * Matching since wave 43: Tick was the last function, with `#pragma opt_loop_invariants off`
+ * around it (see there). Before that, it gave the last loop's counter copy r29 and its iterator
+ * r28, retail the other way round (index r28, iterator r29, the inner iterator r30 in both;
+ * 8 rows of 298, seven words of main.dol). About 45 shapes were
  * tried in wave 40 (probe tables were kept in build/t only): the three locals declared in every
  * order at the loop, at the top of the block and at the top of the function (the copy keeps r29
  * in all of them; only the two iterators trade r28 and r30), the copy made before the loop, in
@@ -170,6 +171,10 @@ void StageCameraPostProcess::Reset() {
     m_enabled = false;
 }
 
+/* The loop-invariant pass is off for Tick: with it on, GC/2.7 gives the last loop's copy of the
+ * player r29 and its iterator r28, retail the other way round (wave 43,
+ * probes/Game_StageCameraPostProcess_W43.py). */
+#pragma opt_loop_invariants off
 void StageCameraPostProcess::Tick(float dt) {
     if (m_enabled) {
         int player = m_manager->GetPlayer();
@@ -235,6 +240,7 @@ void StageCameraPostProcess::Tick(float dt) {
         }
     }
 }
+#pragma opt_loop_invariants reset
 
 bool StageCameraPostProcess::Restore(boost::weak_ptr<CharInfo> hidden) {
     boost::shared_ptr<CharInfo> chara = hidden.lock();

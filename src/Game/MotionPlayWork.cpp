@@ -46,7 +46,10 @@
  *   and without copy propagation, all keep them swapped; wave 42, probes/Game_MotionPlayWork_W42.py:
  *   so do `index + base`, `index[base]`, byte offsets added in either order and the index as u32,
  *   long or unsigned long);
- * - fn_804165D8 and fn_804175C8 still differ in structure. */
+ * - fn_804165D8 and fn_804175C8 still differ in structure.
+ * Wave 43 (probes/Game_MotionPlayWork_W43.py, _W43scan.py): lifetimes, copy propagation, loop
+ * invariants, dead assignments or pointer analysis switched for fn_8041CFB0 (or the whole file)
+ * leave its 3 rows; common subexpressions or scheduling off make it worse. */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>

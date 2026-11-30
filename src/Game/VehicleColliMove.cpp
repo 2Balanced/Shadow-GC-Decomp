@@ -22,7 +22,11 @@
  * propagation (wave 40, probes/Game_VehicleColliMove_settle_d.py); the residual is the lowest
  * saved registers, as in Game/VehicleSweep.cpp. Wave 41 (probes/Game_VehicleColliMove_W41.py):
  * copy propagation off for Sweep or Settle alone makes Sweep worse (90 to 100 rows) and leaves
- * Settle's 20. */
+ * Settle's 20. Wave 43: lifetimes off for Settle over the 120 orders of the world, counter,
+ * filter pointer, object and hit list (probes/Game_VehicleColliMove_W43.py), and the object or the
+ * filter pointer through inline functions, a while loop, an unsigned counter or the object and the
+ * filter pointer declared in the loop (_W43b.py) give 20 to 31 rows; no optimizer pragma
+ * (lifetimes, propagation, loop invariants, common subexpressions, pointer analysis) helps Sweep. */
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"

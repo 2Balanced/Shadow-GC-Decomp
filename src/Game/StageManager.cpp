@@ -8,10 +8,11 @@
  * order (deferred inlining emits functions last-defined first). The unit's code reaches its
  * .rodata through a pooled base address, so the linker keeps that section whole.
  *
- * Not matching yet (everything else, data and .sbss/.bss layout included, links):
- * OnStageDataLoaded (0x801775B0) adds the archive entry's 0x34 after the header where retail adds
- * the header and the index first, and retail colours the entry below the block (header r27,
- * block r26, entry r25; GC/2.7 gives entry r27, header r26, block r25). Wave 39: every spelling
+ * Matching since wave 43. The last function was OnStageDataLoaded (0x801775B0): GC/2.7 added the
+ * archive entry's 0x34 after the header where retail adds the header and the index first, and
+ * retail colours the entry below the block (header r27, block r26, entry r25; GC/2.7 gave entry
+ * r27, header r26, block r25). It matches with the four changes described at the function, which
+ * only work together (probes/Game_StageManager_W43.py). Wave 39: every spelling
  * of the entry's address tried (the inline GetEntry with an int, long or unsigned index, casts
  * over the header, a named base) gives either the same 16 rows or 35. Wave 40, 20 more shapes:
  * the entry, the block or the counter declared ahead of the loop in every order, the entry made
@@ -51,6 +52,9 @@ static const float s_zeros3[3] = {0.0f, 0.0f, 0.0f};
 #include "boost/weak_ptr.hpp"
 #include <dolphin/types.h>
 #include "size_assert.h"
+/* OnStageDataLoaded makes the block manager with a new expression. */
+#define TBLOCKMANAGE_DEFINE_CLASS
+#include "Game/TBlockManage.h"
 
 /* The game state (struct name unknown; see Game/CityBombSmall.cpp). */
 struct UnkGameState_8057D6A0 {
@@ -155,6 +159,8 @@ struct UnkArchiveHeader_8004C358 {
 struct UnkArchive_8004CFB0 {
     /* 0x00 */ u8 field_0x0[0x34];
     /* 0x34 */ UnkArchiveHeader_8004C358 *m_header;
+
+    UnkArchiveHeader_8004C358 *Header() { return m_header; }
     /* 0x38 */ u8 field_0x38[0x58 - 0x38];
 };
 
@@ -294,7 +300,6 @@ bool fn_8004CAF8(UnkArchive_8004CFB0 *archive);
 void *fn_8001C4F8(void);
 Task *fn_801EB304(void *manager, int kind);
 void fn_801EB314(void *manager);
-void *__ct__12TBlockManageFP4TaskiPCcPC5Vec3f(void *block, Task *parent, int arg2, int arg3, int arg4);
 void fn_8003AB68(void *block, void *data);
 void *fn_80013BC4(void);
 void fn_8004FE88(void *manager, void *data);
@@ -817,12 +822,19 @@ static void OnPathLoaded(void *) {
     }
 }
 
-/* Called when the stage's data archive is loaded: loads its files (name inferred). */
+/* Called when the stage's data archive is loaded: loads its files (name inferred). Retail adds
+ * the header and the index first and then the entry's 0x34, in the entry's own register, and
+ * colours the header, the block and the entry in that order: the header read through the
+ * archive's inline getter, the block made by a new expression, the entry's address formed in two
+ * assignments, and the lifetimes pass off for this function so that both assignments keep the
+ * entry's register (wave 43, probes/Game_StageManager_W43.py). */
+#pragma opt_lifetimes off
 void StageManager::OnStageDataLoaded(StageManager *manager) {
     fn_803A953C("\x83X\x83" "e\x81[\x83W\x83" "f\x81[\x83^\x83R\x81[\x83\x8B\x83o\x83" "b\x83N\n");
-    UnkArchiveHeader_8004C358 *header = s_archive->m_header;
+    UnkArchiveHeader_8004C358 *header = s_archive->Header();
     for (int i = 2; i < header->m_count + 2; i++) {
-        UnkArchiveEntry_8004C358 *entry = header->GetEntry(i);
+        UnkArchiveEntry_8004C358 *entry = (UnkArchiveEntry_8004C358 *)((u8 *)header + i * 0x38);
+        entry = (UnkArchiveEntry_8004C358 *)((u8 *)entry + 0x34);
         if (strcmp(entry->m_name, "PATH.PTP") == 0) {
             if (manager->m_loadPath) {
                 fn_803A953C("\x83p\x83XPATH.PTP\x82\xCC\x93\xC7\x82\xDD\x8D\x9E\x82\xDD\n");
@@ -837,12 +849,8 @@ void StageManager::OnStageDataLoaded(StageManager *manager) {
             fn_803A953C("\x83u\x83\x8D\x83" "b\x83N\x83" "f\x81[\x83^%s\x82\xCC\x93\xC7\x82\xDD"
                         "\x8D\x9E\x82\xDD\n",
                         entry->m_name);
-            void *block;
             void *data = fn_8004C358(s_archive, i, 0, 0);
-            block = operator new(0x980);
-            if (block != 0) {
-                block = __ct__12TBlockManageFP4TaskiPCcPC5Vec3f(block, fn_801EB304(fn_8001C4F8(), 10), 0, 0, 0);
-            }
+            TBlockManage *block = new TBlockManage(fn_801EB304(fn_8001C4F8(), 10), 0, 0, 0);
             fn_8003AB68(block, data);
             fn_803A953C("\x83u\x83\x8D\x83" "b\x83N\x83" "f\x81[\x83^%s\x82\xCC\x93\xC7\x82\xDD"
                         "\x8D\x9E\x82\xDD\x8A\xAE\x97\xB9\n",
@@ -859,6 +867,7 @@ void StageManager::OnStageDataLoaded(StageManager *manager) {
         }
     }
 }
+#pragma opt_lifetimes reset
 
 /* Starts loading the stage's data archive, in the background when async; false when the loader
  * could not be made (name inferred). */

@@ -378,10 +378,12 @@ float fn_80015D68(float x) {
     return (float)fn_803B1BFC(x);
 }
 
-/* NonMatching (three instructions): retail computes -angle once into the now-dead f26 and reuses
- * it for both matrix calls; GC/2.7 overwrites angle in f28. Named negations and reusing dead locals
- * either do not change that choice or disturb the whole float allocation, while the opt_lifetimes
- * and opt_deadassignments pragmas have no effect. Wave 39 (probes/Game_ClumpUpdater_B60.py): with
+/* Matching since wave 43: the lifetimes pass is off for this function, diff and sum are declared
+ * ahead of distance, and -angle is stored in sum (probes/Game_ClumpUpdater_B60_W43.py). Before,
+ * retail computed -angle once into the now-dead f26 (sum's) and reused it for both matrix calls,
+ * while GC/2.7 overwrote angle in f28. Earlier, named negations and reusing dead locals either
+ * did not change that choice or disturbed the whole float allocation, and the opt_lifetimes and
+ * opt_deadassignments pragmas alone had no effect. Wave 39 (probes/Game_ClumpUpdater_B60.py): with
  * the angle kept alive past the negation GC/2.7 takes f29, the highest free register, not f26, so
  * retail's choice is not a matter of what is live. Wave 40: storing -angle into any other dead
  * local (diff, dd, qa, qb, disc, t, offset) or the angle itself leaves the 3 rows; a negation local
@@ -395,8 +397,11 @@ float fn_80015D68(float x) {
  * nested block that ends before the negation (with t inside or outside it), and the negation as a
  * local of a block around the last calls, give 3, 17 and 27 rows
  * (probes/Game_ClumpUpdater_B60_W42.py). */
+#pragma opt_lifetimes off
 float fn_80015B60(Mtx34f *a, Mtx34f *b, Mtx34f *c, const Vec3f *target, const Mtx34f *base,
                   float length0, float length1, float length2) {
+    float diff;
+    float sum;
     float distance = fn_80016104(a, target, base, true);
     if (distance < 0.0001f) {
         return 0.0f;
@@ -408,10 +413,10 @@ float fn_80015B60(Mtx34f *a, Mtx34f *b, Mtx34f *c, const Vec3f *target, const Mt
         fn_8040B52C(c, 0.0f, 0.0f, -length1);
         return distance;
     }
-    float diff = length2 - length0;
+    diff = length2 - length0;
     float dd = diff;
     dd *= dd;
-    float sum = length0 + length2;
+    sum = length0 + length2;
     float qa = 4.0f * length0 * length2;
     float qb = length1 * sum;
     dd += length1 * length1 - distance * distance;
@@ -426,12 +431,14 @@ float fn_80015B60(Mtx34f *a, Mtx34f *b, Mtx34f *c, const Vec3f *target, const Mt
     fn_8040B884(a, offset);
     fn_8040C148(b, a);
     fn_8040B52C(b, 0.0f, 0.0f, -length0);
-    fn_8040B884(b, -angle);
+    sum = -angle;
+    fn_8040B884(b, sum);
     fn_8040C148(c, b);
     fn_8040B52C(c, 0.0f, 0.0f, -length1);
-    fn_8040B884(c, -angle);
+    fn_8040B884(c, sum);
     return distance;
 }
+#pragma opt_lifetimes reset
 
 }
 

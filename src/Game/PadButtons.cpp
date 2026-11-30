@@ -111,7 +111,10 @@ extern "C" bool fn_80356214(UnkPadInput_80051734 *input, int pad, u32 mask, int 
  * inside the loop gets the mask to r28 and leaves 5 rows (16 shapes probed, floor 5): the counter
  * and the pad parameter still trade places. Wave 41 (probes/Game_PadButtons_W41.py): copy
  * propagation off with copies of pad or button in every order, an unnamed mask, a row pointer
- * and the inline IsRepeated called directly all stay at 5 rows or more. */
+ * and the inline IsRepeated called directly all stay at 5 rows or more. Wave 43
+ * (probes/Game_PadButtons_W43.py): the counter, mask and a pad copy declared at the top in each
+ * order, with lifetimes off, copy propagation off or both, a const pad copy, a do-while loop and
+ * the loop in a static inline helper all give 5 to 13 rows. */
 extern "C" bool fn_80356190(int button, int pad) {
     for (int i = 0; i < 3; i++) {
         u32 mask = s_buttons[button][i];

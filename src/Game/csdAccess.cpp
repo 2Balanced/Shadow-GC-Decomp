@@ -20,7 +20,12 @@
  * for the last), but it also stops pooling the statics, which retail pools here as in
  * GetAttribute (38 rows); the state is read per function, so the inlined SetDefaults cannot keep
  * it, and the statics in one struct (19 rows) address the defaults off the struct's base where
- * retail adds 4 first. Namespace-scope const floats are pooled like literals (33 rows). */
+ * retail adds 4 first. Namespace-scope const floats are pooled like literals (33 rows).
+ * Wave 43 (probes/Game_csdAccess_W43*.py): the struct with pool_data off and the defaults through
+ * a local pointer (plain, const, before or after the first default, with copy propagation off)
+ * stay at 19 rows; a nested defaults table with an inline setter stops SetDefaults from being
+ * inlined (37 and 63 rows, GetAttribute 73 to 76); the pragmas float_constants, pool_strings,
+ * readonly_strings, opt_pointer_analysis and ppc_opt_bclr_bcctr change nothing. */
 #include <string.h>
 
 #include <dolphin/types.h>
