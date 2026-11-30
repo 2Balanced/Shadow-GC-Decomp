@@ -644,7 +644,8 @@ Five units whose functions all matched now link: `Game/NpcControlNoControl`,
   RTTI names stay early: `typeid` in a non-template function creates its record when it is read
   (retail creates checked_deleter's when the template's `get_deleter` is compiled, last), and
   sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
-  names it behind the control block). See the unit's header comment.
+  names it behind the control block). See the unit's header comment. (Wave 43: it links with weak
+  mode vtables and the plain boost control block; see "Levers measured in wave 43".)
 ## Exception records out of step with the code (wave 42)
 
 Seven units with exception tables have one or more functions whose code stands after the unit's
@@ -758,7 +759,8 @@ test units compiled with the game's flags, then confirmed in the units.
   (`Game/HeavyDog0510ModeCtrlUnit`): placing the base's inline constructor or destructor anywhere does
   not move it; only a key function of the base generated last does. Thunks come out in the reverse
   order of the vtables. Retail has the base's vtable after all derived ones, so the unit stays
-  NonMatching.
+  NonMatching. (Wave 43: it links once the derived classes' vtables are weak too; see "Levers
+  measured in wave 43".)
 - **The link drops unreferenced local data in a section it does not keep whole.** `Game/BkSoldierAI`'s
   retail `.bss` starts with 0x90 bytes nothing references; GC/2.7's object has the records (eleven
   EnemyBaseAI state getters it reads but never calls, plus GoHome's) and the link drops the unused
@@ -879,6 +881,8 @@ object" faster than the unit.
   vtable and thunk where retail has them in `Game/HeavyDog0510ModeCtrlUnit` but moves the
   destructor's code to the end of the unit; retail's compiler evidently made that vtable at the
   end of the unit while it emitted the inline destructor behind its first caller. Left NonMatching.
+  (Follow-up: not a compiler difference; the derived classes' vtables were weak too, see "Every
+  vtable of a unit weak" below. The unit links.)
 - **Objects made while reading the file come ahead of objects made while generating code.** A
   `typeid` in a non-template function makes its record (`.sdata`), name (`.rodata`) and, for a
   class, base list (`.data`) when the function is read, wherever it stands in the file (also after
@@ -905,7 +909,8 @@ object" faster than the unit.
   unchanged) emits `dispose` first, as retail. With this, the `destroy()` declaration and wave 42's
   explicit specialization of the bombs' control block, `Game/EggMecaModeCtrlUnit` relinks with one
   difference left: `typeid(checked_deleter<EggMecaCtrlUnit_Bomb>)` comes first where
-  retail has it last (previous point). Left NonMatching.
+  retail has it last (previous point). Left NonMatching. (Follow-up: the unit links without the
+  specialization and without `BOOST_SP_EXTERN_DESTROY`, see "Every vtable of a unit weak" below.)
 - **A register choice with no interference behind it.** `StageCameraManager`'s `ChangeState` keeps
   the mode pointer across the handle's call in r27 (retail r26) with the first switch removed, the
   handle switch's other cases removed and in 15 more spellings; no other variable of the function
@@ -913,6 +918,47 @@ object" faster than the unit.
   function-scoped optimizer pragmas that closed four units this wave (`opt_common_subs`,
   `opt_loop_invariants`, `opt_lifetimes`, `opt_propagation` off, `opt_pointer_analysis` on, and
   pairs) change neither this choice nor `StageRouteDisplay`'s two slots (2 rows at best).
+
+Follow-up in the same wave: `Game/HeavyDog0510ModeCtrlUnit`, `Game/csdmNode` and
+`Game/EggMecaModeCtrlUnit` link. The variants were compared by section order (each variant's object
+read back, weak copies that fold elsewhere left out) and each winner confirmed by a flip.
+
+- **Every vtable of a unit weak.** A class whose virtuals are all inline in the unit (no key
+  function) has a weak vtable, and GC/2.7 writes weak vtables in the reverse order of their first
+  use in the generated code, each with its RTTI and base list, its inline virtuals coming out with
+  it (Tick before the destructor: the reverse of their declaration order). When the mode units'
+  Ticks and destructors are defined `inline` (out of the class, at their usual places), their first
+  uses are the constructors behind `CreateMode`, emitted last-referenced first, so the vtables come
+  out in the order `CreateMode` names them and the Ticks and destructors follow the constructors
+  in that order: exactly retail's mode units. In `Game/HeavyDog0510ModeCtrlUnit` the base
+  `HeavyDog0510CtrlUnit` (inline constructor and destructor) is first used earlier still, by its
+  destructor behind `~HeavyDog0510ModeCtrlUnit`, so its vtable comes last and its thunk first, the
+  shape the two notes above put down to a compiler difference. In `Game/EggMecaModeCtrlUnit` the
+  bombs' control block (the plain boost template) is first used by its constructor behind
+  ATK_BOMB's, so its vtable falls between ATK_MOVE's and ATK_BOMB's with its destructor there, its
+  `dispose`/`get_deleter` stay at the end of the unit, and as a template member `get_deleter`
+  makes `typeid(checked_deleter<...>)` during code generation, last, as retail: no explicit
+  specialization and no boost patch. The owner's vtable stays strong (its destructor is its key
+  function) and is written ahead of `CreateMode`'s jump table, as retail. Units whose classes'
+  virtuals sit in definition order but whose vtables stand in constructor order are worth this try.
+- **An inline function defined out of its class does not expand a class template member that only
+  it references.** With WAIT's Tick inline out of the class, `shared_ptr<CharInfo>::operator bool`
+  is called out of line from it (3 rows, and a weak copy no unit has, which grew `.text` by 0x20);
+  defined in the class it is expanded (an unused ordinary function using the operator does the
+  same: it instantiates the member at once).
+- **Class template members are emitted template by template in the order the class templates were
+  first declared** (wave 40's vector rule) - and that includes a template's inline member whose
+  address is taken. `CObserver<CNode>::RemoveSubject` (taken by `~CNode`) came after the map's tree
+  members because `Game/CsdScene.h` includes `<map>` before it declares `CObserver`; with `<map>`
+  read after the observer templates (`CSD_MAP_AFTER_OBSERVER`, `Game/csdmNode.cpp` only) it falls
+  between the list's members and the tree's, as retail, and the unit links. What earlier notes
+  read as "at the very end of the unit" was the tree being the last template declared.
+- **The order a call loads its arguments names the declaration order.** GC/2.7 loads arguments
+  that sit in memory in declaration order (float and integer registers alike), so a caller that
+  loads `r3, r4, f1` was compiled against `(int, int, float)`. That fixed `MakePatternFrame`
+  (0x8035C770, `Game/csdLoader.cpp`): its inferred `(float, long, long)` was renamed
+  `MakePatternFrame__Q24Chao3CSDFllf` (the callee and the copy `EvaluateTrack` inlines compile the
+  same under every order, `probes/Game_csdLoader_W43K2.py`), and `ApplyLink` matches without a cast.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

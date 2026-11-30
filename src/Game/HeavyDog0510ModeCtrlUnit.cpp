@@ -6,28 +6,23 @@
  * Field and helper names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * Every function and data object matches, but the unit does not link to retail: retail lays out
- * HeavyDog0510CtrlUnit's vtable after the mode units' (and its destructor thunk before theirs),
- * while GC/2.7 generates it with the first inline constructor it compiles, before them. No
- * placement of the inline constructor and destructor (in the unit, in the header, in the class,
- * a non-inline destructor, an unused out-of-line user) changes that. Measured in wave 42 with small
- * test units: GC/2.7 creates the vtable of a base class without a key function together with the
- * vtable of the first class derived from it that it creates, here HeavyDog0510ModeCtrlUnit's (Tick
- * is the first function generated), and the thunks come out in the reverse order of the vtables.
- * Only a key function of the base generated last moves its vtable last, and retail has no such
- * function (its destructor is the inline copy at 0x80251790, behind its first caller).
- * Wave 43, small test units with the game's flags (a base C under a virtual base, its derived
- * M, W and E): the base's vtable follows the first derived one whether or not the inheritance is
- * virtual, whether C's destructor is declared inline, defined in the class, defined inline out of
- * the class or left implicit (also tried in this unit: no change), whether the first derived
- * class's key function is its destructor or Tick, and with no constructor compiled at all. Only a
- * non-inline destructor defined first in the file (generated last) gives retail's order of the
- * vtables (C's last) and of the thunks (C's first), and it moves the destructor's 0x90 bytes from
- * behind ~HeavyDog0510ModeCtrlUnit to the end of the functions. Retail's compiler evidently made
- * the vtable of a base without a key function at the end of the unit (its constructor is not
- * inlined anywhere here; compare Game/NpcControlNoControl.cpp); GC/2.7 makes it with the first
- * derived vtable. Flipped, the relink differs in the thunk run (0x8025371C on), in the .data words
- * from the base's vtable on and in the address halves that reach them. */
+ * Matching since wave 43: the mode units' Tick and destructor are inline (defined `inline` below),
+ * so none of the twelve mode classes has a key function and their vtables are weak, like
+ * HeavyDog0510CtrlUnit's (its constructor and destructor are inline here too). GC/2.7 writes weak
+ * vtables in the reverse order of their first use in the generated code and emits each one's
+ * inline virtuals with it, Tick before the destructor (the reverse of their declaration order).
+ * The mode vtables are first used by their constructors, which follow CreateMode from MOVETEST's
+ * to WAIT's, and HeavyDog0510CtrlUnit's earlier still, by its inline destructor behind
+ * ~HeavyDog0510ModeCtrlUnit; so the vtables come out WAIT ... MOVETEST and then the base's, the
+ * inline Ticks and destructors follow the constructors in that order, and the thunks (written in
+ * the reverse order of the vtables) start with the base's destructor thunk: retail's layout in
+ * .text, .data and .sdata. HeavyDog0510ModeCtrlUnit's own vtable stays strong (its key function is
+ * its destructor) and is written ahead of CreateMode's jump table, as in retail
+ * (probes/Game_HeavyDog0510ModeCtrlUnit_W43K2.py).
+ * Before (waves 42 and 43): with out-of-line mode destructors (strong vtables) the base's weak
+ * vtable was written with the weak ones, ahead of every strong mode vtable, where retail has it
+ * last; a non-inline base destructor defined first in the file put the vtable last but moved the
+ * destructor's 0x90 bytes to the end of the functions. */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #define HEAVYDOGVARPARAM_FULL
 #include "Effect/System/EffectElement.h"
@@ -339,27 +334,27 @@ SIZE_ASSERT(HeavyDog0510ModeCtrlUnit_GET_ATK, 0x24);
 SIZE_ASSERT(HeavyDog0510ModeCtrlUnit_DESTROY, 0x24);
 SIZE_ASSERT(HeavyDog0510ModeCtrlUnit_ATK_BARRIER, 0x28);
 
-HeavyDog0510ModeCtrlUnit_MOVETEST::~HeavyDog0510ModeCtrlUnit_MOVETEST() {}
+inline HeavyDog0510ModeCtrlUnit_MOVETEST::~HeavyDog0510ModeCtrlUnit_MOVETEST() {}
 
-int HeavyDog0510ModeCtrlUnit_MOVETEST::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_MOVETEST::Tick(float dt) {
     m_owner->m_targetPosition.y = m_owner->m_aim.y;
     m_owner->m_targetAngle = m_owner->m_aimAngle;
     m_owner->m_nextMode = 2;
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_ATK_MINE::~HeavyDog0510ModeCtrlUnit_ATK_MINE() {}
+inline HeavyDog0510ModeCtrlUnit_ATK_MINE::~HeavyDog0510ModeCtrlUnit_ATK_MINE() {}
 
-int HeavyDog0510ModeCtrlUnit_ATK_MINE::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_ATK_MINE::Tick(float dt) {
     m_owner->m_nextMode = 2;
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_ATK_BARRIER::~HeavyDog0510ModeCtrlUnit_ATK_BARRIER() {
+inline HeavyDog0510ModeCtrlUnit_ATK_BARRIER::~HeavyDog0510ModeCtrlUnit_ATK_BARRIER() {
     m_owner->m_energy = 0.0f;
 }
 
-int HeavyDog0510ModeCtrlUnit_ATK_BARRIER::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_ATK_BARRIER::Tick(float dt) {
     m_owner->m_targetPosition.y = m_owner->m_charaPtr.get()->m_position.y;
     m_owner->m_targetAngle = m_owner->m_angle;
     m_time += dt;
@@ -385,16 +380,16 @@ int HeavyDog0510ModeCtrlUnit_ATK_BARRIER::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_ATK_ROCKET::~HeavyDog0510ModeCtrlUnit_ATK_ROCKET() {}
+inline HeavyDog0510ModeCtrlUnit_ATK_ROCKET::~HeavyDog0510ModeCtrlUnit_ATK_ROCKET() {}
 
-int HeavyDog0510ModeCtrlUnit_ATK_ROCKET::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_ATK_ROCKET::Tick(float dt) {
     m_owner->m_nextMode = 2;
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_DESTROY::~HeavyDog0510ModeCtrlUnit_DESTROY() {}
+inline HeavyDog0510ModeCtrlUnit_DESTROY::~HeavyDog0510ModeCtrlUnit_DESTROY() {}
 
-int HeavyDog0510ModeCtrlUnit_DESTROY::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_DESTROY::Tick(float dt) {
     if (!m_ended) {
         UnkMotionFrames frames;
         fn_80415D40(m_owner->m_motion, 0, &frames);
@@ -406,7 +401,7 @@ int HeavyDog0510ModeCtrlUnit_DESTROY::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_BELOW_HALF::~HeavyDog0510ModeCtrlUnit_BELOW_HALF() {
+inline HeavyDog0510ModeCtrlUnit_BELOW_HALF::~HeavyDog0510ModeCtrlUnit_BELOW_HALF() {
     fn_804165D8(m_owner->m_motion, 0, -1, -1);
     fn_80416148(m_owner->m_motion, 0, 40.0f);
     fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 1);
@@ -414,14 +409,14 @@ HeavyDog0510ModeCtrlUnit_BELOW_HALF::~HeavyDog0510ModeCtrlUnit_BELOW_HALF() {
     m_owner->m_active = 1;
 }
 
-int HeavyDog0510ModeCtrlUnit_BELOW_HALF::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_BELOW_HALF::Tick(float dt) {
     if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
         m_owner->m_nextMode = 2;
     }
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_START::~HeavyDog0510ModeCtrlUnit_START() {
+inline HeavyDog0510ModeCtrlUnit_START::~HeavyDog0510ModeCtrlUnit_START() {
     fn_804165D8(m_owner->m_motion, 0, -1, -1);
     fn_80416148(m_owner->m_motion, 0, 20.0f);
     fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 1);
@@ -429,18 +424,18 @@ HeavyDog0510ModeCtrlUnit_START::~HeavyDog0510ModeCtrlUnit_START() {
     m_owner->m_active = 1;
 }
 
-int HeavyDog0510ModeCtrlUnit_START::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_START::Tick(float dt) {
     if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
         m_owner->m_nextMode = 2;
     }
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_GET_ATK::~HeavyDog0510ModeCtrlUnit_GET_ATK() {
+inline HeavyDog0510ModeCtrlUnit_GET_ATK::~HeavyDog0510ModeCtrlUnit_GET_ATK() {
     m_owner->m_stopped = 0;
 }
 
-int HeavyDog0510ModeCtrlUnit_GET_ATK::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_GET_ATK::Tick(float dt) {
     if (m_owner->m_stopped) {
         m_time += lbl_8057D6A0.field_0x18;
         if (m_time > m_owner->field_0x98) {
@@ -450,9 +445,9 @@ int HeavyDog0510ModeCtrlUnit_GET_ATK::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_ESCAPE::~HeavyDog0510ModeCtrlUnit_ESCAPE() {}
+inline HeavyDog0510ModeCtrlUnit_ESCAPE::~HeavyDog0510ModeCtrlUnit_ESCAPE() {}
 
-int HeavyDog0510ModeCtrlUnit_ESCAPE::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_ESCAPE::Tick(float dt) {
     m_time += dt;
     m_owner->m_targetPosition.y = m_owner->m_aim.y;
     if (m_owner->m_targetPosition.y < 0.0f) {
@@ -484,9 +479,9 @@ int HeavyDog0510ModeCtrlUnit_ESCAPE::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_CHASE::~HeavyDog0510ModeCtrlUnit_CHASE() {}
+inline HeavyDog0510ModeCtrlUnit_CHASE::~HeavyDog0510ModeCtrlUnit_CHASE() {}
 
-int HeavyDog0510ModeCtrlUnit_CHASE::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_CHASE::Tick(float dt) {
     m_time += dt;
     m_owner->m_targetPosition.y = m_owner->m_aim.y;
     if (m_owner->m_targetPosition.y < 0.0f) {
@@ -519,17 +514,17 @@ int HeavyDog0510ModeCtrlUnit_CHASE::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_EDIT::~HeavyDog0510ModeCtrlUnit_EDIT() {
+inline HeavyDog0510ModeCtrlUnit_EDIT::~HeavyDog0510ModeCtrlUnit_EDIT() {
     m_owner->m_fixed = 0;
 }
 
-int HeavyDog0510ModeCtrlUnit_EDIT::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_EDIT::Tick(float dt) {
     return 0;
 }
 
-HeavyDog0510ModeCtrlUnit_WAIT::~HeavyDog0510ModeCtrlUnit_WAIT() {}
+inline HeavyDog0510ModeCtrlUnit_WAIT::~HeavyDog0510ModeCtrlUnit_WAIT() {}
 
-int HeavyDog0510ModeCtrlUnit_WAIT::Tick(float dt) {
+inline int HeavyDog0510ModeCtrlUnit_WAIT::Tick(float dt) {
     if (m_owner->m_energy >= m_owner->m_energyFull) {
         m_owner->m_nextMode = 3;
     } else {

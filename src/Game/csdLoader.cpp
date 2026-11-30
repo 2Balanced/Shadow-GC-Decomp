@@ -111,8 +111,10 @@ void SplitPatternFrame(float frame, s32 *index, s32 *pattern, float *frac) {
     *index = i % 10000;
 }
 
-/* Packs a pattern index and the fraction towards the next pattern into a pattern frame. */
-float MakePatternFrame(float frac, s32 index, s32 pattern) {
+/* Packs a pattern index and the fraction towards the next pattern into a pattern frame. The
+ * parameters are in SplitPatternFrame's order (wave 43): Game/csdmNode.cpp's ApplyLink loads them
+ * index, pattern, fraction, which GC/2.7 does only with the fraction declared last. */
+float MakePatternFrame(s32 index, s32 pattern, float frac) {
     if (index > 10000) {
         fn_80361DC4("Large PatternIndex Error.\n");
         for (;;) {
@@ -259,7 +261,7 @@ void EvaluateTrack(float frame, float speed, CValue *out, const STrack *track, s
             t = (v.m_float - k0->m_value.m_float) / (k1->m_value.m_float - k0->m_value.m_float);
         }
         CValue r;
-        r.m_float = MakePatternFrame(t, (s32)k0->m_value.m_float, (s32)k1->m_value.m_float);
+        r.m_float = MakePatternFrame((s32)k0->m_value.m_float, (s32)k1->m_value.m_float, t);
         *out = r;
         break;
     }

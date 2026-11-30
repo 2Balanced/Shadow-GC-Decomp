@@ -11,33 +11,30 @@
  * RCObject's destructors declared only (CSD_RCOBJECT_DTOR_DECL_ONLY), as the game emits neither
  * them nor RCObject's vtables here.
  *
- * NonMatching: 96 of 97 functions match. ApplyLink (0x8036A44C) loads MakePatternFrame's float
- * argument before its two integer ones (3 instructions), and the out-of-line
- * CObserver<CNode>::RemoveSubject the destructor takes the address of comes out last instead of
- * before the tree's destroy (0x8036B9FC), which shifts the functions after it.
- * Wave 40: MakePatternFrame's name and parameter order are inferred (only the registers are fixed:
- * two integers in r3/r4, the float in f1). Declared as MakePatternFrame(s32 index, s32 pattern,
- * float frac), with the calls in this unit changed to match, ApplyLink and fn_8036AD14 are both
- * instruction-identical (probes/Game_csdmNode_R3.py). Not applied: the function is defined in
- * Game/csdLoader.cpp under the mangled name MakePatternFrame__Q24Chao3CSDFfll, which would have to
- * be renamed (to ...Fllf) together with its definition and its other call there. Locals in other
- * orders, an array for the two integers, a pointer to the fraction, a named result and
- * `#pragma scheduling off` do not change the load order (probes/Game_csdmNode_R2.py).
- * Wave 43: without renaming the function, ApplyLink matches with CopyPatternFrame calling it
- * through a cast to the float-last signature, `((float (*)(s32, s32,
- * float))MakePatternFrame)(index, pattern, frac)` (the same ABI, a direct bl;
- * probes/Game_csdmNode_W43.py). Not applied: with it the unit links except for RemoveSubject's
- * place (a test flip differs only in 0x8036B234..0x8036BC98 and in the member pointer @314).
- * RemoveSubject, measured in test files and here: GC/2.7 emits a member function whose address a
- * virtual destructor takes at the very end of the unit (with a non-virtual destructor, ahead of
- * every deferred function); once CPtrList<CNode>::remove is generated earlier (an unused function
- * calling it, or remove or RemoveSubject defined out of the class), RemoveSubject comes first
- * among the class template members; called directly from an ordinary function it follows that
- * function; CNodeObserver defined after CNode, a tree member (MSL_TREE_STEP_ANCHOR) calling it,
- * and member pointers taken in unused functions at four places of the file leave it at the end.
- * Retail has it between the list's members and the tree's. */
+ * Matching since wave 43. Two things closed it:
+ * - MakePatternFrame (0x8035C770, Game/csdLoader.cpp) takes (s32 index, s32 pattern, float frac):
+ *   the symbol was renamed from the inferred MakePatternFrame__Q24Chao3CSDFfll to ...Fllf. The
+ *   registers alone (two integers in r3/r4, the float in f1) fix no order, and the callee and the
+ *   copy csdLoader's EvaluateTrack inlines compile identically under every order
+ *   (probes/Game_csdLoader_W43K2.py); but ApplyLink loads the three arguments that
+ *   SplitPatternFrame left on the stack in the order r3, r4, f1, and GC/2.7 loads such arguments
+ *   in declaration order (with the float first it loads f1 first, 3 rows; waves 40 and 43 found
+ *   no local, cast-free spelling that moves the loads), and SplitPatternFrame hands the same
+ *   three values back through pointers in that order (index, pattern, frac in r3, r4, r5).
+ * - CObserver<CNode>::RemoveSubject, which the destructor takes the address of, is generated with
+ *   the members of the class template instances, and GC/2.7 emits those template by template in
+ *   the order the class templates were first declared. Game/CsdScene.h reads <map> after the
+ *   observer templates here (CSD_MAP_AFTER_OBSERVER), so the order is the list's, CObserver's,
+ *   the tree's, which puts RemoveSubject between the list's members and the tree's as in retail
+ *   (with <map> read first it came after the tree's, which waves 42 and 43 took for "the very end
+ *   of the unit"; probes/Game_csdmNode_W43K2.py, its variants compared by function order). With
+ *   CPtrList<CNode>::remove generated earlier (an unused caller, or out-of-class definitions) it
+ *   comes ahead of every template member instead, and a direct call from an ordinary function
+ *   puts it behind that function.
+ * Wave 40 and 43 probes: probes/Game_csdmNode_R2.py, _R3.py and _W43.py (the load order). */
 #define CSD_OBJECT_LAYER
 #define CSD_RCOBJECT_DTOR_DECL_ONLY
+#define CSD_MAP_AFTER_OBSERVER
 #define MSL_TREE_END_NODE_NAME __tree_end_node_csdmNode
 #include <iterator>
 #include <functional>
@@ -126,7 +123,7 @@ float CNode::GetRotation() const {
 }
 
 extern "C" void fn_8036AD14(CNode *node, s32 pattern) {
-    node->SetPatternFrame(MakePatternFrame(0.0f, pattern, pattern));
+    node->SetPatternFrame(MakePatternFrame(pattern, pattern, 0.0f));
 }
 
 u32 CNode::GetColor() const {

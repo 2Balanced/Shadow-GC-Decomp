@@ -8,58 +8,33 @@
  * reverse address order (deferred inlining emits functions last-defined first); the mode units'
  * constructors are inline and are emitted after CreateMode, their first user.
  *
- * Every function and data object matches, but the unit does not link to retail. ATK_BOMB keeps its
- * bombs in shared_ptrs, so this unit emits the control block sp_counted_base_impl<
- * EggMecaCtrlUnit_Bomb *, checked_deleter<...> >. Retail places that class's vtable (and its RTTI
- * record and name string) between ATK_MOVE's and ATK_BOMB's, where the class is instantiated;
- * GC/2.7 emits the vtables of instantiated class templates as one group ahead of the mode units'
- * vtables, whatever the source does (an explicit instantiation, an explicit specialization or a
- * use of the class at that point were tried). See docs/research-notes.md on the game's compiler
- * being newer than GC/2.7.
+ * Matching since wave 43 (k2), with the lever of Game/HeavyDog0510ModeCtrlUnit.cpp: the mode units'
+ * Ticks and destructors are inline (and so are the helpers WAIT's, MOVE's, DASH's and ATK_JUMP's
+ * Ticks call), so none of the mode classes has a key function and every mode vtable is a weak one.
+ * GC/2.7 writes weak vtables in the reverse order of their first use in the generated code, each
+ * with its RTTI record and followed by its inline virtuals (Tick, then the destructor). The first
+ * uses are the constructors behind CreateMode (DEATH's first, WAIT's last), and ATK_BOMB's
+ * constructor is followed by the bombs' control block's (sp_counted_base_impl<
+ * EggMecaCtrlUnit_Bomb *, checked_deleter<...> >, the plain boost template): so the vtables come
+ * out WAIT ... ATK_MOVE, the control block, ATK_BOMB ... DEATH, with the block's destructor between
+ * ATK_MOVE's destructor and ATK_BOMB's Tick and its dispose and get_deleter (the template's other
+ * inline virtuals) at the end of the unit, as in retail. As a template member, get_deleter is
+ * instantiated during code generation, so typeid(checked_deleter<EggMecaCtrlUnit_Bomb>)'s record
+ * and name come last in .sdata and .rodata, as in retail. WAIT's Tick is defined in the class:
+ * defined `inline` out of the class it calls shared_ptr<CharInfo>'s operator bool out of line
+ * (3 rows, and a weak copy no other unit has), as a class template member that only the body of an
+ * inline function defined out of its class references has no body yet when that function is
+ * generated (an unused ordinary function testing a shared_ptr<CharInfo> also fixes it).
+ * probes/Game_EggMecaModeCtrlUnit_W43K2.py has the variants (compared by section order).
  *
- * Wave 42: GC/2.7 makes a class template instance's vtable when the class is first used in compiled
- * code (here the control block's constructor behind CreateMode), and ignores a key function there
- * (a destructor declared in the template and specialized at retail's place still gave the early
- * vtable). An explicit specialization of the whole control block class, with its destructor
- * declared and defined between ATK_BOMB's Tick and ATK_MOVE's destructor, does put the vtable, its
- * RTTI record and name and the destructor where retail has them (and a specialization for the
- * shock wave's block with the destructor only declared keeps that vtable out of the unit). The
- * flip then differs in two RTTI names only (plus dispose/get_deleter's order): GC/2.7 creates
- * typeid(checked_deleter<EggMecaCtrlUnit_Bomb>) when the specialization's get_deleter is read,
- * ahead of every other string (retail: last, when get_deleter is compiled; a class template's
- * static function returning the typeid is instantiated as early), and makes sp_counted_base's
- * vtable, with its name, at its first use in compiled code (the control block's inlined base
- * constructor, ahead of WAIT's; retail: behind the control block's name, through its base list).
- * BOOST_SP_EXTERN_BASE_DESTRUCTOR would keep that vtable out but calls the base destructor out of
- * line, where retail inlines it. The source below is left as it was.
- *
- * Wave 43 (probes/Game_EggMecaModeCtrlUnit_W43.py; the data order read from each variant's
- * object, then confirmed by a flip). Two of the three differences of the specialization close:
- * declaring the specialization's get_deleter ahead of dispose gives retail's dispose, get_deleter
- * at the end of the unit (the slots are sp_counted_base's, so the vtable does not change); and
- * sp_counted_base's record and name come from the control block's base list, behind ATK_MOVE's
- * record and behind the block's name as in retail, once sp_counted_base has a key function in
- * the unit. Without one its vtable, record and name are made early (a small test unit shows that
- * a compiled virtual call of an inline virtual is enough: weak_release's call of destroy() in
- * release(), compiled behind DEATH's constructor here, while a call of the pure dispose() is
- * not), so destroy() declared out of line (the game's copy is 0x800094C8; a macro
- * BOOST_SP_EXTERN_DESTROY in boost/detail/sp_counted_base_impl.hpp, beside
- * BOOST_SP_EXTERN_BASE_DESTRUCTOR, which would do the same but calls the base destructor out of
- * line) moves it there, with the shock wave's block specialized with every member only declared
- * (retail calls its constructor out of line). With both, the relink differs only by
- * typeid(checked_deleter<EggMecaCtrlUnit_Bomb>): its record and name come first in .sdata and
- * .rodata where retail has them last (the 8-byte record and the 0x2D-byte name shift everything
- * in between). GC/2.7 writes the objects it creates while reading the file (a typeid in a
- * non-template function, wherever the function stands, even after Tick) ahead of every object it
- * creates while generating code, so the record can only come last from a template body
- * instantiated after the file is read; written so (typeid(D) in a function template declared
- * ahead of the specialization and defined at the end of the file) every object of the unit is in
- * retail's order, but get_deleter then calls the template out of line (whether a call is
- * expanded is decided when the caller is read). A primary-template block keeps the record last
- * but has its vtable made at the class's first compiled use (shared_count's constructor behind
- * CreateMode; an explicit specialization of the constructor alone does not change that), and a
- * typeid of a mode class read anywhere in the file, to order the records, moves its base list to
- * the head of .data. One of the two always lands early, so the unit stays NonMatching. */
+ * Before (waves 42 and 43, out-of-line mode destructors and Ticks, so strong mode vtables): GC/2.7
+ * wrote the control block's (weak) vtable ahead of every mode vtable. An explicit specialization of
+ * the block with its destructor defined between ATK_BOMB's Tick and ATK_MOVE's destructor put it in
+ * place, but then created typeid(checked_deleter<EggMecaCtrlUnit_Bomb>) when the specialization's
+ * get_deleter was read, ahead of every object made during code generation; with get_deleter
+ * declared ahead of dispose and sp_counted_base::destroy() declared out of line
+ * (probes/Game_EggMecaModeCtrlUnit_W43.py) that record was the one difference left. None of that is
+ * needed now. */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #include "Effect/System/EffectElement.h"
 #include "Game/BossCtrlUnit.h"
@@ -256,7 +231,59 @@ class EggMecaModeCtrlUnit_WAIT : public EggMecaCtrlUnit {
         m_owner->m_turnSpeed = m_owner->m_settings.m_waitSpeed;
     }
     virtual ~EggMecaModeCtrlUnit_WAIT();
-    virtual int Tick(float dt);
+    virtual int Tick(float dt) {
+        boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
+        boost::shared_ptr<CharInfo> chara = player.lock();
+        if (chara && fn_800B77A0(&chara)) {
+            return 0;
+        }
+        m_time -= lbl_8057D6A0.m_dt;
+        if (m_time < 0.0f) {
+            m_time = 0.0f;
+        }
+        switch (lbl_8057D6A0.m_stageId) {
+        case STAGE_310:
+            Tick310();
+            break;
+        case STAGE_411: {
+            EggMecaVarParam *owner = m_owner;
+            if (owner->m_settings.m_cameraFreeHeight <= owner->m_target.y) {
+                if (owner->m_distance >= owner->m_settings.m_farDistance) {
+                    owner->m_nextMode = 5;
+                } else if (owner->m_mode != 2) {
+                    owner->m_nextMode = 2;
+                }
+            } else if (owner->m_health >= 0.5f * owner->m_maxHealth) {
+                if (0.0f == m_time) {
+                    if (owner->m_distance < owner->m_settings.m_nearDistance) {
+                        owner->m_nextMode = 0xB;
+                    } else if (owner->m_distance >= owner->m_settings.m_farDistance) {
+                        if (owner->m_hasIronBall) {
+                            owner->m_nextMode = 9;
+                        }
+                    } else {
+                        owner->m_nextMode = 5;
+                    }
+                }
+            } else if (0.0f == m_time) {
+                if (owner->m_distance < owner->m_settings.m_nearDistance) {
+                    owner->m_nextMode = 0xB;
+                } else if (owner->m_distance >= owner->m_settings.m_farDistance) {
+                    if (owner->m_hasIronBall) {
+                        owner->m_nextMode = 9;
+                    }
+                } else {
+                    owner->m_nextMode = 0xD;
+                }
+            }
+            break;
+        }
+        case STAGE_511:
+            Tick511();
+            break;
+        }
+        return 0;
+    }
     int Tick310();
     int Tick511();
     bool CanShoot();
@@ -583,7 +610,7 @@ SIZE_ASSERT(EggMecaModeCtrlUnit_GET_ATK, 0x20);
 SIZE_ASSERT(EggMecaModeCtrlUnit_ATK_MOVE, 0x20);
 SIZE_ASSERT(EggMecaModeCtrlUnit_DEATH, 0x28);
 
-EggMecaModeCtrlUnit_DEATH::~EggMecaModeCtrlUnit_DEATH() {
+inline EggMecaModeCtrlUnit_DEATH::~EggMecaModeCtrlUnit_DEATH() {
     boost::shared_ptr<EffectElement> effect = m_effect.lock();
     if (effect) {
         effect->Stop();
@@ -591,7 +618,7 @@ EggMecaModeCtrlUnit_DEATH::~EggMecaModeCtrlUnit_DEATH() {
     }
 }
 
-int EggMecaModeCtrlUnit_DEATH::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_DEATH::Tick(float dt) {
     if (m_owner->m_attribute) {
         fn_8034DF48(8, -2);
         m_owner->m_attribute = 0;
@@ -603,14 +630,14 @@ int EggMecaModeCtrlUnit_DEATH::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_BELOW_HALF::~EggMecaModeCtrlUnit_BELOW_HALF() {
+inline EggMecaModeCtrlUnit_BELOW_HALF::~EggMecaModeCtrlUnit_BELOW_HALF() {
     m_owner->m_stopped = 0;
     m_owner->m_active = 1;
     m_owner->m_visible = 0;
     m_owner->m_dead = 0;
 }
 
-int EggMecaModeCtrlUnit_BELOW_HALF::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_BELOW_HALF::Tick(float dt) {
     if (IsMotion(m_owner, m_owner->m_settings.m_belowHalfMotion)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
             fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 0xD);
@@ -627,25 +654,25 @@ int EggMecaModeCtrlUnit_BELOW_HALF::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_START::~EggMecaModeCtrlUnit_START() {
+inline EggMecaModeCtrlUnit_START::~EggMecaModeCtrlUnit_START() {
     m_owner->m_stopped = 0;
     m_owner->m_active = 1;
     m_owner->m_visible = 0;
 }
 
-int EggMecaModeCtrlUnit_START::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_START::Tick(float dt) {
     if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
         m_owner->m_nextMode = 2;
     }
     return 0;
 }
 
-EggMecaModeCtrlUnit_ATK_JUMP::~EggMecaModeCtrlUnit_ATK_JUMP() {}
+inline EggMecaModeCtrlUnit_ATK_JUMP::~EggMecaModeCtrlUnit_ATK_JUMP() {}
 
 /* The take-off velocity of a jump that peaks at height and lands distance away in the direction
  * angle; false when there is none. */
-bool EggMecaModeCtrlUnit_ATK_JUMP::CalcJump(float distance, float height, float angle,
-                                            float gravity, Vec3f *velocity) {
+inline bool EggMecaModeCtrlUnit_ATK_JUMP::CalcJump(float distance, float height, float angle,
+                                                   float gravity, Vec3f *velocity) {
     velocity->y = fn_8000FEE4(2.0f * gravity * height);
     float t0;
     float t1;
@@ -662,7 +689,7 @@ bool EggMecaModeCtrlUnit_ATK_JUMP::CalcJump(float distance, float height, float 
     return true;
 }
 
-int EggMecaModeCtrlUnit_ATK_JUMP::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_JUMP::Tick(float dt) {
     u16 motion = fn_80415CDC(m_owner->m_motion, 0);
     if (motion == (u16)(m_owner->m_motionBase + 7)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
@@ -710,9 +737,9 @@ int EggMecaModeCtrlUnit_ATK_JUMP::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_ATK_LASER::~EggMecaModeCtrlUnit_ATK_LASER() {}
+inline EggMecaModeCtrlUnit_ATK_LASER::~EggMecaModeCtrlUnit_ATK_LASER() {}
 
-int EggMecaModeCtrlUnit_ATK_LASER::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_LASER::Tick(float dt) {
     u16 motion = fn_80415CDC(m_owner->m_motion, 0);
     if (motion == MotionId(m_owner, 3)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
@@ -732,9 +759,9 @@ int EggMecaModeCtrlUnit_ATK_LASER::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_ATK_BOMB::~EggMecaModeCtrlUnit_ATK_BOMB() {}
+inline EggMecaModeCtrlUnit_ATK_BOMB::~EggMecaModeCtrlUnit_ATK_BOMB() {}
 
-int EggMecaModeCtrlUnit_ATK_BOMB::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_BOMB::Tick(float dt) {
     u16 motion = fn_80415CDC(m_owner->m_motion, 0);
     if (motion == MotionId(m_owner, 1)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
@@ -749,20 +776,9 @@ int EggMecaModeCtrlUnit_ATK_BOMB::Tick(float dt) {
     return 0;
 }
 
-typedef boost::detail::sp_counted_base_impl<EggMecaCtrlUnit_Bomb *,
-                                            boost::checked_deleter<EggMecaCtrlUnit_Bomb> >
-    BombCount;
+inline EggMecaModeCtrlUnit_ATK_MOVE::~EggMecaModeCtrlUnit_ATK_MOVE() {}
 
-/* Not called anywhere: the linker strips it. Retail emits the bombs' control block destructor
- * here, between ATK_MOVE's destructor and ATK_BOMB's Tick, and calling it from an out-of-line
- * function at this point of the file makes GC/2.7 emit it in the same place (name inferred). */
-void DestroyBombCount(BombCount *count) {
-    count->~BombCount();
-}
-
-EggMecaModeCtrlUnit_ATK_MOVE::~EggMecaModeCtrlUnit_ATK_MOVE() {}
-
-int EggMecaModeCtrlUnit_ATK_MOVE::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_MOVE::Tick(float dt) {
     m_time += lbl_8057D6A0.m_dt;
     if (m_time >= m_owner->m_settings.m_moveTime) {
         m_owner->m_nextMode = 2;
@@ -770,9 +786,9 @@ int EggMecaModeCtrlUnit_ATK_MOVE::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_ATK_SHOOT::~EggMecaModeCtrlUnit_ATK_SHOOT() {}
+inline EggMecaModeCtrlUnit_ATK_SHOOT::~EggMecaModeCtrlUnit_ATK_SHOOT() {}
 
-int EggMecaModeCtrlUnit_ATK_SHOOT::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_SHOOT::Tick(float dt) {
     u16 motion = fn_80415CDC(m_owner->m_motion, 0);
     if (motion == (u16)(m_owner->m_motionBase + 0xA)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
@@ -808,9 +824,9 @@ int EggMecaModeCtrlUnit_ATK_SHOOT::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_ATK_HAMMER::~EggMecaModeCtrlUnit_ATK_HAMMER() {}
+inline EggMecaModeCtrlUnit_ATK_HAMMER::~EggMecaModeCtrlUnit_ATK_HAMMER() {}
 
-int EggMecaModeCtrlUnit_ATK_HAMMER::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_ATK_HAMMER::Tick(float dt) {
     if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
         u16 motion = fn_80415CDC(m_owner->m_motion, 0);
         if (motion == (u16)(m_owner->m_motionBase + 1)) {
@@ -822,10 +838,10 @@ int EggMecaModeCtrlUnit_ATK_HAMMER::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_DASH::~EggMecaModeCtrlUnit_DASH() {}
+inline EggMecaModeCtrlUnit_DASH::~EggMecaModeCtrlUnit_DASH() {}
 
 /* Ends the dash near the player (mode 0xD, the jump) or far from the destination. */
-void EggMecaModeCtrlUnit_DASH::Check() {
+inline void EggMecaModeCtrlUnit_DASH::Check() {
     float range = m_owner->m_settings.m_dashRadius + m_owner->m_settings.m_jumpDistance;
     float angle = std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y));
     Vec3f offset;
@@ -843,7 +859,7 @@ void EggMecaModeCtrlUnit_DASH::Check() {
     }
 }
 
-int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
     Vec3f target;
     fn_800091EC(&target, &lbl_805E07A0);
     GetCirclePoint(&target.x, &target.z, Chara()->m_rotation.y,
@@ -857,10 +873,10 @@ int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_MOVE::~EggMecaModeCtrlUnit_MOVE() {}
+inline EggMecaModeCtrlUnit_MOVE::~EggMecaModeCtrlUnit_MOVE() {}
 
 /* Picks the next move by the player's distance. */
-void EggMecaModeCtrlUnit_MOVE::Check() {
+inline void EggMecaModeCtrlUnit_MOVE::Check() {
     if (lbl_8057D6A0.m_stageId == STAGE_411 &&
         m_owner->m_settings.m_cameraFreeHeight <= m_owner->m_target.y) {
         if (m_owner->m_distance < m_owner->m_settings.m_nearDistance) {
@@ -877,16 +893,16 @@ void EggMecaModeCtrlUnit_MOVE::Check() {
     }
 }
 
-int EggMecaModeCtrlUnit_MOVE::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_MOVE::Tick(float dt) {
     Check();
     return 0;
 }
 
-EggMecaModeCtrlUnit_GET_ATK::~EggMecaModeCtrlUnit_GET_ATK() {
+inline EggMecaModeCtrlUnit_GET_ATK::~EggMecaModeCtrlUnit_GET_ATK() {
     m_owner->m_stopped = 0;
 }
 
-int EggMecaModeCtrlUnit_GET_ATK::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_GET_ATK::Tick(float dt) {
     if (m_owner->m_stopped) {
         m_time += lbl_8057D6A0.m_stunDt;
         if (m_time > m_owner->m_settings.m_stunTime &&
@@ -908,9 +924,9 @@ int EggMecaModeCtrlUnit_GET_ATK::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_GET_COMBO::~EggMecaModeCtrlUnit_GET_COMBO() {}
+inline EggMecaModeCtrlUnit_GET_COMBO::~EggMecaModeCtrlUnit_GET_COMBO() {}
 
-int EggMecaModeCtrlUnit_GET_COMBO::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_GET_COMBO::Tick(float dt) {
     if (m_owner->m_damageTaken > m_owner->m_settings.m_damageLimit) {
         m_owner->m_stopped = 1;
         m_owner->m_comboCount = 0;
@@ -932,16 +948,16 @@ int EggMecaModeCtrlUnit_GET_COMBO::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_EDIT::~EggMecaModeCtrlUnit_EDIT() {}
+inline EggMecaModeCtrlUnit_EDIT::~EggMecaModeCtrlUnit_EDIT() {}
 
-int EggMecaModeCtrlUnit_EDIT::Tick(float dt) {
+inline int EggMecaModeCtrlUnit_EDIT::Tick(float dt) {
     return 0;
 }
 
-EggMecaModeCtrlUnit_WAIT::~EggMecaModeCtrlUnit_WAIT() {}
+inline EggMecaModeCtrlUnit_WAIT::~EggMecaModeCtrlUnit_WAIT() {}
 
 /* The 310 stage's choice. */
-int EggMecaModeCtrlUnit_WAIT::Tick310() {
+inline int EggMecaModeCtrlUnit_WAIT::Tick310() {
     if (m_owner->m_health >= 0.5f * m_owner->m_maxHealth) {
         if (0.0f == m_time) {
             if (m_owner->m_distance < m_owner->m_settings.m_nearDistance &&
@@ -975,18 +991,18 @@ int EggMecaModeCtrlUnit_WAIT::Tick310() {
 }
 
 /* Whether the boss faces the player closely enough to shoot (names inferred). */
-bool EggMecaModeCtrlUnit_WAIT::IsFacing2() {
+inline bool EggMecaModeCtrlUnit_WAIT::IsFacing2() {
     return std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y)) <
            0.5f * m_owner->m_settings.m_turnAngle2 * (lbl_805FAD38 / 180.0f);
 }
 
-bool EggMecaModeCtrlUnit_WAIT::IsFacing() {
+inline bool EggMecaModeCtrlUnit_WAIT::IsFacing() {
     return std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y)) <
            0.5f * m_owner->m_settings.m_turnAngle * (lbl_805FAD38 / 180.0f);
 }
 
 /* Whether nothing stands between the boss's gun and the player. */
-bool EggMecaModeCtrlUnit_WAIT::CanShoot() {
+inline bool EggMecaModeCtrlUnit_WAIT::CanShoot() {
     void *frame = fn_80415E70(m_owner->m_motion, 0x20);
     RwMatrix matrix;
     fn_80016390(&matrix, frame);
@@ -1013,7 +1029,7 @@ bool EggMecaModeCtrlUnit_WAIT::CanShoot() {
 }
 
 /* The 511 stage's choice: the boss reminds the player to use the hint, and shoots when it can. */
-int EggMecaModeCtrlUnit_WAIT::Tick511() {
+inline int EggMecaModeCtrlUnit_WAIT::Tick511() {
     if (0.0f == m_owner->m_hintTime) {
         if (!IsFacing2()) {
             fn_801FAF00(GetHintManager(), 0xD8, 0, 0, 0);
@@ -1035,60 +1051,6 @@ int EggMecaModeCtrlUnit_WAIT::Tick511() {
         } else {
             m_owner->m_nextMode = 0xC;
         }
-    }
-    return 0;
-}
-
-int EggMecaModeCtrlUnit_WAIT::Tick(float dt) {
-    boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
-    boost::shared_ptr<CharInfo> chara = player.lock();
-    if (chara && fn_800B77A0(&chara)) {
-        return 0;
-    }
-    m_time -= lbl_8057D6A0.m_dt;
-    if (m_time < 0.0f) {
-        m_time = 0.0f;
-    }
-    switch (lbl_8057D6A0.m_stageId) {
-    case STAGE_310:
-        Tick310();
-        break;
-    case STAGE_411: {
-        EggMecaVarParam *owner = m_owner;
-        if (owner->m_settings.m_cameraFreeHeight <= owner->m_target.y) {
-            if (owner->m_distance >= owner->m_settings.m_farDistance) {
-                owner->m_nextMode = 5;
-            } else if (owner->m_mode != 2) {
-                owner->m_nextMode = 2;
-            }
-        } else if (owner->m_health >= 0.5f * owner->m_maxHealth) {
-            if (0.0f == m_time) {
-                if (owner->m_distance < owner->m_settings.m_nearDistance) {
-                    owner->m_nextMode = 0xB;
-                } else if (owner->m_distance >= owner->m_settings.m_farDistance) {
-                    if (owner->m_hasIronBall) {
-                        owner->m_nextMode = 9;
-                    }
-                } else {
-                    owner->m_nextMode = 5;
-                }
-            }
-        } else if (0.0f == m_time) {
-            if (owner->m_distance < owner->m_settings.m_nearDistance) {
-                owner->m_nextMode = 0xB;
-            } else if (owner->m_distance >= owner->m_settings.m_farDistance) {
-                if (owner->m_hasIronBall) {
-                    owner->m_nextMode = 9;
-                }
-            } else {
-                owner->m_nextMode = 0xD;
-            }
-        }
-        break;
-    }
-    case STAGE_511:
-        Tick511();
-        break;
     }
     return 0;
 }

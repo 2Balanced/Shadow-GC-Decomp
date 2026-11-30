@@ -10,7 +10,9 @@
  * RCPtr, CBase); the other names are inferred. */
 
 #include <list>
+#ifndef CSD_MAP_AFTER_OBSERVER
 #include <map>
+#endif
 
 #include <dolphin/types.h>
 
@@ -37,7 +39,7 @@ s32 FindMotionIndex(const SScene2 *owner, const char *name);
 void ToLayout(float *x, float *y);
 void FromLayout(float *x, float *y);
 void SplitPatternFrame(float frame, s32 *index, s32 *pattern, float *frac);
-float MakePatternFrame(float frac, s32 index, s32 pattern);
+float MakePatternFrame(s32 index, s32 pattern, float frac);
 void InitLayers(SSceneState *state, const SSceneInfo *info, void *fontList);
 void UpdateScene(SSceneState *state, const SSceneInfo *info, const SMotion *motion, void *fontList, SCast *parent,
                  float frame);
@@ -241,6 +243,18 @@ class CObserver {
     /* 0x4 */ CPtrList<S> m_subjects;
 };
 
+#ifdef CSD_MAP_AFTER_OBSERVER
+/* (Only where CSD_MAP_AFTER_OBSERVER is defined, Game/csdmNode.cpp: <map> is read after the
+ * subject and observer templates. GC/2.7 emits the members of class template instances template
+ * by template in the order the class templates were first declared, so CObserver<CNode>'s
+ * RemoveSubject then comes out between the node's list members and its tree members, as in
+ * retail; read first, the tree's members come ahead of it.) */
+} // namespace CSD
+} // namespace Chao
+#include <map>
+namespace Chao {
+namespace CSD {
+#endif
 
 class CScene;
 class CNode;
@@ -483,7 +497,7 @@ class CNode : public CResourceBase<SCastInfo>, public CSubject<CNode, CNodeObser
         s32 pattern;
         s32 index;
         SplitPatternFrame(frame, &index, &pattern, &frac);
-        m_pattern->OverridePattern(MakePatternFrame(frac, index, pattern));
+        m_pattern->OverridePattern(MakePatternFrame(index, pattern, frac));
     }
     void SetColor(u32 color) {
         m_pattern->OverrideColor(color);
