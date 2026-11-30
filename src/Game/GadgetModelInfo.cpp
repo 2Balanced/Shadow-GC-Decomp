@@ -10,25 +10,28 @@
  * functions last-defined first). The unit's code reaches its .rodata through a pooled base address,
  * so the linker keeps that section whole.
  *
- * Not matching yet: the update (fn_80162FB0) gives `this` r31 where retail gives it r30 (and the
- * collider iterator r31); SetMaterialAlpha loads the alpha into r0 where retail uses r6. The
- * collider build over a character info (0x80162084) matches since wave 40: fn_800C81F4's last
- * parameter is a u16, as Game/CharaColliManager.cpp defines it (declared int, GC/2.7 picked r5 for
- * the group table's address where retail picks r3). Retail's .rodata also ends with "_RefCountedPtr out of memory", whose source is
- * unknown. Wave 40, fn_80162FB0 (about 25 forms, probes/Game_GadgetModelInfo_W40*.py): the
- * iterator initialised before the arguments gives retail's iterator r31 and `this` r30, but
- * begin() then runs before the arguments' constructor and the motion and part iterators take r31
- * (retail r29); declarations at the top or in a block, an inline helper and a while loop change
- * nothing (79 rows: the r30/r31 exchange and r29). Wave 41: a copy of this with copy propagation
- * off and the iterator declared first (probes/Game_GadgetModelInfo_W41b.py) stay at 79-80 rows;
- * SetMaterialAlpha with copies of the material, the data or the alpha, a colour pointer and
- * propagation off keeps r0 (probes/Game_GadgetModelInfo_W41.py); wave 42: char, s8, int and
- * masked reads, the byte read as an RwRGBA's, a ternary and the colour copied and stored back keep
- * it too (probes/Game_GadgetModelInfo_W42.py). */
+ * Linked (wave 43). The collider build over a character info (0x80162084) matches since wave 40:
+ * fn_800C81F4's last parameter is a u16, as Game/CharaColliManager.cpp defines it (declared int,
+ * GC/2.7 picked r5 for the group table's address where retail picks r3). What closed the unit in
+ * wave 43 (probes/Game_GadgetModelInfo_W43*.py):
+ * - the update (fn_80162FB0) reads the collider's contacts through an inline function
+ *   (GetContacts); as a compiler temporary the contacts no longer outrank the iterators, which
+ *   gives retail's collider iterator r31, `this` r30 and the later iterators r29 (waves 40-42
+ *   had tried the declarations, about 30 forms);
+ * - SetMaterialAlpha builds the colour as SetMaterialColor does, from the material's own colour
+ *   (read through a const pointer from an inline getter) and the new alpha: the copies of red,
+ *   green and blue are dropped, but only after they have taken r0 and r5, so the alpha gets r6
+ *   (waves 41-42 and about 150 forms in wave 43 had kept r0 or r4);
+ * - the runtime_error is the library's own (MSL_RUNTIME_ERROR_IMPL), whose out-of-line
+ *   _RefCountedPtr constructor (dropped in the link) leaves "_RefCountedPtr out of memory" at the
+ *   end of .rodata as retail has it;
+ * - the gadget table ends with two null entries (retail's 4-byte "hole" ahead of the vtable);
+ * - Player::GetItemCommand's vtable is reached by its real name. */
 /* The motions own their work through a shared_ptr with a deleter (see boost/shared_ptr.hpp). */
 #define BOOST_SP_DELETER_CONSTRUCTOR
-/* boost::function's operator() puts a bad_function_call on the stack (see the MSL's stdexcept). */
-#define MSL_RUNTIME_ERROR_STRING
+/* boost::function's operator() puts a bad_function_call on the stack, and the library's
+ * runtime_error leaves its out-of-memory message in .rodata (see the MSL's stdexcept). */
+#define MSL_RUNTIME_ERROR_IMPL
 /* The shared_ptr control blocks' allocation failure throws a bad_alloc, whose vtable and RTTI this
  * unit's .rodata holds (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
@@ -392,7 +395,7 @@ GadgetClassDesc *lbl_8052B080[] = {
     &lbl_8053B2D8, &lbl_8053B2FC, &lbl_8053B4B0, &lbl_8053B644, &lbl_80557FB4, &lbl_8053BF34,
     &lbl_8054D978, &lbl_8054D99C, &lbl_8054D9C0, &lbl_8054D9E4, &lbl_8054DA08, &lbl_8054DA2C,
     &lbl_8054DA50, &lbl_8054DA74, &lbl_8054DA98, &lbl_8054DABC, &lbl_8054DAE0, &lbl_8054DB04,
-    0,
+    0, 0,
 };
 
 /* Defined below (in reverse address order). */
@@ -479,9 +482,23 @@ static RpMaterial *SetMaterialColor(RpMaterial *material, void *data) {
     return material;
 }
 
+/* A material's colour (RenderWare's RpMaterialGetColor). */
+static inline const RwRGBA *GetMaterialColor(const RpMaterial *material) {
+    return &material->color;
+}
+
+/* The colour is built as SetMaterialColor builds it, from the material's own colour and the new
+ * alpha. GC/2.7 drops the copies of red, green and blue, but they still take registers first,
+ * which leaves the alpha in r6 as retail has it (wave 43, probes/Game_GadgetModelInfo_W43j.py). */
 static RpMaterial *SetMaterialAlpha(RpMaterial *material, void *data) {
     if (data != 0) {
-        material->color.alpha = *(u8 *)data;
+        const RwRGBA *source = GetMaterialColor(material);
+        RwRGBA color;
+        color.alpha = *(u8 *)data;
+        color.red = source->red;
+        color.green = source->green;
+        color.blue = source->blue;
+        material->color = color;
     }
     return material;
 }
@@ -717,14 +734,19 @@ void GadgetModelInfo::fn_801633DC(const Mtx34f *world) {
     }
 }
 
+/* The contacts of a collider (the object holds them 0xC bytes in; name inferred). Read through
+ * this inline function, the contacts are a compiler temporary, which gives retail's saved
+ * registers in fn_80162FB0 (the collider iterator r31, `this` r30). */
+inline UnkColliContacts_8001EE04 *GetContacts(CharaColliBase *collider) {
+    return reinterpret_cast<UnkColliContacts_8001EE04 *>(reinterpret_cast<u8 *>(collider) + 0xC);
+}
+
 void GadgetModelInfo::fn_80162FB0(float dt) {
     if (!m_flags.Test(0) && !m_flags.Test(1)) {
         ColliDetectArgs args;
         for (ColliderIter it = m_colliders.begin(); it != m_colliders.end();
              ++it) {
-            /* The contacts the collider keeps 0xC bytes in (see GadgetCollision.h). */
-            UnkColliContacts_8001EE04 *contacts =
-                (UnkColliContacts_8001EE04 *)((u8 *)it->m_colli.get() + 0xC);
+            UnkColliContacts_8001EE04 *contacts = GetContacts(it->m_colli.get());
             if (contacts != 0 && contacts->m_count > 0) {
                 if (!(it->m_flags & 1)) {
                     if (!!m_onEnter.m_function) {
@@ -1799,7 +1821,7 @@ extern "C" const UnkModelPart_8015F7BC *fn_8015F7BC(GadgetModelInfo *model, int 
  * that gives a player an item. Its constructor keeps its fn_ name for its callers; it is written
  * as a function over the command's storage. */
 extern "C" void __ct__Q26Player13PlayerCommandFii(void *command, int id, int arg1);
-extern void *lbl_805211DC[];
+extern "C" void *__vt__Q26Player14GetItemCommand[];
 
 struct UnkGetItemCommand_8015F760 {
     /* 0x00 */ void *m_vtable;
@@ -1812,7 +1834,7 @@ struct UnkGetItemCommand_8015F760 {
 extern "C" CharCommand *fn_8015F760(UnkGetItemCommand_8015F760 *command, int arg0, int item,
                                     int arg2, int arg3) {
     __ct__Q26Player13PlayerCommandFii(command, 0x11B, arg3);
-    command->m_vtable = lbl_805211DC;
+    command->m_vtable = __vt__Q26Player14GetItemCommand;
     command->field_0x14 = arg0;
     command->m_item = item;
     command->field_0x1C = arg2;

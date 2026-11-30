@@ -11,26 +11,23 @@
  * Game/CharaColliBaseCharInfo.h and Game/TNumEdit.h supply the RTTI base lists the .data starts
  * with (as in BkSoldier.cpp).
  *
- * NonMatching: 133 of 135 functions match. Left: StretchCallback (15 rows: retail keeps the
- * callback's parameter in r31 and the node index in r27 and tests the index unsigned, GC/2.7 swaps
- * the two registers; it also loads the pitch straight into f29 where GC/2.7 goes through f4) and
- * BkChibiChaos::Update (2 rows: case 1 sets up r5, r3, r4 for the subtraction where GC/2.7 has r4,
- * r5, r3; about 25 spellings were tried, and in wave 40 Subtract with pointer or mixed parameters,
- * its operands swapped, the position through a pointer or an inline helper and the character
- * pointer in a local, probes/Game_BkChaos_R3.py and _R6.py). The upper height test matches since
- * wave 40: the position's height is read through the inline PositionY. For StretchCallback,
- * `u32 index = param->m_id != 0x1774;` gives retail's registers and its unsigned test but adds a
- * clrlwi (bool to int); the ternary in u32 keeps subfe without it but swaps the registers back
- * (probes/Game_BkChaos_R4.py, _R5.py). Retail also pools 2.0 ahead of Update's constants in
- * .sdata2. Wave 41: StretchCallback under `#pragma opt_propagation off` with
- * `u32 index = param->m_id != 0x1774;` (or an int cast, or the id in a local) has retail's
- * saved registers and pitch load, leaving the bool's clrlwi and the yaw loaded through f3 and
- * added after (6 rows; the yaw update in four spellings, the ternary or an if in u32, a bool or s32
- * index: 6 to 41 rows, probes/Game_BkChaos_W41b.py to _W41d.py). Update's case 1 as a direct call
- * of fn_8040CD74, through m_info.px or through a named reference stays at 2 or 3 rows
- * (probes/Game_BkChaos_W41.py). Wave 42 (probes/Game_BkChaos_W42.py): StretchCallback's
- * parameter through a const local copy declared first (the wave-40 lever), with the index as the
- * u32 comparison, the u32 or the int ternary and with or without the pragma: 6 to 39 rows.
+ * Linked (wave 43; probes/Game_BkChaos_W43*.py). The last two functions and the data:
+ * - BkChibiChaos::Update (case 1's subtraction, set up r5, r3, r4 by retail): the difference is
+ *   written with an operator over the core position's type (operator- below); the inline
+ *   Subtract, the direct call and the forms of waves 39-41 gave r4, r5, r3.
+ * - StretchCallback (retail: the parameter r31, the node index r27 tested unsigned): copy
+ *   propagation off around it, the chaos and the lean read through inline functions, the index as
+ *   a u32 ternary and the angles bound to a reference to the returned value. Without the reference
+ *   the yaw is loaded into f4 and added into f28 (2 rows); without the inline chaos the index and
+ *   the parameter keep each other's registers (waves 39-42: 6 rows at best).
+ * - .rodata and .sdata: the body's motion table and BkChaosTask::s_taskName are defined after the
+ *   chibi's constructor, behind the RTTI names and records of its two bound callback types.
+ * - .data (kept whole): a never-called function at the end of the file uses sp_counted_base's
+ *   vtable first, which puts its zeroed copy after EnemyTemplate's as in retail.
+ * Wave 39-42 history: StretchCallback had 15 rows (6 with `#pragma opt_propagation off` and
+ * `u32 index = param->m_id != 0x1774;`, the bool's clrlwi and the yaw left), Update 2 rows. The
+ * upper height test matches since wave 40: the position's height is read through the inline
+ * PositionY. Retail also pools 2.0 ahead of Update's constants in .sdata2.
  *
  * What matched the other four (wave 39): vfStat_0x98 takes its attacker through a non-const
  * reference and GetChibiLife is defined over a const chaos - GC/2.7 moves a load above the
@@ -354,10 +351,11 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
  * vector class has its copy constructor out of line). */
 typedef Fn8040CopyVector3 (*MatrixTranslationFn)(const Mtx34f *matrix);
 
-/* a - b through fn_8040CD74 (name inferred). Inline: its arguments are evaluated before the
- * statement that calls it, as retail has them. */
-inline Vec3f Subtract(const Vec3f &a, const Vec3f &b) {
-    return ((VectorSubtractFn)fn_8040CD74)(&a, &b);
+/* a - b through fn_8040CD74, for a vector returned by value (the game's vector class's operator;
+ * written as an operator, GC/2.7 sets up the call's arguments in retail's order r5, r3, r4, where
+ * an inline function or the direct call gives r4, r5, r3; probes/Game_BkChaos_W43.py). */
+inline Vec3f operator-(const Fn8040CopyVector3 &a, const Vec3f &b) {
+    return ((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<const Vec3f *>(&a), &b);
 }
 
 /* The vector type's out-of-line assignment and addition (names inferred; as in BkLarva.cpp). */
@@ -475,16 +473,11 @@ static const MotionSequenceTable lbl_805F88E0 = {lbl_804FD558, 4};
 /* The chibi's model's motion table. */
 static const EnemyMotionEntry lbl_804FD578[] = {{9, -1}, {10, 2000}, {6, 2000}};
 
-/* The body's model's motion table. */
-static const EnemyMotionEntry lbl_804FD6FC[] = {{8, -1}, {4, -1}, {7, 5000}};
-
 namespace BkChaos {
 
 inline float GetCombineTime(BkChaos *chaos) {
     return chaos->m_params.CombineTime;
 }
-
-const char *BkChaosTask::s_taskName = "BkChaos";
 
 BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
     m_flags = 0;
@@ -529,6 +522,19 @@ BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
         m_owner->m_combined++;
     }
 }
+
+} // namespace BkChaos
+
+/* The body's model's motion table. Defined after the chibi's constructor: retail has it in .rodata
+ * behind the names of the constructor's two bound callback types, which GC/2.7 creates while it
+ * reads the constructor. */
+static const EnemyMotionEntry lbl_804FD6FC[] = {{8, -1}, {4, -1}, {7, 5000}};
+
+namespace BkChaos {
+
+/* Defined here for the same reason: retail has it in .sdata behind the callback types' RTTI
+ * records. */
+const char *BkChaosTask::s_taskName = "BkChaos";
 
 BkChibiChaos::~BkChibiChaos() {
     m_owner->m_chibis.remove(this);
@@ -621,9 +627,7 @@ void BkChibiChaos::Update(float dt) {
     }
     case 1: {
         Vec3f toCore;
-        fn_800091EC(&toCore, &(const Vec3f &)Subtract(
-                                 reinterpret_cast<const Vec3f &>(m_owner->GetCorePosition()),
-                                 m_info->m_position));
+        fn_800091EC(&toCore, &(const Vec3f &)(m_owner->GetCorePosition() - m_info->m_position));
         Vec3f velocity;
         fn_800091EC(&velocity,
                     &(const Vec3f &)fn_8040CDA8(
@@ -772,9 +776,23 @@ static void FollowCallback(_stMtnCallbackParam *param) {
     static_cast<Mtx34f *>(param->m_frame)->values[2][3] = position.z;
 }
 
-/* The two stretching nodes lean toward the target and stretch with its distance. */
+/* The chaos a motion callback's parameter carries (name inferred). */
+static inline BkChaos *ChaosOf(const _stMtnCallbackParam *param) {
+    return static_cast<BkChaos *>(param->m_data);
+}
+
+/* How far a stretching node leans for scale; the two nodes lean opposite ways (name inferred). */
+static inline float Lean(float scale, u32 index) {
+    return (1.0f - scale) * (index ? 0.0012f : -0.0012f);
+}
+
+/* The two stretching nodes lean toward the target and stretch with its distance. Copy propagation
+ * off, the chaos and the lean read through inline functions, the node index as a u32 and the
+ * angles bound to a reference to the returned value give retail's registers (wave 43,
+ * probes/Game_BkChaos_W43b.py to _W43f.py). */
+#pragma opt_propagation off
 static void StretchCallback(_stMtnCallbackParam *param) {
-    BkChaos *chaos = static_cast<BkChaos *>(param->m_data);
+    BkChaos *chaos = ChaosOf(param);
     Mtx34f matrix;
     fn_80016370(&matrix, param->m_frame);
     float stretch = 1.0f;
@@ -790,18 +808,17 @@ static void StretchCallback(_stMtnCallbackParam *param) {
     if (distance > reach) {
         scale = distance / reach;
     }
-    int index = param->m_id == 0x1774 ? 0 : 1;
+    u32 index = param->m_id == 0x1774 ? 0 : 1;
     if (fn_801A4494(chaos->vfDisp_0x1C()) == 1) {
         Vec3f local;
         fn_800091EC(&local, &(const Vec3f &)fn_8040B67C(&(const Mtx34f &)fn_8040BEF8(&matrix),
                                                         &chaos->Enemy::field_0x6C));
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&local));
-        Vec2f angles = fn_8040F760(&direction);
+        const Vec2f &angles = fn_8040F760(&direction);
         pitch = angles.x;
         yaw = angles.y;
-        float delta = (1.0f - scale) * (index ? 0.0012f : -0.0012f);
-        yaw += delta;
+        yaw += Lean(scale, index);
         if (yaw > DegToRad(60.0f)) {
             yaw = DegToRad(60.0f);
         } else if (yaw < -DegToRad(60.0f)) {
@@ -846,6 +863,7 @@ static void StretchCallback(_stMtnCallbackParam *param) {
     fn_8040BAC4(&matrix, &rotation);
     fn_800163F4(param->m_frame, &matrix);
 }
+#pragma opt_propagation reset
 
 BkChaos::BkChaos() : EnemyFlyerCommon(10), m_minY(0.0f), m_maxY(0.0f) {
     m_enemy = this;
@@ -1297,4 +1315,12 @@ static float UnkConstantUser(float x) {
     x *= 0.0f;
     x *= 0.5f;
     return x;
+}
+
+/* Not original: never called (the linker drops it). It uses sp_counted_base's vtable (through the
+ * destructor, called explicitly) in the first function GC/2.7 generates, so that vtable's zeroed
+ * copy comes after EnemyTemplate's in .data, where retail has it; first used by vfDisp_0x4C's
+ * weak_ptr, it came ahead of it. */
+void BkChaosCountedBaseOrder_(boost::detail::sp_counted_base *base) {
+    base->boost::detail::sp_counted_base::~sp_counted_base();
 }

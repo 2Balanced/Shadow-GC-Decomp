@@ -21,7 +21,10 @@
  * int, `m_entries + i`, a const entry or key, the locals declared ahead of the group lookup, and
  * the search as an inline member of the group all stay at 5 rows or more; so do all 120 orders of
  * the five locals declared without initializers under `#pragma opt_propagation off` (the shape
- * that put Game/gcaxSndVoice.c's fn_8043C9D0 in declaration order). */
+ * that put Game/gcaxSndVoice.c's fn_8043C9D0 in declaration order). Wave 43: the common-
+ * subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around the
+ * function, alone, in pairs and in threes, stay at 5 rows (probes/Game_AudioDataBank_W43.py).
+ * Linked as Matching, the DOL differs only inside fn_801D852C (5 words). */
 #include "Game/SoundManager.h"
 #include <dolphin/types.h>
 #include "size_assert.h"

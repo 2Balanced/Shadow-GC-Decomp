@@ -24,7 +24,10 @@
  *   Vec3f or float arrays, a returned Vec3f and the squared length through an inline dot product
  *   all keep GC/2.7's CSE of the loads (54 to 175 rows).
  * (fn_800245C8 matches with the three sums in the order point.move, move.move, point.point: the
- * sum of squares written first is not fused into fmadds.) */
+ * sum of squares written first is not fused into fmadds.)
+ * Wave 43: both functions under the common-subexpression, loop-invariant, lifetime,
+ * pointer-analysis and propagation pragmas (alone, in pairs and in threes): no improvement
+ * (fn_80023B28 54 rows, fn_800221A8 207; probes/Game_UnkSphereSweep_800221A8_W43*.py). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>

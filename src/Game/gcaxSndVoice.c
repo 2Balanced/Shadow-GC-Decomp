@@ -10,7 +10,13 @@
  * copy propagation off and its locals declared at the top in orders after retail's saved
  * registers stays at 54 rows or more (probes/Game_gcaxSndVoice_W42b.py); fn_8043C2A4's volume
  * block with one variable for the intermediate values or under the pragma stays at 35
- * (probes/Game_gcaxSndVoice_W42c.py). */
+ * (probes/Game_gcaxSndVoice_W42c.py). Wave 43: the three drafts under the common-subexpression,
+ * loop-invariant, lifetime, pointer-analysis and propagation pragmas (alone, in pairs and in
+ * threes): fn_8043C89C goes from 54 to 42 rows with loop invariants and propagation off, the
+ * other two do not move (probes/Game_gcaxSndVoice_W43_*.py); fn_8043C89C's locals declared at the
+ * top in retail's saved-register order (region, table, first, the layer count, i, the region
+ * count, j; then data, key, bank, list) under opt_lifetimes off give 63 rows
+ * (probes/Game_gcaxSndVoice_W43b.py). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"

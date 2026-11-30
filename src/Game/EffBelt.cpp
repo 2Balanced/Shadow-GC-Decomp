@@ -7,7 +7,10 @@
  * (deferred inlining emits functions last-defined first).
  *
  * NonMatching (21 of 22 functions since wave 42, when Update matched): Impl::Draw, see its
- * comment. */
+ * comment. Wave 43: with BeltRing's members defined out of line ahead of the ribbon's, the unit has
+ * retail's function order, and linked as Matching the DOL differs only inside Draw (23 words);
+ * Draw with the points, the colour or both read through pointers to const, or the position added
+ * through an inline function, stays at 23 rows or more (probes/Game_EffBelt_W43.py). */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 
@@ -141,38 +144,18 @@ struct BeltPoint {
 SIZE_ASSERT(BeltPoint, 0x2C);
 
 /* The last positions, newest first (class name inferred). */
+/* Its members are defined out of line, ahead of the ribbon's: retail emits them after all of
+ * the ribbon's functions (Get, Push, the destructor, then the constructor, each followed by the
+ * inline functions it calls), which is where deferred code generation puts the first functions
+ * of the file. Written in the class, each came right after its first user. */
 class BeltRing {
   public:
-    BeltRing(int capacity) : m_head(0), m_count(0), m_capacity(capacity) {
-        m_points.reset(new BeltPoint[capacity]);
-    }
+    BeltRing(int capacity);
+    ~BeltRing();
 
     /* The index-th newest position, or 0. */
-    BeltPoint *Get(int index) {
-        if (index >= m_count) {
-            return 0;
-        }
-        index = m_head - index;
-        if (index < 0) {
-            index += m_capacity;
-        }
-        return &m_points[index];
-    }
-
-    void Push(const Vec3f &position, const Vec3f &side, const Quatf &rotation) {
-        m_head++;
-        if (m_head >= m_capacity) {
-            m_head = 0;
-        }
-        m_count++;
-        if (m_count >= m_capacity) {
-            m_count = m_capacity - 1;
-        }
-        BeltPoint &point = m_points[m_head];
-        fn_800091D0(&point.m_position, &position);
-        fn_800091D0(&point.m_side, &side);
-        fn_8007A34C(&point.m_rotation, &rotation);
-    }
+    BeltPoint *Get(int index);
+    void Push(const Vec3f &position, const Vec3f &side, const Quatf &rotation);
 
     /* 0x0 */ boost::scoped_array<BeltPoint> m_points;
     /* 0x4 */ s32 m_head;
@@ -180,6 +163,38 @@ class BeltRing {
     /* 0xC */ s32 m_capacity;
 };
 SIZE_ASSERT(BeltRing, 0x10);
+
+BeltRing::BeltRing(int capacity) : m_head(0), m_count(0), m_capacity(capacity) {
+    m_points.reset(new BeltPoint[capacity]);
+}
+
+BeltRing::~BeltRing() {}
+
+void BeltRing::Push(const Vec3f &position, const Vec3f &side, const Quatf &rotation) {
+    m_head++;
+    if (m_head >= m_capacity) {
+        m_head = 0;
+    }
+    m_count++;
+    if (m_count >= m_capacity) {
+        m_count = m_capacity - 1;
+    }
+    BeltPoint &point = m_points[m_head];
+    fn_800091D0(&point.m_position, &position);
+    fn_800091D0(&point.m_side, &side);
+    fn_8007A34C(&point.m_rotation, &rotation);
+}
+
+BeltPoint *BeltRing::Get(int index) {
+    if (index >= m_count) {
+        return 0;
+    }
+    index = m_head - index;
+    if (index < 0) {
+        index += m_capacity;
+    }
+    return &m_points[index];
+}
 
 class EffBelt::Impl {
   public:

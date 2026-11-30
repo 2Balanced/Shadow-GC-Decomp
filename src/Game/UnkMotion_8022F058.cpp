@@ -21,7 +21,11 @@
  * (probes/Game_UnkMotion_8022F058_W41.py): copy propagation off, a plain or a copied work pointer,
  * scheduling off and the declarations in other orders do not move ProcessEvents' prologue; in
  * LoadParts copy propagation off with the part declared anywhere leaves it in the lowest register
- * (retail ranks it r30, right below the hoisted table->m_sets). */
+ * (retail ranks it r30, right below the hoisted table->m_sets). Wave 43: the part and the set
+ * through inline helpers (over the scoped_array, which keeps them out of line, or over the raw
+ * arrays), and for both functions the common-subexpression, loop-invariant, lifetime,
+ * pointer-analysis and propagation pragmas alone, in pairs and in threes leave them as they
+ * are (probes/Game_UnkMotion_8022F058_W43*.py). */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 /* Declares Player::SetExternalMotionCommand's constructor (Game/CharCommand.h). */

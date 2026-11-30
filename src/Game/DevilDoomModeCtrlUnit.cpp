@@ -368,7 +368,16 @@ class DevilDoomModeCtrlUnit_BELOW_HALF : public DevilDoomCtrlUnit {
      * as (bool) has retail's registers but cmpwi for the byte test (7 rows;
      * probes/Game_DevilDoomModeCtrlUnit_W41*.py). DEATH's matching constructor has this in r31,
      * so the original source of the two must differ. Wave 42: moveCamera declared register, or
-     * declared and then assigned, keeps the swap (probes/Game_DevilDoomModeCtrlUnit_W42.py). */
+     * declared and then assigned, keeps the swap (probes/Game_DevilDoomModeCtrlUnit_W42.py).
+     * Wave 43: in small test units GC/2.7 colours `this` first in every constructor of a class
+     * with a virtual base (a bool flag set in a branch gets the next register; without the
+     * virtual base the flag comes first), so retail's BELOW_HALF is the exception, not DEATH.
+     * The parts BELOW_HALF has and DEATH lacks read through inline helpers (the eyes, the motion,
+     * the side), the eye unit through a local, the flag set through an inline function, and the
+     * common-subexpression, loop-invariant, lifetime, pointer-analysis, propagation,
+     * dead-assignment and strength-reduction pragmas (alone and in pairs, at the class) all keep
+     * the swap (probes/Game_DevilDoomModeCtrlUnit_W43*.py). Linked as Matching, the DOL differs
+     * only inside this constructor (38 words). */
     DevilDoomModeCtrlUnit_BELOW_HALF(DevilDoomVarParam *owner) : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner) {
         bool moveCamera = false;
         fn_804165D8(m_owner->m_motion, 0, -1, -1);

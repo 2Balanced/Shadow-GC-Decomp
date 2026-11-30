@@ -10,7 +10,12 @@
  * computes it like fn_8040BEF8 but fuses the determinant's middle cofactor (fmsubs) and recomputes
  * the products of row 1, column 0, where every spelling tried here (locals for the twelve values,
  * the inline Determinant, the determinant written out, SetValues or the constructor, an inverted
- * test) shares them as fn_8040BEF8 does, or reloads the values after the test. */
+ * test) shares them as fn_8040BEF8 does, or reloads the values after the test. Wave 43: the
+ * common-subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around
+ * fn_8040BCD4 (alone, in pairs and in threes) do not reproduce it (108 rows at best, with
+ * scheduling off; probes/Game_SonicteamMatrix_W43.py). Retail stores each result as soon as it is
+ * computed (row 0 first) from values loaded once, reusing the determinant's first and third
+ * cofactors for m00 and m20 but not its middle one. */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720

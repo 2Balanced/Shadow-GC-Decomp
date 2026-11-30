@@ -7,17 +7,14 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * Not yet matching: the static initializer (0x80056A88) has retail's instructions, registers and
- * constants, but GC/2.7 schedules the two stores to the speeds after the last store to the records,
- * where retail stores them right after restoring r28-r31 (between the stores to the fourth and the
- * fifth record). Defining the speeds there instead changes the constant order and the registers;
- * this looks like the scheduling difference of the later compiler described in
- * docs/research-notes.md. Everything else, including the data, matches. Wave 41
- * (probes/Game_BulletGun_W41.py): with the records moved ahead of the functions (the Create
- * functions declared first), the speeds defined between the fourth and the fifth record and an
- * unused function creating the speeds' constants first, GC/2.7 still stores every record ahead of
- * the lmw and the two speeds after it, whatever their place in the initializer; moving the records
- * also renumbers .data. */
+ * The bullet records are const (wave 43, probes/Game_BulletGun_W43*.py). In the static initializer
+ * GC/2.7 lets a store to a const object move past the other stores and the epilogue: with the
+ * records non-const, every record was stored ahead of the lmw and the two speeds after it, where
+ * retail restores r28-r31 right after the fourth record (the last one held in r28-r31) and stores
+ * the speeds and the other ten records after that. The records const, the initializer is retail's
+ * and the Create and HitTest functions that read the ranges are unchanged. (Wave 41 had put the
+ * difference down to the later compiler; the speeds as non-const statics keep their stores in
+ * definition order instead, which is what showed the lever.) */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 
@@ -99,20 +96,20 @@ SIZE_ASSERT(UnkBulletType_80546018, 0x14);
 static const float s_speed = Plain(500.0f);
 static const float s_slowSpeed = Plain(300.0f);
 
-extern UnkBulletType_80546018 lbl_8051DB34;
-extern UnkBulletType_80546018 lbl_8051DB48;
-extern UnkBulletType_80546018 lbl_8051DB5C;
-extern UnkBulletType_80546018 lbl_8051DB70;
-extern UnkBulletType_80546018 lbl_8051DB84;
-extern UnkBulletType_80546018 lbl_8051DB98;
-extern UnkBulletType_80546018 lbl_8051DBAC;
-extern UnkBulletType_80546018 lbl_8051DBC0;
-extern UnkBulletType_80546018 lbl_8051DBD4;
-extern UnkBulletType_80546018 lbl_8051DBE8;
-extern UnkBulletType_80546018 lbl_8051DBFC;
-extern UnkBulletType_80546018 lbl_8051DC10;
-extern UnkBulletType_80546018 lbl_8051DC24;
-extern UnkBulletType_80546018 lbl_8051DC38;
+extern const UnkBulletType_80546018 lbl_8051DB34;
+extern const UnkBulletType_80546018 lbl_8051DB48;
+extern const UnkBulletType_80546018 lbl_8051DB5C;
+extern const UnkBulletType_80546018 lbl_8051DB70;
+extern const UnkBulletType_80546018 lbl_8051DB84;
+extern const UnkBulletType_80546018 lbl_8051DB98;
+extern const UnkBulletType_80546018 lbl_8051DBAC;
+extern const UnkBulletType_80546018 lbl_8051DBC0;
+extern const UnkBulletType_80546018 lbl_8051DBD4;
+extern const UnkBulletType_80546018 lbl_8051DBE8;
+extern const UnkBulletType_80546018 lbl_8051DBFC;
+extern const UnkBulletType_80546018 lbl_8051DC10;
+extern const UnkBulletType_80546018 lbl_8051DC24;
+extern const UnkBulletType_80546018 lbl_8051DC38;
 
 static BulletPosition Propagate(const BulletPosition &state, float dt);
 
@@ -416,17 +413,17 @@ static HitResult HitTest10(const ShotInfo &info, float time) {
     return HitTest(info, lbl_8051DBFC.m_reach, s_slowSpeed, time);
 }
 
-UnkBulletType_80546018 lbl_8051DB34 = {0, 0, Create0, 0, Plain(250.0f)};
-UnkBulletType_80546018 lbl_8051DB48 = {0, 0, Create1, 0, Plain(250.0f)};
-UnkBulletType_80546018 lbl_8051DB5C = {0, 0, Create2, 0, Plain(400.0f)};
-UnkBulletType_80546018 lbl_8051DB70 = {0, 0, Create3, 0, Plain(600.0f)};
-UnkBulletType_80546018 lbl_8051DB84 = {0, 0, Create3, 0, Plain(600.0f)};
-UnkBulletType_80546018 lbl_8051DB98 = {0, 0, Create5, 0, Plain(250.0f)};
-UnkBulletType_80546018 lbl_8051DBAC = {0, 0, Create6, 0, Plain(250.0f)};
-UnkBulletType_80546018 lbl_8051DBC0 = {0, 0, Create7, 0, Plain(250.0f)};
-UnkBulletType_80546018 lbl_8051DBD4 = {0, 0, Create8, 0, Plain(400.0f)};
-UnkBulletType_80546018 lbl_8051DBE8 = {0, 0, Create9, HitTest9, Plain(2000.0f)};
-UnkBulletType_80546018 lbl_8051DBFC = {0, 0, Create10, HitTest10, Plain(2000.0f)};
-UnkBulletType_80546018 lbl_8051DC10 = {0, 0, Create11, 0, Plain(100.0f)};
-UnkBulletType_80546018 lbl_8051DC24 = {0, 0, Create12, 0, Plain(200.0f)};
-UnkBulletType_80546018 lbl_8051DC38 = {0, 0, Create13, 0, Plain(600.0f)};
+const UnkBulletType_80546018 lbl_8051DB34 = {0, 0, Create0, 0, Plain(250.0f)};
+const UnkBulletType_80546018 lbl_8051DB48 = {0, 0, Create1, 0, Plain(250.0f)};
+const UnkBulletType_80546018 lbl_8051DB5C = {0, 0, Create2, 0, Plain(400.0f)};
+const UnkBulletType_80546018 lbl_8051DB70 = {0, 0, Create3, 0, Plain(600.0f)};
+const UnkBulletType_80546018 lbl_8051DB84 = {0, 0, Create3, 0, Plain(600.0f)};
+const UnkBulletType_80546018 lbl_8051DB98 = {0, 0, Create5, 0, Plain(250.0f)};
+const UnkBulletType_80546018 lbl_8051DBAC = {0, 0, Create6, 0, Plain(250.0f)};
+const UnkBulletType_80546018 lbl_8051DBC0 = {0, 0, Create7, 0, Plain(250.0f)};
+const UnkBulletType_80546018 lbl_8051DBD4 = {0, 0, Create8, 0, Plain(400.0f)};
+const UnkBulletType_80546018 lbl_8051DBE8 = {0, 0, Create9, HitTest9, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DBFC = {0, 0, Create10, HitTest10, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DC10 = {0, 0, Create11, 0, Plain(100.0f)};
+const UnkBulletType_80546018 lbl_8051DC24 = {0, 0, Create12, 0, Plain(200.0f)};
+const UnkBulletType_80546018 lbl_8051DC38 = {0, 0, Create13, 0, Plain(600.0f)};

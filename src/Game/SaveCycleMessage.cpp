@@ -13,7 +13,17 @@
  * wave 39 the rectangles' edges as named locals in several declaration orders, which moves the
  * instructions as well: probes/Game_SaveCycleMessage_R2.py). The .sdata2 constants and two
  * .rodata strings also come out in another order under GC/2.7, and the weak boost exception
- * classes add RTTI records to .sdata. */
+ * classes add RTTI records to .sdata. Wave 43 (probes/Game_SaveCycleMessage_W43*.py): DrawWindow's
+ * frame values as literals, const locals, through inline functions or an inline rectangle setter,
+ * and under the optimizer pragmas keep the permutation (retail: the right frame's x r6, the height
+ * r7, the top r8, the inner left r9, the inner width r10). The data: retail's first .sdata2
+ * constant (named s_textPos in symbols.txt) is the 0.0f the functions share, pooled ahead of
+ * DrawWindow's 299.0f, and it pools 0.5f and 0.3f (fn_802E56D4) ahead of 1.5f (fn_802E5570);
+ * "Task" ends the section. MessageDrawTask's RTTI is made when the file is read (its destructor
+ * is the only key function, so the last one defined): a never-called class whose key function is
+ * defined at the end of the file takes that slot and moves "Task" to the end of .sdata2, but then
+ * the class's name comes after the weak exception classes' names in .rodata, where retail has it
+ * right after "SaveMessageDrawTask" and ahead of them. */
 #include "Game/Task.h"
 #include "Game/UnkSingletons.h"
 #include "boost/shared_ptr.hpp"

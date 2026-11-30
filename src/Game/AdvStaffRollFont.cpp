@@ -191,7 +191,10 @@ static inline u8 ParseHex(const char *text) {
  * leaves the code byte for byte; only -O2 keeps the load in the loop, without the counted loop.
  * A volatile read of the character (54 rows of 98) reloads it but promotes it once where retail
  * promotes it again in each test; a char local in or out of the loop, a non-const or non-static
- * helper, an int return and the digits through a pointer are worse. */
+ * helper, an int return and the digits through a pointer are worse. Wave 43: the
+ * common-subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around
+ * ParseEscape, alone, in pairs and in threes, keep the hoist (98 rows or more;
+ * probes/Game_AdvStaffRollFont_W43.py). Linked as Matching, the DOL differs only inside it. */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {
