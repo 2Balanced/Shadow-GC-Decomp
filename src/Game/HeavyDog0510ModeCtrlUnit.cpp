@@ -15,7 +15,19 @@
  * vtable of the first class derived from it that it creates, here HeavyDog0510ModeCtrlUnit's (Tick
  * is the first function generated), and the thunks come out in the reverse order of the vtables.
  * Only a key function of the base generated last moves its vtable last, and retail has no such
- * function (its destructor is the inline copy at 0x80251790, behind its first caller). */
+ * function (its destructor is the inline copy at 0x80251790, behind its first caller).
+ * Wave 43, small test units with the game's flags (a base C under a virtual base, its derived
+ * M, W and E): the base's vtable follows the first derived one whether or not the inheritance is
+ * virtual, whether C's destructor is declared inline, defined in the class, defined inline out of
+ * the class or left implicit (also tried in this unit: no change), whether the first derived
+ * class's key function is its destructor or Tick, and with no constructor compiled at all. Only a
+ * non-inline destructor defined first in the file (generated last) gives retail's order of the
+ * vtables (C's last) and of the thunks (C's first), and it moves the destructor's 0x90 bytes from
+ * behind ~HeavyDog0510ModeCtrlUnit to the end of the functions. Retail's compiler evidently made
+ * the vtable of a base without a key function at the end of the unit (its constructor is not
+ * inlined anywhere here; compare Game/NpcControlNoControl.cpp); GC/2.7 makes it with the first
+ * derived vtable. Flipped, the relink differs in the thunk run (0x8025371C on), in the .data words
+ * from the base's vtable on and in the address halves that reach them. */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #define HEAVYDOGVARPARAM_FULL
 #include "Effect/System/EffectElement.h"

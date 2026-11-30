@@ -6,33 +6,31 @@
  * the class. Names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: the unit does not link in place, and the difference is its statics, not its code.
- * GC/2.7 materialises EnemyBaseAI's twelve state getters here (EnemyAI.h; this unit sees them
- * through the SoldierCommonAI states it defines), so their function-local statics and guard pairs
- * land in this unit's .sbss: 260 bytes where retail's object has 112, and .bss is 252 where
- * retail's is 264. Retail's object has no reference to any of the twelve pairs; the one set lives
- * in Game/EggPawn.o (init$localstatic4$GetNoneState__11EnemyBaseAIFv at .sbss 0x805EF348) and the
- * getter bodies are out-of-line GLOBAL functions in Game/EnemyBaseAI.o (GetNoneState at 0x8019F228,
- * 0x50). Those two section sizes are recorded in _rom_copy_info and _bss_init_info, so the first
- * differing words of the relinked DOL are in those tables at 0x80003144 and 0x80003328, not in the
- * unit's own code (72 words). The unit also emits as its own the three EnemyStatFunc stubs retail
- * imports (fn_8017DE10, vfStat_0x20 and vfStat_0x2C, which retail defines in Game/EggPawnAI.o) and
- * the two unused-parameter helpers (BkSoldierAI_UnusedPara0x4C and BkSoldierAI_UnusedStatus0x34).
- *
- * Measured in wave 42: the twelve pairs are weak and fold into Game/EggPawn.o's at link time; what
- * differs is .bss. Retail's starts with 0x90 bytes nothing references (twelve 12-byte destructor
- * records), then the record of EnemyBaseAI's GoHome state, the soldier's Standing and Moving
- * records and the unit's seven. GC/2.7 makes a record for every state getter it reads (twelve for
- * EnemyBaseAI, GoHome's among them in declaration order), and the link drops the eleven nothing
- * references, so the unit's .bss starts with GoHome's record 0x90 bytes early. With GetGoHomeState
- * defined out of the class, after it, its record comes after the other eleven and the linked .bss
- * is retail's from 0x805805C0 on; the 0x90 bytes in front are what is missing. Only a section the
- * linker keeps whole (a live reference to its pool base, as in Game/EggPawnAI.cpp) keeps unused
- * records or an unused array (tried: s_unused[0x90] ahead of the includes is dropped too), and an
- * unused stand-in that reaches .bss through its pool base is dropped along with the reference. */
+ * Links in place (wave 43). Every function matched before; what kept the unit from linking was
+ * the head of its .bss. Retail's starts with 0x90 bytes that nothing references, then the
+ * 12-byte destructor record of EnemyBaseAI's GoHome state (the only one of EnemyBaseAI's state
+ * getters the unit calls, inlined), the soldier's Standing and Moving records and the unit's
+ * seven. GC/2.7 makes a record for every state getter of Game/EnemyAI.h it sees, at the closing
+ * brace of the class, and the link drops the eleven that nothing references, so without help the
+ * unit's .bss started with GoHome's record 0x90 bytes early (the relinked DOL then differs from
+ * the _rom_copy_info/_bss_init_info tables on). The 0x90 bytes are not EnemyBaseAI's records:
+ * keeping those (ENEMY_BASE_AI_KEEP_RECORDS, the shape Game/GunSoldierAI.cpp links with) gives
+ * 0x90 bytes with GoHome's record among them (at 0x80580584, retail 0x805805C0) and a .bss 12
+ * bytes short; with GetGoHomeState defined out of the class only eleven are left in front.
+ * s_unusedBss below stands in for them: a plain array defined ahead of the includes comes ahead
+ * of every record, and '#pragma force_active' keeps the link from dropping it, as it dropped the
+ * same array without the pragma (wave 42). The weak copies GC/2.7 emits here (the twelve guard
+ * pairs of EnemyBaseAI's getters, the three EnemyStatFunc stubs retail has in Game/EggPawnAI.o)
+ * fold into the earlier units' at link time, and the two unused-parameter helpers
+ * (BkSoldierAI_UnusedPara0x4C and BkSoldierAI_UnusedStatus0x34) are dropped. */
 /* See EnemyBaseAI (Game/EnemyAI.h). */
 #define ENEMY_BASE_AI_STATES
 #define SOLDIER_COMMON_AI_STATES
+
+/* Not original: the 0x90 bytes at the head of retail's .bss that nothing references. */
+#pragma force_active on
+static unsigned char s_unusedBss[0x90];
+#pragma force_active reset
 
 #include "Game/BkSoldier.h"
 #include "Game/EnemyAIState.h"

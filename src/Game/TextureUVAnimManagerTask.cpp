@@ -5,18 +5,19 @@
  * the class. Names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: objdiff matches every function and section, but the linked DOL differs in one call,
- * the blocker of Game/DeltaMorphAnimManagerTask.cpp: retail calls the pair's destructor out of line
- * from the tree (0x801EB718) and inlines it for the temporary pair in fn_801EB660 (0x801EB6FC calls
- * the string's destructor directly); GC/2.7 does one or the other everywhere. Measured in wave 42:
- * without the clump's destructor fn_801EB660 and the whole function order come out as retail's
- * (the pair's destructor is still emitted behind fn_801EB660, inlined or not), but the tree's
- * destroy and the value allocator's destroy then inline it too. GC/2.7 decides once whether an
- * implicit destructor can be inlined, when it first builds it: a string destructor given an inline
- * body later in the file changes nothing, #pragma dont_inline takes the state at the end of the
- * file for every function, and inline_depth or always_inline around fn_801EB660 have no effect.
- * The stand-in below is named for this unit: SavedataAnalyzer.cpp defines UnusedAllocationFailure
- * too, and the flipped unit failed to link on the duplicate. */
+ * Links in place (wave 43). Retail calls the pair's destructor out of line from the tree
+ * (0x801EB718) and inlines it for the temporary pair in fn_801EB660 (0x801EB6FC calls the string's
+ * destructor directly); GC/2.7 inlines an inline function at every call or at none, and decides it
+ * once, when it first builds the implicit destructor (a string destructor given an inline body
+ * later in the file, #pragma dont_inline, inline_depth or always_inline around fn_801EB660 change
+ * nothing, wave 42). The lever of Game/DeltaMorphAnimManagerTask.cpp, the twin unit, works here
+ * unchanged: with the clump's empty destructor the pair's destructor stays out of line, as the
+ * tree needs, fn_801EB660 builds its temporary as UnkUVAnimClumpValue (the value's layout with a
+ * trivially destroyed clump, so its destructor, the string's only, is inlined), and a dead value of
+ * the real type keeps the pair's destructor emitted behind fn_801EB660, where retail has it. The
+ * stand-in's own destructor is emitted there too, unused, and the linker strips it.
+ * The allocation-failure stand-in below is named for this unit: SavedataAnalyzer.cpp defines
+ * UnusedAllocationFailure too, and the flipped unit failed to link on the duplicate. */
 #define MSL_PAIR_CONVERTING_CONSTRUCTOR
 #define MSL_PAIR_COPY_CALL
 #define MSL_STRING_COPY
@@ -108,6 +109,23 @@ void fn_801EB764(UnkUVAnimManager_801EB994 *manager, float dt) {
     }
 }
 
+/* The map's value with a trivially destroyed clump (a stand-in; see the header comment): its
+ * destructor calls only the string's, so GC/2.7 inlines it. */
+struct UnkUVAnimClumpValue {
+    struct Clump {
+        /* 0x0 */ RpClump *m_clump;
+        /* 0x4 */ s32 m_count;
+    };
+
+    UnkUVAnimClumpValue(const std::string &name, const UnkUVAnimClump &entry) : first(name) {
+        second.m_clump = entry.m_clump;
+        second.m_count = entry.m_count;
+    }
+
+    /* 0x0 */ std::string first;
+    /* 0xC */ Clump second;
+};
+
 bool fn_801EB660(UnkUVAnimManager_801EB994 *manager, const std::string &name, RpClump *clump) {
     UnkUVAnimManager_801EB994::ClumpMap::iterator it = manager->m_clumps.find(name);
     if (it != manager->m_clumps.end()) {
@@ -117,7 +135,12 @@ bool fn_801EB660(UnkUVAnimManager_801EB994 *manager, const std::string &name, Rp
     UnkUVAnimClump entry;
     entry.m_clump = clump;
     entry.m_count = 1;
-    manager->m_clumps.insert(UnkUVAnimManager_801EB994::ClumpMap::value_type(name, entry));
+    if (false) {
+        UnkUVAnimManager_801EB994::ClumpMap::value_type value(name, entry);
+    }
+    manager->m_clumps.insert(
+        reinterpret_cast<const UnkUVAnimManager_801EB994::ClumpMap::value_type &>(
+            UnkUVAnimClumpValue(name, entry)));
     return true;
 }
 

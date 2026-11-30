@@ -20,7 +20,19 @@
  * nothing or cost more. Wave 42 (probes/Game_StageRouteDisplay_W42.py, 9 forms): with the const
  * reference, the member's address taken first through a pointer or a reference (3 rows), an inline
  * assignment helper, a copy of this, *&render, a static_cast, the reference bound in an if, and a
- * pointer to the temporary keep its address ahead of the member's (2 rows or more). */
+ * pointer to the temporary keep its address ahead of the member's (2 rows or more). Wave 43
+ * (probes/Game_StageRouteDisplay_W43.py): the position as a temporary bound to a reference or a
+ * value parameter of fn_8036AE70 gives retail's slots and the early address of the other
+ * temporary shapes (2 rows); declared ahead of the loop, the function or the save data and
+ * assigned in the loop, 49 rows. The frame's other objects show the rule the two slots follow:
+ * GC/2.7 (like retail) sorts the frame by size, and inside one size puts the named locals above
+ * the temporaries, each group in order (the RCPtr locals scene, node and cursor sit above the
+ * fourteen RCPtr temporaries). Retail's render pointer, a temporary, stands above the named
+ * position in the 8-byte group, so it was not an ordinary temporary there; the const reference
+ * (named) gives the slot but GC/2.7 then forms the reference's value when it binds it, ahead of
+ * the member's address. The optimizer pragmas that closed other wave 43 units, around the
+ * constructor alone or on top of either 2-row shape, give 2 rows at best (opt_common_subs off 34
+ * to 38, opt_propagation off 15 to 19). Flipped, the relink differs only in this function. */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cstdio>

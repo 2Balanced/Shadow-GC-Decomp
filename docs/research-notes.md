@@ -845,6 +845,75 @@ Six units whose functions all matched but whose relink was not byte-identical no
   a walk that drops the duplicates retail keeps elsewhere and the never-referenced functions is
   what predicted these flips.
 
+## Levers measured in wave 43
+
+Two of six link blockers flipped (`Game/BkSoldierAI`, `Game/TextureUVAnimManagerTask`); the other
+four are pinned down to one difference each and documented in their headers with the probe tables
+(`probes/*_W43.py`). Small test units compiled with the game's flags (a few classes and functions,
+the object's symbol order read back) were used throughout; they answer "when does GC/2.7 make this
+object" faster than the unit.
+
+- **An unreferenced hole in `.bss` can be a kept array.** `Game/BkSoldierAI`'s 0x90 bytes ahead of
+  its records are not EnemyBaseAI's state records: `ENEMY_BASE_AI_KEEP_RECORDS` (the shape
+  `Game/GunSoldierAI` links with) keeps twelve records with GoHome's among them, at 0x80580584
+  where retail references it at 0x805805C0, and leaves `.bss` 12 bytes short. A plain
+  `static unsigned char s_unusedBss[0x90]` ahead of the includes, between `#pragma force_active on`
+  and `reset`, is kept by the link (wave 42 saw the same array dropped without the pragma) and
+  comes ahead of every record GC/2.7 makes at the class closing braces; the unit links. Name the
+  hole in `symbols.txt` after the stand-in (`s_unused...`) so the report pairs it.
+- **The DeltaMorph lever (wave 42) carries over to its twin.** `Game/TextureUVAnimManagerTask`'s
+  `fn_801EB660` builds the inserted pair as a stand-in struct with a trivially destroyed clump and
+  keeps a dead value of the real pair type; the unit links unchanged otherwise.
+- **The frame looks sorted by size, with the named locals of one size above its temporaries.** In
+  `StageRouteDisplay`'s constructor the RCPtr locals `scene`, `node` and `cursor` sit above the
+  fourteen RCPtr call temporaries, each group in order, in retail and under GC/2.7. Retail's 8-byte
+  render pointer temporary stands above the named 8-byte cursor position, which GC/2.7 does only
+  when the pointer is named (a const reference, 2 rows, because GC/2.7 then forms the reference's
+  value when it binds it) or the position is a temporary (2 rows, its address formed right after
+  the call). Flipped, only those six words differ.
+- **A base class without a key function gets its vtable with its first derived class's**, whatever
+  the inheritance (virtual or not), the destructor's spelling (inline declaration, in the class,
+  inline out of the class, implicit) or which function is the derived class's key function, and
+  with no constructor compiled. Its virtual-base thunks follow (thunks come out in the reverse
+  order of the vtables). A non-inline destructor defined first in the file (generated last) puts
+  vtable and thunk where retail has them in `Game/HeavyDog0510ModeCtrlUnit` but moves the
+  destructor's code to the end of the unit; retail's compiler evidently made that vtable at the
+  end of the unit while it emitted the inline destructor behind its first caller. Left NonMatching.
+- **Objects made while reading the file come ahead of objects made while generating code.** A
+  `typeid` in a non-template function makes its record (`.sdata`), name (`.rodata`) and, for a
+  class, base list (`.data`) when the function is read, wherever it stands in the file (also after
+  the last function), and all such objects are written ahead of the vtables, records and pooled
+  constants made during code generation. Only a template body instantiated after the file is read
+  (a function template declared ahead of its use and defined at the end) moves a record behind
+  them, and that call is then not expanded (three forms: with and without `inline` on the
+  declaration, and as a class template's static member), the decision being taken when the caller
+  is read.
+  Class template members referenced from a non-template body are instantiated at once (wave 42).
+- **A compiled virtual call of an inline virtual makes the vtable.** In a test unit,
+  `p->weak_release()` (which calls the inline virtual `destroy()` through the vtable) makes
+  `sp_counted_base`'s vtable, record and name and emits `destroy` and the destructor behind the
+  caller; a call of the pure `dispose()` or of a non-virtual inline member does not. Declaring one
+  inline virtual out of line in a unit (the game has shared copies: `destroy` at 0x800094C8, the
+  destructor at 0x80009500) gives the class a key function there and keeps the vtable out; for
+  `sp_counted_base` that is `destroy()` declared only (`BOOST_SP_EXTERN_DESTROY` in
+  `probes/Game_EggMecaModeCtrlUnit_W43.py`, a header patch beside `BOOST_SP_EXTERN_BASE_DESTRUCTOR`;
+  not added to the header, no unit links with it yet), which keeps the base destructor inline in
+  derived destructors where `BOOST_SP_EXTERN_BASE_DESTRUCTOR` calls it out of line.
+- **A class's inline virtuals come out in the reverse of their declaration order in the class**,
+  not in the vtable's slot order: an explicit specialization of a control block that declares
+  `get_deleter` ahead of `dispose` (both override `sp_counted_base`'s slots, so the vtable is
+  unchanged) emits `dispose` first, as retail. With this, the `destroy()` declaration and wave 42's
+  explicit specialization of the bombs' control block, `Game/EggMecaModeCtrlUnit` relinks with one
+  difference left: `typeid(checked_deleter<EggMecaCtrlUnit_Bomb>)` comes first where
+  retail has it last (previous point). Left NonMatching.
+- **A register choice with no interference behind it.** `StageCameraManager`'s `ChangeState` keeps
+  the mode pointer across the handle's call in r27 (retail r26) with the first switch removed, the
+  handle switch's other cases removed and in 15 more spellings; no other variable of the function
+  holds r26 there, so the pick is GC/2.7's allocator's. Flipped, only those six words differ. The
+  function-scoped optimizer pragmas that closed four units this wave (`opt_common_subs`,
+  `opt_loop_invariants`, `opt_lifetimes`, `opt_propagation` off, `opt_pointer_analysis` on, and
+  pairs) change neither this choice nor `StageRouteDisplay`'s two slots (2 rows at best).
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

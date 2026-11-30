@@ -31,7 +31,35 @@
  * vtable, with its name, at its first use in compiled code (the control block's inlined base
  * constructor, ahead of WAIT's; retail: behind the control block's name, through its base list).
  * BOOST_SP_EXTERN_BASE_DESTRUCTOR would keep that vtable out but calls the base destructor out of
- * line, where retail inlines it. The source below is left as it was. */
+ * line, where retail inlines it. The source below is left as it was.
+ *
+ * Wave 43 (probes/Game_EggMecaModeCtrlUnit_W43.py; the data order read from each variant's
+ * object, then confirmed by a flip). Two of the three differences of the specialization close:
+ * declaring the specialization's get_deleter ahead of dispose gives retail's dispose, get_deleter
+ * at the end of the unit (the slots are sp_counted_base's, so the vtable does not change); and
+ * sp_counted_base's record and name come from the control block's base list, behind ATK_MOVE's
+ * record and behind the block's name as in retail, once sp_counted_base has a key function in
+ * the unit. Without one its vtable, record and name are made early (a small test unit shows that
+ * a compiled virtual call of an inline virtual is enough: weak_release's call of destroy() in
+ * release(), compiled behind DEATH's constructor here, while a call of the pure dispose() is
+ * not), so destroy() declared out of line (the game's copy is 0x800094C8; a macro
+ * BOOST_SP_EXTERN_DESTROY in boost/detail/sp_counted_base_impl.hpp, beside
+ * BOOST_SP_EXTERN_BASE_DESTRUCTOR, which would do the same but calls the base destructor out of
+ * line) moves it there, with the shock wave's block specialized with every member only declared
+ * (retail calls its constructor out of line). With both, the relink differs only by
+ * typeid(checked_deleter<EggMecaCtrlUnit_Bomb>): its record and name come first in .sdata and
+ * .rodata where retail has them last (the 8-byte record and the 0x2D-byte name shift everything
+ * in between). GC/2.7 writes the objects it creates while reading the file (a typeid in a
+ * non-template function, wherever the function stands, even after Tick) ahead of every object it
+ * creates while generating code, so the record can only come last from a template body
+ * instantiated after the file is read; written so (typeid(D) in a function template declared
+ * ahead of the specialization and defined at the end of the file) every object of the unit is in
+ * retail's order, but get_deleter then calls the template out of line (whether a call is
+ * expanded is decided when the caller is read). A primary-template block keeps the record last
+ * but has its vtable made at the class's first compiled use (shared_count's constructor behind
+ * CreateMode; an explicit specialization of the constructor alone does not change that), and a
+ * typeid of a mode class read anywhere in the file, to order the records, moves its base list to
+ * the head of .data. One of the two always lands early, so the unit stays NonMatching. */
 #define BOSSVARPARAM_CHARA_SHARED_PTR
 #include "Effect/System/EffectElement.h"
 #include "Game/BossCtrlUnit.h"

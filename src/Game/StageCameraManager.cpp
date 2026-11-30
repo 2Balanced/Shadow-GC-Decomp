@@ -14,7 +14,17 @@
  * handle's id in a local (26 rows) and get() instead of operator-> (no change) were tried in wave
  * 39. The list allocator's row was only the number of a compiler-generated string. Wave 41
  * (probes/Game_StageCameraManager_W41.py): copy propagation off, alone or with copies of this,
- * state, area or request, keeps 6 rows; the mode ids through inline functions cost 16 to 26. */
+ * state, area or request, keeps 6 rows; the mode ids through inline functions cost 16 to 26.
+ * Wave 43 (probes/Game_StageCameraManager_W43.py, 15 more): get() or operator* for any of the three
+ * pointers, the comparison in a named bool, the mode as a const pointer or a reference, the
+ * handle's mode in a local and the null tests as operator bool all keep r27. Taken apart, the
+ * function keeps r27 for the pointer with the first switch removed, with the handle switch's
+ * other cases removed and with the slot's area data in a local or not, so no variable of the
+ * function holds r26 there: it is GC/2.7's own pick between two free registers. The optimizer
+ * pragmas that closed other wave 43 units (opt_common_subs, opt_loop_invariants, opt_lifetimes or
+ * opt_propagation off, opt_pointer_analysis on, and pairs of them) around ChangeState keep r27 too
+ * (scheduling off: 192 rows). Flipped, the relink differs in exactly those six words (0x801CA5C4
+ * to 0x801CA81C) and nowhere else. */
 #define MSL_LIST_ACCESSORS
 #define MSL_LIST_VIBRATION
 #define MSL_FUNCTIONAL_BINDERS
