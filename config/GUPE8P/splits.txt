@@ -7547,6 +7547,44 @@ CRI/mps.c:
 	.rodata     start:0x80518270 end:0x80518390
 	.bss        start:0x805C8C98 end:0x805C8D48
 
+CRI/sfd_hn.c:
+	.text       start:0x803F90A8 end:0x803FB488
+	.rodata     start:0x80518770 end:0x80518908
+	.data       start:0x80569CB0 end:0x80569CD0
+	.bss        start:0x805DD688 end:0x805DD698
+
+CRI/sfd_pts.c:
+	.text       start:0x803FB488 end:0x803FC04C
+
+CRI/sfd_time.c:
+	.text       start:0x803FC04C end:0x803FDCD0
+	.rodata     start:0x80518908 end:0x80518988
+	.bss        start:0x805DD698 end:0x805DD6B0
+
+CRI/sfd_hdl.c:
+	.text       start:0x803FDCD0 end:0x803FE3D4
+
+CRI/sfd_strm8.c:
+	.text       start:0x803FE3D4 end:0x803FE688
+	.rodata     start:0x80518988 end:0x805189C0
+
+CRI/sfd_strm6.c:
+	.text       start:0x803FE688 end:0x803FE8A8
+	.rodata     start:0x805189C0 end:0x805189F8
+
+CRI/sfd_tmr.c:
+	.text       start:0x803FE8A8 end:0x803FEB30
+	.bss        start:0x805DD6B0 end:0x805DD6B8
+
+CRI/sfd_tst.c:
+	.text       start:0x803FEB30 end:0x803FF848
+	.rodata     start:0x805189F8 end:0x80518B98
+	.bss        start:0x805DD6B8 end:0x805DD6D0
+
+CRI/sfh_info.c:
+	.text       start:0x803FF848 end:0x80401744
+	.data       start:0x80569CD0 end:0x80569CF8
+
 Game/SonicteamHeap.cpp:
 	extab       start:0x8000574C end:0x8000577C
 	extabindex  start:0x80007628 end:0x80007670
