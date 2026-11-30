@@ -3,20 +3,23 @@
  * fn_803DEC08), intra (fn_803DF8FC), forward, backward and bidirectional prediction
  * (fn_803DF6CC, fn_803DF618, fn_803DF540), the motion-compensation dispatcher fn_803DF3A0, and
  * the routines they hand the blocks to.  .rodata: 1.0f for the paired-single routines.
- * Not written (hand-written assembly in the original, paired singles or dcbz copies and no
- * compiler prologue): fn_803DE67C (copies a skipped macroblock), fn_803DED2C and fn_803DF124
- * (inverse DCT and add of predicted blocks), fn_803DF780 (inverse DCT of intra blocks).
+ * fn_803DE67C, fn_803DED2C, fn_803DF124 and fn_803DF780 were hand-written assembly (paired
+ * singles or dcbz copies, no compiler prologue) and are asm functions here (wave 46); all four
+ * match.
  * .bss: the two tables of motion-compensation routines (filled by fn_803DFA6C, mpv_mc2.c).  They
  * belong here and not to mpv_mc2.c: GC/2.7 lays out a file's .bss in the order of first use, and
  * fn_803DF3A0 reads lbl_805CA920 first, where fn_803DFA6C writes lbl_805CA940 first.
- * Built with cflags_cri_mpv.  Status: NonMatching (the assembly routines; fn_803DF3A0 is not
- * written; fn_803DF540, fn_803DF618 and fn_803DF6CC are two rows off, the last call's first two
- * argument registers set in the other order; fn_803DEC08 and fn_803DF8FC have register and load
+ * Built with cflags_cri_mpv.  Status: NonMatching (fn_803DF3A0 is written but about 90 rows off
+ * in its schedule and registers: retail saves 11 registers, GC/2.7 10; fn_803DF540, fn_803DF618
+ * and fn_803DF6CC are two rows off, the last call's first two argument registers set in the other
+ * order; fn_803DEC08 and fn_803DF8FC have register and load
  * order residues). */
 #include "CRI/c4.h"
 
-void *lbl_805CA920[8];
-void *lbl_805CA940[8];
+const float lbl_80518530[2] = {1.0f, 0.0f};
+
+void *lbl_805CA920[2][2][2];
+void *lbl_805CA940[2][2][2];
 
 typedef struct MpvMbPos {
     s32 offC;                   /* 0x00: offset of the macroblock in a chroma plane */
@@ -26,7 +29,7 @@ typedef struct MpvMbPos {
 void fn_803DE67C(MpvMbPos *pos, MpvPlanes *dst, MpvPlanes *src);
 void fn_803DED2C(MpvBlkInfo *blk, MpvBlockDst *blocks, s32 n);
 void fn_803DF124(MpvBlkInfo *blk, MpvBlockDst *blocks, s32 n);
-void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, void *mv);
+void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv);
 void fn_803DF780(void *work, MpvBlockDst *blocks, u8 *clip);
 
 /* Skipped macroblocks of an intra picture: each is decoded by the skip callback. */
@@ -53,6 +56,369 @@ void fn_803DE58C(MpvHandle *h, s32 n) {
         }
         h->mbNext++;
     }
+}
+
+/* Copies a skipped macroblock from the reference picture to the frame.  Hand-written assembly (no prologue, dcbz on the destination lines, double-word FPR copies, registers used straight from the caller's arguments). */
+asm void fn_803DE67C(MpvMbPos *pos, MpvPlanes *dst, MpvPlanes *src) {
+    nofralloc
+    lwz      r7, 0x0(r3)
+    lha      r6, 0xc(r5)
+    clrlwi.  r0, r7, 27
+    srawi    r0, r6, 3
+    addze    r9, r0
+    bne      L_803DE7B4
+    lwz      r0, 0x0(r5)
+    lwz      r6, 0x0(r4)
+    add      r10, r0, r7
+    add      r6, r6, r7
+    dcbz     r0, r10
+    slwi     r7, r9, 3
+    lfd      f0, 0x0(r6)
+    dcbz     r10, r7
+    slwi     r8, r9, 4
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r10)
+    stfdx    f1, r10, r7
+    add      r10, r10, r8
+    dcbz     r0, r10
+    lfd      f0, 0x0(r6)
+    dcbz     r10, r7
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r10)
+    stfdx    f1, r10, r7
+    add      r10, r10, r8
+    dcbz     r0, r10
+    lfd      f0, 0x0(r6)
+    dcbz     r10, r7
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r10)
+    stfdx    f1, r10, r7
+    add      r10, r10, r8
+    dcbz     r0, r10
+    lfd      f0, 0x0(r6)
+    dcbz     r10, r7
+    lfdx     f1, r6, r7
+    stfd     f0, 0x0(r10)
+    stfdx    f1, r10, r7
+    lwz      r6, 0x4(r4)
+    lwz      r9, 0x0(r3)
+    lwz      r0, 0x4(r5)
+    add      r6, r6, r9
+    add      r9, r0, r9
+    dcbz     r0, r9
+    lfd      f0, 0x0(r6)
+    dcbz     r9, r7
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r9)
+    stfdx    f1, r9, r7
+    add      r9, r9, r8
+    dcbz     r0, r9
+    lfd      f0, 0x0(r6)
+    dcbz     r9, r7
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r9)
+    stfdx    f1, r9, r7
+    add      r9, r9, r8
+    dcbz     r0, r9
+    lfd      f0, 0x0(r6)
+    dcbz     r9, r7
+    lfdx     f1, r6, r7
+    add      r6, r6, r8
+    stfd     f0, 0x0(r9)
+    stfdx    f1, r9, r7
+    add      r9, r9, r8
+    dcbz     r0, r9
+    lfd      f0, 0x0(r6)
+    dcbz     r9, r7
+    lfdx     f1, r6, r7
+    stfd     f0, 0x0(r9)
+    stfdx    f1, r9, r7
+    b        L_803DE890
+L_803DE7B4:
+    lwz      r6, 0x0(r4)
+    slwi     r8, r9, 3
+    lwz      r0, 0x0(r5)
+    slwi     r9, r9, 4
+    add      r6, r6, r7
+    lfd      f0, 0x0(r6)
+    add      r7, r0, r7
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfd      f0, 0x0(r6)
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfd      f0, 0x0(r6)
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfd      f0, 0x0(r6)
+    lfdx     f1, r6, r8
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    lwz      r6, 0x4(r4)
+    lwz      r7, 0x0(r3)
+    lwz      r0, 0x4(r5)
+    add      r6, r6, r7
+    lfd      f0, 0x0(r6)
+    add      r7, r0, r7
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfd      f0, 0x0(r6)
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfd      f0, 0x0(r6)
+    lfdx     f1, r6, r8
+    add      r6, r6, r9
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+    add      r7, r7, r9
+    lfdx     f1, r6, r8
+    lfd      f0, 0x0(r6)
+    stfd     f0, 0x0(r7)
+    stfdx    f1, r7, r8
+L_803DE890:
+    lwz      r6, 0x4(r3)
+    lha      r3, 0xe(r5)
+    clrlwi.  r0, r6, 27
+    srawi    r0, r3, 3
+    addze    r7, r0
+    bne      L_803DEA78
+    lwz      r3, 0x8(r4)
+    lwz      r0, 0x8(r5)
+    add      r3, r3, r6
+    add      r4, r0, r6
+    dcbz     r0, r4
+    slwi     r0, r7, 3
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r0
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    add      r4, r4, r0
+    dcbz     r0, r4
+    lfd      f1, 0x8(r3)
+    lfd      f0, 0x0(r3)
+    stfd     f0, 0x0(r4)
+    stfd     f1, 0x8(r4)
+    blr
+L_803DEA78:
+    lwz      r3, 0x8(r4)
+    slwi     r4, r7, 3
+    lwz      r0, 0x8(r5)
+    add      r3, r3, r6
+    lfd      f0, 0x0(r3)
+    add      r5, r0, r6
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f0, 0x0(r3)
+    lfd      f1, 0x8(r3)
+    add      r3, r3, r4
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    add      r5, r5, r4
+    lfd      f1, 0x8(r3)
+    lfd      f0, 0x0(r3)
+    stfd     f0, 0x0(r5)
+    stfd     f1, 0x8(r5)
+    blr
 }
 
 /* Skipped macroblocks of a predicted picture: copied from the forward reference. */
@@ -85,6 +451,504 @@ void fn_803DEC08(MpvHandle *h, s32 n) {
     }
 }
 
+/* Inverse DCT of the blocks, added to the prediction.  Hand-written assembly (no prologue, dcbz on the destination lines, paired-single arithmetic, registers used straight from the caller's arguments). */
+asm void fn_803DED2C(MpvBlkInfo *blk, MpvBlockDst *blocks, s32 n) {
+    nofralloc
+    lis      r6, lbl_80518530@ha
+    lwz      r8, 0x4(r3)
+    addi     r6, r6, lbl_80518530@l
+    lwz      r7, 0x8(r3)
+    psq_l    f8, 0x0(r6), 1, 0
+    addi     r9, r4, 0x4
+    lwz      r3, 0xc(r3)
+    li       r10, 0x0
+    ps_merge11 f8, f8, f8
+L_803DED50:
+    cmpwi    r5, 0x0
+    lwz      r4, 0x0(r9)
+    lwz      r6, 0x4(r9)
+    addi     r9, r9, 0x8
+    blt      L_803DEEFC
+    clrlwi.  r0, r4, 27
+    bne      L_803DEE38
+    li       r0, 0x4
+    mtctr    r0
+    addi     r8, r8, 0x80
+L_803DED78:
+    dcbz     r0, r4
+    psq_l    f0, 0x0(r7), 0, 4
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x2(r7), 0, 4
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x4(r7), 0, 4
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0x6(r7), 0, 4
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    dcbz     r0, r4
+    psq_l    f0, 0x8(r7), 0, 4
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0xa(r7), 0, 4
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0xc(r7), 0, 4
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0xe(r7), 0, 4
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    addi     r7, r7, 0x10
+    addi     r3, r3, 0x10
+    bdnz     L_803DED78
+    b        L_803DF110
+L_803DEE38:
+    li       r0, 0x4
+    mtctr    r0
+    addi     r8, r8, 0x80
+L_803DEE44:
+    psq_l    f0, 0x0(r7), 0, 4
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x2(r7), 0, 4
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x4(r7), 0, 4
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0x6(r7), 0, 4
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    psq_l    f0, 0x8(r7), 0, 4
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0xa(r7), 0, 4
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0xc(r7), 0, 4
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0xe(r7), 0, 4
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    addi     r7, r7, 0x10
+    addi     r3, r3, 0x10
+    bdnz     L_803DEE44
+    b        L_803DF110
+L_803DEEFC:
+    clrlwi.  r0, r4, 27
+    bne      L_803DF010
+    li       r0, 0x4
+    mtctr    r0
+L_803DEF0C:
+    dcbz     r0, r4
+    psq_l    f0, 0x0(r7), 0, 4
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x2(r7), 0, 4
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x4(r7), 0, 4
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0x6(r7), 0, 4
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_l    f4, 0x0(r8), 0, 5
+    psq_l    f5, 0x4(r8), 0, 5
+    psq_l    f6, 0x8(r8), 0, 5
+    psq_l    f7, 0xc(r8), 0, 5
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    dcbz     r0, r4
+    psq_l    f0, 0x8(r7), 0, 4
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0xa(r7), 0, 4
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0xc(r7), 0, 4
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0xe(r7), 0, 4
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_l    f4, 0x10(r8), 0, 5
+    psq_l    f5, 0x14(r8), 0, 5
+    psq_l    f6, 0x18(r8), 0, 5
+    psq_l    f7, 0x1c(r8), 0, 5
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    addi     r7, r7, 0x10
+    addi     r3, r3, 0x10
+    addi     r8, r8, 0x20
+    bdnz     L_803DEF0C
+    b        L_803DF110
+L_803DF010:
+    li       r0, 0x4
+    mtctr    r0
+L_803DF018:
+    psq_l    f0, 0x0(r7), 0, 4
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x2(r7), 0, 4
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x4(r7), 0, 4
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0x6(r7), 0, 4
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_l    f4, 0x0(r8), 0, 5
+    psq_l    f5, 0x4(r8), 0, 5
+    psq_l    f6, 0x8(r8), 0, 5
+    psq_l    f7, 0xc(r8), 0, 5
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    psq_l    f0, 0x8(r7), 0, 4
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0xa(r7), 0, 4
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0xc(r7), 0, 4
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0xe(r7), 0, 4
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_l    f4, 0x10(r8), 0, 5
+    psq_l    f5, 0x14(r8), 0, 5
+    psq_l    f6, 0x18(r8), 0, 5
+    psq_l    f7, 0x1c(r8), 0, 5
+    ps_add   f0, f0, f8
+    ps_add   f1, f1, f8
+    ps_add   f2, f2, f8
+    ps_add   f3, f3, f8
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 5
+    psq_st   f1, 0x2(r4), 0, 5
+    psq_st   f2, 0x4(r4), 0, 5
+    psq_st   f3, 0x6(r4), 0, 5
+    add      r4, r4, r6
+    addi     r7, r7, 0x10
+    addi     r3, r3, 0x10
+    addi     r8, r8, 0x20
+    bdnz     L_803DF018
+L_803DF110:
+    addi     r10, r10, 0x1
+    slwi     r5, r5, 1
+    cmpwi    r10, 0x6
+    blt      L_803DED50
+    blr
+}
+
+/* Adds the coded blocks to the prediction.  Hand-written assembly (no prologue, dcbz on the destination lines, paired-single loads and stores, registers used straight from the caller's arguments). */
+asm void fn_803DF124(MpvBlkInfo *blk, MpvBlockDst *blocks, s32 n) {
+    nofralloc
+    lwz      r6, 0x4(r3)
+    addi     r7, r4, 0x4
+    lwz      r3, 0x8(r3)
+    li       r9, 0x0
+L_803DF134:
+    cmpwi    r5, 0x0
+    lwz      r4, 0x0(r7)
+    lwz      r8, 0x4(r7)
+    addi     r7, r7, 0x8
+    blt      L_803DF240
+    clrlwi.  r0, r4, 27
+    addi     r6, r6, 0x80
+    srwi     r0, r8, 3
+    bne      L_803DF1DC
+    dcbz     r0, r4
+    slwi     r0, r0, 3
+    lfd      f8, 0x0(r3)
+    add      r8, r4, r0
+    lfd      f9, 0x8(r3)
+    lfd      f10, 0x10(r3)
+    lfd      f11, 0x18(r3)
+    stfd     f8, 0x0(r4)
+    dcbz     r0, r8
+    stfd     f9, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    stfd     f10, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    stfd     f11, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    lfd      f9, 0x28(r3)
+    lfd      f10, 0x30(r3)
+    lfd      f11, 0x38(r3)
+    lfd      f8, 0x20(r3)
+    stfd     f8, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    stfd     f9, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    stfd     f10, 0x0(r8)
+    add      r8, r8, r0
+    dcbz     r0, r8
+    stfd     f11, 0x0(r8)
+    b        L_803DF238
+L_803DF1DC:
+    lfd      f8, 0x0(r3)
+    slwi     r0, r0, 3
+    lfd      f9, 0x8(r3)
+    add      r8, r4, r0
+    lfd      f10, 0x10(r3)
+    lfd      f11, 0x18(r3)
+    stfd     f8, 0x0(r4)
+    stfd     f9, 0x0(r8)
+    add      r8, r8, r0
+    stfd     f10, 0x0(r8)
+    add      r8, r8, r0
+    stfd     f11, 0x0(r8)
+    add      r8, r8, r0
+    lfd      f9, 0x28(r3)
+    lfd      f10, 0x30(r3)
+    lfd      f11, 0x38(r3)
+    lfd      f8, 0x20(r3)
+    stfd     f8, 0x0(r8)
+    add      r8, r8, r0
+    stfd     f9, 0x0(r8)
+    add      r8, r8, r0
+    stfd     f10, 0x0(r8)
+    stfdx    f11, r8, r0
+L_803DF238:
+    addi     r3, r3, 0x40
+    b        L_803DF38C
+L_803DF240:
+    clrlwi.  r0, r4, 27
+    bne      L_803DF2F0
+    li       r0, 0x4
+    mtctr    r0
+L_803DF250:
+    dcbz     r0, r4
+    psq_l    f0, 0x0(r6), 0, 3
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x4(r6), 0, 3
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x8(r6), 0, 3
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0xc(r6), 0, 3
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 4
+    psq_st   f1, 0x2(r4), 0, 4
+    psq_st   f2, 0x4(r4), 0, 4
+    psq_st   f3, 0x6(r4), 0, 4
+    add      r4, r4, r8
+    dcbz     r0, r4
+    psq_l    f0, 0x10(r6), 0, 3
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0x14(r6), 0, 3
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0x18(r6), 0, 3
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0x1c(r6), 0, 3
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 4
+    psq_st   f1, 0x2(r4), 0, 4
+    psq_st   f2, 0x4(r4), 0, 4
+    psq_st   f3, 0x6(r4), 0, 4
+    add      r4, r4, r8
+    addi     r3, r3, 0x10
+    addi     r6, r6, 0x20
+    bdnz     L_803DF250
+    b        L_803DF38C
+L_803DF2F0:
+    li       r0, 0x4
+    mtctr    r0
+L_803DF2F8:
+    psq_l    f0, 0x0(r6), 0, 3
+    psq_l    f4, 0x0(r3), 0, 4
+    psq_l    f1, 0x4(r6), 0, 3
+    psq_l    f5, 0x2(r3), 0, 4
+    psq_l    f2, 0x8(r6), 0, 3
+    psq_l    f6, 0x4(r3), 0, 4
+    psq_l    f3, 0xc(r6), 0, 3
+    psq_l    f7, 0x6(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 4
+    psq_st   f1, 0x2(r4), 0, 4
+    psq_st   f2, 0x4(r4), 0, 4
+    psq_st   f3, 0x6(r4), 0, 4
+    add      r4, r4, r8
+    psq_l    f0, 0x10(r6), 0, 3
+    psq_l    f4, 0x8(r3), 0, 4
+    psq_l    f1, 0x14(r6), 0, 3
+    psq_l    f5, 0xa(r3), 0, 4
+    psq_l    f2, 0x18(r6), 0, 3
+    psq_l    f6, 0xc(r3), 0, 4
+    psq_l    f3, 0x1c(r6), 0, 3
+    psq_l    f7, 0xe(r3), 0, 4
+    ps_add   f0, f0, f4
+    ps_add   f1, f1, f5
+    ps_add   f2, f2, f6
+    ps_add   f3, f3, f7
+    psq_st   f0, 0x0(r4), 0, 4
+    psq_st   f1, 0x2(r4), 0, 4
+    psq_st   f2, 0x4(r4), 0, 4
+    psq_st   f3, 0x6(r4), 0, 4
+    add      r4, r4, r8
+    addi     r3, r3, 0x10
+    addi     r6, r6, 0x20
+    bdnz     L_803DF2F8
+L_803DF38C:
+    addi     r9, r9, 0x1
+    slwi     r5, r5, 1
+    cmpwi    r9, 0x6
+    blt      L_803DF134
+    blr
+}
+
+/* Predicts the three planes of a macroblock from ref with the motion vector mv: works out the
+ * macroblock's offsets in the frame (into pos), then hands each block to the motion-compensation
+ * routine of its half-pixel phase (lbl_805CA940 for chroma, lbl_805CA920 for luma; params[3]
+ * selects the set and allows the half-pixel phases). */
+void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv) {
+    MpvMcArgs *mc = &h->sub078.mc;
+    s32 row = h->mbRow;
+    s32 sC = ref->strideC;
+    s32 col = h->mbCol;
+    s32 set = h->params[3];
+    s32 sY = ref->strideY;
+    void *(*tY)[2] = lbl_805CA920[set];
+    void *(*tC)[2];
+    s32 x;
+    s32 y;
+    s32 cx;
+    s32 cy;
+    void (*funcY)(MpvMcArgs *mc);
+    void (*funcC)(MpvMcArgs *mc);
+    s32 hy;
+    s32 hc;
+    s32 offC;
+    s32 offY;
+    u8 *src;
+
+    pos->offC = (col << 3) + (row << 3) * sC;
+    tC = lbl_805CA940[set];
+    pos->offY = (col << 4) + (row << 4) * ref->strideY;
+    x = mv->x;
+    y = mv->y;
+    cx = x / 2;
+    cy = y / 2;
+    hy = x & 1;
+    funcY = (void (*)(MpvMcArgs *))tY[y & 1][x & 1];
+    funcC = (void (*)(MpvMcArgs *))tC[cy & 1][cx & 1];
+    hc = (cx & 1) & set;
+    hy &= set;
+    offC = pos->offC + ((cx >> 1) + (cy >> 1) * sC);
+    offY = pos->offY + ((x >> 1) + (y >> 1) * sY);
+    mc->stride = sC;
+    mc->coef = coef;
+    src = ref->u + offC;
+    mc->src = src;
+    mc->src2 = src + (sC + hc);
+    funcC(mc);
+    mc->coef = coef + 0x20;
+    src = ref->v + offC;
+    mc->src = src;
+    mc->src2 = src + (sC + hc);
+    funcC(mc);
+    mc->stride = sY;
+    mc->coef = coef + 0x40;
+    src = ref->y + offY;
+    mc->src = src;
+    mc->src2 = sY + (hy + src);
+    funcY(mc);
+}
+
 /* Points the six blocks at the macroblock in the frame being decoded. */
 #define MPV_SET_BLOCKS(h, pos) \
     do { \
@@ -102,8 +966,8 @@ void fn_803DF540(MpvHandle *h) {
     MpvPlanes *ref = &h->frame.fwd;
     MpvBlkInfo *blk = &h->blk;
 
-    fn_803DF3A0(h, h->blk.coef0, &pos, ref, h->unk2F0);
-    fn_803DF3A0(h, blk->coef1, &pos, &ref[1], h->unk314);
+    fn_803DF3A0(h, h->blk.coef0, &pos, ref, (MpvMotion *)h->unk2F0);
+    fn_803DF3A0(h, blk->coef1, &pos, &ref[1], (MpvMotion *)h->unk314);
     MPV_SET_BLOCKS(h, pos);
     fn_803DED2C(blk, h->blocks, h->unk34C);
 }
@@ -113,7 +977,7 @@ void fn_803DF618(MpvHandle *h) {
     MpvMbPos pos;
     MpvBlkInfo *blk = &h->blk;
 
-    fn_803DF3A0(h, blk->coef0, &pos, &h->frame.bwd, h->unk314);
+    fn_803DF3A0(h, blk->coef0, &pos, &h->frame.bwd, (MpvMotion *)h->unk314);
     MPV_SET_BLOCKS(h, pos);
     fn_803DF124(blk, h->blocks, h->unk34C);
 }
@@ -123,9 +987,114 @@ void fn_803DF6CC(MpvHandle *h) {
     MpvMbPos pos;
     MpvBlkInfo *blk = &h->blk;
 
-    fn_803DF3A0(h, blk->coef0, &pos, &h->frame.fwd, h->unk2F0);
+    fn_803DF3A0(h, blk->coef0, &pos, &h->frame.fwd, (MpvMotion *)h->unk2F0);
     MPV_SET_BLOCKS(h, pos);
     fn_803DF124(blk, h->blocks, h->unk34C);
+}
+
+/* Stores the inverse-DCT output of intra blocks.  Hand-written assembly (no prologue, dcbz on the destination lines, paired-single quantised loads and stores, registers used straight from the caller's arguments). */
+asm void fn_803DF780(void *work, MpvBlockDst *blocks, u8 *clip) {
+    nofralloc
+    addi     r4, r4, 0x4
+    li       r5, 0x6
+L_803DF788:
+    lwz      r7, 0x0(r4)
+    lwz      r6, 0x4(r4)
+    addi     r4, r4, 0x8
+    clrlwi.  r0, r7, 27
+    bne      L_803DF850
+    li       r0, 0x2
+    mtctr    r0
+L_803DF7A4:
+    dcbz     r0, r7
+    psq_l    f0, 0x0(r3), 0, 3
+    psq_l    f1, 0x4(r3), 0, 3
+    psq_l    f2, 0x8(r3), 0, 3
+    psq_l    f3, 0xc(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    dcbz     r0, r7
+    psq_l    f0, 0x10(r3), 0, 3
+    psq_l    f1, 0x14(r3), 0, 3
+    psq_l    f2, 0x18(r3), 0, 3
+    psq_l    f3, 0x1c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    dcbz     r0, r7
+    psq_l    f0, 0x20(r3), 0, 3
+    psq_l    f1, 0x24(r3), 0, 3
+    psq_l    f2, 0x28(r3), 0, 3
+    psq_l    f3, 0x2c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    dcbz     r0, r7
+    psq_l    f0, 0x30(r3), 0, 3
+    psq_l    f1, 0x34(r3), 0, 3
+    psq_l    f2, 0x38(r3), 0, 3
+    psq_l    f3, 0x3c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    addi     r3, r3, 0x40
+    bdnz     L_803DF7A4
+    b        L_803DF8F0
+L_803DF850:
+    li       r0, 0x2
+    mtctr    r0
+L_803DF858:
+    psq_l    f0, 0x0(r3), 0, 3
+    psq_l    f1, 0x4(r3), 0, 3
+    psq_l    f2, 0x8(r3), 0, 3
+    psq_l    f3, 0xc(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    psq_l    f0, 0x10(r3), 0, 3
+    psq_l    f1, 0x14(r3), 0, 3
+    psq_l    f2, 0x18(r3), 0, 3
+    psq_l    f3, 0x1c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    psq_l    f0, 0x20(r3), 0, 3
+    psq_l    f1, 0x24(r3), 0, 3
+    psq_l    f2, 0x28(r3), 0, 3
+    psq_l    f3, 0x2c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    psq_l    f0, 0x30(r3), 0, 3
+    psq_l    f1, 0x34(r3), 0, 3
+    psq_l    f2, 0x38(r3), 0, 3
+    psq_l    f3, 0x3c(r3), 0, 3
+    psq_st   f0, 0x0(r7), 0, 3
+    psq_st   f1, 0x2(r7), 0, 3
+    psq_st   f2, 0x4(r7), 0, 3
+    psq_st   f3, 0x6(r7), 0, 3
+    add      r7, r7, r6
+    addi     r3, r3, 0x40
+    bdnz     L_803DF858
+L_803DF8F0:
+    subic.   r5, r5, 0x1
+    bgt      L_803DF788
+    blr
 }
 
 /* An intra macroblock. */

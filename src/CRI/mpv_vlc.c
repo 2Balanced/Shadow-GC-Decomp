@@ -4,12 +4,12 @@
  * table pointers at them and, given a work area, copies the most used tables there.  .rodata:
  * six coefficient tables; .bss: the tables and the pointers (lbl_805C92C8..lbl_805CA920), which
  * this file addresses from one pooled base.
- * Built with cflags_cri_mpv.  Status: NonMatching.  fn_803DE34C has retail's instructions but
- * not its offsets from the pooled base: GC/2.7 lays out a file's .bss in the order of first use
- * (here the table passed to fn_803DCE6C, then the pointers from the last down), retail has the
- * tables and then the pointers in address order.  The "unused function referencing the objects
- * in order" lever of the game units (docs/research-notes.md) is the next thing to try.
- * fn_803DE578 (a branch over a dead blr, then 0 >> 31) is not written. */
+ * Built with cflags_cri_mpv.  Status: NonMatching.  The .bss is laid out in address order by a
+ * stand-in the linker drops (MpvVlcBssOrder), and the data match.  fn_803DE578 is an asm function
+ * (see there) and matches.  fn_803DE34C is about 16 rows off: after the 0x280 copy retail forms
+ * work + 0x300 once in a saved register and addresses the last five copies from it (-0x100 ..
+ * -0x300); GC/2.7 forms each from work (a pointer variable, folded offsets and the pragmas do
+ * not reproduce it). */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);
@@ -90,6 +90,50 @@ void *lbl_805CA914;
 void *lbl_805CA918;
 void *lbl_805CA91C;
 
+/* Stand-in, not in the game: an uncalled function that the linker drops.  GC/2.7 lays the
+ * file's .bss out in the order of first use, and retail has the tables and then the pointers in
+ * address order; touching each of them here, in that order, ahead of fn_803DE34C keeps them so. */
+void MpvVlcBssOrder(void) {
+    lbl_805C92C8[0] = 0;
+    lbl_805C94C8[0] = 0;
+    lbl_805C98C8[0] = 0;
+    lbl_805C9CC8[0] = 0;
+    lbl_805C9D48[0] = 0;
+    lbl_805C9DC8[0] = 0;
+    lbl_805CA1C8[0] = 0;
+    lbl_805CA208[0] = 0;
+    lbl_805CA308[0] = 0;
+    lbl_805CA388[0] = 0;
+    lbl_805CA3C8[0] = 0;
+    lbl_805CA408[0] = 0;
+    lbl_805CA508[0] = 0;
+    lbl_805CA548[0] = 0;
+    lbl_805CA648[0] = 0;
+    lbl_805CA6C8[0] = 0;
+    lbl_805CA8C8 = 0;
+    lbl_805CA8CC = 0;
+    lbl_805CA8D0 = 0;
+    lbl_805CA8D4 = 0;
+    lbl_805CA8D8 = 0;
+    lbl_805CA8DC = 0;
+    lbl_805CA8E0 = 0;
+    lbl_805CA8E4 = 0;
+    lbl_805CA8E8 = 0;
+    lbl_805CA8EC = 0;
+    lbl_805CA8F0 = 0;
+    lbl_805CA8F4 = 0;
+    lbl_805CA8F8 = 0;
+    lbl_805CA8FC = 0;
+    lbl_805CA900 = 0;
+    lbl_805CA904 = 0;
+    lbl_805CA908 = 0;
+    lbl_805CA90C = 0;
+    lbl_805CA910 = 0;
+    lbl_805CA914 = 0;
+    lbl_805CA918 = 0;
+    lbl_805CA91C = 0;
+}
+
 /* Builds the VLC tables and points the table pointers at them (and at copies in work). */
 void fn_803DE34C(u8 *work) {
     fn_803DDD90();
@@ -155,4 +199,17 @@ void fn_803DE34C(u8 *work) {
         lbl_805CA900 = work + 0x0;
         fn_80402208(lbl_805CA900, lbl_805CA308, 0x20);
     }
+}
+
+/* The decoder's own check at MPV_Init: always 0.  Hand-written assembly: an unconditional branch
+ * over a dead blr, which GC/2.7 never leaves at any optimisation level, ahead of a 0 >> 31 that
+ * it would have folded. */
+asm s32 fn_803DE578(void) {
+    nofralloc
+    b skip
+    blr
+skip:
+    li r0, 0
+    srwi r3, r0, 31
+    blr
 }
