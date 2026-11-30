@@ -13,14 +13,23 @@
  * other units call them by those names. The const structs in .rodata (@N) are the constant parts
  * of the filter queries' initializers.
  *
- * NonMatching (51 of 53 functions match; the two pool getters since wave 40, see LinkPool):
- * - fn_8001EE0C and fn_800201D4: the code is the game's, but GC/2.7 gives the variables other
- *   callee-saved registers (fn_8001EE0C: the game puts the function's own locals in r31 down and
- *   the arguments below them; fn_800201D4: the game has the shape in r31 and the triangle in r30).
- *   Wave 41: copy propagation off makes both worse (178 and 268 rows; 213 and 283 with the pragma,
- *   probes/Game_UnkCollisionQuery_80020D40_W41.py). Wave 43: the triangles made by a new
- *   expression through a pool operator new (probes/Game_UnkCollisionQuery_80020D40_W43.py) give
- *   the same code; no optimizer pragma over the file helps (_W43scan.py).
+ * NonMatching (52 of 53 functions match; the two pool getters since wave 40, see LinkPool):
+ * - fn_800201D4 matches since wave 44 (probes/Game_UnkCollisionQuery_80020D40_W44.py, _W44b.py;
+ *   tools/alloctrace.py shows GC/2.7's colouring). Three things were wrong, none of them the
+ *   register choice itself: `point` is declared before `center` and the zero vector is a
+ *   temporary (the stack); the negated depth is a local declared after px, py and pz (float nodes
+ *   are coloured in descending index, locals being numbered in reverse declaration order); and
+ *   CollisionResult::operator new is the out-of-line function at 0x80026518, not an inline
+ *   wrapper round a C-named one: the wrapper's return value is one more coalesced copy per new
+ *   expression, GC/2.7 counts coalesced copies in their neighbours' degrees for good, and with
+ *   15 of them `intersection` stood at exactly 29 neighbours (the number of registers) in the
+ *   pass that pushes `triangle` and `shape`, so it was pushed a pass later and coloured first.
+ * - fn_8001EE0C (268 rows, 821 instructions for 820): not only registers. Retail has the sector
+ *   walk 4 bytes higher (708, here 704) with a 4-byte local below the tree walk instead of above
+ *   the three at 996-1004, other slots for the temporaries of the contact (76/88/124/132/340),
+ *   and in SweepBox's else arms the sum's value created before the difference's (f0/f1 swapped),
+ *   which a plain inline SweepBox does not give. Not worked further in wave 44; the earlier
+ *   notes (copy propagation off 178/268 rows, a pool operator new, file-wide pragmas) stand.
  * - Data: the function-local statics are written out here (their constructors and destructors have C names); the game's are real
  *   ones, which puts the pools' storage after AttackIgnorePoolObject's in .bss, and without
  *   that object's destructor record (this unit sees no destructor for it). */
@@ -197,7 +206,9 @@ namespace Collision {
  * contact. Allocated by fn_80026518, deleted by fn_800265A4. */
 class CollisionResult {
   public:
-    /* fn_80026518 (a later unit). */
+    /* 0x80026518 (Game/CollisionResult.cpp). Out of line: an inline wrapper round a C-named
+     * function adds a copy of the result to every new expression, and GC/2.7 counts those copies
+     * when it orders the saved registers (see fn_800201D4). */
     static void *operator new(size_t size);
 
     CollisionResult(RangeBase *shape, UnkColliHit *hit, s32 arg);
@@ -228,12 +239,6 @@ SIZE_ASSERT(CollisionResultList, 0x1C);
 
 using SonicteamUSA::System::Collision::CollisionResult;
 using SonicteamUSA::System::Collision::CollisionResultList;
-
-extern "C" void *fn_80026518(u32 size);
-
-inline void *CollisionResult::operator new(size_t size) {
-    return fn_80026518(size);
-}
 
 /* An iterator over a list's results (constructed out of line by fn_8001EDFC). */
 struct UnkResultIter;
@@ -1043,9 +1048,13 @@ extern "C" void fn_800201D4(CollisionQuery *query, RpIntersection *intersection,
     Vec3f e2;
     Vec3f q;
     float depth = intersection->t.sphere.radius * distance;
-    float px = triangle->normal.x * -depth;
-    float py = triangle->normal.y * -depth;
-    float pz = triangle->normal.z * -depth;
+    float px;
+    float py;
+    float pz;
+    float nd = -depth;
+    px = triangle->normal.x * nd;
+    py = triangle->normal.y * nd;
+    pz = triangle->normal.z * nd;
     px += intersection->t.sphere.center.x;
     py += intersection->t.sphere.center.y;
     pz += intersection->t.sphere.center.z;
@@ -1061,8 +1070,8 @@ extern "C" void fn_800201D4(CollisionQuery *query, RpIntersection *intersection,
     float u;
     float v;
     fn_800211F0(&e1, &e2, &q, reinterpret_cast<Vec3f *>(&triangle->normal), &u, &v);
-    ColliVector center(ret::fn_800169F8(reinterpret_cast<Vec3f *>(&intersection->t.sphere.center)));
     ColliVector point;
+    ColliVector center(ret::fn_800169F8(reinterpret_cast<Vec3f *>(&intersection->t.sphere.center)));
     s32 type;
     float nearest;
     if (u < -0.0001f) {
@@ -1114,10 +1123,9 @@ extern "C" void fn_800201D4(CollisionQuery *query, RpIntersection *intersection,
         NEW_HIT(hit, shape, &contact)
         result = new CollisionResult(shape, hit, 0);
     } else {
-        Vec3f zero(0.0f, 0.0f, 0.0f);
         UnkColliContact_8001FF00 contact;
         fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, shape->GetNormal(),
-                    type, index, 1, &zero);
+                    type, index, 1, &(const Vec3f &)Vec3f(0.0f, 0.0f, 0.0f));
         UnkColliHit *hit;
         NEW_HIT(hit, shape, &contact)
         result = new CollisionResult(shape, hit, 0);

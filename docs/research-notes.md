@@ -1175,6 +1175,51 @@ Seven functions closed and three units flipped (`RenderWare/RpDMorphGeometry`,
   ranks that no declaration order, wrapper or helper tried moves; `RpSkinGameCube`'s `fn_8044F740`
   is one reassociated sum.
 
+## The register allocator (wave 44)
+
+Register-order residues ("same instructions, other callee-saved registers", "f0 and f1 swapped")
+are not GC/2.7's whim. `python tools/alloctrace.py -u Game/Unit -s symbol` runs the compiler under
+the Windows debug API, reads its interference graph, costs, simplification stack and colours for
+one function, and replays the algorithm on them (`--ir` prints the instructions with their virtual
+registers, `--node N` a node's neighbours). What it showed, checked against small test units:
+
+- **Colouring.** There are K = 29 general registers (32 float). Passes over the nodes in ascending
+  index push every node with fewer than K neighbours, until a pass pushes nothing; then the node
+  with the lowest cost/degree goes (cost: uses plus definitions under `-O4,s`, no loop weights;
+  ties: the highest index) and the passes resume. Nodes are coloured in reverse push order, each
+  with the lowest-numbered free register among the volatile ones and the callee-saved ones already
+  handed out, else the next new callee-saved one (r31 down). So r31 goes to the node pushed last,
+  and a later node reuses the lowest free saved register, not the highest.
+- **Degree counts dead copies.** A node's neighbours include the physical registers (12 for a
+  value that lives across a call, so 17 more are the limit) and every virtual register it ever
+  interfered with, also those coalesced away: the copy of each call result that is kept
+  (`MR vT, r3; MR var, vT`), the return value of an expanded inline wrapper, the address of a
+  global passed as an argument. Those are never pushed. A long-lived variable is therefore stuck
+  until its other neighbours go, and one copy more or less changes the pass it is pushed in.
+- **Indices.** Parameters in order; declared locals above them in reverse declaration order
+  (nested blocks included); above those the value temporaries of statements with cleanup and of
+  new expressions, in reverse order of appearance (a declared variable initialised by such a
+  statement is that temporary); above those the locals of expanded inline calls; then the back
+  end's temporaries in creation order. In a small function everything is pushed in one pass, which
+  gives the known rule (locals in declaration order from r31, then the parameters backwards).
+- **What follows for sources.** (1) Float temporaries are coloured in descending index: a value
+  that retail has in a higher register than the products made from it was a local declared after
+  them (`fn_800201D4`: `float px; float py; float pz; float nd = -depth;`). (2) A class's
+  `operator new` written as an inline wrapper round a C-named function costs one coalesced copy
+  per new expression; `CollisionResult::operator new` is the real function at 0x80026518 now, which
+  matched `fn_800201D4` and took `Game/CharaColliManager`'s five open functions from 350 rows to
+  171. (3) A new expression emulated as `p = allocate(); if (p) p = construct(p)` leaves `p` a
+  declared local, numbered below the temporaries; the conditional the compiler itself makes
+  (`p = p ? construct(p, ...) : p`) or an inline function returning it moves it up
+  (`fn_800C4DE0`, `fn_800C5478`, `fn_800C5D74`). Units that reach pool allocators and
+  constructors by C name (`fn_8001FC88`, `fn_8002686C`, `fn_800267B0`, `fn_8001FADC`,
+  `fn_800270CC`, `fn_8001FFA4`) would be better served by real members; that rename spans
+  `Game/RangeBase.h` and several linked units and was not done. (4) An `int` parameter passed to
+  a `u32` parameter of an inline call is a second node with its own register (`fn_800C5938`).
+  (5) Before recording a register floor, diff the stack offsets too: `fn_800201D4` and
+  `fn_8001EE0C` were listed as register-only for three waves while two locals stood in the other
+  order and a vector was a named local instead of a temporary.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

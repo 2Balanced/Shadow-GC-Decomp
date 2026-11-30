@@ -35,7 +35,7 @@ namespace Collision {
  * of its list (or of its pool) and its flags (bit 0: from the heap, bit 1: a list's end). */
 class CollisionResult {
   public:
-    /* From the result pool, or from the heap (fn_80026518). */
+    /* From the result pool, or from the heap (0x80026518). */
     static void *operator new(size_t size);
 
     CollisionResult();
@@ -145,17 +145,12 @@ UnkColliHitFields_8002686C *fn_800267F8(UnkColliContact_8001FF00 *contact, const
 void fn_80026718(UnkColliHitFields_8002686C *hit);
 UnkColliHitFields_8002686C *fn_800266DC(UnkColliHitFields_8002686C *hit, short flags);
 CollisionResult *fn_800265A4(CollisionResult *result, short flags);
-void *fn_80026518(u32 size);
 ResultPool *fn_800264A8(void);
 void fn_80026430(CollisionResult *result);
 }
 
 /* The result pool's instance (Game/UnkCollisionQuery_80020D40.cpp). */
 extern ResultPool *lbl_805EE078;
-
-inline void *CollisionResult::operator new(size_t size) {
-    return fn_80026518(size);
-}
 
 /* Inserts result before the position it (nothing when it is at no result). */
 inline void InsertBefore(CollisionResultList *list, const ResultIter *it, CollisionResult *result) {
@@ -606,7 +601,7 @@ extern "C" u32 fn_80026588(CollisionResult *result) {
 }
 
 /* The result's operator new: from the result pool, or from the heap. */
-extern "C" void *fn_80026518(u32 size) {
+void *CollisionResult::operator new(size_t size) {
     CollisionResult *result = fn_800271A8(fn_800264A8());
     if (result != 0) {
         result->m_flags = 0;

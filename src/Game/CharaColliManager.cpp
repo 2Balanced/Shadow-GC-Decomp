@@ -7,31 +7,38 @@
  * name, member and function names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * NonMatching: every section matches and the unit links byte for byte except fn_800C4DE0,
- * fn_800C5478, fn_800C5938, fn_800C5D74 and fn_800C6C80, which differ only in the choice of
- * callee-saved registers (same instructions and stack layout). Two unused functions
- * (DrawColliders, PoolConstants) place the list's iterator functions and order the .sdata2
- * constants as retail has them; the linker strips them.
- * Wave 39, what was measured: in fn_800C5478 and fn_800C5D74 two variables are ranked differently
- * and the rest keep their order (retail: i r31, attack r30, manager r29, the list offset r28, the
- * collider r27, sphere/line r26, kind r25, results r24, collect, filter, filterArg; here i is
- * fifth, r27, and results sixth, r26); in fn_800C4DE0 only `filter` is (r20 in retail, above the
- * four block temporaries; r16 here, below them, next to filterArg). Declaring i and the collider
- * at the top of the function, and copying filter or filterArg into a local declared first or
- * after `still`, change nothing: the copies are coalesced away. Wave 41
- * (probes/Game_CharaColliManager_W41.py): with copy propagation off the copies stay, but they add
- * instructions (fn_800C5478 258 of 256) and move nothing the right way; a copy of filter declared
- * first in fn_800C4DE0 is no better. Wave 42 (probes/Game_CharaColliManager_W42.py): the manager
- * as a pointer to const (with a plain local made from it) costs 9 more rows in either query.
- * Wave 43, the optimizer-pragma sweep (probes/Game_CharaColliManager_W43p*.py: opt_common_subs,
- * opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
- * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around each of the five,
- * then 14 pairs): fewer instruction rows but a lower objdiff score, so none is kept -
- * opt_common_subs off takes fn_800C6C80 from 114 rows to 64 (still i r27/kind r18/j r26 where
- * retail has r26/r27/r25, and two loads formed differently) and opt_propagation off
- * fn_800C5478 and fn_800C5D74 from 75 to 65, while objdiff drops from 98.7% to 98.5% and from
- * 98.5% to 96.5%; nothing moves fn_800C4DE0 (37 rows: retail's filter r20 is above the block
- * temporaries r16-r19 and filterArg r15) or fn_800C5938 (49). */
+ * NonMatching (102 of 104 functions): fn_800C5938 (7 rows) and fn_800C6C80 (104 rows) differ in
+ * the choice of callee-saved registers only. Two unused functions (DrawColliders, PoolConstants)
+ * place the list's iterator functions and order the .sdata2 constants as retail has them; the
+ * linker strips them.
+ * Wave 44 (probes/Game_CharaColliManager_W44.py, _W44b.py; tools/alloctrace.py): fn_800C4DE0,
+ * fn_800C5478 and fn_800C5D74 match. What decided them is how GC/2.7 numbers and counts the
+ * values of new expressions, which the earlier waves' pragma and copy probes could not reach:
+ * - CollisionResult::operator new is the out-of-line function at 0x80026518 (renamed in
+ *   symbols.txt), not an inline wrapper: the wrapper's return value is a coalesced copy that
+ *   stays in its neighbours' degrees (350 rows over the five functions to 171).
+ * - The hits stand for new expressions of a class whose operator new and constructors have C
+ *   names in several units (fn_8001FC88, fn_8002686C, fn_800267B0). A new expression's value is
+ *   a compiler temporary numbered above the declared locals, and nodes of equal standing are
+ *   pushed in index order; a declared `hit` filled by an if is numbered below the result's
+ *   temporary and trades registers with it. The 3-argument hits come from the inline NewHit_
+ *   (an expanded inline's local is numbered above both), the 4-argument one is the conditional
+ *   a new expression lowers to (hit = hit ? construct(hit, ...) : hit). The lists stay as they
+ *   were (the conditional costs 40 rows there).
+ * - fn_800C5938: `kind` is u32 (as an int it was converted for BitTable::Get into a copy with a
+ *   register of its own, one instruction more), and `i` is declared ahead of nearestShape
+ *   (retail: i r27, nearestShape r26). Left: retail colours the first result's temporary (r21)
+ *   before the hit (r20) and the collider (r20); here the hit's inline local is numbered above
+ *   both. The hit as a declared local, at the top or in place, the collider assigned apart, the
+ *   result through an inline function (253 instructions) and their pairs all stay at 7 rows or
+ *   worse; a real new expression for the hit needs the three C names renamed in every unit that
+ *   uses them (Game/RangeBase.h, CharaColliBody, CharaColliGeneral, CollisionResult).
+ * - fn_800C6C80 (104 rows: i r27/kind r18/j r26 where retail has r26/r27/r25) was not reached;
+ *   shapesearch's best single steps are split:known (32 rows, 478 instructions) and
+ *   opt_common_subs off (34).
+ * Earlier waves, for the record: copy propagation off, const manager, the single-pragma sweep and
+ * 14 pairs (probes/Game_CharaColliManager_W41.py, _W42.py, _W43p*.py) moved nothing the right way.
+ */
 #define CHARACOLLI_BASE_MEMBERS
 #include "Game/AttackIgnoreList.h"
 #include "Game/BitTable.h"
@@ -112,7 +119,7 @@ void fn_80026D8C(CollisionResultList *list, CollisionResult *result);
 
 /* A result's allocation; a contact's hit as a collider hands it out, with the length of the move
  * (fn_800267B0); the hit's object, its position and normal. */
-void *fn_80026518(u32 size);
+
 UnkColliHit_8002686C *fn_800267B0(UnkColliHit_8002686C *hit, SonicteamUSA::System::Range::RangeBase *shape,
                                   const UnkColliContact_8001FF00 *contact, float move);
 s32 fn_80099080(void *object);
@@ -147,6 +154,16 @@ template <> inline void weak_ptr<CharaColliBase>::reset() {
 }
 } // namespace boost
 
+/* A hit from the pool: stands for the game's new expression (see the header comment). */
+inline UnkColliHit_8002686C *NewHit_(SonicteamUSA::System::Range::RangeBase *shape,
+                                     const UnkColliContact_8001FF00 *contact) {
+    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+    if (hit) {
+        hit = fn_8002686C(hit, shape, contact);
+    }
+    return hit;
+}
+
 namespace SonicteamUSA {
 namespace System {
 namespace Collision {
@@ -155,9 +172,7 @@ namespace Collision {
  * or a contact found, the shapes on either side and the hit (0x24 bytes; names inferred). */
 class CollisionResult {
   public:
-    static void *operator new(u32 size) {
-        return fn_80026518(size);
-    }
+    static void *operator new(size_t size);
 
     CollisionResult(boost::weak_ptr<CharaColliBase> collider, SonicteamUSA::System::Range::RangeBase *shape,
                     UnkColliHit_8002686C *hit, SonicteamUSA::System::Range::RangeBase *ownShape)
@@ -1028,10 +1043,7 @@ CollisionResultList *fn_800C5D74(Manager *manager, const UnkDebugLine_80020A20 *
                 fn_8001FF00(&contact);
                 SonicteamUSA::System::Range::RangeBase *shape = collider->vf_0x60(line, &contact, filter, filterArg);
                 if (shape) {
-                    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
-                    if (hit) {
-                        hit = fn_8002686C(hit, shape, &contact);
-                    }
+                    UnkColliHit_8002686C *hit = NewHit_(shape, &contact);
                     CollisionResult *result = new CollisionResult(colliderRef, shape, hit, 0);
                     if (results == 0) {
                         CollisionResultList *list = (CollisionResultList *)fn_8001FADC(0x1C);
@@ -1068,15 +1080,16 @@ CollisionResultList *fn_800C5D74(Manager *manager, const UnkDebugLine_80020A20 *
 }
 
 /* The first collider of the kinds that touch kind which a line meets. */
-CollisionResult *fn_800C5938(Manager *manager, const UnkDebugLine_80020A20 *line, int kind, bool collect,
+CollisionResult *fn_800C5938(Manager *manager, const UnkDebugLine_80020A20 *line, u32 kind, bool collect,
                              CharaColliBase::Filter filter, u32 filterArg, boost::weak_ptr<CharaColliAttack> attack) {
     CollisionResult *result = 0;
     boost::shared_ptr<CharaColliBase> nearest;
+    int i;
     SonicteamUSA::System::Range::RangeBase *nearestShape = 0;
     UnkColliContact_8001FF00 nearestContact;
     fn_8001FF00(&nearestContact);
     UnkDebugLine_80020A20 segment(*line);
-    for (int i = 0; i < manager->m_count; i++) {
+    for (i = 0; i < manager->m_count; i++) {
         if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
             continue;
         }
@@ -1120,10 +1133,7 @@ CollisionResult *fn_800C5938(Manager *manager, const UnkDebugLine_80020A20 *line
     }
     if (nearestShape) {
         if (collect) {
-            UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
-            if (hit) {
-                hit = fn_8002686C(hit, nearestShape, &nearestContact);
-            }
+            UnkColliHit_8002686C *hit = NewHit_(nearestShape, &nearestContact);
             result = new CollisionResult(nearest, nearestShape, hit, 0);
         } else {
             result = new CollisionResult(nearest, nearestShape, 0, 0);
@@ -1178,10 +1188,7 @@ CollisionResultList *fn_800C5478(Manager *manager, const UnkSphere_8004E6CC *sph
                 fn_8001FF00(&contact);
                 SonicteamUSA::System::Range::RangeBase *shape = collider->vf_0x68(sphere, &contact, filter, filterArg);
                 if (shape) {
-                    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
-                    if (hit) {
-                        hit = fn_8002686C(hit, shape, &contact);
-                    }
+                    UnkColliHit_8002686C *hit = NewHit_(shape, &contact);
                     CollisionResult *result = new CollisionResult(colliderRef, shape, hit, 0);
                     if (results == 0) {
                         CollisionResultList *list = (CollisionResultList *)fn_8001FADC(0x1C);
@@ -1284,9 +1291,7 @@ CollisionResultList *fn_800C4DE0(Manager *manager, const UnkSphere_8004E6CC *sph
                         }
                     }
                     UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
-                    if (hit) {
-                        hit = fn_800267B0(hit, shape, &contact, fn_8040CF2C(move));
-                    }
+                    hit = hit ? fn_800267B0(hit, shape, &contact, fn_8040CF2C(move)) : hit;
                     CollisionResult *result = new CollisionResult(colliderRef, shape, hit, 0);
                     if (results == 0) {
                         CollisionResultList *list = (CollisionResultList *)fn_8001FADC(0x1C);
