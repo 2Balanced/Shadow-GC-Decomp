@@ -22,7 +22,11 @@
  * and moves them into the data pointer's r31 after the animation state is read, and its counters
  * take r26; GC/2.7 gives the weights r26 and the counter r31. Wave 44: the animation state's size
  * is a signed variable in R1DMorphAtomicCreateAnimation, which gives retail's order around its
- * allocation, 30 -> 20 rows, see RpDMorphGeometry.c). */
+ * allocation, 30 -> 20 rows, see RpDMorphGeometry.c). Wave 45 (probes/RenderWare_RpDMorph_W45e.py,
+ * W45f): one exit for the stop and start paths and the stop loop written in place take it to 14
+ * rows: retail still reads the weights pointer into r0 and copies it into the data pointer's r31
+ * (one instruction more), and the new weights' byte size takes r26, ours r27; the body as an
+ * inline copy helper keeps fn_80444088 at 13 rows (W45-W45d). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -324,8 +328,9 @@ static inline R1Atomic *R1DMorphAtomicCreateAnimation(R1Atomic *atomic) {
  * frame), or with NULL stops it. */
 static inline void R1DMorphAtomicStopAnimation(R1Atomic *atomic, R1DMorphAtomicData *data) {
     u32 i;
-    for (i = 0; i < fn_80443A54(atomic->m_geometry); i++) {
-        data->m_animation->m_currentFrames[i] = NULL;
+    u32 offset;
+    for (offset = 0, i = 0; i < fn_80443A54(atomic->m_geometry); i++, offset += sizeof(R1DMorphFrame *)) {
+        *(R1DMorphFrame **)((u8 *)data->m_animation->m_currentFrames + offset) = NULL;
     }
     data->m_animation->m_animation = NULL;
 }
@@ -334,10 +339,13 @@ R1Atomic *fn_804443A0(R1Atomic *atomic, R1DMorphAnimation *animation) {
     R1DMorphAtomicData *data = R1DMorphAtomicGetData(atomic);
     if (animation == NULL) {
         if (data->m_animation != NULL) {
-            R1DMorphAtomicStopAnimation(atomic, data);
+            u32 i;
+            for (i = 0; i < fn_80443A54(atomic->m_geometry); i++) {
+                data->m_animation->m_currentFrames[i] = NULL;
+            }
+            data->m_animation->m_animation = NULL;
         }
-        return atomic;
-    }
+    } else {
     if (data->m_animation == NULL && R1DMorphAtomicCreateAnimation(atomic) == NULL) return NULL;
     if (data->m_values == NULL && R1DMorphAtomicCreateValues(atomic, R1DMorphAtomicGetData(atomic)) == NULL) {
         return NULL;
@@ -362,6 +370,7 @@ R1Atomic *fn_804443A0(R1Atomic *atomic, R1DMorphAnimation *animation) {
             }
             values++;
         }
+    }
     }
     return atomic;
 }

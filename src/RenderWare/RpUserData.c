@@ -11,8 +11,10 @@
  * counter as retail does (docs/research-notes.md); the list is a named local of the caller, and the
  * copy's source and the size helper's declaration order follow retail's loads and registers
  * (probes/RenderWare_RpUserData_W41*.py).
- * fn_80452434 (the list copy) has retail's instructions but other registers for its inlined loop
- * induction variables (34-37 rows in every shape tried, W41d-W41f).
+ * fn_80452434 (the list copy) matched in wave 45 (probes/RenderWare_RpUserData_W45*.py): the
+ * destination array through an inline getter (its result is coloured ahead of the locals), the
+ * source array through the same getter after it, the string cursors stepped as pointers, and
+ * fromStrings declared first.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -224,14 +226,18 @@ void *fn_80452228(u32 *out, void *stream) {
 /* Duplicates a string (the argument expressions are evaluated again, as a macro does). */
 #define USERDATA_STRING_COPY(dest, source)                                              do {                                                                                    (dest) = NULL;                                                                      if ((source) != NULL) {                                                                 (dest) = (char *)rwAlloc(rwStringLength(source) + 1, 0x30002);                      if ((dest) != NULL) {                                                                   rwStringCopy((dest), (source));                                                 }                                                                               }                                                                               } while (0)
 
+static inline UserDataArray *UserDataListArray(const UserDataList *list, s32 index) {
+    return &list->userData[index];
+}
+
 /* Copies one list into another (the copy callback's work): every array and string is duplicated. */
 void fn_80452434(UserDataList *dest, const UserDataList *source) {
+    char **fromStrings;
     UserDataArray *fromArrays;
     UserDataArray *from;
     UserDataArray *to;
     s32 i;
     s32 j;
-    char **fromStrings;
     char **toStrings;
     u32 size;
 
@@ -240,8 +246,8 @@ void fn_80452434(UserDataList *dest, const UserDataList *source) {
     if (dest->numElements > 0) {
         dest->userData = (UserDataArray *)rwAlloc(dest->numElements * sizeof(UserDataArray), 0x3011F);
         for (i = 0; i < dest->numElements; i++) {
-            from = &source->userData[i];
-            to = &dest->userData[i];
+            to = UserDataListArray(dest, i);
+            from = UserDataListArray(source, i);
             to->format = from->format;
             to->numElements = from->numElements;
             if (from->name != NULL) {
@@ -254,11 +260,13 @@ void fn_80452434(UserDataList *dest, const UserDataList *source) {
                     fromStrings = (char **)from->data;
                     toStrings = (char **)to->data;
                     for (j = 0; j < to->numElements; j++) {
-                        if (fromStrings[j] == NULL) {
-                            toStrings[j] = NULL;
+                        if (*fromStrings == NULL) {
+                            *toStrings = NULL;
                         } else {
-                            USERDATA_STRING_COPY(toStrings[j], fromStrings[j]);
+                            USERDATA_STRING_COPY(*toStrings, *fromStrings);
                         }
+                        fromStrings++;
+                        toStrings++;
                     }
                 } else {
                     memcpy(to->data, from->data, size);

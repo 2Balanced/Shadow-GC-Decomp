@@ -15,9 +15,18 @@
  * with its body in an inline function (AttachHierarchy: retail copies the zeroed counter), the
  * keyframe stream functions with their locals declared in retail's register order (the write
  * takes the animation first, as RpHAnimKeyFrameStreamWrite does).
- * NonMatching: fn_80445E08, fn_8044621C, fn_80446790, fn_804468D0 (drafts), fn_80445CF4 (58 of
- * 69 rows: written as the nine matrix entries over the quaternion's components, retail keeps only z,
- * w and w*y in saved float registers where GC/2.7 keeps all four components; wave 42).
+ * Wave 45 (probes/RenderWare_RpHAnim_W45*.py): the keyframe callbacks rewritten over typed key
+ * frames with void * parameters, as RenderWare's callbacks take them. fn_804468D0 (add) and
+ * fn_80446790 (multiply by the inverse) match: the stores through a non-const frame make GC/2.7
+ * reload the operands as retail does, the inverse is the start rotation's reciprocal (left
+ * unset for a zero rotation) applied to a structure copy of the frame's rotation. fn_80445CF4
+ * (apply) matches with the squares, cross terms and w products in three vector temporaries filled
+ * in that order from const components. fn_80445E08 (interpolate) and fn_8044621C (blend) are the
+ * spherical blend over an inline single-precision arc cosine (its float words read and written
+ * through named unions) and an inline sine polynomial; each is left with 19 rows, the float
+ * registers of the angle's sine polynomial and of the 1.0 of its reciprocal (retail f3-f9 and
+ * f2, ours one lower and f9): statement order, the polynomial's spelling, a reciprocal helper
+ * and const locals do not move them (W45e-W45k).
  * Wave 44: fn_804472AC matches with the free list's allocation in an inline function that returns
  * `void *`: the cast to the hierarchy keeps the result in a temporary (r0) until the interpolator
  * call's arguments are loaded, so the hierarchy takes the key frame size's r31.
@@ -78,19 +87,33 @@ typedef struct R1HAnimMatrix {
 
 /* Keyframe apply: the rotation and translation as a matrix. */
 void fn_80445CF4(R1HAnimMatrix *matrix, R1HAnimKeyFrame *frame) {
-    float x = frame->imag.x;
-    float y = frame->imag.y;
-    float z = frame->imag.z;
-    float w = frame->real;
-    matrix->right.x = 1.0f - 2.0f * (y * y + z * z);
-    matrix->right.y = 2.0f * (x * y + w * z);
-    matrix->right.z = 2.0f * (z * x - w * y);
-    matrix->up.x = 2.0f * (x * y - w * z);
-    matrix->up.y = 1.0f - 2.0f * (x * x + z * z);
-    matrix->up.z = 2.0f * (y * z + w * x);
-    matrix->at.x = 2.0f * (z * x + w * y);
-    matrix->at.y = 2.0f * (y * z - w * x);
-    matrix->at.z = 1.0f - 2.0f * (x * x + y * y);
+    const float x = frame->imag.x;
+    const float y = frame->imag.y;
+    const float z = frame->imag.z;
+    const float w = frame->real;
+    R1V3d square;
+    R1V3d cross;
+    R1V3d wimag;
+
+    square.x = x * x;
+    square.y = y * y;
+    square.z = z * z;
+    cross.x = y * z;
+    cross.y = z * x;
+    cross.z = x * y;
+    wimag.x = w * x;
+    wimag.y = w * y;
+    wimag.z = w * z;
+
+    matrix->right.x = 1.0f - 2.0f * (square.y + square.z);
+    matrix->right.y = 2.0f * (cross.z + wimag.z);
+    matrix->right.z = 2.0f * (cross.y - wimag.y);
+    matrix->up.x = 2.0f * (cross.z - wimag.z);
+    matrix->up.y = 1.0f - 2.0f * (square.x + square.z);
+    matrix->up.z = 2.0f * (cross.x + wimag.x);
+    matrix->at.x = 2.0f * (cross.y + wimag.y);
+    matrix->at.y = 2.0f * (cross.x - wimag.x);
+    matrix->at.z = 1.0f - 2.0f * (square.x + square.y);
     matrix->pos.x = 0.0f;
     matrix->pos.y = 0.0f;
     matrix->pos.z = 0.0f;
@@ -100,169 +123,157 @@ void fn_80445CF4(R1HAnimMatrix *matrix, R1HAnimKeyFrame *frame) {
     matrix->pos.z = frame->t.z;
 }
 
-static inline float AnglePolynomial(float dot) {
-    float x = dot * dot;
-    float a = 3.479331e-05f * x + 0.000791535f;
-    float b = x * a + -0.040055536f;
-    float c = 0.077038154f * x + -0.688284f;
-    float d = x * b + 0.20121253f;
-    float e = x * c + 2.0209458f;
-    float f = x * d + -0.32556581f;
-    float g = x * e + -2.403395f;
-    float h = x * f + 0.16666667f;
-    float i = x * g + 1.0f;
-    float j = x * h;
-    float k = j / i;
-    float l = 7.5497894e-08f - dot * k;
-    float m = dot - l;
-    return 1.5707963f - m;
-}
+typedef union HAnimFloatWord {
+    float value;
+    s32 word;
+} HAnimFloatWord;
 
-static inline float AngleSqrt(float dot, int negative) {
-    float x = 0.5f * (negative ? 1.0f + dot : 1.0f - dot);
-    float root = fn_80482340(x);
-    u32 rootBits;
-    float adjusted;
-    float a, b, c, d, e, f, g, h;
-    float numerator, denominator, first, second;
-    if (negative) {
-        float i, j, k;
-        a = 3.479331e-05f * x + 0.000791535f;
-        b = x * a + -0.040055536f;
-        c = 0.077038154f * x + -0.688284f;
-        d = x * b + 0.20121253f;
-        e = x * c + 2.0209458f;
-        f = x * d + -0.32556581f;
-        g = x * e + 0.16666667f;
-        h = x * g;
-        i = h / 1.0f;
-        j = i * root - 7.5497894e-08f;
-        k = 7.5497894e-08f + j;
-        return 3.1415925f - 2.0f * k;
+/* The arc cosine (single precision, rational approximations on three ranges). */
+static inline float HAnimACos(float x) {
+    HAnimFloatWord low;
+    HAnimFloatWord root;
+    HAnimFloatWord word;
+    s32 ix;
+    s32 hx;
+    float z;
+    float p;
+    float q;
+    float r;
+    float s;
+    float w;
+    float c;
+    float df;
+
+    word.value = x;
+    hx = word.word;
+    ix = hx & 0x7FFFFFFF;
+    if (ix >= 0x3F800000) {
+        if (hx > 0) {
+            return 0.0f;
+        }
+        return 3.1415927f;
     }
-
-    rootBits = *(u32 *)&root;
-    rootBits &= 0xFFFFF000;
-    adjusted = *(float *)&rootBits;
-    a = 3.479331e-05f * x + 0.000791535f;
-    b = x * a + -0.040055536f;
-    c = 0.077038154f * x + -0.688284f;
-    d = x * b + 0.20121253f;
-    e = x * c + 2.0209458f;
-    f = x * d + -0.32556581f;
-    g = x * e + 0.16666667f;
-    h = x * f + -2.403395f;
-    numerator = x - adjusted * adjusted;
-    denominator = root + adjusted;
-    first = numerator / denominator;
-    second = (x * g) / (x * h + 1.0f);
-    return 2.0f * (adjusted + second * root + first);
-}
-
-static inline float Angle(float dot) {
-    u32 bits = *(u32 *)&dot;
-    u32 magnitude = bits << 1;
-    if (magnitude >= 0x3F800000) {
-        return (bits & 0x80000000) ? 3.1415927f : 0.0f;
+    if (ix < 0x3F000000) {
+        if (ix <= 0x23000000) {
+            return 1.5707964f;
+        }
+        z = x * x;
+        p = z * (0.16666667f + z * (-0.32556581f + z * (0.20121253f + z * (-0.040055536f + z * (0.000791535f + z * 0.00003479331f)))));
+        q = 1.0f + z * (-2.403395f + z * (2.0209458f + z * (-0.688284f + z * 0.077038154f)));
+        r = p / q;
+        return 1.5707963f - (x - (7.5497894e-08f - x * r));
+    } else if (hx < 0) {
+        z = (1.0f + x) * 0.5f;
+        p = z * (0.16666667f + z * (-0.32556581f + z * (0.20121253f + z * (-0.040055536f + z * (0.000791535f + z * 0.00003479331f)))));
+        q = 1.0f + z * (-2.403395f + z * (2.0209458f + z * (-0.688284f + z * 0.077038154f)));
+        s = fn_80482340(z);
+        r = p / q;
+        w = r * s - 7.5497894e-08f;
+        return 3.1415925f - 2.0f * (s + w);
+    } else {
+        s32 idf;
+        z = (1.0f - x) * 0.5f;
+        s = fn_80482340(z);
+        df = s;
+        root.value = df;
+        idf = root.word;
+        low.word = idf & 0xFFFFF000;
+        df = low.value;
+        c = (z - df * df) / (s + df);
+        p = z * (0.16666667f + z * (-0.32556581f + z * (0.20121253f + z * (-0.040055536f + z * (0.000791535f + z * 0.00003479331f)))));
+        q = 1.0f + z * (-2.403395f + z * (2.0209458f + z * (-0.688284f + z * 0.077038154f)));
+        r = p / q;
+        w = r * s + c;
+        return 2.0f * (df + w);
     }
-    if (magnitude < 0x3F000000) {
-        if (magnitude <= 0x23000000) return 1.5707964f;
-        return AnglePolynomial(dot);
+}
+
+/* The sine (odd polynomial). */
+static inline float HAnimSin(float x) {
+    float x2 = x * x;
+    float p = (-0.16666667f + x2 * (0.008333334f + x2 * (-0.0001984127f + x2 * (2.7557314e-06f + x2 * (-2.505076e-08f + x2 * 1.589691e-10f)))));
+    return x + x2 * x * p;
+}
+
+/* Keyframe interpolate: a spherical blend of the rotations, a linear one of the translations,
+ * at the time's fraction between the two frames. */
+void fn_80445E08(void *pOut, void *pIn1, void *pIn2, float time) {
+    R1HAnimKeyFrame *out = (R1HAnimKeyFrame *)pOut;
+    R1HAnimKeyFrame *in1 = (R1HAnimKeyFrame *)pIn1;
+    R1HAnimKeyFrame *in2 = (R1HAnimKeyFrame *)pIn2;
+    float alpha = (time - in1->time) / (in2->time - in1->time);
+    float beta;
+    float cosTheta;
+
+    cosTheta = in1->imag.x * in2->imag.x + in1->imag.y * in2->imag.y + in1->imag.z * in2->imag.z + in1->real * in2->real;
+    out->t.x = in1->t.x + alpha * (in2->t.x - in1->t.x);
+    out->t.y = in1->t.y + alpha * (in2->t.y - in1->t.y);
+    out->t.z = in1->t.z + alpha * (in2->t.z - in1->t.z);
+
+    if (cosTheta < 0.0f) {
+        cosTheta = -cosTheta;
+        in2->imag.x = -in2->imag.x;
+        in2->imag.y = -in2->imag.y;
+        in2->imag.z = -in2->imag.z;
+        in2->real = -in2->real;
     }
-    return AngleSqrt(dot, (bits & 0x80000000) != 0);
-}
-
-static inline void NormalizeWeights(float angle, float *first, float *second) {
-    float angle2 = angle * angle;
-    float f0 = 1.589691e-10f * angle2 + -2.505076e-08f;
-    float f3 = angle2 * f0 + 2.7557314e-06f;
-    float f1 = 1.589691e-10f * (*first * *first) + -2.505076e-08f;
-    float f2 = 1.589691e-10f * (*second * *second) + -2.505076e-08f;
-    float f7;
-    float f6;
-    float f3a;
-    float scale;
-    float f2a;
-    float f1a;
-    f3 = angle2 * f3 + -0.0001984127f;
-    f1 = *first * *first * f1 + 2.7557314e-06f;
-    f2 = *second * *second * f2 + 2.7557314e-06f;
-    f3 = angle2 * f3 + 0.008333334f;
-    f7 = angle2 * angle;
-    f1 = *first * *first * f1 + -0.0001984127f;
-    f3 = angle2 * f3 + -0.16666667f;
-    f2 = *second * *second * f2 + -0.0001984127f;
-    f1 = *first * *first * f1 + 0.008333334f;
-    f6 = f7 * f3 + angle;
-    f2 = *second * *second * f2 + 0.008333334f;
-    f3a = *first * *first * *first;
-    scale = 1.0f / f6;
-    f2a = *first * *first * f1 + -0.16666667f;
-    f1a = *second * *second * *second;
-    f2 = *second * *second * f2 + -0.16666667f;
-    *first = (f3a * f2a + *first) * scale;
-    *second = (f1a * f2 + *second) * scale;
-}
-
-/* Keyframe blend: a spherical blend of the rotations, a linear one of the translations.
- * NonMatching draft. */
-void fn_80445E08(float *out, float *a, float *b, float t) {
-    float ratio = (t - a[1]) / (b[1] - a[1]);
-    float dot;
-    float angle;
-    float first;
-    float second;
-    out[6] = a[6] + ratio * (b[6] - a[6]);
-    out[7] = a[7] + ratio * (b[7] - a[7]);
-    out[8] = a[8] + ratio * (b[8] - a[8]);
-
-    dot = a[3] * b[3] + a[2] * b[2] + a[4] * b[4] + a[5] * b[5];
-    if (dot < 0.0f) {
-        dot = -dot;
-        b[2] = -b[2];
-        b[3] = -b[3];
-        b[4] = -b[4];
-        b[5] = -b[5];
+    beta = 1.0f - alpha;
+    if (!(cosTheta >= 0.999f)) {
+        float theta = HAnimACos(cosTheta);
+        float recip;
+        beta *= theta;
+        alpha *= theta;
+        recip = 1.0f / HAnimSin(theta);
+        beta = HAnimSin(beta);
+        alpha = HAnimSin(alpha);
+        beta *= recip;
+        alpha *= recip;
     }
-    angle = Angle(dot);
-    first = (1.0f - ratio) * angle;
-    second = ratio * angle;
-    NormalizeWeights(angle, &first, &second);
-    out[2] = second * b[2] + first * a[2];
-    out[3] = second * b[3] + first * a[3];
-    out[4] = second * b[4] + first * a[4];
-    out[5] = second * b[5] + first * a[5];
+    out->imag.x = beta * in1->imag.x + alpha * in2->imag.x;
+    out->imag.y = beta * in1->imag.y + alpha * in2->imag.y;
+    out->imag.z = beta * in1->imag.z + alpha * in2->imag.z;
+    out->real = beta * in1->real + alpha * in2->real;
 }
 
-/* Keyframe interpolate: the same at a given fraction. NonMatching draft. */
-void fn_8044621C(float *out, float *a, float *b, float t) {
-    float dot;
-    float angle;
-    float first;
-    float second;
-    out[6] = a[6] + t * (b[6] - a[6]);
-    out[7] = a[7] + t * (b[7] - a[7]);
-    out[8] = a[8] + t * (b[8] - a[8]);
+/* Keyframe blend: the same at a given fraction. */
+void fn_8044621C(void *pOut, void *pIn1, void *pIn2, float alpha) {
+    R1HAnimKeyFrame *out = (R1HAnimKeyFrame *)pOut;
+    R1HAnimKeyFrame *in1 = (R1HAnimKeyFrame *)pIn1;
+    R1HAnimKeyFrame *in2 = (R1HAnimKeyFrame *)pIn2;
+    float beta;
+    float cosTheta;
 
-    dot = a[3] * b[3] + a[2] * b[2] + a[4] * b[4] + a[5] * b[5];
-    if (dot < 0.0f) {
-        dot = -dot;
-        b[2] = -b[2];
-        b[3] = -b[3];
-        b[4] = -b[4];
-        b[5] = -b[5];
+    cosTheta = in1->imag.x * in2->imag.x + in1->imag.y * in2->imag.y + in1->imag.z * in2->imag.z + in1->real * in2->real;
+    out->t.x = in1->t.x + alpha * (in2->t.x - in1->t.x);
+    out->t.y = in1->t.y + alpha * (in2->t.y - in1->t.y);
+    out->t.z = in1->t.z + alpha * (in2->t.z - in1->t.z);
+
+    if (cosTheta < 0.0f) {
+        cosTheta = -cosTheta;
+        in2->imag.x = -in2->imag.x;
+        in2->imag.y = -in2->imag.y;
+        in2->imag.z = -in2->imag.z;
+        in2->real = -in2->real;
     }
-    angle = Angle(dot);
-    first = (1.0f - t) * angle;
-    second = t * angle;
-    NormalizeWeights(angle, &first, &second);
-    out[2] = second * b[2] + first * a[2];
-    out[3] = second * b[3] + first * a[3];
-    out[4] = second * b[4] + first * a[4];
-    out[5] = second * b[5] + first * a[5];
+    beta = 1.0f - alpha;
+    if (!(cosTheta >= 0.999f)) {
+        float theta = HAnimACos(cosTheta);
+        float recip;
+        beta *= theta;
+        alpha *= theta;
+        recip = 1.0f / HAnimSin(theta);
+        beta = HAnimSin(beta);
+        alpha = HAnimSin(alpha);
+        beta *= recip;
+        alpha *= recip;
+    }
+    out->imag.x = beta * in1->imag.x + alpha * in2->imag.x;
+    out->imag.y = beta * in1->imag.y + alpha * in2->imag.y;
+    out->imag.z = beta * in1->imag.z + alpha * in2->imag.z;
+    out->real = beta * in1->real + alpha * in2->real;
 }
 
-/* Keyframe stream read. NonMatching draft. */
+/* Keyframe stream read. */
 void *fn_80446620(void *stream, u32 *animation) {
     u32 *entry;
     int i;
@@ -279,7 +290,7 @@ void *fn_80446620(void *stream, u32 *animation) {
     return animation;
 }
 
-/* Keyframe stream write. NonMatching draft. */
+/* Keyframe stream write. */
 u32 fn_804466DC(const u32 *animation, void *stream) {
     int count;
     u32 *entry;
@@ -308,64 +319,68 @@ u32 fn_80446780(u32 *object) {
     return size;
 }
 
-/* Keyframe multiply by the inverse. NonMatching draft. */
-void fn_80446790(float *out, const float *q) {
-    float x = q[2];
-    float y = q[3];
-    float z = q[4];
-    float w = q[5];
-    float norm = x * x + y * y + z * z + w * w;
-    float xNorm = x;
-    float yNorm = y;
-    float zNorm = z;
-    float wNorm = w;
-    float oldX;
-    float oldY;
-    float oldZ;
-    float oldW;
-    if (norm > 0.0f) {
-        float inverse = 1.0f / norm;
-        float negative = -inverse;
-        wNorm = w * inverse;
-        xNorm = x * negative;
-        yNorm = y * negative;
-        zNorm = z * negative;
-    }
+/* Keyframe multiply by the inverse: the frame relative to the start frame. */
+typedef struct HAnimQuat {
+    R1V3d imag;
+    float real;
+} HAnimQuat;
 
-    oldX = out[2];
-    oldY = out[3];
-    oldZ = out[4];
-    oldW = out[5];
-    out[5] = wNorm * oldW - (zNorm * oldZ + xNorm * oldX + yNorm * oldY);
-    out[2] = yNorm * oldZ - zNorm * oldY;
-    out[3] = zNorm * oldX - xNorm * oldZ;
-    out[4] = xNorm * oldY - yNorm * oldX;
-    out[2] += oldX * wNorm;
-    out[3] += oldY * wNorm;
-    out[4] += oldZ * wNorm;
-    out[2] += oldW * xNorm;
-    out[3] += oldW * yNorm;
-    out[4] += oldW * zNorm;
-    out[6] -= q[6];
-    out[7] -= q[7];
-    out[8] -= q[8];
+static inline float HAnimDot(const R1V3d *a, const R1V3d *b) {
+    return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-/* Keyframe add. NonMatching draft. */
-void fn_804468D0(float *out, const float *a, const float *b) {
-    out[5] = a[5] * b[5] - (a[3] * b[3] + a[2] * b[2] + a[4] * b[4]);
-    out[2] = a[3] * b[4] - a[4] * b[3];
-    out[3] = a[4] * b[2] - a[2] * b[4];
-    out[4] = a[2] * b[3] - a[3] * b[2];
-    out[2] += b[2] * a[5];
-    out[3] += b[3] * a[5];
-    out[4] += b[4] * a[5];
-    out[2] += a[2] * b[5];
-    out[3] += a[3] * b[5];
-    out[4] += a[4] * b[5];
-    out[6] = a[6] + b[6];
-    out[7] = a[7] + b[7];
-    out[8] = a[8] + b[8];
+void fn_80446790(void *pFrame, void *pStart) {
+    R1HAnimKeyFrame *frame = (R1HAnimKeyFrame *)pFrame;
+    R1HAnimKeyFrame *start = (R1HAnimKeyFrame *)pStart;
+    HAnimQuat inv;
+    HAnimQuat copy;
+    HAnimQuat *out;
+    const HAnimQuat *src = (const HAnimQuat *)&start->imag;
+    float modulus = src->imag.x * src->imag.x + src->imag.y * src->imag.y + src->imag.z * src->imag.z + src->real * src->real;
+    if (modulus > 0.0f) {
+        float recip = 1.0f / modulus;
+        inv.real = src->real * recip;
+        recip = -recip;
+        inv.imag.x = src->imag.x * recip;
+        inv.imag.y = src->imag.y * recip;
+        inv.imag.z = src->imag.z * recip;
+    }
+    copy = *(HAnimQuat *)&frame->imag;
+    out = (HAnimQuat *)&frame->imag;
+    out->real = inv.real * copy.real - (inv.imag.x * copy.imag.x + inv.imag.y * copy.imag.y + inv.imag.z * copy.imag.z);
+    out->imag.x = inv.imag.y * copy.imag.z - inv.imag.z * copy.imag.y;
+    out->imag.y = inv.imag.z * copy.imag.x - inv.imag.x * copy.imag.z;
+    out->imag.z = inv.imag.x * copy.imag.y - inv.imag.y * copy.imag.x;
+    out->imag.x += copy.imag.x * inv.real;
+    out->imag.y += copy.imag.y * inv.real;
+    out->imag.z += copy.imag.z * inv.real;
+    out->imag.x += inv.imag.x * copy.real;
+    out->imag.y += inv.imag.y * copy.real;
+    out->imag.z += inv.imag.z * copy.real;
+    frame->t.x -= start->t.x;
+    frame->t.y -= start->t.y;
+    frame->t.z -= start->t.z;
+}
+
+/* Keyframe add: the rotations multiplied, the translations added. */
+void fn_804468D0(void *pOut, void *pIn1, void *pIn2) {
+    R1HAnimKeyFrame *out = (R1HAnimKeyFrame *)pOut;
+    R1HAnimKeyFrame *in1 = (R1HAnimKeyFrame *)pIn1;
+    R1HAnimKeyFrame *in2 = (R1HAnimKeyFrame *)pIn2;
+
+    out->real = in1->real * in2->real - (in1->imag.x * in2->imag.x + in1->imag.y * in2->imag.y + in1->imag.z * in2->imag.z);
+    out->imag.x = in1->imag.y * in2->imag.z - in1->imag.z * in2->imag.y;
+    out->imag.y = in1->imag.z * in2->imag.x - in1->imag.x * in2->imag.z;
+    out->imag.z = in1->imag.x * in2->imag.y - in1->imag.y * in2->imag.x;
+    out->imag.x += in2->imag.x * in1->real;
+    out->imag.y += in2->imag.y * in1->real;
+    out->imag.z += in2->imag.z * in1->real;
+    out->imag.x += in1->imag.x * in2->real;
+    out->imag.y += in1->imag.y * in2->real;
+    out->imag.z += in1->imag.z * in2->real;
+    out->t.x = in1->t.x + in2->t.x;
+    out->t.y = in1->t.y + in2->t.y;
+    out->t.z = in1->t.z + in2->t.z;
 }
 
 /* Frame callback: points the hierarchy's nodes whose ID is the frame's at the frame, then recurses

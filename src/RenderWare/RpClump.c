@@ -50,10 +50,12 @@
  * fn_804566D0 matches with the pass off as well (wave 44, probes/RenderWare_RpClump_W44.py): the
  * resync reads the morph target array where it is used, without a local for it; as a local it
  * was coloured ahead of the end index in the expanded copy (r5/r6 swapped).
- * Near misses: RpClumpDestroy (above) and RpClumpClone (fn_80457090: the atomic clone
- * callback adds the new atomic after its frame test, as retail lays it out; left are the walk's
- * and the callback's saved registers and the callback's result, which retail keeps in the
- * member's register; W43e).
+ * Wave 45 (probes/RenderWare_RpClump_W45*.py), all matching: RpClumpDestroy's three member walks
+ * are inline functions of their own (cursor, terminator, member declared in that order), so their
+ * variables are an expansion's locals both in the stand-alone function and in the reader's copies.
+ * RpClumpClone's atomic walk is an inline function too, compiled under `#pragma always_inline on`
+ * (without it GC/2.7 calls the deeper callback out of line), and RpAtomicDestroy reads the frame
+ * through an inline getter (its result takes retail's r27 in the clone's expansion).
  */
 #include <dolphin/types.h>
 
@@ -684,6 +686,10 @@ inline u8 *fn_80456F0C(u8 *object, u32 *nested, u32 flags) {
     return object;
 }
 
+static inline u32 *AtomicFrame(u8 *object) {
+    return ((u32 **)object)[1];
+}
+
 inline u32 fn_80456FD8(u8 *object) {
     u32 *fields = (u32 *)object;
     fn_80482144(lbl_8056D7E0, object);
@@ -695,7 +701,7 @@ inline u32 fn_80456FD8(u8 *object) {
             fn_8045985C((u32 *)fields[6]);
         }
         fields[6] = 0;
-        { u32 *child = (u32 *)fields[1];
+        { u32 *child = AtomicFrame(object);
         if (child != NULL && fn_804622F0(object) != 0) {
             fn_8048722C(child);
         }
@@ -768,6 +774,24 @@ static inline u8 *ClumpCloneAtomic(u8 *atomic, void *pData) {
 }
 
 /* RpClumpClone. */
+#pragma always_inline on
+static inline void ClumpCloneAtomics(u32 *clump, ClumpCloneData *data) {
+    u32 *next;
+    u32 *link;
+    u8 *atomic;
+    u32 *end;
+    end = clump + 2;
+    link = (u32 *)clump[2];
+    while (link != end) {
+        next = (u32 *)*link;
+        atomic = (u8 *)(link - 0x10);
+        if (ClumpCloneAtomic(atomic, data) == NULL) {
+            break;
+        }
+        link = next;
+    }
+}
+
 u32 fn_80457090(u32 *object) {
     ClumpCloneData data;
 
@@ -782,21 +806,7 @@ u32 fn_80457090(u32 *object) {
         return 0;
     }
     data.success = 1;
-    {
-        u32 *end = data.srcClump + 2;
-        u32 *link = (u32 *)data.srcClump[2];
-        u32 *next;
-        u8 *atomic;
-
-        while (link != end) {
-            next = (u32 *)*link;
-            atomic = (u8 *)(link - 0x10);
-            if (ClumpCloneAtomic(atomic, &data) == NULL) {
-                break;
-            }
-            link = next;
-        }
-    }
+    ClumpCloneAtomics(data.srcClump, &data);
     fn_80486CA4(data.srcClump[1]);
     if (data.success == 0) {
         fn_80457468(data.dstClump);
@@ -806,6 +816,7 @@ u32 fn_80457090(u32 *object) {
     fn_804821B0(lbl_8056D7F8, data.dstClump, data.srcClump);
     return (u32)data.dstClump;
 }
+#pragma always_inline reset
 
 inline u32 *fn_804573A8(u32 *object) {
     u8 *manager = *(u8 **)(lbl_805F15B4 + clumpModule.globalsOffset + 4);
@@ -847,50 +858,56 @@ static inline u32 *ClumpDestroyCameraCB(u32 *camera) {
     return camera;
 }
 
+static inline void ClumpWalkAtomics(u32 *node) {
+    u32 *cur;
+    u32 *end;
+    u32 *object;
+    cur = (u32 *)node[2];
+    end = node + 2;
+    while (cur != end) {
+        object = cur - 0x10;
+        cur = (u32 *)cur[0];
+        if (ClumpDestroyAtomicCB(object) == NULL) {
+            break;
+        }
+    }
+}
+
+static inline void ClumpWalkLights(u32 *node) {
+    u32 *cur;
+    u32 *end;
+    u32 *object;
+    cur = (u32 *)node[4];
+    end = node + 4;
+    while (cur != end) {
+        object = (u32 *)((u8 *)(cur - 1) - clumpLightExtOffset);
+        cur = (u32 *)cur[0];
+        if (ClumpDestroyLightCB(object) == NULL) {
+            break;
+        }
+    }
+}
+
+static inline void ClumpWalkCameras(u32 *node) {
+    u32 *cur;
+    u32 *end;
+    u32 *object;
+    cur = (u32 *)node[6];
+    end = node + 6;
+    while (cur != end) {
+        object = (u32 *)((u8 *)(cur - 1) - clumpCameraExtOffset);
+        cur = (u32 *)cur[0];
+        if (ClumpDestroyCameraCB(object) == NULL) {
+            break;
+        }
+    }
+}
+
 inline u32 fn_80457468(u32 *node) {
     fn_80482144(lbl_8056D7F8, node);
-    {
-        u32 *cur;
-        u32 *end;
-        u32 *object;
-        cur = (u32 *)node[2];
-        end = node + 2;
-        while (cur != end) {
-            object = cur - 0x10;
-            cur = (u32 *)cur[0];
-            if (ClumpDestroyAtomicCB(object) == NULL) {
-                break;
-            }
-        }
-    }
-    {
-        u32 *cur;
-        u32 *end;
-        u32 *object;
-        cur = (u32 *)node[4];
-        end = node + 4;
-        while (cur != end) {
-            object = (u32 *)((u8 *)(cur - 1) - clumpLightExtOffset);
-            cur = (u32 *)cur[0];
-            if (ClumpDestroyLightCB(object) == NULL) {
-                break;
-            }
-        }
-    }
-    {
-        u32 *cur;
-        u32 *end;
-        u32 *object;
-        cur = (u32 *)node[6];
-        end = node + 6;
-        while (cur != end) {
-            object = (u32 *)((u8 *)(cur - 1) - clumpCameraExtOffset);
-            cur = (u32 *)cur[0];
-            if (ClumpDestroyCameraCB(object) == NULL) {
-                break;
-            }
-        }
-    }
+    ClumpWalkAtomics(node);
+    ClumpWalkLights(node);
+    ClumpWalkCameras(node);
     if (node[1] != 0) {
         fn_80487208(node[1]);
     }
