@@ -23,7 +23,17 @@
  * scoped to Tick halves the rows (130 to 64: the group bases); this and the total stay swapped
  * under it with the total declared first or at the top, a const copy of this, and lifetimes, loop
  * invariants, strength reduction or pointer analysis on top; PushBack's walk spelled without its
- * local changes nothing. */
+ * local changes nothing.
+ * Wave 44 (probes/Game_DevilDoomCtrlUnitPsychoObject_W44g5.py), read with the colouring rule of
+ * docs/research-notes.md ("How GC/2.7 colours saved registers"): retail's order is the total
+ * (r31), this (r30), the first type (r29), then the table's address (r28), so the total was set
+ * aside with this (19 or more neighbours) and the address was not a pool base. The owner read
+ * through an inline function in one to four of the calls, or in the object's constructor
+ * arguments, adds no neighbour here (130 rows, or 64 with common subexpressions off; the
+ * constructor arguments cost instructions). With the pass off the rows that are left show what
+ * else differs: retail forms the type table's address anew for each group and trades the two
+ * registers between groups (the address r28 and the type r29, then r29 and r28), GC/2.7 keeps one
+ * address for all three; the groups were probably written with locals of their own. Not solved. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"

@@ -123,6 +123,12 @@ class DevilDoomModeCtrlUnit_WAIT : public DevilDoomCtrlUnit {
     virtual int Tick(float dt);
 };
 
+/* The owner's motion (name inferred). BELOW_HALF's constructor reads it through this inline
+ * function: see the comment there. */
+static inline _stMtnPlayWork *MotionOf(DevilDoomVarParam *owner) {
+    return owner->m_motion;
+}
+
 class DevilDoomModeCtrlUnit_EDIT : public DevilDoomCtrlUnit {
   public:
     DevilDoomModeCtrlUnit_EDIT(DevilDoomVarParam *owner) : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner) {
@@ -356,35 +362,25 @@ class DevilDoomModeCtrlUnit_START : public DevilDoomCtrlUnit {
 
 class DevilDoomModeCtrlUnit_BELOW_HALF : public DevilDoomCtrlUnit {
   public:
-    /* NonMatching (98.9%): retail keeps this in r30 and moveCamera in r31; GC/2.7 swaps them. The
-     * same code in DEATH's constructor matches. Typing moveCamera as int gives retail's registers
-     * but a word compare instead of retail's byte test, and as s8 the registers with a sign
-     * extending test (extsb.); every type whose test is retail's clrlwi. (bool, u8, an s8 masked
-     * with 0xFF, s16, an enum) has the registers swapped (probes/Game_DevilDoomModeCtrlUnit.py,
-     * wave 39). Everything else in the unit links. Wave 41: `#pragma opt_propagation off` (at the
-     * class, which reaches the deferred constructor, as `#pragma scheduling off` there shows), a
-     * copy of this or of m_owner, moveCamera declared after each of the first three calls or in
-     * a block, and an int tested as (u8), & 0xFF or through u32 all leave the swap; an int tested
-     * as (bool) has retail's registers but cmpwi for the byte test (7 rows;
-     * probes/Game_DevilDoomModeCtrlUnit_W41*.py). DEATH's matching constructor has this in r31,
-     * so the original source of the two must differ. Wave 42: moveCamera declared register, or
-     * declared and then assigned, keeps the swap (probes/Game_DevilDoomModeCtrlUnit_W42.py).
-     * Wave 43: in small test units GC/2.7 colours `this` first in every constructor of a class
-     * with a virtual base (a bool flag set in a branch gets the next register; without the
-     * virtual base the flag comes first), so retail's BELOW_HALF is the exception, not DEATH.
-     * The parts BELOW_HALF has and DEATH lacks read through inline helpers (the eyes, the motion,
-     * the side), the eye unit through a local, the flag set through an inline function, and the
-     * common-subexpression, loop-invariant, lifetime, pointer-analysis, propagation,
-     * dead-assignment and strength-reduction pragmas (alone and in pairs, at the class) all keep
-     * the swap (probes/Game_DevilDoomModeCtrlUnit_W43*.py). Linked as Matching, the DOL differs
-     * only inside this constructor (38 words). */
+    /* this in r30 and moveCamera in r31 (wave 44; the unit links with it). GC/2.7 sets aside every
+     * value with 19 or more interference neighbours and colours those first, the last numbered
+     * first (docs/research-notes.md, "How GC/2.7 colours saved registers"): a local comes ahead of
+     * this only when both are set aside. Written with m_owner->m_motion in the calls, the flag had
+     * fewer than 19 neighbours, so this was coloured alone and first (r31), as in DEATH's
+     * constructor, whose flag lives across less. An inline function's result used as a call's
+     * argument is a value of its own; with the motion read through MotionOf in the calls the flag
+     * lives across, it reaches 19 (three of the four are enough) and takes r31.
+     * Earlier work (probes/Game_DevilDoomModeCtrlUnit*.py, waves 39 to 43): the flag's type (int
+     * and s8 gave the registers with another test), its place, copies of this or the owner,
+     * helpers for the eyes, the side and the first two motion reads (two values short), and the
+     * optimizer pragmas all kept the swap. */
     DevilDoomModeCtrlUnit_BELOW_HALF(DevilDoomVarParam *owner) : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner) {
         bool moveCamera = false;
-        fn_804165D8(m_owner->m_motion, 0, -1, -1);
-        fn_80416148(m_owner->m_motion, 0, 30.0f);
-        fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 0xD);
+        fn_804165D8(MotionOf(m_owner), 0, -1, -1);
+        fn_80416148(MotionOf(m_owner), 0, 30.0f);
+        fn_80417568(MotionOf(m_owner), m_owner->m_motionBase + 0xD);
         if (m_owner->m_eyeOpen[1]) {
-            fn_80416F28(m_owner->m_motion, 0, 7, 0);
+            fn_80416F28(MotionOf(m_owner), 0, 7, 0);
             moveCamera = true;
         }
         m_owner->m_stopped = 1;

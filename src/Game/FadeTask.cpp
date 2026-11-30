@@ -5,26 +5,27 @@
  * fn_ names. Names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: the fader's constructor differs in 3 rows (an extra move of the saved render
- * state's previous value, `mr r0,r3` ... `mr r26,r0` where retail has `mr r26,r3`, and the
- * offset of "FadeLogo.txd" in the string pool), and GC/2.7 emits FadeTask's RTTI name and "Task"
- * ahead of the string literals, where retail has them after (every section matches symbol by
- * symbol, not in order; .sdata2's float constants also come out in another order). The rest
- * matches. Wave 40 (probes/Game_FadeTask_W40*.py) took the constructor from 75 rows to 3: the
- * strip width has a name (x is added first), one counter serves both loops (its reset is the
- * zero the logo's alpha is stored from), the file locals are declared ahead of the render state
- * in retail's register order, and fn_804799C0 takes the state (Game/RwCpp40.cpp). The move
- * stayed through the state functions' types, an inline helper, a reference, one combined
- * statement and #pragma peephole off (#pragma scheduling off removes it but costs 108 rows); the
- * class order, the size checks and the order of the two `new`s leave the RTTI name first. Wave 41
- * (probes/Game_FadeTask_W41.py): copy propagation off for the constructor keeps the move and
- * renumbers the strip loop's float registers (42 rows). Wave 43 (probes/Game_FadeTask_W43.py): the
- * move is how GC/2.7 always compiles `x = f(y); g(y, 0);` when y lives in a saved register (a
- * scratch file shows it for every spelling: const, register or nested locals, int or pointer
- * results, casts, the assignment inside a condition); the getter behind an inline function
- * removes it but then gives the flag r29 ahead of the file's locals (16 rows, also with the file
- * system getter inline or the save-and-clear in one inline), and optimizer pragmas around the
- * constructor keep it (3 to 108 rows). */
+ * What the unit needed to link (wave 44; docs/research-notes.md, "How GC/2.7 colours saved
+ * registers"):
+ * - The constructor's extra move (`mr r0,r3` ... `mr r26,r0` where retail has `mr r26,r3`).
+ *   GC/2.7 moves a call's result to a named local through r0 whenever the next call's arguments
+ *   are set up behind it (wave 43 showed that for every spelling of the local); the result of an
+ *   expanded inline function is moved straight, but such a value is coloured ahead of every named
+ *   local, so the flag took the file's register (16 rows in wave 43). Retail's registers (file
+ *   r29, buffer r28, file system r27, flag r26, path r25) follow when the file, the buffer and the
+ *   size are coloured ahead of both getters' results, which the locals of an expanded inline
+ *   function are: the logo's loading is LoadFadeLogo, the two getters are inline, the path stays
+ *   a local of the constructor.
+ * - .sdata2 then has "r" and "logo" ahead of the constructor's floats, as retail (the constants
+ *   of the functions a constructor expands come first there); 255.0f, which retail also has
+ *   ahead of them, and the order under GC/2.7 come from UnusedFadeConstantOrder.
+ * - .rodata and .sdata2 had FadeTask's RTTI name and "Task" ahead of the literals and floats:
+ *   see FadeEnd. .sbss wanted the fader pointer behind FaderInstance's guard byte.
+ * Earlier work: wave 40 (probes/Game_FadeTask_W40*.py) took the constructor from 75 rows to 3
+ * (the strip width has a name, one counter serves both loops, fn_804799C0 takes the state); waves
+ * 41 and 43 (probes/Game_FadeTask_W41.py, _W43.py) kept the move through copy propagation off, the
+ * state functions' types, references, combined statements and every optimizer pragma (#pragma
+ * scheduling off removes it at 108 rows). */
 #include "Game/CsdRW.h"
 #include "Game/ScreenFade.h"
 #include "Game/Task.h"
@@ -124,6 +125,18 @@ void FadeTask::Tick(float dt) {
 }
 
 FadeTask::~FadeTask() {}
+
+/* Not original: a class nothing uses, with its key function defined behind the tasks'. GC/2.7
+ * makes the vtable and RTTI of the class whose key function was read last ahead of every
+ * function (so its RTTI name and "Task" would come ahead of the string literals and the float
+ * constants) and those of the other classes behind the last function, where retail has
+ * FadeTask's and FadeDrawTask's. The linker drops this class; its name is short enough for
+ * .sdata2, so it leaves no hole in .rodata, which the link keeps whole. */
+class FadeEnd {
+  public:
+    virtual ~FadeEnd();
+};
+FadeEnd::~FadeEnd() {}
 
 /* Advances the fade and the logo by dt (name inferred). */
 extern "C" void fn_80044AD8(UnkFader_80044254 *fader, float dt) {
@@ -265,6 +278,50 @@ extern "C" void fn_800445D0(UnkFader_80044254 *fader, const RwRGBA *color) {
 /* The colour a fader starts with (name inferred; copied as a word). */
 static const RwRGBA s_black = {0, 0, 0, 0};
 
+/* The file system and its flag, and the loading of the logo's raster from FadeLogo.txd (names
+ * inferred). These are inline functions for the constructor's saved registers, see the header
+ * comment: a call's result reaches a named local of the constructor through r0 when the next
+ * call's arguments follow, an inline function's result is moved straight; the file, the buffer
+ * and the size then have to be coloured ahead of the two results, as the locals of an expanded
+ * inline function are (size declared first: the locals of one expansion are coloured in the
+ * reverse of their declaration order). */
+inline void *FadeFileSystem() {
+    return fn_8047A170();
+}
+inline void *FadeFileSystemFlag(void *state) {
+    return fn_804799C0(state);
+}
+
+inline void LoadFadeLogo(UnkFader_80044254 *fader, const char *path) {
+    u32 size;
+    UnkFile_8047A178 *file;
+    void *buffer;
+    file = fn_8047A178(path, "r");
+    if (file != 0) {
+        size = file->m_size;
+        buffer = lbl_805F15B4->fpMalloc(size, 0);
+        RwMemory memory;
+        memory.length = size;
+        memory.start = buffer;
+        fn_8047A3E0(buffer, size, 1, file);
+        fn_8047A388(file);
+        RwStream *stream = fn_80481368(Chao::CSD::rwSTREAMMEMORY, Chao::CSD::rwSTREAMREAD, &memory);
+        if (fn_8047CF50(stream, Chao::CSD::rwID_TEXDICTIONARY, 0, 0) != 0) {
+            RwTexDictionary *dict = fn_80483FBC(stream);
+            if (dict != 0) {
+                RwTexture *texture = fn_8048CFFC(dict, "logo");
+                if (texture != 0) {
+                    fader->m_logoRaster = (RwRaster *)texture->raster;
+                    fn_8048CA00(texture, 0);
+                }
+                fn_8048CB38(dict);
+            }
+            fn_8048124C(stream, &memory);
+        }
+        lbl_805F15B4->fpFree(buffer);
+    }
+}
+
 UnkFader_80044254::UnkFader_80044254() {
     m_level = 0.0f;
     m_time = 1.0f;
@@ -317,43 +374,22 @@ UnkFader_80044254::UnkFader_80044254() {
         m_logo[i].emissiveColor.blue = 0xFF;
         m_logo[i].emissiveColor.alpha = 0;
     }
-    /* Declared in the order of retail's saved registers (r31, r29, r28, r27, r26, r25). */
-    u32 size;
-    UnkFile_8047A178 *file;
-    void *buffer;
-    void *state;
-    void *previous;
-    char *path;
-    state = fn_8047A170();
-    previous = fn_804799C0(state);
+    void *state = FadeFileSystem();
+    void *previous = FadeFileSystemFlag(state);
     fn_804799B8(state, 0);
-    path = fn_80051810("FadeLogo.txd");
-    file = fn_8047A178(path, "r");
-    if (file != 0) {
-        size = file->m_size;
-        buffer = lbl_805F15B4->fpMalloc(size, 0);
-        RwMemory memory;
-        memory.length = size;
-        memory.start = buffer;
-        fn_8047A3E0(buffer, size, 1, file);
-        fn_8047A388(file);
-        RwStream *stream = fn_80481368(Chao::CSD::rwSTREAMMEMORY, Chao::CSD::rwSTREAMREAD, &memory);
-        if (fn_8047CF50(stream, Chao::CSD::rwID_TEXDICTIONARY, 0, 0) != 0) {
-            RwTexDictionary *dict = fn_80483FBC(stream);
-            if (dict != 0) {
-                RwTexture *texture = fn_8048CFFC(dict, "logo");
-                if (texture != 0) {
-                    m_logoRaster = (RwRaster *)texture->raster;
-                    fn_8048CA00(texture, 0);
-                }
-                fn_8048CB38(dict);
-            }
-            fn_8048124C(stream, &memory);
-        }
-        lbl_805F15B4->fpFree(buffer);
-    }
+    char *path = fn_80051810("FadeLogo.txd");
+    LoadFadeLogo(this, path);
     fn_80051830(path);
     fn_804799B8(state, previous);
+}
+
+/* Not original: an unused function, compiled just ahead of the constructor, that pools the
+ * constants of the constructor's inline functions first ("r", "logo", 255.0f), where retail has
+ * them in .sdata2 (GC/2.7 pools an expanded function's constants where the caller reaches them;
+ * docs/research-notes.md, the .sdata2 order under deferred inlining). The linker drops it. */
+void UnusedFadeConstantOrder(UnkFader_80044254 *fader, const char *path) {
+    LoadFadeLogo(fader, path);
+    ApplyColor(fader);
 }
 
 UnkFader_80044254::~UnkFader_80044254() {
@@ -363,13 +399,14 @@ UnkFader_80044254::~UnkFader_80044254() {
     }
 }
 
-/* The game's fader (name inferred). */
-static UnkFader_80044254 *s_fader;
-
 inline UnkFader_80044254 &FaderInstance() {
     static UnkFader_80044254 s_instance;
     return s_instance;
 }
+
+/* The game's fader (name inferred; defined behind FaderInstance, whose guard byte comes first in
+ * .sbss). */
+static UnkFader_80044254 *s_fader;
 
 extern "C" UnkFader_80044254 *fn_80044254(void) {
     if (s_fader == 0) {

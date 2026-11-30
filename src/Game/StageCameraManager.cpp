@@ -8,23 +8,18 @@
  * (UnkCameraHandle_801CF664). File name from the class; other names are inferred. Definitions are
  * in reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: ChangeState differs in 6 rows, the two places that compare a mode's id with the
- * handle mode's: the mode pointer kept across the first virtual call is in r26 in retail and in
- * r27 here (both registers are free there). Swapping the comparisons' operands (8 rows), the
- * handle's id in a local (26 rows) and get() instead of operator-> (no change) were tried in wave
- * 39. The list allocator's row was only the number of a compiler-generated string. Wave 41
- * (probes/Game_StageCameraManager_W41.py): copy propagation off, alone or with copies of this,
- * state, area or request, keeps 6 rows; the mode ids through inline functions cost 16 to 26.
- * Wave 43 (probes/Game_StageCameraManager_W43.py, 15 more): get() or operator* for any of the three
- * pointers, the comparison in a named bool, the mode as a const pointer or a reference, the
- * handle's mode in a local and the null tests as operator bool all keep r27. Taken apart, the
- * function keeps r27 for the pointer with the first switch removed, with the handle switch's
- * other cases removed and with the slot's area data in a local or not, so no variable of the
- * function holds r26 there: it is GC/2.7's own pick between two free registers. The optimizer
- * pragmas that closed other wave 43 units (opt_common_subs, opt_loop_invariants, opt_lifetimes or
- * opt_propagation off, opt_pointer_analysis on, and pairs of them) around ChangeState keep r27 too
- * (scheduling off: 192 rows). Flipped, the relink differs in exactly those six words (0x801CA5C4
- * to 0x801CA81C) and nowhere else. */
+ * ChangeState's saved registers (wave 44; the unit links with them). Retail keeps the mode pointer
+ * of the two handle tests in r26, the register of the request flags; written with the area's
+ * flags as locals of the function it came out in r27 in every spelling of waves 39 to 43 (their
+ * probe tables are probes/Game_StageCameraManager*.py). GC/2.7 colours the values that cross calls
+ * in a fixed order (docs/research-notes.md, "How GC/2.7 colours saved registers"): the locals of
+ * expanded inline functions first, then the results of expanded one-expression inline functions
+ * (the mode pointer is one: shared_ptr's operator->), then the function's own locals in
+ * declaration order, and each takes the lowest saved register that is free among those already
+ * in use. For the pointer to find r26 in use, the area's flag word (r27) and the flags made from
+ * it (r26) have to be coloured ahead of it, so they are an inline function's locals:
+ * AreaRequestFlags, which the slot's GetFlags expands too. With that, case 1 declares its flags
+ * ahead of the blend kind (the flags then take r26, the kind r27 and the blend r31). */
 #define MSL_LIST_ACCESSORS
 #define MSL_LIST_VIBRATION
 #define MSL_FUNCTIONAL_BINDERS
@@ -145,6 +140,27 @@ inline bool IsNearZero(const Vec3f &v) {
 
 inline bool IsNearZero(const Vec2f &v) {
     return v.x * v.x + v.y * v.y < 0.0001f;
+}
+
+/* The request flags an area's flags stand for (name inferred): bit 5 gives 1, bit 7 gives 4 and
+ * bit 8 gives 8. The slot's GetFlags and ChangeState both expand it; ChangeState's saved registers
+ * (the flags' address above the flags, both above the mode pointers of the handle tests) only come
+ * out as retail's when these two are an inline function's locals, see the header comment. The
+ * bit test is called directly: through SetCameraFlags::Test, itself inline, the function is not
+ * expanded (-inline level=1). */
+inline u32 AreaRequestFlags(const SetCameraData *data) {
+    u32 flags = 0;
+    const SetCameraFlags &areaFlags = data->m_flags;
+    if (fn_80014E34(&areaFlags.m_bits, 5)) {
+        flags |= 1;
+    }
+    if (fn_80014E34(&areaFlags.m_bits, 7)) {
+        flags |= 4;
+    }
+    if (fn_80014E34(&areaFlags.m_bits, 8)) {
+        flags |= 8;
+    }
+    return flags;
 }
 
 /* The camera modes a stage camera chooses from (class name unknown; 0x3C bytes, constructor
@@ -592,10 +608,10 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
         if (area != 0) {
             m_slot.SetArea(area->m_data, m_player);
         }
-        int blendKind;
-        const UnkCameraBlend_8000B2C0 *blend;
         boost::shared_ptr<CameraMode> mode = m_slot.GetMode();
         u32 flags = m_slot.GetFlags() | 2;
+        int blendKind;
+        const UnkCameraBlend_8000B2C0 *blend;
         if (m_state == 0) {
             m_request = fn_8026F464(mode, 1, 0, 0, flags | 1);
             break;
@@ -614,17 +630,7 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
     case 2: {
         boost::shared_ptr<CameraMode> mode =
             fn_8026F6A4(area->m_data->m_modeKind, &area->m_data->m_args, m_player);
-        u32 flags = 0;
-        SetCameraFlags &areaFlags = area->m_data->m_flags;
-        if (areaFlags.Test(5)) {
-            flags |= 1;
-        }
-        if (areaFlags.Test(7)) {
-            flags |= 4;
-        }
-        if (areaFlags.Test(8)) {
-            flags |= 8;
-        }
+        u32 flags = AreaRequestFlags(area->m_data);
         flags |= 2;
         if (m_state == 0) {
             m_request = fn_8026F464(mode, area->m_data->m_priority + 2, 0, 0, flags | 1);
@@ -974,18 +980,7 @@ u32 UnkStageCameraSlot_801C9200::GetFlags() const {
         return m_externalFlags;
     }
     if (m_state == 1) {
-        const SetCameraFlags &areaFlags = m_areaData->m_flags;
-        u32 flags = 0;
-        if (areaFlags.Test(5)) {
-            flags |= 1;
-        }
-        if (areaFlags.Test(7)) {
-            flags |= 4;
-        }
-        if (areaFlags.Test(8)) {
-            flags |= 8;
-        }
-        return flags;
+        return AreaRequestFlags(m_areaData);
     }
     return m_defaultFlags;
 }

@@ -75,15 +75,6 @@ static const char *s_rodataPool[] = {
     "Chao::CSD::RCPtr<Chao::CSD::CNode>::RCObject<Chao::CSD::CNode>",
 };
 
-/* The corner colours of the answers: the chosen one and the other (names inferred). */
-static u32 s_yesChosen = 0xFFFFFFFF;
-static u32 s_noOther = 0x660000FF;
-static u32 s_yesOther = 0x660000FF;
-static u32 s_noChosen = 0xFFFFFFFF;
-/* The colours of the unchosen answer once the choice is shown (names inferred). */
-static u32 s_noShown = 0xFFFFFFFF;
-static u32 s_yesShown = 0xFFFFFFFF;
-
 class GiGameOver : public Task {
   public:
     GiGameOver(Task *parent);
@@ -152,27 +143,23 @@ extern "C" void fn_802E3AEC(void) {
     GiGameOver::s_instance->m_waiting = 1;
 }
 
-/* NonMatching: every instruction matches except the swap of r30 and r31. Retail keeps this in r31
- * and the .rodata base in r30; GC/2.7 gives the base r31 (as in Game/TGiCommandWindow.cpp).
- * Member initializers, statement order, a local copy of this or of the project, and this->
- * did not change it.
+/* this in r31 and the .rodata base in r30 (wave 44; the unit links with it). GC/2.7 colours a
+ * value with 19 or more interference neighbours ahead of the others, and among the others the
+ * pool base first (docs/research-notes.md, "How GC/2.7 colours saved registers"). Retail's order
+ * means this had 19 or more and the base 18 or fewer; written with Get() for every scene pointer
+ * the base had exactly 19 (taking any one value out of its range gave retail's pair: the name,
+ * the zero, the one, the project's reload, either file call's inner result or either motion
+ * call), so both were put off and the base, numbered last, came first. An inline Get() among a
+ * call's arguments costs a value of its own (the inline function's result, copied to the
+ * argument); the RCPtr's test written out for the two motion calls, as in
+ * Game/TGiCommandWindow.cpp, does not, which leaves the base 18.
  *
- * Wave 39 (probes/Game_GiGameOver*.py, about 60 shapes): what flips the pair is one of the pooled
- * strings going through a value of its own instead of straight into its store or argument: the
- * name, "ContinueOpen" or "GameoverOpen" through a local, a comma expression `(0, "...")` or an
- * inline function with a local (not "GameOver", not the allocator's file name, and not without
- * the name: that also flips it, so it looks like a weight, not the string). Every such shape
- * gives retail's r31/r30 and then differs in the scratch registers instead, because that value is
- * numbered before the constants: the name takes r4 from the zero (7 rows left), the motion name
- * takes r4 from the scene pointer (9 rows). Nothing found gives both. Wave 41
- * (probes/Game_GiGameOver_W41.py, 20 shapes): copy propagation off, with or without a named copy of
- * this (plain or const), and with the strings through locals, gives 20 to 41 rows (it also turns
- * the member pointer's copy into lwzu); the name through a local declared anywhere ahead of its
- * store keeps the 7 rows.
- * Wave 43 (probes/Game_GiGameOver_W43*.py): inline helpers with a local for the motion name, the
- * paths and the project load, and named Get() results keep 28 rows or more; a motion helper over
- * scene.Get() gives this r31 (5 rows) only because Get() as an inline call's argument is called
- * out of line; every optimizer pragma scoped to the constructor keeps 28 or more. */
+ * Earlier work, for the record. Waves 39 to 43 (probes/Game_GiGameOver*.py, about 100 shapes)
+ * found that a pooled string through a value of its own (a local, a comma expression, an inline
+ * function with a local) or the name's store left out gave retail's pair, and called it a weight:
+ * those change the same count, but the named value is then numbered ahead of the constants and
+ * takes a scratch register from them (7 to 9 rows). Member initializers, statement order, copies
+ * of this, copy propagation off and the optimizer pragmas kept the swap. */
 GiGameOver::GiGameOver(Task *parent) : Task(parent) {
     m_timer = 0.0f;
     m_yes = 0;
@@ -189,10 +176,10 @@ GiGameOver::GiGameOver(Task *parent) : Task(parent) {
         RCPtr<CScene> scene(fn_8036D660(m_project, "GameOver"));
         if (scene.Get() != 0) {
             if (lbl_8057D6A0.m_twoPlayer) {
-                fn_80367238(scene.Get(), "ContinueOpen");
+                fn_80367238((scene.m_object != 0 ? scene.m_object->m_object : 0), "ContinueOpen");
                 m_state = 1;
             } else {
-                fn_80367238(scene.Get(), "GameoverOpen");
+                fn_80367238((scene.m_object != 0 ? scene.m_object->m_object : 0), "GameoverOpen");
                 m_state = 0;
             }
             fn_803659DC(scene.Get(), 0);
@@ -213,6 +200,18 @@ GiGameOver::~GiGameOver() {
     }
     s_instance = 0;
 }
+
+/* Tick's colours are defined here, behind the constructor: retail's .sdata has the bound
+ * callback's RTTI record between the file name and them, and that record is made when the
+ * constructor is read (objects made while the file is read are written in reading order). */
+/* The corner colours of the answers: the chosen one and the other (names inferred). */
+static u32 s_yesChosen = 0xFFFFFFFF;
+static u32 s_noOther = 0x660000FF;
+static u32 s_yesOther = 0x660000FF;
+static u32 s_noChosen = 0xFFFFFFFF;
+/* The colours of the unchosen answer once the choice is shown (names inferred). */
+static u32 s_noShown = 0xFFFFFFFF;
+static u32 s_yesShown = 0xFFFFFFFF;
 
 void GiGameOver::Tick(float dt) {
     if (m_project == 0) {

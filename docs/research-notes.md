@@ -1476,6 +1476,94 @@ back to the parameters-first pattern (119 rows; `probes/Game_PlayerCharaColliImp
 in retail's order (state r31, body r30, model r29, this r28 in `UpdateModel`), and the orders
 tried do not put it there.
 
+## How GC/2.7 colours saved registers (wave 44)
+
+Measured with small test units compiled with the game's flags (one family of functions per
+question, the registers read back from the object), then confirmed in the units: it linked
+`Game/StageCameraManager`, `Game/StageRouteDisplay`, `Game/GiGameOver` and `Game/FadeTask`, each of
+which had been through 60 to 100 source shapes. The allocator is a graph colourer, and what the
+source controls is the order in which values are coloured and how many neighbours each has.
+
+**Which register a value takes.** A value that is live across a call takes the lowest-numbered
+saved register that is free among those the function already uses; only when none is free does it
+open the next one down (r31, r30, ...). So "first coloured, highest register" holds only while
+everything interferes: a later value whose neighbours have died reuses the *lowest* free register,
+not the highest (`data` in `ChangeState` took r26 with r27 and r31 free).
+
+**The order.** Values are coloured in this order:
+
+1. values with 19 or more interference neighbours (see below), last numbered first: for
+   parameters that is last parameter first, which is why a long function has `this` *below* its
+   other parameters (r28 to r31 for four);
+2. the pool base (`lis`/`addi` base of pooled `.rodata`/`.data` references);
+3. the locals and parameters of expanded inline functions, the earlier expansion first, inside one
+   expansion in the *reverse* of their declaration order, locals ahead of parameters;
+4. the results of expanded one-expression inline functions (`return x;` getters, `operator->`),
+   the earlier expansion first. A named local initialised from one *is* that result
+   (`T *p = sp.get();` is coloured here, not with the locals) unless it is declared const, cast,
+   or assigned on more than one path;
+5. the function's own named locals, in declaration order wherever their blocks are;
+6. its parameters, last first.
+
+A named local that receives a call's result and is later only stored or used in arithmetic is
+coloured with the call's temporary (latest call first), not in declaration order; one that is
+later passed as a plain argument keeps its declaration place and is then moved through r0 when the
+next call's arguments are set up behind it (`mr r0,r3; mr r3,r31; mr r30,r0`). An inline getter
+around the call gives the straight `mr r30,r3` (kind 4).
+
+**The 19-neighbour rule.** A value's neighbours are the other values (scratch temporaries
+included, each definition that is not folded into an argument register is one) defined while it is
+live. The colourer sets aside every value with 19 or more, colours the rest later, and treats the
+set-aside ones first. Two consequences:
+
+- `this` against the pool base. With neither set aside, the base is coloured first (r31). With
+  `this` at 19 or more and the base at 18 or fewer, `this` comes first (r31) and the base takes
+  r30. With both at 19 or more the base is first again. Retail's `this` r31 / base r30 in
+  `GiGameOver`'s constructor was the middle case: the base had exactly 19 under GC/2.7 and taking
+  any one value out of its range (a constant, a reload, an inner call's result) gave retail's
+  pair, which earlier waves had read as "a weight".
+- An inline function's result used as a call argument is a value of its own; the same expression
+  written out is not. That one value was `GiGameOver`'s difference (`scene.Get()` against the
+  RCPtr's test written out), and it is why "writing an inline's body out" moved registers in
+  `TGiCommandWindow`.
+
+Instruction scheduling runs before colouring, so a move that the scheduler lifts to the top of a
+block (an argument register loaded early) ends that value's range there.
+
+**How to use it.** Read the saved registers of the retail function as a colouring order, find the
+first value that is out of place, and ask which kind it must have been:
+
+- a value coloured ahead of the function's locals was an inline function's local or result. In
+  `StageCameraManager`'s `ChangeState` the mode pointer of the handle tests (kind 4, `operator->`)
+  found r26 in use, so the area's flag word and the flags made from it were coloured before it:
+  they are the locals of an inline function (`AreaRequestFlags`, which the slot's `GetFlags`
+  expands too). Six rows, 60 shapes in four waves, none of which could move a kind.
+- a function is expanded only when its body calls no inline function (`-inline level=1`), and an
+  inline call among an inline call's arguments is called out of line: write `Get()` out inside such
+  a helper, or read the pointers into locals first.
+- `tools/shapesearch.py` moves declarations and toggles pragmas; it cannot change a value's kind
+  or the neighbour count, so try these by hand when it reports only register rows (`regb` 0).
+
+**The frame follows the same kinds.** Stack objects are sorted by size and, inside one size, the
+function's named locals are highest (in declaration order, downwards), its expression temporaries
+below them (in order of creation), and the locals of expanded inline functions lowest. An
+expression temporary has its address formed when the expression is evaluated, a local when it is
+used. `StageRouteDisplay`'s constructor needed an 8-byte value *below* a temporary and addressed
+late: the local of an expanded inline function (`CopyPosition`).
+
+**Data order met on the way** (`Game/GiGameOver`, `Game/FadeTask`):
+
+- Of the classes with a key function, GC/2.7 makes the vtable, RTTI record and RTTI name of the
+  one whose key function was read *last* ahead of every function's literals and constants, and
+  those of the others behind the last function (in the order their key functions are compiled).
+  Retail does the same (`Game/NowLoading` starts its `.rodata` with `CNowLoadingThread`), so a unit
+  whose literals come ahead of every RTTI name had one more class, which the link dropped;
+  `Game/FadeTask` reproduces it with an unused class whose name is short enough for `.sdata2`
+  (`.rodata` was kept whole there, so a longer name would have left a hole).
+- A file-scope object defined behind a function is written behind what reading that function made:
+  the colour words of `GiGameOver` follow the bound callback's RTTI record, the fader pointer of
+  `FadeTask` the guard byte of the inline function's static.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

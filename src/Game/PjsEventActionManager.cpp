@@ -535,7 +535,15 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * FileExists out of line, without the local (other code) or with one such store it gives retail's
  * r29/r30/r31. FileExists through a reference, a comma expression, a struct, a default argument,
  * other parameter orders, a function-pointer local, and each optimizer pragma scoped to FindScenes
- * (probes/Game_PjsEventActionManager_W43P.py) keep this in r31. */
+ * (probes/Game_PjsEventActionManager_W43P.py) keep this in r31.
+ * Wave 44 (probes/Game_PjsEventActionManager_W44g5.py): the wave 43 measurement is the colouring
+ * rule of docs/research-notes.md ("How GC/2.7 colours saved registers"): this has exactly 19
+ * interference neighbours here and is set aside and coloured first; retail's order (the format,
+ * the counter, this) is the order with nothing set aside, so retail had one value fewer. The one
+ * spelling found that takes a value out without changing the rest, m_scenes[m_sceneCount++] = i,
+ * gives retail's registers but drops the count's reload (7 rows); FileExists written out moves
+ * the file system through r0 (17 rows), and chained stores, the result in a local, the file
+ * system const, cast or as a reference, and the counter declared outside the loop keep 15. */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

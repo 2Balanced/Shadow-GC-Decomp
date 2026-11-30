@@ -7,32 +7,19 @@
  * "(name inferred)" are not original. Definitions are in reverse address order (deferred inlining
  * emits functions last-defined first).
  *
- * NonMatching: the constructor differs in 6 rows, two stack slots. Retail keeps the cursor's
- * position (the 8 bytes fn_8036AE98 returns) below the render pointer temporary, as a temporary
- * made after it; a named local sits above it under GC/2.7. Written as a temporary (the call nested
- * in fn_8036AE70's argument, a const reference, the parameter by value or by reference) the slots
- * are retail's, but GC/2.7 then takes the temporary's address before the cursor's Get() and keeps
- * it in r0 across it (4 rows); inline wrappers for either call are not inlined or call Get() out
- * of line (16 to 36 rows). Ten forms, wave 39. Wave 40 (probes/Game_StageRouteDisplay_W40.py, 30
- * forms): the render pointer bound to a const reference in a block also gives retail's slots, but
- * then its address is formed before the member's (2 rows); loops of one pass around either
- * statement, the position as u64 or as two words, and the cursor's Get() in a local change
- * nothing or cost more. Wave 42 (probes/Game_StageRouteDisplay_W42.py, 9 forms): with the const
- * reference, the member's address taken first through a pointer or a reference (3 rows), an inline
- * assignment helper, a copy of this, *&render, a static_cast, the reference bound in an if, and a
- * pointer to the temporary keep its address ahead of the member's (2 rows or more). Wave 43
- * (probes/Game_StageRouteDisplay_W43.py): the position as a temporary bound to a reference or a
- * value parameter of fn_8036AE70 gives retail's slots and the early address of the other
- * temporary shapes (2 rows); declared ahead of the loop, the function or the save data and
- * assigned in the loop, 49 rows. The frame's other objects show the rule the two slots follow:
- * GC/2.7 (like retail) sorts the frame by size, and inside one size puts the named locals above
- * the temporaries, each group in order (the RCPtr locals scene, node and cursor sit above the
- * fourteen RCPtr temporaries). Retail's render pointer, a temporary, stands above the named
- * position in the 8-byte group, so it was not an ordinary temporary there; the const reference
- * (named) gives the slot but GC/2.7 then forms the reference's value when it binds it, ahead of
- * the member's address. The optimizer pragmas that closed other wave 43 units, around the
- * constructor alone or on top of either 2-row shape, give 2 rows at best (opt_common_subs off 34
- * to 38, opt_propagation off 15 to 19). Flipped, the relink differs only in this function. */
+ * The constructor's frame (wave 44; the unit links with it). Retail keeps the cursor's position
+ * (the 8 bytes fn_8036AE98 returns) below the render pointer temporary, and forms its address
+ * after the cursor's Get(), as a named local's. GC/2.7 sorts the frame by size and, inside one
+ * size, by kind: the function's named locals highest, then its expression temporaries, then the
+ * locals of expanded inline functions, each kind in order (docs/research-notes.md, "How GC/2.7
+ * colours saved registers", the frame part; the RCPtr locals scene, node and cursor sit above the
+ * fourteen RCPtr temporaries by the same rule). A named local of the constructor therefore stands
+ * above the render temporary, and a temporary has its address formed before the cursor's Get()
+ * (2 to 4 rows; about sixty forms in waves 39 to 43, probes/Game_StageRouteDisplay_W4*.py: the
+ * call nested in the argument, const references, value and reference parameters, blocks, one-pass
+ * loops, the position as u64 or two words, optimizer pragmas). As the local of an expanded inline
+ * function (CopyPosition) the position is below every temporary and is addressed late: retail's
+ * six words. */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cstdio>
@@ -181,6 +168,16 @@ void PoolRouteDisplayRttiNames(const char **names) {
 /* NonMatching (6 instructions): retail gives the render pointer temporary the stack slot above the
  * node position's and GC/2.7 the one below; the shapes tried for the position (a named local, a
  * temporary, a reference, a nested block) do not change it. */
+/* Moves a node to another node's position (name inferred). The position has to be this inline
+ * function's local for its stack slot, see the header comment; the pointers' tests are RCPtr's
+ * Get() written out, because a function that calls an inline function is not expanded
+ * (-inline level=1) and Get() among the arguments of an inline call is called out of line. */
+inline void CopyPosition(const RCPtr<CNode> &to, const RCPtr<CNode> &from) {
+    UnkCsdPosition_8036AE98 position =
+        fn_8036AE98(from.m_object != 0 ? from.m_object->m_object : 0);
+    fn_8036AE70(to.m_object != 0 ? to.m_object->m_object : 0, &position);
+}
+
 StageRouteDisplay::StageRouteDisplay(int stageId) : StageBase::Base(0), m_project(0) {
     if (stageId >= 700) {
         return;
@@ -252,8 +249,7 @@ StageRouteDisplay::StageRouteDisplay(int stageId) : StageBase::Base(0), m_projec
             fn_8036AD78(node.Get(), 0);
         } else {
             RCPtr<CNode> cursor = fn_803666B4(scene.Get(), "cursor");
-            UnkCsdPosition_8036AE98 position = fn_8036AE98(node.Get());
-            fn_8036AE70(cursor.Get(), &position);
+            CopyPosition(cursor, node);
         }
         if (i != 0) {
             scene = fn_8036D660(m_project, "Arrows");

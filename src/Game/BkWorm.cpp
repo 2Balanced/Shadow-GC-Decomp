@@ -28,7 +28,16 @@
  * Wave 43 (probes/Game_BkWorm_W43*.py): the weapon declared ahead of the counter moves the counter
  * to r31 (13 rows); a const copy of this ahead of either, a named count and a while loop keep 5 to
  * 15; every optimizer pragma scoped to the function, alone and with propagation off, keeps 5 or
- * more. */
+ * more.
+ * Wave 44 (probes/Game_BkWorm_W44g5.py), read with the colouring rule of docs/research-notes.md
+ * ("How GC/2.7 colours saved registers"): without the pragma and with the weapon declared ahead
+ * of the counter GC/2.7 colours offset, address, weapon, counter, this (r31 to r27), which is
+ * retail's order with this moved to the front; so in retail this alone was set aside (19 or more
+ * neighbours) and the loop's values were not. They live across the same code as this, so one
+ * neighbour more for this alone has to come from ahead of the loop; the weapon or its type through
+ * an inline function, a pointer, the count through an inline function and a guard ahead of the
+ * loop do not give it (10 to 14 rows). Under the pragma the weapon ahead of the counter still
+ * puts the counter first (13 rows). Not solved. */
 
 #include "Effect/System/EffectElement.h"
 #include "Game/BkWorm.h"
