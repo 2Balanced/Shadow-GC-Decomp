@@ -658,6 +658,7 @@ Five units whose functions all matched now link: `Game/NpcControlNoControl`,
   sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
   names it behind the control block). See the unit's header comment. (Wave 43: it links with weak
   mode vtables and the plain boost control block; see "Levers measured in wave 43".)
+
 ## Exception records out of step with the code (wave 42)
 
 Seven units with exception tables have one or more functions whose code stands after the unit's
@@ -725,6 +726,7 @@ Two data-order rules came out of the same units:
   Compiling `~EffectCommandExec` second put its vtable first in `EffectObject`; declaring `Update`
   before `~EffectObject` (both override `EffectElement`'s slots, so the vtable is unchanged) makes
   `Update` the key function and restores retail's order.
+
 ## Levers measured in wave 42
 
 Four of six link blockers flipped (`Game/ResourceManagerTask`, `Game/AdvFolder` with the new
@@ -782,6 +784,7 @@ test units compiled with the game's flags, then confirmed in the units.
 - **Units whose functions all match can still have a stale stand-in name**: two units defining the same
   global stand-in (`UnusedAllocationFailure` in `SavedataAnalyzer` and `TextureUVAnimManagerTask`)
   link only while one of them is NonMatching; give stand-ins unit-specific names.
+
 ## Link blockers resolved in wave 42
 
 Six units whose functions all matched but whose relink was not byte-identical now link:
@@ -1665,7 +1668,6 @@ functions stand in reverse definition order, and every one with a frame has an `
   `__start`/`__init_registers` ahead of `__init_data` in `dolphin/os/__start.c`, the C functions
   after them come out with retail's unscheduled prologues and redundant branches, with no pragma.
 
-<<<<<<< main
 ## Levers measured in wave 46 (game long tail, agent g1)
 
 Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
@@ -1701,7 +1703,7 @@ place and why, where several hundred shapes over earlier waves had not.
   29 neighbours because the inline `FileExists` keeps two coalesced copies of the file system
   (call result and local); one fewer would very probably close both. `Game/EggShadowAndroid`'s
   `vfDisp_0x64` has `this` at 27 (28 with the handle in a local) and needs 29.
-=======
+
 ## RenderWare, fifth pass (wave 46, agent r1)
 
 - **Statement-order climbs.** Every single move and swap of one *line* of a function body (not
@@ -1741,4 +1743,3 @@ place and why, where several hundred shapes over earlier waves had not.
   for retail's r4 under every spelling, type and flag set tried, GC 1.3 to 3.0a3); `RwImage`'s
   depth conversion `fn_8048915C`, whose palette case colours the image's width and palette
   ahead of the loop's temporaries where retail colours them behind.
->>>>>>> theirs
