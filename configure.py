@@ -396,6 +396,23 @@ cflags_rw_r5 = [
     "-lang=c",
 ]
 
+# CRI ADX/Sofdec middleware, 0x803CBD04-0x803D6FC0 (wave 45, agent c3; src/CRI/mfci.c .. mps.c). C built
+# for speed (-O4,p) with stmw/lmw allowed (GC/2.7 at -O4,p only uses stmw for five or more saved
+# registers, as every CRI prologue does), automatic inlining, read-only reused strings (the modules'
+# banners and messages sit in .rodata) and no small data (the files address every variable with
+# lis/addi). Functions come out in definition order, with no deferred inlining (in mfci.c an
+# unreferenced function the linker dropped, mfCiOpenEntry, left its messages between its
+# neighbours'). The Sofdec modules (SUD, SFX, DCT, MPS; banners built 19:36) use the same set:
+# sud.c matches with it, its .rodata running the other way from its .text (see the file).
+cflags_cri_adx = [
+    *cflags_base,
+    "-lang=c",
+    "-use_lmw_stmw on",
+    "-str reuse,readonly",
+    "-sdata 0",
+    "-sdata2 0",
+]
+
 # The Chao CSD 2D library (src/Game/csd*.cpp; see Game/csdAccess.cpp): game flags without RTTI and
 # small data, with automatic inlining one level deep and no deferred inlining, so functions come out
 # in definition order.
@@ -935,6 +952,17 @@ config.libs = [
         "cflags": cflags_base,
         "progress_category": "sdk",
         "objects": [
+            Object(Matching, "CRI/mfci.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/gcci.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/axrna.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfxcnv.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfx.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfxa.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfxz.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfxsud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/dct.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mps.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
         ],
     },
     {

@@ -7492,6 +7492,61 @@ dolphin/si/SISamplingRate.c:
 	.data       start:0x805689A0 end:0x80568A38
 	.sbss       start:0x805F1350 end:0x805F1358
 
+CRI/mfci.c:
+	.text       start:0x803CBD04 end:0x803CC9D0
+	.rodata     start:0x80517690 end:0x80517928
+	.data       start:0x80568EA0 end:0x80568F08
+	.bss        start:0x805C00F8 end:0x805C0AF0
+
+CRI/gcci.c:
+	.text       start:0x803CC9D0 end:0x803CDAC4
+	.rodata     start:0x80517928 end:0x80517B60
+	.data       start:0x80568F08 end:0x80568F78
+	.bss        start:0x805C0AF0 end:0x805C1BB0
+
+CRI/axrna.c:
+	.text       start:0x803CDAC4 end:0x803CF7C4
+	.rodata     start:0x80517B60 end:0x80517DA8
+	.data       start:0x80568F78 end:0x80568FF8
+	.bss        start:0x805C1BB0 end:0x805C3DE8
+
+CRI/sud.c:
+	.text       start:0x803CF7C4 end:0x803CF97C
+	.rodata     start:0x80517DA8 end:0x80517DF8
+	.bss        start:0x805C3DE8 end:0x805C3DF0
+
+CRI/sfxcnv.c:
+	.text       start:0x803CF97C end:0x803D0FE8
+	.rodata     start:0x80517DF8 end:0x80517FB8
+
+CRI/sfx.c:
+	.text       start:0x803D0FE8 end:0x803D1460
+	.rodata     start:0x80517FB8 end:0x80518058
+	.bss        start:0x805C3DF0 end:0x805C42E8
+
+CRI/sfxa.c:
+	.text       start:0x803D1460 end:0x803D163C
+	.bss        start:0x805C42E8 end:0x805C4410
+
+CRI/sfxz.c:
+	.text       start:0x803D163C end:0x803D27DC
+	.rodata     start:0x80518058 end:0x80518198
+	.bss        start:0x805C4410 end:0x805C4680
+
+CRI/sfxsud.c:
+	.text       start:0x803D27DC end:0x803D281C
+
+CRI/dct.c:
+	.text       start:0x803D281C end:0x803D35D4
+	.rodata     start:0x80518198 end:0x80518270
+	.data       start:0x80568FF8 end:0x80569028
+	.bss        start:0x805C4680 end:0x805C8C98
+
+CRI/mps.c:
+	.text       start:0x803D35D4 end:0x803D6FC0
+	.rodata     start:0x80518270 end:0x80518390
+	.bss        start:0x805C8C98 end:0x805C8D48
+
 Game/SonicteamHeap.cpp:
 	extab       start:0x8000574C end:0x8000577C
 	extabindex  start:0x80007628 end:0x80007670
