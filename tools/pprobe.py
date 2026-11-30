@@ -39,23 +39,51 @@ CFG = "GUPE8P"
 BS = chr(92)
 
 
+_BUILDS = None
+
+
+def unit_builds():
+    """{unit: (compiler command, source path, compiler version, cflags)} of every compiled object,
+    read from build.ninja in one pass: each statement's rule, mw_version and cflags.  Statements
+    that ninja wraps after 'build $' are found too."""
+    global _BUILDS
+    if _BUILDS is not None:
+        return _BUILDS
+    txt = open(os.path.join(root, "build.ninja"), encoding="utf-8").read()
+    txt = re.sub(r"(?<!\$)\$\n[ \t]*", "", txt)  # join continuation lines
+    rules = {}
+    for m in re.finditer(r"^rule (\S+)\n(?:[ \t]+.*\n)*?[ \t]+command = (.*)", txt, re.M):
+        rules[m.group(1)] = m.group(2).replace("$:", ":")
+    prefix = re.compile(r"^build[/\\]%s[/\\]src[/\\](.*)\.o$" % CFG)
+    _BUILDS = {}
+    for m in re.finditer(r"^build[ \t]+(\S+)[ \t]*:[ \t]*(\S+)[ \t]+(\S+).*\n((?:[ \t]+.*\n)*)",
+                         txt, re.M):
+        out = prefix.match(m.group(1))
+        mwv = re.search(r"^\s+mw_version = (\S+)", m.group(4), re.M)
+        cfl = re.search(r"^\s+cflags = (.*)", m.group(4), re.M)
+        if not out or not mwv or not cfl or "$cflags" not in rules.get(m.group(2), ""):
+            continue
+        cflags = re.sub(r"\s+", " ", cfl.group(1)).replace("$:", ":")
+        command = rules[m.group(2)].replace("$mw_version", mwv.group(1))
+        # what stands before $cflags: [cmd /c] [sjiswrap] mwcceppc
+        head = [h for h in command.split("$cflags")[0].split() if h.lower() not in ("cmd", "/c")]
+        source = m.group(3).replace("$:", ":").replace("$ ", " ")
+        _BUILDS[out.group(1).replace(BS, "/")] = (head + shlex.split(cflags, posix=True), source,
+                                                  mwv.group(1).replace(BS, "/"), cflags)
+    return _BUILDS
+
+
+def unit_build(unit):
+    """(compiler command, source path) of the unit's object."""
+    builds = unit_builds()
+    if unit not in builds:
+        raise KeyError("no build statement for build/%s/src/%s.o in build.ninja" % (CFG, unit))
+    return builds[unit][:2]
+
+
 def unit_cmd(unit):
     """The compiler command of the unit's object, read from build.ninja (its rule and cflags)."""
-    txt = open(os.path.join(root, "build.ninja"), encoding="utf-8").read().replace("$\n", "")
-    key = "build build" + BS + CFG + BS + "src" + BS + unit.replace("/", BS) + ".o:"
-    if key not in txt:
-        key = "build build/" + CFG + "/src/" + unit + ".o:"
-    i = txt.index(key)
-    blk = txt[i:txt.index("\nbuild ", i + 10)]
-    rule = blk.split(":", 1)[1].split()[0]
-    mwv = re.search(r"mw_version = (\S+)", blk).group(1)
-    cflags = re.sub(r"\s+", " ", re.search(r"cflags = (.*)", blk).group(1)).replace("$:", ":")
-    r = txt.index("rule " + rule + "\n")
-    command = re.search(r"command = (.*)", txt[r:]).group(1).replace("$:", ":")
-    command = command.replace("$mw_version", mwv)
-    # what stands before $cflags: [cmd /c] [sjiswrap] mwcceppc
-    head = [h for h in command.split("$cflags")[0].split() if h.lower() not in ("cmd", "/c")]
-    return head + shlex.split(cflags, posix=True)
+    return unit_build(unit)[0]
 
 
 def compile_variant(cmd, unit, name, text, hdrs=None):

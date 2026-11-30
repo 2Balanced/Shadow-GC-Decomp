@@ -175,6 +175,13 @@ paths containing `&`; a wrapper script can pin those and pass the install's 8.3 
 - `tools/pprobe.py`: `uprobe.py`'s tables compiled side by side from patched copies of the unit (the
   real source is untouched unless `--keep`); it adds whole-file replacements (`REPL`), header
   replacements (`HDR`) and renamed symbols (`SCORE` pairs) to the table format.
+- `tools/shapesearch.py` (wave 44): the automatic search for one function on top of `pprobe.py`
+  and `fnside.py`: scoped pragmas, declaration moves, splits and hoists, type toggles, side-table
+  alternatives, flag sets and compiler versions, singly, as cross products (`--depth`) or by hill
+  climbing (`--climb`), ranked by differing rows, rows ignoring branch targets and register-blind
+  rows. See `docs/matching-gadgets.md` ("Shape search") and `--help`. `pprobe.py` now reads every
+  build statement of `build.ninja` in one pass (`unit_builds()`), including those ninja wraps
+  after `build $`, and takes the source path from it.
 - `tools/symfill.py`: annotates the data symbols our object defines inside a unit's split that
   retail left unnamed in `config/GUPE8P/symbols.txt` (small-data accesses carry no relocation, so
   `pair_symbols.py` cannot pair them).
@@ -1050,7 +1057,7 @@ MetroTRK's vector table, 28 this wave). What closed them, by kind:
 - **Tools:** `tools/fnside.py` stripped objdump's `<symbol+offset>` annotation up to the first `>`,
   so template names left text behind and `tools/pprobe.py` counted every branch and call of such
   functions as a difference; fixed this wave. `tools/pprobe.py` does not find build statements
-  that ninja wraps after `build $` (`strtold`); a wrapper worked around it.
+  that ninja wraps after `build $` (`strtold`); a wrapper worked around it (fixed in wave 44).
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

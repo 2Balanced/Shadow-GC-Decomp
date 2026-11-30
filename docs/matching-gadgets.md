@@ -285,6 +285,47 @@ rather than the C, and no spelling fixes them; the floors found so far are docum
 comments and in `docs/research-notes.md` (`MemoryCardCrypt` 18 rows,
 `PadButtons` 5 and 15 rows). Leave such units `NonMatching` with a comment naming the floor.
 
+### Shape search: `tools/shapesearch.py`
+
+Before hand probing a function that is a few rows off, let `tools/shapesearch.py` run the standard
+sweeps: scoped optimizer pragmas, declaration moves, `T x = e;` split into declaration and
+assignment, uninitialised declarations hoisted to the top in every order, type toggles on a named
+declaration, your own alternatives from a side table, and (for libraries) the other flag sets and
+compiler versions. It is one process; every variant is a patched copy of the unit under
+`build/shapesearch/`, compiled with the unit's own command from `build.ninja` (C++ game units and C
+units alike) and scored against the retail object. The real source is only written with `--apply`.
+It ends with a ranked table: `rows` (differing instruction rows, a local branch counted by the
+distance it jumps), `nobr` (the same with branch targets ignored; `-B` ranks by it) and `regb`
+(register-blind: 0 with rows left means the shape is retail's and only the allocation differs).
+`=` marks a variant that left the code as it was. `--help` has the whole reference.
+
+Two worked command lines (the output is what each printed on the source as it was before its wave
+43 fix, found again in seconds; on the present sources both start at 0 rows):
+
+```sh
+# every single mutation of the default mutators (pragma, decl, split, hoist); -s is the object's
+# symbol, the definition is found from it (-f 'Class::Name' or --anchor 'text' when it is not)
+python tools/shapesearch.py -u Game/LightColli -s fn_801EEB2C
+#    1     0     0     0    109   pragma:opt_common_subs=off   <== ZERO
+
+# a pragma that does nothing alone but unlocks a declaration order: all pairs across mutators
+python tools/shapesearch.py -u Game/ClumpUpdater -s fn_80015B60 -m pragma,hoist,decl --depth 2 --cross
+#    1     0     0     0    130   hoist:diff,sum + pragma:opt_lifetimes=off   <== ZERO
+```
+
+Other uses: `-m type --type 'lbl_8051D*'` toggles const, int/s32/u32 and pointer-to-const on the
+named declarations (a glob changes all matches together; `Game/X.h:m_field` for a header field;
+score `__sinit_<Unit>_cpp` for data initializers, as in `Game/BulletGun`); `-p TABLE -m alt` reads
+`ALTS = {slot: (text as it stands, [alternatives])}` from `probes/TABLE.py` and tries the slots as a
+cross product or, with `--alts greedy --climb N`, one at a time; `--with pragma:opt_lifetimes=off`
+fixes a mutation and searches under it; `--climb N` keeps adding one mutation to the best variants
+while the score falls; `-m flags` tries the library's other flag sets and compilers on a C unit;
+`-d N` prints the differing rows and `--show N` the source diff of ranked variant N. A zero is a
+candidate: relocation targets are not compared (`--calls` compares call targets), so confirm with
+`ninja`. Initialised declarations are only moved where that cannot change behaviour (`--unsafe`
+lifts that; its keys end in `!`). Put your agent tag in the name of a side table that is not named
+after one unit.
+
 When every function and section is 100%, change the unit to `Object(Matching, ...)`. Run `ninja`
 again. `main.dol: OK` with the unit linked is the finish line. If the hash fails, run
 `python tools/doldiff.py` to see which addresses moved.

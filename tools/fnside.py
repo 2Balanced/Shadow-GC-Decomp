@@ -52,6 +52,52 @@ def instructions(obj, symbol):
     return [(off - base, hx, tx) for off, hx, tx in ins]
 
 
+_ROW = re.compile(r"^\s*([0-9a-f]+):\t((?:[0-9a-f]{2} ){4})\s*\t?(.*)$")
+_REL = re.compile(r"^\s*[0-9a-f]+:\s+(R_PPC_\w+)\s+(\S.*)$")
+_BRANCH = re.compile(r"^(b[a-z+-]*)\s+((?:cr\d,)?)([0-9a-f]+)$")
+_REG = re.compile(r"\b(?:r|f|vs|cr)\d+\b")
+
+
+def detailed(obj, symbol):
+    """One row per instruction of a symbol, for scoring (tools/shapesearch.py):
+    (offset, text, text without branch targets, relocation target or '').
+
+    The text keeps every local branch as the distance it jumps ('beq +0x1c'), so a `b` that goes
+    somewhere else counts; calls and other relocated branches carry no distance (their target is
+    the relocation, returned apart).  Paired-single instructions are decoded (-M 750cl)."""
+    out = subprocess.run([OBJDUMP, "-dr", "-M", "750cl", f"--disassemble={symbol}", obj],
+                         capture_output=True, text=True, errors="replace").stdout
+    rows = []
+    for line in out.splitlines():
+        m = _ROW.match(line)
+        if m:
+            addr = int(m.group(1), 16)
+            # template names nest '<' and '>': the annotation runs from the first " <" to the end
+            text = re.sub(r"\s+<.*$", "", m.group(3)).strip()
+            text = re.sub(r"\s+", " ", text)
+            b = _BRANCH.match(text)
+            if b:
+                bare = (b.group(1) + " " + b.group(2)).strip().rstrip(",")
+                rows.append([addr, f"{bare} {int(b.group(3), 16) - addr:+#x}", bare, ""])
+            else:
+                rows.append([addr, text, text, ""])
+            continue
+        r = _REL.match(line)
+        if r and rows:
+            rows[-1][3] = r.group(2).strip()
+            if r.group(1) in ("R_PPC_REL24", "R_PPC_REL14", "R_PPC_ADDR24"):
+                rows[-1][1] = rows[-1][2]   # the distance of a relocated branch means nothing
+    if not rows:
+        return []
+    base = rows[0][0]
+    return [(a - base, t, nb, rel) for a, t, nb, rel in rows]
+
+
+def regblind(text):
+    """The instruction with every register replaced by its class (r, f, vs, cr)."""
+    return _REG.sub(lambda m: m.group(0).rstrip("0123456789"), text)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unit")
