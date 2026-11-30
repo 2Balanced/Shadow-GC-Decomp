@@ -1,14 +1,19 @@
 /* SonicteamUSA::System::Camera::CameraModeMtnViewer (class name and base from RTTI; mode -0x3FF): a
  * debug camera that orbits the point it looks at with the first pad's sticks, raises and lowers
- * itself with two buttons and zooms with two more (meaning of the buttons inferred). The unit also
- * emits the first copies of the game's out-of-line vector helpers (construct from components,
- * scale, assign, copy-construct) and the pad manager's accessor, which many units call. File name
- * from the class; other names are inferred. Definitions are in reverse address order (deferred
- * inlining emits functions last-defined first). */
+ * itself with two buttons and zooms with two more (meaning of the buttons inferred). As the first
+ * game unit of the link it also holds the copies the link keeps of the vector class's inline
+ * functions (Game/Vector3.h): the component constructor behind OnSwitch, and the product with a
+ * float, the assignment and the copy constructor behind Update, in the reverse of the order Update
+ * first uses them. Nothing defines them here: the compiler writes a weak copy of each behind the
+ * function that needs it, which is where retail has them (0x80008E1C, 0x800091A4, 0x800091D0,
+ * 0x800091EC). The pad manager's accessor, which many units call, follows them. File name from the
+ * class; other names are inferred. Definitions are in reverse address order (deferred inlining
+ * emits functions last-defined first). */
 #include "Game/CameraModeUser.h"
 #include "Game/CameraState.h"
 #include "Game/MathConstants.h"
 #include "Game/MathTypes.h"
+#include "Game/Vector3.h"
 #include "size_assert.h"
 
 using SonicteamUSA::System::Camera::CameraMode;
@@ -38,15 +43,26 @@ UnkPad_8040DB6C *fn_8040DB6C(void *manager, u32 index);
 void *__register_global_object(void *object, void *destructor, void *record);
 
 /* Vector and matrix routines (see Game/MathTypes.h). */
-Vec3f fn_8040CDA8(const Vec3f *vector, float scale);
-Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
-Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
-void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
-void fn_8003B9E8(const Vec3f *direction, float *pitch, float *yaw);
+Vector3 fn_8040CDD0(const Vector3 *a, const Vector3 *b);
+Vector3 fn_8040B67C(const Mtx34f *matrix, const Vector3 *point);
+void fn_8040CFF8(Vector3 *vector, const Vector3 *value);
+void fn_8003B9E8(const Vector3 *direction, float *pitch, float *yaw);
 }
 
 /* fn_8040CD74 called as returning a - b by value (see Game/BKTank.cpp). */
-typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
+typedef Vector3 (*VectorSubtractFn)(const Vector3 *a, const Vector3 *b);
+
+/* fn_8040CDA8 called on the class (see Game/Vector3.h). */
+typedef Vector3 (*VectorScaleFn)(const Vector3 *vector, float scale);
+
+/* vector += value (an inline wrapper, name inferred: retail calls the product it is given out of
+ * line, which is what an argument of an inline call gets). */
+inline void AddVector(Vector3 &vector, const Vector3 &value) {
+    fn_8040CFF8(&vector, &value);
+}
+
+/* A vector of the class as the routines declared with Vec3f take it. */
+#define V(v) reinterpret_cast<const Vec3f *>(&(v))
 
 namespace SonicteamUSA {
 namespace System {
@@ -103,25 +119,6 @@ void *fn_80009208(void) {
     return lbl_805EDF8C;
 }
 
-Vec3f *fn_800091EC(Vec3f *out, const Vec3f *from) {
-    out->x = from->x;
-    out->y = from->y;
-    out->z = from->z;
-    return out;
-}
-
-Vec3f *fn_800091D0(Vec3f *out, const Vec3f *from) {
-    out->x = from->x;
-    out->y = from->y;
-    out->z = from->z;
-    return out;
-}
-
-/* vector * scale */
-Vec3f fn_800091A4(const Vec3f *vector, float scale) {
-    return fn_8040CDA8(vector, scale);
-}
-
 } // extern "C"
 
 void CameraModeMtnViewer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
@@ -132,36 +129,34 @@ void CameraModeMtnViewer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
 
     Mtx34f rotation;
     Mtx34f moveRotation;
-    Vec3f direction;
-    Vec3f eye;
-    fn_800091EC(&eye, &m_eye);
-    Vec3f target;
-    fn_800091EC(&target, &m_target);
+    Vector3 direction;
+    Vector3 eye(AsVector3(m_eye));
+    Vector3 target(AsVector3(m_target));
 
     float turnX = pad->m_subStick.x;
     float turnY = pad->m_subStick.y;
     fn_8040C148(&rotation, &lbl_805E0720);
-    fn_800091D0(&direction, &((VectorSubtractFn)fn_8040CD74)(&eye, &target));
+    direction = ((VectorSubtractFn)fn_8040CD74)(&eye, &target);
     Vec3f angles(0.0f, 0.0f, 0.0f);
     fn_8003B9E8(&direction, &angles.x, &angles.y);
     float turn = 2.0f * turnX * (lbl_805FAD38 / 180.0f);
     fn_8040B848(&rotation, angles.y + turn);
     fn_8040B884(&rotation, 2.0f * turnY * (lbl_805FAD38 / 180.0f));
     fn_8040B848(&rotation, -angles.y);
-    fn_800091D0(&eye, &fn_8040CDD0(&fn_8040B67C(&rotation, &direction), &target));
+    eye = fn_8040CDD0(&fn_8040B67C(&rotation, &direction), &target);
 
-    float speed = fn_8040CF50(&((VectorSubtractFn)fn_8040CD74)(&eye, &target)) / 25.0f;
+    float speed = fn_8040CF50(V(((VectorSubtractFn)fn_8040CD74)(&eye, &target))) / 25.0f;
     float moveX = pad->m_stick.x;
     float moveY = pad->m_stick.y;
     fn_8040C148(&moveRotation, &lbl_805E0720);
-    fn_800091D0(&direction, &((VectorSubtractFn)fn_8040CD74)(&eye, &target));
+    direction = ((VectorSubtractFn)fn_8040CD74)(&eye, &target);
     Vec3f moveAngles(0.0f, 0.0f, 0.0f);
     fn_8003B9E8(&direction, &moveAngles.x, &moveAngles.y);
     fn_8040B848(&moveRotation, moveAngles.y);
-    fn_800091D0(&direction, &Vec3f(moveX, 0.0f, moveY));
-    fn_800091D0(&direction, &fn_8040B67C(&moveRotation, &direction));
-    fn_8040CFF8(&eye, &fn_800091A4(&direction, speed));
-    fn_8040CFF8(&target, &fn_800091A4(&direction, speed));
+    direction = Vector3(moveX, 0.0f, moveY);
+    direction = fn_8040B67C(&moveRotation, &direction);
+    AddVector(eye, direction * speed);
+    AddVector(target, direction * speed);
 
     if ((pad->m_down & 0x40) == 0x40) {
         eye.y += 0.5f * speed;
@@ -179,29 +174,23 @@ void CameraModeMtnViewer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     if ((pad->m_down & 0x2000) == 0x2000) {
         zoom -= 0.03f;
     }
-    if (fn_8040CF50(&((VectorSubtractFn)fn_8040CD74)(&eye, &target)) > 0.1f || zoom > 1.0f) {
-        fn_800091D0(&eye, &fn_8040CDD0(&fn_8040CDA8(&((VectorSubtractFn)fn_8040CD74)(&eye, &target),
-                                                    zoom),
-                                       &target));
+    if (fn_8040CF50(V(((VectorSubtractFn)fn_8040CD74)(&eye, &target))) > 0.1f || zoom > 1.0f) {
+        eye = fn_8040CDD0(&((VectorScaleFn)fn_8040CDA8)(&((VectorSubtractFn)fn_8040CD74)(&eye, &target), zoom), &target);
     }
-    fn_8000A5D4(this, &eye, &target);
+    fn_8000A5D4(this, V(eye), V(target));
 }
 
-extern "C" Vec3f *fn_80008E1C(Vec3f *out, float x, float y, float z) {
-    out->x = x;
-    out->y = y;
-    out->z = z;
-    return out;
+/* Sets the eye and the point looked at (an inline wrapper, name inferred: retail builds each
+ * constant vector through the out-of-line component constructor, which is what an argument of an
+ * inline call gets). */
+inline void SetLookAt(CameraMode *mode, const Vector3 &eye, const Vector3 &target) {
+    fn_8000A5D4(mode, V(eye), V(target));
 }
 
 void CameraModeMtnViewer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
     ModeState(this)->m_fov = 0.0f;
-    Vec3f eye;
-    fn_80008E1C(&eye, 0.0f, 10.0f, 20.0f);
-    fn_8000A5D4(this, &eye, &m_target);
-    Vec3f target;
-    fn_80008E1C(&target, 0.0f, 0.0f, 0.0f);
-    fn_8000A5D4(this, &m_eye, &target);
+    SetLookAt(this, Vector3(0.0f, 10.0f, 20.0f), *reinterpret_cast<const Vector3 *>(&m_target));
+    SetLookAt(this, *reinterpret_cast<const Vector3 *>(&m_eye), Vector3(0.0f, 0.0f, 0.0f));
 }
 
 void CameraModeMtnViewer::vf_0x14(UnkCameraArg_800098E4 *arg) {}

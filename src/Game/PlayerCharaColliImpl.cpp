@@ -7,14 +7,27 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function and every section but .sbss match except four functions, all of them
- * register allocation or instruction order that no source shape tried changed under GC/2.7.
+ * NonMatching: every function and every section but .sbss match except three functions, all of
+ * them register allocation or instruction order that no source shape tried changed under GC/2.7.
  * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
  * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
  * evaluated ahead of the other argument; see there).
- * - AcceptHit (0x80099088) and fn_800986F0 (the sweep): retail gives the
+ * AcceptHit (0x80099088) matches since wave 44: its collider local is declared at the top of the
+ * function, ahead of the filter (13 rows to 2: a local declared at the top is coloured ahead of
+ * the parameter, see "Registers: locals declared at the top" in docs/research-notes.md; found by
+ * tools/shapesearch.py's hoist), and its candidate points to const, so that GC/2.7 moves the
+ * collider's load above the iterator's store as retail does (2 rows to 0; the callback type is
+ * this unit's own typedef and says so too, as in Game/VehicleColliMove.cpp;
+ * probes/Game_PlayerCharaColliImpl_W44a.py to _W44c.py).
+ * - fn_800986F0 (the sweep): retail gives the
  *   locals the high saved registers and the parameters lower ones; GC/2.7 does the reverse (the
- *   parameter-colouring difference of Game/VehicleColliMove.cpp's Sweep; for AcceptHit a local
+ *   parameter-colouring difference of Game/VehicleColliMove.cpp's Sweep, which the declarations
+ *   at the top closed there. Here retail also keeps the player, loaded once ahead of the contact
+ *   loop, in r31 for two of its sixteen uses and adds the member offsets in the loop; with a
+ *   local for it GC/2.7 hoists the two additions too, which takes two more registers and spills
+ *   a parameter (251 rows), and with `#pragma opt_loop_invariants off` on top the instruction
+ *   count is retail's but the parameters have the high registers again (119 rows;
+ *   probes/Game_PlayerCharaColliImpl_W44.py). Earlier, for AcceptHit: a local
  *   copy of the candidate and a separate assignment of the filter were tried; wave 42,
  *   probes/Game_PlayerCharaColliImpl_W42.py: the candidate copied into a plain or const local
  *   declared before or after the filter, with or without `#pragma opt_propagation off`, and the
@@ -305,7 +318,7 @@ struct UnkPlayerColliCandidate_80099088 {
     /* 0x10 */ const UnkPlayerColliFilter_80097E74 *m_filter;
 };
 
-typedef bool (*UnkPlayerColliFilterFn_80099088)(UnkPlayerColliCandidate_80099088 *candidate);
+typedef bool (*UnkPlayerColliFilterFn_80099088)(const UnkPlayerColliCandidate_80099088 *candidate);
 
 /* A sphere: centre and radius (built by fn_80021C04; see Game/VehicleColliMove.cpp). */
 struct UnkSphere_80021C04 {
@@ -571,13 +584,13 @@ template <> inline void weak_ptr<CharaColliBaseCharInfo>::reset() {
 } // namespace boost
 
 /* Accepts a candidate hit of a collision test (name inferred). */
-static bool AcceptHit(UnkPlayerColliCandidate_80099088 *candidate) {
+static bool AcceptHit(const UnkPlayerColliCandidate_80099088 *candidate) {
+    CharaColliBase *collider;
     const UnkPlayerColliFilter_80097E74 *filter = candidate->m_filter;
     if (candidate->m_attributes & filter->m_exclude) {
         return false;
     }
     if (candidate->m_collider != 0) {
-        CharaColliBase *collider;
         ColliderList::const_iterator it = filter->m_ignore.begin();
         collider = candidate->m_collider;
         for (; it != filter->m_ignore.end(); it++) {

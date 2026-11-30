@@ -13,20 +13,27 @@
  * pointers to members of the bound callbacks, and dead copies of weak vtables, among them
  * Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h).
  *
- * NonMatching (three functions left). The functions that differ do so in register allocation,
+ * NonMatching (two functions left). The functions that differ do so in register allocation,
  * scheduling or the order of commutative operands, which no source shape tried changed (see
  * docs/research-notes.md and Game/VehicleColliMove.cpp; wave 43,
  * probes/Game_TVehicleCarMove_W43*.py: the optimizer pragmas alone and in pairs,
  * opt_pointer_analysis on, float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr
- * close none of them; propagation or dead assignments off takes Move from 76 rows to 67,
- * scheduling off Sweep from 246 to 120):
- * - Sweep (0x801B9CA8): the register blocker of Game/VehicleColliMove.cpp's Sweep (retail gives
- *   the locals the high saved registers).
+ * close none of them; propagation or dead assignments off takes Move from 76 rows to 67):
+ * - Sweep (0x801B9CA8) matches since wave 44 (probes/Game_TVehicleCarMove_W44.py to _W44f.py; see
+ *   the comment in the function): its 246 rows were four source differences, none of them the
+ *   compiler's.
  * - UpdateModel and Move: register allocation (retail ranks the handling-table pointer
  *   differently among the saved registers; the order of the declarations does not change it).
  *   Retail keeps the address of a local vector in a saved register where the source assigns it to
  *   a pointer inside the expression (Run's rearAddress, Move's rearAddress and rearEnd); Move
- *   still differs in the registers after that.
+ *   still differs in the registers after that. Wave 44 (tools/shapesearch.py's hoists, then
+ *   probes/Game_TVehicleCarMove_W44m.py, _W44m2.py, _W44u.py, _W44u2.py): with rearAddress
+ *   declared at the top Move falls from 76 rows to 57, and with model and frame declared at the
+ *   top UpdateModel from 152 to 92 (state r31 and body r30 are then retail's; model has r25 for
+ *   retail's r29 and this r29 for r28). The state, the previous state and the handling record as
+ *   pointers declared at the top in every order and assigned in retail's order leave Move's 76,
+ *   and twelve placements of model, frame and the counter leave UpdateModel's 92: unlike the
+ *   sweeps, these two have a parameter (this) between the locals in retail's order.
  * Matched in wave 43: ReadInput. The 1.0f of the smoothing has a name since wave 41, which gives
  * retail's rate + 1.0f (16 rows to 10); the first call then had the rate in f2 and the stick in f3
  * where retail has them the other way round (a stick local, the rate in a local, the stick passed
@@ -917,6 +924,8 @@ inline float ToDegrees(float radians) {
 }
 
 void TVehicleCarMove::UpdateModel() {
+    void *frame;
+    RwFrame *model;
     State &state = m_states[0];
     RwFrame *body = fn_8047F994();
     CarV3d position = ToV3d(V(state.m_position));
@@ -927,7 +936,7 @@ void TVehicleCarMove::UpdateModel() {
     if (m_type == 3) {
         RotateZ(body, state.m_roll, 1);
     }
-    RwFrame *model = fn_8047F994();
+    model = fn_8047F994();
     CarV3d modelPosition = ToV3d(V(state.m_model.m_position));
     CarV3d lift = {0.0f, state.m_lift, 0.0f};
     RotateX(model, -state.m_boost.m_gauge, 0);
@@ -942,7 +951,7 @@ void TVehicleCarMove::UpdateModel() {
     for (i = 0; i < 3; i++) {
         if (m_car->m_parts[i].m_clump != 0) {
             UpdatePart(m_car->m_parts[i].m_clump);
-            void *frame = *reinterpret_cast<void **>(reinterpret_cast<u8 *>(m_car->m_parts[i].m_clump) + 4);
+            frame = *reinterpret_cast<void **>(reinterpret_cast<u8 *>(m_car->m_parts[i].m_clump) + 4);
             if (i == 1) {
                 fn_804876E8(frame, body, 0);
             } else if (i == 2 && m_type == 3) {
@@ -1583,6 +1592,7 @@ void TVehicleCarMove::PushWheel(UnkSphere_80021C04 &sphere, CarVector &delta, Un
 }
 
 void TVehicleCarMove::Move(float dt) {
+    Vec3f *rearAddress;
     State &previous = m_states[1];
     State &state = m_states[0];
     const CarParam &param = s_params[m_type];
@@ -1597,7 +1607,6 @@ void TVehicleCarMove::Move(float dt) {
     }
     Vec3f rear;
     /* Retail keeps the rear position's address in a saved register (see the file comment). */
-    Vec3f *rearAddress;
     Vec3f front;
     if (state.m_speed > 0.0f) {
         AssignVector(front, V(previous.m_wheels[0].m_offset));
@@ -2068,31 +2077,48 @@ boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider);
 static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *velocity, bool slide,
                   boost::weak_ptr<CharInfo> *chara, int count, u32 *flags, Vec3f *normal, Vec3f *ground,
                   float radius) {
-    void *world = fn_80020D40();
-    UnkCarSweepFilter_801B9ADC filter;
+    /* Wave 44. The scalar locals are declared here, in the order of retail's registers (object r31
+     * down to again r24): among locals declared at the top GC/2.7 hands out the saved registers in
+     * declaration order, ahead of the parameters, where locals declared where they are first set
+     * come after them. The filter is declared where retail calls its constructor (after the
+     * flags; the frame is ordered by size, not by declaration, so its place on the stack says
+     * nothing), previous is cleared ahead of the sphere, the filter reaches the test through a
+     * pointer, the loop's node is assigned in the loop's test (retail loads it there, once, into
+     * the register the body uses), and the vehicle's callback gets a copy of the node (it takes a
+     * reference, which would keep the node itself on the stack). */
+    void *object;
+    UnkColliContactNode_800587A0 *node;
+    CollisionResultList *hits;
+    CollisionResultList *previous;
+    bool landed;
+    bool touched;
+    bool hit;
+    bool again;
+    void *world;
+    world = fn_80020D40();
+    previous = 0;
     UnkSphere_80021C04 sphere;
     fn_80021C04(&sphere, position, radius);
-    CollisionResultList *previous = 0;
     Vec3f move;
     fn_800091EC(&move, velocity);
     Vec3f groundNormal;
     fn_800091EC(&groundNormal, &lbl_805E07A0);
-    bool landed = false;
-    bool touched = false;
+    landed = false;
+    touched = false;
+    UnkCarSweepFilter_801B9ADC filter;
     filter.m_mask = mask;
     filter.m_vehicle = vehicle;
     if (vehicle != 0) {
         filter.m_body = fn_801B6350(vehicle);
         filter.m_other = fn_801B6380(vehicle);
     }
-    bool hit = false;
-    bool again;
-    CollisionResultList *hits;
+    hit = false;
+    const UnkCarSweepFilter_801B9ADC *self = &filter;
     do {
         again = false;
         Vec3f start;
         fn_800091EC(&start, &move);
-        hits = fn_80021934(world, &sphere, &move, 3, 1, previous, AcceptHit, &filter, 0);
+        hits = fn_80021934(world, &sphere, &move, 3, 1, previous, AcceptHit, self, 0);
         fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &move);
         if (chara != 0) {
             chara->reset();
@@ -2103,10 +2129,9 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
             fn_800091EC(&remain, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&start, &move));
             Vec3f push(0.0f, 0.0f, 0.0f);
             float pushes = 0.0f;
-            for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); it.m_node != fn_8001EDEC(hits);
+            for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); (node = it.m_node) != fn_8001EDEC(hits);
                  fn_80027374(&it, 0)) {
-                UnkColliContactNode_800587A0 *node = it.m_node;
-                void *object = node->m_object;
+                object = node->m_object;
                 if (!IsSpecialSurface(reinterpret_cast<UnkCollision_80021E24 *>(node)) &&
                     reinterpret_cast<UnkCollision_80021E24 *>(node)->m_surface->m_id == 1) {
                     boost::weak_ptr<CharaColliBase> weakCollider = fn_800587A0(node);
@@ -2148,7 +2173,8 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
                     Vec3f across;
                     fn_8040F990(&along, &across, velocity, &hitNormal);
                     if (vehicle != 0) {
-                        vehicle->vf_0x40(node);
+                        UnkColliContactIter_8001EDFC touchedIt(node);
+                        vehicle->vf_0x40(touchedIt.m_node);
                     }
                     if (fn_8040CF90(&across, velocity) <= 0.0f) {
                         fn_8040CE60(velocity);

@@ -6,25 +6,20 @@
  * File name from the task. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (194 of 197 functions match). Wave 43 closed three predicates: IsNotOfKind with
- * `#pragma opt_dead_assignments off` around it and the comparison written kind != ownerKind (the
- * pragma sweep, probes/Game_TargetManageTask_W43p.py, _W43s.py); IsFacing, which compares with the
- * float at 0x24 (not m_radius) and subtracts the target's position from position, with the shared
- * pointer in a block that ends before the comparison (_W43s2.py to _W43s5.py); and StoreDistance,
- * whose setter takes the offset and its pointer through px (_W43s6.py to _W43s9.py). Earlier:
- * HasFlags and LacksFlags match since wave 42 (AnyFlag, probes/Game_TargetManageTask_W42.py).
- * Left: fn_801E7FB4, fn_801E81B0 and fn_801E8218 copy the placeholder _1 before the vectors they
- * bind by value, and pass each vector's address as the copy's return value (bl fn_800091EC;
- * mr r6,r3): an out-of-line copy constructor call. With TargetVector's copy constructor declared
- * out of line the three match (probes/Game_TargetManageTask_W43b.py), but its symbol then has to be
- * the one at 0x800091EC, which Game/CameraModeMtnViewer.cpp (linked from source) defines under the
- * C name fn_800091EC that some 300 other units call; one function cannot carry both names without
- * an assembler entry point or a linker alias, so they stay as they are. (That variant also
- * expands value<TargetVector>'s copy constructor, which retail keeps out of line.) Earlier in wave 43:
- * fn_800091EC declared as returning the vector by value puts _1's copy first but passes the
- * temporary's stack address (3 rows each); a vector whose implicit copy constructor calls a base's
- * or member's out-of-line one changes nothing (probes/Game_TargetManageTask_W43.py). The pragma
- * sweep does not move them either (scheduling off takes fn_801E81B0 from 9 rows to 7). */
+ * Matching since wave 44. The vectors the searches bind by value are the game's vector class
+ * (Game/Vector3.h): its copy constructor is an inline member that is never expanded, so the three
+ * binding functions (fn_801E7FB4, fn_801E81B0, fn_801E8218) call it at 0x800091EC and pass its
+ * result on, and boost's value<Vector3> gets a copy constructor that is kept out of line, both as
+ * retail has them. Two functions that nothing calls (UnusedTargetCount, UnusedHasNoTargets) put the
+ * list's size() and the vectors' const begin() where retail has them: instances come out behind
+ * the function that asks for them first, and retail's stand behind functions the link dropped.
+ * Earlier: wave 43 closed three predicates: IsNotOfKind with `#pragma opt_dead_assignments off`
+ * around it and the comparison written kind != ownerKind (the pragma sweep,
+ * probes/Game_TargetManageTask_W43p.py, _W43s.py); IsFacing, which compares with the float at 0x24
+ * (not m_radius) and subtracts the target's position from position, with the shared pointer in a
+ * block that ends before the comparison (_W43s2.py to _W43s5.py); and StoreDistance, whose setter
+ * takes the offset and its pointer through px (_W43s6.py to _W43s9.py). HasFlags and LacksFlags
+ * match since wave 42 (AnyFlag, probes/Game_TargetManageTask_W42.py). */
 #define MSL_ALGORITHM_FOR_EACH
 #define MSL_ALGORITHM_REMOVE_IF
 #define MSL_LIST_ACCESSORS
@@ -43,6 +38,7 @@
 #include "Game/Target.h"
 #include "Game/TargetSearchList.h"
 #include "Game/Task.h"
+#include "Game/Vector3.h"
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include <boost/bind.hpp>
@@ -57,18 +53,6 @@ float fn_8040CF90(const Vec3f *a, const Vec3f *b);
 
 /* fn_8040CD74 called as returning a - b by value (see Game/ArkCannon.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
-
-/* The game's vector class as a bound argument (class name unknown): copied through the out-of-line
- * fn_800091EC. */
-struct TargetVector {
-    TargetVector(const TargetVector &from) {
-        fn_800091EC(reinterpret_cast<Vec3f *>(this), reinterpret_cast<const Vec3f *>(&from));
-    }
-
-    float x;
-    float y;
-    float z;
-};
 
 /* A bound vector as the math routines take it. */
 #define VEC(v) reinterpret_cast<const Vec3f *>(&(v))
@@ -130,7 +114,7 @@ static inline void SetDistance(const boost::shared_ptr<Target> &t, const Vec3f &
 /* Stores the distance squared from position in the target. The position is read through px: in an
  * argument of an inline call the inline operator-> would be called out of line (wave 43,
  * probes/Game_TargetManageTask_W43s6.py to _W43s9.py). */
-static void StoreDistance(TargetEntry target, const TargetVector &position) {
+static void StoreDistance(TargetEntry target, const Vector3 &position) {
     SetDistance(target->lock(), ((VectorSubtractFn)fn_8040CD74)(
         &(const Vec3f &)target->lock().px->GetPosition(VEC(position)), VEC(position)));
 }
@@ -150,7 +134,7 @@ static bool IsBeyond(TargetEntry target, float rangeSq) {
  * read). The shared pointer lives in a block that ends before the comparison, so that its
  * destructor runs between the loads and the compare, as retail has it (wave 43,
  * probes/Game_TargetManageTask_W43s2.py to _W43s5.py). */
-static bool IsFacing(TargetEntry target, const TargetVector &position) {
+static bool IsFacing(TargetEntry target, const Vector3 &position) {
     float dot;
     float limit;
     {
@@ -200,7 +184,7 @@ static bool IsNotOfKind(TargetEntry target, int kind) {
 #pragma opt_dead_assignments reset
 
 /* Whether the target lies outside the cone of cosine cosAngle about direction from position. */
-static bool IsOutsideCone(TargetEntry target, const TargetVector &position, const TargetVector &direction,
+static bool IsOutsideCone(TargetEntry target, const Vector3 &position, const Vector3 &direction,
                           float cosAngle) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -242,6 +226,14 @@ TargetSearchList::TargetSearchList(const TargetSearchList &other) {
 
 TargetSearchList::~TargetSearchList() {}
 
+/* Not original: never called (the linker drops it). Retail has the vectors' const begin() behind
+ * fn_801E848C's instances, ahead of the destructor, where only a function defined here that the
+ * link dropped can have asked for them first; the copy constructor's Begin(), their caller, comes
+ * later. What the function tested is a guess. */
+bool UnusedHasNoTargets(const TargetSearchList *list) {
+    return list->m_targets.begin() == list->m_end;
+}
+
 extern "C" {
 
 /* The selected target nearest to position (name inferred). */
@@ -280,14 +272,14 @@ boost::weak_ptr<Target> fn_801E848C(TargetSearchList *list, const Vec3f *positio
 
 /* Keeps the targets within range of position (name inferred). */
 void fn_801E8218(TargetSearchList *list, const Vec3f *position, float range) {
-    std::for_each(list->m_targets.begin(), list->m_end, boost::bind(StoreDistance, _1, *reinterpret_cast<const TargetVector *>(position)));
+    std::for_each(list->m_targets.begin(), list->m_end, boost::bind(StoreDistance, _1, *reinterpret_cast<const Vector3 *>(position)));
     list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(IsBeyond, _1, range * range));
 }
 
 /* Keeps the targets that face position (name inferred). */
 void fn_801E81B0(TargetSearchList *list, const Vec3f *position) {
     list->m_end = std::remove_if(list->m_targets.begin(), list->m_end,
-                                 boost::bind(IsFacing, _1, *reinterpret_cast<const TargetVector *>(position)));
+                                 boost::bind(IsFacing, _1, *reinterpret_cast<const Vector3 *>(position)));
 }
 
 /* Drops the targets with any of flags (name inferred). */
@@ -309,8 +301,8 @@ void fn_801E8048(TargetSearchList *list, int kind) {
  * inferred). */
 void fn_801E7FB4(TargetSearchList *list, const Vec3f *position, float cosAngle, const Vec3f *direction) {
     list->m_end = std::remove_if(list->m_targets.begin(), list->m_end,
-                                 boost::bind(IsOutsideCone, _1, *reinterpret_cast<const TargetVector *>(position),
-                                             *reinterpret_cast<const TargetVector *>(direction), cosAngle));
+                                 boost::bind(IsOutsideCone, _1, *reinterpret_cast<const Vector3 *>(position),
+                                             *reinterpret_cast<const Vector3 *>(direction), cosAngle));
 }
 
 /* Drops target from the list (name inferred). */
@@ -332,6 +324,14 @@ void fn_801E7C94(TargetSearchList *list, const boost::weak_ptr<CharInfo> &owner)
 UnkTargetManager_80060058::UnkTargetManager_80060058() : m_debugDraw(false) {}
 
 UnkTargetManager_80060058::~UnkTargetManager_80060058() {}
+
+/* Not original: never called (the linker drops it). Retail has the list's size() and sz() behind
+ * the registering function's instances, ahead of the manager's destructor, where only a function
+ * defined here that the link dropped can have asked for them first; TargetSearchList's
+ * constructor, the one caller left, comes much later. The number of targets is a guess. */
+u32 UnusedTargetCount(const UnkTargetManager_80060058 *manager) {
+    return manager->m_list.m_targets.size();
+}
 
 extern "C" {
 

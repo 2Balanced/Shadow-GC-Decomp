@@ -157,9 +157,17 @@ The pool base symbol at the start of such a section should be the compiler's `@N
 
 ### Other conventions seen so far
 
-- The out-of-line vector assignment is `fn_800091D0(dest, src)`. Pass a return value straight in
-  through a const-reference inline wrapper, as `AssignVector` in JumpBoard.cpp does. A named
-  temporary adds a copy.
+- The game's vector class is `Vector3` (`Game/Vector3.h`, wave 44). Its copy constructor
+  (0x800091EC), assignment (0x800091D0), component constructor (0x80008E1C) and product with a
+  float (0x800091A4) are inline functions of the class; `symbols.txt` names them so, and
+  `Game/MathTypes.h` keeps the placeholder spellings `fn_800091EC`, `fn_800091D0`, `fn_80008E1C`
+  and `fn_800091A4` alive as transitional aliases for the units that still call them as C
+  functions on `Vec3f`. New code uses the class: `Vector3 a = f(...);` is the copy from a
+  temporary that the explicit calls spell out, and a bound or by-value vector gets retail's copy
+  constructor call. See "The vector class (wave 44)" in `docs/research-notes.md`.
+- In units not yet converted, the out-of-line vector assignment is `fn_800091D0(dest, src)`. Pass
+  a return value straight in through a const-reference inline wrapper, as `AssignVector` in
+  JumpBoard.cpp does. A named temporary adds a copy.
 - `.sbss`/`.sdata` globals are reached r13-relative only if declared as small objects (`u32`),
   not as arrays of unknown size.
 - `CharInfo`'s vtable slot 0x10 is `PushCommand(CharCommand *)`. Command classes take their names

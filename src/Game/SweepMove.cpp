@@ -5,6 +5,12 @@
  * order (deferred inlining emits functions last-defined first). */
 #include <dolphin/types.h>
 
+/* The transitional aliases of Game/MathTypes.h (wave 44), repeated because this unit declares the
+ * vector class's functions for itself: symbols.txt names them as members of Vector3. */
+#define fn_800091EC __ct__7Vector3FRC7Vector3
+#define fn_800091D0 __as__7Vector3FRC7Vector3
+#define fn_800091A4 __ml__FRC7Vector3f
+
 struct SweepVector;
 
 extern "C" {

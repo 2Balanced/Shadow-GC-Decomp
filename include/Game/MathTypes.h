@@ -35,6 +35,18 @@ struct Mtx34f {
 extern const Mtx34f lbl_805E0720;
 extern const Vec3f lbl_805E07A0;
 
+/* TRANSITIONAL ALIASES (wave 44). These four functions belong to the game's vector class (Vector3
+ * in Game/Vector3.h): its component constructor, its copy constructor, its assignment and its
+ * product with a float. symbols.txt names them as that class's functions; these macros let the
+ * units that still call them as C functions on Vec3f keep their spelling, each call binding to the
+ * mangled name (the macros rename only: every unit keeps its own declaration of fn_800091A4).
+ * Remove a macro once no unit spells its placeholder any more. (Game/SweepMove.cpp, which does not
+ * include this header, repeats three of them.) */
+#define fn_80008E1C __ct__7Vector3Ffff
+#define fn_800091EC __ct__7Vector3FRC7Vector3
+#define fn_800091D0 __as__7Vector3FRC7Vector3
+#define fn_800091A4 __ml__FRC7Vector3f
+
 extern "C" {
 /* Vec3f helpers kept out of line by the game: construct from components, copy-construct and
  * assign. Each returns its first argument. */

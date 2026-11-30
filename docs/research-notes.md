@@ -1293,6 +1293,189 @@ tables had not in three waves.
   and the float register numbering of `fn_8040BCD4` and `Game/MotionHalfKeyTrack`'s `fn_80415530`,
   which the declaration order of the named locals does not steer.
 
+## The vector class (wave 44)
+
+`fn_800091EC` and `fn_800091D0`, which about 330 units call as C functions on `Vec3f`, are the copy
+constructor and the assignment operator of the game's three-float vector class, and the two
+functions beside them belong to it too. The class is `Vector3` in `include/Game/Vector3.h` (the
+game's name for it is not known), and `symbols.txt` names the four as its functions:
+
+| address | was | is | what |
+| ------- | --- | -- | ---- |
+| 0x80008E1C | `fn_80008E1C` | `__ct__7Vector3Ffff` | `Vector3(float, float, float)` |
+| 0x800091A4 | `fn_800091A4` | `__ml__FRC7Vector3f` | `operator*(const Vector3 &, float)` (operator inferred) |
+| 0x800091D0 | `fn_800091D0` | `__as__7Vector3FRC7Vector3` | `operator=(const Vector3 &)` |
+| 0x800091EC | `fn_800091EC` | `__ct__7Vector3FRC7Vector3` | `Vector3(const Vector3 &)` |
+
+Evidence, from dtk's assembly (`build/t/scan_vec.py` counted the calls and what follows each):
+
+- **Use.** 0x800091EC is called 1443 times in 344 units; in 1206 of them the destination is a fresh
+  stack slot (`addi r3,r1,N`), the rest are members under construction. 0x800091D0 is called 2043
+  times, mostly on members and on locals already built. Both return their first argument, and
+  callers use it: 106 calls of the constructor and 60 of the assignment hand `r3` straight to the
+  next call, a few copy it (`mr r6,r3` in `Game/TargetManageTask`'s bind callers). 0x80008E1C
+  (48 calls) is always handed a stack slot and returns it; 0x800091A4 (175 calls) takes the result
+  slot in `r3`, the vector in `r4` and the scale in `f1` and passes all three unchanged to the
+  library's `fn_8040CDA8`.
+- **Where they are.** All four sit in `Game/CameraModeMtnViewer`, the first game unit of the link,
+  behind the functions that use them: the component constructor behind `OnSwitch`, and the
+  product, the assignment and the copy constructor behind `Update`, in the reverse of the order
+  `Update` first uses them. That is where GC/2.7 puts the out-of-line copies of *inline* functions
+  (each behind the function that first needs it, last needed first), and the link keeps the first
+  unit's copies. They are not defined there by anyone.
+- **Why they are out of line.** Under the game's `-inline level=1` a function whose body calls
+  another inline function is never expanded. A class written
+
+  ```cpp
+  Vector3(const Vector3 &from) { Set(from.x, from.y, from.z); }
+  Vector3 &operator=(const Vector3 &from) { Set(from.x, from.y, from.z); return *this; }
+  void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+  ```
+
+  makes GC/2.7 emit exactly retail's two functions (`lfs f0; lfs f1; stfs f0; lfs f0; stfs f1;
+  stfs f0; blr`) as weak copies in every unit that copies a vector, and call them everywhere. The
+  component constructor and the product are ordinary inline functions: expanded in place, and
+  called out of line only where the level limit says so (an argument of an inline call, as in
+  `OnSwitch`'s `SetLookAt(this, Vector3(0.0f, 10.0f, 20.0f), ...)` and `Update`'s
+  `AddVector(eye, direction * speed)`).
+- **The copy constructor is inline, not merely declared.** With it only declared,
+  `boost::_bi::value<Vector3>`'s implicit copy constructor (a function that then calls no inline)
+  is expanded into its callers, where retail keeps it out of line (0x801E83C4, 0x801EA234: a frame
+  and one `bl 0x800091EC`). With the inline form above it comes out as retail has it. The same
+  holds for any class with a vector member: its implicit copy constructor, and an inline getter
+  that returns a vector by value, are themselves never expanded.
+
+`Game/CameraModeMtnViewer.cpp` now uses the class and defines none of the four; the compiler's
+weak copies land at retail's addresses and the unit still links. Units that do not use the class
+are untouched: `Game/MathTypes.h` maps the four placeholder names to the mangled ones with
+name-only macros (`#define fn_800091EC __ct__7Vector3FRC7Vector3`), so every existing declaration
+and call binds to the new symbol, whatever types the unit declared it with (the name of an
+`extern "C"` function is its symbol). A unit can hold the macro's `extern "C"` declaration and the
+class's member of the same symbol name at once; GC/2.7 writes one symbol. `Game/SweepMove.cpp`,
+the one caller that does not include the header, repeats three of the macros. The macros are
+transitional: remove each when no unit spells its placeholder any more.
+
+What the class does under GC/2.7 (small test units, the game's flags), which is what the explicit
+spellings in the units have been imitating:
+
+| source | code |
+| ------ | ---- |
+| `Vector3 a = f(...);` or `Vector3 a(f(...));`, `f` returning by value (inline or not) | result in a temporary, then `bl` copy constructor (`a`, temporary): no elision |
+| `Vector3 a = *p;`, `Vector3 a = obj.Ref();` | `bl` copy constructor (`a`, source) |
+| `a = f(...);` | result in a temporary, then `bl` assignment |
+| `g(*p)` with `g(Vector3)` | copy constructor into a temporary, its address passed |
+| `g(f(...))` with `g(Vector3)` | `f`'s result temporary passed, no copy |
+| `return m_member;` in a function returning `Vector3` | `bl` copy constructor into the result slot |
+| `return f(...);` | `f` called on the result slot, no copy |
+| inline `Vector3 Get() const { return m_v; }` | never expanded: a weak `Get`, called, then a copy from its temporary |
+| `Vector3 a;` | nothing |
+| `Vector3 a(x, y, z);` | three `stfs`; `bl 0x80008E1C` as an argument of an inline call |
+
+So `fn_800091EC(&a, &(const Vec3f &)f(...))` in today's sources is `Vector3 a = f(...);`, and the
+two compile to the same instructions and registers (`BossCtrlUnit_StageObject::Tick` rewritten
+with the class in six ways: 8 rows each time, as before; `probes/Game_BossCtrlUnit_W44.py`).
+Rewriting a function with the class is therefore a matter of truth and of fewer casts, not a
+lever on its own. Where it decides a match is where the compiler makes the copy itself: bound
+values, by-value arguments of templates, members copied by an implicit constructor.
+
+Notes for converting a unit:
+
+- A class derived from `Vec3f` would convert to it for free, but `Vec3f` has a user-written
+  default constructor, and a derived `Vector3() {}` then calls an inline and is itself called out
+  of line for every local (`bl __ct__7Vector3Fv`), which retail never does. `Vector3` therefore
+  stands alone; `AsVector3`/`AsVec3f` cross over, and a unit may declare the library routines on
+  `Vector3` for itself. Do not use `AsVector3` in an argument of an inline call (it is then called
+  out of line and a weak copy stays in the unit); a `reinterpret_cast` there is free.
+- `fn_8040CDA8` and its siblings are declared per unit, mostly on `Vec3f`, and GC/2.7 refuses a
+  second `extern "C"` declaration with other types ("illegal function overloading"). The header
+  calls `fn_8040CDA8` through a cast for that reason.
+- Other classes already named in `symbols.txt` belong to the same family and were not touched:
+  `__ct__5Vec3fFv` (0x80028BA0, `blr`: a default constructor emitted for array construction),
+  `__ct__5Vec3fFfff` (0x80157A5C, a second copy of the component constructor's code, so the
+  constructor of a *different* class with three floats), `__mi__FRC5Vec3fRC5Vec3f` (0x8000AD64,
+  the same wrapper shape as the product, around `fn_8040CD74`) and `__dv__FRC5Vec3ff`. Whether
+  `Vec3f` and `Vector3` end as one class or as two is for the wave that converts the callers.
+
+### Game/TargetManageTask links
+
+With `Vector3` bound by value, `fn_801E7FB4`, `fn_801E81B0` and `fn_801E8218` match (the copy of
+the placeholder `_1`, then `bl 0x800091EC` with its result passed on). The flip then failed on
+function order, twice, and both times the cause was an instance that retail has behind a function
+the link dropped:
+
+- `std::list<weak_ptr<Target>>::size()` and `sz()` stand between the registering function's
+  instances and the manager's destructor (0x801E7BE0), while their only caller left is
+  `TargetSearchList`'s constructor, much later.
+- the vectors' const `begin()` trio stands behind `fn_801E848C`, ahead of the destructor of
+  `TargetSearchList`, while `fn_801E848C` itself calls the non-const ones.
+
+Instances come out behind the function that asks for them first, in emission order; an uncalled
+function at the right place in the file (`UnusedTargetCount`, `UnusedHasNoTargets`) asks first and
+is dropped by the link, exactly as retail's must have been. `tools/fnorder.py` shows such a case as
+instances of the same class far from their only caller.
+
+### Registers: locals declared at the top
+
+Three of the collision sweeps and a filter callback were written off as "retail gives the locals
+the high saved registers, GC/2.7 the parameters". Two sweeps and the callback are closed, by source:
+
+- **Locals declared at the top of the function get the saved registers in declaration order,
+  r31 downward, ahead of the parameters.** Declared where they are first set, the parameters get
+  the high registers. `Game/TVehicleCarMove.cpp`'s `Sweep` (retail: object r31, node r30, hits
+  r29, previous r28, landed r27, touched r26, hit r25, again r24) and
+  `Game/VehicleColliMove.cpp`'s `Sweep` (object, node, world, hits, previous, mode, attributes,
+  kind, onGround, again: r31 to r22) match with their scalars declared at the top in exactly that
+  order. Reading the order off retail's registers is the whole method; a variable that retail
+  keeps on the stack (the car sweep's `world`) goes last.
+- **The loop variable assigned in the loop's test.** Retail loads the contact iterator's node once,
+  in the test, into the register the body uses (`lwz r30,28(r1); cmplw r30,r3; bne body`):
+  `for (...; (node = it.m_node) != end; ...)`. Assigned at the top of the body the node is loaded
+  twice.
+- **A reference parameter keeps its argument in memory.** The vehicle's hit callback takes the
+  node by reference; passing the loop's node itself kept it on the stack for the whole loop
+  (reloaded at each use), where retail stores a copy just before the call
+  (`UnkColliContactIter_8001EDFC touchedIt(node); vehicle->vf_0x40(touchedIt.m_node);`).
+- **The filter through a pointer** declared ahead of the loop (`const Filter *self = &filter;`):
+  GC/2.7 then forms `&filter` ahead of the other arguments, as retail does.
+- **The frame is ordered by size, so the stack says nothing about declaration order; the
+  constructor calls do.** The car sweep's filter (0x18 bytes) lies above the sphere and the
+  vectors and had been declared first for that reason; retail calls its constructor fifth, after
+  the ground normal's copy. Declared there, 246 rows fell to 45 before anything else was changed
+  (wave 43 had put those rows down to scheduling).
+
+- **One local is enough to turn a function.** `Game/PlayerCharaColliImpl.cpp`'s `AcceptHit` kept
+  its candidate (a parameter) in r31 and the filter in r30 through three waves; with the loop's
+  collider local declared at the top, ahead of the filter, 13 rows fell to 2
+  (`tools/shapesearch.py`'s `hoist` found it in a second), and a candidate that points to const
+  closed the rest: GC/2.7 then moves the collider's load above the iterator's store, as in
+  `Game/VehicleColliMove.cpp`'s `AcceptHit`. The callback type was the unit's own typedef, so
+  nothing stood against the const (`AcceptHit__FPC32UnkPlayerColliCandidate_80099088`).
+- **Two locals that share a register in retail may be one variable, and a local's place among
+  the declarations is its place among the registers.** `BossCtrlUnit_StageObject::Tick` (8 rows
+  of registers through four waves and some 200 shapes) links: the area's world declared ahead of
+  the first line test gives the hits r27 (`tools/shapesearch.py`, a declaration moved four
+  statements up), and one clump variable for both branches of the loop, declared at the top,
+  gives the clump r28. `Game/BossCtrlUnit` is Matching.
+- **A common subexpression that retail keeps in a low register is a named local.** GC/2.7 colours
+  its own common subexpressions ahead of the locals around them; `Game/RangeCylinder.cpp`'s
+  `fn_800315C4` shares `c1.x * c1.x` between two tests, and as the local `xx` declared behind the
+  four sizes it has retail's f24 (58 rows to 12).
+
+The method has limits. `Game/VehicleSweep.cpp`'s sweep has its parameters *between* two groups of
+locals in retail (previous, hit, again r31-r29; parameters r28-r23; world, hits, node, object,
+&filter r21-r17), so no declaration order is simply retail's register order: the best of 5040 +
+280 orders is 11 rows (21 before). `Game/VehicleColliMove.cpp`'s `Settle` is at 13 (20 before)
+after 3000 sampled orders. `Game/PlayerCharaColliImpl.cpp`'s sweep (`fn_800986F0`) needs a ninth
+saved value: retail loads the player once ahead of the contact loop (`lwz r31,0(r17)`) and adds
+the member offsets inside it for two of the sixteen uses; a local for it makes GC/2.7 hoist the
+two additions as well (two more registers, a parameter spilled), and with
+`#pragma opt_loop_invariants off` the instruction count is retail's (551) but the registers go
+back to the parameters-first pattern (119 rows; `probes/Game_PlayerCharaColliImpl_W44.py`).
+`TVehicleCarMove::Move` and `UpdateModel` gain from single hoists (76 rows to 57 with
+`rearAddress` at the top, 152 to 92 with `model` and `frame`), but have `this` between the locals
+in retail's order (state r31, body r30, model r29, this r28 in `UpdateModel`), and the orders
+tried do not put it there.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

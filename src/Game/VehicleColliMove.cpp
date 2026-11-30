@@ -5,15 +5,21 @@
  * use it too). Names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: every function but three matches, and all data matches. The three differ only in
- * register allocation and scheduling, which no source shape tried changed (GC/1.3.2 to 2.7 give
- * the same code):
- * - Sweep (0x80333B1C): retail gives the locals the high saved registers and the parameters
- *   r15-r21; GC/2.7 gives the parameters the high ones.
- * - Settle (0x803337EC): passing the filter through the pointer local keeps &filter in a register
- *   as retail does, and declaring the counter, object and hit list at the top of the function
- *   moves the registers towards retail's (where a local is declared changes its register); the
- *   colouring of the locals still differs as in Sweep.
+ * NonMatching: every function but Settle matches, and all data matches.
+ * - Sweep (0x80333B1C) matches since wave 44: its scalar locals are declared at the top of the
+ *   function in the order of retail's registers (object r31, node r30, world r29, hits r28,
+ *   previous r27, mode r26, attributes r25, kind r24, onGround r23, again r22) and the filter
+ *   reaches the test through a pointer declared ahead of the loop (92 rows to 0,
+ *   probes/Game_VehicleColliMove_W44.py; the recipe of Game/TVehicleCarMove.cpp's Sweep). Locals
+ *   declared at the top get the saved registers in declaration order ahead of the parameters;
+ *   declared where they are first set, the parameters get the high ones.
+ * - Settle (0x803337EC): 13 rows since wave 44, all register allocation (20 before). Every scalar
+ *   is declared at the top (world, counter, filter pointer, object, node, hits, the inner object
+ *   and clear); retail has the counter in r30, AcceptHit's address in r28, &filter in r27 and
+ *   object in r25, GC/2.7 &filter r30, object r28, the address r27 and the counter r25. A sample
+ *   of 3000 of the 40320 orders of the eight declarations leaves 13 rows or more
+ *   (probes/Game_VehicleColliMove_W44settle.py, _W44settleperm.py), as do the single declaration
+ *   moves and optimizer pragmas of tools/shapesearch.py.
  * AcceptHit (0x80334314) matches since wave 40: its candidate is a pointer to const, so GC/2.7
  * moves the two loads above the stack stores as retail does (the filter callback's type says so
  * too). In Settle the 120 orders of the world, counter, filter, object and hit list declarations
@@ -458,15 +464,25 @@ static bool AcceptHit(const UnkCollisionCandidate_80021934 *candidate) {
 static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *velocity,
                   CollisionEffect *ground, UnkColliMoveContact_803334A4 *contact,
                   const UnkColliList_80095314 *ignore, int count) {
-    void *world = fn_80020D40();
-    CollisionResultList *previous = 0;
+    void *object;
+    UnkColliContactNode_800587A0 *node;
+    void *world;
+    CollisionResultList *hits;
+    CollisionResultList *previous;
+    int mode;
+    u32 attributes;
+    u32 kind;
+    bool onGround;
+    bool again;
+    world = fn_80020D40();
+    previous = 0;
     UnkSphere_80021C04 sphere;
     fn_80021C04(&sphere, position, s_radius);
     Vec3f move;
     fn_800091EC(&move, velocity);
-    int mode = 1;
-    u32 attributes = 0;
-    u32 kind = 0;
+    mode = 1;
+    attributes = 0;
+    kind = 0;
     UnkColliMoveFilter_80333AE4 filter;
     filter.m_mask = 0x3A93;
     if (vehicle != 0) {
@@ -488,15 +504,14 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
         }
     }
     float grounds = 0.0f;
-    bool onGround = false;
+    onGround = false;
     Vec3f groundPosition;
-    CollisionResultList *hits;
-    bool again;
+    const UnkColliMoveFilter_80333AE4 *self = &filter;
     do {
         again = false;
         Vec3f start;
         fn_800091EC(&start, &move);
-        hits = fn_80021934(world, &sphere, &move, 3, mode, previous, AcceptHit, &filter, 0);
+        hits = fn_80021934(world, &sphere, &move, 3, mode, previous, AcceptHit, self, 0);
         if (previous != 0) {
             fn_80026FB4(previous, 1);
             previous = 0;
@@ -512,10 +527,9 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
             fn_800091EC(&remain, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&start, &move));
             Vec3f push(0.0f, 0.0f, 0.0f);
             float pushes = 0.0f;
-            UnkColliContactNode_800587A0 *node;
             for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); (node = it.m_node) != fn_8001EDEC(hits);
                  fn_80027374(&it, 0)) {
-                void *object = node->m_object;
+                object = node->m_object;
                 Vec3f hitNormal;
                 fn_800091EC(&hitNormal, fn_800266D4(object));
                 if (fn_8040CF90(&hitNormal, &remain) <= 0.0f) {
@@ -616,8 +630,15 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
  * unused). */
 static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direction,
                                       float distance) {
-    void *world = fn_80020D40();
+    void *world;
     int i;
+    const UnkColliMoveFilter_80333AE4 *self;
+    void *object;
+    UnkColliContactNode_800587A0 *node;
+    CollisionResultList *hits;
+    void *touched;
+    bool clear;
+    world = fn_80020D40();
     UnkColliMoveFilter_80333AE4 filter;
     filter.m_mask = 0x3A93;
     UnkCopyVector3_800091EC point;
@@ -626,9 +647,7 @@ static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direct
     float one = 1.0f;
     float reach = distance + one;
     float lift = distance + s_skin;
-    const UnkColliMoveFilter_80333AE4 *self = &filter;
-    void *object;
-    CollisionResultList *hits;
+    self = &filter;
     for (i = 3; i > 0; i--) {
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;
@@ -645,20 +664,19 @@ static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direct
             }
             fn_80026FB4(hits, 1);
         }
-        bool clear = true;
-        UnkColliContactNode_800587A0 *node;
+        clear = true;
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(&list)); (node = it.m_node) != fn_8001EDEC(&list);
              fn_80027374(&it, 0)) {
-            void *object = node->m_object;
+            touched = node->m_object;
             Line line;
             AssignVector(line.m_start, reinterpret_cast<Vec3f &>(point));
-            AssignVector(line.m_end, *fn_8001E9BC(object));
+            AssignVector(line.m_end, *fn_8001E9BC(touched));
             CollisionResultList *blocked = fn_80021E24(world, &line, 1, 2, AcceptHit, self);
             if (blocked != 0) {
                 fn_800265A4(blocked, 1);
             } else {
-                AssignVector(reinterpret_cast<Vec3f &>(point), fn_8040CDD0(fn_8001E9BC(object),
-                                                &fn_8040CDA8(fn_800266D4(object), lift)));
+                AssignVector(reinterpret_cast<Vec3f &>(point), fn_8040CDD0(fn_8001E9BC(touched),
+                                                &fn_8040CDA8(fn_800266D4(touched), lift)));
                 clear = false;
                 break;
             }

@@ -12,11 +12,15 @@
  *   moves five others). What got it this far: the scale of the rim goes through the inline product
  *   `Scaled` (its by-value scale is read before the vector is built), the coefficients are
  *   multiplied by the reciprocal in place (`c *= inv`), and the lowered z is a named local.
- * - fn_800315C4, cylinder against capsule (about 54 of 584 rows): the square of the middle
- *   column's x, which the compiler keeps across the square-root calls, takes f28 here and f24 in
- *   retail (the four sizes are one register higher there), the two distance checks keep the third
- *   dot product in f22 where retail uses f26, and the first cap's negated half height goes through
- *   a copy in retail (fmr f0,f28; fneg f1,f0). Declaring `end` first fixed the saved general
+ * - fn_800315C4, cylinder against capsule (12 of 584 rows since wave 44, 58 before): the square of
+ *   the middle column's x, which two axis tests share, is the named local `xx`, declared behind
+ *   the four sizes; as the compiler's own common subexpression it took f28 and pushed the sizes
+ *   one register down, as a local it has retail's f24 (probes/Game_RangeCylinder_W44.py). Left:
+ *   retail loads the sizes between the third column's stores, the two distance checks keep the
+ *   third dot product in f22 where retail uses f26, and the first cap's negated half height goes
+ *   through a copy in retail (fmr f0,f28; fneg f1,f0); const views of the shapes, the sizes
+ *   declared ahead of the column and four spellings of the negation change none of them
+ *   (_W44b.py), nor do tools/shapesearch.py's declaration moves and hoists for either function. Declaring `end` first fixed the saved general
  *   registers, a named dot product the order of the cap's arguments, and `Scaled` the rim. Its
  *   shapes as pointers to const (the lever that matched fn_80030E08) take two rows off (wave 42,
  *   probes/Game_RangeCylinder_W42.py).
@@ -1052,6 +1056,7 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
         float rb = b->m_capsule.m_radius;
         float s;
         float c;
+        float xx;
 
         if (std::fabs(t.x) > 0.001f + (ra + rb + hb * std::fabs(c2.x))) {
             return false;
@@ -1069,7 +1074,8 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
             return false;
         }
         {
-            float k = fn_8000FEE4(c1.z * c1.z + c1.x * c1.x);
+            xx = c1.x * c1.x;
+            float k = fn_8000FEE4(c1.z * c1.z + xx);
             if (std::fabs(-t.z * c1.x + t.x * c1.z) >
                 0.001f + (ra * std::fabs(c1.z) + ha * std::fabs(c1.x) + hb * std::fabs(c0.y) + rb * k)) {
                 return false;
@@ -1082,7 +1088,7 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
             }
         }
         {
-            float k = fn_8000FEE4(c1.y * c1.y + c1.x * c1.x);
+            float k = fn_8000FEE4(c1.y * c1.y + xx);
             SinCos2(&s, &c, c1.x, -c1.y);
             if (std::fabs(-t.x * c1.y + t.y * c1.x) >
                 0.001f + (ra * (std::fabs(c * c1.y) + std::fabs(s * c1.x)) + hb * std::fabs(c0.z) + rb * k)) {

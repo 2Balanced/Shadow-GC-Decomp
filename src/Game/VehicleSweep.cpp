@@ -8,7 +8,19 @@
  * functions last-defined first).
  *
  * NonMatching: every function but the sweep (fn_801BFFD8) matches, and all data matches. The sweep
- * has retail's instructions and stack layout; it differs only in register allocation. Declaring
+ * has retail's instructions and stack layout; it differs only in register allocation: 11 rows
+ * since wave 44 (21 before). The loop's node and object are declared at the top with the other
+ * scalars and the node is assigned in the loop's test, as in Game/TVehicleCarMove.cpp's and
+ * Game/VehicleColliMove.cpp's Sweep, which that closed; here the order world, hits, self, node,
+ * object, previous, hit, again gives every register but three: retail has the node in r19, the
+ * object in r18 and &filter in r17 (the mask parameter's register), GC/2.7 &filter r19, node r18,
+ * object r17. Unlike its siblings this sweep has its parameters (r23-r28) between previous, hit,
+ * again (r31-r29) and the other locals, so no declaration order is simply retail's register
+ * order: all 5040 orders of the seven scalars with the pointer declared where it is set, the 280
+ * orders that keep both groups in retail's order with the pointer at every position, the
+ * pointer set at five other places, typed otherwise or as a reference, and the single and paired
+ * mutations of tools/shapesearch.py (pragmas, declaration moves, hoists) leave 11 rows or more
+ * (probes/Game_VehicleSweep_W44.py, _W44perm.py, _W44perm2.py, _W44s.py). Earlier: declaring
  * its scalar locals at the top in the order self, world, hits, previous, hit, again gives retail's
  * r29-r31 to again, hit and previous and the parameters retail's r23-r28 (70 rows down to 21; the
  * best of all 720 orders, with and without copy propagation; wave 40, probes/Game_VehicleSweep.py).
@@ -220,9 +232,11 @@ static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
  * last touched. Whether it touched anything. */
 extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *velocity, bool slide,
                             boost::weak_ptr<CharInfo> *chara, int count, float radius) {
-    const UnkSweepFilter_801BFF9C *self;
     void *world;
     CollisionResultList *hits;
+    const UnkSweepFilter_801BFF9C *self;
+    UnkColliContactNode_800587A0 *node;
+    void *object;
     CollisionResultList *previous;
     bool hit;
     bool again;
@@ -259,10 +273,9 @@ extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Ve
             fn_800091EC(&remain, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&start, &move));
             Vec3f push(0.0f, 0.0f, 0.0f);
             float pushes = 0.0f;
-            for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); it.m_node != fn_8001EDEC(hits);
+            for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); (node = it.m_node) != fn_8001EDEC(hits);
                  fn_80027374(&it, 0)) {
-                UnkColliContactNode_800587A0 *node = it.m_node;
-                void *object = node->m_object;
+                object = node->m_object;
                 Vec3f hitNormal;
                 fn_800091EC(&hitNormal, fn_800266D4(object));
                 Vec3f hitPoint;

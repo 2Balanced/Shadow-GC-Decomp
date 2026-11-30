@@ -9,24 +9,15 @@
  * "(name inferred)" and all member names are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * The unit is NonMatching (81/82 functions; every section but .text is 100%): the code, data and
- * function order match, but BossCtrlUnit_StageObject::Tick differs in register allocation only
- * (retail keeps both line tests' hits in r27 and the clump moved to world 9 in r28; GC/2.7 picks
- * r30/r29 and r27). About 40 source shapes were tried. Linked as Matching, the DOL differs only in
- * those 8 instructions. Wave 40: the clump loop in an inline helper (SetClumpWorld written out)
- * gives 30 rows (probes/Game_BossCtrlUnit_R3.py). Wave 41 (probes/Game_BossCtrlUnit_W41*.py, about
- * 40 more): the two hits, or the hits and the area's world, as one variable (11 to 17 rows), the
- * hits declared at every position, one clump variable for both branches, copy propagation,
- * lifetimes, loop invariants, strength reduction or dead assignments off for the function, and the
- * release in an inline helper all keep the 8 rows. Wave 43 (probes/Game_BossCtrlUnit_W43*.py): the
- * nine optimizer pragmas (propagation, dead assignments, lifetimes, common subexpressions, loop
- * invariants, strength reduction, dead code, scheduling, peephole) alone and in every pair,
- * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
- * readonly_strings and ppc_opt_bclr_bcctr, and named copies of the hits, the second hits and the
- * world (alone and in pairs, with and without copy propagation) keep 8 rows or more. If each saved
- * register goes to the highest free one, the hits stay off r30 only if they interfere with the
- * loop's offset, which points to one variable for the hits and the area's world; written that way
- * (wave 41's `hitsaw`) it takes r29 and the camera index and world move to r27, the two swapped. */
+ * Matching since wave 44. BossCtrlUnit_StageObject::Tick had differed in registers only for four
+ * waves (retail keeps both line tests' hits in r27 and the clump moved to another world in r28;
+ * about 200 source shapes and every scoped optimizer pragma had left 8 rows,
+ * probes/Game_BossCtrlUnit_R3.py, _W41*.py, _W43*.py). Two declarations closed it: the area's
+ * world is declared ahead of the first line test, where tools/shapesearch.py's declaration moves
+ * found it (the hits then take r27, 4 rows left), and both branches of the loop share one clump
+ * variable declared at the top of the function (probes/Game_BossCtrlUnit_W44b.py). Where a local
+ * is declared decides its register; see "Registers: locals declared at the top" in
+ * docs/research-notes.md. */
 #define BOSSCTRLUNIT_HELPERS
 
 #include <boost/bind.hpp>
@@ -651,6 +642,7 @@ BossCtrlUnit_StageObject::~BossCtrlUnit_StageObject() {
 
 int BossCtrlUnit_StageObject::Tick(float dt) {
     bool hidden = false;
+    RpClump *clump;
     int index = fn_800623A8(fn_8000DCC0());
     Vec3f camera;
     fn_800091EC(&camera, fn_80010244(fn_80009548(), index));
@@ -663,6 +655,7 @@ int BossCtrlUnit_StageObject::Tick(float dt) {
     void *world = fn_80020D40();
     UnkLine_80020A20 line;
     fn_80020A20(&line, &camera, &target);
+    void *areaWorld;
     UnkLineHits_80021FE4 *hits = fn_80021FE4(world, &line, 1, 6, 0, 0);
     if (hits != 0) {
         Vec3f hit;
@@ -688,7 +681,6 @@ int BossCtrlUnit_StageObject::Tick(float dt) {
     if (m_fade != 0) {
         m_fade->SetAlpha(alpha);
     }
-    void *areaWorld;
     for (int i = 0; i < 2; i++) {
         if (m_clumps[i] != 0) {
             int area = fn_80169350(fn_80169364(m_clumps[i]));
@@ -698,12 +690,12 @@ int BossCtrlUnit_StageObject::Tick(float dt) {
             if (alpha < 1.0f) {
                 if (area < 8 && areaWorld == current) {
                     fn_804623EC(current, m_clumps[i]);
-                    RpClump *clump = m_clumps[i];
+                    clump = m_clumps[i];
                     SetClumpWorld(clump, fn_8003A840()->GetWorld(9));
                 }
             } else if (areaWorld != current) {
                 fn_804623EC(current, m_clumps[i]);
-                RpClump *clump = m_clumps[i];
+                clump = m_clumps[i];
                 SetClumpWorld(clump, areaWorld);
             }
         }
