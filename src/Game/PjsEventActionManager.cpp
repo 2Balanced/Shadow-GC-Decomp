@@ -544,6 +544,10 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * gives retail's registers but drops the count's reload (7 rows); FileExists written out moves
  * the file system through r0 (17 rows), and chained stores, the result in a local, the file
  * system const, cast or as a reference, and the counter declared outside the loop keep 15. */
+/* Wave 46 (agent g1, build/t's allocator trace): this has 29 neighbours (K = 29), the coalesced
+ * copies among them the file system's call result and FileExists's local (both in r4) and the
+ * letter's extsb; StageTitleTask's Load has the same FileExists and the same one-too-many, so a
+ * FileExists with one copy fewer would probably close both (see Game/StageTitleTask.cpp). */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

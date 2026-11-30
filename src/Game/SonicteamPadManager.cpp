@@ -6,36 +6,16 @@
  * file, class and member names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * NonMatching: 13 of 14 functions match. fn_8040D9EC (the read) has retail's instructions, saved
- * registers and stack layout, but GC/2.7 gives the state pointer r3 and the previous status r4
- * where retail has r6 and r3 (14 rows of 96). About 20 spellings tried (pad and state as locals,
- * references or indexing, declaration orders, the switch value as a local); reading the default
- * case's status through states[i] is what brought the saved registers into line. Wave 41
- * (probes/Game_SonicteamPadManager_W41.py, 7 shapes): copy propagation off, with the pad, state
- * and status declared in every order at the top of the loop or a copy of the manager, keeps the
- * 14 rows. Wave 42 (probes/Game_SonicteamPadManager_W42.py, 15 shapes): with propagation on, the
- * status read before the state pointer, the state as a reference, as a pointer to const or as
- * `states + i`, the status as u32, the switch value in a local, and lifetimes, dead assignments,
- * strength reduction or loop invariants off all keep the same 14 rows; every use written as
- * states[i] (no state pointer) gives 43 to 47. Wave 43 pragma sweep
- * (probes/Game_SonicteamPadManager_W43p.py: each of opt_common_subs, opt_loop_invariants,
- * opt_lifetimes, opt_pointer_analysis on, opt_propagation, opt_strength_reduction,
- * opt_dead_assignments, scheduling and peephole around the read, twelve pairs, the whole-file
- * forms): 14 rows or more. So do the status, the state pointer, both or the switch value read
- * through inline functions, the status read first, and the state pointer only in case 0 with the
- * other cases on states[i], each with propagation, dead assignments or common subexpressions off
- * (14 to 48 rows, _W43s.py, _W43s2.py). Wave 44 (probes/Game_SonicteamPadManager_W44.py;
- * tools/shapesearch.py's declaration moves change no code): retail reloads the state in the
- * default case only, the one block with several predecessors, so the three assignments are
- * probably one source text and two of the loads fell to the code generator's value numbering;
- * the switch read through states[i] or through a second pointer with every case on the state
- * pointer has that shape too, with the same 14 rows, as have the const forms of the pointer and
- * of the status. Wave 45: retail's volatile registers read as the colouring order status (r3),
- * buttons (r4), old (r5), state (r6), changed (r3 again once status is dead); GC/2.7 colours the
- * state first (r3). With pad, state, status, buttons, old and changed all declared uninitialised
- * at the top of the loop, the hoist and declaration searches (tools/shapesearch.py -m hoist,decl,
- * 395 variants, the orders at the function top) give the same 14 rows, so
- * these values do not take their order from their declarations. */
+ * fn_8040D9EC (the read) took waves 39 to 45 (probes/Game_SonicteamPadManager_W4*.py, about 500
+ * shapes: declaration orders, inline readers, every optimizer pragma alone and in pairs). Wave 46
+ * (agent g1, read with build/t's allocator trace of wave 44): the state pointer was merged into the
+ * address temporary of states[i], which ranks above every declared local, so the state took r3
+ * first; retail colours status, buttons, old, state and changed in that order, the state as a
+ * declared local. With `#pragma opt_common_subs off` the state stays a local of its own, the
+ * default case reads through it (`state->m_state`: the optimizer keeps all three loads and the
+ * code generator's value numbering drops the two in the single-predecessor cases, which is
+ * retail's lone reload), and the changed bits declared at the top of the function take the last
+ * volatile register (probes/Game_SonicteamPadManager_W46g1*.py). */
 #include <algorithm>
 
 #include "Game/SonicteamPeripheral.h"
@@ -142,7 +122,9 @@ UnkPad_8040DB6C *fn_8040DB6C(void *object, u32 index) {
 }
 
 /* Reads the pads (name inferred). */
+#pragma opt_common_subs off
 void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
+    u32 changed;
     PadState states[4];
     StickRange range;
     if (manager->m_imp->Read(states, manager->m_count)) {
@@ -161,7 +143,7 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
                     pad->m_state.m_released = 0;
                     pad->m_state.m_pressed = 0;
                 } else {
-                    u32 changed = old ^ buttons;
+                    changed = old ^ buttons;
                     pad->m_state.m_pressed = buttons & changed;
                     pad->m_state.m_released = old & changed;
                 }
@@ -183,7 +165,7 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
                 pad->m_state.m_pressed = 0;
                 break;
             default:
-                pad->m_status = states[i].m_state;
+                pad->m_status = state->m_state;
                 pad->m_state.Clear();
                 break;
             }
@@ -191,6 +173,7 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
     }
 }
 
+#pragma opt_common_subs reset
 /* Installs the implementation and counts its pads (name inferred). */
 void fn_8040D8DC(UnkPadManager_8040DC5C *manager, std::auto_ptr<IManagerImp> &imp) {
     manager->m_imp = imp;

@@ -5,30 +5,12 @@
  * inferred)"). Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: fn_801D852C (99.5%) swaps the registers of the entry pointer and the 16-bit id
- * (retail r5 and r6); everything else matches. Retail compares the id with the entry's (cmpw key,
- * id), which the source now does. Wave 39 tried 12 forms for the registers: the three locals in
- * every declaration order, the entry declared in the loop, no entry local, the masked id written
- * in the comparison or stored back to the parameter, a u16 key, an inline finder (not inlined
- * into the loop the same way, 16 rows) and a walking pointer (20 rows); the rest stay at 5 rows.
- * Wave 40: the entry declared first, the locals declared without initializers and assigned in
- * either order, and a u16 key after the entry also stay at 5 rows (probes/Game_AudioDataBank_R3.py).
- * Wave 41: `#pragma opt_propagation off` with the three locals in all six declaration orders (5 or
- * 13 rows), a u16 key, a copy of the id, and the masked id in the comparison in four spellings
- * with and without the pragma all stay at 5 rows or more (probes/Game_AudioDataBank_W41*.py).
- * Wave 42 (probes/Game_AudioDataBank_W42.py, 17 shapes): the key, the entry and the entry's id
- * through static inline helpers (alone and together), a while loop, an `& 0xFFFF` key as u32 or
- * int, `m_entries + i`, a const entry or key, the locals declared ahead of the group lookup, and
- * the search as an inline member of the group all stay at 5 rows or more; so do all 120 orders of
- * the five locals declared without initializers under `#pragma opt_propagation off` (the shape
- * that put Game/gcaxSndVoice.c's fn_8043C9D0 in declaration order). Wave 43: the common-
- * subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around the
- * function, alone, in pairs and in threes, stay at 5 rows (probes/Game_AudioDataBank_W43.py).
- * Wave 44: tools/shapesearch.py (pragmas, declaration moves and hoists, depth 2: 239 variants; type
- * toggles on i, key, entry, found, m_id and m_count) stays at 5 rows, and the search as an inline
- * finder with every order of its locals and the key as a parameter or a local gives 7 or more
- * (probes/Game_AudioDataBank_W44.py).
- * Linked as Matching, the DOL differs only inside fn_801D852C (5 words). */
+ * fn_801D852C took waves 39 to 45 (probes/Game_AudioDataBank_R3.py to _W44.py, some 400 shapes)
+ * for the registers of the entry pointer and the 16-bit id (retail r5 and r6). Wave 46 (agent g1,
+ * read with build/t's allocator trace of wave 44): `(u16)id` is a truncation and a widening, and
+ * the key's variable was merged into the truncation's temporary, which ranks above every declared
+ * local; as `id & 0xFFFF` the mask is computed into the key itself, and the key declared after
+ * the entry is coloured after it (probes/Game_AudioDataBank_W46g1.py). */
 #include "Game/SoundManager.h"
 #include <dolphin/types.h>
 #include "size_assert.h"
@@ -168,8 +150,8 @@ UnkSoundBankEntry *UnkSoundBank_801D8890::fn_801D852C(int id) {
     if (group == 0) {
         return 0;
     }
-    s32 key = (u16)id;
     UnkSoundBankEntry *entry;
+    s32 key = id & 0xFFFF;
     UnkSoundBankEntry *found = 0;
     for (int i = 0; i < group->m_count; i++) {
         entry = &group->m_entries[i];

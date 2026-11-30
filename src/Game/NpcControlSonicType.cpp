@@ -664,6 +664,12 @@ void NpcSonicType::UpdateState(float dt) {
  * middle, the leader first or a double delay keep the address first (2 to 5 rows); each optimizer
  * pragma (common subexpressions, loop invariants, lifetimes, pointer analysis on, strength
  * reduction, dead assignments, dead code, scheduling) alone and in pairs gives 2 rows or more. */
+/* Wave 46 (agent g1, build/t's allocator trace, probes/Game_NpcControlSonicType_W46g1.py): with
+ * propagation on, the table's address is a back-end temporary created after the kind's offset
+ * (v53 above v51), so it is coloured first and takes r0; under the pragma it keeps the declared
+ * table's place (r3). Ten spellings of CharaParam's body (the kind in a local of every type, the
+ * index or sum reversed, a byte offset, a const or void pointer, a default argument) keep 8 rows
+ * without the pragma and 2 with it. */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;

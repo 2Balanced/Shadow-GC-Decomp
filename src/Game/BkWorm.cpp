@@ -5,42 +5,16 @@
  * inferred from the class. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 66 of 67 functions and all data match. CreateLockons (0x80192394): retail gives
- * this r31, the strength-reduced offset r30, the lock-on's address r29, the weapon r28 and the
- * loop counter r27; GC/2.7 gives the offset r31, the address r30 and this r27 under every form
- * tried (the counter declared before or after the weapon or in the for, a pointer to the weapon,
- * the function written over an explicit self; the two named locals trade places with their
- * declarations, this never moves). Wave 40 (probes/Game_BkWorm_W40.py, 12 forms): a copy of
- * this declared first (plain, const, through void *, through a reference) is merged back into the
- * parameter (the same 11 rows), and the loop in an inline helper taking the worm is never inlined
- * (it calls out-of-line template members), not even under #pragma always_inline or inline_depth.
- * FireShots, which matches, has the same loop shape with this in the last register (r26), as
- * GC/2.7 gives it here. Wave 41 (probes/Game_BkWorm_W41.py, about 45 forms): with copy
- * propagation off for the function, this, the offset and the address get retail's r31, r30 and
- * r29 (11 rows down to 5), and only the counter and the weapon stay swapped (r28 and r27 for
- * retail's r27 and r28); every declaration order, a pointer or an inline getter for the weapon, a
- * while loop and the wave 40 self copies under the pragma keep that swap or move the counter to
- * r31. vfPara_0x48 (0x80192B68) matches as a function over a const worm (see its definition).
- * Wave 42 (probes/Game_BkWorm_W42.py, 10 shapes): the weapon or the counter in a block of its own,
- * the counter declared inside or after the weapon's block, a guard on the weapon's count ahead of
- * the loop (with the weapon declared outside or inside it), with or without the pragma, keep the
- * swap (5 rows) or cost more.
- * Wave 43 (probes/Game_BkWorm_W43*.py): the weapon declared ahead of the counter moves the counter
- * to r31 (13 rows); a const copy of this ahead of either, a named count and a while loop keep 5 to
- * 15; every optimizer pragma scoped to the function, alone and with propagation off, keeps 5 or
- * more.
- * Wave 44 (probes/Game_BkWorm_W44g5.py), read with the colouring rule of docs/research-notes.md
- * ("How GC/2.7 colours saved registers"): without the pragma and with the weapon declared ahead
- * of the counter GC/2.7 colours offset, address, weapon, counter, this (r31 to r27), which is
- * retail's order with this moved to the front; so in retail this alone was set aside (19 or more
- * neighbours) and the loop's values were not. They live across the same code as this, so one
- * neighbour more for this alone has to come from ahead of the loop; the weapon or its type through
- * an inline function, a pointer, the count through an inline function and a guard ahead of the
- * loop do not give it (10 to 14 rows). Under the pragma the weapon ahead of the counter still
- * puts the counter first (13 rows). Not solved.
- * Wave 45 (agent t2): without the pragma, the weapon declared first and read through inline
- * functions (the weapon type, the table, the whole element) gives 10 to 13 rows: an inline result
- * that is not a call argument adds no neighbour for this.
+ * CreateLockons (0x80192394) took waves 39 to 45 (see probes/Game_BkWorm_W4*.py): retail colours
+ * this, the strength-reduced offset, the lock-on's address, the weapon and the counter r31 to r27.
+ * Wave 46 (agent g1, read with build/t's allocator trace of wave 44): with copy propagation off
+ * and the weapon declared ahead of the counter, the counter had 29 interference neighbours (the
+ * WeaponType chain ahead of the loop and seven coalesced copies inside it), one too many to be
+ * coloured with the loop's values, so it was set aside and took r31. The first lock-on call
+ * reaches the target through the pointer itself (`m_lockons[i].px->`) instead of the inline
+ * operator->, whose coalesced result was one of those copies: the counter drops to 28 and every
+ * register is retail's (probes/Game_BkWorm_W46g1.py). The link then wanted the class name
+ * "BkWormBase" ahead of lbl_804C9820 in .rodata: see s_unusedName.
  */
 
 #include "Effect/System/EffectElement.h"
@@ -178,6 +152,11 @@ static const MotionSequence lbl_804C97E4[] = {
     {lbl_805F53D8, 1, -3}, {lbl_805F53E0, 1, -3}, {lbl_805F53E8, 1, -1},
 };
 static const MotionSequenceTable lbl_805F53F0 = {lbl_804C97E4, 6};
+
+/* Unused (the link drops it): retail's .rodata has the body's class name between the motion
+ * tables, where only a literal of this file-scope initializer puts it; BkWormBase's RTTI record
+ * then shares the literal (wave 46). */
+static const char *const s_unusedName = "BkWormBase";
 
 /* The model's motion tables and model kinds, by weapon. */
 static const EnemyMotionEntry lbl_804C9820[] = {{3, -1}, {4, -1}, {5, -1}};
@@ -365,11 +344,11 @@ void BkWormBase::Shoot(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &
     }
 }
 
-/* Copy propagation off: see the unit's header (wave 41). */
+/* Copy propagation off and the weapon declared first: see the unit's header (waves 41, 46). */
 #pragma opt_propagation off
 void BkWormBase::CreateLockons() {
-    int i;
     const WormWeapon &weapon = lbl_804C97C0[m_params.WeaponType];
+    int i;
     for (i = 0; i < weapon.count; i++) {
         m_lockons[i] = boost::shared_ptr<Weapon::LockonTarget>(new Weapon::LockonTarget());
         boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
@@ -378,7 +357,7 @@ void BkWormBase::CreateLockons() {
             boost::shared_ptr<Player::PlayerBase> base =
                 boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
             if (base.get() != 0 && base->m_target != 0) {
-                m_lockons[i]->SetTarget(fn_80206574(base->m_target));
+                m_lockons[i].px->SetTarget(fn_80206574(base->m_target));
                 m_lockons[i]->fn_80060F70();
             }
         }

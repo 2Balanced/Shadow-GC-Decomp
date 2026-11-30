@@ -307,6 +307,13 @@ void EggShadowAndroid::vfStat_0x38() {
  * long/u32 on the arguments and the callees declared with u32/long parameters leave this last;
  * under propagation off with the handle local, the table built through this->, a Set helper,
  * fields in the other order or an inline returning the table by value keep the 4 rows or worse. */
+/* Wave 46 (agent g1, build/t's allocator trace, probes/Game_EggShadowAndroid_W46g1.py): this has
+ * 27 neighbours, all nodes go in the first pass and this, the lowest index, is coloured last;
+ * retail's order needs it set aside (29, K = 29). The handle in a local adds its kept copy (28);
+ * the third needed is what propagation or dead assignments off supply, the table temporary's
+ * address kept from its construction (v37, the 4-row residual). Getters for the slot and the
+ * render member, an inline for the file manager, the handle's type, the motion and model calls
+ * returning other types with casts, and the remaining pragmas leave 28. */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

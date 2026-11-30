@@ -1664,3 +1664,39 @@ functions stand in reverse definition order, and every one with a frame has an `
   `__init_hardware` and `__flush_cache` at the top of `dolphin/os/__ppc_eabi_init.cpp`, and
   `__start`/`__init_registers` ahead of `__init_data` in `dolphin/os/__start.c`, the C functions
   after them come out with retail's unscheduled prologues and redundant branches, with no pragma.
+
+## Levers measured in wave 46 (game long tail, agent g1)
+
+Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
+read with the allocator trace of wave 44 (`tools/alloctrace.py` is not in `tools/` on main; the
+wave 44 copy runs from `build/t` with its root adjusted, and it names functions by their
+unmangled names, `-s CreateLockons`). In each case the trace said exactly which node was out of
+place and why, where several hundred shapes over earlier waves had not.
+
+- **A variable assigned from an expression is merged into that expression's temporary when the
+  last step is a conversion or a shared address, and takes the temporary's (higher) index.**
+  `s32 key = (u16)id;` is a truncation and a widening: the key became the truncation's back-end
+  temporary, ranked above every declared local. `s32 key = id & 0xFFFF;` computes the mask into
+  the key itself, which then keeps its declaration's place (`Game/AudioDataBank`). Likewise
+  `PadState *state = &states[i];` was merged into the address temporary of `states[i]`; under
+  `#pragma opt_common_subs off` it stays a local of its own (`Game/SonicteamPadManager`).
+- **K = 29 is the line, counted with every coalesced copy.** A value is set aside (and coloured
+  first, r31) only with 29 or more neighbours, 12 of them physical for a value live across calls.
+  `Game/BkWorm`'s counter had 29 and took r31; the inline `operator->` of a shared_ptr adds one
+  coalesced result copy per use, and one use written through the pointer itself
+  (`m_lockons[i].px->`) took it to 28. Removing or adding exactly one copy is the lever; check it
+  with `--node N` (the list of neighbours) before writing variants.
+- **Volatile registers follow the same order.** A temporary created later (a hoisted invariant, a
+  CSE address) has a higher index, is coloured earlier and takes the lower register.
+- **The optimizer and the code generator share loads differently.** With common subexpressions
+  off, three `state->m_state` reads stay three loads for the optimizer, and the code generator's
+  value numbering drops the two in single-predecessor blocks: retail's lone reload in a switch's
+  default case.
+- **An RTTI name ahead of the static tables is a string literal.** `Game/BkWorm`'s `.rodata` had
+  "BkWormBase" between two file-scope tables; an unused `static const char *const` initialised
+  with that literal puts it there, and the RTTI record shares the literal. The linker drops the
+  pointer.
+- Seen and not closed: `Game/StageTitleTask` and `Game/PjsEventActionManager` both have `this` at
+  29 neighbours because the inline `FileExists` keeps two coalesced copies of the file system
+  (call result and local); one fewer would very probably close both. `Game/EggShadowAndroid`'s
+  `vfDisp_0x64` has `this` at 27 (28 with the handle in a local) and needs 29.

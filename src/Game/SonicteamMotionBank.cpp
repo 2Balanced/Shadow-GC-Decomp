@@ -26,6 +26,10 @@
  * takes (u16)type before type & 0x8000, which leaves type live and pushes the rest down; the
  * compare's casts and the flag tests spelled `!= 0`, with u32 casts or unsigned masks do not
  * change its code.
+ * Wave 46 (agent g1, probes/Game_SonicteamMotionBank_W46g1.py): with scheduling off the third
+ * read's set-up is generated add, mr r3, subf, mr r5, so the scheduler, not the source order,
+ * moves mr r5 ahead of the subf; the source named first, the event length or offset unsigned
+ * (the length's rounding then loses four instructions) and a cast on the length leave 4 rows.
  * - fn_80413318 (before wave 45): retail keeps a branch for the event offset
  *   (desc->m_eventAddr ? addr & 0x1F : 0) where GC/2.7 turned the one-assignment if/else into a
  *   subfic/subfe mask (if/else, ternary, "init then if", an inline helper and `% 32` all tried).

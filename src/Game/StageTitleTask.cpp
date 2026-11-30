@@ -98,6 +98,15 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * functions, the load's result or FileExists's result in a local, the language index through an
  * inline getter) leave the 16 rows; FileExists written out (the file system in a local) costs an
  * instruction (18 rows) and with it called twice 28.
+ * Wave 46 (agent g1, build/t's allocator trace of wave 44, probes/Game_StageTitleTask_W46g1.py):
+ * this has exactly 29 interference neighbours (K = 29: 12 physical registers, the stage's copy,
+ * the file system's call-result copy and the inline's local, which are coalesced into r4) and is
+ * set aside; with 28 it would be pushed in the first pass and the pool base, pushed after it,
+ * would take r31. The base's own 27 differ from this's by the base's lis, the base itself and
+ * the final m_state store's constant. A member Exists inside FileExists drops both copies but
+ * leaves FileExists out of line (4 instructions fewer); the file system through a const local,
+ * a split declaration, a function-pointer local, a parameter, a default argument, an inline
+ * getter, an assignment in the condition or a register local keeps 29 or changes the code.
  */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];
