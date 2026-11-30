@@ -14,7 +14,7 @@ extern void fn_803BC218(void);
 extern void fn_803BC1F8(void);
 extern void fn_803BD190(void);
 extern void fn_803C7130(void);
-extern void fn_803C7198(void *fs);
+extern void cvFsStopTr(void *fs);
 extern void fn_803CBC9C(void);
 extern void fn_803CBC0C(void);
 extern s32 fn_803CAF68(s32 *lock);
@@ -131,7 +131,7 @@ void fn_803C000C(AdxStmObj *stm, s32 a, s32 b) {
 
 void fn_803C0018(AdxStmObj *stm) {
     if (stm->fs != NULL && stm->f46 == 0) {
-        fn_803C7198(stm->fs);
+        cvFsStopTr(stm->fs);
     }
     fn_803CBC9C();
     stm->stat = 1;

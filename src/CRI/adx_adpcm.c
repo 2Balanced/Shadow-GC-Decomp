@@ -1,0 +1,225 @@
+/* CRI ADX: the encrypted ADPCM block decoders (0x803C4A78..0x803C5180, wave 45, share c2).
+ * An ADX block is a 16-bit scale and 16 bytes of 4-bit samples (32 samples); the scale is masked
+ * with a key that steps a linear congruential generator after every block, and a scale with the
+ * top bit set (the end block) stops the decode. Each sample is the nibble times the scale plus
+ * the prediction from the two previous samples ((k0 * s1 + k1 * s2) >> 12), clipped to 16 bits.
+ * The mono decoder, the stereo one (two interleaved channels) and the stereo one that mixes both
+ * channels down ((l + r) * 7 / 10 into both outputs); the dispatcher picks between the last two
+ * by ADX's mono-output switch (0x805A7EF8, an earlier file's).
+ *
+ * Its .rodata is the low-nibble table (0x80515A00, after ADXGCSDK's strings; whether the table
+ * opens a file of its own or ends ADXGCSDK's cannot be told from the layout). ADXF's banner
+ * (0x80515A40) starts the next file.
+ * C, built with cflags_cri_adx. */
+#include "CRI/c2.h"
+
+static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
+
+extern s32 lbl_805A7EF8; /* ADX: mix stereo down to mono */
+
+#define CLIP16(v)                     \
+    if ((v) > 0x7FFF || (v) < -0x8000) { \
+        if ((v) < -0x8000) {          \
+            (v) = -0x8000;            \
+        } else if ((v) > 0x7FFF) {    \
+            (v) = 0x7FFF;             \
+        }                             \
+    }
+
+s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
+                s16 *key, s16 mul, s16 add);
+s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
+                s16 *key, s16 mul, s16 add);
+
+s32 fn_803C4A78(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
+                s16 *key, s16 mul, s16 add) {
+    if (lbl_805A7EF8 == 0) {
+        return fn_803C4ADC(src, nsmpl, dstL, histL, dstR, histR, k0, k1, key, mul, add);
+    } else {
+        return fn_803C4D3C(src, nsmpl, dstL, histL, dstR, histR, k0, k1, key, mul, add);
+    }
+}
+
+s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
+                s16 *key, s16 mul, s16 add) {
+    s32 nblk;
+    s32 i;
+    s32 j;
+    s32 s1L;
+    s32 s2L;
+    s32 s1R;
+    s32 s2R;
+    s32 scaleL;
+    s32 scaleR;
+    s32 dL;
+    s32 dR;
+    s32 v1L;
+    s32 v1R;
+    s32 v2L;
+    s32 v2R;
+
+    nblk = nsmpl / 2;
+    s1L = histL[0];
+    s2L = histL[1];
+    s1R = histR[0];
+    s2R = histR[1];
+    for (i = 0; i < nblk; i++) {
+        scaleL = *(s16 *)src;
+        if (scaleL & 0x8000) {
+            return i * 2;
+        }
+        scaleL = (s16)(((scaleL ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + add;
+        *key &= 0x7FFF;
+        scaleR = *(s16 *)(src + 0x12);
+        if (scaleR & 0x8000) {
+            return i * 2;
+        }
+        scaleR = (s16)(((scaleR ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + add;
+        *key &= 0x7FFF;
+        src += 2;
+        for (j = 0; j < 16; j++) {
+            dL = src[0];
+            dR = src[0x12];
+            src++;
+            v1L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
+            CLIP16(v1L);
+            v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
+            CLIP16(v1R);
+            dstL[0] = v1L;
+            dstR[0] = v1R;
+            v2L = lbl_80515A00[dL & 0xF] * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
+            CLIP16(v2L);
+            v2R = lbl_80515A00[dR & 0xF] * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            CLIP16(v2R);
+            dstL[1] = v2L;
+            dstR[1] = v2R;
+            s2L = v1L;
+            s1L = v2L;
+            s2R = v1R;
+            s1R = v2R;
+            dstL += 2;
+            dstR += 2;
+        }
+        src += 0x12;
+    }
+    histL[0] = s1L;
+    histL[1] = s2L;
+    histR[0] = s1R;
+    histR[1] = s2R;
+    return nsmpl;
+}
+
+s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
+                s16 *key, s16 mul, s16 add) {
+    s32 nblk;
+    s32 i;
+    s32 j;
+    s32 s1L;
+    s32 s2L;
+    s32 s1R;
+    s32 s2R;
+    s32 scaleL;
+    s32 scaleR;
+    s32 dL;
+    s32 dR;
+    s32 v1L;
+    s32 v1R;
+    s32 v2L;
+    s32 v2R;
+    s32 mix;
+
+    nblk = nsmpl / 2;
+    s1L = histL[0];
+    s2L = histL[1];
+    s1R = histR[0];
+    s2R = histR[1];
+    for (i = 0; i < nblk; i++) {
+        scaleL = *(s16 *)src;
+        if (scaleL & 0x8000) {
+            return i * 2;
+        }
+        scaleL = (s16)(((scaleL ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + add;
+        *key &= 0x7FFF;
+        scaleR = *(s16 *)(src + 0x12);
+        if (scaleR & 0x8000) {
+            return i * 2;
+        }
+        scaleR = (s16)(((scaleR ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + add;
+        *key &= 0x7FFF;
+        src += 2;
+        for (j = 0; j < 16; j++) {
+            dL = src[0];
+            dR = src[0x12];
+            src++;
+            v1L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
+            CLIP16(v1L);
+            v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
+            CLIP16(v1R);
+            mix = (v1L + v1R) * 7 / 10;
+            dstR[0] = mix;
+            dstL[0] = mix;
+            v2L = lbl_80515A00[dL & 0xF] * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
+            CLIP16(v2L);
+            v2R = lbl_80515A00[dR & 0xF] * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            CLIP16(v2R);
+            mix = (v2L + v2R) * 7 / 10;
+            dstR[1] = mix;
+            dstL[1] = mix;
+            s2L = v1L;
+            s1L = v2L;
+            s2R = v1R;
+            s1R = v2R;
+            dstL += 2;
+            dstR += 2;
+        }
+        src += 0x12;
+    }
+    histL[0] = s1L;
+    histL[1] = s2L;
+    histR[0] = s1R;
+    histR[1] = s2R;
+    return nsmpl;
+}
+
+s32 fn_803C502C(s8 *src, s32 nblk, s16 *dst, s16 *hist, s16 k0, s16 k1, s16 *key, s16 mul, s16 add) {
+    s32 i;
+    s32 j;
+    s32 s1;
+    s32 s2;
+    s32 scale;
+    s32 d;
+    s32 v1;
+    s32 v2;
+
+    s1 = hist[0];
+    s2 = hist[1];
+    for (i = 0; i < nblk; i++) {
+        scale = *(s16 *)src;
+        if (scale & 0x8000) {
+            return i;
+        }
+        scale = (s16)(((scale ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + add;
+        *key &= 0x7FFF;
+        src += 2;
+        for (j = 0; j < 16; j++) {
+            d = *src++;
+            v1 = (d >> 4) * scale + ((k0 * s1 + k1 * s2) >> 12);
+            CLIP16(v1);
+            dst[0] = v1;
+            v2 = lbl_80515A00[d & 0xF] * scale + ((k0 * v1 + k1 * s1) >> 12);
+            CLIP16(v2);
+            dst[1] = v2;
+            s2 = v1;
+            s1 = v2;
+            dst += 2;
+        }
+    }
+    hist[0] = s1;
+    hist[1] = s2;
+    return nblk;
+}

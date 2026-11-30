@@ -7571,6 +7571,73 @@ CRI/adxt.c:
 	.data       start:0x80568C58 end:0x80568C60
 	.bss        start:0x805AB520 end:0x805AB588
 
+CRI/adx_dhn.c:
+	.text       start:0x803C3C54 end:0x803C40C8
+	.bss        start:0x805AB588 end:0x805AB950
+
+CRI/adx_gc.c:
+	.text       start:0x803C40C8 end:0x803C4700
+	.rodata     start:0x80515950 end:0x805159B8
+	.data       start:0x80568C60 end:0x80568C80
+	.bss        start:0x805AB950 end:0x805B3608
+
+CRI/adx_gcsdk.c:
+	.text       start:0x803C4700 end:0x803C4A78
+	.rodata     start:0x805159B8 end:0x80515A00
+
+CRI/adx_adpcm.c:
+	.text       start:0x803C4A78 end:0x803C5180
+	.rodata     start:0x80515A00 end:0x80515A40
+
+CRI/adx_fs.c:
+	.text       start:0x803C5180 end:0x803C6B98
+	.rodata     start:0x80515A40 end:0x80516100
+	.bss        start:0x805B3608 end:0x805B6010
+
+CRI/cvfs.c:
+	.text       start:0x803C6B98 end:0x803C7F90
+	.rodata     start:0x80516100 end:0x80516CC0
+	.bss        start:0x805B6010 end:0x805B6498
+
+CRI/lsc_api.c:
+	.text       start:0x803C7F90 end:0x803C8958
+	.rodata     start:0x80516CC0 end:0x80517090
+	.bss        start:0x805B6498 end:0x805B65B0
+
+CRI/lsc.c:
+	.text       start:0x803C8958 end:0x803C8D94
+	.rodata     start:0x80517090 end:0x80517120
+	.bss        start:0x805B65B0 end:0x805BACB8
+
+CRI/sj_crs.c:
+	.text       start:0x803C8D94 end:0x803C8E8C
+	.bss        start:0x805BACB8 end:0x805BACC8
+
+CRI/sj_mem.c:
+	.text       start:0x803C8E8C end:0x803C9A7C
+	.rodata     start:0x80517120 end:0x80517288
+	.data       start:0x80568C80 end:0x80568CB0
+	.bss        start:0x805BACC8 end:0x805BB150
+
+CRI/sj_rbf.c:
+	.text       start:0x803C9A7C end:0x803CAC1C
+	.rodata     start:0x80517288 end:0x80517490
+	.data       start:0x80568CB0 end:0x80568CE0
+	.bss        start:0x805BB150 end:0x805BF158
+
+CRI/sj_x.c:
+	.text       start:0x803CAC1C end:0x803CACD0
+	.bss        start:0x805BF158 end:0x805BFD60
+
+CRI/cri_utl.c:
+	.text       start:0x803CACD0 end:0x803CAF68
+	.data       start:0x80568CE0 end:0x80568EA0
+
+CRI/svm.c:
+	.text       start:0x803CAF68 end:0x803CBD04
+	.rodata     start:0x80517490 end:0x80517690
+	.bss        start:0x805BFD60 end:0x805C00F8
+
 CRI/mfci.c:
 	.text       start:0x803CBD04 end:0x803CC9D0
 	.rodata     start:0x80517690 end:0x80517928

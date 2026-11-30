@@ -23,9 +23,9 @@ Sint32 fn_803C81E4(void *adxt);
 void fn_803CB45C(Sint32 id);
 void fn_803CBADC(const char *msg);
 void fn_803CAF68(void);
-void fn_803CB780(Sint32 type, Sint32 id);
-Sint32 fn_803CB920(Sint32 type, Sint32 a, Sint32 b, Sint32 c);
-void fn_803CB5A4(Sint32 type, Sint32 a, Sint32 b, Sint32 c, Sint32 d);
+void SVM_DelCbSvr(Sint32 type, Sint32 id);
+Sint32 SVM_SetCbSvr(Sint32 type, Sint32 a, Sint32 b, Sint32 c);
+void SVM_SetCbSvrId(Sint32 type, Sint32 a, Sint32 b, Sint32 c, Sint32 d);
 void fn_803CB07C(void);
 void fn_803CB144(void);
 Sint32 fn_803C0294(void *adxt);
@@ -93,27 +93,27 @@ void fn_804031B4(void) {
 }
 
 void fn_804031D4(void) {
-    fn_803CB780(5, lbl_805DD7F8);
+    SVM_DelCbSvr(5, lbl_805DD7F8);
 }
 
 void fn_80403204(Sint32 a, Sint32 b, Sint32 c) {
-    lbl_805DD7F8 = fn_803CB920(5, a, b, c);
+    lbl_805DD7F8 = SVM_SetCbSvr(5, a, b, c);
 }
 
 void fn_80403244(void) {
-    fn_803CB780(6, lbl_805DD7FC);
+    SVM_DelCbSvr(6, lbl_805DD7FC);
 }
 
 void fn_80403274(Sint32 a, Sint32 b, Sint32 c) {
-    lbl_805DD7FC = fn_803CB920(6, a, b, c);
+    lbl_805DD7FC = SVM_SetCbSvr(6, a, b, c);
 }
 
 void fn_804032B4(void) {
-    fn_803CB780(2, lbl_805DD800);
+    SVM_DelCbSvr(2, lbl_805DD800);
 }
 
 void fn_804032E4(Sint32 a, Sint32 b, Sint32 c, Sint32 d) {
-    fn_803CB5A4(2, a, b, c, d);
+    SVM_SetCbSvrId(2, a, b, c, d);
     lbl_805DD800 = a;
 }
 
