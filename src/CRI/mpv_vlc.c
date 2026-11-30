@@ -1,0 +1,158 @@
+/* CRI MPV: the VLC decoding tables, 0x803DE34C..0x803DE58C (range c4, wave 45).
+ * fn_803DE34C (called by MPV_Init) builds the tables (the builders of mpv_vlctbl.c, called out of
+ * line although fn_803DD55C would be expanded here, so they are another file), points the 22
+ * table pointers at them and, given a work area, copies the most used tables there.  .rodata:
+ * six coefficient tables; .bss: the tables and the pointers (lbl_805C92C8..lbl_805CA920), which
+ * this file addresses from one pooled base.
+ * Built with cflags_cri_mpv.  Status: NonMatching.  fn_803DE34C has retail's instructions but
+ * not its offsets from the pooled base: GC/2.7 lays out a file's .bss in the order of first use
+ * (here the table passed to fn_803DCE6C, then the pointers from the last down), retail has the
+ * tables and then the pointers in address order.  The "unused function referencing the objects
+ * in order" lever of the game units (docs/research-notes.md) is the next thing to try.
+ * fn_803DE578 (a branch over a dead blr, then 0 >> 31) is not written. */
+#include "CRI/c4.h"
+
+void fn_803DDD90(void);
+void fn_803DD9CC(void);
+void fn_803DD610(void);
+void fn_803DD55C(void);
+void fn_803DD3F0(void);
+void fn_803DD014(void);
+void fn_803DC638(void);
+void fn_803DC3B4(void);
+void fn_803DC140(void);
+void fn_803DBC38(void);
+void fn_803DB7CC(void);
+void fn_803DB504(void);
+void fn_803DCE6C(u8 *table);
+void fn_80402208(void *dst, const void *src, s32 words);
+
+const u16 lbl_80518480[16] = {
+    0x1201, 0x1101, 0x1001, 0x0F01, 0x0306, 0x0210, 0x020F, 0x020E,
+    0x020D, 0x020C, 0x020B, 0x011F, 0x011E, 0x011D, 0x011C, 0x011B,
+};
+const u16 lbl_805184A0[16] = {
+    0x2800, 0x2700, 0x2600, 0x2500, 0x2400, 0x2300, 0x2200, 0x2100,
+    0x2000, 0x0E01, 0x0D01, 0x0C01, 0x0B01, 0x0A01, 0x0901, 0x0801,
+};
+const u16 lbl_805184C0[16] = {
+    0x1F00, 0x1E00, 0x1D00, 0x1C00, 0x1B00, 0x1A00, 0x1900, 0x1800,
+    0x1700, 0x1600, 0x1500, 0x1400, 0x1300, 0x1200, 0x1100, 0x1000,
+};
+const u16 lbl_805184E0[16] = {
+    0x020A, 0x0209, 0x0305, 0x0403, 0x0502, 0x0701, 0x0601, 0x0F00,
+    0x0E00, 0x0D00, 0x0C00, 0x011A, 0x0119, 0x0118, 0x0117, 0x0116,
+};
+const u16 lbl_80518500[16] = {
+    0x0B00, 0x0208, 0x0304, 0x0A00, 0x0402, 0x0207, 0x0115, 0x0114,
+    0x0900, 0x0113, 0x0112, 0x0501, 0x0303, 0x0800, 0x0206, 0x0111,
+};
+const u16 lbl_80518520[8] = {
+    0x0110, 0x0205, 0x0700, 0x0302, 0x0401, 0x010F, 0x010E, 0x0204,
+};
+
+u8 lbl_805C92C8[0x200];
+u8 lbl_805C94C8[0x400];
+u8 lbl_805C98C8[0x400];
+u8 lbl_805C9CC8[0x80];
+u8 lbl_805C9D48[0x80];
+u8 lbl_805C9DC8[0x400];
+u8 lbl_805CA1C8[0x40];
+u8 lbl_805CA208[0x100];
+u8 lbl_805CA308[0x80];
+u8 lbl_805CA388[0x40];
+u8 lbl_805CA3C8[0x40];
+u8 lbl_805CA408[0x100];
+u8 lbl_805CA508[0x40];
+u8 lbl_805CA548[0x100];
+u8 lbl_805CA648[0x80];
+u8 lbl_805CA6C8[0x200];
+void *lbl_805CA8C8;
+void *lbl_805CA8CC;
+void *lbl_805CA8D0;
+void *lbl_805CA8D4;
+void *lbl_805CA8D8;
+void *lbl_805CA8DC;
+void *lbl_805CA8E0;
+void *lbl_805CA8E4;
+void *lbl_805CA8E8;
+void *lbl_805CA8EC;
+void *lbl_805CA8F0;
+void *lbl_805CA8F4;
+void *lbl_805CA8F8;
+void *lbl_805CA8FC;
+void *lbl_805CA900;
+void *lbl_805CA904;
+void *lbl_805CA908;
+void *lbl_805CA90C;
+void *lbl_805CA910;
+void *lbl_805CA914;
+void *lbl_805CA918;
+void *lbl_805CA91C;
+
+/* Builds the VLC tables and points the table pointers at them (and at copies in work). */
+void fn_803DE34C(u8 *work) {
+    fn_803DDD90();
+    fn_803DD9CC();
+    fn_803DD610();
+    fn_803DD55C();
+    fn_803DD3F0();
+    fn_803DD014();
+    fn_803DCE6C(lbl_805C9DC8);
+    fn_803DC638();
+    fn_803DC3B4();
+    fn_803DC140();
+    fn_803DBC38();
+    fn_803DB7CC();
+    fn_803DB504();
+    lbl_805CA91C = lbl_805CA6C8;
+    lbl_805CA918 = lbl_805CA648;
+    lbl_805CA914 = lbl_805CA548;
+    lbl_805CA910 = lbl_805CA508;
+    lbl_805CA90C = lbl_805CA408;
+    lbl_805CA908 = lbl_805CA3C8;
+    lbl_805CA904 = lbl_805CA388;
+    lbl_805CA900 = lbl_805CA308;
+    lbl_805CA8FC = lbl_805CA208;
+    lbl_805CA8F8 = lbl_805CA1C8;
+    lbl_805CA8F4 = lbl_805C9DC8;
+    lbl_805CA8F0 = lbl_805C9D48;
+    lbl_805CA8EC = lbl_805C9CC8;
+    lbl_805CA8E8 = lbl_805C98C8;
+    lbl_805CA8E4 = lbl_805C94C8;
+    lbl_805CA8E0 = (void *)lbl_80518480;
+    lbl_805CA8DC = (void *)lbl_805184A0;
+    lbl_805CA8D8 = (void *)lbl_805184C0;
+    lbl_805CA8D4 = (void *)lbl_805184E0;
+    lbl_805CA8D0 = (void *)lbl_80518500;
+    lbl_805CA8CC = (void *)lbl_80518520;
+    lbl_805CA8C8 = lbl_805C92C8;
+    if (work != NULL) {
+        lbl_805CA8C8 = work + 0x3B0;
+        fn_80402208(lbl_805CA8C8, lbl_805C92C8, 0x80);
+        lbl_805CA8CC = work + 0x3A0;
+        fn_80402208(lbl_805CA8CC, lbl_80518520, 0x4);
+        lbl_805CA8D0 = work + 0x380;
+        fn_80402208(lbl_805CA8D0, lbl_80518500, 0x8);
+        lbl_805CA8D4 = work + 0x360;
+        fn_80402208(lbl_805CA8D4, lbl_805184E0, 0x8);
+        lbl_805CA8D8 = work + 0x340;
+        fn_80402208(lbl_805CA8D8, lbl_805184C0, 0x8);
+        lbl_805CA8DC = work + 0x320;
+        fn_80402208(lbl_805CA8DC, lbl_805184A0, 0x8);
+        lbl_805CA8E0 = work + 0x300;
+        fn_80402208(lbl_805CA8E0, lbl_80518480, 0x8);
+        lbl_805CA8F0 = work + 0x280;
+        fn_80402208(lbl_805CA8F0, lbl_805C9D48, 0x20);
+        lbl_805CA8EC = work + 0x200;
+        fn_80402208(lbl_805CA8EC, lbl_805C9CC8, 0x20);
+        lbl_805CA8FC = work + 0x100;
+        fn_80402208(lbl_805CA8FC, lbl_805CA208, 0x40);
+        lbl_805CA8F8 = work + 0xC0;
+        fn_80402208(lbl_805CA8F8, lbl_805CA1C8, 0x10);
+        lbl_805CA904 = work + 0x80;
+        fn_80402208(lbl_805CA904, lbl_805CA388, 0x10);
+        lbl_805CA900 = work + 0x0;
+        fn_80402208(lbl_805CA900, lbl_805CA308, 0x20);
+    }
+}

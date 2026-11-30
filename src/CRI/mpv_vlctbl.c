@@ -1,0 +1,499 @@
+/* CRI MPV: the VLC table builders, 0x803DB4D8..0x803DE34C (range c4, wave 45).
+ * Each builder fills one or two of the VLC decoding tables of mpv_vlc.c (macroblock address
+ * increment, macroblock type, motion vector, coded block pattern, DC size and DCT coefficient
+ * codes), mostly with entries of (code length << 8 | value) or wider packed words, as runs of
+ * equal entries; fn_803DCE6C and fn_803DC638 fill one table between them (the first returns where
+ * it stopped and the second goes on from there).  fn_803DE34C (mpv_vlc.c) calls them out of line
+ * although it would expand the small ones (fn_803DD55C), so the builders are a file of their own;
+ * fn_803DB4D8, which resets a 16-byte state from a constant (.rodata, the file's only data), is
+ * the first function of the file.
+ * Built with cflags_cri_mpv.  Status: NonMatching: fn_803DD014, fn_803DD610, fn_803DD9CC and
+ * fn_803DDD90 (tables whose entries are computed in loops) are not written yet. */
+#include "CRI/c4.h"
+
+extern u8 lbl_805C92C8[];
+extern u8 lbl_805C94C8[];
+extern u8 lbl_805C98C8[];
+extern u8 lbl_805C9CC8[];
+extern u8 lbl_805C9D48[];
+extern u8 lbl_805C9DC8[];
+extern u8 lbl_805CA1C8[];
+extern u8 lbl_805CA208[];
+extern u8 lbl_805CA308[];
+extern u8 lbl_805CA388[];
+extern u8 lbl_805CA3C8[];
+extern u8 lbl_805CA408[];
+extern u8 lbl_805CA508[];
+extern u8 lbl_805CA548[];
+extern u8 lbl_805CA648[];
+extern u8 lbl_805CA6C8[];
+
+typedef struct MpvMcState {
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+} MpvMcState;
+
+const MpvMcState lbl_80518470 = {0, 0, 0, 0};
+
+/* Resets a state to zeros. */
+void fn_803DB4D8(MpvMcState *state) {
+    *state = lbl_80518470;
+}
+
+void fn_803DB504(void) {
+    s32 i;
+    u32 *p;
+
+    p = (u32 *)lbl_805C92C8;
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x0;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x64040;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x80202;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x80109;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x80400;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x80108;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x70107;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x70106;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x70201;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x70105;
+    }
+    *p++ = 0x9010D;
+    *p++ = 0x90600;
+    *p++ = 0x9010C;
+    *p++ = 0x9010B;
+    *p++ = 0x90203;
+    *p++ = 0x90301;
+    *p++ = 0x90500;
+    *p++ = 0x9010A;
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x60300;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x60104;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x60103;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x50200;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x50102;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x40101;
+    }
+}
+
+void fn_803DB7CC(void) {
+    s32 i;
+    s8 *p;
+
+    p = (s8 *)lbl_805C94C8;
+    for (i = 0; i < 256; i++) {
+        *p++ = 0x2;
+    }
+    for (i = 0; i < 256; i++) {
+        *p++ = 0x12;
+    }
+    for (i = 0; i < 256; i++) {
+        *p++ = 0x22;
+    }
+    for (i = 0; i < 128; i++) {
+        *p++ = 0x33;
+    }
+    for (i = 0; i < 64; i++) {
+        *p++ = 0x44;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x55;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x66;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x77;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x88;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x99;
+    }
+    *p++ = -0x56;
+    *p++ = -0x46;
+}
+
+void fn_803DBC38(void) {
+    s32 i;
+    s8 *p;
+
+    p = (s8 *)lbl_805C98C8;
+    for (i = 0; i < 256; i++) {
+        *p++ = 0x12;
+    }
+    for (i = 0; i < 256; i++) {
+        *p++ = 0x22;
+    }
+    for (i = 0; i < 128; i++) {
+        *p++ = 0x3;
+    }
+    for (i = 0; i < 128; i++) {
+        *p++ = 0x33;
+    }
+    for (i = 0; i < 128; i++) {
+        *p++ = 0x43;
+    }
+    for (i = 0; i < 64; i++) {
+        *p++ = 0x54;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x65;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x76;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x87;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x98;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xA9;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xB9;
+    }
+}
+
+void fn_803DC140(void) {
+    s32 i;
+    s8 *p;
+
+    p = (s8 *)lbl_805C9CC8;
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x2;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x12;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x22;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x33;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x44;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x55;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x66;
+    }
+    *p++ = 0x77;
+    *p++ = -0x78;
+}
+
+void fn_803DC3B4(void) {
+    s32 i;
+    s8 *p;
+
+    p = (s8 *)lbl_805C9D48;
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x12;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x22;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x3;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x33;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x43;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x54;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x65;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x76;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x87;
+    }
+}
+
+s16 *fn_803DC638(s16 *p) {
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        *p++ = 0xA207;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x9207;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x8A07;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x8607;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x6107;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x5107;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x4907;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x4507;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0xFF06;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0xC306;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x2406;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x1806;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0xBE05;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x8205;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x7D05;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x4105;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x3805;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x3405;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x2C05;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x1C05;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x2805;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x1405;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0x3005;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0xC05;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x2004;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x1004;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x804;
+    }
+    for (i = 0; i < 32; i++) {
+        *p++ = 0x404;
+    }
+    for (i = 0; i < 64; i++) {
+        *p++ = 0x3C03;
+    }
+    return p;
+}
+
+s16 *fn_803DCE6C(s16 *p) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x0;
+    }
+    *p++ = -0x18F7;
+    *p++ = -0x24F7;
+    *p++ = -0x4F7;
+    *p++ = -0x8F7;
+    *p++ = -0x10F7;
+    *p++ = -0x20F7;
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xBA08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xB608;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xAE08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x9E08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x7908;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x7508;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x6D08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x5D08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xA608;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x9A08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x6508;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x5908;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xEB08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xD708;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xF308;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xCF08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xAA08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x9608;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xB208;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x8E08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x6908;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x5508;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x7108;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x4D08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xE308;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xD308;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xCB08;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0xC708;
+    }
+    return p;
+}
+
+void fn_803DD3F0(void) {
+    s32 i;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA308;
+    *p++ = 0x1F00;
+    *p++ = 0x1106;
+    *p++ = 0x1606;
+    *p++ = 0x1A06;
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x1E05;
+    }
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x105;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x804;
+    }
+    for (i = 0; i < 4; i++) {
+        *p++ = 0xA04;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x403;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x603;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0xC02;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0xE02;
+    }
+}
+
+void fn_803DD55C(void) {
+    s32 i;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA388;
+    *p++ = 0x1106;
+    *p++ = 0x1205;
+    *p++ = 0x1A05;
+    *p++ = 0x105;
+    for (i = 0; i < 4; i++) {
+        *p++ = 0x803;
+    }
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x202;
+    }
+    for (i = 0; i < 16; i++) {
+        *p++ = 0xA01;
+    }
+}

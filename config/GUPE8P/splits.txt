@@ -7547,6 +7547,59 @@ CRI/mps.c:
 	.rodata     start:0x80518270 end:0x80518390
 	.bss        start:0x805C8C98 end:0x805C8D48
 
+CRI/mpv_ver.c:
+	.text       start:0x803D6FC0 end:0x803D7038
+	.rodata     start:0x80518390 end:0x80518398
+
+CRI/mpv_sc.c:
+	.text       start:0x803D7038 end:0x803D72D4
+
+CRI/mpv_skip.c:
+	.text       start:0x803D72D4 end:0x803D7940
+	.data       start:0x80569028 end:0x80569070
+
+CRI/mpv_err.c:
+	.text       start:0x803D7940 end:0x803D7A90
+	.bss        start:0x805C8D48 end:0x805C8D60
+
+CRI/mpv_api.c:
+	.text       start:0x803D7A90 end:0x803D8570
+
+CRI/mpv_dec.c:
+	.text       start:0x803D8570 end:0x803D9E30
+	.rodata     start:0x80518398 end:0x805183C0
+	.bss        start:0x805C8D60 end:0x805C8E50
+
+CRI/mpv_lib.c:
+	.text       start:0x803D9E30 end:0x803DA83C
+	.rodata     start:0x805183C0 end:0x80518470
+	.bss        start:0x805C8E50 end:0x805C92C8
+
+CRI/mpv_mc.c:
+	.text       start:0x803DA83C end:0x803DB4D8
+	.data       start:0x80569070 end:0x80569090
+
+CRI/mpv_vlctbl.c:
+	.text       start:0x803DB4D8 end:0x803DE34C
+	.rodata     start:0x80518470 end:0x80518480
+
+CRI/mpv_vlc.c:
+	.text       start:0x803DE34C end:0x803DE58C
+	.rodata     start:0x80518480 end:0x80518530
+	.bss        start:0x805C92C8 end:0x805CA920
+
+CRI/mpv_idct.c:
+	.text       start:0x803DE58C end:0x803DF9A8
+	.rodata     start:0x80518530 end:0x80518538
+	.bss        start:0x805CA920 end:0x805CA960
+
+CRI/mpv_gc.c:
+	.text       start:0x803DF9A8 end:0x803DFA6C
+
+CRI/mpv_mc2.c:
+	.text       start:0x803DFA6C end:0x803E0CB4
+	.data       start:0x80569090 end:0x805690B0
+
 CRI/sfd_adx.c:
 	.text       start:0x803ED5D8 end:0x803EEB60
 	.rodata     start:0x80518560 end:0x805185C0

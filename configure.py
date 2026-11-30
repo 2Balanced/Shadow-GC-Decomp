@@ -396,6 +396,23 @@ cflags_rw_r5 = [
     "-lang=c",
 ]
 
+# CRI MPV, Sofdec's MPEG-1 video decoder ("CRI MPV/GC Ver.1.958 Build:Feb 28 2005 19:36:10";
+# range c4 of wave 45, src/CRI/mpv_*.c, 0x803D6FC0..0x803E0CB4): C (-lang=c) built for speed
+# (-O4,p) with automatic inlining in definition order (the handle check fn_803D9E30 and the error
+# setter fn_803D7940 are expanded into the functions after them in their files and called out of
+# line everywhere else), stmw/lmw on (used only for five saved registers or more under -O4,p),
+# read-only strings, and no small data (4-byte globals sit in .bss, a 6-byte literal and doubles in
+# .rodata).  Measured on fn_803D6FC0, fn_803D7038 and fn_803D7224: GC 2.0-2.7 give the same code,
+# 1.2.5n/1.3.2 use the old prologue order, 3.0a3 differs.
+cflags_cri_mpv = [
+    *cflags_base,
+    "-lang=c",
+    "-use_lmw_stmw on",
+    "-str reuse,readonly",
+    "-sdata 0",
+    "-sdata2 0",
+]
+
 # CRI ADX/Sofdec middleware, 0x803CBD04-0x803D6FC0 (wave 45, agent c3; src/CRI/mfci.c .. mps.c). C built
 # for speed (-O4,p) with stmw/lmw allowed (GC/2.7 at -O4,p only uses stmw for five or more saved
 # registers, as every CRI prologue does), automatic inlining, read-only reused strings (the modules'
@@ -1048,6 +1065,20 @@ config.libs = [
             Object(NonMatching, "CRI/sfd_mpv.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_sfh.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_sj.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            # Range c4 (wave 45): CRI MPV, 0x803D6FC0..0x803E0CB4.
+            Object(Matching, "CRI/mpv_ver.c", cflags=cflags_cri_mpv),
+            Object(Matching, "CRI/mpv_sc.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_skip.c", cflags=cflags_cri_mpv),
+            Object(Matching, "CRI/mpv_err.c", cflags=cflags_cri_mpv),
+            Object(Matching, "CRI/mpv_api.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_dec.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_lib.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_mc.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_vlctbl.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_vlc.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_idct.c", cflags=cflags_cri_mpv),
+            Object(Matching, "CRI/mpv_gc.c", cflags=cflags_cri_mpv),
+            Object(NonMatching, "CRI/mpv_mc2.c", cflags=cflags_cri_mpv),
         ],
     },
     {
