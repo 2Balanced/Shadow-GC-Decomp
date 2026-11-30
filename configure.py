@@ -927,6 +927,17 @@ config.libs = [
         ],
     ),
     {
+        # CRI ADX/Sofdec middleware (0x803B61F0-0x8040ABC8, built Feb 28 2005), one unit per real
+        # source file, in C. Each object names the flag set it was matched with. Middleware, so
+        # counted with the SDK.
+        "lib": "CRI",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_base,
+        "progress_category": "sdk",
+        "objects": [
+        ],
+    },
+    {
         # Gadget units. They have no splits yet, so none is linked.
         "lib": "Game",
         "mw_version": "GC/2.7",
