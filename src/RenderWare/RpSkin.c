@@ -9,14 +9,19 @@
  * shared with the back end, which also owns the pipelines kept in them.
  *
  * Built as C with cflags_rw_c (configure.py), the flags the code was matched with in wave 40.
- * Near misses: fn_8044BDF0 (RpSkinCreate: loop registers) and fn_8044C8C0 (3 rows: the bone-shift
- * counter gets an `li` of its own where retail copies the zeroed loop counter;
- * probes/RenderWare_RpSkin_W41*.py, W42*.py). Wave 42: keeping RpSkinGeometryGetSkin's result in
- * `skin` gives retail's direct `mr r31,r3` after RpSkinCreate (tested by itself, the skin passed
- * to the final RpSkinGeometrySetSkin made GC/2.7 copy the new skin through r0). The scans written as
- * inline helpers do give retail's copied zero, but then the bone-matrix loop's counter and offset
- * trade r26/r27 (one helper doing both scans with a shared `weights` keeps them, then `weights`
- * and the bone count trade r12/r26); RpSkinCreate's scan as a helper copies its count in and out.
+ * Wave 44: fn_8044C8C0 matches. Its used-bone scan is an inline function (SkinFindUsedBones):
+ * GC/2.7 then starts the shift as a copy of the zeroed weight counter, as retail does, and gives
+ * an inline function's locals registers in the reverse of their declaration order (a function's
+ * own locals take them in declaration order), so the helper declares its locals last-register
+ * first. With the scan out of the function the bone-matrix loop's counter and strength-reduced
+ * offset traded r26/r27; the offset is therefore a variable of its own, declared after the
+ * counter and stepped ahead of it. Keeping RpSkinGeometryGetSkin's result in `skin` gives retail's
+ * direct `mr r31,r3` after RpSkinCreate (wave 42).
+ * fn_8044BDF0 (RpSkinCreate) matches the same way: its used-bone scan is the inline function
+ * SkinCollectUsedBones, which takes the bone count by pointer (`*&numUsedBones` folds back to the
+ * parameter, so the count stays in its own r26; a helper returning the count copies it out through
+ * another register), with its locals declared last register first, and SkinAllocate's size is
+ * unsigned (signed, it took r22 where retail has r23). The unit links.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -200,7 +205,7 @@ u32 fn_8044BDBC(R2Skin *skin) {
 static inline s32 SkinAllocate(R2Skin *skin, u32 numBones, u32 numUsedBones, u32 numVertices,
                                const u8 *usedBones, const R2MatrixWeights *weights,
                                const u32 *indices, const R2Matrix *matrices) {
-    s32 size;
+    u32 size;
     u32 i;
 
     size = numVertices * 20 + numBones * 64 + numUsedBones + 15;
@@ -234,6 +239,35 @@ static inline s32 SkinAllocate(R2Skin *skin, u32 numBones, u32 numUsedBones, u32
 }
 
 /* RpSkinCreate, with the used-bone list and the weight count worked out when not given. */
+static inline void SkinCollectUsedBones(R2Skin *skin, u32 numVertices, const R2MatrixWeights *weights,
+                                        const u32 *indices, u8 *usedBones, u32 *numUsedBones) {
+    u32 k;
+    u32 i;
+    u32 j;
+    u8 bone;
+    s32 isNew;
+
+    (*numUsedBones) = 0;
+    for (i = 0; i < numVertices; i++) {
+        for (j = 0; j < skin->maxWeights; j++) {
+            if (weights[i].w[j] != 0) {
+                bone = (u8)(indices[i] >> (j * 8));
+                isNew = 1;
+                for (k = 0; k < (*numUsedBones); k++) {
+                    if (bone == usedBones[k]) {
+                        isNew = 0;
+                        break;
+                    }
+                }
+                if (isNew) {
+                    usedBones[(*numUsedBones)] = bone;
+                    (*numUsedBones)++;
+                }
+            }
+        }
+    }
+}
+
 R2Skin *fn_8044BDF0(u32 numVertices, u32 numBones, u32 numUsedBones, u32 maxWeights,
                     const R2MatrixWeights *weights, const u32 *indices, const R2Matrix *matrices) {
     u8 usedBones[256];
@@ -269,31 +303,7 @@ R2Skin *fn_8044BDF0(u32 numVertices, u32 numBones, u32 numUsedBones, u32 maxWeig
 counted:
 
     if (numUsedBones == 0) {
-        s32 isNew;
-        u8 bone;
-        u32 j;
-        u32 i;
-        u32 k;
-
-        numUsedBones = 0;
-        for (i = 0; i < numVertices; i++) {
-            for (j = 0; j < skin->maxWeights; j++) {
-                if (weights[i].w[j] != 0) {
-                    bone = (u8)(indices[i] >> (j * 8));
-                    isNew = 1;
-                    for (k = 0; k < numUsedBones; k++) {
-                        if (bone == usedBones[k]) {
-                            isNew = 0;
-                            break;
-                        }
-                    }
-                    if (isNew) {
-                        usedBones[numUsedBones] = bone;
-                        numUsedBones++;
-                    }
-                }
-            }
-        }
+        SkinCollectUsedBones(skin, numVertices, weights, indices, usedBones, &numUsedBones);
     }
 
     if (!SkinAllocate(skin, numBones, numUsedBones, numVertices, usedBones, weights, indices,
@@ -520,6 +530,50 @@ void *fn_8044C754(void *stream, s32 length, void *object) {
 }
 
 /* Atomic stream read callback: the skin chunk older files kept on the atomic. */
+/* The bones a skin's vertices use, in the order they are first met. */
+static inline void SkinFindUsedBones(R2Skin *skin, u32 numVertices) {
+    u32 numUsedBones;
+    const u32 *indices;
+    const R2MatrixWeights *weights;
+    u32 shift;
+    const u32 *weight;
+    u8 *usedBones;
+    u32 i;
+    u32 j;
+    u32 k;
+    u8 bone;
+    s32 isNew;
+
+    weights = skin->weights;
+    indices = skin->indices;
+    usedBones = skin->usedBones;
+    skin->numUsedBones = i = 0;
+    for (; i < numVertices; i++) {
+        weight = &weights->w[0];
+        for (j = 0, shift = 0; j < skin->maxWeights; j++) {
+            if (*weight != 0) {
+                bone = (u8)(*indices >> (shift));
+                numUsedBones = skin->numUsedBones;
+                isNew = 1;
+                for (k = 0; k < numUsedBones; k++) {
+                    if (bone == usedBones[k]) {
+                        isNew = 0;
+                        break;
+                    }
+                }
+                if (isNew) {
+                    usedBones[numUsedBones] = bone;
+                    skin->numUsedBones++;
+                }
+            }
+            weight++;
+            shift += 8;
+        }
+        weights++;
+        indices++;
+    }
+}
+
 void *fn_8044C8C0(void *stream, s32 length, void *object, s32 offset, s32 size) {
     R2Atomic *atomic = (R2Atomic *)object;
     R2Skin *skin;
@@ -527,6 +581,7 @@ void *fn_8044C8C0(void *stream, s32 length, void *object, s32 offset, s32 size) 
     u32 numVertices;
     u32 numBones;
     u32 i;
+    u32 matrixOffset;
 
     skin = fn_8044CCAC(geometry);
     if (skin == NULL) {
@@ -544,11 +599,11 @@ void *fn_8044C8C0(void *stream, s32 length, void *object, s32 offset, s32 size) 
         if (!fn_8047D784(stream, skin->weights, numVertices * sizeof(R2MatrixWeights))) {
             return NULL;
         }
-        for (i = 0; i < skin->numBones; i++) {
+        for (i = 0, matrixOffset = 0; i < skin->numBones; matrixOffset += sizeof(R2Matrix), i++) {
             if (!fn_804810FC(stream, 12)) {
                 return NULL;
             }
-            if (!fn_8047D784(stream, &skin->matrices[i], sizeof(R2Matrix))) {
+            if (!fn_8047D784(stream, (R2Matrix *)((u8 *)skin->matrices + matrixOffset), sizeof(R2Matrix))) {
                 return NULL;
             }
         }
@@ -578,48 +633,7 @@ void *fn_8044C8C0(void *stream, s32 length, void *object, s32 offset, s32 size) 
         }
         }
 counted:
-        {
-        s32 isNew;
-        u8 bone;
-        u32 k;
-        u32 j;
-        u32 i;
-        u8 *usedBones;
-        const u32 *weight;
-        u32 shift;
-        const R2MatrixWeights *weights;
-        u32 numUsedBones;
-        const u32 *indices;
-
-        weights = skin->weights;
-        indices = skin->indices;
-        usedBones = skin->usedBones;
-        skin->numUsedBones = i = 0;
-        for (; i < numVertices; i++) {
-            weight = &weights->w[0];
-            for (j = 0, shift = 0; j < skin->maxWeights; j++) {
-                if (*weight != 0) {
-                    bone = (u8)(*indices >> (shift));
-                    numUsedBones = skin->numUsedBones;
-                    isNew = 1;
-                    for (k = 0; k < numUsedBones; k++) {
-                        if (bone == usedBones[k]) {
-                            isNew = 0;
-                            break;
-                        }
-                    }
-                    if (isNew) {
-                        usedBones[numUsedBones] = bone;
-                        skin->numUsedBones++;
-                    }
-                }
-                weight++;
-                shift += 8;
-            }
-            weights++;
-            indices++;
-        }
-        }
+        SkinFindUsedBones(skin, numVertices);
         fn_8044CCC0(geometry, skin);
     } else {
         if (!fn_804810FC(stream, size)) {

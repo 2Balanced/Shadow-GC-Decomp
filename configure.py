@@ -1958,7 +1958,7 @@ config.libs = [
             Object(Matching, "RenderWare/RpMaterialGameCube.c", cflags=cflags_rw_r3),
             Object(NonMatching, "RenderWare/RpGameCubeVertex.c", cflags=cflags_rw_r3),
             Object(NonMatching, "RenderWare/RpCollision.c", cflags=cflags_rw_c),
-            Object(NonMatching, "RenderWare/RpDMorphGeometry.c", cflags=cflags_rw_c),
+            Object(Matching, "RenderWare/RpDMorphGeometry.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpDMorph.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpDMorphGameCube.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpHAnim.c", cflags=cflags_rw_c),
@@ -1989,9 +1989,9 @@ config.libs = [
             # these files was matched with in wave 40 (RwCpp10-RwCpp13 as C; RwCpp14-RwCpp19 were C++
             # drafts and are now C as well). RpUVAnim.c keeps its one string ("UVAnim") in .sdata, as
             # RenderWare's files with strings do, so its strings are writable.
-            Object(NonMatching, "RenderWare/RpPTankGameCube.c", cflags=cflags_rw_c),
+            Object(Matching, "RenderWare/RpPTankGameCube.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpPTankGameCubeRender.c", cflags=cflags_rw_c),
-            Object(NonMatching, "RenderWare/RpSkin.c", cflags=cflags_rw_c),
+            Object(Matching, "RenderWare/RpSkin.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpSkinGameCube.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpUserData.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpUVAnimKeyFrame.c", cflags=cflags_rw_c),

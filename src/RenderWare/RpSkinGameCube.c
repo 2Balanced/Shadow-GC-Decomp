@@ -19,8 +19,10 @@
  * instructions but other registers in its format setup and its one-weight loop (W42f).
  * RpSkinAtomicSetType (fn_80451E6C) matches with a `case 0:` beside the default (MWCC then
  * splits the switch at 1, as retail does).
- * Near misses: fn_8044DA3C (retail forms lbl_8056D708's address in r3 after the object's copy;
- * GC/2.7 schedules it first, into r5), fn_8044DD1C and fn_8044DE74 (retail keeps incrementing the
+ * Wave 44: fn_8044DA3C matches by returning `object` instead of `atomic`: the parameter then
+ * lives beside its typed copy, the copy chain is one instruction longer when the block is
+ * scheduled and no longer loses to the address of lbl_8056D708, which is formed after it, in r3.
+ * Near misses: fn_8044DD1C and fn_8044DE74 (retail keeps incrementing the
  * run's bone counter beside its strength-reduced matrix offset; GC/2.7 drops the dead counter),
  * fn_80451BCC (the display list address is read before the instance token is stored, and the
  * matrix index declared ahead of the counter; 5 rows left: the mesh pointer's saved register and
@@ -612,7 +614,7 @@ R2Atomic *fn_8044DA3C(void *object, R2ResEntry **repEntry) {
         fn_8044D344(lbl_8056D708.matrixCache, skin, RwFrameGetLTM(atomic->object.parent),
                     SKIN_ATOMIC(atomic)->hierarchy);
     }
-    return atomic;
+    return object;
 }
 
 /* fn_8044DC4C and fn_8044DD1C are inlined into fn_8044DE74 below and also emitted out of line. */

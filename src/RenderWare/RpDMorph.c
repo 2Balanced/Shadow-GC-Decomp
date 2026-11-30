@@ -17,8 +17,12 @@
  * three of the four run loops copy the zeroed run counter into the point counter, which GC/2.7
  * only does for a loop in an inline function, where its scratch registers come out differently;
  * probes/RenderWare_RpDMorph_W42*), fn_80444088 (17 of 70: retail gives the destination atomic
- * r31 and the source r27), fn_804443A0 (30 of 164: the loop counters and their strength-reduced
- * offsets trade registers). */
+ * r31 and the source r27; as an inline function behind the callback it is 13, the count and the
+ * source's data still trading places), fn_804443A0 (20 of 164: retail loads the weights into r0
+ * and moves them into the data pointer's r31 after the animation state is read, and its counters
+ * take r26; GC/2.7 gives the weights r26 and the counter r31. Wave 44: the animation state's size
+ * is a signed variable in R1DMorphAtomicCreateAnimation, which gives retail's order around its
+ * allocation, 30 -> 20 rows, see RpDMorphGeometry.c). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -299,7 +303,7 @@ void *fn_804442E4(u32 *object) {
 /* The animation state block of an atomic: the frame pointers behind the frame times. */
 static inline R1Atomic *R1DMorphAtomicCreateAnimation(R1Atomic *atomic) {
     u32 count = fn_80443A54(atomic->m_geometry);
-    u32 bytes = count * (sizeof(float) + sizeof(R1DMorphFrame *)) + sizeof(R1DMorphAtomicAnimation);
+    s32 bytes = count * (sizeof(float) + sizeof(R1DMorphFrame *)) + sizeof(R1DMorphAtomicAnimation);
     R1DMorphAtomicAnimation *animation =
         (R1DMorphAtomicAnimation *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(bytes, 0x30122);
     if (animation == NULL) {

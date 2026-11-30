@@ -17,8 +17,10 @@
  * takes the animation first, as RpHAnimKeyFrameStreamWrite does).
  * NonMatching: fn_80445E08, fn_8044621C, fn_80446790, fn_804468D0 (drafts), fn_80445CF4 (58 of
  * 69 rows: written as the nine matrix entries over the quaternion's components, retail keeps only z,
- * w and w*y in saved float registers where GC/2.7 keeps all four components; wave 42),
- * fn_804472AC (6 rows: retail gives the key frame size and the new hierarchy the same r31).
+ * w and w*y in saved float registers where GC/2.7 keeps all four components; wave 42).
+ * Wave 44: fn_804472AC matches with the free list's allocation in an inline function that returns
+ * `void *`: the cast to the hierarchy keeps the result in a temporary (r0) until the interpolator
+ * call's arguments are loaded, so the hierarchy takes the key frame size's r31.
  * Wave 43: fn_80446780 matches with the size in a variable multiplied with `*=` (retail's li +
  * mullw; every product with the constant, which wave 42 tried at length, is a mulli). */
 #include <dolphin/types.h>
@@ -613,9 +615,14 @@ u32 fn_80447200(void) {
 }
 
 /* Creates a hierarchy of `count` nodes from the hierarchy free list. */
+/* An entry of a free list. The result is untyped: the cast at the call keeps the new entry in a
+ * temporary of its own until the next call's arguments are loaded (fn_804472AC). */
+static inline void *R1FreeListAlloc(u32 list, u32 hint) {
+    return ((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x118))(list, hint);
+}
+
 R1Hierarchy *fn_804472AC(int count, int *flagsTable, int *ids, int flags, int keyFrameSize) {
-    R1Hierarchy *hierarchy =
-        ((R1Hierarchy *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x118))(lbl_805F1440[1], 0x3011E);
+    R1Hierarchy *hierarchy = (R1Hierarchy *)R1FreeListAlloc(lbl_805F1440[1], 0x3011E);
     int i;
     hierarchy->m_interpolator = fn_804779DC(count, keyFrameSize);
     hierarchy->m_flags = flags;

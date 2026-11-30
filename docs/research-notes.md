@@ -1111,6 +1111,70 @@ test it are the pooled-object predicate and the reference counter of `TOC.c`).
   give `LoadFile` (`Game/csdLoader.cpp`) retail's registers: each branch's variables are coloured
   after the parameters and take the registers of parameters that are dead in that branch.
 
+## Levers measured in wave 44 (RenderWare plugins, agent w1)
+
+Seven functions closed and three units flipped (`RenderWare/RpDMorphGeometry`,
+`RenderWare/RpPTankGameCube`, `RenderWare/RpSkin`); all of them had been through the declaration and pragma sweeps.
+
+- **A working model of the instruction scheduler** (it ran before register colouring in every case
+  here: `#pragma scheduling off` also changes which registers the block gets). Within a basic
+  block GC/2.7 issues two instructions per clock, at most one load per clock, and an instruction
+  is ready when its operands' producers have finished (load 2 clocks, `mulli` 2, everything else
+  1). Among the ready instructions it takes the one with the longest path to the end of the block
+  (the sum of those latencies along its dependants); ties go to the instruction that frees more
+  dependants, then to the earlier one in generation order. Generation order for a call is: the
+  argument values, the copies into r3.., then the callee's address. So when retail's order differs
+  from ours by which of two independent chains goes first, retail's chain was one instruction
+  longer or shorter, and the missing instruction is usually a register copy that colouring removed
+  afterwards. Reading the block this way says what to look for in the source:
+  - `RpDMorphGeometry`'s `fn_80442C24`: retail issues the allocation hint's `lis` ahead of the
+    size's `mulli`. With the size in an `s32` and the allocator's parameter `u32` the argument goes
+    through a temporary (`mulli v; mr t,v; mr r3,t`), the multiplication's result is no longer the
+    only thing its `mr r3` waits for, and the tie falls to the hint. Zero rows; `u32` to
+    `unsigned long` does nothing, the signedness has to differ. The same change in
+    `R1DMorphAtomicCreateAnimation` took `RpDMorph`'s `fn_804443A0` from 30 rows to 20.
+  - `RpSkinGameCube`'s `fn_8044DA3C`: retail copies the parameter (`mr r30,r3`) before it forms a
+    global's address, so the address takes r3. The parameter's chain (copy, load) was one shorter
+    than the address's (`lis`, `addi`, load). Returning the `void *` parameter instead of its
+    typed copy keeps both alive, the chain becomes copy, copy, load, the tie goes to the earlier
+    instruction, and colouring merges the two copies again.
+- **A call's result kept in a temporary: `mr r0,r3` ... `mr r31,r0`.** When the result is
+  converted on its way into the variable (an inline function returning `void *` whose result is
+  cast, or a `void *` local assigned from the call and cast), the pcode has two copies; the second
+  is needed only after the next call, so the scheduler puts it behind that call's argument copies,
+  and the variable can then share a register with an argument that dies there. `RpHAnim`'s
+  `fn_804472AC` (the new hierarchy takes the key frame size's r31) closed with the free list's
+  allocation in an inline function returning `void *`. A cast written directly on the call
+  expression does not do it, nor does a `void *` local fed from a field instead of a call.
+- **An inline function's locals take registers in the reverse of their declaration order**, a
+  function's own locals in declaration order (the volatile registers upward from r3/r4, overflowing
+  into the lowest free saved registers). Compiler temporaries (strength-reduced pointers and
+  offsets) come before the function's own locals but after an inlined function's. `RpSkin`'s
+  `fn_8044C8C0` matches with its used-bone scan in an inline function whose locals are declared
+  last register first.
+- **The copied zero (`li r7,0` ... `mr r11,r7`)** for a second induction variable of a loop appears
+  when the loop is in an inline function; the same loop written in the function itself gets two
+  `li` in every spelling (`a = b = 0`, `b = a`, typed copies, block-scoped initialisers).
+  `opt_propagation off` leaves the shift of the zeroed register instead.
+- **A counter and its strength-reduced offset trade saved registers** when code around them moves
+  into an inline function. Writing the offset as a variable of its own (declared after the counter,
+  initialised after it, stepped ahead of it in the `for`) fixes both the registers and the order of
+  the two `addi` (`fn_8044C8C0`'s bone-matrix loop).
+- **Declaration order still decides whole allocations in GC/2.7 C files**: `RpPTankGameCube`'s
+  `fn_80448850` (29 rows, about 250 hand-made shapes in three waves) matches with one local, the
+  geometry, declared first; `tools/shapesearch.py` found it in its first run. Its `hoist` and
+  `decl` mutators work on an inline helper too when `-f <helper>` names the helper and `-s` the
+  function it is expanded in.
+- **An inline function that updates the caller's variable takes it by pointer.** `*&count` folds
+  back to the variable, which stays in its own register (`RpSkin`'s `fn_8044BDF0`: the bone count in
+  the parameter's r26). A helper that returns the count copies it out through another register, a
+  per-vertex helper copies it in and out, and with the `if` inside the helper the count is one
+  register but ranks with the helper's variables. Mind `(*count)++`. The same function wanted
+  `SkinAllocate`'s size unsigned again: signed, it took r22 for retail's r23.
+- Unsolved, for the next pass: `RpDMorph`'s `fn_80444088` and `fn_804443A0` and `RpSkinGameCube`'s `fn_80451BCC` are register
+  ranks that no declaration order, wrapper or helper tried moves; `RpSkinGameCube`'s `fn_8044F740`
+  is one reassociated sum.
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags

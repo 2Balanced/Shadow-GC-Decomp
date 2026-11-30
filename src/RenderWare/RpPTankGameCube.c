@@ -10,11 +10,10 @@
  * Built as C with cflags_rw_c (configure.py), the flags the code was matched with in wave 40.
  * The tank is Game/rw/ptank.h's PTank (wave 43; it replaced this file's R2PTank and RpPTank.c's
  * R1PTank).
- * fn_80448850 differs only in which saved registers hold its values: with the atomic made from a
- * `void *` parameter (probes/RenderWare_RpPTankGameCube_W41*.py) the atomic, the geometry flags, the
- * data flags and the vertex descriptor get retail's r31-r28, but the material and the mesh header
- * still trade r28/r30 and the atomic RpAtomicSetGeometry returns takes a register of its own
- * (21 rows in about 250 shapes: declaration orders, block scopes, inline helpers).
+ * Wave 44: fn_80448850 matches with the geometry declared first among its locals (found by
+ * tools/shapesearch.py; waves 41-43 permuted the declarations only under a `void *` parameter).
+ * The atomic, the geometry flags, the data flags and the vertex descriptor then take r31-r28 and
+ * the geometry, the material and the mesh header reuse r29, r28 and r30, as retail. The unit links.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -168,12 +167,12 @@ void fn_80448658(R2Atomic *atomic) {
 
 /* Gives a new tank atomic its one-vertex geometry, vertex descriptor, material and mesh. */
 u32 fn_80448850(R2Atomic *atomic, s32 maxParticles, u32 unused, u32 dataFlags) {
+    R2Geometry *geometry;
     u32 local[2];
     R2SurfaceProperties surface;
     R2MeshHeader *header;
     R2Mesh *mesh;
     R2Material *material;
-    R2Geometry *geometry;
     R2VertexDesc *desc;
     u32 geometryFlags;
 

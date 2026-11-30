@@ -12,9 +12,10 @@
  * (retail's r23), and computes the delta block's size as the stride first, then `*=` the point
  * count (the count then stays in r11 as retail has it); the geometry is a typed local made from
  * the callback's object.
- * NonMatching: fn_80442C24, the animation stream read (6 of 264 rows: in the inlined frame
- * allocation retail schedules the allocation hint's lis ahead of the size's mulli and the
- * interpolator's address ahead of the argument move; probes/RenderWare_RpDMorphGeometry_W42*). */
+ * Wave 44: the frame allocation's size is a signed variable (fn_80442C24). Passing it to the
+ * allocator's unsigned parameter sends the argument through a temporary, so the multiplication no
+ * longer outranks the allocation hint's lis when the block is scheduled: retail's order (hint,
+ * size, interpolator; address before the argument move). The unit links. */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -91,7 +92,7 @@ static inline R1DMorphAnimation *R1DMorphAnimationCreate(u32 numInterpolators) {
 /* An interpolator's frames, cleared, none linked yet. */
 static inline R1DMorphAnimation *R1DMorphAnimationCreateFrames(R1DMorphAnimation *animation,
                                                                u32 index, u32 numFrames) {
-    u32 size;
+    s32 size;
     R1DMorphInterpolator *interpolator;
     u32 i;
     size = numFrames;
