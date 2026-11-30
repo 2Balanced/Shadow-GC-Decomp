@@ -18,7 +18,12 @@
  * a copy of this with copy propagation off, the total declared first, and both (130 to 132 rows,
  * probes/Game_DevilDoomCtrlUnitPsychoObject_W41.py); wave 42: a const copy of this (alone, after
  * the total, after the list and the total; with and without the pragma) gives 104 to 132 rows
- * (probes/Game_DevilDoomCtrlUnitPsychoObject_W42.py). */
+ * (probes/Game_DevilDoomCtrlUnitPsychoObject_W42.py).
+ * Wave 43 (probes/Game_DevilDoomCtrlUnitPsychoObject_W43*.py): `#pragma opt_common_subs off`
+ * scoped to Tick halves the rows (130 to 64: the group bases); this and the total stay swapped
+ * under it with the total declared first or at the top, a const copy of this, and lifetimes, loop
+ * invariants, strength reduction or pointer analysis on top; PushBack's walk spelled without its
+ * local changes nothing. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"

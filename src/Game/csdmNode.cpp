@@ -22,7 +22,20 @@
  * Game/csdLoader.cpp under the mangled name MakePatternFrame__Q24Chao3CSDFfll, which would have to
  * be renamed (to ...Fllf) together with its definition and its other call there. Locals in other
  * orders, an array for the two integers, a pointer to the fraction, a named result and
- * `#pragma scheduling off` do not change the load order (probes/Game_csdmNode_R2.py). */
+ * `#pragma scheduling off` do not change the load order (probes/Game_csdmNode_R2.py).
+ * Wave 43: without renaming the function, ApplyLink matches with CopyPatternFrame calling it
+ * through a cast to the float-last signature, `((float (*)(s32, s32,
+ * float))MakePatternFrame)(index, pattern, frac)` (the same ABI, a direct bl;
+ * probes/Game_csdmNode_W43.py). Not applied: with it the unit links except for RemoveSubject's
+ * place (a test flip differs only in 0x8036B234..0x8036BC98 and in the member pointer @314).
+ * RemoveSubject, measured in test files and here: GC/2.7 emits a member function whose address a
+ * virtual destructor takes at the very end of the unit (with a non-virtual destructor, ahead of
+ * every deferred function); once CPtrList<CNode>::remove is generated earlier (an unused function
+ * calling it, or remove or RemoveSubject defined out of the class), RemoveSubject comes first
+ * among the class template members; called directly from an ordinary function it follows that
+ * function; CNodeObserver defined after CNode, a tree member (MSL_TREE_STEP_ANCHOR) calling it,
+ * and member pointers taken in unused functions at four places of the file leave it at the end.
+ * Retail has it between the list's members and the tree's. */
 #define CSD_OBJECT_LAYER
 #define CSD_RCOBJECT_DTOR_DECL_ONLY
 #define MSL_TREE_END_NODE_NAME __tree_end_node_csdmNode

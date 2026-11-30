@@ -655,7 +655,15 @@ void NpcSonicType::UpdateState(float dt) {
  * helpers, a comma expression or a byte offset with propagation on (8 to 12 rows) leave it.
  * EggShadowAndroid::vfDisp_0x64 (Game/EggShadowAndroid.cpp) is left with the same residual: a
  * temporary passed by reference whose address GC/2.7 copies at its construction when propagation
- * is off. */
+ * is off.
+ * Wave 43 (probes/Game_NpcControlSonicType_W43*.py): with propagation on, the kind read in a one-
+ * pass loop (the Game/PlayerBehaviorJumpDash shape), the checks as nested ifs, the table written
+ * out at both sites (player r3, table r4), and CharaParam defined under its own propagation-off
+ * region give 8 to 14 rows; with it off, the temporary through a cast, a reference helper or
+ * parentheses, and the WatchJump constructor's parameters by value, float first, float in the
+ * middle, the leader first or a double delay keep the address first (2 to 5 rows); each optimizer
+ * pragma (common subexpressions, loop invariants, lifetimes, pointer analysis on, strength
+ * reduction, dead assignments, dead code, scheduling) alone and in pairs gives 2 rows or more. */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;

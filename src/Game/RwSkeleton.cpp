@@ -15,7 +15,11 @@
  * break, every case written `result = ...; break;` as the skeleton usually is) or the subfe
  * straight into r3 (?: 1 : 0, an int or enum ternary, if/else returns or assignments, the inline
  * wrapper's ternary); RenderWare's start declared returning bool gives clrlwi r3,r3 before the
- * compare. */
+ * compare.
+ * Wave 43: test files show the two codes are GC/2.7's only ones: compiled as C the comparison goes
+ * straight into r3, as C++ it is masked or converted by its cast (clrlwi, extsb, extsh); long
+ * long, void *, +0, |0, ^0 and a double negation give one of them, never retail's mr; every
+ * optimizer pragma scoped to the function keeps 1 row (probes/Game_RwSkeleton_W43P.py). */
 #include <string.h>
 #include <dolphin/types.h>
 #include "size_assert.h"

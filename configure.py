@@ -1302,7 +1302,7 @@ config.libs = [
             Object(Matching, "Game/EggLastMechSlotDisp2D.cpp"),
             Object(Matching, "Game/EggLastMechSlotSwitch.cpp"),
             Object(Matching, "Game/EggLastMechTask.cpp"),
-            Object(NonMatching, "Game/EggMecaCtrlUnit.cpp"),
+            Object(Matching, "Game/EggMecaCtrlUnit.cpp"),
             Object(Matching, "Game/EggMeca310.cpp"),
             Object(Matching, "Game/EggMeca411.cpp"),
             Object(Matching, "Game/EggMeca511.cpp"),

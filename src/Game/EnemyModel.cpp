@@ -29,7 +29,9 @@
  * Part::SetAlpha matches since wave 40: its second branch reads m_area into a local and compares
  * that with m_baseArea (`int area = m_area; if (area != m_baseArea)`), which loads m_area into r3
  * and m_baseArea into r0; the members compared directly, two locals, or an inline setter swap
- * the registers. */
+ * the registers.
+ * Wave 43 (probes/Game_EnemyModel_W43P.py): of the optimizer pragmas scoped to fn_801A3CE4, alone
+ * and in pairs, only propagation off helps (18 rows in the current spelling). */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 

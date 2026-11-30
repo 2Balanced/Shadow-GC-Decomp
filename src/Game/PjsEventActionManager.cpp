@@ -528,7 +528,14 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * r30, this r29) under GC/2.7, and any call ahead of the loop that this stays live across (here
  * fn_802DFC78) gives this r31 instead, however the calls and stores are written (inline helpers,
  * a static function over the manager, a do/while). Wave 42: the counter declared register keeps
- * them (probes/Game_PjsEventActionManager_W42.py). */
+ * them (probes/Game_PjsEventActionManager_W42.py).
+ * Wave 43: measured in test files, GC/2.7 gives this r31 here only when the inline FileExists
+ * keeps the file system in a value of its own (a local, a parameter, a member function's this) and
+ * the function has two or more integer stores outside the loop (before or after the call); with
+ * FileExists out of line, without the local (other code) or with one such store it gives retail's
+ * r29/r30/r31. FileExists through a reference, a comma expression, a struct, a default argument,
+ * other parameter orders, a function-pointer local, and each optimizer pragma scoped to FindScenes
+ * (probes/Game_PjsEventActionManager_W43P.py) keep this in r31. */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

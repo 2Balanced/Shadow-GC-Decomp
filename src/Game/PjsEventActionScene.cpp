@@ -27,7 +27,9 @@
  *   nothing in five and makes StartLoad and Find worse; fn_80170C58 goes from 24 rows to 22.
  * - The duplicate constants (and the @N numbering of the character table's strings in .sdata2)
  *   suggest the range holds several translation units (one per class), as Game/Mission.cpp did;
- *   not split yet. */
+ *   not split yet.
+ * Wave 43 (probes/Game_PjsEventActionScene_W43P.py): each optimizer pragma scoped to one of the
+ * eight open functions changes at most two rows. */
 #include <cstdio>
 #include <cstring>
 

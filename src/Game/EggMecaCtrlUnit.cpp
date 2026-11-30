@@ -7,25 +7,35 @@
  * original. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * The unit is NonMatching (255/256 functions): IronBall::GetThrowVelocity (retail has the
- * difference's temporary above the two flat points on the stack and builds the second point
- * first; an out-pointer call over named points built by an inline setter gets within 4 rows, two
- * float registers apart, and is not kept; wave 41, probes/Game_EggMecaCtrlUnit_W41.py: the points
- * as temporaries call Vec2f's constructor out of line, an inline helper that builds them is not
- * inlined, and the second point declared first gets 9 rows with the temporary still lowest; wave
- * 42, probes/Game_EggMecaCtrlUnit_W42.py: references bound to temporaries, the points in an inner
- * block in either order, one declaration, members assigned, the result copy-constructed, the
- * length's vector or both points passed by value all keep the return slot below the points).
- * FixLookCharCamera::IsEnabled matches since wave 41 (the ratios named, with copy propagation
- * off). Matched in wave 39:
- * the ShockWave constructor (fn_800C7EA8 declared with its radius ahead of the offset),
- * Laser::GetAngles (m_index read as volatile for the second test) and AcceptIronBallHit (a const
- * candidate, which is what lets GC/2.7 load above the prologue's stores). .data also differs in the zero-filled
- * vtables near its middle (retail has 0x1C more bytes before EggMecaCtrlUnit's vtable and the
- * zeroed BossCtrlUnit vtable after it). The boss's mode unit (EggMecaModeCtrlUnit) starts right
+ * Matching since wave 43. Three things closed it:
+ * - IronBall::GetThrowVelocity: retail has the difference's return slot above the two flat points
+ *   on the stack and builds the second point first, the shape of a call over two temporaries.
+ *   GC/2.7 calls a temporary's constructor out of line when the call that takes it is itself the
+ *   argument of an inline call: `distance = f(...)` is the argument of the implicit assignment and
+ *   `Vec2f distance = f(...)` of the copy constructor (both kept the constructors out of line in
+ *   waves 41 and 42, and the named points kept the slot below them). With the result bound to a
+ *   reference first and copied from it, the constructors are inlined and every row matches. The
+ *   difference fn_8040CBF8 has C linkage, so it is declared here with the references its
+ *   temporaries bind to (the ABI is the pointers' one; probes/Game_EggMecaCtrlUnit_W43.py).
+ * - .data: EggMecaCtrlUnit's constructor and destructor are inline (EGG_MECA_CTRL_UNIT_INLINE_BASE
+ *   in Game/EggMecaCtrlUnit.h; retail emits them behind their first users, the AdjustCircleArea
+ *   destructor and constructor). With no key function its vtable is a weak one, and GC/2.7 writes
+ *   the weak vtables in the reverse order of their first use, so it lands ahead of BossCtrlUnit's
+ *   zero-filled copy as in retail (as a strong vtable it was written behind it).
+ * - .data: UnkRuntimeErrorUser, never called, gives the std::runtime_error base list and vtable
+ *   retail has between the exception classes' and sp_counted_base's (as in Game/Spring.cpp);
+ *   defined between the ShockWave constructor and destructor, its first use comes after
+ *   ~sp_counted_base's and before ~bad_weak_ptr's, which puts bad_weak_ptr's, std::exception's and
+ *   runtime_error's vtables in retail's order.
+ * Earlier waves matched FixLookCharCamera::IsEnabled (wave 41: the ratios named, with copy
+ * propagation off), the ShockWave constructor (wave 39: fn_800C7EA8 declared with its radius
+ * ahead of the offset), Laser::GetAngles (m_index read as volatile for the second test) and
+ * AcceptIronBallHit (a const candidate, which is what lets GC/2.7 load above the prologue's
+ * stores). The boss's mode unit (EggMecaModeCtrlUnit) starts right
  * after this unit, at 0x802A7C9C with its in-class Tick. */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
+#include <stdexcept>
 #include <string>
 
 #include "Effect/System/EffectElement.h"
@@ -35,6 +45,8 @@
 #include "Game/CharaColliAttack.h"
 #include "Game/CharaColliBaseCharInfo.h"
 #include "Game/EffectPJSLauncher.h"
+/* EggMecaCtrlUnit's constructor and destructor inline (see the header comment). */
+#define EGG_MECA_CTRL_UNIT_INLINE_BASE
 #include "Game/EggMecaCtrlUnit.h"
 #include "Game/EnemyCharInfo.h"
 #include "Game/ExternalCameraRequest.h"
@@ -375,7 +387,7 @@ float fn_80016260(float x, float z); /* the angle of (x, z) */
 Vec3f fn_80016284(const Vec3f *direction);
 void fn_8003B9E8(const Vec3f *direction, float *pitch, float *yaw);
 bool fn_8003B7AC(float *root1, float *root2, float a, float b, float c);
-Vec2f fn_8040CBF8(const Vec2f *a, const Vec2f *b);
+Vec2f fn_8040CBF8(const Vec2f &a, const Vec2f &b); /* a - b (pointers in Game/SonicteamVector2.cpp) */
 float fn_8040CCEC(const Vec2f *vector);
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
 void fn_8040B790(Mtx34f *matrix, const Vec3f *scale);
@@ -1114,10 +1126,10 @@ bool EggMecaCtrlUnit_IronBall::GetThrowVelocity(const Vec3f *from, const Vec3f *
     if (0.0f == time) {
         return false;
     }
-    Vec2f distance;
-    Vec2f start(from->x, from->z);
-    Vec2f end(to->x, to->z);
-    distance = fn_8040CBF8(&start, &end);
+    /* The points are temporaries, and the result is bound to a reference before it is copied (see
+     * the header comment). */
+    const Vec2f &difference = fn_8040CBF8(Vec2f(from->x, from->z), Vec2f(to->x, to->z));
+    Vec2f distance = difference;
     float speed = fn_8040CCEC(&distance) / time;
     GetCirclePoint(&velocity->x, &velocity->z, fn_80016260(from->x - to->x, from->z - to->z),
                    -speed);
@@ -1627,6 +1639,14 @@ EggMecaCtrlUnit_ShockWave::EggMecaCtrlUnit_ShockWave(EggMecaVarParam *param, int
     fn_8034DE08(8, &position, -2);
 }
 
+/* Not called anywhere (the linker strips it): retail's .data holds a std::runtime_error base list
+ * and vtable between the weak exception classes', which only a user of the class emits (as in
+ * Spring.cpp); defined here, its first use comes between ~sp_counted_base's and
+ * ~bad_weak_ptr's, where retail has it (name invented). */
+static void UnkRuntimeErrorUser() {
+    boost::throw_exception(std::runtime_error(""));
+}
+
 EggMecaCtrlUnit_ShockWave::~EggMecaCtrlUnit_ShockWave() {}
 
 int EggMecaCtrlUnit_ShockWave::Tick(float dt) {
@@ -1728,14 +1748,10 @@ int EggMecaCtrlUnit_DispGuideCircle::Tick(float dt) {
     return false;
 }
 
-EggMecaCtrlUnit::EggMecaCtrlUnit(EggMecaVarParam *owner) : BossCtrlUnit(m_owner), m_owner(owner) {}
-
 EggMecaCtrlUnit_AdjustCircleArea::EggMecaCtrlUnit_AdjustCircleArea(EggMecaVarParam *param)
     : BossCtrlUnit(param), EggMecaCtrlUnit(param) {
     m_kind = 2;
 }
-
-EggMecaCtrlUnit::~EggMecaCtrlUnit() {}
 
 EggMecaCtrlUnit_AdjustCircleArea::~EggMecaCtrlUnit_AdjustCircleArea() {}
 

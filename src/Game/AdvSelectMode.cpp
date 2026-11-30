@@ -600,7 +600,9 @@ void Screen::Select() {
  * `#pragma opt_propagation off` a copy of keys (`bool k = keys;`) gives x, y and the pool bases
  * one register closer but keys only r27 (34 rows); a copy of this is merged into it, and the
  * copy as u8, as a const or after the x and y declarations is worse (68 to 79 rows;
- * probes/Game_AdvSelectMode_W41*.py). */
+ * probes/Game_AdvSelectMode_W41*.py).
+ * Wave 43 (probes/Game_AdvSelectMode_W43P.py): of the optimizer pragmas scoped to UpdateMap,
+ * lifetimes off is best (64 rows to 49), with the parameters still in the lowest registers. */
 void Screen::UpdateMap(bool keys) {
     m_text.m_mode = 3;
     for (int x = 0; x < 6; x++) {

@@ -147,8 +147,15 @@ class EggMecaVarParam : public BossVarParam {
 /* EggMecaCtrlUnit (class name from RTTI; vtable at 0x80553F30): the base of the boss's units. */
 class EggMecaCtrlUnit : public virtual BossCtrlUnit {
   public:
+#ifdef EGG_MECA_CTRL_UNIT_INLINE_BASE
+    /* (Only where EGG_MECA_CTRL_UNIT_INLINE_BASE is defined, Game/EggMecaCtrlUnit.cpp: inline,
+     * so the class has no key function and its vtable is a weak one there.) */
+    EggMecaCtrlUnit(EggMecaVarParam *owner) : BossCtrlUnit(m_owner), m_owner(owner) {}
+    virtual ~EggMecaCtrlUnit() {}
+#else
     EggMecaCtrlUnit(EggMecaVarParam *owner);
     virtual ~EggMecaCtrlUnit();
+#endif
 
     /* 0x8 */ EggMecaVarParam *m_owner;
 };

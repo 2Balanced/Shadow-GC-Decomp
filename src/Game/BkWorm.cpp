@@ -24,7 +24,11 @@
  * Wave 42 (probes/Game_BkWorm_W42.py, 10 shapes): the weapon or the counter in a block of its own,
  * the counter declared inside or after the weapon's block, a guard on the weapon's count ahead of
  * the loop (with the weapon declared outside or inside it), with or without the pragma, keep the
- * swap (5 rows) or cost more. */
+ * swap (5 rows) or cost more.
+ * Wave 43 (probes/Game_BkWorm_W43*.py): the weapon declared ahead of the counter moves the counter
+ * to r31 (13 rows); a const copy of this ahead of either, a named count and a while loop keep 5 to
+ * 15; every optimizer pragma scoped to the function, alone and with propagation off, keeps 5 or
+ * more. */
 
 #include "Effect/System/EffectElement.h"
 #include "Game/BkWorm.h"

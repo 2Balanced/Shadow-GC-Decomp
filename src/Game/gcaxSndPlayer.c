@@ -21,7 +21,9 @@
  *   memset, the flag, the volume or the fades (with and without propagation off) stays at 5.
  * - fn_8043DAE4 matches with `#pragma opt_propagation off` scoped to it (wave 42,
  *   probes/Game_gcaxSndPlayer_W42.py): the masked bend then stays in the parameter's r5 and the
- *   channel takes r4. */
+ *   channel takes r4.
+ * Wave 43 (probes/Game_gcaxSndPlayer_W43P.py): every optimizer pragma scoped to fn_8043E0E8, alone
+ * and in pairs, gives 5 rows or more (common subexpressions off 73). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"

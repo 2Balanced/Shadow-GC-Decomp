@@ -168,7 +168,11 @@ extern "C" void fn_802E3AEC(void) {
  * (probes/Game_GiGameOver_W41.py, 20 shapes): copy propagation off, with or without a named copy of
  * this (plain or const), and with the strings through locals, gives 20 to 41 rows (it also turns
  * the member pointer's copy into lwzu); the name through a local declared anywhere ahead of its
- * store keeps the 7 rows. */
+ * store keeps the 7 rows.
+ * Wave 43 (probes/Game_GiGameOver_W43*.py): inline helpers with a local for the motion name, the
+ * paths and the project load, and named Get() results keep 28 rows or more; a motion helper over
+ * scene.Get() gives this r31 (5 rows) only because Get() as an inline call's argument is called
+ * out of line; every optimizer pragma scoped to the constructor keeps 28 or more. */
 GiGameOver::GiGameOver(Task *parent) : Task(parent) {
     m_timer = 0.0f;
     m_yes = 0;
