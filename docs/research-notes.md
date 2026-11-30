@@ -1671,9 +1671,9 @@ functions stand in reverse definition order, and every one with a frame has an `
 ## Levers measured in wave 46 (game long tail, agent g1)
 
 Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
-read with the allocator trace of wave 44 (`tools/alloctrace.py` is not in `tools/` on main; the
-wave 44 copy runs from `build/t` with its root adjusted, and it names functions by their
-unmangled names, `-s CreateLockons`). In each case the trace said exactly which node was out of
+read with the allocator trace of wave 44 (`tools/alloctrace.py`, in `tools/` since wave 47; it
+names functions by their unmangled names, `-s CreateLockons`, and lists the names it saw when
+one is not found). In each case the trace said exactly which node was out of
 place and why, where several hundred shapes over earlier waves had not.
 
 - **A variable assigned from an expression is merged into that expression's temporary when the
