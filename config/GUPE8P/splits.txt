@@ -7566,10 +7566,15 @@ CRI/adx_stmf.c:
 	.bss        start:0x805AA608 end:0x805AB520
 
 CRI/adxt.c:
-	.text       start:0x803C0A90 end:0x803C3C54
-	.rodata     start:0x805150D8 end:0x80515950
+	.text       start:0x803C0A90 end:0x803C2D44
+	.rodata     start:0x805150D8 end:0x80515838
 	.data       start:0x80568C58 end:0x80568C60
-	.bss        start:0x805AB520 end:0x805AB588
+	.bss        start:0x805AB520 end:0x805AB578
+
+CRI/adxt_exec.c:
+	.text       start:0x803C2D44 end:0x803C3C54
+	.rodata     start:0x80515838 end:0x80515950
+	.bss        start:0x805AB578 end:0x805AB588
 
 CRI/adx_dhn.c:
 	.text       start:0x803C3C54 end:0x803C40C8

@@ -23,8 +23,9 @@
  *   adx_enc.c    .text 803BD688-803BE194 .bss 805A8478-805AA608
  *   adx_encd.c   .text 803BE194-803BF880 .rodata 80515090-805150A8 .data 80568C40-80568C48
  *   adx_stmf.c   .text 803BF880-803C0A90 .rodata 805150A8-805150D8 .data 80568C48-80568C58 .bss 805AA608-805AB520
- *   adxt.c       .text 803C0A90-803C3C54 .rodata 805150D8-80515950 .data 80568C58-80568C60 .bss 805AB520-805AB588
- * adxt.c starts in this share and ends past it (0x803C0C78), so it belongs to this share. */
+ *   adxt.c       .text 803C0A90-803C2D44 .rodata 805150D8-80515838 .data 80568C58-80568C60 .bss 805AB520-805AB578
+ *   adxt_exec.c  .text 803C2D44-803C3C54 .rodata 80515838-80515950 .bss 805AB578-805AB588 (cut from adxt.c, wave 46)
+ * adxt_exec.c ends at the share's end. */
 #ifndef CRI_C1_H
 #define CRI_C1_H
 
@@ -32,63 +33,8 @@
 
 #ifndef NULL
 #define NULL 0
-/* A stream joint (SJ): an object whose first word is its interface, a table of functions. */
-typedef struct SjObj SjObj;
-typedef SjObj *SJ;
-typedef struct SjChunk {
-    u8 *data;            /* 0x00 */
-    s32 len;             /* 0x04 */
-} SjChunk;
-typedef struct SjIf {
-    void *f00;
-    void *f04;
-    void *f08;
-    void (*f0c)(SJ sj);                                   /* 0x0C */
-    void *f10;
-    void (*f14)(SJ sj);                                   /* 0x14 */
-    void (*f18)(SJ sj, s32 id, s32 n, SjChunk *ck);       /* 0x18 */
-    void (*f1c)(SJ sj, s32 id, SjChunk *ck);              /* 0x1C */
-    void (*f20)(SJ sj, s32 id, SjChunk *ck);              /* 0x20 */
-    s32 (*f24)(SJ sj, s32 id);                            /* 0x24 */
-} SjIf;
-struct SjObj {
-    SjIf *vtbl;
-};
-
-/* The ADXT player handle (0xC4 bytes; 16 of them in adxt_init.c's handle table). */
-typedef struct AdxtObj {
-    char used;           /* 0x00 */
-    s8 stat;             /* 0x01 */
-    s8 f02;              /* 0x02 */
-    s8 nch;              /* 0x03 */
-    void *sjd;           /* 0x04 */
-    void *f08;           /* 0x08 */
-    void *rna;           /* 0x0C */
-    s32 f10;             /* 0x10 */
-    SJ sji;              /* 0x14 */
-    u8 pad18[0x38 - 0x18];
-    s32 svrfreq;         /* 0x38 */
-    s16 f3c;             /* 0x3C */
-    s16 f3e;             /* 0x3E */
-    s16 outvol;          /* 0x40 */
-    s16 outpan[2];       /* 0x42 */
-    u8 pad46[0x60 - 0x46];
-    s16 errcode;         /* 0x60 */
-    u8 pad62[2];
-    s32 f64;             /* 0x64 */
-    s16 f68;             /* 0x68 */
-    s16 f6a;             /* 0x6A */
-    u8 f6c;              /* 0x6C */
-    u8 f6d;              /* 0x6D */
-    u8 pad6e[0x94 - 0x6E];
-    void *sjsl;          /* 0x94 */
-    u8 pad98[0xA9 - 0x98];
-    char fa9;            /* 0xA9 */
-    u8 padaa[0xC4 - 0xAA];
-} AdxtObj;
-typedef AdxtObj *ADXT;
-
 #endif
+
 
 /* The ADXB decoder object (0xF8 bytes; 16 of them in adxb.c's bss). */
 typedef struct AdxbObj {
@@ -189,33 +135,144 @@ struct SjObj {
 typedef struct AdxtObj {
     char used;           /* 0x00 */
     s8 stat;             /* 0x01 */
-    s8 f02;              /* 0x02 */
+    s8 f02;              /* 0x02: the source (0 file, 1 AFS, 2 memory, 3 stream joint, 4 seamless) */
     s8 nch;              /* 0x03 */
-    void *sjd;           /* 0x04 */
-    void *f08;           /* 0x08 */
+    void *sjd;           /* 0x04: ADXSJD */
+    void *f08;           /* 0x08: ADXSTM */
     void *rna;           /* 0x0C */
-    s32 f10;             /* 0x10 */
+    s32 f10;             /* 0x10: the file stream joint */
     SJ sji;              /* 0x14 */
-    u8 pad18[0x38 - 0x18];
+    SJ sjo[2];           /* 0x18 */
+    s32 f20;             /* 0x20 */
+    s32 f24;             /* 0x24 */
+    s32 f28;             /* 0x28 */
+    void *f2c;           /* 0x2C */
+    s32 f30;             /* 0x30 */
+    s32 f34;             /* 0x34 */
     s32 svrfreq;         /* 0x38 */
     s16 f3c;             /* 0x3C */
     s16 f3e;             /* 0x3E */
     s16 outvol;          /* 0x40 */
     s16 outpan[2];       /* 0x42 */
-    u8 pad46[0x60 - 0x46];
+    s16 outbal;          /* 0x46 */
+    s32 f48;             /* 0x48 */
+    s32 f4c;             /* 0x4C */
+    s32 f50;             /* 0x50 */
+    s32 f54;             /* 0x54 */
+    s32 f58;             /* 0x58 */
+    s32 f5c;             /* 0x5C */
     s16 errcode;         /* 0x60 */
     u8 pad62[2];
     s32 f64;             /* 0x64 */
     s16 f68;             /* 0x68 */
     s16 f6a;             /* 0x6A */
-    u8 f6c;              /* 0x6C */
+    s8 f6c;              /* 0x6C */
     u8 f6d;              /* 0x6D */
-    u8 pad6e[0x94 - 0x6E];
+    u8 pad6e[2];
+    s8 f70;              /* 0x70 */
+    s8 f71;              /* 0x71 */
+    s8 f72;              /* 0x72: paused */
+    u8 pad73;
+    void *f74;           /* 0x74 */
+    SJ f78[2];           /* 0x78 */
+    SJ f80[2];           /* 0x80 */
+    s32 f88;             /* 0x88 */
+    s32 f8c;             /* 0x8C */
+    s32 f90;             /* 0x90 */
     void *sjsl;          /* 0x94 */
-    u8 pad98[0xA9 - 0x98];
+    s8 f98;              /* 0x98 */
+    u8 pad99[3];
+    u32 f9c;             /* 0x9C */
+    s32 fa0;             /* 0xA0 */
+    s32 fa4;             /* 0xA4 */
+    char fa8;            /* 0xA8 */
     char fa9;            /* 0xA9 */
-    u8 padaa[0xC4 - 0xAA];
+    u8 padaa[2];
+    char *fac;           /* 0xAC: the file name buffer */
+    char *fb0;           /* 0xB0 */
+    s32 fb4;             /* 0xB4 */
+    s32 fb8;             /* 0xB8 */
+    s32 fbc;             /* 0xBC */
+    s32 fc0;             /* 0xC0 */
 } AdxtObj;
 typedef AdxtObj *ADXT;
+
+/* An ADX encoder's per-channel predictor state (0x90 bytes; adx_enc.c's pool of 16). */
+typedef struct AdxEncPred {
+    s8 used;                  /* 0x00 */
+    u8 pad01[3];
+    s16 k1;                   /* 0x04: prediction coefficients */
+    s16 k2;                   /* 0x06 */
+    s16 f08;                  /* 0x08: the two previous samples */
+    s16 f0a;                  /* 0x0A */
+    u8 pad0c[0x14 - 0x0C];
+    s32 n;                    /* 0x14: samples per block */
+    s16 err[0x20];            /* 0x18: the prediction errors */
+    u8 code[0x20];            /* 0x58: the 4-bit codes */
+    s32 maxerr;               /* 0x78 */
+    s16 scale;                /* 0x7C */
+    u8 pad7e[2];
+    double rscale;            /* 0x80 */
+    struct AdxEncPred *next;  /* 0x88 */
+    u8 pad8c[0x90 - 0x8C];
+} AdxEncPred;
+
+/* The ADX encoder handle (0x2F8 bytes; eight of them in adx_enc.c). */
+typedef struct AdxEncObj {
+    s8 used;                  /* 0x000 */
+    s8 stat;                  /* 0x001 */
+    s8 nch8;                  /* 0x002 */
+    s8 eos;                   /* 0x003 */
+    SJ sji[2];                /* 0x004 */
+    SJ sjo;                   /* 0x00C */
+    u8 pad10[0x28 - 0x10];
+    s32 f28;                  /* 0x028 */
+    s32 f2c;                  /* 0x02C */
+    s32 f30;                  /* 0x030 */
+    s32 f34;                  /* 0x034 */
+    s32 f38;                  /* 0x038 */
+    s32 f3c;                  /* 0x03C */
+    s32 f40;                  /* 0x040 */
+    s32 f44;                  /* 0x044 */
+    s32 f48;                  /* 0x048 */
+    s32 f4c;                  /* 0x04C */
+    s32 f50;                  /* 0x050 */
+    s32 f54;                  /* 0x054 */
+    s32 nch;                  /* 0x058 */
+    s32 sfreq;                /* 0x05C */
+    s32 f60;                  /* 0x060 */
+    s32 cutoff;               /* 0x064 */
+    s32 blkbytes;             /* 0x068 */
+    s32 f6c;                  /* 0x06C: loop count */
+    s32 f70;                  /* 0x070 */
+    s32 f74;                  /* 0x074 */
+    s32 f78;                  /* 0x078 */
+    s32 f7c;                  /* 0x07C */
+    AdxEncPred *pred[2];      /* 0x080 */
+    s16 f88[2];               /* 0x088 */
+    s16 f8c[2];               /* 0x08C */
+    s16 f90[2][0x20];         /* 0x090 */
+    s16 f110[2][0x20];        /* 0x110 */
+    s16 f190[2][0x20];        /* 0x190 */
+    s16 f210[2][0x20];        /* 0x210 */
+    s16 f290[2];              /* 0x290 */
+    u8 pad294[4];
+    double f298[2];           /* 0x298 */
+    u8 f2a8[2][0x10];         /* 0x2A8: the encoded block of each channel */
+    s16 f2c8[2];              /* 0x2C8 */
+    s16 f2cc[2];              /* 0x2CC */
+    s16 key;                  /* 0x2D0: the scrambling key */
+    s16 keymul;               /* 0x2D2 */
+    s16 keyadd;               /* 0x2D4 */
+    char ainf;                /* 0x2D6 */
+    u8 dataid[0x10];          /* 0x2D7 */
+    u8 pad2e7;
+    s16 defvol;               /* 0x2E8 */
+    s16 defpan[2];            /* 0x2EA */
+    char cinf;                /* 0x2EE */
+    u8 pad2ef;
+    void *cinfdata;           /* 0x2F0 */
+    s32 cinflen;              /* 0x2F4 */
+} AdxEncObj;
 
 #endif

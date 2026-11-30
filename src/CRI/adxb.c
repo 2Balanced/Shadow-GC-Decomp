@@ -2,12 +2,15 @@
  * 0x805146A8-0x80514F30, bss 0x805A6F48-0x805A7EF0). The file also carries the key generator whose
  * banner opens its rodata ("SKG/GC Ver.0.64 Build:Feb 28 2005 15:48:53", then a table of primes
  * used to derive the ADX decryption key from a key string); it is expanded twice in the ADX header
- * decoder fn_803BAC88. Sixteen decoder handles of 0xF8 bytes; the decode dispatch; the ADX block
+ * decoder ADXB_DecodeHeaderAdx. Sixteen decoder handles of 0xF8 bytes; the decode dispatch; the ADX block
  * decoder; the accessors ADXSJD uses; ADXB_DecodeHeader (fn_803BAABC, which reports its own
  * failures through ADXSJD's message "E03010901 ADXB_DecodeHeader: Can not decode this file
  * format."); create, destroy and init. Functions keep their fn_ symbols.
- * NonMatching: fn_803BA2C8, fn_803BA638, fn_803BAABC, fn_803BABD8 and fn_803BAC88 (the decoders
- * and the header path with the key generator) are not written yet. */
+ * NonMatching (34/37): fn_803BA2C8 (the ADX block decoder, ~59 rows: the frame-wrap copies and
+ * the block counts take other saved registers) and fn_803BA638 (the decode start, ~63 rows:
+ * GC/2.7 reassociates (f70 + (blk - 1)) and (total - pos - 1 + blk) where retail keeps the inner
+ * sums) are near misses; ADXB_DecodeHeaderAdx (0x803BAC88, named by its own message, with the key
+ * generator expanded twice) is not written yet. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -25,10 +28,36 @@ extern void fn_803C3E9C(void *adxpd, s16 *a, s16 *b, s16 *c);
 extern void fn_803C3E64(void *adxpd);
 extern void *fn_803C3F40(void);
 extern void fn_803C4098(void);
+extern s32 fn_803C3E5C(void *adxpd);
+extern void fn_803C3C54(void *adxpd);
+extern s32 fn_803C3D4C(void *adxpd);
+extern void fn_803C3DA0(void *adxpd);
+extern s32 fn_803C3DC0(void *adxpd, s16 *src, s32 n, s16 *dst, s16 *dst2);
+extern s32 fn_803C3DF4(void *adxpd, s16 *src, s32 n, s16 *dst, s16 *dst2);
+extern s32 fn_803C3E28(void *adxpd, s16 *src, s32 n, s16 *dst, s16 *dst2);
+extern void fn_803BC218(void);
+extern void fn_803BC1F8(void);
+extern s32 fn_803BBAC4(u8 *hdr);
+extern s32 fn_803BBDD0(ADXB adxb, u8 *hdr, s32 len);
+extern s32 fn_803B7854(u8 *hdr);
+extern s32 fn_803B833C(ADXB adxb, u8 *hdr, s32 len);
+extern s32 fn_803B903C(u8 *hdr);
+extern s32 fn_803B8EB8(ADXB adxb, u8 *hdr, s32 len);
+extern s32 fn_803B9F7C(u8 *hdr);
+extern s32 fn_803B9E04(ADXB adxb, u8 *hdr, s32 len);
+
+/* The fields of an ADX decoder handle (adx_dhn.c) read here. */
+typedef struct AdxbDecHn {
+    u8 pad00[0x10];
+    s32 result;     /* 0x10: decoded blocks */
+    u8 pad14[0x20 - 0x14];
+    s16 *p20;       /* 0x20 */
+    s16 *p24;       /* 0x24 */
+} AdxbDecHn;
 
 volatile s32 lbl_805A6F48;
 s32 lbl_805A6F4C[3];
-void (*lbl_805A6F58)(ADXB adxb);
+void (*lbl_805A6F58)(ADXB adxb, s32 v, s16 *l, s16 *r);
 void (*lbl_805A6F5C)(ADXB adxb);
 s32 lbl_805A6F60[2];
 volatile s32 lbl_805A6F68;
@@ -47,6 +76,13 @@ static void adxb_order(void) {
 }
 
 void fn_803BA2C8(ADXB adxb);
+void fn_803BA638(ADXB adxb);
+
+static void adxb_cpy(s16 *dst, s16 *src, s32 n) {
+    while (n-- > 0) {
+        *dst++ = *src++;
+    }
+}
 
 void fn_803BA1EC(ADXB adxb) {
     s32 n;
@@ -77,6 +113,116 @@ void fn_803BA1EC(ADXB adxb) {
         }
         adxb->ff0(adxb->ff4, n, adxb->nch * (nsmpl * 2));
         adxb->fe8 = adxb->f94;
+    }
+}
+
+void fn_803BA2C8(ADXB adxb) {
+    s32 t;
+    s32 n;
+    s32 ofs;
+    s32 nch;
+    s32 nblk;
+    s16 *buf;
+    AdxbDecHn *pd;
+    s32 pos;
+    s32 blk;
+    s32 i;
+    s32 pad;
+    s32 len;
+
+    if (adxb->stat == 1 && fn_803C3E5C(adxb->adxpd) == 0) {
+        adxb->f78(adxb->f7c, &adxb->f68, &adxb->f6c, &adxb->f70);
+        fn_803BA638(adxb);
+        adxb->stat = 2;
+    }
+    if (adxb->stat == 2) {
+        fn_803C3C54(adxb->adxpd);
+        if (fn_803C3E5C(adxb->adxpd) == 3) {
+            if (adxb->fdc != NULL) {
+                pd = adxb->adxpd;
+                fn_803BC218();
+                for (i = 0; i < pd->result * 32; i++) {
+                    lbl_805A6F58(adxb, pd->p20[i], &pd->p20[i], &pd->p24[i]);
+                }
+                fn_803BC1F8();
+            }
+            blk = adxb->f58;
+            nch = adxb->f54;
+            pos = adxb->f68;
+            buf = adxb->f5c;
+            len = adxb->f40;
+            ofs = adxb->f44;
+            t = blk - 1;
+            t = adxb->f70 + t;
+            pad = (blk - 1) - t % blk;
+            nblk = fn_803C3D4C(adxb->adxpd);
+            n = nblk * blk / adxb->f50;
+            if (t / blk * adxb->f50 <= nblk) {
+                n -= pad;
+            }
+            adxb->f90 = n;
+            adxb->f94 = nblk * nch;
+            pos += n;
+            if (pos >= len) {
+                pos -= len;
+                if (adxb->f50 == 2 || adxb->fdc != NULL) {
+                    adxb_cpy(buf, buf + len, pos);
+                    adxb_cpy(buf + ofs, buf + (ofs + len), pos);
+                } else {
+                    adxb_cpy(buf, buf + len, pos);
+                }
+            }
+            fn_803C3D54(adxb->adxpd);
+            adxb->f80(adxb->f84, adxb->f94, adxb->f90);
+            adxb->stat = 3;
+        }
+    }
+}
+
+void fn_803BA638(ADXB adxb) {
+    s32 blk = adxb->f58;
+    s32 pos = adxb->f68;
+    s32 total = adxb->f60;
+    s32 nfree = adxb->f6c;
+    s32 t;
+    s32 nfill;
+    s32 nrest;
+    s32 pad;
+    s32 n;
+    void *pd;
+
+    t = adxb->f70 + (blk - 1);
+    nfill = t / blk;
+    pad = (blk - 1) - t % blk;
+    nrest = (total - pos - 1 + blk) / blk;
+    n = adxb->f4c / adxb->f50;
+    if (nfill < nrest && pos + nrest * blk - pad < total) {
+        nrest++;
+    }
+    if (adxb->f70 < nfree) {
+        nfree += pad;
+    }
+    if (n > nfree / blk) {
+        n = nfree / blk;
+    }
+    if (n > nfill) {
+        n = nfill;
+    }
+    if (n > nrest) {
+        n = nrest;
+    }
+    if (adxb->f50 == 2) {
+        pd = adxb->adxpd;
+        fn_803C3DF4(pd, adxb->f48, n * 2, adxb->f5c + adxb->f68, adxb->f5c + adxb->f68 + adxb->f64);
+        fn_803C3DA0(pd);
+    } else if (adxb->fdc != NULL) {
+        pd = adxb->adxpd;
+        fn_803C3DC0(pd, adxb->f48, n, adxb->f5c + adxb->f68, adxb->f5c + adxb->f68 + adxb->f64);
+        fn_803C3DA0(pd);
+    } else {
+        pd = adxb->adxpd;
+        fn_803C3E28(pd, adxb->f48, n, adxb->f5c + adxb->f68, NULL);
+        fn_803C3DA0(pd);
     }
 }
 
@@ -227,6 +373,59 @@ s32 fn_803BAAA8(ADXB adxb) {
 void fn_803BAAB0(ADXB adxb, s32 (*func)(void *obj, s32 *a, s32 *b, s32 *c), void *obj) {
     adxb->f78 = func;
     adxb->f7c = obj;
+}
+
+s32 ADXB_DecodeHeaderAdx(ADXB adxb, u8 *hdr, s32 len);
+
+s32 fn_803BAABC(ADXB adxb, u8 *hdr, s32 len) {
+    adxb->fc0 = 0;
+    adxb->fd4 = 0;
+    adxb->fd6[0] = -0x80;
+    adxb->fd6[1] = -0x80;
+    memset(adxb->fc4, 0, sizeof(adxb->fc4));
+    if (*(u16 *)hdr == 0x8000) {
+        return ADXB_DecodeHeaderAdx(adxb, hdr, len);
+    }
+    if (fn_803BBAC4(hdr) != 0) {
+        return fn_803BBDD0(adxb, hdr, len);
+    }
+    if (fn_803B7854(hdr) != 0) {
+        return fn_803B833C(adxb, hdr, len);
+    }
+    if (fn_803B903C(hdr) != 0) {
+        return fn_803B8EB8(adxb, hdr, len);
+    }
+    if (fn_803B9F7C(hdr) != 0) {
+        return fn_803B9E04(adxb, hdr, len);
+    }
+    return -1;
+}
+
+void fn_803BABD8(ADXB adxb) {
+    adxb->f02 = 1;
+    adxb->f14 = 48000;
+    adxb->nch = 2;
+    adxb->nbits = 16;
+    adxb->f18 = 0x7FFFFFFF;
+    adxb->blklen = 0x7F;
+    adxb->f10 = 0x400;
+    adxb->f98 = adxb->f9a;
+    adxb->f50 = adxb->nch;
+    adxb->f54 = adxb->blklen;
+    adxb->f58 = adxb->f10;
+    adxb->f5c = (s16 *)adxb->f3c;
+    adxb->f60 = adxb->f40;
+    adxb->f64 = adxb->f44;
+    adxb->f8c = 0;
+    adxb->f1c = 0;
+    adxb->f24 = 0;
+    adxb->f26 = 0;
+    adxb->f20 = 0;
+    adxb->f28 = 0;
+    adxb->f2c = 0;
+    adxb->f30 = 0;
+    adxb->f34 = 0;
+    adxb->f88 = 0;
 }
 
 void fn_803BB7F8(ADXB adxb) {

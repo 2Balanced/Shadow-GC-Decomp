@@ -1,6 +1,457 @@
 /* CRI ADX: the ADX encoder's block and header writer, 0x803BE194-0x803BF880 (rodata
  * 0x80515090-0x805150A8: its own "(c)CRI" and two double constants; data 0x80568C40-0x80568C48, the
- * second a pointer to that copyright string). Header writing (with the copyright and the length
- * from adx_dcd.c's fn_803BC298), the ADPCM block encoders and the end-of-stream writer.
- * NonMatching: no function written yet. */
+ * second a pointer to that copyright string). Header writing (with the length from adx_dcd.c's
+ * fn_803BC298), the end-of-stream writer, the block loop, the scrambled block writer, the ADPCM
+ * quantizer and predictor, and the joint writer fn_803BF650. The output helpers are expanded.
+ * NonMatching (3/7): fn_803BE848 is 2 rows off (the first 16-bit store schedules its lha after
+ * the joint pointer's copy), fn_803BEA78 (~57 rows: retail hoists &enc->sji out of the block loop
+ * and walks both input loops from it), fn_803BEF54 (~36 rows, register choice in the quantizer
+ * loop) and fn_803BF188 (the predictor, 0x4C8 bytes) is not written yet. */
 #include "CRI/c1.h"
+
+extern u32 strlen(const char *s);
+extern void *memcpy(void *dst, const void *src, u32 n);
+extern void *memset(void *dst, int val, u32 n);
+
+s32 lbl_80568C40 = 0x1000;
+char *lbl_80568C44 = "(c)CRI";
+
+s32 fn_803BF650(void *data, s32 size, s32 count, SJ sj);
+void fn_803BF188(AdxEncObj *enc, s32 ch);
+void fn_803BEF54(AdxEncObj *enc, s32 ch);
+s32 fn_803BED14(AdxEncObj *enc);
+
+s32 fn_803BE194(AdxEncObj *enc, SJ sjo) {
+    s32 end;
+    SjChunk ck;
+    u32 d;
+    u16 magic;
+    u16 w;
+    u16 ofs;
+    u8 b;
+    s32 cplen;
+    s32 space;
+    s32 pos;
+    s32 i;
+
+    cplen = strlen(lbl_80568C44);
+    sjo->vtbl->f18(sjo, 0, 0x7FFFFFFF, &ck);
+    space = ck.len;
+    sjo->vtbl->f1c(sjo, 0, &ck);
+    if (space < enc->f48 + 4) {
+        return 0;
+    }
+    magic = 0x8000;
+    if (fn_803BF650(&magic, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    ofs = enc->f48;
+    if (fn_803BF650(&ofs, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    b = enc->f4c;
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    b = enc->f50;
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    b = enc->f54;
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    b = enc->nch;
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    d = enc->sfreq;
+    if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+        goto err;
+    }
+    d = enc->f60;
+    if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+        goto err;
+    }
+    w = enc->cutoff;
+    if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    b = 4;
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    if (enc->key == 0) {
+        b = 0;
+    } else {
+        b = 8;
+    }
+    if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+        goto err;
+    }
+    d = 0;
+    if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+        goto err;
+    }
+    w = enc->f2c8[0];
+    if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    w = enc->f2cc[0];
+    if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    w = enc->f2c8[1];
+    if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    w = enc->f2cc[1];
+    if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+        goto err;
+    }
+    pos = 0x1C;
+    if (enc->f6c > 0) {
+        w = enc->blkbytes;
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        w = enc->f6c;
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        pos += 4;
+        for (i = 0; i < enc->f6c; i++) {
+            w = i;
+            if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+                goto err;
+            }
+            w = 1;
+            if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+                goto err;
+            }
+            d = enc->f70;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            d = enc->f74;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            d = enc->f78;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            d = enc->f7c;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            pos += 0x14;
+        }
+    }
+    if (enc->ainf == 1) {
+        if (enc->f6c == 0) {
+            d = 0;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            pos += 4;
+        }
+        d = 0x41494E46;
+        if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+            goto err;
+        }
+        d = 0x18;
+        if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+            goto err;
+        }
+        if (fn_803BF650(enc->dataid, 1, sizeof(enc->dataid), sjo) != sizeof(enc->dataid)) {
+            goto err;
+        }
+        w = enc->defvol;
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        w = 0;
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        w = enc->defpan[0];
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        w = enc->defpan[1];
+        if (fn_803BF650(&w, 2, 1, sjo) != 1) {
+            goto err;
+        }
+        pos += 0x20;
+    }
+    if (enc->cinf == 1) {
+        if (enc->f6c == 0) {
+            d = 0;
+            if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+                goto err;
+            }
+            pos += 4;
+        }
+        d = 0x43494E46;
+        if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+            goto err;
+        }
+        d = enc->cinflen;
+        if (fn_803BF650(&d, 4, 1, sjo) != 1) {
+            goto err;
+        }
+        pos += 8;
+        if (enc->cinflen != 0 && enc->cinfdata != NULL) {
+            if (enc->cinflen != fn_803BF650(enc->cinfdata, 1, enc->cinflen, sjo)) {
+                goto err;
+            }
+            pos += enc->cinflen;
+        }
+    }
+    b = 0;
+    end = enc->f48 - cplen;
+    while (pos < end) {
+        if (fn_803BF650(&b, 1, 1, sjo) != 1) {
+            goto err;
+        }
+        pos++;
+    }
+    if (cplen != fn_803BF650(lbl_80568C44, 1, cplen, sjo)) {
+        goto err;
+    }
+    pos += cplen;
+    return pos + 4;
+err:
+    return 0;
+}
+
+/* Copies n bytes into the output joint when there is room for them. */
+static void adxenc_put(SJ sj, void *src, s32 n) {
+    SjChunk ck;
+
+    sj->vtbl->f18(sj, 0, n, &ck);
+    if (ck.len < n) {
+        sj->vtbl->f1c(sj, 0, &ck);
+    } else {
+        memcpy(ck.data, src, n);
+        sj->vtbl->f20(sj, 1, &ck);
+    }
+}
+
+/* Stores one 16-bit word into the output joint when there is room for it. */
+static void adxenc_put16(SJ sj, void *v) {
+    SjChunk ck;
+
+    sj->vtbl->f18(sj, 0, 2, &ck);
+    if (ck.len < 2) {
+        sj->vtbl->f1c(sj, 0, &ck);
+    } else {
+        *(s16 *)ck.data = *(s16 *)v;
+        sj->vtbl->f20(sj, 1, &ck);
+    }
+}
+
+s32 fn_803BE848(AdxEncObj *enc) {
+    u8 b;
+    s32 i;
+    s32 pad;
+    s32 n;
+    u16 w;
+    SJ sjo = enc->sjo;
+    s32 pos;
+
+    pos = enc->f2c;
+    if (enc->f6c <= 0) {
+        n = enc->f50;
+    } else {
+        n = (pos + enc->f50 + 0x7FF) / 0x800 * 0x800 - pos;
+    }
+    pad = n - 4;
+    if (sjo->vtbl->f24(sjo, 0) < n) {
+        return 0;
+    }
+    w = 0x8001;
+    adxenc_put16(sjo, &w);
+    w = pad;
+    adxenc_put16(sjo, &w);
+    b = 0;
+    for (i = 0; i < pad; i++) {
+        adxenc_put(sjo, &b, 1);
+    }
+    return n;
+}
+
+/* Reads n samples of every channel into the block buffers; 0 if a channel has fewer. */
+static s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
+    SjChunk ck;
+    s32 m = 0;
+    s32 i;
+
+    for (i = 0; i < enc->nch; i++) {
+        m = (u32)sji[i]->vtbl->f24(sji[i], 1) / 2;
+        if (m < n) {
+            return 0;
+        }
+    }
+    for (i = 0; i < enc->nch; i++) {
+        for (m = 0; m < n;) {
+            sji[i]->vtbl->f18(sji[i], 1, n * 2, &ck);
+            memcpy(buf[i] + m, ck.data, ck.len);
+            m += (s16)((u32)ck.len / 2);
+            sji[i]->vtbl->f20(sji[i], 0, &ck);
+        }
+    }
+    return m;
+}
+
+s32 fn_803BEA78(AdxEncObj *enc) {
+    s32 total = 0;
+    SJ sjo = enc->sjo;
+    s16 *buf[2];
+    s32 n;
+    s32 i;
+
+    do {
+        if (sjo->vtbl->f24(sjo, 0) / 18 / enc->nch <= 0) {
+            break;
+        }
+        n = enc->f3c - enc->f30;
+        if (enc->f44 < n) {
+            n = enc->f44;
+        }
+        buf[0] = enc->f90[0];
+        buf[1] = enc->f90[1];
+        if (adxenc_read(enc, enc->sji, buf, n) == 0) {
+            n = 0;
+        } else {
+            if (n < enc->f44) {
+                for (i = 0; i < enc->nch; i++) {
+                    if (buf[i] != NULL) {
+                        memset(buf[i] + n, 0, (enc->f44 - n) * 2);
+                    }
+                }
+            }
+            enc->f30 += enc->f44;
+            for (i = 0; i < enc->nch; i++) {
+                fn_803BF188(enc, i);
+                enc->f290[i] = enc->pred[i]->scale;
+                enc->f298[i] = enc->pred[i]->rscale;
+                enc->f88[i] = enc->pred[i]->next->f08;
+                enc->f8c[i] = enc->pred[i]->next->f0a;
+                fn_803BEF54(enc, i);
+            }
+            n = enc->f44;
+        }
+        if (n == 0) {
+            break;
+        }
+        total += fn_803BED14(enc);
+    } while (enc->f30 < enc->f3c);
+    return total;
+}
+
+#define ADXENC_CLAMP(v, lo, hi) ((((v) < (lo)) ? (lo) : (v)) > (hi) ? (hi) : (((v) < (lo)) ? (lo) : (v)))
+
+/* The prediction error of sample i, 0 without a predictor. */
+static s16 adxenc_GetErr(AdxEncPred *pred, s32 i) {
+    if (pred == NULL) {
+        return 0;
+    }
+    return pred->err[i];
+}
+
+#define ADXENC_CLAMP4(v) (((((v) < -8) ? -8 : (v)) < 7) ? (((v) < -8) ? -8 : (v)) : 7)
+
+/* Quantizes one channel's block to 4-bit codes and packs them into its output block. */
+void fn_803BEF54(AdxEncObj *enc, s32 ch) {
+    s16 *err = enc->f110[ch];
+    s16 *qerr = enc->f190[ch];
+    s16 *dec = enc->f210[ch];
+    AdxEncPred *pred = enc->pred[ch];
+    u8 *out = enc->f2a8[ch] - 1;
+    s32 per = 8 / enc->f54;
+    s32 nib = 0;
+    s32 i;
+    s32 v;
+    s32 q;
+    s32 code;
+
+    for (i = 0; i < enc->f44; i++) {
+        err[i] = adxenc_GetErr(pred, i);
+        v = pred->rscale * err[i];
+        q = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
+        qerr[i] = q;
+        if (qerr[i] < 0) {
+            code = (q - 2340) / 4681;
+        } else {
+            code = (q + 2340) / 4681;
+        }
+        code = ADXENC_CLAMP4(code);
+        v = pred->rscale * (code * pred->scale);
+        dec[i] = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
+        if (i % per == 0) {
+            nib = 1;
+            *++out = 0;
+        }
+        *out |= (s8)((u8)(code << (8 - enc->f54)) >> (8 - enc->f54) << (enc->f54 * (per - nib++)));
+    }
+}
+
+s32 fn_803BED14(AdxEncObj *enc) {
+    s32 i;
+    s32 n;
+    SJ sjo = enc->sjo;
+    s32 t;
+    s16 x;
+    u8 b;
+
+    for (i = 0, n = 0; i < enc->nch; i++) {
+        t = (s16)(enc->f290[i] - 1) ^ enc->key;
+        enc->key = enc->keyadd + enc->key * enc->keymul;
+        enc->key &= 0x7FFF;
+        if (((s32 *)enc->f2a8[i])[0] == 0 && ((s32 *)enc->f2a8[i])[1] == 0 && ((s32 *)enc->f2a8[i])[2] == 0 &&
+            ((s32 *)enc->f2a8[i])[3] == 0) {
+            t = 0;
+        }
+        x = t;
+        b = x >> 8;
+        adxenc_put(sjo, &b, 1);
+        b = x;
+        adxenc_put(sjo, &b, 1);
+        adxenc_put(sjo, enc->f2a8[i], 0x10);
+        n += 0x12;
+    }
+    return n;
+}
+
+s32 fn_803BF650(void *data, s32 size, s32 count, SJ sj) {
+    SjChunk ck;
+    s32 i;
+
+    sj->vtbl->f18(sj, 0, size * count, &ck);
+    if (ck.len < size * count) {
+        sj->vtbl->f1c(sj, 0, &ck);
+        return 0;
+    }
+    if (size == 4) {
+        u32 *src4 = (u32 *)data;
+        u32 *dst4 = (u32 *)ck.data;
+        for (i = 0; i < count; i++) {
+            *dst4++ = *src4++;
+        }
+    } else if (size == 2) {
+        s16 *src2 = (s16 *)data;
+        s16 *dst2 = (s16 *)ck.data;
+        for (i = 0; i < count; i++) {
+            *dst2++ = *src2++;
+        }
+    } else if (size == 1) {
+        memcpy(ck.data, data, (u16)count);
+    } else {
+        for (;;) {
+        }
+    }
+    sj->vtbl->f20(sj, 1, &ck);
+    return count;
+}

@@ -1,5 +1,249 @@
 /* CRI ADX: the ADXB decoder's AIFF support, 0x803B879C-0x803B9314 (rodata 0x80514688-0x80514698:
  * "FORM", "AIFF"). The decode dispatch, the 8-bit and the byte-swapping 16-bit block decoders,
  * the header decoder, the FORM/AIFF check and the chunk parser (COMM/SSND, the 80-bit sample rate).
- * NonMatching: no function written yet. */
+ * The chunk fields are read as little-endian words and swapped (macros below).
+ * NonMatching (4/6): fn_803B8B08 is one instruction off: in the stereo loop unrolled by eight,
+ * retail shifts the eighth copy's sample with rlwinm where every other copy has srawi (GC/2.7
+ * gives srawi in all eight; spellings, casts, helpers, pragmas and GC/1.3.2-2.6 do not move it;
+ * adxb_au.c's fn_803B9A54 has the same instruction). fn_803B90A4, the chunk parser, schedules the
+ * byte gathers differently (~94 rows). */
 #include "CRI/c1.h"
+
+extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
+extern s32 fn_803C3E5C(void *adxpd);
+
+/* The chunk fields are read as little-endian words and swapped, as on the library's other hosts. */
+#define AIFF_RD16(p) ((p)[0] | ((p)[1] << 8))
+#define AIFF_RD32(p) ((p)[0] | ((p)[1] << 8) | ((p)[2] << 16) | ((p)[3] << 24))
+#define AIFF_RD16B(p) (((u16)(p)[1] << 8) | (p)[0])
+#define AIFF_SWAP16(x) ((((x) >> 8) & 0xFF) | (((x) & 0xFF) << 8))
+#define AIFF_SWAP32(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24))
+
+void fn_803B87D0(ADXB adxb);
+void fn_803B8B08(ADXB adxb);
+u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl);
+
+void fn_803B879C(ADXB adxb) {
+    if (adxb->f9c == 1) {
+        fn_803B87D0(adxb);
+    } else {
+        fn_803B8B08(adxb);
+    }
+}
+
+void fn_803B87D0(ADXB adxb) {
+    u8 *src = (u8 *)adxb->f48;
+    u16 *dst;
+    u16 *dst2;
+    s32 i;
+    s32 n;
+
+    if (adxb->stat == 1 && fn_803C3E5C(adxb->adxpd) == 0) {
+        adxb->f78(adxb->f7c, &adxb->f68, &adxb->f6c, &adxb->f70);
+        n = adxb->f60 - adxb->f68;
+        if (n > adxb->f6c) {
+            n = adxb->f6c;
+        }
+        if (n > adxb->f4c) {
+            n = adxb->f4c;
+        }
+        dst = (u16 *)adxb->f5c + adxb->f68;
+        if (adxb->nch == 2) {
+            dst2 = (u16 *)adxb->f5c + (adxb->f64 + adxb->f68);
+            for (i = 0; i < n; i++) {
+                dst[i] = src[i * 2] << 8;
+                dst2[i] = src[i * 2 + 1] << 8;
+            }
+        } else {
+            for (i = 0; i < n; i++) {
+                dst[i] = src[i] << 8;
+            }
+        }
+        adxb->f90 = n;
+        adxb->f94 = n * adxb->nch;
+        adxb->stat = 2;
+    }
+    if (adxb->stat == 2) {
+        adxb->f80(adxb->f84, adxb->f94, adxb->f90);
+        adxb->stat = 3;
+    }
+}
+
+void fn_803B8B08(ADXB adxb) {
+    u16 *src = (u16 *)adxb->f48;
+    u16 *dst;
+    u16 *dst2;
+    s32 i;
+    s32 n;
+
+    if (adxb->stat == 1 && fn_803C3E5C(adxb->adxpd) == 0) {
+        adxb->f78(adxb->f7c, &adxb->f68, &adxb->f6c, &adxb->f70);
+        n = adxb->f60 - adxb->f68;
+        if (n > adxb->f6c) {
+            n = adxb->f6c;
+        }
+        if (n > adxb->f4c) {
+            n = adxb->f4c;
+        }
+        dst = (u16 *)adxb->f5c + adxb->f68;
+        if (adxb->nch == 2) {
+            dst2 = (u16 *)adxb->f5c + (adxb->f64 + adxb->f68);
+            for (i = 0; i < n; i++) {
+                dst[i] = (src[i * 2] >> 8) | (src[i * 2] << 8);
+                dst2[i] = (src[i * 2 + 1] >> 8) | (src[i * 2 + 1] << 8);
+            }
+        } else {
+            for (i = 0; i < n; i++) {
+                dst[i] = (src[i] >> 8) | (src[i] << 8);
+            }
+        }
+        adxb->f90 = n;
+        adxb->f94 = adxb->nch * (n * 2);
+        adxb->stat = 2;
+    }
+    if (adxb->stat == 2) {
+        adxb->f80(adxb->f84, adxb->f94, adxb->f90);
+        adxb->stat = 3;
+    }
+}
+
+s32 fn_803B8EB8(ADXB adxb, u8 *hdr, s32 len) {
+    s32 nsmpl;
+    s32 nbits;
+    s32 nch;
+    s32 sfreq;
+    u8 *data;
+    s16 hdrlen;
+    s32 ret;
+
+    adxb->f02 = 1;
+    if (len < 0x1000) {
+        hdrlen = 0;
+        ret = -1;
+    } else {
+        data = fn_803B90A4(hdr, &sfreq, &nch, &nbits, &nsmpl);
+        if (data == NULL) {
+            ret = -1;
+        } else if ((hdrlen = data - hdr) <= 0) {
+            ret = -1;
+        } else {
+            adxb->f14 = sfreq;
+            adxb->nch = nch;
+            adxb->nbits = nbits;
+            adxb->f18 = nsmpl;
+            adxb->hdrtype = -1;
+            adxb->blklen = adxb->nch * adxb->nbits / 8;
+            adxb->f10 = 1;
+            ret = 0;
+        }
+    }
+    if (ret < 0) {
+        return 0;
+    }
+    adxb->f1c = 0;
+    adxb->f26 = 0;
+    adxb->f24 = 0;
+    adxb->f34 = 0;
+    adxb->f30 = 0;
+    adxb->f2c = 0;
+    adxb->f28 = 0;
+    adxb->f20 = 0;
+    adxb->f50 = adxb->nch;
+    adxb->f54 = adxb->blklen;
+    adxb->f58 = adxb->f10;
+    adxb->f5c = (s16 *)adxb->f3c;
+    adxb->f60 = adxb->f40;
+    adxb->f64 = adxb->f44;
+    adxb->f8c = 0;
+    adxb->f88 = 0;
+    adxb->f98 = 3;
+    if (adxb->nbits == 8) {
+        adxb->f9c = 1;
+    } else {
+        adxb->f9c = 0;
+    }
+    return hdrlen;
+}
+
+s32 fn_803B903C(u8 *hdr) {
+    if (fn_803A8DA8(hdr, "FORM", 4) == 0 && fn_803A8DA8(hdr + 8, "AIFF", 4) == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
+    u8 *p;
+    u8 *end;
+    u8 *data;
+    s32 comm;
+    s32 ssnd;
+    u32 tag;
+    u32 type;
+    s32 size;
+    u16 expo;
+    u16 mant;
+
+    p = hdr + 12;
+    comm = 0;
+    ssnd = 0;
+    tag = AIFF_RD32(hdr);
+    size = AIFF_RD32(hdr + 4);
+    size = AIFF_SWAP32(size);
+    type = AIFF_RD32(hdr + 8);
+    data = NULL;
+    if (tag != 0x4D524F46) {
+        return NULL;
+    }
+    if (type != 0x46464941) {
+        return NULL;
+    }
+    end = p + (size - 4);
+    while (p < end) {
+        tag = AIFF_RD32(p);
+        size = AIFF_RD32(p + 4);
+        size = AIFF_SWAP32(size);
+        p += 8;
+        switch (tag) {
+        case 0x4D4D4F43:
+            if (comm == 0) {
+                if (size < 0x12) {
+                    return NULL;
+                }
+                comm = 1;
+                *nch = AIFF_RD16B(p);
+                *nch = AIFF_SWAP16(*nch);
+                *nsmpl = AIFF_RD32(p + 2);
+                *nsmpl = AIFF_SWAP32(*nsmpl);
+                *nbits = AIFF_RD16B(p + 6);
+                *nbits = AIFF_SWAP16(*nbits);
+                expo = AIFF_RD16(p + 8);
+                expo = AIFF_SWAP16(expo);
+                mant = AIFF_RD16(p + 10);
+                mant = AIFF_SWAP16(mant);
+                p += 18;
+                *sfreq = mant >> (0x400E - expo);
+                if (ssnd != 0) {
+                    return data;
+                }
+            }
+            break;
+        case 0x444E5353:
+            if (ssnd == 0) {
+                ssnd = 1;
+                size = AIFF_RD32(p);
+                size = AIFF_SWAP32(size);
+                p += 4;
+                data = p + size;
+                if (comm != 0) {
+                    return data;
+                }
+            }
+            break;
+        default:
+            p += (size + 1) & ~1;
+            break;
+        }
+    }
+    return data;
+}
