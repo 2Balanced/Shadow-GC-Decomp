@@ -7,15 +7,26 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function and every section but .sbss match except five functions, all of them
- * register allocation or instruction order that no source shape tried changed under GC/2.7:
- * - Update (0x80096008), AcceptHit (0x80099088) and fn_800986F0 (the sweep): retail gives the
+ * NonMatching: every function and every section but .sbss match except four functions, all of them
+ * register allocation or instruction order that no source shape tried changed under GC/2.7.
+ * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
+ * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
+ * evaluated ahead of the other argument; see there).
+ * - AcceptHit (0x80099088) and fn_800986F0 (the sweep): retail gives the
  *   locals the high saved registers and the parameters lower ones; GC/2.7 does the reverse (the
  *   parameter-colouring difference of Game/VehicleColliMove.cpp's Sweep; for AcceptHit a local
  *   copy of the candidate and a separate assignment of the filter were tried; wave 42,
  *   probes/Game_PlayerCharaColliImpl_W42.py: the candidate copied into a plain or const local
  *   declared before or after the filter, with or without `#pragma opt_propagation off`, and the
- *   filter as a const pointer all keep the candidate in r31, 13 rows).
+ *   filter as a const pointer all keep the candidate in r31, 13 rows). Wave 43
+ *   (probes/Game_PlayerCharaColliImpl_W43.py): taking out any one part of AcceptHit (the first
+ *   test, the ignore loop, the player block, the shared owner) gives the filter r31 again, so the
+ *   two weigh almost the same; a top-level const candidate keeps 13 rows, and a const pointee
+ *   does not fit the callback type. `#pragma opt_common_subs off` gives AcceptHit retail's
+ *   registers but then reloads the iterator's node and the player that retail reuses (9 rows;
+ *   the player in a local on top: 14); the other scoped optimizer pragmas keep 13, and none of
+ *   them helps the sweep or fn_80098224 (probes/Game_PlayerCharaColliImpl_W43p.py, _W43c.py,
+ *   _W43d.py).
  * - fn_80098224: the registers of the loop counter and the hoisted filter address are swapped
  *   (as in Game/VehicleColliMove.cpp's Settle).
  * - the range constructor of the list's storage (0x800993CC): its two argument copies are in the
@@ -1255,6 +1266,11 @@ int PlayerCharaColliImpl::GetAttackMode() const {
     return 0;
 }
 
+/* Dead-assignment elimination off for this function (wave 43): with it on, GC/2.7 gives `this` the
+ * first saved register ahead of the contacts and the manager (31 rows; retail: contacts r31,
+ * manager r30, this r29). The distance call takes the player as px, read in place after the
+ * candidate's get() (probes/Game_PlayerCharaColliImpl_W43b.py). */
+#pragma opt_dead_assignments off
 void PlayerCharaColliImpl::Update() {
     UnkColliContacts_8001EE04 *contacts;
     void *manager;
@@ -1299,7 +1315,7 @@ void PlayerCharaColliImpl::Update() {
                             m_nearest = chara;
                         }
                     } else {
-                        float distance = fn_8040D180(chara.get(), m_player.get());
+                        float distance = fn_8040D180(chara.get(), m_player.px);
                         if (m_nearest.expired() || nearest > distance) {
                             switch (chara->GetKind()) {
                             case 0x1B:
@@ -1331,6 +1347,7 @@ void PlayerCharaColliImpl::Update() {
     m_body->SetRotation(&rotation);
     m_body->SetSize(1.1f * RadiusOf(m_player.get()), 0.0f, fn_8040CF50(&moved) / 2.0f, -2);
 }
+#pragma opt_dead_assignments reset
 
 void PlayerCharaColliImpl::SetTarget(const boost::weak_ptr<CharInfo> &target) {
     m_target = target;

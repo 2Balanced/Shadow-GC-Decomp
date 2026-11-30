@@ -3,7 +3,12 @@
  * fog/light mode pass, texture filter set-up, frame and hierarchy searches, atomic visibility and a
  * texture dictionary loader. Other units call these by their fn_ names; the rest are RenderWare
  * callbacks. Definitions are in reverse
- * address order (deferred inlining emits functions last-defined first). */
+ * address order (deferred inlining emits functions last-defined first).
+ *
+ * NonMatching (46 of 48 functions): fn_80038D24 and fn_80038780 (5 rows each, see there). The
+ * statics in .sbss are defined in retail's address order (wave 43); the zero word in .sbss2 is
+ * an unreferenced compiler object, and .sbss and .sdata2 end 4 bytes short of the split
+ * (retail's 8-byte alignment tails). */
 #include "Game/DebugDispShape.h"
 #include "Game/TBGRead.h"
 #include <dolphin/types.h>
@@ -218,12 +223,12 @@ extern const u32 lbl_805F1A88 = 8;
 
 /* The material colours a pass saves and restores, the next slot, and the light scale. */
 static RwRGBA lbl_805712B8[16];
-static u32 lbl_805EE0E0;
-static float lbl_805EE0DC;
-static float lbl_805EE0E4;
 static RwFrame *lbl_805EE0D0;
 static RwFrame *lbl_805EE0D4;
 static u8 lbl_805EE0D8;
+static float lbl_805EE0DC;
+static u32 lbl_805EE0E0;
+static float lbl_805EE0E4;
 static s32 lbl_805EE0E8;
 
 extern "C" {
@@ -583,19 +588,42 @@ inline RwFrame *FindNodeFrame(RwFrame *frame, UnkNodeSearch_80038D24 *search) {
     return frame;
 }
 
-/* NonMatching (with fn_80038D24, which inlines it): the loop's volatile registers are allocated in
- * another order in retail (offset r4 and search id r5, here the other way round); ~8 shapes tried,
- * and in wave 40 the counter or the frame declared elsewhere, a node pointer, the comparison turned
- * around and the id in a local (probes/Game_UnkClumpFade_80038120_R4.py). Wave 41: copy propagation
- * off keeps 5 rows; inline getters for either id make FindNodeFrame call an inline function, so it
- * is no longer inlined (probes/Game_UnkClumpFade_80038120_W41.py). Wave 42: copy propagation off
- * with the locals declared at the top in all orders, with or without the node count in a local of
- * its own, keeps 5 rows each (probes/Game_UnkClumpFade_80038120_W42b.py). */
+/* Matches since wave 43 written out rather than through FindNodeFrame, with the node entry in a
+ * pointer of its own: called through the inline, GC/2.7 hands the offset and the search id each
+ other's register (retail: offset r4, id r5), and written out with the entry indexed twice it
+ * swaps the entry and the node frame (r6/r7; probes/Game_UnkClumpFade_80038120_W43c.py). Earlier
+ * waves tried ~8 shapes, the counter or the frame declared elsewhere, the comparison turned
+ * around, the id in a local, inline getters and copy propagation off through the inline
+ * (probes/Game_UnkClumpFade_80038120_R4.py, _W41.py, _W42b.py). */
 extern "C" RwFrame *fn_80038DD8(RwFrame *frame, UnkNodeSearch_80038D24 *search) {
-    return FindNodeFrame(frame, search);
+    if (search->m_frame != 0) {
+        return frame;
+    }
+    RpHAnimHierarchy *hierarchy = fn_8044757C(frame);
+    if (hierarchy != 0) {
+        RwFrame *nodeFrame;
+        for (int i = 0; i < hierarchy->numNodes; i++) {
+            RpHAnimNodeInfo *info = &hierarchy->pNodeInfo[i];
+            nodeFrame = info->pFrame;
+            if (nodeFrame != 0 && search->m_id == info->nodeID) {
+                search->m_frame = nodeFrame;
+                return frame;
+            }
+        }
+    }
+    fn_8048752C(frame, (RwFrameCallBack)fn_80038DD8, search);
+    return frame;
 }
 
-/* The frame of node id of clump's hierarchy. */
+/* The frame of node id of clump's hierarchy.
+ * NonMatching (5 rows): in the inlined loop retail gives the hoisted search id r4, the node frame
+ * r5 and the offset r6; GC/2.7 the offset r4 and the id r6 (the reverse order). Wave 43
+ * (probes/Game_UnkClumpFade_80038120_W43c.py, _W43d.py, _W43f.py): the loop written out in
+ * place (with or without a goto, a pointer to the search, an entry pointer, the id in a local
+ * before or after the node frame), FindNodeFrame with the entry pointer, its parameters swapped,
+ * by reference or as void *, static, the id read into a local first, the node frame declared in
+ * the loop, the search built by an aggregate initializer, and propagation, loop-invariant or
+ * strength-reduction pragmas give 5 to 33 rows; none gives the id the first register. */
 extern "C" RwFrame *fn_80038D24(RpClump *clump, s32 id) {
     UnkNodeSearch_80038D24 search;
     RwFrame *root = fn_804872D8(clump->frame);
@@ -719,7 +747,11 @@ extern "C" RpMaterial *fn_80038950(RpMaterial *material, void *data) {
  * the four tests) give the lfsx and take the function from 45 rows to 5: GC/2.7 still puts the
  * base's addi first in the last block where retail has it fourth, and the red byte in r4 where
  * retail has r3. Declared in the last block the pointer is folded back (45 rows), and an inline
- * getter of the array behaves the same. */
+ * getter of the array behaves the same. Wave 43 (probes/Game_UnkClumpFade_80038120_W43b.py,
+ * _W43e.py): the pointer const, made by a cast, declared in a block of its own in the last
+ * statement, the index in a local, the four scale lines or the alpha line in an inline function
+ * (the factors as its parameter) and the fade read as const all give 5 rows or fold the pointer
+ * back (41 to 45). */
 extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     UnkFade_80038198 *fade = (UnkFade_80038198 *)data;
     if (fade == 0) {

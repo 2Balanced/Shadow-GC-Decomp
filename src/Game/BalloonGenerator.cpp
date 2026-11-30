@@ -10,15 +10,12 @@
  * marked "(name inferred)" are not original. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * Not yet matching: in Spawn, retail computes 360 / total before the shared pi / 180 and the
- * spawn counter's increment early; GC/2.7 hoists the common subexpression pi / 180 ahead of it,
- * which swaps two divisions, two float registers and a few loads (11 instructions; the constant
- * pool order and everything else match). About 20 source shapes were tried; wave 41
- * (probes/Game_BalloonGenerator_W41.py, 17 more): the spawn count read first into a local (or 360 /
- * total and pi / 180 in locals) gives retail's float registers but stores the count early (9 rows);
- * DegToRad for either value, the increment after the use, an inline counter and propagation off
- * are worse. Every other function
- * and all data match. */
+ * Spawn needed pi read as a const float (Game/MathConstants.h): with the non-const declaration of
+ * Game/GadgetUtil.h, GC/2.7 computes the shared pi / 180 ahead of 360 / total, which swaps two
+ * divisions and two float registers (about 40 source shapes in probes/Game_BalloonGenerator_W41.py
+ * and _W43.py stayed at 8 rows or more); declared const it keeps retail's order with the plain
+ * source (probes/Game_BalloonGenerator_W43b.py). So the unit declares the GadgetUtil.h helpers it
+ * uses itself, as Game/Enemy.cpp does. */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cstdio>
@@ -33,7 +30,7 @@
 #include "Game/GadgetCharInfo.h"
 #include "Game/GadgetModelInfo.h"
 #include "Game/GadgetClassDesc.h"
-#include "Game/GadgetUtil.h"
+#include "Game/MathConstants.h"
 #include "Game/ShootingGameTable.h"
 #include "Game/WeaponBullet.h"
 #include "Game/FileQueue.h"
@@ -91,6 +88,18 @@ void fn_802E0C60(const Vec3f *position, const Vec3f *rotation, int arg2,
 /* Random numbers in [0, 1) (behaviour inferred). */
 float fn_8040ECF8(void);
 float fn_8040EE90(void);
+}
+
+/* Game/GadgetUtil.h's helpers, declared here so that pi stays const (see Game/MathConstants.h):
+ * the sound manager, and matrix * point. */
+extern "C" {
+void *fn_80053164(void);
+Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
+}
+
+/* vector = value through the out-of-line assignment (see Game/GadgetUtil.h). */
+inline void AssignVector(Vec3f &vector, const Vec3f &value) {
+    fn_800091D0(&vector, &value);
 }
 
 /* True when the manager's entry id is in state (inlined in the original; name inferred). */

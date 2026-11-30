@@ -11,7 +11,9 @@
  * spelling of the sequence's address (a cast of player + 0x48, a u16 pointer to the format, a
  * void * destination shared with memset, the format as the struct's first u16) and whatever the
  * optimiser pragma (propagation, common subexpressions, dead assignments, lifetimes, strength
- * reduction or loop invariants off), so player stays live and the file takes r29. */
+ * reduction or loop invariants off), so player stays live and the file takes r29. Wave 43
+ * (probes/Game_gcaxSndSequence_W43.py): the sequence as a const pointer in a block, through an
+ * inline getter, and the file computed first fold it the same way (5 to 32 rows). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"

@@ -18,7 +18,13 @@
  * statement and #pragma peephole off (#pragma scheduling off removes it but costs 108 rows); the
  * class order, the size checks and the order of the two `new`s leave the RTTI name first. Wave 41
  * (probes/Game_FadeTask_W41.py): copy propagation off for the constructor keeps the move and
- * renumbers the strip loop's float registers (42 rows). */
+ * renumbers the strip loop's float registers (42 rows). Wave 43 (probes/Game_FadeTask_W43.py): the
+ * move is how GC/2.7 always compiles `x = f(y); g(y, 0);` when y lives in a saved register (a
+ * scratch file shows it for every spelling: const, register or nested locals, int or pointer
+ * results, casts, the assignment inside a condition); the getter behind an inline function
+ * removes it but then gives the flag r29 ahead of the file's locals (16 rows, also with the file
+ * system getter inline or the save-and-clear in one inline), and optimizer pragmas around the
+ * constructor keep it (3 to 108 rows). */
 #include "Game/CsdRW.h"
 #include "Game/ScreenFade.h"
 #include "Game/Task.h"

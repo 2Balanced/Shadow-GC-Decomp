@@ -7,7 +7,9 @@
  * (deferred inlining emits functions last-defined first).
  *
  * NonMatching: 24 of 25 functions match. Relocate (98%) loads the "EFFD" address into another
- * register (scheduling). The unit cannot link as written either: retail has the local shared
+ * register (scheduling; wave 43, probes/Game_EffectManager_W43.py: the string named or in a local,
+ * the count in a local, the result in a local, a cast, scheduling or peephole off keep it). The
+ * unit cannot link as written either: retail has the local shared
  * pointer template instances (operator==, the shared_ptr/weak_ptr/shared_count constructors,
  * checked_deleter) at the end of the unit, while GC/2.7 emits each after its first user (their
  * extab entries are in first-use order in retail too, so the original compiler only placed the

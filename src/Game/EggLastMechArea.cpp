@@ -14,7 +14,11 @@
  * (probes/Game_EggLastMechArea_W40*.py): the 10 as a variable set in a loop of one pass after the
  * areas gives the player retail's r5 (12 rows), but the boss (r4) and the 10 (r6) stay exchanged;
  * locals for the opposite row and column change nothing. Wave 42: the part as a pointer to const
- * gives 18 rows (probes/Game_EggLastMechArea_W42.py).
+ * gives 18 rows (probes/Game_EggLastMechArea_W42.py). Wave 43 (probes/Game_EggLastMechArea_W43.py,
+ * about 40 more): the opposite row and column in locals in every order, the opposite area
+ * written out, the corner test's result in a local, Gap written out, a top-level const part,
+ * scheduling off: 16 rows; a named ten with `#pragma opt_propagation off`, declared anywhere and set
+ * early or late, gives the player r5 (12 rows) but keeps the boss in r4 and the ten in r6.
  *
  * fn_80334A70 matched in wave 39 through two levers: SetArea takes its index as a u32 (with an int
  * GC/2.7 keeps &part->m_area[i] in a saved register across the operator-> call, where retail

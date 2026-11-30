@@ -10,10 +10,13 @@
  * Function and member names are inferred from behavior. fn_8043E6F4 matches with its bank loop in
  * an inline function (NewAramBanks: retail copies the zeroed counter), fn_8043E9C4 with the
  * choice of memory in an inline function that returns early (TakeMemory).
- * NonMatching: fn_8043F70C (22 rows: the loader, command, count, base and result registers rotate;
- * about 25 declaration orders and statement shapes tried, probes/Game_gcaxSnd_R4.py, _R5.py; wave
- * 42, probes/Game_gcaxSnd_W42.py: all of them again with `#pragma opt_propagation off`, const or
- * byte pointers, and the loader check written out in place stay at 22 rows or more). */
+ * fn_8043F70C matches since wave 43 with each loader call's result in a local of its own that is
+ * then copied into the status (`ret = fn_8043B05C(...); status = ret;`), and the locals declared
+ * in the order of retail's saved registers (result, base, count, command). Assigned to the status
+ * straight, the -1 set ahead of the switch and the call results give GC/2.7 the loader, result
+ * and count out of order (22 rows; about 70 other shapes in probes/Game_gcaxSnd_R4.py to
+ * _W43d.py); a `default: status = -1;` arm instead gives retail's saved registers but keeps the
+ * status in r3 (5 rows). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -180,12 +183,12 @@ int fn_8043F8C4(GcaxLoader *loader) {
 
 /* Loads the sequence and program banks a 'gcax' 'MLT ' file lists. */
 int fn_8043F70C(GcaxLoader *loader) {
-    int error;
-    u32 *file;
-    u32 *command;
-    u32 *base;
     int result;
+    u32 *base;
     int count;
+    u32 *command;
+    u32 *file;
+    int error;
     if (lbl_805F1404 == NULL) {
         return 0xD000001;
     }
@@ -205,6 +208,7 @@ int fn_8043F70C(GcaxLoader *loader) {
     while (count-- > 0) {
         int status;
         int bank;
+        int ret;
         if (command[1] == 0xFFFFFFFF) {
             continue;
         }
@@ -212,12 +216,14 @@ int fn_8043F70C(GcaxLoader *loader) {
         bank = (command[1] >> 24) & 0xF;
         switch ((command[0] >> 24) & 0xF) {
         case 1:
-            status = fn_8043B05C(bank, (u8 *)base + command[2], loader->m_callback,
-                                 loader->m_callbackData, lbl_805F1404->m_loaderWait);
+            ret = fn_8043B05C(bank, (u8 *)base + command[2], loader->m_callback,
+                              loader->m_callbackData, lbl_805F1404->m_loaderWait);
+            status = ret;
             break;
         case 4:
-            status = fn_8043AF64(bank, (GcaxChunk *)((u8 *)base + command[2]), loader->m_callback,
-                                 loader->m_callbackData, lbl_805F1404->m_loaderWait);
+            ret = fn_8043AF64(bank, (GcaxChunk *)((u8 *)base + command[2]), loader->m_callback,
+                              loader->m_callbackData, lbl_805F1404->m_loaderWait);
+            status = ret;
             break;
         }
         if (status < 0) {

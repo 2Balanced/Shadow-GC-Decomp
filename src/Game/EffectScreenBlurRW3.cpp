@@ -354,7 +354,9 @@ void UnkScreenBlur_8042DA00::Capture() {
  * buffer's parent or before the offset, declared at the top, as u32, x and y copied to ints
  * (wave 41, probes/Game_EffectScreenBlurRW3_W41.py); the width and height read after the u/v
  * pairs or not at all, the offsets copied to ints ahead of them, the pairs member by member, as
- * four floats or v before u (wave 42, probes/Game_EffectScreenBlurRW3_W42*.py: 51 rows or more). */
+ * four floats or v before u (wave 42, probes/Game_EffectScreenBlurRW3_W42*.py: 51 rows or more).
+ * Wave 43 (probes/Game_EffectScreenBlurRW3_W43.py): scheduling, propagation, common
+ * subexpression, lifetime, peephole and dead-assignment pragmas around Draw: 51 rows or more. */
 void UnkScreenBlur_8042DA00::Draw() {
     if (!m_param.enabled) {
         return;

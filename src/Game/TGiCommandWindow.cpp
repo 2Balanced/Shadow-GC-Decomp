@@ -5,7 +5,10 @@
  * TGiNumberDisplay per player prints the weapon's ammunition. The file name and the names marked
  * "(name inferred)" are not original; the functions other units call keep their fn_ names.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
- * first). */
+ * first).
+ *
+ * Matching since wave 43: InitProject with the end-frame queries' scene read by the RCPtr's test
+ * written out, and UpdateWindow with the command icon typed int (see both). */
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <cstdio>
@@ -38,9 +41,11 @@ int fn_8016EEC8(UnkPlayerInfo_80178B5C *player);
 int fn_8016EED0(UnkPlayerInfo_80178B5C *player);
 }
 
-/* The patterns one command shows (name inferred): the icon and the button. */
+/* The patterns one command shows (name inferred): the icon and the button. The icon is an int and
+ * the button an s32 (long): with the icon as an s32 too, GC/2.7 reloads the car icon for the test
+ * against 16 in UpdateWindow (see there). */
 struct TGiCommand {
-    /* 0x0 */ s32 m_icon;
+    /* 0x0 */ int m_icon;
     /* 0x4 */ s32 m_button;
 };
 
@@ -190,14 +195,16 @@ TGiCommandWindowImpl::~TGiCommandWindowImpl() {
     }
 }
 
-/* NonMatching: every instruction matches except the swap of r30 and r31. Retail keeps project in
- * r31 and the .rodata base in r30; GC/2.7 gives the base r31. Both are used about equally often,
- * and one more use of project in the source gives retail's order (the compilers break the tie
- * differently). Local copies, casts, a const parameter, an inline accessor, named string arrays and
- * using this did not change it, nor (wave 41, probes/Game_TGiCommandWindow_W41.py) copy propagation
- * off with a copy of project declared first or after the scene (12 to 21 rows), nor (wave 42,
- * probes/Game_TGiCommandWindow_W42.py) a const copy of project (the wave-40 lever), with or
- * without that pragma (10 to 21 rows). */
+/* Matches since wave 43 with the scene of each end-frame query read by the RCPtr's own test
+ * written out (`scene.m_object != 0 ? scene.m_object->m_object : 0`) instead of the inline Get():
+ * the inline's copy of `this` (the scene's address) made GC/2.7 colour the .rodata pool base
+ * ahead of project (r31 and r30 swapped, 9 rows). Before: local copies, casts, a const parameter,
+ * an inline accessor, named string arrays, using this, copy propagation off with a copy of project
+ * (waves 41 and 42, 10 to 21 rows), and in wave 43 an extra use of project at the start, the
+ * project through an inline identity, the scene pointer s split, copied or declared at the top and
+ * a top-level const parameter (9 rows; probes/Game_TGiCommandWindow_W43.py, where get_out_inner
+ * is the kept shape). An extra use of project at the end of the function, or one string fewer
+ * through the base, also gives retail's pair. */
 void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
     RCPtr<CScene> scene;
 
@@ -205,7 +212,7 @@ void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
     fn_80367238(scene.Get(), "Open");
     {
         CScene *s = scene.Get();
-        fn_80366740(s, fn_803644A0(scene.Get(), "Open"));
+        fn_80366740(s, fn_803644A0((scene.m_object != 0 ? scene.m_object->m_object : 0), "Open"));
     }
     fn_80367140(scene.Get(), -1.0f);
     fn_803659DC(scene.Get(), 0);
@@ -215,7 +222,7 @@ void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
     fn_80367238(scene.Get(), "Open");
     {
         CScene *s = scene.Get();
-        fn_80366740(s, fn_803644A0(scene.Get(), "Open"));
+        fn_80366740(s, fn_803644A0((scene.m_object != 0 ? scene.m_object->m_object : 0), "Open"));
     }
     fn_80367140(scene.Get(), -1.0f);
     fn_803659DC(scene.Get(), 0);
@@ -225,7 +232,7 @@ void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
     fn_80367238(scene.Get(), "Open");
     {
         CScene *s = scene.Get();
-        fn_80366740(s, fn_803644A0(scene.Get(), "Open"));
+        fn_80366740(s, fn_803644A0((scene.m_object != 0 ? scene.m_object->m_object : 0), "Open"));
     }
     fn_80367140(scene.Get(), -1.0f);
     fn_803659DC(scene.Get(), 0);
@@ -375,15 +382,20 @@ TGiCommand TGiCommandWindowImpl::GetCarCommand(UnkPlayerInfo_80178B5C *player) {
     return command;
 }
 
-/* NonMatching (2 rows): the stack layout and every call match. Wave 41: the state's icons are
- * assigned to a local inside the comparison (`next.m_icon != (icon = state->m_icon)`), which loads
- * next's icon first and keeps the state's icon in a register for the test against 16, and gives
- * `this` and the meter flag retail's r27 (15 rows down to 2). What is left: retail keeps the car
- * command's icon in r26 from the first comparison on, where GC/2.7 reloads it for the test against
- * 16 (still r26 for the later call); naming next's icon in a local makes GC/2.7 move the whole
- * command struct into registers instead (also with two TGiCommand locals, an array, a reference,
- * an inline operator= or operator!=, a bool or an inline predicate for the inner test;
- * probes/Game_TGiCommandWindow_W41b.py). */
+/* Matches since wave 43. Wave 41: the state's icons are assigned to a local inside the comparison
+ * (`next.m_icon != (icon = state->m_icon)`), which loads next's icon first and keeps the state's
+ * icon in a register for the test against 16, and gives `this` and the meter flag retail's r27
+ * (15 rows down to 2). The last 2 rows were the types: retail keeps the car command's icon in r26
+ * from the first comparison to the icon call, the test against 16 included, which GC/2.7 does
+ * only with TGiCommand's icon an int and the car block's icon local an int (with both s32 it
+ * reloads the icon for the test; with the local alone an int it keeps the test but reloads for
+ * the call, 9 rows; the weapon block's local stays s32, as an int it costs 46 rows;
+ * probes/Game_TGiCommandWindow_W43c.py, st_int_s32_ci). Tried before: naming next's icon in a local
+ * (GC/2.7 then moves the whole command struct into registers), two TGiCommand locals, an array, a
+ * reference, an inline operator= or operator!=, a bool or an inline predicate for the inner test
+ * (probes/Game_TGiCommandWindow_W41b.py); the inner test as a negated or, through a conditional,
+ * the outer test split by a goto, the RCPtr getters written out, the car command through a named
+ * temporary and the scoped optimizer pragmas (probes/Game_TGiCommandWindow_W43b.py, _W43c.py). */
 void TGiCommandWindowImpl::UpdateWindow(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
                                         TGiCommandState *state) {
     RCPtr<CScene> scene;
@@ -421,7 +433,7 @@ void TGiCommandWindowImpl::UpdateWindow(Chao::CSD::CProject *project, UnkPlayerI
     scene = fn_8036D660(project, "Car_BCom");
     bool meter = false;
     if (scene.Get() != 0 && scene->IsEnd()) {
-        s32 icon;
+        int icon;
         if (next.m_car.m_icon != (icon = state->m_car.m_icon) ||
             next.m_car.m_button != state->m_car.m_button) {
             if (next.m_car.m_icon != 16 && icon == 16) {
