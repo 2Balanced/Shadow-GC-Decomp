@@ -511,7 +511,7 @@ void mwPlyGetCurFrm(MwPly *ply, MwsfdFrmInf *inf) {
     }
     fn_803F9654(sfd, &frm);
     if (frm != NULL && ply->f054 == 0) {
-        n = ply->f018;
+        n = ply->cprm.nfrm;
         for (i = 0; i < n; i++) {
             if (mwsffrm_IsNextFrmReady(ply) != 1) {
                 break;

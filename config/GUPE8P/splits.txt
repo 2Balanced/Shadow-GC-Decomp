@@ -7862,9 +7862,14 @@ CRI/mwsfcre.c:
 	.bss        start:0x805DD808 end:0x805DD878
 
 CRI/mwsfd.c:
-	.text       start:0x80406894 end:0x8040780C
-	.rodata     start:0x80519950 end:0x8051A108
-	.bss        start:0x805DD878 end:0x805DEF88
+	.text       start:0x80406894 end:0x80406EBC
+	.rodata     start:0x80519950 end:0x80519D00
+	.bss        start:0x805DD878 end:0x805DEF80
+
+CRI/mwsfply.c:
+	.text       start:0x80406EBC end:0x8040780C
+	.rodata     start:0x80519D00 end:0x8051A108
+	.bss        start:0x805DEF80 end:0x805DEF88
 
 CRI/mwsfsvr.c:
 	.text       start:0x8040780C end:0x80408048
