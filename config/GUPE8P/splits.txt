@@ -7547,6 +7547,45 @@ CRI/mps.c:
 	.rodata     start:0x80518270 end:0x80518390
 	.bss        start:0x805C8C98 end:0x805C8D48
 
+CRI/sfd_adx.c:
+	.text       start:0x803ED5D8 end:0x803EEB60
+	.rodata     start:0x80518560 end:0x805185C0
+	.bss        start:0x805CA960 end:0x805CA988
+
+CRI/sfd_m0a.c:
+	.text       start:0x803EEB60 end:0x803EF03C
+	.rodata     start:0x805185C0 end:0x805185F8
+
+CRI/sfd_sj.c:
+	.text       start:0x803EF03C end:0x803F05D0
+	.bss        start:0x805CA988 end:0x805CA990
+
+CRI/sfd_hdr.c:
+	.text       start:0x803F05D0 end:0x803F0FB4
+
+CRI/sfd_sfh.c:
+	.text       start:0x803F0FB4 end:0x803F1338
+	.bss        start:0x805CA990 end:0x805CAB98
+
+CRI/sfd_lib.c:
+	.text       start:0x803F1338 end:0x803F1768
+	.rodata     start:0x805185F8 end:0x80518650
+	.bss        start:0x805CAB98 end:0x805CADD0
+
+CRI/sfd_m05.c:
+	.text       start:0x803F1768 end:0x803F1890
+	.rodata     start:0x80518650 end:0x80518688
+
+CRI/sfd_mps.c:
+	.text       start:0x803F1890 end:0x803F3564
+	.rodata     start:0x80518688 end:0x805186D0
+	.bss        start:0x805CADD0 end:0x805CB5E8
+
+CRI/sfd_mpv.c:
+	.text       start:0x803F3564 end:0x803F90A8
+	.rodata     start:0x805186D0 end:0x80518708
+	.bss        start:0x805CB5E8 end:0x805DD688
+
 CRI/sfd_hn.c:
 	.text       start:0x803F90A8 end:0x803FB488
 	.rodata     start:0x80518770 end:0x80518908

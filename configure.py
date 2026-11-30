@@ -451,6 +451,23 @@ cflags_cri_sfd = [
     "-use_lmw_stmw on",
 ]
 
+# CRI Sofdec's SFD library (src/CRI/sfd_*.c, 0x803ED5D8-0x803F90A8, wave 45 agent c6): C built
+# with CodeWarrior GC 2.7 (the library banner says "MW2407"), -O4,p, stmw/lmw, deferred inlining
+# without automatic inlining (functions and .bss objects come out in reverse definition order: a
+# module's entry table lists its init first and the init sits at the end of its file; CRI/sfd_lib.c's
+# init addresses its .bss from one pooled base in that order; retail calls small functions of the
+# same file, e.g. CRI/sfd_sfh.c's fn_803F1060, where -inline auto would expand them; the few that
+# are expanded are wrapped in #pragma auto_inline on), no small data (globals and constants are
+# addressed with lis/addi from .bss and .rodata).
+cflags_cri_sfdlib = [
+    *cflags_base,
+    "-lang=c",
+    "-use_lmw_stmw on",
+    "-inline noauto,deferred",
+    "-sdata 0",
+    "-sdata2 0",
+]
+
 # The Chao CSD 2D library (src/Game/csd*.cpp; see Game/csdAccess.cpp): game flags without RTTI and
 # small data, with automatic inlining one level deep and no deferred inlining, so functions come out
 # in definition order.
@@ -1022,6 +1039,15 @@ config.libs = [
             Object(NonMatching, "CRI/mwsfsvr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwstm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/cft.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_adx.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_hdr.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_lib.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_m05.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_m0a.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_mps.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_mpv.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_sfh.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/sfd_sj.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
         ],
     },
     {
