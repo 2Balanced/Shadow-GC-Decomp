@@ -413,6 +413,26 @@ cflags_cri_adx = [
     "-sdata2 0",
 ]
 
+# The end of CRI SFH, Sofdec's timer/arithmetic file and the MWSFD player library with CFT
+# (src/CRI/sfh.c .. cft.c, 0x80401744-0x8040ABC8, wave 45 share c8): C built with GC/2.7 at -O4,p
+# without automatic inlining (retail calls even one-line functions defined earlier in the file out
+# of line; what it expands are macros, written here as static inline functions), with stmw/lmw
+# (five or more saved registers), without small data (every global, constant and string is
+# addressed with lis/addi: the library has no .sdata/.sbss/.sdata2) and with read-only pooled
+# strings (one .rodata pool per file, which keeps the strings of dead-stripped functions in source
+# order; a string inside an inline function is placed where it is first expanded). .bss objects
+# come out in order of first use in the file, not of declaration. Measured on sftmr.c: GC/1.3.2-2.7
+# and -O4,s give the same code, 1.2.5n and 3.0a3 do not; the MWSFD files need -inline noauto.
+cflags_cri_sf = [
+    *cflags_base,
+    "-lang=c",
+    "-inline noauto",
+    "-use_lmw_stmw on",
+    "-str reuse,readonly",
+    "-sdata 0",
+    "-sdata2 0",
+]
+
 # CRI Sofdec (SFD/SFH) files 0x803F90A8..0x80401744 (wave 45, agent c7; src/CRI/sfd_*.c, sfh_info.c):
 # C built for speed (-O4,p) with stmw/lmw, no small data (every global, float constant and string
 # sits in .bss/.rodata and is reached through lis/addi), read-only strings, and deferred inlining
@@ -990,6 +1010,18 @@ config.libs = [
             Object(Matching, "CRI/sfxsud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfxz.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            # 0x80401744-0x8040ABC8 (share c8): the end of SFH, Sofdec's timer/arithmetic file, the MWSFD player
+            # library (MWSFD/GC Ver.3.50) and CFT (CRI CFT/GC Ver.1.72).
+            Object(NonMatching, "CRI/sfh.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sftmr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mwsffrm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/mwsflib.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mwsfsfx.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mwsfcre.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mwsfd.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/mwsfsvr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/mwstm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/cft.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
         ],
     },
     {

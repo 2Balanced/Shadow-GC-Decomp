@@ -154,8 +154,8 @@ typedef void (*MovieEndCallback)(void *arg);
 
 extern "C" {
 /* The movie library (behaviours inferred). */
-void fn_80402DEC(void *handle, UnkMovieFrame_80402DEC *frame);
-void fn_804029D0(void *handle);
+void mwPlyGetCurFrm(void *handle, UnkMovieFrame_80402DEC *frame);
+void mwPlyRelCurFrm(void *handle);
 void fn_804039C4(void *handle, s32 stride, s32 height);
 void fn_80403EC4(void *handle);
 void *fn_804042FC(UnkMovieParams_80406634 *params);
@@ -165,9 +165,9 @@ void fn_80406B90(UnkMovieConfig_80406B90 *config);
 void fn_80406F64(void *handle, s32 pause);
 void fn_80407484(void *handle, const char *fileName);
 s32 fn_804074A4(void *handle);
-s32 fn_80407568(void *handle);
-void fn_8040760C(void *handle, s32 volume);
-s32 fn_80407688(void *handle);
+s32 mwPlyGetOutVol(void *handle);
+void mwPlySetOutVol(void *handle, s32 volume);
+s32 mwPlyGetStat(void *handle);
 void fn_80408680(void *handle, UnkMovieFrame_80402DEC *frame, void *pixels);
 
 /* RenderWare rasters: create, lock, unlock, destroy. */
@@ -281,15 +281,15 @@ inline bool InitPlayer(Task *parent, int pal) {
 
 /* Sets the volume (0 silent, 1 full) and returns the previous one; -1 if nothing plays. */
 inline float SetVolume(float volume) {
-    s32 status = fn_80407688(s_player.m_handle);
+    s32 status = mwPlyGetStat(s_player.m_handle);
     if (status != 3 && status != 4) {
-        s32 previous = fn_80407568(s_player.m_handle);
+        s32 previous = mwPlyGetOutVol(s_player.m_handle);
         if (volume == 0.0f) {
-            fn_8040760C(s_player.m_handle, -960);
+            mwPlySetOutVol(s_player.m_handle, -960);
         } else if (volume == 1.0f) {
-            fn_8040760C(s_player.m_handle, 0);
+            mwPlySetOutVol(s_player.m_handle, 0);
         } else {
-            fn_8040760C(s_player.m_handle, (s32)(960.0f * volume + -960.0f));
+            mwPlySetOutVol(s_player.m_handle, (s32)(960.0f * volume + -960.0f));
         }
         return (previous + 960) / 960.0f;
     }
@@ -392,14 +392,14 @@ TMovieManager::~TMovieManager() {
 
 void TMovieManager::Tick(float dt) {
     UnkMovieFrame_80402DEC frame;
-    fn_80402DEC(s_player.m_handle, &frame);
+    mwPlyGetCurFrm(s_player.m_handle, &frame);
     if (frame.m_ready != 0) {
         UploadFrame(&frame);
         s_player.m_frame = frame;
-        fn_804029D0(s_player.m_handle);
+        mwPlyRelCurFrm(s_player.m_handle);
         m_frame = frame;
     }
-    s32 status = fn_80407688(s_player.m_handle);
+    s32 status = mwPlyGetStat(s_player.m_handle);
     if ((status == 3 || status == 4) && m_endOnStop) {
         m_flags |= 1;
     } else {
@@ -514,7 +514,7 @@ extern "C" float fn_80036464(float volume) {
 /* Pauses the movie and silences it. */
 extern "C" void fn_8003636C(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = fn_80407688(s_player.m_handle)) != 3 && status != 4 &&
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
         fn_804074A4(s_player.m_handle) == 0) {
         fn_80406F64(s_player.m_handle, 1);
         s_volume = SetVolume(0.0f);
@@ -524,7 +524,7 @@ extern "C" void fn_8003636C(void) {
 /* Resumes the movie at the volume it had. */
 extern "C" void fn_80036244(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = fn_80407688(s_player.m_handle)) != 3 && status != 4 &&
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
         fn_804074A4(s_player.m_handle) != 0) {
         fn_80406F64(s_player.m_handle, 0);
         SetVolume(s_volume);
@@ -534,7 +534,7 @@ extern "C" void fn_80036244(void) {
 /* True while the movie is paused. */
 extern "C" bool fn_800361D8(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = fn_80407688(s_player.m_handle)) != 3 && status != 4 &&
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
         fn_804074A4(s_player.m_handle) != 0) {
         return true;
     }

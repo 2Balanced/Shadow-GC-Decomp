@@ -7585,6 +7585,55 @@ CRI/sfh_info.c:
 	.text       start:0x803FF848 end:0x80401744
 	.data       start:0x80569CD0 end:0x80569CF8
 
+CRI/sfh.c:
+	.text       start:0x80401744 end:0x804021BC
+	.rodata     start:0x80518B98 end:0x80518BF0
+	.bss        start:0x805DD6D0 end:0x805DD6E8
+
+CRI/sftmr.c:
+	.text       start:0x804021BC end:0x804026E8
+	.rodata     start:0x80518BF0 end:0x80518BF8
+	.bss        start:0x805DD6E8 end:0x805DD6F8
+
+CRI/mwsffrm.c:
+	.text       start:0x804026E8 end:0x8040300C
+	.rodata     start:0x80518BF8 end:0x80518EC0
+	.data       start:0x80569CF8 end:0x80569D20
+
+CRI/mwsflib.c:
+	.text       start:0x8040300C end:0x80403520
+	.bss        start:0x805DD6F8 end:0x805DD808
+
+CRI/mwsfsfx.c:
+	.text       start:0x80403520 end:0x80403EC4
+	.rodata     start:0x80518EC0 end:0x80519400
+
+CRI/mwsfcre.c:
+	.text       start:0x80403EC4 end:0x80406894
+	.rodata     start:0x80519400 end:0x80519950
+	.data       start:0x80569D20 end:0x80569E30
+	.bss        start:0x805DD808 end:0x805DD878
+
+CRI/mwsfd.c:
+	.text       start:0x80406894 end:0x8040780C
+	.rodata     start:0x80519950 end:0x8051A108
+	.bss        start:0x805DD878 end:0x805DEF88
+
+CRI/mwsfsvr.c:
+	.text       start:0x8040780C end:0x80408048
+	.rodata     start:0x8051A108 end:0x8051A1F0
+	.bss        start:0x805DEF88 end:0x805DEFA0
+
+CRI/mwstm.c:
+	.text       start:0x80408048 end:0x80408680
+	.data       start:0x80569E30 end:0x80569E38
+
+CRI/cft.c:
+	.text       start:0x80408680 end:0x8040ABC8
+	.rodata     start:0x8051A1F0 end:0x8051A2B0
+	.data       start:0x80569E38 end:0x80569E60
+	.bss        start:0x805DEFA0 end:0x805E0720
+
 Game/SonicteamHeap.cpp:
 	extab       start:0x8000574C end:0x8000577C
 	extabindex  start:0x80007628 end:0x80007670
