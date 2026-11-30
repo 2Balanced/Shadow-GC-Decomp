@@ -30,7 +30,12 @@
  * probably one source text and two of the loads fell to the code generator's value numbering;
  * the switch read through states[i] or through a second pointer with every case on the state
  * pointer has that shape too, with the same 14 rows, as have the const forms of the pointer and
- * of the status. */
+ * of the status. Wave 45: retail's volatile registers read as the colouring order status (r3),
+ * buttons (r4), old (r5), state (r6), changed (r3 again once status is dead); GC/2.7 colours the
+ * state first (r3). With pad, state, status, buttons, old and changed all declared uninitialised
+ * at the top of the loop, the hoist and declaration searches (tools/shapesearch.py -m hoist,decl,
+ * 395 variants, the orders at the function top) give the same 14 rows, so
+ * these values do not take their order from their declarations. */
 #include <algorithm>
 
 #include "Game/SonicteamPeripheral.h"

@@ -28,7 +28,13 @@
  * opt_lifetimes, opt_pointer_analysis on, opt_propagation, opt_strength_reduction,
  * opt_dead_assignments, scheduling and peephole around fn_80415530, eleven pairs, the whole-file
  * forms) leaves it at 52 rows or more (dead assignments off 52 of the 56 measured, propagation
- * off 74, scheduling off 72; the others do not change its code). */
+ * off 74, scheduling off 72; the others do not change its code).
+ * Wave 45 (probes/Game_MotionHalfKeyTrack_W45.py): with s written as the parameter itself
+ * (`time -= prev->m_time;`, time used for s) the register-blind score is 0, which s as a local
+ * never gave (38): retail's s is probably the parameter. The registers stay off: 48 rows in the
+ * present order, and 3300 orders of the nineteen locals declared at the top on top of it (random
+ * orders plus a hill climb, tools/shapesearch.py -m hoist,decl --climb) give 41 at best, as
+ * before. */
 /* fn_8041575C takes a pointer to non-const here (see Game/MotionHalfKeyTrack.h). */
 #define MOTIONHALFKEYTRACK_IMPL
 #include <dolphin/types.h>

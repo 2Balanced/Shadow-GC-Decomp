@@ -36,7 +36,7 @@
  * Wave 41 matched fn_8041FAD8 and fn_8041FB4C: the layer list in a local declared after the entry
  * pointer, with copy propagation off for the function (either alone keeps the two registers
  * swapped; probes/Game_MotionPlayWork_W41.py, _W41b.py).
- * Open (8 of 100 functions):
+ * Open before wave 45 (8 of 100 functions):
  * - fn_8041DBD4 and fn_8041ED8C (the blended rotation channels), fn_8041BE30, fn_8041A83C and
  *   fn_80416198 have retail's instructions with other saved registers; no declaration order
  *   reaches retail's (nor copy propagation or lifetimes off, wave 41);
@@ -49,7 +49,17 @@
  * - fn_804165D8 and fn_804175C8 still differ in structure.
  * Wave 43 (probes/Game_MotionPlayWork_W43.py, _W43scan.py): lifetimes, copy propagation, loop
  * invariants, dead assignments or pointer analysis switched for fn_8041CFB0 (or the whole file)
- * leave its 3 rows; common subexpressions or scheduling off make it worse. */
+ * leave its 3 rows; common subexpressions or scheduling off make it worse.
+ * Wave 45 matched fn_8041CFB0 (the entry indexed at each store, as the inline copy has it) and
+ * fn_80416198 (the cross-fade case with a counter and an index of its own); open are now
+ * fn_8041DBD4, fn_8041ED8C, fn_8041BE30, fn_8041A83C, fn_804165D8 and fn_804175C8. Measured on
+ * the way (probes/Game_MotionPlayWork_W45*.py): fn_8041A83C's retail order reads as the two
+ * parameters first (model r31, work r30: 19+ neighbours) and then scaled, channel and root;
+ * declaring the locals scaled, channel, root gives them retail's relative order but the
+ * parameters stay below them (32 rows), and inline getters for the child, the next frame and the
+ * layer count in the part where only the parameters live change no code. fn_8041BE30's channel
+ * and entry (retail r20, r21) do not move with any declaration order (394 variants), the
+ * channel's first value or step spelled otherwise, or the pragmas. */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -1981,15 +1991,14 @@ extern "C" int fn_8041D1A0(MotionModel *model, u32 key, void (*callback)(MotionC
     return 0;
 }
 
-/* Requests a weight scale for a layer in the model frame with key. */
+/* Requests a weight scale for a layer in the model frame with key. The entry is indexed at each
+ * store, as in the inline copy above (through a pointer local GC/2.7 swaps the base's and the
+ * scaled index's registers; wave 45, probes/Game_MotionPlayWork_W45.py). */
 extern "C" int fn_8041CFB0(const MotionModel *model, int index, u32 key, float scale, float offset) {
-    MotionWeightScale *weightScale;
-
     if (key == model->m_header->m_key) {
-        weightScale = &model->m_weightScales[index];
-        weightScale->m_newScale = scale;
-        weightScale->m_newOffset = offset;
-        weightScale->m_pending = 1;
+        model->m_weightScales[index].m_newScale = scale;
+        model->m_weightScales[index].m_newOffset = offset;
+        model->m_weightScales[index].m_pending = 1;
         return 1;
     }
     if (model->m_child && SetWeightScale(model->m_child, index, key, scale, offset)) {
@@ -5155,15 +5164,19 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
 }
 
 
-/* Stops the layer of a slot. */
+/* Stops the layer of a slot. The cross-fade case walks the order with a counter and an index of
+ * its own (k, other), and the locals stand at the top in this order: reusing n and index there
+ * swapped three saved registers (wave 45, probes/Game_MotionPlayWork_W45c.py). */
 extern "C" int fn_80416198(MotionPlayWork *work, int slot) {
+    u32 blended;
+    int k;
+    int i;
+    int other;
+    int n;
     int index;
     MotionLayer *layer;
-    u32 blended;
-    int i;
-    int type = 3;
     int pos;
-    int n;
+    int type = 3;
 
     if (!work) {
         return 0;
@@ -5232,20 +5245,20 @@ extern "C" int fn_80416198(MotionPlayWork *work, int slot) {
         }
         REMOVE_SLOT_ONE(work, index, i);
         break;
-    case 0:
-        for (n = 0; n < work->m_layerCount * 2; n++) {
-            index = work->m_order[n];
-            if (index == -1) {
+    case 0: {
+        for (k = 0; k < work->m_layerCount * 2; k++) {
+            other = work->m_order[k];
+            if (other == -1) {
                 break;
             }
-            layer = &work->m_layers[index];
-            work->m_order[n] = -1;
-            if (n >= pos) {
-                if (n == pos) {
+            layer = &work->m_layers[other];
+            work->m_order[k] = -1;
+            if (k >= pos) {
+                if (k == pos) {
                     layer->m_flags2 &= ~0x200;
                     layer->m_blend->m_flags &= ~2;
                 }
-                work->m_order[n - pos] = index;
+                work->m_order[k - pos] = other;
             } else {
                 if (!(layer->m_blend->m_flags & 2)) {
                     layer->m_flags &= ~4;
@@ -5254,16 +5267,17 @@ extern "C" int fn_80416198(MotionPlayWork *work, int slot) {
                     layer->m_flags2 &= ~0x4000;
                     layer->m_flags2 &= ~0x1000;
                     if (layer->m_flags & 0x10) {
-                        fn_8041CC18(work->m_model, index);
+                        fn_8041CC18(work->m_model, other);
                         layer->m_flags &= ~0x10;
                     }
                     if (layer->m_motion) {
                         fn_80413240(layer->m_motion);
                     }
-                    REMOVE_SLOT_ONE(work, index, i);
+                    REMOVE_SLOT_ONE(work, other, i);
                 }
                 layer->m_blend->m_flags &= ~2;
             }
+        }
         }
         break;
     }

@@ -299,7 +299,14 @@ void EggShadowAndroid::vfStat_0x38() {
  * inline helper (void or returning the table), the table by value (a copy), GetHandle inline, the
  * slot read through inline getters, an unused copy of this and the body in a static inline helper
  * (not inlined) do not give both, nor do opt_pointer_analysis on, float_constants and
- * ppc_opt_bclr_bcctr off or the other pass pairs with the handle in a local. */
+ * ppc_opt_bclr_bcctr off or the other pass pairs with the handle in a local.
+ * Wave 45 (probes/Game_EggShadowAndroid_W45*.py, about 150 shapes; reading this as needing 19+
+ * neighbours to be coloured first): inline wrappers round each call and the entries in every
+ * subset (the model through a wrapper gives loader r30 but the model r31, 6 rows), the slot,
+ * handle and entries through inline getters, this through an inline returning it, casts to
+ * long/u32 on the arguments and the callees declared with u32/long parameters leave this last;
+ * under propagation off with the handle local, the table built through this->, a Set helper,
+ * fields in the other order or an inline returning the table by value keep the 4 rows or worse. */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

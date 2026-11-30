@@ -7,7 +7,13 @@
  * File name inferred; names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 31 of 32 functions and all data match. fn_801A3CE4 differs only in register
+ * Matching since wave 45: fn_801A3CE4 has no count variable; it reads table->count through the
+ * const table at every use (the store, the new[] and both loop bounds), so the loads are one
+ * value and the new[] expression keeps no copy of its own for __construct_new_array, and each
+ * loop declares its counter in its for statement (one i for both loops gives the second loop's
+ * counter r24 for retail's r23). No pragma is needed (probes/Game_EnemyModel_W45*.py). The
+ * history below is what was tried before.
+ * Was NonMatching: 31 of 32 functions and all data match. fn_801A3CE4 differs only in register
  * allocation: retail gives the parameters r27..r30 in their order (GC/2.7 gives model r29 and
  * slot r23, for every source form tried). Separate loop counters, the counter and count declared
  * in other places and the second bound read in the condition all leave slot and table in r23/r24
@@ -347,19 +353,16 @@ UnkModel_801A3E9C::~UnkModel_801A3E9C() {
  * motion where the id is negative (name inferred). */
 extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable *table,
                             _stMtnPlayWork *motion) {
-    int i;
-    int count = table->count;
-    model->m_frameCount = count;
-    model->m_parts.reset(new UnkModel_801A3E9C::Part[count]);
+    model->m_frameCount = table->count;
+    model->m_parts.reset(new UnkModel_801A3E9C::Part[table->count]);
     const EnemyMotionEntry *entries = table->entries;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < table->count; i++) {
         model->m_parts[i].Load(slot, entries[i].id);
     }
     if (motion != 0) {
         model->m_parts[0].SetMotion(motion);
     }
-    int n = table->count;
-    for (i = 1; i < n; i++) {
+    for (int i = 1; i < table->count; i++) {
         int id = entries[i].value;
         if (id >= 0) {
             RwFrame *frame = model->m_parts[0].FindFrame(id);
@@ -371,6 +374,8 @@ extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotio
         }
     }
 }
+
+
 
 /* Loads the one part of model model from resource slot slot (name inferred). */
 extern "C" void fn_801A3CA4(UnkModel_801A3E9C *model, int slot, int id, _stMtnPlayWork *motion) {

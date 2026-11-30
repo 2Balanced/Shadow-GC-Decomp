@@ -11,8 +11,22 @@
  * everything here is named from what the code does. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 15 of 18 functions match.
- * - fn_80413318: retail keeps a branch for the event offset
+ * NonMatching: 16 of 18 functions match.
+ * Wave 45 (probes/Game_SonicteamMotionBank_W45*.py): fn_80412BFC matches (see there).
+ * fn_80413318 is at 4 rows of 136 (75 before): the second misalignment read through an inline
+ * (`buffer += 0x20 - Misalign32(buffer);`, the test written out) gives entry retail's r31, the
+ * cursor declared ahead of the buffer, the offsets and lengths computed name first
+ * (nameOffset, nameLength, dataOffset, dataLength), the event length's sum cast to s32 and the
+ * allocation size written 0x40 + name + data + event give the rest; left is the third ARAM read's
+ * argument set-up (retail subf r4, mr r3, mr r5; GC/2.7 mr r5, mr r3, subf r4), which inline
+ * wrappers with the subtraction inside or outside, argument casts, the callee's parameter types,
+ * the cursor's step written into the call and the pragmas (alone and in pairs) leave.
+ * fn_80411DEC (17 rows) reads as retail colouring the hoisted address of lbl_805E12A0, then
+ * type & 0x8000, (u16)type, type & 0x4000 (in type's own register) and the inline's hit; GC/2.7
+ * takes (u16)type before type & 0x8000, which leaves type live and pushes the rest down; the
+ * compare's casts and the flag tests spelled `!= 0`, with u32 casts or unsigned masks do not
+ * change its code.
+ * - fn_80413318 (before wave 45): retail keeps a branch for the event offset
  *   (desc->m_eventAddr ? addr & 0x1F : 0) where GC/2.7 turned the one-assignment if/else into a
  *   subfic/subfe mask (if/else, ternary, "init then if", an inline helper and `% 32` all tried).
  *   Wave 42 (probes/Game_SonicteamMotionBank_W42.py): with two statements in the taken arm
@@ -21,7 +35,7 @@
  *   ... eventLength r22); ours do too, except that entry falls to r21 and the rest move up one
  *   (entry declared second or last, initialised, assigned in the test or through a void pointer,
  *   and copy propagation off do not move it; _W42b.py).
- * - fn_80412BFC (29 rows of 96): only the saved register of the bare name is left (r31 in retail,
+ * - fn_80412BFC (before wave 45; 29 rows of 96): only the saved register of the bare name is left (r31 in retail,
  *   above the parameters; r27 here, below them; declaring it first, `register`, a for loop and
  *   using it as the first strstr argument do not move it). The allocation size matched once the
  *   0x20 was added in its own statement: any single expression folds 4 + 0x20 into one subfic.
@@ -438,6 +452,19 @@ MotionBank *fn_80413538(MotionBank *bank) {
     return aram;
 }
 
+/* strstr and the library's allocation as inline wrappers (not original): fn_80412BFC calls them
+ * through these, whose results are values of their own (see fn_80412BFC). */
+inline char *FindInName(const char *s, const char *sub) {
+    return fn_803AC6C0(s, sub);
+}
+inline void *AllocBankMemory(int size) {
+    return fn_80411134(1, size);
+}
+
+/* How far p lies past a 32-byte boundary (not original; see fn_80413318). */
+inline u32 Misalign32(const u8 *p) {
+    return (u32)p & 0x1F;
+}
 /* Takes a reference to a motion, reading it back from ARAM when it is not in memory. */
 void fn_80413318(u16 id) {
     MotionBankEntry *entry;
@@ -450,8 +477,8 @@ void fn_80413318(u16 id) {
     s32 dataOffset;
     s32 dataLength;
     s32 eventLength;
-    u8 *buffer;
     u8 *cursor;
+    u8 *buffer;
     MotionBankAramDesc *descs;
     MotionBankEntry *other;
 
@@ -475,8 +502,8 @@ void fn_80413318(u16 id) {
             }
             desc = &descs[id - bank->m_base];
             nameOffset = desc->m_nameAddr & 0x1F;
-            dataOffset = desc->m_dataAddr & 0x1F;
             nameLength = nameOffset + desc->m_nameSize;
+            dataOffset = desc->m_dataAddr & 0x1F;
             dataLength = dataOffset + desc->m_dataSize;
             if (desc->m_eventAddr != 0) {
                 eventOffset = desc->m_eventAddr;
@@ -484,11 +511,11 @@ void fn_80413318(u16 id) {
             } else {
                 eventOffset = 0;
             }
-            eventLength = desc->m_eventSize != 0 ? eventOffset + desc->m_eventSize : 0;
+            eventLength = desc->m_eventSize != 0 ? (s32)(eventOffset + desc->m_eventSize) : 0;
             ROUND_UP_32(nameLength);
             ROUND_UP_32(dataLength);
             ROUND_UP_32(eventLength);
-            entry = (MotionBankEntry *)fn_80411134(1, nameLength + dataLength + eventLength + 0x40);
+            entry = (MotionBankEntry *)fn_80411134(1, 0x40 + nameLength + dataLength + eventLength);
             if (entry == 0) {
                 return;
             }
@@ -496,7 +523,7 @@ void fn_80413318(u16 id) {
             entry->m_refs = 1;
             entry->m_id = id;
             if ((u32)buffer & 0x1F) {
-                buffer += 0x20 - ((u32)buffer & 0x1F);
+                buffer += 0x20 - Misalign32(buffer);
             }
             fn_804211E4(buffer, desc->m_nameAddr - nameOffset, nameLength);
             entry->m_record.m_name = (char *)(buffer + nameOffset);
@@ -630,7 +657,13 @@ void fn_80412D7C(MotionBank *bank) {
 }
 
 /* Registers one motion held in memory as a bank of its own, named after the file name of path
- * (without directory and extension); returns its id, or 0 (release frees the data then). */
+ * (without directory and extension); returns its id, or 0 (release frees the data then).
+ * Matches since wave 45: retail colours the bare name first, ahead of the parameters, which
+ * have 19+ interference neighbours; the first search and the allocation through inline wrappers
+ * add the neighbours that give it 19 too (33 rows to 1), and with copy propagation off
+ * `size = length + size` keeps the length first in the add without moving the 0x20 behind it
+ * (probes/Game_SonicteamMotionBank_W45*.py). */
+#pragma opt_propagation off
 u16 fn_80412BFC(void *data, const char *path, void (*release)(void *data), int autoId) {
     const char *separator = "/";
     if (!fn_804139B4((MotionBankData *)data)) {
@@ -640,7 +673,7 @@ u16 fn_80412BFC(void *data, const char *path, void (*release)(void *data), int a
         return 0;
     }
     const char *name = path;
-    char *found = fn_803AC6C0(path, separator);
+    char *found = FindInName(path, separator);
     while (found != 0) {
         name = found + strlen(separator);
         found = fn_803AC6C0(name, separator);
@@ -655,8 +688,8 @@ u16 fn_80412BFC(void *data, const char *path, void (*release)(void *data), int a
     /* The header and its one record, the name and its padding. */
     int size = 4 - length % 4;
     size += 0x20;
-    size += length;
-    MotionBank *bank = (MotionBank *)fn_80411134(1, size);
+    size = length + size;
+    MotionBank *bank = (MotionBank *)AllocBankMemory(size);
     bank->m_count = 1;
     bank->m_owned = 1;
     bank->m_release = release;
@@ -676,6 +709,7 @@ u16 fn_80412BFC(void *data, const char *path, void (*release)(void *data), int a
     }
     return id;
 }
+#pragma opt_propagation reset
 
 /* Registers a loaded bank file; returns its base id, or 0 (release frees the file then). */
 u16 fn_80412B74(void *data, void (*release)(void *data), int autoId) {
