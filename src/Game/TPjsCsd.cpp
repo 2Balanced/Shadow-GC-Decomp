@@ -23,6 +23,9 @@
  * - list<SReorder>::erase (and its operator-> helper): retail calls operator-> out of line for this
  *   trivially destructible list only; <list>'s MSL_LIST_TRIVIAL_VALUES fixes it but breaks the
  *   list<RCPtr<CScene> > copy in the same unit.
+ *   Wave 45 (agent t2): ~basic_string defined as an inline function for this unit only (so that
+ *   Motion's implicit destructor calls an inline function) leaves destroy expanding it; an explicit
+ *   `~Motion() {}` in the class leaves destroy as it is and breaks fn_8003F8D4.
  * - basic_string's copy constructor: the allocator and tag temporaries swap stack slots.
  * - Order: CResourceBase<SProject>::CopyFrom, string::data() const and the template members at the
  *   end of the unit (vector, list, tree and string) come out in a different order; the RTTI name

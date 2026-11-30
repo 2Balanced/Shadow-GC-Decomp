@@ -33,7 +33,16 @@
  * constructor arguments cost instructions). With the pass off the rows that are left show what
  * else differs: retail forms the type table's address anew for each group and trades the two
  * registers between groups (the address r28 and the type r29, then r29 and r28), GC/2.7 keeps one
- * address for all three; the groups were probably written with locals of their own. Not solved. */
+ * address for all three; the groups were probably written with locals of their own. Not solved.
+ * Wave 45 (agent t2): the three groups as an inline function (counts, type and total through the
+ * group's index and a pointer to the total) give retail's per-group table address with common
+ * subexpressions on: with the control (`this`) as its first parameter the code is retail's
+ * register-blind, but the registers are the old ones plus the new object and the count swapped
+ * (73 differing words against 46 as written); with the owner as the parameter it is kept in a
+ * register instead of reloaded. Separate count and first locals per group (46 to 54 words) and
+ * `first` declared after the first count (55: the total moves to r30, `this` stays r31) do not put
+ * the total ahead of `this`.
+ */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"

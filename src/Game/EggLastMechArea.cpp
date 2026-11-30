@@ -19,6 +19,15 @@
  * written out, the corner test's result in a local, Gap written out, a top-level const part,
  * scheduling off: 16 rows; a named ten with `#pragma opt_propagation off`, declared anywhere and set
  * early or late, gives the player r5 (12 rows) but keeps the boss in r4 and the ten in r6.
+ * Wave 45 (agent t2, small test units with the game's flags): the three volatile values are
+ * coloured boss, ten, player here (r4, r5, r6) and ten, player, boss in retail (r4, r5, r6), so the
+ * boss's node is numbered above the hoisted 10 although it is a declared local. Unchanged by the
+ * boss declared first, the boss read where first needed, no locals for the areas, `boss - row * 10`
+ * for the column, the opposite area through an inline function or a local, the comparison turned
+ * round, const locals, and by any of ten optimizer pragmas (opt_lifetimes, opt_propagation,
+ * opt_common_subs, opt_dead_assignments, opt_loop_invariants, opt_strength_reduction, scheduling,
+ * peephole, opt_dead_code off, opt_pointer_analysis on) scoped to the function: all give the same
+ * 16 rows.
  *
  * fn_80334A70 matched in wave 39 through two levers: SetArea takes its index as a u32 (with an int
  * GC/2.7 keeps &part->m_area[i] in a saved register across the operator-> call, where retail

@@ -44,7 +44,15 @@
  *   rows), `#pragma scheduling off` 50 rows.
  * - DrawLayer (3 rows, scheduling), Interpolate (the by-value shape of wave 39),
  *   InterpolateHermite, DrawQuads and DrawSprite are as before; hoisted loads in place of
- *   DrawLayer's named locals are worse (probes/Game_csdLoader_W44b.py). */
+ *   DrawLayer's named locals are worse (probes/Game_csdLoader_W44b.py).
+ * - Wave 45 (agent t2), InterpolateHermite: GC/2.7 writes every product with the source's operands
+ *   turned round (t2 * B, t3 * A, t * (d * in)) whatever their order in the source, so the operand
+ *   order is not the difference. Retail's `addi` for the conversion constant is a peephole that did
+ *   not fire: r8 is reused by a later lis before the lfd. Counted as differing rows of a plain
+ *   diff (30 as written): t2 and t3 as `t * t2`, `t * t * t` or inline in the sum, all products
+ *   reversed, the sum flattened or reordered and the hermite weights in locals give 30 to 57;
+ *   t2, d, t3, dv declared in that order 28 (scheduling only, not kept).
+ */
 #include <string.h>
 
 #include <dolphin/types.h>

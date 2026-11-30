@@ -23,7 +23,16 @@
  * conversions at the top take retail's stack slots once the frame is right. Wave 43
  * (probes/Game_EffectLocusRW3_W43.py): lifetimes, copy propagation, dead assignments or strength
  * reduction off for the function leave the 137 rows; loop invariants or common subexpressions off
- * make it worse (331, 185). */
+ * make it worse (331, 185).
+ * Wave 45 (agent t2): retail's copy of the transform flag in the section loop's preheader
+ * (clrlwi r31,r22,24) is the hoisted conversion of the bool, which GC/2.7 also makes; here the flag
+ * and the hoisted copy share r31. u8 keeps 137 rows, s8, int, s32 and u32 give 184. The section loop
+ * as an inline function taking the point, the flag, the matrix, the position and the four colours
+ * (the shape the preheader suggests) is not expanded: a vertex struct assignment in the body counts
+ * as a call of an inline function, and with the copies written member by member the body is still
+ * too large (each half alone is expanded, the whole loop is not, with warn_notinlined on and under
+ * inline_max_size).
+ */
 #include "Game/EffectRW3.h"
 #include "Game/Quaternion.h"
 

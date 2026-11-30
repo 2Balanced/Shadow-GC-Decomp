@@ -91,7 +91,14 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * of opt_common_subs, opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on,
  * opt_propagation, opt_strength_reduction, opt_dead_assignments, scheduling or peephole around
  * Load, nor eleven pairs of them, changes its code at all (scheduling off: 24 rows); the
- * whole-file forms change other functions, so the pragmas are taken. */
+ * whole-file forms change other functions, so the pragmas are taken.
+ * Wave 45 (agent t2): read with the 19-neighbour rule, `this` is set aside here and the pool base
+ * is not, while retail colours the base first (neither set aside, or both). Values that would add a
+ * neighbour to both (the language suffix, the load call and its directory string through inline
+ * functions, the load's result or FileExists's result in a local, the language index through an
+ * inline getter) leave the 16 rows; FileExists written out (the file system in a local) costs an
+ * instruction (18 rows) and with it called twice 28.
+ */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];
     if (m_state != 0) {

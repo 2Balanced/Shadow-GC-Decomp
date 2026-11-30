@@ -37,7 +37,11 @@
  * neighbour more for this alone has to come from ahead of the loop; the weapon or its type through
  * an inline function, a pointer, the count through an inline function and a guard ahead of the
  * loop do not give it (10 to 14 rows). Under the pragma the weapon ahead of the counter still
- * puts the counter first (13 rows). Not solved. */
+ * puts the counter first (13 rows). Not solved.
+ * Wave 45 (agent t2): without the pragma, the weapon declared first and read through inline
+ * functions (the weapon type, the table, the whole element) gives 10 to 13 rows: an inline result
+ * that is not a call argument adds no neighbour for this.
+ */
 
 #include "Effect/System/EffectElement.h"
 #include "Game/BkWorm.h"

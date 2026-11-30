@@ -6,24 +6,29 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
  *
- * Not matching yet (unit NonMatching, 41/43; the functions are in retail's order):
+ * Not matching yet (unit NonMatching, 42/43; the functions are in retail's order):
  * - HitRim (18 of 190 rows): the same instructions in the same order, but the float registers of
  *   the quartic's coefficients differ (the box's lowered z sits in f8 here and f5 in retail, which
  *   moves five others). What got it this far: the scale of the rim goes through the inline product
  *   `Scaled` (its by-value scale is read before the vector is built), the coefficients are
  *   multiplied by the reciprocal in place (`c *= inv`), and the lowered z is a named local.
- * - fn_800315C4, cylinder against capsule (12 of 584 rows since wave 44, 58 before): the square of
- *   the middle column's x, which two axis tests share, is the named local `xx`, declared behind
- *   the four sizes; as the compiler's own common subexpression it took f28 and pushed the sizes
- *   one register down, as a local it has retail's f24 (probes/Game_RangeCylinder_W44.py). Left:
- *   retail loads the sizes between the third column's stores, the two distance checks keep the
- *   third dot product in f22 where retail uses f26, and the first cap's negated half height goes
- *   through a copy in retail (fmr f0,f28; fneg f1,f0); const views of the shapes, the sizes
- *   declared ahead of the column and four spellings of the negation change none of them
- *   (_W44b.py), nor do tools/shapesearch.py's declaration moves and hoists for either function. Declaring `end` first fixed the saved general
- *   registers, a named dot product the order of the cap's arguments, and `Scaled` the rim. Its
- *   shapes as pointers to const (the lever that matched fn_80030E08) take two rows off (wave 42,
- *   probes/Game_RangeCylinder_W42.py).
+ * - fn_800315C4, cylinder against capsule, matches since wave 45 (agent t2) through three levers
+ *   together: its two shapes are parameters pointing to const (cast to the cylinder and the capsule
+ *   in the body, and to HitFn in the table), as fn_80030E08's are, which lets GC/2.7 load the sizes
+ *   between the third column's stores; the three dot products of the capsule-end tests come from
+ *   the inline DotOf, whose result is a value of its own (a named local receiving fn_8040CF90's
+ *   result went through f0 into the register of the value passed to fabs, f22 for retail's f26);
+ *   and the first cap's negated half height is read from the cylinder again
+ *   (`dot > 0.0f ? ha : -a->m_cylinder.m_halfHeight`), which the code generator's value numbering
+ *   turns into retail's copy of ha (fmr f0,f28; fneg f1,f0). Each alone leaves rows (pointers to
+ *   const 2 in wave 42, DotOf 6 of 12, the reread 5). Before: the square of the middle column's x,
+ *   which two axis tests share, is the named local `xx` declared behind the four sizes (wave 44,
+ *   probes/Game_RangeCylinder_W44.py), declaring `end` first fixed the saved general registers and
+ *   a named dot product the order of the cap's arguments.
+ * - HitRim, wave 45: py computed ahead of k2, `pz * k`, pz formed in one statement, the store back
+ *   to p after inv, py negated, d const, the square of k2 or the 1 as named locals, and
+ *   tools/shapesearch.py's moves leave the 18 rows (3 register-blind: GC/2.7 gives the lowered z
+ *   and py one register, so the store back to p must precede py's fnmsubs).
  *   Wave 43 (probes/Game_RangeCylinder_W43*.py): the nine optimizer pragmas alone and in every
  *   pair, for either function, opt_pointer_analysis on (alone and with each pass off),
  *   float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr, and for HitRim the 1
@@ -212,7 +217,7 @@ typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
 
 extern "C" bool fn_800325D8(RangeBase *self, RangeBase *other);
 extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other);
-extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other);
+extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other);
 extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other);
 
 /* v * scale, as the inline product whose out-of-line copy is fn_800091A4: its scale is read before
@@ -250,7 +255,7 @@ extern "C" inline Vec2f fn_80033934(const Vec2f *v, float scale) {
 }
 
 /* The tests by the other shape's kind (sphere, box, capsule, cylinder). */
-static HitFn s_hitTable[] = {fn_800325D8, fn_80031EEC, fn_800315C4, (HitFn)fn_80030E08};
+static HitFn s_hitTable[] = {fn_800325D8, fn_80031EEC, (HitFn)fn_800315C4, (HitFn)fn_80030E08};
 
 UnkCylinder_80034854::UnkCylinder_80034854(const Vec3f &center, float halfHeight, float radius,
                                            const Vec3f &rotation, int arg4) {
@@ -1016,12 +1021,19 @@ extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other) {
     return false;
 }
 
-extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
+/* The dot product of two vectors read through an inline function: its result is a value of its
+ * own, which takes the saved register directly where a named local receiving fn_8040CF90's result
+ * goes through f0 when the next call's argument is set up behind it (wave 45). */
+inline float DotOf(const Fn8040CopyVector3 &a, const Fn8040CopyVector3 &b) {
+    return fn_8040CF90(reinterpret_cast<const Vec3f *>(&a), reinterpret_cast<const Vec3f *>(&b));
+}
+
+extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
     /* Declared first: that gives the capsule's far end the last saved register and the capsule
      * itself the one below it, as in retail. */
     const Vec3f *end;
-    RangeCylinder *a = static_cast<RangeCylinder *>(self);
-    RangeCapsule *b = static_cast<RangeCapsule *>(other);
+    RangeCylinder *a = (RangeCylinder *)self;
+    RangeCapsule *b = (RangeCapsule *)other;
     if (fn_80029118(a, b)) {
         Fn8040CopyVector3 t(fn_8040B618(&a->m_inverse,
                                         &((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<const Vec3f *>(&b->m_position),
@@ -1106,7 +1118,7 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
         AssignVector(*reinterpret_cast<Vec3f *>(&t),
                      ((VectorSubtractFn)fn_8040CD74)(&b->m_line.m_start, reinterpret_cast<const Vec3f *>(&a->m_position)));
         float dot = fn_8040CF90(reinterpret_cast<const Vec3f *>(&t), reinterpret_cast<const Vec3f *>(&a->m_axis));
-        Fn8040CopyVector3 cap(fn_8040CDA8(reinterpret_cast<const Vec3f *>(&a->m_axis), dot > 0.0f ? ha : -ha));
+        Fn8040CopyVector3 cap(fn_8040CDA8(reinterpret_cast<const Vec3f *>(&a->m_axis), dot > 0.0f ? ha : -a->m_cylinder.m_halfHeight));
         Fn8040CopyVector3 side(fn_8040CFB8(reinterpret_cast<const Vec3f *>(&cap), reinterpret_cast<const Vec3f *>(&t)));
         if (std::fabs(side.x) < 0.001f && std::fabs(side.y) < 0.001f && std::fabs(side.z) < 0.001f) {
         }
@@ -1120,9 +1132,9 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
         Fn8040CopyVector3 away(((VectorSubtractFn)fn_8040CD74)(&b->m_line.m_start, reinterpret_cast<const Vec3f *>(&rim)));
         if (fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&b->m_axis)) > -0.001f) {
             fn_8040CE74(reinterpret_cast<Vec3f *>(&away));
-            float d0 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&cap));
-            float d1 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&side));
-            float d2 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&t));
+            float d0 = DotOf(away, cap);
+            float d1 = DotOf(away, side);
+            float d2 = DotOf(away, t);
             if (std::fabs(d2) > 0.001f + (rb + (std::fabs(d1) + std::fabs(d0)))) {
                 return false;
             }
@@ -1150,9 +1162,9 @@ extern "C" bool fn_800315C4(RangeBase *self, RangeBase *other) {
                      ((VectorSubtractFn)fn_8040CD74)(end, reinterpret_cast<const Vec3f *>(&rim)));
         if (fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&b->m_axis)) < 0.001f) {
             fn_8040CE74(reinterpret_cast<Vec3f *>(&away));
-            float d0 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&cap));
-            float d1 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&side));
-            float d2 = fn_8040CF90(reinterpret_cast<const Vec3f *>(&away), reinterpret_cast<const Vec3f *>(&t));
+            float d0 = DotOf(away, cap);
+            float d1 = DotOf(away, side);
+            float d2 = DotOf(away, t);
             if (std::fabs(d2) > 0.001f + (rb + (std::fabs(d1) + std::fabs(d0)))) {
                 return false;
             }
