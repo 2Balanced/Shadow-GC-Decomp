@@ -47,8 +47,10 @@
  * two morph targets, else copy the start target's sphere, else the first target's) with copy
  * propagation off around it: with the pass on GC/2.7 adds the bounding sphere's offset to the
  * scaled morph target index where retail adds it as the loads' displacement (W43g).
- * Near misses: fn_804566D0 (with the pass off as well, 8 rows: its copy of the resync swaps the
- * end index and the morph target array, r5/r6), RpClumpDestroy (above) and RpClumpClone (fn_80457090: the atomic clone
+ * fn_804566D0 matches with the pass off as well (wave 44, probes/RenderWare_RpClump_W44.py): the
+ * resync reads the morph target array where it is used, without a local for it; as a local it
+ * was coloured ahead of the end index in the expanded copy (r5/r6 swapped).
+ * Near misses: RpClumpDestroy (above) and RpClumpClone (fn_80457090: the atomic clone
  * callback adds the new atomic after its frame test, as retail lays it out; left are the walk's
  * and the callback's saved registers and the callback's result, which retail keeps in the
  * member's register; W43e).
@@ -459,9 +461,8 @@ inline void fn_80456560(u8 *object) {
             *(ClumpSphere *)(object + 0x1C) = target->boundingSphere;
         }
     } else {
-        u32 *base = (u32 *)current[23];
-        u32 *left = (u32 *)((u8 *)base + ((s16 *)object)[40] * 28);
-        u32 *right = (u32 *)((u8 *)base + ((s16 *)object)[41] * 28);
+        u32 *left = (u32 *)((u8 *)current[23] + ((s16 *)object)[40] * 28);
+        u32 *right = (u32 *)((u8 *)current[23] + ((s16 *)object)[41] * 28);
         f32 factor = ((f32 *)object)[22] * ((f32 *)object)[23];
         ((f32 *)object)[10] = factor * (((f32 *)right)[4] - ((f32 *)left)[4]) + ((f32 *)left)[4];
         ((f32 *)object)[7] = ((f32 *)right)[1] - ((f32 *)left)[1];

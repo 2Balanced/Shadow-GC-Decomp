@@ -10,11 +10,13 @@
  * lbl_8056D7AC), as is the keyframe-list code it calls (fn_80454374, fn_8045441C, fn_80454494).
  *
  * Built as C with cflags_rw_c (configure.py); GC/2.0-2.7 give the same code, 1.3.2 is worse.
- * fn_8045345C (mul-recip) has retail's instructions but other float registers: retail keeps the
- * fourth matrix word in f7 and the determinant in f5, GC/2.7 f5 and f6 (14 rows in about 30
- * shapes, probes/RenderWare_RpUVAnimKeyFrame_W41.py). Wave 42: the float registers follow the
- * declaration order of the locals; declared in this order 9 rows are left (the fourth word, the
- * determinant and m01), the floor of every order tried (some 1300, W42.py).
+ * fn_8045345C (mul-recip): the float registers follow the declaration order of the locals
+ * (probes/RenderWare_RpUVAnimKeyFrame_W42.py), and two more things decide it (W44*.py):
+ * - retail compares (determinant, zero); GC/2.7 puts a constant operand first, and keeps the
+ *   written order only when zero is a variable with a second use, here the dead initial value of
+ *   the reciprocal;
+ * - the fourth matrix word lives in a local of its own, declared last and assigned inside the
+ *   determinant's expression, where retail loads it (after the off-diagonal product).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -162,36 +164,38 @@ void fn_804533E0(float *out, float *from, float *to, float ratio)
 /* Undo the 2x2 block of a record on out, then take its translation back off. */
 void fn_8045345C(float *out, float *from)
 {
+    float determinant;
     float upperRight;
     float inverse;
     float m10;
     float m00;
-    float determinant;
-    float m11;
     float m01;
+    float m11;
     float lowerRight;
     float lowerLeft;
+    float zero = 0.0f;
+    float fromLowerRight;
 
-    determinant = from[2] * from[5] - from[3] * from[4];
-    if (determinant != 0.0f) {
+    inverse = zero;
+    determinant = from[2] * (fromLowerRight = from[5]) - from[3] * from[4];
+    if (determinant != zero) {
         inverse = 1.0f / determinant;
         upperRight = -from[3] * inverse;
         lowerLeft = -from[4] * inverse;
-        lowerRight = from[5] * inverse;
+        lowerRight = fromLowerRight * inverse;
         m10 = out[4];
         m11 = out[5];
         m00 = out[2];
         m01 = out[3];
         out[2] = lowerRight * m00 + upperRight * m10;
         out[3] = lowerRight * m01 + upperRight * m11;
-        /* Retail multiplies both second row terms by the same cofactor; the
-           (1,1) term of the adjugate is never computed. */
         out[4] = lowerLeft * m00 + lowerLeft * m10;
         out[5] = lowerLeft * m01 + lowerLeft * m11;
     }
     out[6] = out[6] - from[6];
     out[7] = out[7] - from[7];
 }
+
 
 /* Combine two record payloads; out may be one of the inputs. */
 void fn_80453500(float *out, float *from, float *to)

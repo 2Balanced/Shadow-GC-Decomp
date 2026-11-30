@@ -12,21 +12,22 @@
  *   fn_804622FC / fn_804623EC  RpWorldAddClump / RpWorldRemoveClump
  *   fn_80462578 / fn_80462618  RpWorldAddLight / RpWorldRemoveLight
  * Many older functions are still untyped drafts. Built with cflags_rw_r3 (configure.py).
- * Status (wave 42): 54 of 55 functions match. The world API, the atomic re-tie (fn_80460E74: its
+ * Status (wave 44): all 55 functions match. The world API, the atomic re-tie (fn_80460E74: its
  * box as two RwV3d locals; as an RwBBox GC/2.7 hoists the address of its inf half into r31), the
  * light's sync callback and RpWorldRemoveLight (fn_804612A8, fn_80462618: the removal of a light's
  * ties is an inline helper of its own, LightRemoveTies, whose list cursor and end are numbered
  * after the callback's locals and parameters, as retail's registers show) and the mesh write
- * callback are typed. Left: fn_80461658 (the camera's frustum sector list). Wave 43 took it from
- * 72 rows to one pair of instructions (probes/RenderWare_RpWorldObject_W43*.py): the plane test
- * is a loop over the six planes, which GC/2.7 unrolls twice keeping retail's dead counter; the
- * box corner is gathered into a vector first (the products then multiply corner by normal);
- * the plane distances are unions (the left one's bits are read again, not reused); the
- * one-sided child goes through a temporary; the size is declared at the top and the list
- * written through an offset started with the count; and the world is a callback's data taken
- * after the frame's matrix is read. Retail still schedules the render-order test's subfic two
- * loads later (statement orders, spellings of the test, const pointees, every compiler from
- * GC 1.3.2 to 2.7 and the scoped optimizer pragmas of probes/RenderWare_W43_pragmas.py tried).
+ * callback are typed. fn_80461658 (the camera's frustum sector list), wave 43
+ * (probes/RenderWare_RpWorldObject_W43*.py): the plane test is a loop over the six planes, which
+ * GC/2.7 unrolls twice keeping retail's dead counter; the box corner is gathered into a vector
+ * first (the products then multiply corner by normal); the plane distances are unions (the left
+ * one's bits are read again, not reused); the one-sided child goes through a temporary; the size
+ * is declared at the top. Wave 44 (W44.py): the world is the function's own typed parameter and
+ * the list is written as frustumSectors[count++]. A `world = data` copy after the RwFrameGetLTM
+ * call stays in that block until register colouring folds it away, and the scheduler places the
+ * render-order test's subfic by the instructions the block holds at that time (one integer
+ * instruction more beside the loads moved it two loads early); with the parameter typed there is
+ * no copy, and the strength-reduced list offset is then the last value coloured, as retail's r23.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
@@ -179,7 +180,7 @@ typedef struct rpCameraWorldExt {
 #define CAMERAWORLDEXT(camera) ((rpCameraWorldExt *)((u8 *)(camera) + lbl_805F1508))
 #define FLOATBITS(f) (*(s32 *)&(f))
 
-RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera);
+RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera);
 /* The world extension of atomics and lights: the world they are in and the object's own sync
  * callback, which the module's callback calls first. */
 typedef struct rpWorldObjExt {
@@ -619,12 +620,10 @@ void *fn_804615B4(u8 *object) {
     return object;
 }
 
-/* The camera's begin-update hook (fn_80460BA4) calls this with the camera's world as `data`;
- * retail reads it into a typed local between the walk's variables. */
 /* Collects the world sectors in a camera's frustum: the sector tree is walked with the frustum's
  * box (both subtrees in render order where it spans a plane), and each world sector's box is
  * tested against the six frustum planes at its corner furthest along each normal. */
-RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera) {
+RpWorld *fn_80461658(RpWorld *world, rpWorldObjCamera *camera) {
     RpSector *stack[64];
     u32 size;
     RwV3d pos;
@@ -637,14 +636,10 @@ RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera) {
     s32 depth;
     s32 count;
     RwMatrix *ltm;
-    RpWorld *world;
-    s32 offset;
     ext = CAMERAWORLDEXT(camera);
     depth = 0;
     count = 0;
-    offset = 0;
     ltm = (RwMatrix *)RwFrameGetLTM(camera->object.object.parent);
-    world = (RpWorld *)data;
     backToFront = world->renderOrder == 2;
     planes = camera->frustumPlanes;
     pos = ltm->pos;
@@ -694,9 +689,7 @@ RpWorld *fn_80461658(void *data, rpWorldObjCamera *camera) {
                         return world;
                     }
                 }
-                *(RpWorldSector **)((u8 *)ext->frustumSectors + offset) = (RpWorldSector *)sector;
-                offset += sizeof(RpWorldSector *);
-                count++;
+                ext->frustumSectors[count++] = (RpWorldSector *)sector;
             }
             sector = stack[depth--];
         } else {

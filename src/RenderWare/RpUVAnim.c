@@ -17,14 +17,23 @@
  * fn_80453FB0 (the material stream read) matches with its name lookup and the stand-in animation
  * as inline helpers (the stand-in is inlined twice; its `{0}` node map is the .sbss2 initializer)
  * and the identity matrix written as chained assignments.
- * Floors: fn_80454294 and fn_804549DC test the eight interpolators in an unrolled loop whose copies
- * step the pointer (lwz 12(p); addi p,p,4); GC 1.3.2-2.7 fold every step into the offset, unrolled
- * by hand or by `#pragma opt_unroll_loops` (probes/RenderWare_RpUVAnim_W41b.py). Wave 42: a plain
- * counted loop compiled with GC 1.0-1.2.5n gives exactly retail's copies; 1.3 and later
- * (1.3.2r, 2.0p1-2.7, 3.0a3-3.0a5) fold them, and no -opt flag or pragma of 2.7 keeps the steps
- * (probes/RenderWare_RpUVAnim_W42.py), while 1.2.5n's prologues miss every other function of the
- * file. fn_80453E24 (the stream write) has the same loop (unrolled by four, ctr 2) and is down to
- * those steps. fn_80453C04 and fn_8045462C match (wave 42).
+ * fn_80454294 and fn_804549DC test the eight interpolators in an unrolled loop whose copies step
+ * the pointer (lwz 12(p); addi p,p,4); GC 1.3.2-2.7 fold every step into the offset at
+ * optimization level 2 and above, unrolled by hand or by `#pragma opt_unroll_loops`
+ * (probes/RenderWare_RpUVAnim_W41b.py), and none of the optimizer pragmas stops that (wave 42: a
+ * plain counted loop compiled with GC 1.0-1.2.5n gives exactly retail's copies, while 1.2.5n's
+ * prologues miss every other function of the file; probes/RenderWare_RpUVAnim_W42.py). Wave 44:
+ * both match written out as eight copies between `#pragma optimization_level 1` and `pop`, where
+ * GC/2.7 keeps each step (and still swaps it behind the next load); the last copy's step is dead
+ * and has to be written, and the size's first sum is written folded, since level 1 does not fold
+ * it (probes/RenderWare_RpUVAnim_W44*.py). The size function's draft tested nine slots; retail
+ * tests eight.
+ * Floor: fn_80453E24 (the stream write) has the same loop unrolled by four under a count of two
+ * (mtctr 2), each copy stepping the counter and the pointer. GC/2.7 unrolls the plain loop the
+ * same way but folds the pointer's steps (6 rows); at level 1 it does not unroll and the rest of
+ * the function changes, and a hand-written count of two folds everything at level 4 (W44c.py).
+ * A compiler-version difference; the unit stays NonMatching for this one function.
+ * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -404,6 +413,9 @@ void *fn_80453FB0(void *stream, s32 length, void *object) {
 }
 
 
+/* Level 1 keeps the pointer steps of the eight copies (see the header). */
+#pragma push
+#pragma optimization_level 1
 u32 fn_80454294(u32 *object) {
     if (fn_804549DC(object) == 0) {
         goto failure;
@@ -441,16 +453,13 @@ u32 fn_80454294(u32 *object) {
     if (entry[2] != 0) {
         size += 32;
     }
-    entry++;
-    if (entry[2] != 0) {
-        size += 32;
-    }
     goto success;
 failure:
     return 0;
 success:
     return size;
  }}
+#pragma pop
 
 u32 *fn_80454374(void *stream) {
     u32 *object = ((u32 *(*)(u32 *, u32))*(u32 *)((u8 *)lbl_805F15B4 + 0x118))(
@@ -672,6 +681,9 @@ u32 *fn_80454964(u32 *object, f32 value) {
 }
 
 
+/* Level 1 keeps the pointer steps of the eight copies (see the header). */
+#pragma push
+#pragma optimization_level 1
 s32 fn_804549DC(u32 *object) {
     u32 *entry = (u32 *)((u8 *)object + uvAnimMaterialOffset);
     if (entry[2] != 0) return 1;
@@ -689,5 +701,7 @@ s32 fn_804549DC(u32 *object) {
     if (entry[2] != 0) return 1;
     entry++;
     if (entry[2] != 0) return 1;
+    entry++;
     return 0;
 }
+#pragma pop
