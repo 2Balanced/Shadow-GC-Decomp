@@ -6,6 +6,10 @@
  * The file has no data, so its start (after CRI/sfd_sj.c, whose init/finish end at 0x803F05D0)
  * rests on what the functions do; it ends where CRI/sfd_sfh.c's callers of the parse entry
  * begin (they would expand it if they were in this file).
+ *
+ * Wave 46 (agent c5): fn_803F08F0 matches with an info pointer, a sub pointer taken from it and the
+ * inline reader. Open: fn_803F094C (registers only: retail colours the id counter after both
+ * parameters; inlined finders, open-coded loops with one or two counters and goto exits leave it).
  */
 #include <CRI/c6.h>
 
@@ -282,15 +286,12 @@ static inline s32 SfdHdrSubVal(SfdHdrSub *sub) {
 }
 
 s32 fn_803F08F0(SfdHdrHn *hn) {
-    SfdHdrSub *sub;
-    if (hn->info.valid == 0) {
+    SfdHdrInfo *info = &hn->info;
+    SfdHdrSub *sub = &info->sub;
+    if (info->valid == 0) {
         return -1;
     }
-    sub = &hn->info.sub;
-    if (sub->valid != 0) {
-        return sub->val;
-    }
-    return -1;
+    return SfdHdrSubVal(sub);
 }
 
 s32 fn_803F0894(void *hn) {

@@ -9,41 +9,21 @@
  * setup (0xFF000408/0xFF000409), the SJ release, the buffer setup of a new handle
  * (0xFF00040A/0xFF00040C) and the module's finish and init at the end (called by the library
  * finish and init in CRI/sfd_lib.c). The SJ objects are C "interfaces": a pointer to a function
- * table at +0. Not written yet: the buffer setup fn_803EFE5C (0x6D0 bytes). Open: the entry
- * functions that keep the entry base across the lock call (retail holds hn + i * 0x74 in one
- * register), the SJ chunk readers (scheduling) and fn_803EF03C (registers).
+ * table at +0. The SJ types moved to CRI/c6.h in wave 46 (CRI/sfd_adx.c uses them).
+ *
+ * Wave 46 (agent c5): fn_803EFE5C written (eight entries: three SJ ring buffers of types 4/5,
+ * two slot lists of type 1 sharing the 16 slots at +0x16B0, two plain buffers of type 2 and one
+ * empty entry of type 3; the buffer block is cut into eight pointers), 91%: the shapes are
+ * retail's but GC/2.7 keeps the eight pointers in registers or stores them late, where retail
+ * stores each one as it adds (a running pointer) and reloads it in every entry setup.
+ * Lever: the entry functions that keep hn + i * 0x74 in one register across the lock call (and
+ * fold 0x1310 into the field offsets) address the entry through
+ * (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt)) and ent[0]; that matched fn_803EF498,
+ * fn_803EF4F4, fn_803EF3E4 and fn_803EF2C0. Open: fn_803EF03C (1 row: the high word read before
+ * the branch), fn_803EF168 (1 row: retail copies the first zero into the second), fn_803EFD90
+ * (retail unrolls the release loop with the io pointer kept), the SJ chunk readers (scheduling).
  */
 #include <CRI/c6.h>
-
-typedef struct SfdChunk {
-    u8 *data;
-    s32 len;
-} SfdChunk;
-
-typedef struct SfdSj SfdSj;
-typedef struct SfdSjIf {
-    void *x00;
-    void *x04;
-    void *x08;
-    void (*destroy)(SfdSj *sj);                                 /* 0x0C */
-    void *(*getuuid)(SfdSj *sj);                                /* 0x10 */
-    void *x14;
-    void (*getchunk)(SfdSj *sj, s32 id, s32 n, SfdChunk *ck);   /* 0x18 */
-    void (*ungetchunk)(SfdSj *sj, s32 id, SfdChunk *ck);        /* 0x1C */
-    void (*putchunk)(SfdSj *sj, s32 id, SfdChunk *ck);          /* 0x20 */
-    s32 (*getnum)(SfdSj *sj, s32 id);                           /* 0x24 */
-} SfdSjIf;
-struct SfdSj {
-    SfdSjIf *vt;
-};
-
-typedef struct SfdSjInfo {
-    SfdChunk c1;
-    SfdChunk c2;
-    s32 x10;
-    s32 x14;
-    s32 x18;
-} SfdSjInfo;
 
 typedef struct SfdQuad {
     s32 a;
@@ -85,15 +65,47 @@ typedef struct SfdTrnEnt {
     s32 x44;
     s32 x48;
     s32 req;            /* 0x4C */
-    u8 pad[0x74 - 0x50];
+    s32 x50;            /* 0x50 */
+    u8 pad[0x74 - 0x54];
 } SfdTrnEnt;
+
+/* The io area of the entries without an SJ (types 1 to 3). */
+typedef struct SfdTrnSlot {
+    s32 x00;
+    u8 pad[0x88 - 0x04];
+} SfdTrnSlot;
+
+typedef struct SfdTrnBuf {
+    u8 *buf;            /* 0x00 (entry +0x10) */
+    s32 size;           /* 0x04 */
+    s32 x08;
+    s32 x0c;
+    SfdTrnSlot *slot;   /* 0x10 */
+    s32 x14;
+    s32 x18;
+    s32 x1c;
+    s32 x20;
+    s32 x24;
+    s32 x28;
+    s32 x2c;
+} SfdTrnBuf;
 
 typedef struct SfdSjHn {
     u8 pad0[0x44];
     s32 x44;            /* 0x44 */
     u8 pad1[0x1310 - 0x48];
-    SfdTrnEnt ent[3];   /* 0x1310 */
+    SfdTrnEnt ent[8];   /* 0x1310 */
+    SfdTrnSlot slot[16]; /* 0x16B0 */
 } SfdSjHn;
+
+/* The buffer parameters of a new handle: one block cut into seven buffers. */
+typedef struct SfdSjBufCprm {
+    s32 x00;
+    u8 *buf;            /* 0x04 */
+    s32 size[7];        /* 0x08 */
+    s32 x24;
+    s32 align;          /* 0x28 */
+} SfdSjBufCprm;
 
 void fn_803F1338(void *lock);
 void fn_803F1358(void *lock);
@@ -122,16 +134,168 @@ void fn_803F0530(void *work) {
 void fn_803F052C(void *work) {
 }
 
-void fn_803EFD90(SfdSjHn *hn) {
-    SfdTrnIo *io;
-    s32 i;
-    for (i = 0; i < 3; i++) {
-        io = &hn->ent[i].io;
-        if (hn->ent[i].type == 5 && io->u.s.cprm.sj != NULL) {
-            io->u.s.cprm.sj->vt->destroy(io->u.s.cprm.sj);
-            io->u.s.cprm.sj = NULL;
-        }
+static inline s32 SfdSjCreate(SfdSjCprm *cprm, u8 *buf, s32 size, s32 rest) {
+    cprm->x00 = 0;
+    cprm->buf = buf;
+    cprm->size = size - rest;
+    if (cprm->size <= 0) {
+        return fn_803F1478(NULL, 0xFF00040C);
     }
+    cprm->x10 = rest;
+    cprm->x14 = 0;
+    cprm->sj = fn_803CA96C(buf, cprm->size, rest);
+    if (cprm->sj == NULL) {
+        return fn_803F1478(NULL, 0xFF00040A);
+    }
+    return 0;
+}
+
+static inline void SfdSjEntHead(SfdTrnEnt *ent, s32 type, s32 used) {
+    ent->type = type;
+    ent->used = used;
+    ent->fa = 0;
+    ent->fb = 0;
+    ent->req = 9;
+    ent->x50 = 9;
+}
+
+static inline s32 SfdSjSetSjEnt(SfdTrnEnt *ent, u8 *buf, s32 size, s32 rest) {
+    s32 used;
+    s32 type;
+    s32 err;
+    SfdSjCprm cprm;
+    s32 lock;
+    if (size == 0) {
+        used = 0;
+        type = 4;
+    } else {
+        used = 1;
+        type = 5;
+        err = SfdSjCreate(&cprm, buf, size, rest);
+        if (err != 0) {
+            return err;
+        }
+        fn_803F1358(&lock);
+        ent->used = 1;
+        ent->io.u.s.cprm = cprm;
+        ent->io.u.s.lo = 0;
+        ent->io.u.s.hi = 0;
+        ent->io.cnt0 = 0;
+        ent->io.cnt1 = 0;
+        fn_803FB7E0(ent->io.x28);
+        fn_803F1338(&lock);
+    }
+    SfdSjEntHead(ent, type, used);
+    return 0;
+}
+
+static inline void SfdSjSetSlotEnt(SfdTrnEnt *ent, SfdSjHn *hn, u8 *buf, s32 size) {
+    SfdTrnBuf *p = (SfdTrnBuf *)&ent->io;
+    s32 i;
+    SfdSjEntHead(ent, 1, size != 0);
+    p->buf = buf;
+    p->size = size;
+    p->x08 = 0;
+    p->x0c = 0;
+    p->slot = hn->slot;
+    for (i = 0; i < 16; i++) {
+        p->slot[i].x00 = 0;
+    }
+}
+
+static inline void SfdSjSetBufEnt(SfdTrnEnt *ent, u8 *buf, s32 size) {
+    SfdTrnBuf *p = (SfdTrnBuf *)&ent->io;
+    SfdSjEntHead(ent, 2, size != 0);
+    p->buf = buf;
+    p->size = size;
+    p->x08 = 0;
+    p->x0c = 0;
+    p->slot = NULL;
+    p->x14 = 0;
+    p->x18 = 0;
+    p->x1c = 0;
+    p->x20 = 0;
+    p->x24 = 0;
+    p->x28 = 0;
+    p->x2c = 0;
+}
+
+static inline void SfdSjSetNullEnt(SfdTrnEnt *ent) {
+    SfdTrnBuf *p = (SfdTrnBuf *)&ent->io;
+    SfdSjEntHead(ent, 3, 1);
+    p->buf = NULL;
+    p->size = 0;
+    p->x08 = 0;
+    p->x0c = 0;
+    p->slot = NULL;
+    p->x14 = 0;
+    p->x18 = 0;
+    p->x1c = 0;
+    p->x20 = 0;
+    p->x24 = 0;
+    p->x28 = 0;
+    p->x2c = 0;
+}
+
+static inline void SfdSjCut(u8 **buf, SfdSjBufCprm *cprm) {
+    u8 *p = cprm->buf;
+    buf[0] = p;
+    p += cprm->size[0];
+    buf[1] = p;
+    p += cprm->size[1];
+    buf[2] = p;
+    p += cprm->size[2];
+    buf[3] = p;
+    p += cprm->size[3];
+    buf[4] = p;
+    p += cprm->size[4];
+    buf[5] = p;
+    p += cprm->size[5];
+    buf[6] = p;
+    p += cprm->size[6];
+    buf[7] = p;
+}
+
+s32 fn_803EFE5C(SfdSjHn *hn, SfdTrnEnt *ent, SfdSjBufCprm *cprm) {
+    u8 *buf[8];
+    s32 err;
+    s32 i;
+    buf[0] = cprm->buf;
+    for (i = 0; i < 7; i++) {
+        buf[i + 1] = buf[i] + cprm->size[i];
+    }
+    err = SfdSjSetSjEnt(&ent[0], buf[0], cprm->size[0], cprm->size[0] % cprm->align);
+    if (err != 0) {
+        return err;
+    }
+    err = SfdSjSetSjEnt(&ent[1], buf[1], cprm->size[1], 0x800);
+    if (err != 0) {
+        return err;
+    }
+    err = SfdSjSetSjEnt(&ent[2], buf[2], cprm->size[2], 0);
+    if (err != 0) {
+        return err;
+    }
+    SfdSjSetSlotEnt(&ent[3], hn, buf[3], cprm->size[3]);
+    SfdSjSetBufEnt(&ent[4], buf[4], cprm->size[4]);
+    SfdSjSetSlotEnt(&ent[5], hn, buf[5], cprm->size[5]);
+    SfdSjSetBufEnt(&ent[6], buf[6], cprm->size[6]);
+    SfdSjSetNullEnt(&ent[7]);
+    return 0;
+}
+
+static inline void SfdSjRelease(SfdSjHn *hn, s32 i) {
+    SfdTrnIo *io = &hn->ent[i].io;
+    if (hn->ent[i].type == 5 && io->u.s.cprm.sj != NULL) {
+        io->u.s.cprm.sj->vt->destroy(io->u.s.cprm.sj);
+        io->u.s.cprm.sj = NULL;
+    }
+}
+
+void fn_803EFD90(SfdSjHn *hn) {
+    SfdSjRelease(hn, 0);
+    SfdSjRelease(hn, 1);
+    SfdSjRelease(hn, 2);
 }
 
 static inline s32 SfdSjCprmBad(SfdSjCprm *cprm) {
@@ -213,6 +377,7 @@ static inline void SfdSjGetAll(SfdSj *sj, s32 id, SfdChunk *c1, SfdChunk *c2) {
 }
 
 s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdSj *sj;
     SfdChunk c1;
     SfdChunk c2;
@@ -223,8 +388,8 @@ s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     out->x10 = 0;
     out->x14 = 0;
     out->x18 = 0;
-    sj = hn->ent[i].io.u.s.cprm.sj;
-    if (hn->ent[i].used == 0 || sj == NULL) {
+    sj = h->ent[0].io.u.s.cprm.sj;
+    if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
     }
     SfdSjGetAll(sj, 0, &c1, &c2);
@@ -234,6 +399,7 @@ s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
 }
 
 s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdSj *sj;
     SfdChunk c1;
     SfdChunk c2;
@@ -244,8 +410,8 @@ s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     out->x10 = 0;
     out->x14 = 0;
     out->x18 = 0;
-    sj = hn->ent[i].io.u.s.cprm.sj;
-    if (hn->ent[i].used == 0 || sj == NULL) {
+    sj = h->ent[0].io.u.s.cprm.sj;
+    if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
     }
     SfdSjGetAll(sj, 1, &c1, &c2);
@@ -326,19 +492,20 @@ s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
 }
 
 void fn_803EF4F4(SfdSjHn *hn, s32 i, s32 *a, s32 *b) {
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     s32 lock[2];
     fn_803F1358(lock);
-    *a = hn->ent[i].io.u.s.lo;
-    *b = hn->ent[i].io.u.s.hi;
+    *a = h->ent[0].io.u.s.lo;
+    *b = h->ent[0].io.u.s.hi;
     fn_803F1338(lock);
 }
 
 void fn_803EF498(SfdSjHn *hn, s32 i, s32 a, s32 b) {
-    SfdTrnEnt *ent = &hn->ent[i];
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     s32 lock[2];
     fn_803F1358(lock);
-    ent->io.u.s.lo = a;
-    ent->io.u.s.hi = b;
+    h->ent[0].io.u.s.lo = a;
+    h->ent[0].io.u.s.hi = b;
     fn_803F1338(lock);
 }
 
@@ -351,14 +518,15 @@ s32 fn_803EF478(SfdSjHn *hn, s32 i) {
 }
 
 s32 fn_803EF3E4(SfdSjHn *hn, s32 i) {
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     s32 lock[2];
     s32 n;
     s32 m;
     fn_803F1358(lock);
-    n = hn->ent[i].io.cnt0;
-    m = hn->ent[i].io.cnt1;
+    n = h->ent[0].io.cnt0;
+    m = h->ent[0].io.cnt1;
     if (n == 0 && m != 0) {
-        n = m + hn->ent[i].io.u.s.cprm.sj->vt->getnum(hn->ent[i].io.u.s.cprm.sj, 1);
+        n = m + h->ent[0].io.u.s.cprm.sj->vt->getnum(h->ent[0].io.u.s.cprm.sj, 1);
     }
     if (n < 0) {
         n = 0x7FFFFFFF;
@@ -391,8 +559,9 @@ s32 fn_803EF324(SfdSjHn *hn, s32 i, s32 a, s32 b) {
 
 s32 fn_803EF2C0(SfdSjHn *hn, s32 i, s32 a, s32 b) {
     s32 ret = 0;
-    if (hn->ent[i].used == 0) {
-        ret = fn_803FDD44(hn, hn->ent[i].req, 0xC, a, b);
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
+    if (h->ent[0].used == 0) {
+        ret = fn_803FDD44(hn, h->ent[0].req, 0xC, a, b);
     }
     hn->x44 = 1;
     return ret;
@@ -416,13 +585,17 @@ s32 fn_803EF280(SfdSjHn *hn, s32 i) {
 
 s32 fn_803EF168(SfdSjHn *hn, s32 i) {
     SfdSj *sj = hn->ent[i].io.u.s.cprm.sj;
-    SfdChunk c1;
     SfdChunk c2;
-    if (hn->ent[i].used == 0 || sj == NULL) {
-        return 0;
+    SfdChunk c1;
+    s32 n1;
+    s32 n2;
+    n2 = n1 = 0;
+    if (hn->ent[i].used != 0 && sj != NULL) {
+        SfdSjGetAll(sj, 1, &c1, &c2);
+        n1 = c1.len;
+        n2 = c2.len;
     }
-    SfdSjGetAll(sj, 1, &c1, &c2);
-    return c1.len + c2.len;
+    return n1 + n2;
 }
 
 void fn_803EF068(SfdSj *sj, s32 *a, s32 *b) {
@@ -439,14 +612,13 @@ void fn_803EF068(SfdSj *sj, s32 *a, s32 *b) {
 }
 
 s64 fn_803EF03C(s64 t, u32 v) {
-    s64 hi;
+    s64 hi = t >> 32;
     s64 c;
     if (v < (u32)t) {
         c = 1;
     } else {
         c = 0;
     }
-    hi = t >> 32;
     hi += c;
     return (hi << 32) | v;
 }
