@@ -7,8 +7,8 @@
  * code call both), fn_804A6F8C walks a mesh's strip triangles, fn_804A6CDC / fn_804A6E34 find a
  * triangle's vertices (8- and 16-bit indices).
  * fn_804A8558 computes one triangle's binormal and tangent and was hand-written paired-single
- * assembly in the original (no prologue; psq_l/psq_st through GQR5..7, cr1/cr2): it stays
- * unwritten, so this file cannot become Matching.
+ * assembly in the original (no prologue; psq_l/psq_st through GQR5..7, cr1/cr2): it is kept as
+ * an asm function at the end of the file (wave 46).
  * Data: .sdata2 0x805FB498..0x805FB4C0 (fn_804A6F8C's three five-byte index tables, FLT_MAX and the
  * int to float constant; fn_804A8120 shares FLT_MAX).
  * Built with cflags_rw_r5.  Functions keep their fn_ symbols.
@@ -20,7 +20,13 @@
  * stride; declaration orders do not move them while the lookups are inline functions; written in
  * place they do, but then the first vertex's load merges with the marker test's), and the three
  * local tables keep retail's .sdata2 order (declared types, sizes, normal scales) with their stack
- * slots in GC/2.7's order. */
+ * slots in GC/2.7's order.
+ * Wave 46: fn_804A6CDC/fn_804A6E34 (23 rows each, retail v1 r11 / v2 r12, an extra `mr` in ours):
+ * v1/v2 declaration orders and types, the restart test without `next`, in an inline helper by
+ * pointer, compare orders and v0's type change nothing that helps
+ * (probes/RenderWare_RpMultiTextureGameCube_W46a1*.py). fn_804A6F8C: `#pragma opt_lifetimes off`
+ * halves it (1113 -> 526 shapesearch rows, not kept).
+ */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -53,8 +59,7 @@ typedef struct GcnStripTriangle {
     u8 uvSize;    /* 0x1E: bytes per texture coordinate component */
 } GcnStripTriangle;
 
-/* The binormal and tangent of one triangle (hand-written assembly in the original, not written
- * here). */
+/* The binormal and tangent of one triangle (hand-written assembly, at the end of the file). */
 void fn_804A8558(GcnStripTriangle *tri);
 
 /* Strip triangle `i` of 8-bit indices `stride` bytes apart; degenerate triangles that only
@@ -591,4 +596,94 @@ s32 fn_804A8478(RwGameCubeRenderNode *node) {
     return FALSE;
 }
 
-/* fn_804A8558: hand-written paired-single assembly in the original, not written here. */
+/* fn_804A8558: one triangle's binormal and tangent, hand-written paired-single assembly in the
+ * original. No compiler prologue or frame; it reads the positions through GQR5, the texture
+ * coordinates through GQR7 and the basis stream through GQR6 (psq_l/psq_st with those quantisers),
+ * compares in cr1 and cr2 (ps_cmpu0), and uses ps_sum0/ps_sum1/ps_rsqrte, none of which GC/2.7
+ * generates from C. */
+asm void fn_804A8558(GcnStripTriangle *tri) {
+    nofralloc
+    lbz r4, 28(r3)
+    rotlwi r4, r4, 1
+    lwz r5, 0(r3)
+    psq_l f0, 0(r5), 0, 5
+    add r5, r5, r4
+    psq_l f1, 0(r5), 1, 5
+    lwz r5, 4(r3)
+    psq_l f2, 0(r5), 0, 5
+    add r5, r5, r4
+    psq_l f3, 0(r5), 1, 5
+    lwz r5, 8(r3)
+    psq_l f4, 0(r5), 0, 5
+    add r5, r5, r4
+    psq_l f5, 0(r5), 1, 5
+    lwz r5, 16(r3)
+    psq_l f6, 0(r5), 0, 7
+    lwz r5, 20(r3)
+    psq_l f7, 0(r5), 0, 7
+    lwz r5, 24(r3)
+    psq_l f8, 0(r5), 0, 7
+    ps_sub f9, f2, f0
+    ps_sub f10, f3, f1
+    ps_sub f11, f4, f0
+    ps_sub f12, f5, f1
+    ps_sub f0, f7, f6
+    ps_sub f1, f8, f6
+    ps_muls1 f2, f9, f1
+    ps_muls1 f3, f10, f1
+    ps_muls1 f4, f11, f0
+    ps_muls1 f5, f12, f0
+    ps_sub f6, f4, f2
+    ps_sub f7, f5, f3
+    ps_merge10 f1, f1, f1
+    ps_mul f0, f0, f1
+    ps_merge10 f1, f0, f0
+    ps_cmpu0 cr2, f1, f0
+    lbz r4, 29(r3)
+    rotlwi r5, r4, 1
+    lwz r6, 12(r3)
+    psq_l f8, 0(r6), 0, 6
+    add r6, r6, r5
+    psq_l f9, 0(r6), 1, 6
+    add r6, r6, r4
+    ps_mul f10, f8, f6
+    ps_mul f11, f9, f7
+    ps_sum1 f12, f10, f10, f10
+    ps_sum0 f12, f11, f11, f12
+    ps_merge00 f12, f12, f12
+    ps_neg f12, f12
+    ps_madd f0, f8, f12, f6
+    ps_madd f1, f9, f12, f7
+    ps_mul f2, f0, f0
+    ps_mul f3, f1, f1
+    ps_sum1 f12, f2, f2, f2
+    ps_sum0 f12, f3, f3, f12
+    ps_sub f4, f4, f4
+    ps_cmpu0 cr1, f12, f4
+    ble cr1, L_804A864C
+    ps_rsqrte f12, f12
+    ps_muls0 f0, f0, f12
+    ps_muls0 f1, f1, f12
+L_804A864C:
+    ps_muls0 f2, f0, f9
+    ps_muls0 f3, f8, f1
+    ps_merge10 f8, f8, f8
+    ps_mul f4, f0, f8
+    ps_merge10 f5, f2, f3
+    ps_merge10 f6, f3, f2
+    ps_merge10 f7, f4, f4
+    ps_sub f2, f5, f6
+    ps_sub f3, f4, f7
+    bge cr2, L_804A867C
+    ps_neg f0, f0
+    ps_neg f1, f1
+L_804A867C:
+    psq_st f0, 0(r6), 0, 6
+    add r6, r6, r5
+    psq_st f1, 0(r6), 1, 6
+    add r6, r6, r4
+    psq_st f2, 0(r6), 0, 6
+    add r6, r6, r5
+    psq_st f3, 0(r6), 1, 6
+    blr
+}

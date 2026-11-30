@@ -8,9 +8,8 @@
  * the free list's parameters (0x805EDE98), its .sbss the module's RwModuleInfo (0x805F1560) and its
  * .sdata2 the pool 0.0f, 1.0f, pi/180 (0x805FB2A0..0x805FB2B0). The default multiply at
  * 0x8047E100 is the function the module open stores, not an rwSList one.
- * Not written: fn_8047EBB8 (RwMatrixMultiply) is hand-written paired-single assembly in the
- * original (psq_l/ps_madds blocks behind a bare frame) and stays unwritten, so this unit cannot
- * link. fn_8047E298 (the orthonormalise worker) and fn_8047E990 (RwMatrixOptimize) were written in
+ * fn_8047EBB8 (RwMatrixMultiply) is hand-written paired-single assembly in the original
+ * (psq_l/ps_madds blocks behind a bare frame) and is kept as an asm function (wave 46). fn_8047E298 (the orthonormalise worker) and fn_8047E990 (RwMatrixOptimize) were written in
  * wave 42.
  * fn_8047E750 and fn_8047E7A8 (the error measures) match since wave 43 through inline vector
  * helpers (R5Dot, R5LengthSq): written out in place their products and sums take other float
@@ -28,14 +27,19 @@
  * Flags: GC/2.7 -O4,p, no stmw/lmw, automatic inlining, -lang=c, writable pooled strings
  * (cflags_rw_r5). Measured per file against the other RenderWare flag sets: GC 2.0-2.7 give the
  * same code, GC 1.3.2, -O4,s, stmw/lmw and -inline noauto match fewer functions, and the
- * read-only string sets (cflags_rw_r3/r6/c) would move strings out of .data/.sdata. */
+ * read-only string sets (cflags_rw_r3/r6/c) would move strings out of .data/.sdata.
+ * Wave 46: fn_8047E298's three absolute values were tried as ternaries, `if (x < 0)`, `if (!(x >=
+ * 0))`, an inline R5Abs, a goto, a do/while(0) and an empty `;` arm, every combination (401
+ * variants, probes/RenderWare_RwMatrix_W46a1.py): none keeps retail's `bne`/`b` pair with its
+ * registers (best: the same 9 rows; three if-forms give 283 instructions but an mfcr test).
+ */
 #include "Game/rw/r5.h"
 
 void *fn_8047FC04(s32 entrySize, s32 entriesPerBlock, s32 alignment, s32 preallocBlocks, void *inPlace,
                   u32 hint);   /* RwFreeListCreateAndPreallocateSpace */
 RwBool fn_8047FCDC(void *freeList); /* RwFreeListDestroy */
 RwMatrix *fn_8047E100(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b);
-RwMatrix *fn_8047EBB8(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b); /* RwMatrixMultiply (assembly) */
+RwMatrix *fn_8047EBB8(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b); /* RwMatrixMultiply (asm, below) */
 f32 fn_80482394(f32 x); /* inverse square root */
 double sin(double x);
 double cos(double x);
@@ -331,6 +335,77 @@ RwMatrix *fn_8047E990(RwMatrix *matrix, const RwV3d *tolerance) {
 
 void fn_8047EBA0(u32 *object) {
     object[3] &= 0xFFFDFFFC;
+}
+
+/* RwMatrixMultiply: hand-written paired-single assembly in the original. It builds its own bare
+ * frame (stwu, then f30/f31 saved as both doubles and paired singles, stfd plus psq_st), which no
+ * compiler prologue does, and multiplies with interleaved psq_l/ps_muls0/ps_madds0/ps_madds1
+ * blocks; the flags word is the AND of the two inputs'. */
+asm RwMatrix *fn_8047EBB8(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b) {
+    nofralloc
+    stwu r1, -48(r1)
+    stfd f31, 32(r1)
+    psq_st f31, 40(r1), 0, 0
+    stfd f30, 16(r1)
+    psq_st f30, 24(r1), 0, 0
+    psq_l f8, 0(r5), 0, 0
+    psq_l f0, 0(r4), 0, 0
+    psq_l f2, 16(r4), 0, 0
+    ps_muls0 f12, f8, f0
+    psq_l f9, 16(r5), 0, 0
+    ps_muls0 f13, f8, f2
+    psq_l f4, 32(r4), 0, 0
+    psq_l f6, 48(r4), 0, 0
+    ps_muls0 f30, f8, f4
+    psq_l f11, 48(r5), 0, 0
+    ps_madds1 f12, f9, f0, f12
+    psq_l f10, 32(r5), 0, 0
+    ps_madds1 f13, f9, f2, f13
+    ps_madds0 f31, f8, f6, f11
+    psq_l f1, 8(r4), 1, 0
+    ps_madds1 f30, f9, f4, f30
+    psq_l f3, 24(r4), 1, 0
+    ps_madds0 f12, f10, f1, f12
+    psq_l f5, 40(r4), 1, 0
+    ps_madds1 f31, f9, f6, f31
+    psq_l f7, 56(r4), 1, 0
+    ps_madds0 f13, f10, f3, f13
+    psq_l f8, 8(r5), 1, 0
+    psq_st f12, 0(r3), 0, 0
+    ps_madds0 f30, f10, f5, f30
+    ps_madds0 f31, f10, f7, f31
+    psq_l f11, 56(r5), 1, 0
+    psq_st f13, 16(r3), 0, 0
+    ps_muls0 f12, f8, f0
+    psq_l f9, 24(r5), 1, 0
+    psq_st f30, 32(r3), 0, 0
+    ps_muls0 f13, f8, f2
+    psq_l f10, 40(r5), 1, 0
+    ps_madds1 f12, f9, f0, f12
+    lwz r0, 12(r4)
+    lwz r4, 12(r5)
+    ps_madds0 f11, f8, f6, f11
+    ps_muls0 f30, f8, f4
+    psq_st f31, 48(r3), 0, 0
+    ps_madds1 f13, f9, f2, f13
+    and r4, r0, r4
+    ps_madds1 f11, f9, f6, f11
+    stw r4, 12(r3)
+    ps_madds0 f12, f10, f1, f12
+    ps_madds1 f8, f9, f4, f30
+    ps_madds0 f13, f10, f3, f13
+    psq_st f12, 8(r3), 1, 0
+    ps_madds0 f11, f10, f7, f11
+    ps_madds0 f8, f10, f5, f8
+    psq_st f13, 24(r3), 1, 0
+    psq_st f8, 40(r3), 1, 0
+    psq_st f11, 56(r3), 1, 0
+    psq_l f31, 40(r1), 0, 0
+    lfd f31, 32(r1)
+    psq_l f30, 24(r1), 0, 0
+    lfd f30, 16(r1)
+    addi r1, r1, 48
+    blr
 }
 
 /* RwMatrixOrthoNormalize. */

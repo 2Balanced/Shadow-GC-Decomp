@@ -2154,7 +2154,7 @@ config.libs = [
             Object(Matching, "RenderWare/RwStreamIo.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwPluginStream.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwPlugin.c", cflags=cflags_rw_core),
-            Object(NonMatching, "RenderWare/RwV3d.c", cflags=cflags_rw_core),
+            Object(Matching, "RenderWare/RwV3d.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwResourcesHeap.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwChunkGroup.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwString.c", cflags=cflags_rw_core),
@@ -2178,7 +2178,7 @@ config.libs = [
             # drafts and are now C as well). RpUVAnim.c keeps its one string ("UVAnim") in .sdata, as
             # RenderWare's files with strings do, so its strings are writable.
             Object(Matching, "RenderWare/RpPTankGameCube.c", cflags=cflags_rw_c),
-            Object(NonMatching, "RenderWare/RpPTankGameCubeRender.c", cflags=cflags_rw_c),
+            Object(Matching, "RenderWare/RpPTankGameCubeRender.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpSkin.c", cflags=cflags_rw_c),
             Object(NonMatching, "RenderWare/RpSkinGameCube.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpUserData.c", cflags=cflags_rw_c),

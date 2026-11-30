@@ -4,9 +4,9 @@
  * the render callback, the stream blend helpers, and creating, destroying and selecting the
  * pipeline. Its .sbss is the two pipelines (0x805F1438, 8 bytes) and its .sdata2 pool
  * 0x805FAFB0..0x805FAFE8 (the instance callback's format tables and constants).
- * Not written, because the originals are hand-written paired-single assembly (no compiler prologue,
- * psq_lux/psq_stux loops through GQR6): the stream helpers fn_804459C0, fn_80445AE8 and
- * fn_80445C00.
+ * The stream helpers fn_804459C0, fn_80445AE8 and fn_80445C00 were hand-written paired-single
+ * assembly (no compiler prologue, psq_lux/psq_stux loops through GQR6) and are kept as asm
+ * functions (wave 46), with the evidence; fn_80444E7C is the one function left (see below).
  * Built as C without lmw/stmw at -O4,p, inlining only what is declared inline, in definition order
  * (cflags_rw_c; cflags_rw_r3, _r5 and _r6 give the same code; the render callback
  * fn_80445934 matches as C, where the old C++ unit under the game's flags did not). Names are
@@ -43,7 +43,7 @@ s32 fn_80462C28(void);
 void fn_80462C20(u32);
 void fn_804639AC(u32 *, u32);
 /* Hand-written paired-single assembly in the original (no compiler prologue, psq_lux/psq_stux
- * loops on GQR6): not written. */
+ * loops on GQR6): asm functions after the render callback. */
 void fn_804459C0(void *, void *, float *, float *, u32 *, u32, u32);
 void fn_80445AE8(void *, void *, float *, float *, u32 *, u32, u32);
 void fn_80445C00(void *, void *, u32, u32, u32);
@@ -594,6 +594,200 @@ void *fn_80445934(u32 *object, u32 argument) {
         fn_804639AC(object, argument);
     }
     return object;
+}
+
+/* The delta blend helpers, hand-written paired-single assembly in the original: none has a compiler
+ * prologue or frame, all three program nothing but read and write the instanced streams through
+ * GQR6 (psq_lux/psq_stux with the component size as the update stride), walk the run-length
+ * table with lbzu and compare in cr2, and count with bdnz encoded with a condition field (bc 16,1)
+ * that no compiler emits.
+ * fn_804459C0: dst = source + delta * *weight over the runs, the first target. */
+asm void fn_804459C0(void *dst, void *source, float *deltas, float *weight, u32 *runs,
+                     u32 componentSize, u32 scale) {
+    nofralloc
+    lwz r10, 4(r7)
+    cmpwi r10, 0
+    blelr+
+    lwz r11, 0(r7)
+    subi r11, r11, 1
+    lfs f0, 0(r6)
+    rotlwi r12, r8, 1
+    subf r3, r8, r3
+    subf r4, r8, r4
+L_804459E4:
+    lbzu r0, 1(r11)
+    cmpwi cr2, r0, 128
+    andi. r0, r0, 127
+    blt cr2, L_80445AB4
+    bgt+ L_80445A08
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt- L_804459E4
+    blr
+L_80445A08:
+    andi. r6, r0, 1
+    srawi r0, r0, 1
+    beq L_80445A48
+    psq_l f1, 0(r5), 0, 0
+    psq_l f2, 8(r5), 1, 0
+    addi r5, r5, 12
+    psq_lux f3, r4, r8, 0, 6
+    psq_lux f4, r4, r12, 1, 6
+    add r4, r4, r9
+    ps_madd f5, f1, f0, f3
+    ps_madd f6, f2, f0, f4
+    psq_stux f5, r3, r8, 0, 6
+    psq_stux f6, r3, r12, 1, 6
+    add r3, r3, r9
+    cmpwi r0, 0
+    ble L_80445AD8
+L_80445A48:
+    mtctr r0
+L_80445A4C:
+    psq_l f1, 0(r5), 0, 0
+    psq_l f2, 8(r5), 1, 0
+    psq_lux f3, r4, r8, 0, 6
+    psq_lux f4, r4, r12, 1, 6
+    add r4, r4, r9
+    psq_l f5, 12(r5), 0, 0
+    psq_l f6, 20(r5), 1, 0
+    psq_lux f7, r4, r8, 0, 6
+    psq_lux f8, r4, r12, 1, 6
+    add r4, r4, r9
+    addi r5, r5, 24
+    ps_madd f9, f1, f0, f3
+    ps_madd f10, f2, f0, f4
+    ps_madd f11, f5, f0, f7
+    ps_madd f12, f6, f0, f8
+    psq_stux f9, r3, r8, 0, 6
+    psq_stux f10, r3, r12, 1, 6
+    add r3, r3, r9
+    psq_stux f11, r3, r8, 0, 6
+    psq_stux f12, r3, r12, 1, 6
+    add r3, r3, r9
+    bc 17, 1, L_80445A4C
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt- L_804459E4
+    blr
+L_80445AB4:
+    ble- L_804459E4
+    mtctr r0
+L_80445ABC:
+    psq_lux f3, r4, r8, 0, 6
+    psq_lux f4, r4, r12, 1, 6
+    add r4, r4, r9
+    psq_stux f3, r3, r8, 0, 6
+    psq_stux f4, r3, r12, 1, 6
+    add r3, r3, r9
+    bc 17, 1, L_80445ABC
+L_80445AD8:
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt- L_804459E4
+    blr
+}
+
+/* fn_80445AE8: dst += delta * *weight over the runs, every later target. */
+asm void fn_80445AE8(void *dst, void *source, float *deltas, float *weight, u32 *runs,
+                     u32 componentSize, u32 scale) {
+    nofralloc
+    lwz r10, 4(r7)
+    cmpwi r10, 0
+    blelr
+    lwz r11, 0(r7)
+    subi r11, r11, 1
+    lfs f0, 0(r6)
+    rotlwi r12, r8, 1
+    subf r3, r8, r3
+    subf r4, r8, r4
+L_80445B0C:
+    lbzu r0, 1(r11)
+    cmpwi cr2, r0, 128
+    andi. r0, r0, 127
+    blt cr2, L_80445BDC
+    bgt+ L_80445B30
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt L_80445B0C
+    blr
+L_80445B30:
+    andi. r6, r0, 1
+    srawi r0, r0, 1
+    beq L_80445B70
+    psq_l f1, 0(r5), 0, 0
+    psq_l f2, 8(r5), 1, 0
+    addi r5, r5, 12
+    psq_lux f3, r4, r8, 0, 6
+    psq_lux f4, r4, r12, 1, 6
+    add r4, r4, r9
+    ps_madd f5, f1, f0, f3
+    ps_madd f6, f2, f0, f4
+    psq_stux f5, r3, r8, 0, 6
+    psq_stux f6, r3, r12, 1, 6
+    add r3, r3, r9
+    cmpwi r0, 0
+    ble L_80445BF0
+L_80445B70:
+    mtctr r0
+L_80445B74:
+    psq_l f1, 0(r5), 0, 0
+    psq_l f2, 8(r5), 1, 0
+    psq_lux f3, r4, r8, 0, 6
+    psq_lux f4, r4, r12, 1, 6
+    add r4, r4, r9
+    psq_l f5, 12(r5), 0, 0
+    psq_l f6, 20(r5), 1, 0
+    psq_lux f7, r4, r8, 0, 6
+    psq_lux f8, r4, r12, 1, 6
+    add r4, r4, r9
+    ps_madd f9, f1, f0, f3
+    ps_madd f10, f2, f0, f4
+    ps_madd f11, f5, f0, f7
+    ps_madd f12, f6, f0, f8
+    psq_stux f9, r3, r8, 0, 6
+    psq_stux f10, r3, r12, 1, 6
+    add r3, r3, r9
+    psq_stux f11, r3, r8, 0, 6
+    psq_stux f12, r3, r12, 1, 6
+    add r3, r3, r9
+    addi r5, r5, 24
+    bc 16, 1, L_80445B74
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt L_80445B0C
+    blr
+L_80445BDC:
+    add r6, r8, r12
+    add r6, r6, r9
+    mullw r6, r0, r6
+    add r4, r4, r6
+    add r3, r3, r6
+L_80445BF0:
+    subi r10, r10, 1
+    cmpwi r10, 0
+    bgt L_80445B0C
+    blr
+}
+
+/* fn_80445C00: copies count source vertices into the stream unchanged (no target applies). */
+asm void fn_80445C00(void *dst, void *source, u32 componentSize, u32 scale, u32 count) {
+    nofralloc
+    cmpwi r7, 0
+    blelr+
+    mtctr r7
+    rotlwi r8, r5, 1
+    subf r3, r5, r3
+    subf r4, r5, r4
+L_80445C18:
+    psq_lux f0, r4, r5, 0, 6
+    psq_lux f1, r4, r8, 1, 6
+    add r4, r4, r6
+    psq_stux f0, r3, r5, 0, 6
+    psq_stux f1, r3, r8, 1, 6
+    add r3, r3, r6
+    bc 16, 1, L_80445C18
+    blr
 }
 
 u32 fn_80445C38(void *object) {

@@ -8,9 +8,9 @@
  * boundary); RpUserData.c follows. Built as C with cflags_rw_c (configure.py), the flags the skin
  * code was matched with in wave 40.
  *
- * Not written: fn_80450D6C, fn_80450F68, fn_80451080, fn_80451254, fn_804513C4, fn_80451618,
- * fn_804517C8: hand-written paired-single assembly (they save their own registers and use
- * psq_l/psq_st), which stays unwritten, so this file cannot become Matching.
+ * fn_80450D6C, fn_80450F68, fn_80451080, fn_80451254, fn_804513C4, fn_80451618 and fn_804517C8
+ * were hand-written paired-single assembly (they save their own registers and use psq_l/psq_st)
+ * and are kept as asm functions ahead of fn_80451A6C (wave 46), with the evidence.
  * fn_8044D554 (positions only) and fn_8044D6E8 (positions and normals) set GQR5-GQR7 around the
  * paired-single routines with short `asm` statements that only read or write those special
  * registers (wave 42); the saved GQR5 is a volatile local, which keeps it at 8(r1) as retail has
@@ -32,6 +32,10 @@
  * the mesh's first-run offset, GC/2.7 adds the two offsets first in every spelling tried,
  * probes/RenderWare_RpSkinGameCube_W43*.py; the run counts are read into locals once, which gives
  * retail's counted and unrolled loops, and the first run is a byte offset).
+ * Wave 46: shapesearch on fn_8044DE74 finds `#pragma opt_strength_reduction off` with every local
+ * hoisted to the top (remaining, list, skin, i, ltm, mesh, callback) at 53 rows from 107 (not kept);
+ * fn_80451BCC's mesh pointer (retail r25, GC/2.7 the loop counter's r23) does not move with the
+ * mesh declared at the top either.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -1674,6 +1678,898 @@ R2ResEntry *fn_80450938(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
     fn_80394F2C();
     return (R2ResEntry *)block;
  } } } } }}
+}
+
+/* The skinning loops, hand-written paired-single assembly in the original. None has a compiler
+ * prologue: each builds a bare frame (stwu, then stfd/stw of exactly the registers it uses at the
+ * bottom of the frame, no LR save), reads the vertex streams through GQR5/GQR6 with
+ * psq_lux/psq_lu, transforms with ps_madds0/ps_madds1 blocks, compares weights into cr5-cr7
+ * (ps_cmpo1) and writes back with psq_stux.
+ * fn_80450D6C: the bone matrix palette, skin-to-bone times bone for each used bone. */
+asm void fn_80450D6C(R2Matrix *out, const R2Matrix *skinToBone, const R2Matrix *bones,
+                     const R2Matrix *last, const u8 *usedBones, u32 numUsedBones) {
+    nofralloc
+    stwu r1, -152(r1)
+    stfd f14, 8(r1)
+    stfd f15, 16(r1)
+    stfd f16, 24(r1)
+    stfd f17, 32(r1)
+    stfd f18, 40(r1)
+    stfd f19, 48(r1)
+    stfd f20, 56(r1)
+    stfd f21, 64(r1)
+    stfd f22, 72(r1)
+    stfd f23, 80(r1)
+    stfd f24, 88(r1)
+    stfd f25, 96(r1)
+    stfd f26, 104(r1)
+    stfd f27, 112(r1)
+    stfd f28, 120(r1)
+    stfd f29, 128(r1)
+    stfd f30, 136(r1)
+    stfd f31, 144(r1)
+    mtctr r8
+    psq_l f0, 0(r6), 0, 0
+    psq_l f1, 8(r6), 1, 0
+    psq_l f2, 16(r6), 0, 0
+    psq_l f3, 24(r6), 1, 0
+    psq_l f4, 32(r6), 0, 0
+    psq_l f5, 40(r6), 1, 0
+    psq_l f6, 48(r6), 0, 0
+    psq_l f7, 56(r6), 1, 0
+    subi r7, r7, 1
+L_80450DE0:
+    lbzu r11, 1(r7)
+    rotlwi r11, r11, 6
+    add r12, r5, r11
+    psq_l f8, 0(r12), 0, 0
+    psq_l f10, 16(r12), 0, 0
+    ps_muls0 f24, f0, f8
+    psq_l f9, 8(r12), 1, 0
+    ps_muls0 f25, f1, f8
+    psq_l f11, 24(r12), 1, 0
+    ps_muls0 f26, f0, f10
+    psq_l f12, 32(r12), 0, 0
+    ps_muls0 f27, f1, f10
+    psq_l f13, 40(r12), 1, 0
+    ps_madds1 f24, f2, f8, f24
+    psq_l f14, 48(r12), 0, 0
+    ps_madds1 f25, f3, f8, f25
+    psq_l f15, 56(r12), 1, 0
+    ps_madds1 f26, f2, f10, f26
+    ps_madds1 f27, f3, f10, f27
+    ps_madds0 f24, f4, f9, f24
+    ps_madds0 f25, f5, f9, f25
+    ps_madds0 f26, f4, f11, f26
+    add r12, r4, r11
+    psq_l f16, 0(r12), 0, 0
+    ps_madds0 f27, f5, f11, f27
+    psq_l f17, 8(r12), 1, 0
+    ps_muls0 f28, f0, f12
+    psq_l f18, 16(r12), 0, 0
+    ps_muls0 f29, f1, f12
+    psq_l f19, 24(r12), 1, 0
+    ps_madds0 f30, f0, f14, f6
+    psq_l f20, 32(r12), 0, 0
+    ps_madds0 f31, f1, f14, f7
+    psq_l f21, 40(r12), 1, 0
+    ps_madds1 f28, f2, f12, f28
+    psq_l f22, 48(r12), 0, 0
+    ps_madds1 f29, f3, f12, f29
+    psq_l f23, 56(r12), 1, 0
+    ps_madds1 f30, f2, f14, f30
+    ps_madds1 f31, f3, f14, f31
+    ps_madds0 f28, f4, f13, f28
+    ps_madds0 f29, f5, f13, f29
+    ps_madds0 f30, f4, f15, f30
+    ps_madds0 f31, f5, f15, f31
+    ps_muls0 f8, f24, f16
+    ps_muls0 f9, f25, f16
+    ps_muls0 f10, f24, f18
+    ps_muls0 f11, f25, f18
+    ps_madds1 f8, f26, f16, f8
+    ps_madds1 f9, f27, f16, f9
+    ps_madds1 f10, f26, f18, f10
+    ps_madds1 f11, f27, f18, f11
+    ps_madds0 f8, f28, f17, f8
+    ps_madds0 f9, f29, f17, f9
+    ps_madds0 f10, f28, f19, f10
+    add r12, r3, r11
+    psq_st f8, 0(r12), 0, 0
+    ps_madds0 f11, f29, f19, f11
+    psq_st f9, 8(r12), 1, 0
+    ps_muls0 f12, f24, f20
+    psq_st f10, 16(r12), 0, 0
+    ps_muls0 f13, f25, f20
+    psq_st f11, 24(r12), 1, 0
+    ps_madds0 f14, f24, f22, f30
+    ps_madds0 f15, f25, f22, f31
+    ps_madds1 f12, f26, f20, f12
+    ps_madds1 f13, f27, f20, f13
+    ps_madds1 f14, f26, f22, f14
+    ps_madds1 f15, f27, f22, f15
+    ps_madds0 f12, f28, f21, f12
+    ps_madds0 f13, f29, f21, f13
+    ps_madds0 f14, f28, f23, f14
+    ps_madds0 f15, f29, f23, f15
+    psq_st f12, 32(r12), 0, 0
+    psq_st f13, 40(r12), 1, 0
+    psq_st f14, 48(r12), 0, 0
+    psq_st f15, 56(r12), 1, 0
+    bdnz L_80450DE0
+    lfd f14, 8(r1)
+    lfd f15, 16(r1)
+    lfd f16, 24(r1)
+    lfd f17, 32(r1)
+    lfd f18, 40(r1)
+    lfd f19, 48(r1)
+    lfd f20, 56(r1)
+    lfd f21, 64(r1)
+    lfd f22, 72(r1)
+    lfd f23, 80(r1)
+    lfd f24, 88(r1)
+    lfd f25, 96(r1)
+    lfd f26, 104(r1)
+    lfd f27, 112(r1)
+    lfd f28, 120(r1)
+    lfd f29, 128(r1)
+    lfd f30, 136(r1)
+    lfd f31, 144(r1)
+    addi r1, r1, 152
+    blr
+}
+
+/* fn_80450F68: the blend job, positions only, two weights per vertex. */
+asm void fn_80450F68(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -24(r1)
+    stfd f30, 8(r1)
+    stfd f31, 16(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_80451070
+    lwz r6, 0(r5)
+    lwz r7, 8(r5)
+    lwz r8, 16(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r9, r8, 1
+    subf r6, r8, r6
+    subf r7, r8, r7
+    ps_sub f30, f30, f30
+    subi r5, r5, 2
+    subi r4, r4, 2
+    lhzu r0, 2(r5)
+    psq_lux f8, r7, r8, 0, 6
+    psq_lux f9, r7, r9, 1, 6
+L_80450FBC:
+    rlwinm r10, r0, 30, 18, 25
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f10, f0, f8, f6
+    ps_madds0 f11, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f10, f2, f8, f10
+    ps_madds1 f11, f3, f8, f11
+    psq_lu f31, 2(r4), 0, 5
+    ps_madds0 f10, f4, f9, f10
+    ps_madds0 f11, f5, f9, f11
+    ps_cmpo1 cr5, f31, f30
+    ps_muls0 f10, f10, f31
+    ps_muls0 f11, f11, f31
+    ble cr5, L_80451058
+    clrlslwi r10, r0, 24, 6
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds1 f10, f12, f31, f10
+    ps_madds1 f11, f13, f31, f11
+L_80451058:
+    lhzu r0, 2(r5)
+    psq_lux f8, r7, r8, 0, 6
+    psq_lux f9, r7, r9, 1, 6
+    psq_stux f10, r6, r8, 0, 6
+    psq_stux f11, r6, r9, 1, 6
+    bdnz L_80450FBC
+L_80451070:
+    lfd f30, 8(r1)
+    lfd f31, 16(r1)
+    addi r1, r1, 24
+    blr
+}
+
+/* fn_80451080: the blend job, positions and normals, two weights per vertex. */
+asm void fn_80451080(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -88(r1)
+    stw r29, 8(r1)
+    stw r30, 12(r1)
+    stw r31, 16(r1)
+    stfd f24, 24(r1)
+    stfd f25, 32(r1)
+    stfd f26, 40(r1)
+    stfd f27, 48(r1)
+    stfd f28, 56(r1)
+    stfd f29, 64(r1)
+    stfd f30, 72(r1)
+    stfd f31, 80(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_80451220
+    lwz r6, 0(r5)
+    lwz r7, 4(r5)
+    lwz r8, 8(r5)
+    lwz r9, 12(r5)
+    lwz r10, 16(r5)
+    lwz r11, 20(r5)
+    lwz r12, 24(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r30, r10, 1
+    rotlwi r31, r11, 1
+    subi r5, r5, 2
+    subi r4, r4, 2
+    subf r6, r10, r6
+    subf r7, r11, r7
+    subf r8, r10, r8
+    subf r9, r11, r9
+    ps_sub f13, f13, f13
+    lhzu r0, 2(r5)
+    psq_lux f8, r8, r10, 0, 6
+    psq_lux f9, r8, r30, 1, 6
+L_80451114:
+    rlwinm r29, r0, 30, 18, 25
+    add r29, r29, r3
+    psq_lux f10, r9, r11, 0, 7
+    psq_lux f11, r9, r31, 1, 7
+    add r9, r9, r12
+    psq_l f0, 0(r29), 0, 0
+    psq_l f1, 8(r29), 1, 0
+    psq_l f6, 48(r29), 0, 0
+    psq_l f7, 56(r29), 1, 0
+    ps_muls0 f26, f0, f10
+    ps_muls0 f27, f1, f10
+    psq_l f2, 16(r29), 0, 0
+    psq_l f3, 24(r29), 1, 0
+    ps_madds0 f24, f0, f8, f6
+    ps_madds0 f25, f1, f8, f7
+    psq_l f4, 32(r29), 0, 0
+    psq_l f5, 40(r29), 1, 0
+    ps_madds1 f26, f2, f10, f26
+    ps_madds1 f27, f3, f10, f27
+    psq_lu f12, 2(r4), 0, 5
+    ps_madds1 f24, f2, f8, f24
+    ps_madds1 f25, f3, f8, f25
+    ps_cmpo1 cr7, f12, f13
+    ps_madds0 f26, f4, f11, f26
+    ps_madds0 f27, f5, f11, f27
+    ps_madds0 f24, f4, f9, f24
+    ps_madds0 f25, f5, f9, f25
+    ps_muls0 f26, f26, f12
+    ps_muls0 f27, f27, f12
+    ps_muls0 f24, f24, f12
+    ps_muls0 f25, f25, f12
+    ble cr7, L_804511FC
+    clrlslwi r29, r0, 24, 6
+    add r29, r29, r3
+    psq_l f0, 0(r29), 0, 0
+    psq_l f1, 8(r29), 1, 0
+    psq_l f6, 48(r29), 0, 0
+    psq_l f7, 56(r29), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r29), 0, 0
+    psq_l f3, 24(r29), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r29), 0, 0
+    psq_l f5, 40(r29), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds1 f26, f30, f12, f26
+    ps_madds1 f27, f31, f12, f27
+    ps_madds1 f24, f28, f12, f24
+    ps_madds1 f25, f29, f12, f25
+L_804511FC:
+    lhzu r0, 2(r5)
+    psq_lux f8, r8, r10, 0, 6
+    psq_lux f9, r8, r30, 1, 6
+    psq_stux f26, r7, r11, 0, 7
+    psq_stux f27, r7, r31, 1, 7
+    add r7, r7, r12
+    psq_stux f24, r6, r10, 0, 6
+    psq_stux f25, r6, r30, 1, 6
+    bdnz L_80451114
+L_80451220:
+    lwz r29, 8(r1)
+    lwz r30, 12(r1)
+    lwz r31, 16(r1)
+    lfd f24, 24(r1)
+    lfd f25, 32(r1)
+    lfd f26, 40(r1)
+    lfd f27, 48(r1)
+    lfd f28, 56(r1)
+    lfd f29, 64(r1)
+    lfd f30, 72(r1)
+    lfd f31, 80(r1)
+    addi r1, r1, 88
+    blr
+}
+
+/* fn_80451254: the blend job, positions only, three weights per vertex. */
+asm void fn_80451254(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -24(r1)
+    stfd f30, 8(r1)
+    stfd f31, 16(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_804513B4
+    lwz r6, 0(r5)
+    lwz r7, 8(r5)
+    lwz r8, 16(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r9, r8, 1
+    subi r5, r5, 1
+    subi r4, r4, 1
+    subf r6, r8, r6
+    subf r7, r8, r7
+L_80451298:
+    ps_sub f0, f0, f0
+    psq_lu f30, 1(r4), 1, 5
+    psq_lu f31, 1(r4), 1, 5
+    ps_merge00 f30, f30, f31
+    psq_lu f31, 1(r4), 1, 5
+    lbzu r10, 1(r5)
+    lbzu r11, 1(r5)
+    lbzu r12, 1(r5)
+    ps_cmpo1 cr5, f30, f0
+    ps_cmpo0 cr6, f31, f0
+    psq_lux f8, r7, r8, 0, 6
+    psq_lux f9, r7, r9, 1, 6
+    clrlslwi r10, r10, 24, 6
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f10, f0, f8, f6
+    ps_madds0 f11, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f10, f2, f8, f10
+    ps_madds1 f11, f3, f8, f11
+    ps_madds0 f10, f4, f9, f10
+    ps_madds0 f11, f5, f9, f11
+    ps_muls0 f10, f10, f30
+    ps_muls0 f11, f11, f30
+    ble cr5, L_804513A8
+    clrlslwi r11, r11, 24, 6
+    add r11, r11, r3
+    psq_l f0, 0(r11), 0, 0
+    psq_l f1, 8(r11), 1, 0
+    psq_l f6, 48(r11), 0, 0
+    psq_l f7, 56(r11), 1, 0
+    psq_l f2, 16(r11), 0, 0
+    psq_l f3, 24(r11), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r11), 0, 0
+    psq_l f5, 40(r11), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds1 f10, f12, f30, f10
+    ps_madds1 f11, f13, f30, f11
+    ble cr6, L_804513A8
+    clrlslwi r12, r12, 24, 6
+    add r12, r12, r3
+    psq_l f0, 0(r12), 0, 0
+    psq_l f1, 8(r12), 1, 0
+    psq_l f6, 48(r12), 0, 0
+    psq_l f7, 56(r12), 1, 0
+    psq_l f2, 16(r12), 0, 0
+    psq_l f3, 24(r12), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r12), 0, 0
+    psq_l f5, 40(r12), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds0 f10, f12, f31, f10
+    ps_madds0 f11, f13, f31, f11
+L_804513A8:
+    psq_stux f10, r6, r8, 0, 6
+    psq_stux f11, r6, r9, 1, 6
+    bdnz L_80451298
+L_804513B4:
+    lfd f30, 8(r1)
+    lfd f31, 16(r1)
+    addi r1, r1, 24
+    blr
+}
+
+/* fn_804513C4: the blend job, positions and normals, three weights per vertex. */
+asm void fn_804513C4(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -88(r1)
+    stw r27, 8(r1)
+    stw r28, 12(r1)
+    stw r29, 16(r1)
+    stw r30, 20(r1)
+    stw r31, 24(r1)
+    stfd f25, 32(r1)
+    stfd f26, 40(r1)
+    stfd f27, 48(r1)
+    stfd f28, 56(r1)
+    stfd f29, 64(r1)
+    stfd f30, 72(r1)
+    stfd f31, 80(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_804515E0
+    lwz r6, 0(r5)
+    lwz r7, 4(r5)
+    lwz r8, 8(r5)
+    lwz r9, 12(r5)
+    lwz r10, 16(r5)
+    lwz r11, 20(r5)
+    lwz r12, 24(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r27, r10, 1
+    rotlwi r28, r11, 1
+    subi r5, r5, 1
+    subi r4, r4, 1
+    subf r6, r10, r6
+    subf r7, r11, r7
+    subf r8, r10, r8
+    subf r9, r11, r9
+L_8045144C:
+    ps_sub f0, f0, f0
+    psq_lu f12, 1(r4), 1, 5
+    psq_lu f13, 1(r4), 1, 5
+    ps_merge00 f12, f12, f13
+    psq_lu f13, 1(r4), 1, 5
+    psq_lux f8, r8, r10, 0, 6
+    psq_lux f9, r8, r27, 1, 6
+    ps_cmpo1 cr5, f12, f0
+    ps_cmpo0 cr6, f13, f0
+    psq_lux f10, r9, r11, 0, 7
+    psq_lux f11, r9, r28, 1, 7
+    add r9, r9, r12
+    lbzu r29, 1(r5)
+    clrlslwi r29, r29, 24, 6
+    add r29, r29, r3
+    lbzu r30, 1(r5)
+    clrlslwi r30, r30, 24, 6
+    add r30, r30, r3
+    lbzu r31, 1(r5)
+    clrlslwi r31, r31, 24, 6
+    add r31, r31, r3
+    psq_l f0, 0(r29), 0, 0
+    psq_l f1, 8(r29), 1, 0
+    psq_l f6, 48(r29), 0, 0
+    psq_l f7, 56(r29), 1, 0
+    ps_muls0 f26, f0, f10
+    ps_muls0 f27, f1, f10
+    psq_l f2, 16(r29), 0, 0
+    psq_l f3, 24(r29), 1, 0
+    ps_madds0 f24, f0, f8, f6
+    ps_madds0 f25, f1, f8, f7
+    psq_l f4, 32(r29), 0, 0
+    psq_l f5, 40(r29), 1, 0
+    ps_madds1 f26, f2, f10, f26
+    ps_madds1 f27, f3, f10, f27
+    ps_madds1 f24, f2, f8, f24
+    ps_madds1 f25, f3, f8, f25
+    ps_madds0 f26, f4, f11, f26
+    ps_madds0 f27, f5, f11, f27
+    ps_madds0 f24, f4, f9, f24
+    ps_madds0 f25, f5, f9, f25
+    ps_muls0 f26, f26, f12
+    ps_muls0 f27, f27, f12
+    ps_muls0 f24, f24, f12
+    ps_muls0 f25, f25, f12
+    ble cr5, L_804515C8
+    psq_l f0, 0(r30), 0, 0
+    psq_l f1, 8(r30), 1, 0
+    psq_l f6, 48(r30), 0, 0
+    psq_l f7, 56(r30), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r30), 0, 0
+    psq_l f3, 24(r30), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r30), 0, 0
+    psq_l f5, 40(r30), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds1 f26, f30, f12, f26
+    ps_madds1 f27, f31, f12, f27
+    ps_madds1 f24, f28, f12, f24
+    ps_madds1 f25, f29, f12, f25
+    ble cr6, L_804515C8
+    psq_l f0, 0(r31), 0, 0
+    psq_l f1, 8(r31), 1, 0
+    psq_l f6, 48(r31), 0, 0
+    psq_l f7, 56(r31), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r31), 0, 0
+    psq_l f3, 24(r31), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r31), 0, 0
+    psq_l f5, 40(r31), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds0 f26, f30, f13, f26
+    ps_madds0 f27, f31, f13, f27
+    ps_madds0 f24, f28, f13, f24
+    ps_madds0 f25, f29, f13, f25
+L_804515C8:
+    psq_stux f26, r7, r11, 0, 7
+    psq_stux f27, r7, r28, 1, 7
+    add r7, r7, r12
+    psq_stux f24, r6, r10, 0, 6
+    psq_stux f25, r6, r27, 1, 6
+    bdnz L_8045144C
+L_804515E0:
+    lwz r27, 8(r1)
+    lwz r28, 12(r1)
+    lwz r29, 16(r1)
+    lwz r30, 20(r1)
+    lwz r31, 24(r1)
+    lfd f25, 32(r1)
+    lfd f26, 40(r1)
+    lfd f27, 48(r1)
+    lfd f28, 56(r1)
+    lfd f29, 64(r1)
+    lfd f30, 72(r1)
+    lfd f31, 80(r1)
+    addi r1, r1, 88
+    blr
+}
+
+/* fn_80451618: the blend job, positions only, four weights per vertex. */
+asm void fn_80451618(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -24(r1)
+    stfd f30, 8(r1)
+    stfd f31, 16(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_804517B8
+    lwz r6, 0(r5)
+    lwz r7, 8(r5)
+    lwz r8, 16(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r9, r8, 1
+    subi r5, r5, 4
+    subi r4, r4, 2
+    subf r6, r8, r6
+    subf r7, r8, r7
+L_8045165C:
+    ps_sub f0, f0, f0
+    psq_lu f30, 2(r4), 0, 5
+    psq_lu f31, 2(r4), 0, 5
+    lwzu r0, 4(r5)
+    psq_lux f8, r7, r8, 0, 6
+    psq_lux f9, r7, r9, 1, 6
+    ps_cmpo1 cr5, f30, f0
+    ps_cmpo0 cr6, f31, f0
+    ps_cmpo1 cr7, f31, f0
+    rlwinm r10, r0, 14, 18, 25
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f10, f0, f8, f6
+    ps_madds0 f11, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f10, f2, f8, f10
+    ps_madds1 f11, f3, f8, f11
+    ps_madds0 f10, f4, f9, f10
+    ps_madds0 f11, f5, f9, f11
+    ps_muls0 f10, f10, f30
+    ps_muls0 f11, f11, f30
+    ble cr5, L_804517AC
+    rlwinm r10, r0, 22, 18, 25
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds1 f10, f12, f30, f10
+    ps_madds1 f11, f13, f30, f11
+    ble cr6, L_804517AC
+    rlwinm r10, r0, 30, 18, 25
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds0 f10, f12, f31, f10
+    ps_madds0 f11, f13, f31, f11
+    ble cr7, L_804517AC
+    clrlslwi r10, r0, 24, 6
+    add r10, r10, r3
+    psq_l f0, 0(r10), 0, 0
+    psq_l f1, 8(r10), 1, 0
+    psq_l f6, 48(r10), 0, 0
+    psq_l f7, 56(r10), 1, 0
+    psq_l f2, 16(r10), 0, 0
+    psq_l f3, 24(r10), 1, 0
+    ps_madds0 f12, f0, f8, f6
+    ps_madds0 f13, f1, f8, f7
+    psq_l f4, 32(r10), 0, 0
+    psq_l f5, 40(r10), 1, 0
+    ps_madds1 f12, f2, f8, f12
+    ps_madds1 f13, f3, f8, f13
+    ps_madds0 f12, f4, f9, f12
+    ps_madds0 f13, f5, f9, f13
+    ps_madds1 f10, f12, f31, f10
+    ps_madds1 f11, f13, f31, f11
+L_804517AC:
+    psq_stux f10, r6, r8, 0, 6
+    psq_stux f11, r6, r9, 1, 6
+    bdnz L_8045165C
+L_804517B8:
+    lfd f30, 8(r1)
+    lfd f31, 16(r1)
+    addi r1, r1, 24
+    blr
+}
+
+/* fn_804517C8: the blend job, positions and normals, four weights per vertex. */
+asm void fn_804517C8(const R2Matrix *matrices, R2Skin *skin, R2SkinBlendJob *job) {
+    nofralloc
+    stwu r1, -80(r1)
+    stw r29, 8(r1)
+    stw r30, 12(r1)
+    stw r31, 16(r1)
+    stfd f25, 24(r1)
+    stfd f26, 32(r1)
+    stfd f27, 40(r1)
+    stfd f28, 48(r1)
+    stfd f29, 56(r1)
+    stfd f30, 64(r1)
+    stfd f31, 72(r1)
+    lwz r0, 28(r5)
+    cmpwi r0, 0
+    mtctr r0
+    ble L_80451A3C
+    lwz r6, 0(r5)
+    lwz r7, 4(r5)
+    lwz r8, 8(r5)
+    lwz r9, 12(r5)
+    lwz r10, 16(r5)
+    lwz r11, 20(r5)
+    lwz r12, 24(r5)
+    lwz r5, 40(r4)
+    lwz r4, 36(r4)
+    rotlwi r29, r10, 1
+    rotlwi r30, r11, 1
+    subi r5, r5, 4
+    subi r4, r4, 2
+    subf r6, r10, r6
+    subf r7, r11, r7
+    subf r8, r10, r8
+    subf r9, r11, r9
+L_80451848:
+    ps_sub f0, f0, f0
+    psq_lu f12, 2(r4), 0, 5
+    psq_lu f13, 2(r4), 0, 5
+    lwzu r0, 4(r5)
+    psq_lux f8, r8, r10, 0, 6
+    psq_lux f9, r8, r29, 1, 6
+    ps_cmpo1 cr5, f12, f0
+    ps_cmpo0 cr6, f13, f0
+    ps_cmpo1 cr7, f13, f0
+    psq_lux f10, r9, r11, 0, 7
+    psq_lux f11, r9, r30, 1, 7
+    add r9, r9, r12
+    rlwinm r31, r0, 14, 18, 25
+    add r31, r31, r3
+    psq_l f0, 0(r31), 0, 0
+    psq_l f1, 8(r31), 1, 0
+    psq_l f6, 48(r31), 0, 0
+    psq_l f7, 56(r31), 1, 0
+    ps_muls0 f26, f0, f10
+    ps_muls0 f27, f1, f10
+    psq_l f2, 16(r31), 0, 0
+    psq_l f3, 24(r31), 1, 0
+    ps_madds0 f24, f0, f8, f6
+    ps_madds0 f25, f1, f8, f7
+    psq_l f4, 32(r31), 0, 0
+    psq_l f5, 40(r31), 1, 0
+    ps_madds1 f26, f2, f10, f26
+    ps_madds1 f27, f3, f10, f27
+    ps_madds1 f24, f2, f8, f24
+    ps_madds1 f25, f3, f8, f25
+    ps_madds0 f26, f4, f11, f26
+    ps_madds0 f27, f5, f11, f27
+    ps_madds0 f24, f4, f9, f24
+    ps_madds0 f25, f5, f9, f25
+    ps_muls0 f26, f26, f12
+    ps_muls0 f27, f27, f12
+    ps_muls0 f24, f24, f12
+    ps_muls0 f25, f25, f12
+    ble cr5, L_80451A24
+    rlwinm r31, r0, 22, 18, 25
+    add r31, r31, r3
+    psq_l f0, 0(r31), 0, 0
+    psq_l f1, 8(r31), 1, 0
+    psq_l f6, 48(r31), 0, 0
+    psq_l f7, 56(r31), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r31), 0, 0
+    psq_l f3, 24(r31), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r31), 0, 0
+    psq_l f5, 40(r31), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds1 f26, f30, f12, f26
+    ps_madds1 f27, f31, f12, f27
+    ps_madds1 f24, f28, f12, f24
+    ps_madds1 f25, f29, f12, f25
+    ble cr6, L_80451A24
+    rlwinm r31, r0, 30, 18, 25
+    add r31, r31, r3
+    psq_l f0, 0(r31), 0, 0
+    psq_l f1, 8(r31), 1, 0
+    psq_l f6, 48(r31), 0, 0
+    psq_l f7, 56(r31), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r31), 0, 0
+    psq_l f3, 24(r31), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r31), 0, 0
+    psq_l f5, 40(r31), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds0 f26, f30, f13, f26
+    ps_madds0 f27, f31, f13, f27
+    ps_madds0 f24, f28, f13, f24
+    ps_madds0 f25, f29, f13, f25
+    ble cr7, L_80451A24
+    clrlslwi r31, r0, 24, 6
+    add r31, r31, r3
+    psq_l f0, 0(r31), 0, 0
+    psq_l f1, 8(r31), 1, 0
+    psq_l f6, 48(r31), 0, 0
+    psq_l f7, 56(r31), 1, 0
+    ps_muls0 f30, f0, f10
+    ps_muls0 f31, f1, f10
+    psq_l f2, 16(r31), 0, 0
+    psq_l f3, 24(r31), 1, 0
+    ps_madds0 f28, f0, f8, f6
+    ps_madds0 f29, f1, f8, f7
+    psq_l f4, 32(r31), 0, 0
+    psq_l f5, 40(r31), 1, 0
+    ps_madds1 f30, f2, f10, f30
+    ps_madds1 f31, f3, f10, f31
+    ps_madds1 f28, f2, f8, f28
+    ps_madds1 f29, f3, f8, f29
+    ps_madds0 f30, f4, f11, f30
+    ps_madds0 f31, f5, f11, f31
+    ps_madds0 f28, f4, f9, f28
+    ps_madds0 f29, f5, f9, f29
+    ps_madds1 f26, f30, f13, f26
+    ps_madds1 f27, f31, f13, f27
+    ps_madds1 f24, f28, f13, f24
+    ps_madds1 f25, f29, f13, f25
+L_80451A24:
+    psq_stux f26, r7, r11, 0, 7
+    psq_stux f27, r7, r30, 1, 7
+    add r7, r7, r12
+    psq_stux f24, r6, r10, 0, 6
+    psq_stux f25, r6, r29, 1, 6
+    bdnz L_80451848
+L_80451A3C:
+    lwz r29, 8(r1)
+    lwz r30, 12(r1)
+    lwz r31, 16(r1)
+    lfd f25, 24(r1)
+    lfd f26, 32(r1)
+    lfd f27, 40(r1)
+    lfd f28, 48(r1)
+    lfd f29, 56(r1)
+    lfd f30, 64(r1)
+    lfd f31, 72(r1)
+    addi r1, r1, 80
+    blr
 }
 
 void *fn_80451A6C(u32 *context, u32 *node) {
