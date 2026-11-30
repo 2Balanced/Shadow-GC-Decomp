@@ -428,12 +428,14 @@ build described above):
   function, so the three units left here are worth the same try;
 - `this` in r31 and a pooled `.rodata` base in r30 (`Game/GiGameOver.cpp`,
   `Game/TGiCommandWindow.cpp`): a string that goes through a value of its own flips the pair but
-  then takes a scratch register from a constant;
+  then takes a scratch register from a constant (wave 43: `TGiCommandWindow` matches with the RCPtr's own test
+  written out instead of its inline `Get()`, see "Source levers measured in wave 43");
 - `this` or a float parameter in the first saved register with declared locals after it
   (`EggShadowAndroid::vfDisp_0x64`, `fn_8029EB5C`);
 - a switch whose arms were still separate blocks when it was lowered and were joined afterwards
   (`MemoryCard::PollOpen`), and two constant returns kept as branches (`fn_801E7094` in
-  `Game/Target.cpp`).
+  `Game/Target.cpp`). (Wave 43: `PollOpen` matches with a dead store in each of the
+  arms and `opt_dead_assignments` and `opt_propagation` off around it.)
 
 ## Source levers measured in wave 40
 
@@ -959,6 +961,96 @@ read back, weak copies that fold elsewhere left out) and each winner confirmed b
   (0x8035C770, `Game/csdLoader.cpp`): its inferred `(float, long, long)` was renamed
   `MakePatternFrame__Q24Chao3CSDFllf` (the callee and the copy `EvaluateTrack` inlines compile the
   same under every order, `probes/Game_csdLoader_W43K2.py`), and `ApplyLink` matches without a cast.
+
+## Source levers measured in wave 43 (long tail and RenderWare)
+
+The long-tail and RenderWare passes of wave 43 flipped 22 units (with the link blockers above and
+MetroTRK's vector table, 28 this wave). What closed them, by kind:
+
+- **Optimizer pragmas scoped to one function.** `#pragma <name> off` before one definition and
+  `#pragma <name> reset` after it changes that function only, and closed functions that had
+  resisted every source shape:
+  - `opt_common_subs off`: `Game/LightColli`'s `fn_801EEB2C`. Common-subexpression elimination
+    had made the pooled `.data` base a long-lived variable, coloured after every temporary; with
+    the pass off it is an ordinary temporary in retail's r4. It also halves `RenderWare/RpWorldStream`'s
+    `fn_80454CE4` and `DevilDoomCtrlUnit_PsychoObjectControl::Tick` without closing them.
+  - `opt_loop_invariants off`: `Game/StageCameraPostProcess`'s `Tick` (loop counter and iterator
+    swapped) and `RenderWare/RwImage`'s `fn_804893B8` (with a declaration order).
+  - `opt_lifetimes off`, always together with declaration-order changes:
+    `StageManager::OnStageDataLoaded`, `Game/ClumpUpdater`'s `fn_80015B60`.
+  - `opt_dead_assignments off`: `PlayerCharaColliImpl::Update`; with `opt_propagation off` and a
+    dead store in each of three switch arms, `MemoryCard::PollOpen` (the stores keep the arms
+    apart while the switch is lowered and are dropped afterwards; either pragma alone does
+    nothing).
+  - `opt_propagation off` (wave 40's lever): `ArkCannon::Aim`, `BkChaos::StretchCallback`,
+    `RenderWare/RpClump`'s `fn_80456560`.
+  - `opt_pointer_analysis` is OFF by default in this build; `on` took `Game/MotionLib`'s
+    `fn_804210E4` from 19 rows to 4.
+  - Accepted but no use found: `float_constants`, `pool_strings`, `readonly_strings`,
+    `ppc_opt_bclr_bcctr`. `peephole off` around one function changes no code in the game units
+    (only the file-wide form does; it works per function in `Game/csdMotionPalette`, which has
+    other flags). `opt_strength_reduction off` changed no game-unit code, but took `RenderWare/RpSkinGameCube`'s
+    `fn_8044DD1C` from 41 rows to 21. Check that a pragma changes some code before trusting a
+    no-effect result: GC/2.7 warns about an unknown one only under `-w all`.
+- **The callee's declaration steers the caller.** Arguments are generated in declaration order,
+  and their types count: `Coaster::Behave` matches once `fn_8001C91C` takes its byte as `u8` (the
+  `const u8` to `u8` conversion makes the `lbz` more urgent) with the float parameter declared
+  first. `ArkCannon::Aim` needed `fn_8040F8FC` to return `float`.
+- **An inline call among a call's arguments is evaluated first** (`Game/BossSonicDesireMove`: an
+  inline `ScaleVector(const Vec3f &, float)` re-reads `target->` after the vector calls and loads
+  the speed into f31 before `Normalize`, as retail).
+- **A temporary's constructor comes out of line when the call that takes it is itself an argument
+  of an inline call** (the implicit assignment, or the copy constructor of `Vec2f d = f(...)`).
+  Binding the result to a const reference first keeps it inline
+  (`EggMecaCtrlUnit_IronBall::GetThrowVelocity`).
+- **Const-ness and integer types change evaluation order.** `BalloonGenerator::Spawn` reads pi
+  through `Game/MathConstants.h`'s const float; through `GadgetUtil.h`'s non-const
+  `lbl_805FAD38` GC/2.7 computes pi / 180 ahead of 360 / total (other units reading pi through
+  `GadgetUtil.h` may have the same residue). `Game/BulletGun`'s bullet records are const, so the
+  static initializer's stores move freely, as retail's. `int` instead of `s32` (`long`) on a field
+  decides whether a load is reused (`TGiCommandWindowImpl::UpdateWindow`).
+- **Writing an inline's body out changes the register order** (`TGiCommandWindowImpl::InitProject`:
+  the RCPtr's own test instead of its `Get()`; `Game/GiGameOver.cpp`'s constructor has the same
+  pool-base residue).
+- **Two functions of equal size can trade places unseen.** objdiff matches functions by name, so
+  `MemoryCard::RequestFormat` and `RequestFreeBlocks` read 100% each while their code sat in each
+  other's places; the relink failed until their definitions were swapped.
+- **Data:** `MSL_RUNTIME_ERROR_IMPL` instead of `_STRING` puts "_RefCountedPtr out of memory" at
+  the end of `.rodata`, and a second trailing null entry gives the gadget table retail's 4-byte
+  hole (`Game/GadgetModelInfo`); an uncalled `UnkRuntimeErrorUser` (the `Game/Spring.cpp` trick)
+  restores `std::runtime_error`'s base list and vtables (`Game/EggMecaCtrlUnit`, whose own
+  constructor and destructor are inline so that its vtable is weak, see "Every vtable of a unit
+  weak"); `MakeShake` as an ordinary function instead of an inline one gives retail's
+  control-block order (`Game/CameraManager`); an uncalled function at the end of the file places
+  the zeroed `sp_counted_base` vtable (`Game/BkChaos`).
+- **RenderWare (C):**
+  - Saved registers follow the declaration order of the locals (GC/1.3.2 files).
+  - `glyphs[n++]` gives retail's two induction registers. Indexing by the loop counter instead of
+    walking pointers gives the strength-reduced copies retail's registers (`RtFSyst`).
+  - A byte copy through a static inline function puts the loads before the stores. Four products
+    then four sums avoid `fmadds`. Vector maths through inline functions (dot product, squared
+    length) gives retail's float registers where the same code in place does not (`RwMatrix`).
+  - Whether a helper is a nested inline or written in place changes which variable is coloured
+    first (`RwStreamIo`).
+  - `index = 0; ... index++` stays out of constant propagation where `index = 1` is folded into
+    the addresses (`RpDMorphGameCube`'s `fn_80444A2C`). A constant kept in a variable and
+    multiplied with `*=` gives `li` + `mullw`; a product with the constant gives `mulli`
+    (`RpHAnim`'s `fn_80446780`).
+  - Local array initializers inside an inline function are laid out in ascending stack order, a
+    function's own arrays descending.
+  - C puts a const scalar in `.sdata`; a one-element static const array goes to `.sdata2`
+    (`RpTriStrip`'s `lbl_805FB170`).
+  - Unsolved: GC/2.7 turns `(u == v) ? v : 0` into a branchless select where retail branches
+    (`RpMatFX`'s `fn_804A1A08`).
+  - The hand-written assembly routines of `RwMatrix` and `RwV3d` do not switch the peephole
+    optimizer off for the rest of their files in retail.
+- **Inline assembler:** GC/2.7's has no data, fill or alignment directive; `opword` places one
+  word. MetroTRK's vector table (`TRK_MINNOW_DOLPHIN/.../__exception.c`) writes its zero fill as
+  zero words and its banner as four-character constants.
+- **Tools:** `tools/fnside.py` stripped objdump's `<symbol+offset>` annotation up to the first `>`,
+  so template names left text behind and `tools/pprobe.py` counted every branch and call of such
+  functions as a difference; fixed this wave. `tools/pprobe.py` does not find build statements
+  that ninja wraps after `build $` (`strtold`); a wrapper worked around it.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

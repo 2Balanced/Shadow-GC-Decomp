@@ -40,7 +40,9 @@ def instructions(obj, symbol):
         hex_field = hex_field.strip()
         if not re.fullmatch(r"(?:[0-9a-f]{2} ?){4}", hex_field.replace(" ", "")):
             continue
-        text = re.sub(r"<[^>]*>", "", text).strip()
+        # objdump's "<symbol+offset>" annotation ends the line; template names nest '<' and '>',
+        # so strip from the first '<' to the end rather than to the first '>'
+        text = re.sub(r"\s*<.*>\s*$", "", text).strip()
         # drop bare branch/call targets left over by the annotation strip
         text = re.sub(r"^(bl|b|ba|b\w*)\s+[0-9a-fx+-]+\s*$", r"\1", text)
         ins.append((int(off_field, 16), hex_field.replace(" ", ""), text))
