@@ -4,26 +4,17 @@
  * (0x805FAF28..0x805FAF40) repeats 0.0f, 1.0f and 5.0f of Game/gcaxSndVoice.c's and ends padded to
  * 8 bytes; the next pool (0x805FAF40) repeats 0.0f and 1.0f again.
  * C with the game's flags: definitions in reverse address order.
- * Function and member names are inferred from behavior. NonMatching:
- * - fn_8043E0E8 (5 rows): retail copies the zeroed channel counter into the register that holds
- *   0 (`mr r23,r21`), the sign of the loop being in an inline function; with the loop in one
- *   (and the reset written as a macro, since an inline calling an inline is not inlined at level
- *   1) the copy appears but the counter and the channel pointer trade r21/r22 (about 20 shapes,
- *   probes/Game_gcaxSndPlayer.py). Wave 42: `#pragma opt_propagation off` around the function, in
- *   place or over every inline form of the earlier table, gives 5 to 53 rows
- *   (probes/Game_gcaxSndPlayer_W42b.py); in the inline form the swap stays with the counter as
- *   `register`, a copy of the player (const or not, before or after the counter), the counter
- *   initialised at its declaration, an int return, a const parameter, two counters and a named
- *   count (17 rows each); the counter passed by pointer goes back to the in-place 5 rows
- *   (probes/Game_gcaxSndPlayer_W42c.py). In place, ++j, a do loop and a per-channel inline
- *   (over the player or the channel) stay at 5 rows, a u32 counter or the counter declared last
- *   go to 22 to 54, the whole set-up as an inline to 29; `j = 0` as its own statement after the
- *   memset, the flag, the volume or the fades (with and without propagation off) stays at 5.
+ * Function and member names are inferred from behavior. Notes:
+ * - fn_8043E0E8 matches since wave 44: retail copies the zeroed channel counter into the register
+ *   that holds 0 (`mr r23,r21`), the sign of the loop being in an inline function, and has the
+ *   counter in r21 below the channel pointer in r22. The loop is the inline InitChannels, which
+ *   takes the channel array (not the player) and names each channel in a local declared in the
+ *   loop; with the player as its parameter, the channel indexed in place, or the local declared
+ *   ahead of the counter, the two registers trade places (17 rows; some 45 shapes over waves 41
+ *   to 44, probes/Game_gcaxSndPlayer*.py).
  * - fn_8043DAE4 matches with `#pragma opt_propagation off` scoped to it (wave 42,
  *   probes/Game_gcaxSndPlayer_W42.py): the masked bend then stays in the parameter's r5 and the
- *   channel takes r4.
- * Wave 43 (probes/Game_gcaxSndPlayer_W43P.py): every optimizer pragma scoped to fn_8043E0E8, alone
- * and in pairs, gives 5 rows or more (common subexpressions off 73). */
+ *   channel takes r4. */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -58,6 +49,35 @@ static inline void ResetChannel(GcaxPlayer *player, int channel) {
     OSRestoreInterrupts(interrupt);
 }
 
+/* Resets one channel (the body of ResetChannel over a channel pointer; a macro, because an inline
+ * function that calls an inline function is not inlined at level 1). */
+#define RESET_CHANNEL(c)                                                                           \
+    {                                                                                              \
+        u32 interrupt = OSDisableInterrupts();                                                     \
+        (c)->field_0x0 = 0;                                                                        \
+        (c)->m_volume = 100;                                                                       \
+        (c)->m_pan = 0x40;                                                                         \
+        (c)->m_bendRaw = 0x2000;                                                                   \
+        (c)->m_expression = 0x7F;                                                                  \
+        (c)->m_depth = 0;                                                                          \
+        (c)->field_0x28 = 0;                                                                       \
+        (c)->field_0x24 = -1;                                                                      \
+        (c)->field_0x38 = 0x88888888;                                                              \
+        (c)->field_0x3C = 2290649344.0f;                                                           \
+        (c)->field_0x40 = 2290649344.0f;                                                           \
+        OSRestoreInterrupts(interrupt);                                                            \
+    }
+
+/* Numbers and resets a player's sixteen channels (name inferred). */
+static inline void InitChannels(GcaxChannel *channels) {
+    int j;
+    for (j = 0; j < 16; j++) {
+        GcaxChannel *c = &channels[j];
+        c->field_0x4 = j;
+        RESET_CHANNEL(c);
+    }
+}
+
 /* Resets a channel's controllers. */
 void fn_8043E228(GcaxPlayer *player, int channel) {
     ResetChannel(player, channel);
@@ -65,7 +85,6 @@ void fn_8043E228(GcaxPlayer *player, int channel) {
 
 /* Takes a free player and sets it up. */
 GcaxPlayer *fn_8043E0E8(void) {
-    int j;
     u32 interrupt = OSDisableInterrupts();
     int i;
     GcaxPlayer *player;
@@ -87,10 +106,7 @@ found:
     player->field_0x10 = 1.0f;
     player->m_volumeFade.m_remaining = -1.0f;
     player->m_speedFade.m_remaining = -1.0f;
-    for (j = 0; j < 16; j++) {
-        player->m_channels[j].field_0x4 = j;
-        ResetChannel(player, j);
-    }
+    InitChannels(player->m_channels);
     OSRestoreInterrupts(interrupt);
     return player;
 }

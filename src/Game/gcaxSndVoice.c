@@ -16,7 +16,16 @@
  * other two do not move (probes/Game_gcaxSndVoice_W43_*.py); fn_8043C89C's locals declared at the
  * top in retail's saved-register order (region, table, first, the layer count, i, the region
  * count, j; then data, key, bank, list) under opt_lifetimes off give 63 rows
- * (probes/Game_gcaxSndVoice_W43b.py). */
+ * (probes/Game_gcaxSndVoice_W43b.py). Wave 44 (probes/Game_gcaxSndVoice_W44.py): fn_8043C89C has
+ * retail's 77 instructions in retail's order (10 rows, registers only). What gave the shape:
+ * fn_8043CA7C takes what its caller has (int bank and typed pointers; as u32 each argument was a
+ * conversion the loops hoisted: a late copy of the bank and the layer formed in r3 and copied);
+ * the list's next node goes through a local of its own that is tested and read (cmplwi r3 / mr
+ * r17,r3 and the item through r3, where testing the saved node gave mr.); the locals stand at the
+ * top and copy propagation is off, as for its sibling fn_8043C9D0. The saved registers left are a
+ * permutation over the fifteen locals' declaration order (the order kept is the best of 900
+ * sampled orders and an 8-round climb of tools/shapesearch.py). fn_8043CA7C still works over
+ * word offsets inside; fn_8043C2A4 and it were not reached this wave. */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -45,8 +54,8 @@ void *fn_8043B560(u32, GcaxListNode **, void (*)(void *));
 GcaxListNode *fn_8043B3DC(GcaxListNode **, GcaxListNode *);
 void fn_8043BB54(GcaxGroup *group);
 void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player);
-void fn_8043CA7C(u32 bank, GcaxVoice *object, u32 groupEntry, u32 table, u32 entry, int value,
-                 u32 firstBase, u32 data);
+void fn_8043CA7C(int bank, GcaxVoice *object, GcaxLayer *groupEntry, GcaxProgramBank *table,
+                 GcaxRegion *entry, int value, u8 *firstBase, u32 data);
 GcaxListNode *fn_8043C12C(GcaxListNode **list, void *item);
 GcaxGroup *fn_8043BCDC(int priority);
 GcaxGroup *fn_8043BBC8(int priority, int count);
@@ -385,8 +394,12 @@ u32 fn_8043D20C(int value, float factor) {
 }
 
 /* Starts a voice: the region's sample, its pitch, envelope and mix. NonMatching draft. */
-void fn_8043CA7C(u32 bank, GcaxVoice *object, u32 groupEntry, u32 table, u32 entry, int value,
-                 u32 firstBase, u32 data) {
+void fn_8043CA7C(int bank, GcaxVoice *object, GcaxLayer *layerArg, GcaxProgramBank *tableArg,
+                 GcaxRegion *regionArg, int value, u8 *firstArg, u32 data) {
+    u32 groupEntry = (u32)layerArg;
+    u32 table = (u32)tableArg;
+    u32 entry = (u32)regionArg;
+    u32 firstBase = (u32)firstArg;
     u32 *params = (u32 *)object;
     u8 *entryPtr = (u8 *)entry;
     u8 *tablePtr = (u8 *)table;
@@ -641,37 +654,51 @@ int fn_8043C9D0(int bank, u32 program, int key) {
 #pragma opt_propagation reset
 
 /* Starts one voice of the list for every region of the program that covers the key. */
+#pragma opt_propagation off
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, u32 data) {
-    GcaxListNode *node = NULL;
-    GcaxProgramBank *table = (GcaxProgramBank *)lbl_805F1404->m_programBanks[bank].m_data;
+    GcaxListNode *node;
+    int layerCount;
+    u8 *first;
+    int i;
+    GcaxLayer *layers;
+    int regionCount;
+    int j;
+    GcaxTableRef *programs;
+    GcaxListNode *next;
+    GcaxRegion *regions;
+    GcaxProgramBank *table;
+    GcaxTableRef regionRef;
+    GcaxTableRef layerRef;
+    GcaxRegion *region;
+    GcaxLayer *layer;
+    node = NULL;
+    table = (GcaxProgramBank *)lbl_805F1404->m_programBanks[bank].m_data;
     if (table != NULL && GCAX_REF_COUNT(table->m_programs) > program) {
-        GcaxTableRef *programs = (GcaxTableRef *)((u8 *)table + GCAX_REF_OFFSET(table->m_programs));
-        GcaxTableRef layerRef = programs[program];
-        u8 *first = (u8 *)table + GCAX_REF_OFFSET(table->m_first);
-        int i = 0;
-        int layerCount = GCAX_REF_COUNT(layerRef);
-        GcaxLayer *layers = (GcaxLayer *)((u8 *)table + GCAX_REF_OFFSET(layerRef));
-        while (i < layerCount) {
-            GcaxLayer *layer = &layers[i];
-            int j = 0;
-            GcaxTableRef regionRef = layer->m_regions;
-            int regionCount = GCAX_REF_COUNT(regionRef);
-            GcaxRegion *regions = (GcaxRegion *)((u8 *)table + GCAX_REF_OFFSET(regionRef));
-            while (j < regionCount) {
-                GcaxRegion *region = &regions[j];
+        programs = (GcaxTableRef *)((u8 *)table + GCAX_REF_OFFSET(table->m_programs));
+        layerRef = programs[program];
+        first = (u8 *)table + GCAX_REF_OFFSET(table->m_first);
+        layers = (GcaxLayer *)((u8 *)table + GCAX_REF_OFFSET(layerRef));
+        layerCount = GCAX_REF_COUNT(layerRef);
+        for (i = 0; i < layerCount; i++) {
+            layer = &layers[i];
+            regionRef = layer->m_regions;
+            regions = (GcaxRegion *)((u8 *)table + GCAX_REF_OFFSET(regionRef));
+            regionCount = GCAX_REF_COUNT(regionRef);
+            for (j = 0; j < regionCount; j++) {
+                region = &regions[j];
                 if (region->m_keyLow <= key && key <= region->m_keyHigh) {
-                    node = fn_8043B3DC(list, node);
-                    if (node != NULL && node->m_item != NULL) {
-                        fn_8043CA7C(bank, (GcaxVoice *)node->m_item, (u32)layer, (u32)table,
-                                    (u32)region, key, (u32)first, data);
+                    next = fn_8043B3DC(list, node);
+                    node = next;
+                    if (next != NULL && next->m_item != NULL) {
+                        fn_8043CA7C(bank, (GcaxVoice *)next->m_item, layer, table, region, key,
+                                    first, data);
                     }
                 }
-                j++;
             }
-            i++;
         }
     }
 }
+#pragma opt_propagation reset
 
 /* Works out a voice's AX mix (main, aux A, aux B / surround) from the channel's volume,
  * expression and pan, the voice's velocity and envelope, and the player's volume. */
@@ -1032,8 +1059,9 @@ void fn_8043BD80(GcaxVoice *voice) {
     }
     if ((voice->m_flags & 0x80000000) != 0 && (voice->m_flags & 1) != 0) {
         if ((voice->m_flags & 0x40000000) == 0) {
-            fn_8043CA7C(voice->field_0xE4, voice, voice->field_0xE8, voice->field_0xEC,
-                        voice->field_0xF0, voice->field_0xF4, voice->field_0xF8, voice->field_0xFC);
+            fn_8043CA7C(voice->field_0xE4, voice, (GcaxLayer *)voice->field_0xE8,
+                        (GcaxProgramBank *)voice->field_0xEC, (GcaxRegion *)voice->field_0xF0,
+                        voice->field_0xF4, (u8 *)voice->field_0xF8, voice->field_0xFC);
         }
         voice->m_flags &= 0xFFFFFFFE;
     }

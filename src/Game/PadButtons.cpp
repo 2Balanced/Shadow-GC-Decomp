@@ -65,27 +65,30 @@ inline bool Matches(u32 mask, u32 buttons) {
     return false;
 }
 
+/* One mask of a logical button (name inferred). */
+inline u32 GetMask(int button, int index) {
+    return s_buttons[button][index];
+}
+
 /* Selects the default table. */
 extern "C" void fn_803563C0(void) {
     s_buttons = s_defaultButtons;
 }
 
 /* Whether logical button button was pressed on pad pad; remembers the pad that pressed button 1.
- *
- * NonMatching (99%): the 88 instructions are retail's instruction for instruction, only the saved
- * registers are a permutation of retail's set: retail keeps the counters in r27, the button row
- * offset in r28, the pad offset in r29 and the mask in r30, while GC/2.7 puts the mask in the
- * first saved slot r27 and shifts everything else up. Declaring the mask at function scope moves
- * 3 rows of the 18 (28 shapes probed in probes/Game_PadButtons.py and probes/Game_PadButtons2.py,
- * floor 15). */
+ * The masks are read through the inline GetMask: a value read through an inline function is a
+ * compiler temporary and is coloured apart from the named locals, which gives retail's saved
+ * registers (the mask in r30, above the pad offset in r29 and the button row offset in r28). Read
+ * in place, the mask took the lowest of the three under 28 shapes (probes/Game_PadButtons.py and
+ * probes/Game_PadButtons2.py). */
 extern "C" bool fn_80356260(int button, int pad) {
     u32 mask;
     for (int i = 0; i < 3; i++) {
-        mask = s_buttons[button][i];
+        mask = GetMask(button, i);
         if (mask != 0 && Matches(mask, fn_80051734()->m_pads[pad].m_pressed)) {
             if (button == 1) {
                 for (u32 j = 0; j < 2; j++) {
-                    u32 other = s_buttons[button][i];
+                    u32 other = GetMask(button, i);
                     if (Matches(other, fn_80051734()->m_pads[j].m_pressed)) {
                         s_pad = j;
                     }
@@ -98,26 +101,20 @@ extern "C" bool fn_80356260(int button, int pad) {
 }
 
 /* Whether mask is held on pad, through the pad manager (the object is not used). */
-extern "C" bool fn_80356214(UnkPadInput_80051734 *input, int pad, u32 mask, int arg3, int arg4) {
+extern "C" bool fn_80356214(UnkPadInput_80051734 *input, u32 pad, u32 mask, int arg3, int arg4) {
     return ((UnkPads_80051734 *)fn_80051734())->IsRepeated(pad, mask, arg3, arg4);
 }
 
 /* Whether logical button button is held on pad pad (through fn_80349800).
- *
- * NonMatching (93%): same as fn_80356260, 33 instructions on both sides and one register swap
- * left. fn_803560C8 below shows the allocation retail wants (counter r27, mask r28, pad r29,
- * row offset r30, byte offset r31); there the pad parameter never needs a register of its own
- * because the prologue folds it into `mulli r29,r4,40`. Declaring the mask with its initialiser
- * inside the loop gets the mask to r28 and leaves 5 rows (16 shapes probed, floor 5): the counter
- * and the pad parameter still trade places. Wave 41 (probes/Game_PadButtons_W41.py): copy
- * propagation off with copies of pad or button in every order, an unnamed mask, a row pointer
- * and the inline IsRepeated called directly all stay at 5 rows or more. Wave 43
- * (probes/Game_PadButtons_W43.py): the counter, mask and a pad copy declared at the top in each
- * order, with lifetimes off, copy propagation off or both, a const pad copy, a do-while loop and
- * the loop in a static inline helper all give 5 to 13 rows. */
+ * fn_80356214 takes the pad as u32 (as the pad manager's IsRepeated does) while this function has
+ * it as int: the conversion is an expression of its own, the loop hoists it like the sibling's
+ * `pad * 40`, and the hoisted copy takes that value's register (r29, above the mask and the
+ * counter), which is retail's allocation. With both of one type the parameter itself is kept and
+ * ranks below the locals (5 rows under some 45 shapes, probes/Game_PadButtons*.py). */
 extern "C" bool fn_80356190(int button, int pad) {
+    u32 mask;
     for (int i = 0; i < 3; i++) {
-        u32 mask = s_buttons[button][i];
+        mask = s_buttons[button][i];
         if (mask != 0 && fn_80356214(fn_80051734(), pad, mask, 12, 1)) {
             return true;
         }

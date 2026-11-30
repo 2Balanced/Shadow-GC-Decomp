@@ -4,16 +4,24 @@
  * .sdata2 pool (0x805FAF68..0x805FAF88) holds the int-to-float constant 0x4330000080000000 that
  * Game/gcaxSnd.c's pool has too. RenderWare starts after it.
  * C with the game's flags: definitions in reverse address order.
- * Function and member names are inferred from behavior. NonMatching: fn_8043FDF8 (5 rows: retail
- * stores the format through the sequence pointer and gives the file pointer the player's r30;
- * probes/Game_gcaxSndSequence*.py) and fn_8043FF5C (draft). Wave 42
- * (probes/Game_gcaxSndSequence_W42.py): GC/2.7 folds the store into 72(player) whatever the
- * spelling of the sequence's address (a cast of player + 0x48, a u16 pointer to the format, a
- * void * destination shared with memset, the format as the struct's first u16) and whatever the
- * optimiser pragma (propagation, common subexpressions, dead assignments, lifetimes, strength
- * reduction or loop invariants off), so player stays live and the file takes r29. Wave 43
- * (probes/Game_gcaxSndSequence_W43.py): the sequence as a const pointer in a block, through an
- * inline getter, and the file computed first fold it the same way (5 to 32 rows). */
+ * Function and member names are inferred from behavior. Matching since wave 44:
+ * - fn_8043FDF8: retail stores the format through the sequence pointer and gives the file pointer
+ *   the player's r30; GC/2.7 folded the store into 72(player) and gave the file the table's r29
+ *   whatever the spelling of the sequence's address or the optimiser pragma (waves 42 and 43,
+ *   probes/Game_gcaxSndSequence*.py; the set-up as an inline function over the sequence and the
+ *   file, wave 44, 18 rows). The fold is a peephole that needs the player still in its register,
+ *   so it was the file's register that mattered: declared ahead of the table, the file is coloured
+ *   first and takes r30 (found by tools/shapesearch.py).
+ * - fn_8043FF5C (the tick) was a draft over word offsets; written over the structs it matches.
+ *   What the code shows: the elapsed time is the low word of a 64-bit difference (subfc); the
+ *   step is built in a local by `*=` statements (the frame count converted as unsigned, the
+ *   division as signed) with the previous tick copied after them; the variable-length delta is
+ *   read by an inline function that leaves its loop with a goto and whose locals are declared
+ *   scan, length, read (the read pointer in r4, the length in r5); the cursor is only moved once
+ *   the event is due; the tempo and the queued messages are sums written without inner
+ *   parentheses (`(a << 16) + (b << 8) + c`: grouped, the bytes load in another order); and the
+ *   loop's two ways back share one block (a goto).
+ */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -23,169 +31,180 @@ void fn_8043B6D0(GcaxListNode **);
 void fn_8043B794(GcaxListNode **);
 void fn_8043B840(GcaxListNode **);
 
-#define G8 ((u8 *)lbl_805F1404) /* byte view for the code not yet typed */
+/* The bus clock the SDK keeps in low memory (OS_BUS_CLOCK). */
+#define GCAX_BUS_CLOCK (*(u32 *)0x800000F8)
+
+/* A queued channel message: status, two data bytes and the sequence's flag byte. */
+#define GCAX_MESSAGE(status, a, b, flags) (((status) << 24) + ((a) << 16) + ((b) << 8) + ((flags) & 0xFF))
+
+/* Reads a MIDI variable-length quantity of at most four bytes at *cursor and moves the cursor
+ * past it; -1 (cursor unmoved) when it does not end within four bytes. */
+static inline int ReadVariableLength(u8 **cursor) {
+    u8 *scan = *cursor;
+    int length;
+    u8 *read = *cursor;
+    int value;
+    int i;
+    for (length = 0; length < 4; length++) {
+        if ((scan[length] & 0x80) == 0) {
+            goto found;
+        }
+    }
+    return -1;
+found:
+    value = 0;
+    for (i = 0; i < length + 1; i++) {
+        value = (value << 7) + (*read++ & 0x7F);
+    }
+    *cursor = read;
+    return value;
+}
 
 /* Steps the player's sequence by the time since the last tick and queues its due events. */
 void fn_8043FF5C(GcaxPlayer *player) {
-    u32 *object = (u32 *)player;
     u8 *cursor;
-    s32 elapsed;
-    u32 clock;
-    u32 divisor;
+    u8 *next;
+    int delta;
+    u8 status;
     u32 frames;
-    f32 value;
-    u32 *global;
-    if ((object[0] & 0x80000000) == 0) return;
-    if ((object[1] & 2) == 0) return;
-    if ((object[1] & 1) != 0) return;
-    cursor = (u8 *)object[0x23];
-    if (cursor == NULL) return;
-
-    elapsed = ((s32 *)G8)[7] - (s32)object[0x1D];
-    ((s32 *)G8)[10] = elapsed;
-    if (((s32 *)G8)[10] < 0) ((s32 *)G8)[10] = -((s32 *)G8)[10];
+    float step;
+    if ((player->m_flags & 0x80000000) == 0) {
+        return;
+    }
+    if ((player->m_state & 2) == 0) {
+        return;
+    }
+    if ((player->m_state & 1) != 0) {
+        return;
+    }
+    cursor = player->m_sequence.m_cursor;
+    if (cursor == NULL) {
+        return;
+    }
+    lbl_805F1404->field_0x28 = lbl_805F1404->m_tickTime - player->m_sequence.m_lastTime;
+    if ((int)lbl_805F1404->field_0x28 < 0) {
+        lbl_805F1404->field_0x28 = -(int)lbl_805F1404->field_0x28;
+    }
 
 restart:
-    *(f32 *)(object + 0x1F) = 60.0f / *(f32 *)(object + 0x18);
-    clock = *(volatile u32 *)0x800000F8;
-    divisor = (clock >> 2) / 125000;
-    frames = ((u32 *)G8)[10] * 8 / divisor;
-    *(f32 *)(object + 0x17) = *(f32 *)(object + 0x16);
-    value = (f32)(s32)frames;
-    value *= *(f32 *)(G8 + 0x13A44);
-    value *= (f32)object[0x13];
-    value *= *(f32 *)(object + 0x18);
-    value /= 60000000.0f;
-    *(f32 *)(object + 0x20) = value;
-    *(f32 *)(object + 0x16) += *(f32 *)(object + 0x20);
+    player->m_sequence.m_beatSeconds = 60.0f / player->m_sequence.m_tempo;
+    frames = lbl_805F1404->field_0x28 * 8 / ((GCAX_BUS_CLOCK / 4) / 125000);
+    step = (float)frames;
+    step *= lbl_805F1404->field_0x13A44;
+    step *= (float)(int)player->m_sequence.m_division;
+    step *= player->m_sequence.m_tempo;
+    step /= 60000000.0f;
+    player->m_sequence.m_previousTick = player->m_sequence.m_tick;
+    player->m_sequence.m_step = step;
+    player->m_sequence.m_tick += step;
 
-    while (1) {
-        u8 *scan = cursor;
-        int length = 0;
-        int delta = 0;
-        u8 status;
-        for (; length < 4; length++) {
-            if ((scan[length] & 0x80) == 0) break;
-        }
-        if (length == 4) {
-            delta = -1;
-        } else {
-            int i;
-            length++;
-            for (i = 0; i < length; i++) {
-                delta = (delta << 7) + (*scan++ & 0x7F);
-            }
-            cursor = scan;
-        }
+    do {
+        next = cursor;
+        delta = ReadVariableLength(&next);
         if (delta < 0) {
             cursor = NULL;
             break;
         }
-        if (*(f32 *)(object + 0x14) + (f32)delta > *(f32 *)(object + 0x16)) break;
-        *(f32 *)(object + 0x15) = *(f32 *)(object + 0x14);
-        *(f32 *)(object + 0x14) += (f32)delta;
+        if (player->m_sequence.m_eventTick + (float)delta > player->m_sequence.m_tick) {
+            break;
+        }
+        cursor = next;
+        player->m_sequence.m_previousEventTick = player->m_sequence.m_eventTick;
+        player->m_sequence.m_eventTick += (float)delta;
 
         if ((*cursor & 0x80) != 0) {
             status = *cursor++;
         } else {
-            status = *(u8 *)(object + 0x1E);
+            status = player->m_sequence.m_status;
         }
         if (status == 0xFF) {
-            *(u8 *)(object + 0x1E) = 0xFF;
-            if (*(s8 *)cursor == 0x51) {
-                u32 tempo = ((u32)cursor[2] << 16) | ((u32)cursor[3] << 8) | cursor[4];
+            player->m_sequence.m_status = 0xFF;
+            switch (*cursor) {
+            case 0x51:
+                player->m_sequence.m_tempo =
+                    60000000.0f / (float)((cursor[2] << 16) + (cursor[3] << 8) + cursor[4]);
                 cursor += 5;
-                *(f32 *)(object + 0x18) = 60000000.0f / (f32)tempo;
-            } else if (*(s8 *)cursor == 0x2F) {
-                cursor = NULL;
                 break;
+            case 0x2F:
+                cursor = NULL;
+                goto done;
             }
         } else {
             switch (status & 0xF0) {
             case 0x80:
             case 0x90:
-            case 0xE0: {
-                u32 message = ((u32)status << 24) | ((u32)cursor[0] << 16) |
-                              ((u32)cursor[1] << 8) | (object[0x21] & 0xFF);
-                fn_8043E004(player, message);
-                *(u8 *)(object + 0x1E) = status;
+            case 0xE0:
+                fn_8043E004(player, GCAX_MESSAGE(status, cursor[0], cursor[1],
+                                                 player->m_sequence.m_messageFlags));
+                player->m_sequence.m_status = status;
                 cursor += 2;
                 break;
-            }
             case 0xB0:
                 if (cursor[0] == 0x1F) {
-                    if (object[0x24] == 0) {
-                        object[0x24] = (u32)(cursor + 2);
-                        object[0x27] = cursor[1];
+                    if (player->m_sequence.m_loopCursor == NULL) {
+                        player->m_sequence.m_loopCursor = cursor + 2;
+                        player->m_sequence.m_loopCount = cursor[1];
                         cursor += 2;
-                        *(f32 *)(object + 0x25) = *(f32 *)(object + 0x14);
-                        *(f32 *)(object + 0x26) = *(f32 *)(object + 0x17);
-                        *(f32 *)(object + 0x19) = *(f32 *)(object + 0x18);
-                    } else if (*(s32 *)(object + 0x27) == 0) {
-                        cursor = (u8 *)object[0x24];
-                        *(f32 *)(object + 0x16) = *(f32 *)(object + 0x26);
-                        *(f32 *)(object + 0x14) = *(f32 *)(object + 0x25);
-                        *(f32 *)(object + 0x18) = *(f32 *)(object + 0x19);
+                        player->m_sequence.m_loopEventTick = player->m_sequence.m_eventTick;
+                        player->m_sequence.m_loopTick = player->m_sequence.m_previousTick;
+                        player->m_sequence.m_loopTempo = player->m_sequence.m_tempo;
+                    } else if (player->m_sequence.m_loopCount == 0) {
+                    loop:
+                        cursor = player->m_sequence.m_loopCursor;
+                        player->m_sequence.m_tick = player->m_sequence.m_loopTick;
+                        player->m_sequence.m_eventTick = player->m_sequence.m_loopEventTick;
+                        player->m_sequence.m_tempo = player->m_sequence.m_loopTempo;
                         goto restart;
-                    } else {
-                        if (*(s32 *)(object + 0x27) > 0) {
-                            --*(s32 *)(object + 0x27);
-                            if (*(s32 *)(object + 0x27) > 0) {
-                                cursor = (u8 *)object[0x24];
-                                *(f32 *)(object + 0x16) = *(f32 *)(object + 0x26);
-                                *(f32 *)(object + 0x14) = *(f32 *)(object + 0x25);
-                                *(f32 *)(object + 0x18) = *(f32 *)(object + 0x19);
-                                goto restart;
-                            }
+                    } else if (player->m_sequence.m_loopCount > 0) {
+                        player->m_sequence.m_loopCount--;
+                        if (player->m_sequence.m_loopCount > 0) {
+                            goto loop;
                         }
                         cursor += 2;
-                        *(u8 *)(object + 0x1E) = 0;
+                        player->m_sequence.m_status = 0;
                     }
                 } else {
-                    u32 message = ((u32)status << 24) | ((u32)cursor[0] << 16) |
-                                  ((u32)cursor[1] << 8) | (object[0x21] & 0xFF);
-                    fn_8043E004(player, message);
-                    *(u8 *)(object + 0x1E) = status;
+                    fn_8043E004(player, GCAX_MESSAGE(status, cursor[0], cursor[1],
+                                                 player->m_sequence.m_messageFlags));
+                    player->m_sequence.m_status = status;
                     cursor += 2;
                 }
                 break;
             case 0xA0:
             case 0xC0:
-            case 0xD0: {
-                u32 message = ((u32)status << 24) | ((u32)cursor[0] << 16);
-                fn_8043E004(player, message);
-                *(u8 *)(object + 0x1E) = status;
+            case 0xD0:
+                fn_8043E004(player, (status << 24) + (cursor[0] << 16));
+                player->m_sequence.m_status = status;
                 cursor++;
                 break;
             }
-            }
         }
-        if (*(f32 *)(object + 0x14) < *(f32 *)(object + 0x16)) continue;
-        break;
-    }
+    } while (player->m_sequence.m_eventTick < player->m_sequence.m_tick);
 
-    object[0x23] = (u32)cursor;
-    global = (u32 *)G8;
-    object[0x1C] = global[6];
-    object[0x1D] = global[7];
+done:
+    player->m_sequence.m_cursor = cursor;
+    player->m_sequence.m_lastTime = lbl_805F1404->m_tickTime;
     if (cursor == NULL) {
-        object[1] &= ~3;
-        if (object[0x28] != 0) {
-            fn_8043B840((GcaxListNode **)(object + 0x28));
-            object[0x28] = 0;
+        player->m_state &= ~2;
+        if (player->m_groups != NULL) {
+            fn_8043B840(&player->m_groups);
+            player->m_groups = NULL;
         }
-        memset(object + 0x12, 0, 0x58);
+        memset(&player->m_sequence, 0, sizeof(GcaxSequence));
     }
 }
 
 /* Starts sequence `id` of a sequence bank on the player. */
 int fn_8043FDF8(GcaxPlayer *player, int bank, u32 id, u32 flags) {
+    /* The file is declared first: it is then coloured ahead of the table, takes the dead
+     * player's r30 instead of the table's r29, and the format's store cannot be folded into
+     * 72(player) (wave 44, tools/shapesearch.py; see the header). */
+    u8 *file;
     u32 *table;
     u32 *entry;
     GcaxChunk *header;
     u32 interrupt;
     GcaxSequence *sequence;
-    u8 *file;
     if ((player->m_flags & 0x80000000) == 0) {
         return -1;
     }

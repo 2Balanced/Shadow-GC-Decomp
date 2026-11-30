@@ -6,16 +6,28 @@
  * below); written with an output pointer instead, GC/2.7 schedules their epilogues differently.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 27 of 28 functions match. fn_8040BCD4 (the in-place inverse) does not: retail
- * computes it like fn_8040BEF8 but fuses the determinant's middle cofactor (fmsubs) and recomputes
- * the products of row 1, column 0, where every spelling tried here (locals for the twelve values,
- * the inline Determinant, the determinant written out, SetValues or the constructor, an inverted
- * test) shares them as fn_8040BEF8 does, or reloads the values after the test. Wave 43: the
- * common-subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around
- * fn_8040BCD4 (alone, in pairs and in threes) do not reproduce it (108 rows at best, with
- * scheduling off; probes/Game_SonicteamMatrix_W43.py). Retail stores each result as soon as it is
- * computed (row 0 first) from values loaded once, reusing the determinant's first and third
- * cofactors for m00 and m20 but not its middle one. */
+ * NonMatching: 27 of 28 functions match. fn_8040BCD4 (the in-place inverse) has retail's 137
+ * instructions in retail's order since wave 44 and differs only in float register numbers (87
+ * rows). Its structure, which the earlier spellings missed (they either shared the middle
+ * cofactor's products with the determinant, as fn_8040BEF8 does, or reloaded every value after
+ * the test):
+ * - the determinant is read through the inline's pointer to const and the twelve results through
+ *   a second pointer to const, an alias of m. The optimizer does not unite loads through two
+ *   pointer variables, so it shares no product across the test; the code generator's own value
+ *   numbering, which follows a block into its single-predecessor successor, then removes the
+ *   second set of loads and the two cofactors whose instructions repeat exactly (m00's and
+ *   m20's), but not the middle one's, whose products the determinant had fused the other way
+ *   round. Read through m itself the values are reloaded after the test; with one alias for
+ *   both, the products are shared.
+ * - the twelve results are named locals formed left to right (as SetValues' arguments they are
+ *   evaluated right to left: 141 instructions, f21 saved too).
+ * Left: retail has the row-0 loads in f9-f11 above the six cofactor loads (f3-f8) and the third
+ * cofactor in f2; GC/2.7 has m01, m00, the cofactor and m02 in f2-f5 below them, whatever the
+ * declaration order of the twelve results (300 orders, tools/shapesearch.py), the spelling of the
+ * determinant (row 0 or the cofactors in locals, a reference parameter, written in place through
+ * an alias of its own) or the alias (pointer, const pointer, reference, declared at four places);
+ * probes/Game_SonicteamMatrix_W44*.py. Wave 43: the optimizer pragmas around the function do not
+ * help (probes/Game_SonicteamMatrix_W43.py). */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720
@@ -166,17 +178,37 @@ UnkMatrixValues_805E0720 fn_8040BEF8(const Mtx34f *m) {
 }
 
 void fn_8040BCD4(Mtx34f *m) {
+    float r00;
+    float r01;
+    float r02;
+    float r03;
+    float r10;
+    float r11;
+    float r12;
+    float r13;
+    float r20;
+    float r21;
+    float r22;
+    float r23;
     float det = Determinant(m);
     if (det == 0.0f) {
         return;
     }
+    const Mtx34f *c = m;
     float inv = 1.0f / det;
-    SetValues(m, inv * (m11 * m22 - m12 * m21), inv * -(m01 * m22 - m02 * m21), inv * (m01 * m12 - m02 * m11),
-              inv * -(m01 * m12 * m23 + m02 * m13 * m21 + m03 * m11 * m22 - m03 * m12 * m21 - m02 * m11 * m23 - m01 * m13 * m22),
-              inv * -(m10 * m22 - m12 * m20), inv * (m00 * m22 - m02 * m20), inv * -(m00 * m12 - m02 * m10),
-              inv * (m00 * m12 * m23 + m02 * m13 * m20 + m03 * m10 * m22 - m03 * m12 * m20 - m02 * m10 * m23 - m00 * m13 * m22),
-              inv * (m10 * m21 - m11 * m20), inv * -(m00 * m21 - m01 * m20), inv * (m00 * m11 - m01 * m10),
-              inv * -(m00 * m11 * m23 + m01 * m13 * m20 + m03 * m10 * m21 - m03 * m11 * m20 - m01 * m10 * m23 - m00 * m13 * m21));
+    r00 = inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1));
+    r01 = inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1));
+    r02 = inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1));
+    r03 = inv * -(M(c, 0, 1) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 1) + M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * M(c, 2, 3) - M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 2));
+    r10 = inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0));
+    r11 = inv * (M(c, 0, 0) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 0));
+    r12 = inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0));
+    r13 = inv * (M(c, 0, 0) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 2));
+    r20 = inv * (M(c, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0));
+    r21 = inv * -(M(c, 0, 0) * M(c, 2, 1) - M(c, 0, 1) * M(c, 2, 0));
+    r22 = inv * (M(c, 0, 0) * M(c, 1, 1) - M(c, 0, 1) * M(c, 1, 0));
+    r23 = inv * -(M(c, 0, 0) * M(c, 1, 1) * M(c, 2, 3) + M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 1) - M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 0) - M(c, 0, 1) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 1));
+    SetValues(m, r00, r01, r02, r03, r10, r11, r12, r13, r20, r21, r22, r23);
 }
 #undef m00
 #undef m01

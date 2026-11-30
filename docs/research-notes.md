@@ -305,6 +305,9 @@ GC/2.7 does not expose to the source.
 | `Game/PadButtons` | `fn_80356190` | 5 (33) | 16 | counter and pad parameter trade saved slots |
 | `Game/PadButtons` | `fn_80356260` | 15 (88) | 28 | saved-register permutation of the loop locals |
 
+(Wave 44: both `Game/PadButtons` rows were source shapes and the unit links; see "Levers measured
+in wave 44".)
+
 `Game/TGiNumberDisplay` is the counter-example worth remembering: two spelling changes (the
 bottom edge added at the store, and `-total / 2.0f` instead of `-total * 0.5f`) took `fn_800BC7BC`
 from 17 mismatched rows to 0 of its 220 instructions, so always probe before writing a floor.
@@ -1219,6 +1222,76 @@ registers, `--node N` a node's neighbours). What it showed, checked against smal
   (5) Before recording a register floor, diff the stack offsets too: `fn_800201D4` and
   `fn_8001EE0C` were listed as register-only for three waves while two locals stood in the other
   order and a vector was a named local instead of a temporary.
+
+## Levers measured in wave 44 (motion and sound libraries, agent g3)
+
+Four units flipped (`Game/UnkMotion_8022F058`, `Game/PadButtons`, `Game/gcaxSndPlayer`,
+`Game/gcaxSndSequence`). Both `Game/PadButtons` rows of the floor table above were source shapes:
+that table is history, not a list of floors. Small test units (one function, the game's flags,
+the saved registers read back) found most of these in a few minutes each where the unit's probe
+tables had not in three waves.
+
+- **A const copy of `this` used beside `this` moves a hoisted constant behind the parameter
+  moves.** `ProcessEvents` (`Game/UnkMotion_8022F058`) switches on 0xD004, which the loop hoists
+  as `lis`/`addi`. Retail copies `this` to r30 and then forms the constant in r3; GC/2.7 formed it
+  first, in r5. `#pragma scheduling off` showed why: the scheduler runs once before register
+  colouring and once after, and the first pass lifts the `lis` (two instructions deep) above the
+  parameter moves (one deep), so its temporary overlaps r3 and r4. With `this` used for the
+  members and a const copy of it (`void *const soundKey = this;`) passed to one call, both live
+  through the loop, `this` gets a move of its own with the copy behind it, the move is as deep as
+  the `lis`, stays first, and the temporary takes r3. All 30 mixtures of the two tried gave zero
+  rows where at least one use of each stood on the right side; the scheduler's processor models
+  (`#pragma scheduling 401` to `8260`) change nothing, and `801`, `821`, `823`, `850` and `860`
+  hang the compiler.
+- **A conversion between `int` and `long` types is an expression the loop hoists.**
+  `fn_80356190` (`Game/PadButtons`) passes its `int pad` to a function declared with `u32 pad`:
+  the conversion costs no code but is hoisted like the sibling's `pad * 40`, and the hoisted copy
+  takes that value's register (above the locals) where the parameter itself ranks below them. The
+  reverse in `Game/gcaxSndVoice`'s `fn_8043C89C`: the callee was declared with `u32` for an `int`
+  and for three pointers, and each showed as a late `mr` or a value formed in r3 and copied. When
+  a parameter's saved copy sits in the loop preheader instead of the prologue, or a parameter
+  ranks among the optimizer's temporaries, compare its type with the callee's declaration.
+- **The parameter order of an inline function and a named local for one of its arguments renumber
+  every saved register.** `LoadParts` (`Game/UnkMotion_8022F058`) had the part pointer in the
+  lowest register under 45 shapes; `SetWorldClump(stage->GetWorld(area), part->m_clump)` (world
+  first, as RenderWare's own `RpWorldAddClump`, the clump read in the call) gives retail's eleven
+  registers, `SetClumpWorld(clump, world)` with a named `clump` the old ones, and the clump read
+  in the call with the old parameter order swaps two. In functions with a dozen values live
+  across calls the allocation does not follow the declaration order alone, so try the shape of
+  each helper call before the declaration orders.
+- **A value read through an inline accessor, again.** `fn_80356260` (`Game/PadButtons`) needed
+  its mask read through `inline u32 GetMask(int button, int index)` to rank above the two hoisted
+  offsets (wave 39's lever; 28 shapes had been tried without it).
+- **An inlined loop over the array, with the element named in the loop.**
+  `fn_8043E0E8` (`Game/gcaxSndPlayer`) has the `mr` from the zeroed counter (wave 40) only with
+  its loop in an inline function, and retail's counter and channel registers only when that
+  function takes the channel array and declares `GcaxChannel *c = &channels[j];` inside the loop;
+  the player as the parameter, indexing in place or `c` declared ahead of the counter swap them.
+- **A peephole folds `addi rA,rB,N` into a later `N(rB)` store while rB is intact**, so a store
+  "through the wrong pointer" can be a register question: `fn_8043FDF8` (`Game/gcaxSndSequence`)
+  stored through 72(player) because the file pointer took the table's register and left the
+  player's alone. Declared first, the file is coloured first and takes the dead player's r30
+  (found by `tools/shapesearch.py` in one run; two waves of spellings of the address had not).
+- **The code generator has its own value numbering, and it follows a block into a successor
+  that has no other predecessor.** It removes repeated loads through pointers to const and
+  repeated instruction sequences that the optimizer did not unite (the optimizer does not unite
+  loads through two pointer variables that hold the same address). This is what makes a value
+  shared across one `if` and reloaded behind a join: `fn_8040BCD4` (`Game/SonicteamMatrix`: the
+  determinant through the inline's const parameter, the results through a const alias; loads and
+  two whole cofactors shared across the test, the third cofactor's products not) and the pad
+  manager's read (the state reloaded in the default case only). Operand order matters to the
+  optimizer's own sharing too: `a * b` and `b * a` are not the same expression to it.
+- **Sums written without inner parentheses.** `(a << 16) + (b << 8) + c` loads its bytes in
+  retail's order in `fn_8043FF5C` (`Game/gcaxSndSequence`); `(a << 16) + ((b << 8) + c)` gives the
+  same two `add` instructions with the loads in another order, and the four-part message built
+  with an inner group adds in another order.
+- **Twelve results in named locals are formed left to right; as the arguments of an inline call,
+  right to left** (`fn_8040BCD4`: 137 instructions against 141).
+- **Not closed.** `Game/MotionLib`'s `fn_804210E4` (a hoisted address in a block at the end of the
+  function, entered by a `bne` and left by a `b` to the loop guard: a split loop-entry edge that
+  no loop form reproduced; the SDK's `DoMount` shows the same tail blocks behind unrolled loops)
+  and the float register numbering of `fn_8040BCD4` and `Game/MotionHalfKeyTrack`'s `fn_80415530`,
+  which the declaration order of the named locals does not steer.
 
 ## The C++ runtime library (Runtime.PPCEABI.H)
 

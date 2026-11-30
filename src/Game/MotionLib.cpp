@@ -18,7 +18,12 @@
  * `for (; count > 0; count--)` loop in the helper gives retail's bne/b shape (40 instructions,
  * 11 to 16 rows); #pragma auto_inline, a real inline function and the compilers from 1.2.5 to
  * 3.0a5 at -O1 to -O4 do not. Retail tests r1+8 twice with addic. and hoists r1+10 into a
- * preheader at the end of the function. */
+ * preheader at the end of the function. Wave 44 (probes/Game_MotionLib_W44.py, 19 shapes): a tail
+ * block entered by the null test's bne and left by a b to the loop guard is a split loop-entry
+ * edge, but no loop form puts it there: for without an initialiser, counting down, while,
+ * top-tested loops with break, return or goto (12 rows, no bdnz), the null tests as gotos or
+ * around the loop (39 instructions), and `#pragma optimize_for_size off` around the function or
+ * the helper all leave the hoisted address in the block after the tests (4 rows at best). */
 #include <dolphin/types.h>
 #include <string.h>
 

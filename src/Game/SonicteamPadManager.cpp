@@ -24,7 +24,13 @@
  * forms): 14 rows or more. So do the status, the state pointer, both or the switch value read
  * through inline functions, the status read first, and the state pointer only in case 0 with the
  * other cases on states[i], each with propagation, dead assignments or common subexpressions off
- * (14 to 48 rows, _W43s.py, _W43s2.py). */
+ * (14 to 48 rows, _W43s.py, _W43s2.py). Wave 44 (probes/Game_SonicteamPadManager_W44.py;
+ * tools/shapesearch.py's declaration moves change no code): retail reloads the state in the
+ * default case only, the one block with several predecessors, so the three assignments are
+ * probably one source text and two of the loads fell to the code generator's value numbering;
+ * the switch read through states[i] or through a second pointer with every case on the state
+ * pointer has that shape too, with the same 14 rows, as have the const forms of the pointer and
+ * of the status. */
 #include <algorithm>
 
 #include "Game/SonicteamPeripheral.h"

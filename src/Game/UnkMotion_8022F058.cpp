@@ -9,23 +9,22 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: 57 of 59 functions and all data match; linked as Matching, the DOL differs only
- * inside the two others. LoadParts (0x8022F54C) differs only in callee-saved register numbers:
- * retail gives the part pointer r30, above the manager, the stage, the counter and the set, GC/2.7
- * the lowest register but the table's whatever the declaration order, the scope or the spelling
- * of the part's address (33 shapes, probes/Game_UnkMotion_8022F058_R4.py; as CreateLockons in
- * Game/BkWorm.cpp). ProcessEvents (0x8022F7BC) has retail's registers (this in r30, ahead of the
- * event's value) only with a const copy of this and a const value pointer; three rows of its
- * prologue are left (retail copies this and then forms the switch's 0xD004 in r3, GC/2.7 forms it
- * first, in r5), under 50 shapes (probes/Game_UnkMotion_8022F058*.py). Wave 41
- * (probes/Game_UnkMotion_8022F058_W41.py): copy propagation off, a plain or a copied work pointer,
- * scheduling off and the declarations in other orders do not move ProcessEvents' prologue; in
- * LoadParts copy propagation off with the part declared anywhere leaves it in the lowest register
- * (retail ranks it r30, right below the hoisted table->m_sets). Wave 43: the part and the set
- * through inline helpers (over the scoped_array, which keeps them out of line, or over the raw
- * arrays), and for both functions the common-subexpression, loop-invariant, lifetime,
- * pointer-analysis and propagation pragmas alone, in pairs and in threes leave them as they
- * are (probes/Game_UnkMotion_8022F058_W43*.py). */
+ * Matching since wave 44. The two functions that held it back, and what closed them (earlier
+ * shapes: probes/Game_UnkMotion_8022F058*.py):
+ * - LoadParts (0x8022F54C) differed only in callee-saved register numbers (retail: the part
+ *   pointer in r30, above the manager, the stage, the counter and the set; GC/2.7 gave it the
+ *   lowest register but the table's under some 45 shapes). The inline that moves the clump into
+ *   the world takes the world first and the clump is read from the part in the call
+ *   (SetWorldClump(stage->GetWorld(area), part->m_clump)); a named clump local, or the clump as
+ *   the first parameter, renumbers every saved register of the function.
+ * - ProcessEvents (0x8022F7BC) had three rows of its prologue left (retail copies this to r30 and
+ *   then forms the switch's 0xD004 in r3; GC/2.7 formed it first, in r5). The members are read
+ *   through this and only the looped sound's key is a const copy of it. With both alive through
+ *   the loop this keeps a parameter move of its own in the entry block, as high in the
+ *   scheduler's dependence order as the hoisted constant's lis, so the scheduling pass that runs
+ *   before register colouring leaves the move first and the lis temporary can take r3. With the
+ *   copy used everywhere (or this everywhere) the lis goes first and takes r5; the scheduler's
+ *   processor models change nothing (probes/Game_UnkMotion_8022F058_W44*.py). */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 /* Declares Player::SetExternalMotionCommand's constructor (Game/CharCommand.h). */
@@ -190,8 +189,10 @@ void fn_801D53C4(void *manager, u16 id, void *source, void *owner, int arg4, int
 boost::weak_ptr<Vibration::RequestHandle> fn_8034DF48(int pattern, int player);
 }
 
-/* Moves clump into world (as in Game/WeaponModel.cpp). */
-inline void SetClumpWorld(RpClump *clump, void *world) {
+/* Moves clump into world (as in Game/WeaponModel.cpp, but the world comes first, as in RenderWare's
+ * own RpWorldAddClump: the arguments of an inline call are evaluated right to left, and this order
+ * and the clump read straight from the part give LoadParts retail's saved registers). */
+inline void SetWorldClump(void *world, RpClump *clump) {
     void *current = fn_8046256C(clump);
     if (current != world) {
         if (current != 0) {
@@ -552,7 +553,10 @@ void UnkMotion_8022F058::Impl::UpdateRider() {
 }
 
 void UnkMotion_8022F058::Impl::ProcessEvents(_stMtnPlayWork *work) {
-    Impl *const self = this;
+    /* The key the looped sounds are started under. It is a const copy: with this itself used
+     * for the members, both live through the loop, this keeps a parameter move of its own and
+     * the 0xD004 the loop hoists is formed in r3 behind it, as retail (see the header). */
+    void *const soundKey = this;
     u16 event;
     s32 *data;
     while (fn_80415854(work, 0, &event, &data, 0) != 0) {
@@ -562,26 +566,26 @@ void UnkMotion_8022F058::Impl::ProcessEvents(_stMtnPlayWork *work) {
             s32 *const value = data;
             int index = value[0];
             if (s_sounds[index].m_sound >= 0) {
-                fn_801D54F4(fn_80053164(), s_sounds[index].m_sound, self->m_owner, 0, 1);
+                fn_801D54F4(fn_80053164(), s_sounds[index].m_sound, m_owner, 0, 1);
             }
-            if (s_sounds[value[0]].m_rumble != -1 && !self->m_owner->GetRider().expired()) {
-                fn_8034DF48(s_sounds[value[0]].m_rumble, self->m_owner->GetRider().lock()->field_0x54);
+            if (s_sounds[value[0]].m_rumble != -1 && !m_owner->GetRider().expired()) {
+                fn_8034DF48(s_sounds[value[0]].m_rumble, m_owner->GetRider().lock()->field_0x54);
             }
             break;
         }
         case 0xD004: {
             int index = data[0];
             if (s_sounds[index].m_sound >= 0) {
-                fn_801D53C4(fn_80053164(), s_sounds[index].m_sound, 0, self, 2, 0, 5);
+                fn_801D53C4(fn_80053164(), s_sounds[index].m_sound, 0, soundKey, 2, 0, 5);
             }
             break;
         }
         }
-        if (self->m_callback.IsSet()) {
+        if (m_callback.IsSet()) {
             Vehicle::MotionEventArgs args;
             args.m_event = event;
             args.m_value = data;
-            self->m_callback.Call(args);
+            m_callback.Call(args);
         }
     }
 }
@@ -600,8 +604,7 @@ void UnkMotion_8022F058::Impl::LoadParts(s32 slot, const BirdMotionTable *table)
             part->m_clump = fn_80457090(model);
             fn_80038C84(part->m_clump);
             int area = fn_80169350(fn_80169364(part->m_clump));
-            RpClump *clump = part->m_clump;
-            SetClumpWorld(clump, stage->GetWorld(area));
+            SetWorldClump(stage->GetWorld(area), part->m_clump);
             if (set->field_0x0 >= 0) {
                 part->m_attach = fn_80038D24(m_parts[0].m_clump, set->field_0x0);
             }
