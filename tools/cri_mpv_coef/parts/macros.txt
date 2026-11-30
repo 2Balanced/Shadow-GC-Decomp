@@ -1,0 +1,121 @@
+@MPV_SKIP(n)
+    bits += (n);
+    if (bits >= 32) {
+        bits -= 32;
+        cur = next << bits;
+        next = *ptr++;
+    } else {
+        cur <<= (n);
+    }
+@MPV_PEEK()
+    w = cur;
+    if (bits != 0) {
+        w |= next >> (32 - bits);
+    }
+@MPV_COEF_P(run, level, neg)
+    scan += (run) + 1;
+    blk->pos = *scan;
+    v = ((2 * (level) + 1) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (neg) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
+@MPV_COEF_I(run, level, neg)
+    scan += (run) + 1;
+    blk->pos = *scan;
+    v = ((2 * (level)) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (neg) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
+@MPV_DEQUANT_P()
+    v = (((blk->level << 1) + 1) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (blk->sign) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
+@MPV_DEQUANT_I()
+    v = ((blk->level << 1) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (blk->sign) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
+@MPV_COEF_VAR(q)
+    scan = (s8 *)(blk->run + (u32)scan);
+    blk->pos = *++scan;
+    MPV_DEQUANT_##q()
+@MPV_ESCAPE(w)
+    lvl = (u16)((w) >> 11) >> 2;
+    blk->run = (s8)((u32)lvl >> 8);
+    lvl = (s8)lvl;
+    blk->len = 20;
+    if ((lvl & 0x7F) == 0) {
+        lvl = (lvl << 1) | (u8)((w) >> 5);
+        blk->len += 8;
+    }
+    if (lvl < 0) {
+        blk->sign = 1;
+        lvl = -lvl;
+    } else {
+        blk->sign = 0;
+    }
+    blk->level = lvl;
+@MPV_TAB9(w, b)
+    e = ctx->vlc9[(b) / 2];
+    blk->run = e & 0xFF;
+    if (blk->run != 0x40) {
+        blk->len = e >> 16;
+        blk->level = (s8)(e >> 8);
+        blk->sign = ((w) >> (33 - blk->len)) & 1;
+    } else {
+        MPV_ESCAPE(w)
+    }
+@MPV_LONGTAIL()
+    blk->run = e & 0xFF;
+    blk->level = (s8)(e >> 8);
+    blk->sign = w & 1;
+@!#define MPV_E11() blk->len = 11; w >>= 22; e = ctx->vlc11[w >> 1];
+#define MPV_E13() blk->len = 13; w >>= 20; e = ctx->vlc13[w >> 1];
+#define MPV_E14() blk->len = 14; w >>= 19; e = ctx->vlc14[w >> 1];
+#define MPV_E15() blk->len = 15; w = (w << 9) >> 27; e = ctx->vlc15[w >> 1];
+#define MPV_E16() blk->len = 16; w = (w << 10) >> 27; e = ctx->vlc16[w >> 1];
+#define MPV_E17() blk->len = 17; w = (w << 11) >> 27; e = ctx->vlc17[w >> 1];
+@MPV_LONG0(w, q)
+    w <<= 1;
+    if (w >> 24) {
+        MPV_E14()
+    } else if ((s32)(w << 8) < 0) {
+        MPV_E15()
+    } else if ((s32)(w << 9) < 0) {
+        MPV_E16()
+    } else {
+        MPV_E17()
+    }
+    MPV_LONGTAIL()
+    MPV_SKIP(blk->len)
+    MPV_COEF_VAR(q)
+@MPV_LONG1(w, q)
+    w <<= 1;
+    MPV_E13()
+    MPV_LONGTAIL()
+    MPV_SKIP(blk->len)
+    MPV_COEF_VAR(q)
+@MPV_LONG2(w, q)
+    w <<= 1;
+    MPV_E11()
+    MPV_LONGTAIL()
+    MPV_SKIP(blk->len)
+    MPV_COEF_VAR(q)
+@MPV_LONGESC(w, q)
+    w <<= 1;
+    MPV_ESCAPE(w)
+    MPV_COEF_VAR(q)
+    MPV_SKIP(blk->len)
+@MPV_LONGTAB9(w, q)
+    MPV_TAB9(w, (w <<= 1) >> 24)
+    MPV_SKIP(blk->len)
+    MPV_COEF_VAR(q)

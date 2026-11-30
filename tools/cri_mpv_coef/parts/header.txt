@@ -1,0 +1,41 @@
+/* CRI MPV (Sofdec video decoder, "CRI MPV/GC Ver.1.958 Build:Feb 28 2005 19:36:10"): the DCT
+ * coefficient decoders of one 8x8 block, 0x803E0D08..0x803ED5D8 (agent c5, wave 45).
+ *
+ * Extent, from the binary:
+ *  - .text 0x803E0D08..0x803ED5D8: three decoders of about 17 KB each, which the MPV core stores
+ *    as function pointers in its handle (0x803D8650..0x803D86E0: +0x133C always gets
+ *    fn_803E0D08, +0x1338 gets fn_803E51A0 or fn_803E93D0 depending on +0x1334).  The next file
+ *    starts at 0x803ED5D8 (its functions are listed in the .rodata table at 0x80518560).
+ *  - .rodata 0x80518548..0x80518560: one constant pool shared by the three (0.0 for the block
+ *    clear, the int-to-float bias 0x4330000080000000 and 0.125f for the DC term, padded to 8),
+ *    so the three are one file.  The 16 bytes before it belong to CRI/mpv_optstub.c.
+ *  - .data 0x805690B0..0x80569CB0: the three 256-entry jump tables of the switches.
+ *  - no .bss or small data.
+ *
+ * What they do: each decodes the run/level codes of one block from the bit reader in the first
+ * argument (MPEG-1 DCT coefficient table: one switch case per 8-bit look-ahead, every short code
+ * that fits in those 8 bits decoded in the case itself, the long codes through the tables in the
+ * reader), dequantises them with the block's quantiser matrix and scale and writes them, scaled
+ * by a per-position factor, as floats in scan order.  They return the last position, negated
+ * when the block has more than one coefficient.  fn_803E0D08 is the non-intra decoder (it
+ * clears the block first and decodes the special first code "1s"); fn_803E51A0 and fn_803E93D0
+ * are intra decoders that differ only in the DC term.
+ *
+ * The switch cases are generated from the MPEG-1 table (build tool kept out of the tree); the
+ * macros below are the case bodies.  Built with cflags_cri_mpv (C, -O4,p, no small data).
+ * Functions keep their fn_ names: no string in the binary names them.
+ *
+ * Status (wave 45): NonMatching, 2/3.  fn_803E51A0 and fn_803E93D0 match; fn_803E0D08 is two rows
+ * off (4388/4390): in the first coefficient's dequantisation retail issues the multiply
+ * (2 * level + 1) * qscale before the reload of the position, GC/2.7 the other way round.  The
+ * loop's five copies of the same macro come out as retail has them; about 25 spellings of the
+ * first one (statement order, chained stores, casts, field types, operand order, pragmas,
+ * declaration orders, GC 1.3.2-2.7, -O4,s) leave it as it is.
+ * Source levers found here: the shifted look-ahead must be the same variable (w <<= 1; a copy
+ * lets GC/2.7 fold the shift into later masks), and in the table-9 case the shift sits inside
+ * the index expression; the DC predictor is read and written through blk->dcpred (a local
+ * pointer takes a saved register of its own); the initial current word is a variable of its
+ * own (c0) in the intra decoders. */
+#include <dolphin/types.h>
+#include "CRI/c5.h"
+

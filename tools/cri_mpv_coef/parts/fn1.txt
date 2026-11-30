@@ -1,0 +1,81 @@
+s32 fn_803E0D08(MpvCoefCtx *ctx, MpvCoefBlk *blk) {
+    double *clr;
+    u32 w;
+    s8 *scan;
+    u32 cur;
+    u32 next;
+    s32 bits;
+    u32 *ptr;
+    u32 e;
+    s32 lvl;
+    s32 v;
+
+    clr = (double *)blk->out;
+    clr[0] = 0.0; clr[1] = 0.0; clr[2] = 0.0; clr[3] = 0.0;
+    clr[4] = 0.0; clr[5] = 0.0; clr[6] = 0.0; clr[7] = 0.0;
+    clr[8] = 0.0; clr[9] = 0.0; clr[10] = 0.0; clr[11] = 0.0;
+    clr[12] = 0.0; clr[13] = 0.0; clr[14] = 0.0; clr[15] = 0.0;
+    clr[16] = 0.0; clr[17] = 0.0; clr[18] = 0.0; clr[19] = 0.0;
+    clr[20] = 0.0; clr[21] = 0.0; clr[22] = 0.0; clr[23] = 0.0;
+    clr[24] = 0.0; clr[25] = 0.0; clr[26] = 0.0; clr[27] = 0.0;
+    clr[28] = 0.0; clr[29] = 0.0; clr[30] = 0.0; clr[31] = 0.0;
+
+    bits = ctx->bits;
+    cur = ctx->cur;
+    next = ctx->next;
+    ptr = ctx->ptr;
+
+    MPV_PEEK()
+    if ((s32)w < 0) {
+        blk->sign = (w >> 30) & 1;
+        blk->level = 1;
+        blk->run = 0;
+        blk->len = 2;
+    } else {
+        w <<= 1;
+        switch (w >> 24) {
+        default:
+            MPV_TAB9(w, w >> 24)
+            goto first;
+        case 4: case 5: case 6: case 7:
+            MPV_E11()
+            break;
+        case 2: case 3:
+            MPV_E13()
+            break;
+        case 1:
+            MPV_E14()
+            break;
+        case 0:
+            if ((s32)(w << 8) < 0) {
+                MPV_E15()
+            } else if ((s32)(w << 9) < 0) {
+                MPV_E16()
+            } else {
+                MPV_E17()
+            }
+            break;
+        }
+        MPV_LONGTAIL()
+    }
+first:
+    MPV_SKIP(blk->len)
+    scan = ctx->scan + blk->run;
+    blk->pos = blk->first = *scan;
+    MPV_DEQUANT_P()
+
+    for (;;) {
+        MPV_PEEK()
+        switch (w >> 24) {
+@CASES@        }
+        break;
+    }
+
+    ctx->cur = cur;
+    ctx->next = next;
+    ctx->bits = bits;
+    ctx->ptr = ptr;
+    blk->pos = (blk->pos != blk->first) ? -blk->pos : blk->pos;
+    return blk->pos;
+}
+

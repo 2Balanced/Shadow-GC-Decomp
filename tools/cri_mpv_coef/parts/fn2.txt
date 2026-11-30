@@ -1,0 +1,71 @@
+
+/* Intra block, DC from a 16-bit look-ahead whose differential is scaled by 8 (luminance and
+ * chrominance share the code here; the DC size table comes with the block).  Stops after the DC
+ * term when the picture type is 4 (D-pictures carry no AC coefficients). */
+s32 fn_803E51A0(MpvCoefCtx *ctx, MpvCoefBlk *blk) {
+    u32 cur;
+    u32 next;
+    s32 bits;
+    u32 *ptr;
+    s8 *scan;
+    u32 w;
+    u32 c0;
+    u32 dw;
+    s32 half;
+    s32 len;
+    s32 dc;
+    u32 e;
+    s32 v;
+    s32 lvl;
+
+    bits = ctx->bits;
+    c0 = ctx->cur;
+    next = ctx->next;
+    ptr = ctx->ptr;
+
+    dw = c0 >> 16;
+    if (bits > 16) {
+        dw |= next >> (48 - bits);
+    }
+    e = blk->dcsize[dw >> 9];
+    dc = e >> 4;
+    len = e & 0xF;
+    if (dc != 0) {
+        dw &= ctx->dcmask[len];
+        len += dc;
+        dw >>= 16 - len;
+        half = 1 << (dc - 1);
+        if ((dw & half) == 0) {
+            dw += 1 - (half << 1);
+        }
+        dc = dw << 3;
+    }
+    bits += len;
+    if (bits >= 32) {
+        bits -= 32;
+        cur = next << bits;
+        next = *ptr++;
+    } else {
+        cur = c0 << len;
+    }
+    dc += *blk->dcpred;
+    *blk->dcpred = dc;
+    blk->out[0] = 0.125f * (float)dc;
+    blk->pos = blk->first = 0;
+    scan = ctx->scan;
+    if (ctx->ptype != 4) {
+        for (;;) {
+            MPV_PEEK()
+            switch (w >> 24) {
+@CASES@            }
+            break;
+        }
+    }
+
+    ctx->cur = cur;
+    ctx->next = next;
+    ctx->bits = bits;
+    ctx->ptr = ptr;
+    blk->pos = (blk->pos != blk->first) ? -blk->pos : blk->pos;
+    return blk->pos;
+}
