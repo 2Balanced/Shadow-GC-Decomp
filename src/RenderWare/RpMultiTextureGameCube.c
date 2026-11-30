@@ -13,7 +13,14 @@
  * int to float constant; fn_804A8120 shares FLT_MAX).
  * Built with cflags_rw_r5.  Functions keep their fn_ symbols.
  * Status: fn_804A6C74, fn_804A8120 and fn_804A8478 match; fn_804A6CDC / fn_804A6E34 have the two
- * strip vertices' registers swapped; fn_804A6F8C (0x1194 bytes) is not written yet. */
+ * strip vertices' registers swapped.  fn_804A6F8C (wave 43) has retail's instructions, branches and
+ * stack frame (the triangle-list lookups GcnListTriangle8/16 are expanded where retail has them,
+ * with retail's reload of the first vertex); its saved registers are a permutation of retail's
+ * (retail gives the list and the instance r31/r30, GC/2.7 gives them to the index pointer and the
+ * stride; declaration orders do not move them while the lookups are inline functions; written in
+ * place they do, but then the first vertex's load merges with the marker test's), and the three
+ * local tables keep retail's .sdata2 order (declared types, sizes, normal scales) with their stack
+ * slots in GC/2.7's order. */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -45,6 +52,10 @@ typedef struct GcnStripTriangle {
     u8 nbtSize;   /* 0x1D: bytes per normal component */
     u8 uvSize;    /* 0x1E: bytes per texture coordinate component */
 } GcnStripTriangle;
+
+/* The binormal and tangent of one triangle (hand-written assembly in the original, not written
+ * here). */
+void fn_804A8558(GcnStripTriangle *tri);
 
 /* Strip triangle `i` of 8-bit indices `stride` bytes apart; degenerate triangles that only
  * restart the strip are stepped over, and odd triangles have their winding flipped. */
@@ -147,7 +158,344 @@ void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
     tri->uv[2] = uv + v2 * (tri->uvSize * 2);
 }
 
-/* fn_804A6F8C (0x1194 bytes) is not decompiled yet. */
+/* Triangle `i` of a list of 8-bit indexed triangles `stride` bytes apart: the other two vertices
+ * of the triangle vertex `i` belongs to, in the same winding. */
+static void GcnListTriangle8(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
+                             u8 *uv, s32 i) {
+#define INDEX(k) (indices[stride * (k)])
+    u32 v0 = INDEX(i);
+    u8 v2;
+    u8 v1;
+
+    switch (i % 3) {
+    case 0:
+        v1 = INDEX(i + 1);
+        v2 = INDEX(i + 2);
+        break;
+    case 1:
+        v1 = INDEX(i + 1);
+        v2 = INDEX(i - 1);
+        break;
+    case 2:
+        v1 = INDEX(i - 2);
+        v2 = INDEX(i - 1);
+        break;
+    default:
+        return;
+    }
+#undef INDEX
+    tri->pos[0] = pos + v0 * (tri->posSize * 3);
+    tri->pos[1] = pos + v1 * (tri->posSize * 3);
+    tri->pos[2] = pos + v2 * (tri->posSize * 3);
+    tri->nbt = nbt + v0 * (tri->nbtSize * 9);
+    tri->uv[0] = uv + v0 * (tri->uvSize * 2);
+    tri->uv[1] = uv + v1 * (tri->uvSize * 2);
+    tri->uv[2] = uv + v2 * (tri->uvSize * 2);
+}
+
+/* The same for 16-bit indices. */
+static void GcnListTriangle16(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
+                              u8 *uv, s32 i) {
+#define INDEX(k) (*(const u16 *)(indices + stride * (k)))
+    u32 v0 = INDEX(i);
+    u16 v2;
+    u16 v1;
+
+    switch (i % 3) {
+    case 0:
+        v1 = INDEX(i + 1);
+        v2 = INDEX(i + 2);
+        break;
+    case 1:
+        v1 = INDEX(i + 1);
+        v2 = INDEX(i - 1);
+        break;
+    case 2:
+        v1 = INDEX(i - 2);
+        v2 = INDEX(i - 1);
+        break;
+    default:
+        return;
+    }
+#undef INDEX
+    tri->pos[0] = pos + v0 * (tri->posSize * 3);
+    tri->pos[1] = pos + v1 * (tri->posSize * 3);
+    tri->pos[2] = pos + v2 * (tri->posSize * 3);
+    tri->nbt = nbt + v0 * (tri->nbtSize * 9);
+    tri->uv[0] = uv + v0 * (tri->uvSize * 2);
+    tri->uv[1] = uv + v1 * (tri->uvSize * 2);
+    tri->uv[2] = uv + v2 * (tri->uvSize * 2);
+}
+
+/* Fills in the extra vertex stream (normal, binormal and tangent) of the vertices of a mesh whose
+ * binormal is still unset: for every such vertex the binormal and tangent of the triangle it
+ * belongs to are computed (fn_804A8558, which reads the vertices through GQR5..7, set here to the
+ * vertex format's quantisation).  The display list holds triangle strips or triangle lists.
+ * The 16-bit normals of 8-bit indexed vertices are compared with the float marker, as retail
+ * does. */
+void fn_804A6F8C(RwGameCubeInstance *instance, RwGameCubeDisplayList *list,
+                 RwGameCubeVertexFormat *format) {
+    GcnStripTriangle tri;
+    volatile u32 savedGqr5;
+    volatile u32 restoreGqr5;
+    register u32 gqr;
+    register u32 gqrPos;
+    register u32 gqrNbt;
+    register u32 gqrUv;
+    u8 *pos = (u8 *)instance->streams[0].data;
+    u8 *nbt = (u8 *)instance->streams[1].data;
+    u8 *uv;
+    u8 *data;
+    u32 offset;
+    u32 stride;
+    u32 count;
+    u32 i;
+    u32 k;
+
+    for (k = 2; ((u8 *)&instance->streams[k].info)[0] != 0xD; k++) {
+    }
+    uv = (u8 *)instance->streams[k].data;
+    stride = 0;
+    for (k = 0; k < instance->numStreams; k++) {
+        stride = ((u8 *)&instance->streams[k].info)[2] == 3 ? stride + 2 : stride + 1;
+    }
+    if (format != NULL) {
+        u8 types[5] = {4, 6, 5, 7, 0};
+        u8 sizes[5] = {1, 1, 2, 2, 4};
+        u8 normalFrac[5] = {0, 6, 0, 14, 0};
+
+        tri.posSize = sizes[format->positionType];
+        tri.nbtSize = sizes[format->normalType];
+        tri.uvSize = sizes[format->texCoordType];
+        gqrPos = types[format->positionType] | (format->positionShift << 8);
+        gqrPos |= gqrPos << 16;
+        gqrNbt = types[format->normalType] | (normalFrac[format->normalType] << 8);
+        gqrNbt |= gqrNbt << 16;
+        gqrUv = types[format->texCoordType] | (format->texCoordShift << 8);
+        gqrUv |= gqrUv << 16;
+    } else {
+        tri.posSize = 4;
+        tri.nbtSize = 4;
+        gqrPos = gqrNbt = gqrUv = 0;
+    }
+    /* The GQRs are special registers C cannot reach. */
+    asm {
+        mfspr gqr, GQR5
+    }
+    savedGqr5 = gqr;
+    asm {
+        mtspr GQR5, gqrPos
+        mtspr GQR6, gqrNbt
+        mtspr GQR7, gqrUv
+    }
+    data = (u8 *)list->data;
+    offset = 0;
+    if (*data == 0x98) {
+        if (format != NULL) {
+            if (format->normalType == 1) {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (nbt[*(u16 *)(data + stride * i) * 9 + 3] == 0xFF) {
+                                fn_804A6E34(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (nbt[data[stride * i] * 9 + 3] == 0xFF) {
+                                fn_804A6CDC(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            } else if (format->normalType == 3) {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (((u16 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 0xFFFF) {
+                                fn_804A6E34(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (((u16 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                                fn_804A6CDC(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            } else {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (((f32 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 3.4028235e38f) {
+                                fn_804A6E34(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (((f32 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                                fn_804A6CDC(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            }
+        } else {
+            while (offset < list->size) {
+                offset += 3;
+                count = *(u16 *)(data + 1);
+                data += 3;
+                if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                    for (i = 0; i < count; i++) {
+                        if (((f32 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 3.4028235e38f) {
+                            fn_804A6E34(&tri, data, stride, pos, nbt, uv, i);
+                            fn_804A8558(&tri);
+                        }
+                    }
+                } else {
+                    for (i = 0; i < count; i++) {
+                        if (((f32 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                            fn_804A6CDC(&tri, data, stride, pos, nbt, uv, i);
+                            fn_804A8558(&tri);
+                        }
+                    }
+                }
+                data += stride * count;
+                offset += stride * count;
+                if (*data == 0) break;
+            }
+        }
+    } else {
+        if (format != NULL) {
+            if (format->normalType == 1) {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (nbt[*(u16 *)(data + stride * i) * 9 + 3] == 0xFF) {
+                                GcnListTriangle16(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (nbt[data[stride * i] * 9 + 3] == 0xFF) {
+                                GcnListTriangle8(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            } else if (format->normalType == 3) {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (((u16 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 0xFFFF) {
+                                GcnListTriangle16(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (((u16 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                                GcnListTriangle8(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            } else {
+                while (offset < list->size) {
+                    offset += 3;
+                    count = *(u16 *)(data + 1);
+                    data += 3;
+                    if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                        for (i = 0; i < count; i++) {
+                            if (((f32 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 3.4028235e38f) {
+                                GcnListTriangle16(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    } else {
+                        for (i = 0; i < count; i++) {
+                            if (((f32 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                                GcnListTriangle8(&tri, data, stride, pos, nbt, uv, i);
+                                fn_804A8558(&tri);
+                            }
+                        }
+                    }
+                    data += stride * count;
+                    offset += stride * count;
+                    if (*data == 0) break;
+                }
+            }
+        } else {
+            while (offset < list->size) {
+                offset += 3;
+                count = *(u16 *)(data + 1);
+                data += 3;
+                if (((u8 *)&instance->streams[0].info)[2] == 3) {
+                    for (i = 0; i < count; i++) {
+                        if (((f32 *)nbt)[*(u16 *)(data + stride * i) * 9 + 3] == 3.4028235e38f) {
+                            GcnListTriangle16(&tri, data, stride, pos, nbt, uv, i);
+                            fn_804A8558(&tri);
+                        }
+                    }
+                } else {
+                    for (i = 0; i < count; i++) {
+                        if (((f32 *)nbt)[data[stride * i] * 9 + 3] == 3.4028235e38f) {
+                            GcnListTriangle8(&tri, data, stride, pos, nbt, uv, i);
+                            fn_804A8558(&tri);
+                        }
+                    }
+                }
+                data += stride * count;
+                offset += stride * count;
+                if (*data == 0) break;
+            }
+        }
+    }
+    gqr = restoreGqr5 = savedGqr5;
+    asm {
+        mtspr GQR5, gqr
+    }
+}
 
 /* Prepares the extra vertex stream of an instance (stream 1: normal, binormal and tangent per
  * vertex): the binormal's first component of every vertex is set to its largest value, then

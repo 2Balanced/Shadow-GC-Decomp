@@ -529,16 +529,16 @@ static void MatFXBumpTextureName(char *name, RwTexture *baseTexture, RwTexture *
 /* Builds the bump texture of a base texture and a height map: the height map becomes the alpha
  * channel of a copy of the base texture (white when there is none). */
 RwTexture *fn_804A1A08(RwTexture *baseTexture, RwTexture *heightTexture) {
+    RwImage *heightImage;
     RwRaster *heightRaster = heightTexture->raster;
-    RwRaster *baseRaster = NULL;
     s32 heightWidth = heightRaster->width;
     s32 heightHeight = heightRaster->height;
     s32 width;
     s32 height;
-    RwImage *heightImage;
+    RwTexture *texture;
+    RwRaster *baseRaster = NULL;
     RwImage *image;
     RwRaster *raster;
-    RwTexture *texture;
     s32 rasterWidth;
     s32 rasterHeight;
     s32 rasterDepth;

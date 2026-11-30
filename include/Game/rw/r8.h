@@ -320,9 +320,11 @@ typedef struct RpWorldSector {
 typedef struct RwGameCubeVertexFormat {
     u8 positionType;  /* 0x00: 4 = float positions */
     u8 normalType;    /* 0x01: 1 = u8, 3 = s16, otherwise float normals (with binormal and tangent) */
-    u8 pad02[0x0A];
+    u8 texCoordType;  /* 0x02: the texture coordinates' component type (GXCompType) */
+    u8 pad03[0x09];
     u8 positionShift; /* 0x0C: fraction bits of quantised positions */
     u8 skinned;       /* 0x0D: tested before fn_804A8120 */
+    u8 texCoordShift; /* 0x0E: fraction bits of quantised texture coordinates */
 } RwGameCubeVertexFormat;
 
 extern s32 lbl_805F1520;

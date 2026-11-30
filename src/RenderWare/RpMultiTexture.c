@@ -8,9 +8,12 @@
  * Built with cflags_rw_r5 (C, automatic inlining in definition order): every call here goes to a
  * function defined later except fn_804A9674's, which expands fn_804A9584 (and, through it,
  * itself) as retail does.  Functions keep their fn_ symbols; comments say what they do.
- * Status: every function matches except fn_804A87D8 and fn_804A8B08 (the registers of MTDataCreate's
- * definition, count and size are permuted where it is expanded) and fn_804A9914 (registers of the
- * expanded dictionary search). */
+ * Status: every function matches except fn_804A9914 (wave 43: 31 rows, registers of the expanded
+ * dictionary search; retail copies the search's result into the effect, GC/2.7 merges the two).
+ * Wave 43: fn_804A87D8 and fn_804A8B08 match with MTDataCreate's count and size as unsigned int
+ * (RenderWare's RwUInt32, not dolphin's u32 = unsigned long) and fn_804A8B08's definition in a
+ * local of its own; the search's loop variable is declared ahead of its link in
+ * MTEffectDictFindNamed. */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -157,8 +160,8 @@ void *fn_804A8728(void *object, s32 offset, s32 size) {
 }
 
 /* Allocates an MTData for a platform with room for the platform's extra data. */
-static inline MTData *MTDataCreate(MTPlatformInfo *def, u32 numTextures) {
-    u32 size = def->extraSize + sizeof(MTData);
+static inline MTData *MTDataCreate(MTPlatformInfo *def, unsigned int numTextures) {
+    unsigned int size = def->extraSize + sizeof(MTData);
     MTData *data = (MTData *)RwEngineInstance->memAlloc(size, 0x103012C);
     if (data == NULL) {
         RWERROR(0x120, (0x80000013, size));
@@ -243,10 +246,12 @@ RwStream *fn_804A8B08(RwStream *stream, s32 length, void *object, s32 offset, s3
     s32 version;
     u8 header[4];
     MTData *data;
+    MTPlatformInfo *def;
 
     if (!fn_8047D868(stream, &version, sizeof(version))) return NULL;
     if (!fn_80480D4C(stream, header, sizeof(header))) return NULL;
-    data = MTDataCreate(&MTPlatforms[header[0]], header[1]);
+    def = &MTPlatforms[header[0]];
+    data = MTDataCreate(def, header[1]);
     if (data == NULL) return NULL;
     if (header[1] != 0) {
         u32 i;
@@ -533,9 +538,10 @@ void fn_804A9674(MTEffect *effect) {
 
 /* The effect of a dictionary with a name, or NULL. */
 static inline MTEffect *MTEffectDictFindNamed(MTEffectDict *dict, const char *name) {
+    MTEffect *effect;
     MTLink *cur = dict->effects.next;
     while (cur != &dict->effects) {
-        MTEffect *effect = MTEFFECTFROMLINK(cur);
+        effect = MTEFFECTFROMLINK(cur);
         if (RwEngineInstance->strcmp(effect->name, name) == 0) return effect;
         cur = cur->next;
     }
@@ -549,9 +555,9 @@ MTEffect *fn_804A9914(const char *name) {
     u32 version;
     u32 type;
     MTChunkHeader header;
-    MTEffect *effect = NULL;
     u8 *globals = MTGLOBALSBASE();
     MTEffectDict *current = *(MTEffectDict **)(globals + 8);
+    MTEffect *effect = NULL;
     RwStream *stream;
     MTEffectType *entry;
 

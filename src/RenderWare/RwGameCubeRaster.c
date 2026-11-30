@@ -8,9 +8,11 @@
  * (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049572C and fn_804959C0 (saved registers of the four tiling loops; retail's
- * 4-bit case copies the zeroed offset into the tile counter, the mark of a loop in an inline
- * function), fn_80496408 (code identical: our object reaches the .data pool through the section
+ * NonMatching: fn_8049572C and fn_804959C0, the two tiling copies, written the same way and 9
+ * rows from retail each (wave 43: the 4- and 8-bit cases match, x >> 3 and x >> 1 reducing to
+ * retail's two counters; retail's 16-bit case keeps the row offset in r26 and leaves r23 unused,
+ * and its 32-bit case swaps the registers of the pixel offset and its address), fn_80496408
+ * (code identical: our object reaches the .data pool through the section
  * symbol where retail's split names the first object, @32). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
  * fn_804955CC and fn_80496A20 are inlined into their later callers (#pragma auto_inline on). */
@@ -153,12 +155,10 @@ RwBool fn_80495688(void *out, void *inOut, RwInt32 num) {
 /* Converts a linear image into GX's tiled texture layout: 8x8 tiles at 4 bits, 8x4 at 8 bits,
  * 4x4 at 16 bits, and at 32 bits 4x4 tiles whose alpha/red and green/blue halves are 32 bytes
  * apart (the source pixels are already in that order).
- * NonMatching: the code is retail's, the saved registers of the four cases are not. */
+ * NonMatching: register allocation of the 16- and 32-bit cases (see the top of the file). */
 void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
     switch (depth) {
     case 4: {
-        RwInt32 offset;
-        RwInt32 tile;
         RwInt32 srcRow;
         RwInt32 tilesPerRow;
         RwInt32 y;
@@ -167,17 +167,12 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 lineOffset;
         RwInt32 x;
         tilesPerRow = ((width + 7) & ~7) >> 3;
-        srcRow = 0;
-        for (y = 0; y < height; y++) {
+        for (y = 0, srcRow = 0; y < height; y++) {
             rowBase = tilesPerRow * (y >> 3);
             line = src + srcRow;
-            offset = 0;
-            tile = 0;
             lineOffset = (y & 7) << 3;
             for (x = 0; x < width; x += 8) {
-                memcpy(dst + ((RwUInt32)(((rowBase + tile) << 6) + lineOffset) >> 1), line + offset, 4);
-                offset += 4;
-                tile++;
+                memcpy(dst + ((RwUInt32)(((rowBase + (x >> 3)) << 6) + lineOffset) >> 1), line + (x >> 1), 4);
             }
             srcRow += stride;
         }
@@ -193,15 +188,14 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 tile;
         RwInt32 srcRow;
         tilesPerRow = ((width + 7) & ~7) >> 3;
-        srcRow = 0;
-        for (y = 0; y < height; y++) {
+        for (y = 0, srcRow = 0; y < height; y++) {
             line = src + srcRow;
             rowBase = tilesPerRow * (y >> 2);
             lineOffset = (y & 3) << 3;
             x = 0;
             tile = 0;
             for (; x < width; x += 8) {
-                memcpy(dst + ((rowBase + tile) << 5) + lineOffset, line + x, 8);
+                memcpy(&dst[((rowBase + tile) << 5) + lineOffset], line + x, 8);
                 tile++;
             }
             srcRow += stride;
@@ -214,12 +208,11 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 rowBase;
         RwInt32 lineOffset;
         RwInt32 x;
+        RwInt32 srcRow;
         u8 *line;
         RwInt32 tile;
-        RwInt32 srcRow;
         tilesPerRow = ((width + 3) & ~3) >> 2;
-        srcRow = 0;
-        for (y = 0; y < height; y++) {
+        for (y = 0, srcRow = 0; y < height; y++) {
             rowBase = tilesPerRow * (y >> 2);
             lineOffset = (y & 3) << 2;
             line = src + srcRow;
@@ -235,8 +228,8 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         break;
     }
     case 32: {
-        RwInt32 offset;
         RwInt32 srcRow;
+        RwInt32 offset;
         RwInt32 tilesPerRow;
         RwInt32 y;
         u8 *line;
@@ -244,20 +237,19 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 lineOffset;
         RwInt32 x;
         RwInt32 tileOffset;
+        RwInt32 at;
         tilesPerRow = ((width + 3) & ~3) >> 2;
-        srcRow = 0;
-        for (y = 0; y < height; y++) {
-            rowBase = tilesPerRow * (y >> 2);
-            line = src + srcRow;
-            lineOffset = (y & 3) << 2;
-            tileOffset = 0;
+        for (y = 0, srcRow = 0; y < height; y++) {
             offset = 0;
+            rowBase = tilesPerRow * (y >> 2);
+            lineOffset = (y & 3) << 2;
+            line = src + srcRow;
+            tileOffset = 0;
             for (x = 0; x < width; x++) {
-                RwInt32 at;
                 if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
                 at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
                 *(u16 *)(dst + at) = *(u16 *)(line + offset);
-                *(u16 *)(dst + at + 0x20) = *(u16 *)(line + offset + 2);
+                *(u16 *)(dst + (at + 0x20)) = *(u16 *)(line + offset + 2);
                 offset += 4;
             }
             srcRow += stride;
@@ -271,100 +263,110 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
     }
 }
 
-/* Converts a texture in GX's tiled layout back into a linear image (the reverse of
- * fn_8049572C). NonMatching: register allocation. */
-void fn_804959C0(void *dest, void *source, RwInt32 width, RwInt32 height, RwUInt32 format, RwInt32 stride) {
-    switch (format - 4) {
-    case 0: {
-        RwUInt32 destOffset = 0;
-        RwInt32 blocks = ((width + 7) & ~7) >> 3;
-        RwInt32 row;
-        for (row = 0; row < height; row++) {
-            RwUInt32 blockRow = blocks * (row >> 3);
-            u8 *out = (u8 *)dest + destOffset;
-            RwUInt32 sourceRow = (row & 7) * 8;
-            RwUInt32 block = 0;
-            RwInt32 outOffset;
-            RwInt32 x;
-            outOffset = block;
-            for (x = 0; x < width; x += 8) {
-                RwUInt32 sourceOffset = (((blockRow + block) * 0x40) + sourceRow) >> 1;
-                memcpy(out + outOffset, (u8 *)source + sourceOffset, 4);
-                block++;
-                outOffset += 4;
-            }
-            destOffset += stride;
-        }
-        break;
-    }
-    case 1:
-        goto invalid;
+/* Converts a texture in GX's tiled layout back into a linear image: the reverse of fn_8049572C,
+ * written the same way. NonMatching: the same register allocation as fn_8049572C. */
+void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
+    switch (depth) {
     case 4: {
-        RwUInt32 destOffset = 0;
-        RwInt32 blocks = ((width + 7) & ~7) >> 3;
-        RwInt32 row;
-        for (row = 0; row < height; row++) {
-            RwUInt32 blockRow = blocks * (row >> 2);
-            u8 *out = (u8 *)dest + destOffset;
-            RwUInt32 sourceRow = (row & 3) * 8;
-            RwUInt32 block = 0;
-            RwInt32 outOffset;
-            for (outOffset = 0; outOffset < width; outOffset += 8) {
-                memcpy(out + outOffset,
-                       (u8 *)source + ((blockRow + block) * 0x20) + sourceRow, 8);
-                block++;
+        RwInt32 dstRow;
+        RwInt32 tilesPerRow;
+        RwInt32 y;
+        u8 *line;
+        RwInt32 rowBase;
+        RwInt32 lineOffset;
+        RwInt32 x;
+        tilesPerRow = ((width + 7) & ~7) >> 3;
+        for (y = 0, dstRow = 0; y < height; y++) {
+            rowBase = tilesPerRow * (y >> 3);
+            line = dst + dstRow;
+            lineOffset = (y & 7) << 3;
+            for (x = 0; x < width; x += 8) {
+                memcpy(line + (x >> 1), src + ((RwUInt32)(((rowBase + (x >> 3)) << 6) + lineOffset) >> 1), 4);
             }
-            destOffset += stride;
+            dstRow += stride;
         }
         break;
     }
-    case 0xC: {
-        RwUInt32 destOffset = 0;
-        RwInt32 blocks = ((width + 3) & ~3) >> 2;
-        RwInt32 row;
-        for (row = 0; row < height; row++) {
-            RwUInt32 blockRow = blocks * (row >> 2);
-            RwUInt32 sourceRow = (row & 3) * 4;
-            u8 *out = (u8 *)dest + destOffset;
-            RwInt32 x = 0;
-            RwUInt32 block = 0;
-            while (x < width) {
-                RwUInt32 sourceOffset = (((blockRow + block) * 0x10) + sourceRow) * 2;
-                memcpy(out, (u8 *)source + sourceOffset, 8);
-                block++;
-                out += 8;
-                x += 4;
+    case 8: {
+        RwInt32 tilesPerRow;
+        RwInt32 y;
+        u8 *line;
+        RwInt32 rowBase;
+        RwInt32 lineOffset;
+        RwInt32 x;
+        RwInt32 tile;
+        RwInt32 dstRow;
+        tilesPerRow = ((width + 7) & ~7) >> 3;
+        for (y = 0, dstRow = 0; y < height; y++) {
+            line = dst + dstRow;
+            rowBase = tilesPerRow * (y >> 2);
+            lineOffset = (y & 3) << 3;
+            x = 0;
+            tile = 0;
+            for (; x < width; x += 8) {
+                memcpy(line + x, &src[((rowBase + tile) << 5) + lineOffset], 8);
+                tile++;
             }
-            destOffset += stride;
+            dstRow += stride;
         }
         break;
     }
-    case 0x1C: {
-        RwUInt32 destOffset = 0;
-        RwInt32 blocks = ((width + 3) & ~3) >> 2;
-        RwInt32 row;
-        for (row = 0; row < height; row++) {
-            RwUInt32 blockRow = blocks * (row >> 2);
-            u8 *out = (u8 *)dest + destOffset;
-            RwUInt32 sourceRow = (row & 3) * 4;
-            RwUInt32 block = 0;
-            RwInt32 outOffset = 0;
-            RwInt32 x;
+    case 16: {
+        RwInt32 tilesPerRow;
+        RwInt32 y;
+        RwInt32 rowBase;
+        RwInt32 lineOffset;
+        RwInt32 x;
+        RwInt32 dstRow;
+        RwInt32 tile;
+        u8 *line;
+        tilesPerRow = ((width + 3) & ~3) >> 2;
+        for (y = 0, dstRow = 0; y < height; y++) {
+            rowBase = tilesPerRow * (y >> 2);
+            lineOffset = (y & 3) << 2;
+            line = dst + dstRow;
+            x = 0;
+            tile = 0;
+            for (; x < width; x += 4) {
+                memcpy(line, src + ((((rowBase + tile) << 4) + lineOffset) << 1), 8);
+                tile++;
+                line += 8;
+            }
+            dstRow += stride;
+        }
+        break;
+    }
+    case 32: {
+        RwInt32 dstRow;
+        RwInt32 offset;
+        RwInt32 tilesPerRow;
+        RwInt32 y;
+        u8 *line;
+        RwInt32 rowBase;
+        RwInt32 lineOffset;
+        RwInt32 x;
+        RwInt32 tileOffset;
+        RwInt32 at;
+        tilesPerRow = ((width + 3) & ~3) >> 2;
+        for (y = 0, dstRow = 0; y < height; y++) {
+            offset = 0;
+            rowBase = tilesPerRow * (y >> 2);
+            lineOffset = (y & 3) << 2;
+            line = dst + dstRow;
+            tileOffset = 0;
             for (x = 0; x < width; x++) {
-                RwUInt32 pixel = x & 3;
-                RwUInt32 sourceOffset;
-                if (pixel == 0) block = (blockRow + (x >> 2)) * 0x10;
-                sourceOffset = block * 4 + (sourceRow + pixel) * 2;
-                *(u16 *)(out + outOffset) = *(u16 *)((u8 *)source + sourceOffset);
-                *(u16 *)(out + outOffset + 2) = *(u16 *)((u8 *)source + sourceOffset + 0x20);
-                outOffset += 4;
+                if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
+                at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
+                *(u16 *)(line + offset) = *(u16 *)(src + at);
+                *(u16 *)(line + offset + 2) = *(u16 *)(src + (at + 0x20));
+                offset += 4;
             }
-            destOffset += stride;
+            dstRow += stride;
         }
         break;
     }
+    case 24:
     default:
-invalid:
         RW_ERROR(0x8000000C);
         break;
     }

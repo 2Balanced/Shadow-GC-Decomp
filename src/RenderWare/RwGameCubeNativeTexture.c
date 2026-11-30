@@ -7,11 +7,11 @@
  * inlines NativeTextureGetSize into NativeTextureWrite.
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049988C (4 rows: retail masks the stream's filter byte with a clrlwi of its own
- * and inserts the texture's upper bits into it; with the masked byte written first, as here, the
- * loads and the name's address are in retail's order, but GC/2.7 folds the mask into an rlwimi
- * whatever the spelling: locals, casts, u8 parameters of inline setters, +/^, bitfields (byte
- * loads) - wave 42, probes/RenderWare_RwGameCubeNativeTexture_W42.py). */
+ * Matching (wave 43): fn_8049988C masks the stream's filter byte with a clrlwi of its own and
+ * inserts the texture's upper bits into it only when the byte is masked twice, the setter macro's
+ * mask over the caller's (wave 42 tried locals, casts, u8 parameters of inline setters, +/^ and
+ * bitfields: GC/2.7 folds a single mask into an rlwimi;
+ * probes/RenderWare_RwGameCubeNativeTexture_W42.py, _W43b.py). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -143,6 +143,10 @@ RwBool fn_804995B4(void *streamIn, void *textureIn, RwInt32 num) {
     return 1;
 }
 
+/* RwTextureSetFilterMode as a macro: the mode is masked again where it is merged, which is what
+ * keeps the masked byte (clrlwi) and the insertion of the texture's other bits in retail's order. */
+#define RwDlTextureSetFilterMode(t, f)     ((t)->filterAddressing = (((t)->filterAddressing & 0xFFFFFF00) | (((RwUInt32)(f)) & 0xFF)))
+
 /* Driver standard function NativeTextureRead. */
 RwBool fn_8049988C(void *streamIn, void *textureOut, RwInt32 num) {
     RwDlNativeTexture header;
@@ -189,7 +193,7 @@ RwBool fn_8049988C(void *streamIn, void *textureOut, RwInt32 num) {
         fn_80489BDC(raster);
         return 0;
     }
-    texture->filterAddressing = (header.filterAddressing & 0xFF) | (texture->filterAddressing & ~0xFF);
+    RwDlTextureSetFilterMode(texture, header.filterAddressing & 0xFF);
     texture->filterAddressing = (texture->filterAddressing & ~0xF00) | (header.filterAddressing & 0xF00);
     texture->filterAddressing = (texture->filterAddressing & ~0xF000) | (header.filterAddressing & 0xF000);
     fn_8048CE54(texture, header.name);

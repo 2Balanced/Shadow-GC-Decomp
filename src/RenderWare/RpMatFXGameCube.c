@@ -11,10 +11,12 @@
  * compiler expands: their float literals are pooled where the helpers are defined, which is what
  * puts -0.5f/0.5f (environment map matrix) ahead of 0.0f (UV transform) in .sdata2, and the small
  * uninitialised data comes out in reverse order of definition.  Functions keep their fn_ symbols.
- * Status: every written function matches except fn_804A3DB0 (bump map, 6 rows: retail keeps the
- * two reloads of the material data in r29 and r26, GC/2.7 in r24; the matrix buffers belong to the
- * callers, which is what gives retail's stack layout).  Not written yet: fn_804A457C (0xADC bytes,
- * the per-mesh dispatcher). */
+ * Status (wave 43): Matching.  fn_804A3DB0 (bump map) takes retail's registers for its two
+ * reloads of the material data once each reload is a pointer to the environment map's data
+ * (`&...->data[1].u.env`; a pointer to the material data in a local of its own gave GC/2.7 r24 for
+ * both); the matrix buffers belong to the callers, which is what gives retail's stack layout.
+ * fn_804A457C, the per-mesh dispatcher, expands the static helpers and calls the effect
+ * callbacks, so the dual pass is kept out of the automatic inlining (#pragma auto_inline off). */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -73,8 +75,10 @@ void GXSetTevIndirect(s32 stage, s32 indStage, s32 format, s32 biasSel, s32 matr
 void GXSetTevDirect(s32 stage);
 void GXSetTevKColor(s32 id, GXColor color);
 RwTexture *fn_804A1A08(RwTexture *baseTexture, RwTexture *heightTexture);
-void fn_804A457C(void *mesh, RwGameCubeDisplayList *list, void *object, RwMatrix *ltm,
-                 RwGameCubeRenderNode *node);
+void fn_804A457C(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, void *object, RwMatrix *ltm,
+                 RwGameCubeLightState *state);
+void fn_804A6A08(RwGameCubeDisplayList *list, RpMaterial *material, void *a, void *b,
+                 void *object); /* RpMultiTextureGameCubeRender.c */
 
 /* ---- GameCube render callbacks ---- */
 
@@ -268,7 +272,9 @@ static void MatFXLoadUVTransform(f32 mtx[3][4], const RwMatrix *matrix, s32 texG
     fn_80394F3C(0, 1, texGenSrc, 0x1E, 0, 0x7D);
 }
 
-/* Dual pass: the mesh with its own texture, then again with the second texture and blend modes. */
+/* Dual pass: the mesh with its own texture, then again with the second texture and blend modes.
+ * The dispatcher calls it, so it is not expanded there (retail inlines nothing this large). */
+#pragma auto_inline off
 void fn_804A2F24(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwGameCubeLightState *state) {
     MatFXMaterialData *data = MATFXMATERIALGETDATA(mesh->material);
     s32 srcBlend;
@@ -292,6 +298,7 @@ void fn_804A2F24(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwGameCubeLi
     RwEngineInstance->renderStateSet(10, (void *)srcBlend);
     RwEngineInstance->renderStateSet(11, (void *)dstBlend);
 }
+#pragma auto_inline reset
 
 /* Dual pass with UV transforms: slot 0 holds the two matrices, slot 1 the second texture. */
 void fn_804A3308(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwGameCubeLightState *state) {
@@ -396,9 +403,9 @@ void fn_804A3DB0(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwMatrix *ob
     MatFXLoadBumpMatrix(bumpMtx, objectMatrix, data->data[0].u.bump.frame,
                         -data->data[0].u.bump.invBumpWidth * data->data[0].u.bump.coef);
     if (envMap) {
-        MatFXMaterialData *envData = MATFXMATERIALGETDATA(mesh->material);
-        fn_80499C38(envData->data[1].u.env.texture, 1);
-        MatFXLoadEnvMapMatrix(envMtx, objectMatrix, envData->data[1].u.env.frame, 0x21);
+        MatFXEnvMapData *env = &MATFXMATERIALGETDATA(mesh->material)->data[1].u.env;
+        fn_80499C38(env->texture, 1);
+        MatFXLoadEnvMapMatrix(envMtx, objectMatrix, env->frame, 0x21);
         fn_803951BC(3);
         fn_80394F3C(0, 1, 4, 0x3C, 0, 0x7D);
         fn_80394F3C(1, 1, 1, 0x1E, 0, 0x7D);
@@ -421,10 +428,10 @@ void fn_804A3DB0(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwMatrix *ob
     GXSetTevAlphaIn(1, 4, 7, 7, 7);
     GXSetTevAlphaOp(1, 0, 0, 0, 1, 0);
     if (envMap) {
-        MatFXMaterialData *envData = MATFXMATERIALGETDATA(mesh->material);
+        MatFXEnvMapData *env = &MATFXMATERIALGETDATA(mesh->material)->data[1].u.env;
         GXColor color;
-        if (envData->data[1].u.env.coef < 1.0f) {
-            color.a = (u8)(255.9f * envData->data[1].u.env.coef);
+        if (env->coef < 1.0f) {
+            color.a = (u8)(255.9f * env->coef);
         } else {
             color.a = 0xFF;
         }
@@ -433,7 +440,7 @@ void fn_804A3DB0(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwMatrix *ob
         GXSetTevKAlphaSel(2, 0x1C);
         GXSetTevColorIn(2, 0xF, 1, 2, 0);
         GXSetTevColorOp(2, 0, 0, 0, 1, 0);
-        if (envData->data[1].u.env.useFrameBufferAlpha) {
+        if (env->useFrameBufferAlpha) {
             GXSetTevAlphaIn(2, 7, 6, 0, 7);
         } else {
             GXSetTevAlphaIn(2, 6, 7, 7, 7);
@@ -458,7 +465,66 @@ void fn_804A3DB0(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, RwMatrix *ob
     GXSetTevDirect(1);
 }
 
-/* fn_804A457C (0xADC bytes, the per-mesh dispatcher) is not decompiled yet. */
+/* A mesh without an effect: lit, textured with its material's texture and drawn. */
+static void MatFXRenderMesh(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list,
+                            RwGameCubeLightState *state) {
+    MatFXSetLighting(state);
+    MatFXSetMaterial(state, mesh);
+    MatFXSetTev(state);
+    MatFXSetTexture(mesh->material->texture);
+    fn_80399000(list->data, list->size);
+}
+
+/* Draws one mesh with its material's effect; a material with a multi-texture effect for this
+ * platform is drawn by the multi-texture plugin instead. */
+void fn_804A457C(RwGameCubeMesh *mesh, RwGameCubeDisplayList *list, void *object, RwMatrix *ltm,
+                 RwGameCubeLightState *state) {
+    f32 mtx[3][4];
+
+    if (fn_804A90C8(mesh->material, 6)) {
+        MatFXSetLighting(state);
+        MatFXSetMaterial(state, mesh);
+        MatFXGameCubeState.tevSet = 0;
+        fn_804A6A08(list, mesh->material, object, state, ltm);
+    } else {
+        MatFXMaterialData *data = MATFXMATERIALGETDATA(mesh->material);
+        if (data != NULL) {
+            switch (data->flags) {
+            case 4:
+                fn_804A2F24(mesh, list, state);
+                break;
+            case 5:
+                MatFXSetLighting(state);
+                MatFXSetMaterial(state, mesh);
+                MatFXSetTev(state);
+                if (data->data[0].u.uv.baseTransform != NULL) {
+                    MatFXLoadUVTransform(mtx, data->data[0].u.uv.baseTransform, 4);
+                    MatFXGameCubeState.tevSet = 0;
+                }
+                MatFXSetTexture(mesh->material->texture);
+                fn_80399000(list->data, list->size);
+                break;
+            case 6:
+                fn_804A3308(mesh, list, state);
+                break;
+            case 2:
+                fn_804A388C(mesh, list, ltm, state);
+                break;
+            case 1:
+                fn_804A3DB0(mesh, list, ltm, state, 0);
+                break;
+            case 3:
+                fn_804A3DB0(mesh, list, ltm, state, 1);
+                break;
+            default:
+                MatFXRenderMesh(mesh, list, state);
+                break;
+            }
+        } else {
+            MatFXRenderMesh(mesh, list, state);
+        }
+    }
+}
 
 /* Atomic instance callback: instances with the generic code and adds the plugin's own streams. */
 RpAtomic *fn_804A5058(RpAtomic *atomic, RwGameCubeRenderNode *node) {
@@ -565,7 +631,7 @@ void *fn_804A5280(void *object, RwGameCubeRenderNode *node) {
     numMeshes = node->meshHeader->numMeshes;
     mesh = (u8 *)node->meshHeader + 0x10;
     while (numMeshes-- != 0) {
-        fn_804A457C(mesh, list, object, ltm, node);
+        fn_804A457C((RwGameCubeMesh *)mesh, list, object, ltm, (RwGameCubeLightState *)node);
         list++;
         mesh += 0xC;
     }

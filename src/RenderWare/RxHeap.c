@@ -5,8 +5,10 @@
  * Built with cflags_rw_driver (C, -O4,p, no lmw/stmw, inlining of functions declared inline only,
  * in definition order): the static helpers below are expanded where they are used, two levels
  * deep in _rxHeapReset, while _rxHeapReset stays a call in RxHeapCreate.
- * Status: fn_8049ECFC, fn_8049F0CC and fn_8049F168 match; fn_8049EA2C (RxHeapFree) has retail's
- * instructions but its saved registers permuted (retail: free entry r31, header r30, heap r29). */
+ * Status (wave 43): Matching.  fn_8049EA2C (RxHeapFree) takes retail's saved registers (free
+ * entry r31, header r30, heap r29) with common-subexpression elimination off for it alone
+ * (#pragma opt_common_subs, the wave 43 lever); the two neighbours then need locals of their own
+ * (retail keeps them from the tests into the merges) and the two flags `int`, not s32 (long). */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -40,15 +42,20 @@ static inline RxHeapFreeEntry *HeapFreeEntryAlloc(RxHeap *heap) {
     return entries;
 }
 
-/* RxHeapFree: returns a block, merging it with free neighbours. */
+/* RxHeapFree: returns a block, merging it with free neighbours.  Common-subexpression
+ * elimination is off here: with it GC/2.7 colours the free entries' array after the header and
+ * the heap. */
+#pragma opt_common_subs off
 void fn_8049EA2C(RxHeap *heap, void *block) {
     RxHeapBlockHeader *hdr = (RxHeapBlockHeader *)block - 1;
-    s32 prevFree = (hdr->prev != NULL && hdr->prev->freeEntry != NULL);
-    s32 nextFree = (hdr->next != NULL && hdr->next->freeEntry != NULL);
+    RxHeapBlockHeader *prev = hdr->prev;
+    int prevFree = (prev != NULL && prev->freeEntry != NULL);
+    RxHeapBlockHeader *next = hdr->next;
+    int nextFree = (next != NULL && next->freeEntry != NULL);
 
     if (prevFree) {
         if (nextFree) {
-            RxHeapFreeEntry *entry = hdr->next->freeEntry;
+            RxHeapFreeEntry *entry = next->freeEntry;
             if (&heap->freeBlocks[heap->entriesUsed - 1] != entry) {
                 *entry = heap->freeBlocks[heap->entriesUsed - 1];
                 entry->ptr->freeEntry = entry;
@@ -59,13 +66,13 @@ void fn_8049EA2C(RxHeap *heap, void *block) {
             hdr->prev->next = hdr->next->next;
             if (hdr->next->next != NULL) hdr->next->next->prev = hdr->prev;
         } else {
-            hdr->prev->size += hdr->size + sizeof(RxHeapBlockHeader);
+            prev->size += hdr->size + sizeof(RxHeapBlockHeader);
             hdr->prev->freeEntry->size = hdr->prev->size;
             hdr->prev->next = hdr->next;
             if (hdr->next != NULL) hdr->next->prev = hdr->prev;
         }
     } else if (nextFree) {
-        hdr->size += hdr->next->size + sizeof(RxHeapBlockHeader);
+        hdr->size += next->size + sizeof(RxHeapBlockHeader);
         hdr->freeEntry = hdr->next->freeEntry;
         hdr->next->freeEntry->ptr = hdr;
         hdr->next->freeEntry->size = hdr->size;
@@ -80,6 +87,7 @@ void fn_8049EA2C(RxHeap *heap, void *block) {
         }
     }
 }
+#pragma opt_common_subs reset
 
 /* Lays a super block out as one free block between two empty end markers and links it after
  * the previous super block's end marker. */

@@ -22,10 +22,12 @@
  * the toolchain's own va_list), fn_8049CCB8 (RxPipelineLock, 9 rows), fn_8049BA30 (the node block
  * copy, 7 rows) and fn_8049B350 (node destroy, 32 rows); probes/RenderWare_RwPowerPipe.py keeps
  * the shapes tried.
- * Not written yet: fn_8049BDF0 (swaps two nodes, their outputs and sort data: the topological sort
- * of the unlock) and fn_8049C1E0 (RxLockedPipeUnlock, 0xAD8 bytes).
+ * Wave 43: written fn_8049BDF0 (the topological sort's visit, matches) and fn_8049C1E0
+ * (RxLockedPipeUnlock, 43 rows, register numbers only; it expands fn_8049B9A4, which therefore has
+ * automatic inlining on, and the sort and node block grow as inline functions);
+ * probes/RenderWare_RwPowerPipe_W43*.py.
  * NonMatching: fn_8049B674 (10 rows), fn_8049B8BC and fn_8049B92C (5 rows each), fn_8049BC4C
- * (15 rows); see the notes there. */
+ * (15 rows), fn_8049C1E0 (43 rows); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -288,6 +290,290 @@ RwDlPipeline *fn_8049CCB8(RwDlPipeline *pipeline) {
     return pipeline;
 }
 
+/* The unlock's topological sort: the pipeline and the next place to fill. */
+typedef struct RwDlTopSort {
+    RwDlPipeline *pipeline; /* 0x00 */
+    RwUInt32 next;          /* 0x04 */
+} RwDlTopSort;
+
+typedef RwBool (*RwDlNodeInit)(RwDlNodeDefinition *nodeDef);
+typedef RwBool (*RwDlPipelineNodeInit)(RwDlPipelineNode *node);
+typedef RwBool (*RwDlPipelineNodeConfig)(RwDlPipelineNode *node, RwDlPipeline *pipeline);
+
+void fn_8049BDF0(RwDlTopSort *sort, RwUInt32 index);
+RwUInt32 fn_8049E9AC(RwDlPipeline *pipeline); /* the dependency chase (RxDependencyChase.c) */
+RwUInt32 fn_8049B9A4(RwDlPipeline *pipeline);
+
+/* Sorts the nodes of a pipeline so that each comes after every node that leads to it, the entry
+ * point first; NULL when a node has no input or the graph has a cycle. */
+static inline RwDlPipeline *RwDlPipelineSort(RwDlPipeline *pipeline) {
+    RwDlTopSort sort;
+    RwDlPipelineNode *node;
+    RwUInt32 i;
+    RwUInt32 j;
+    sort.pipeline = pipeline;
+    sort.next = 0;
+    node = pipeline->nodes;
+    for (i = 0; i < pipeline->numNodes; node++, i++) {
+        if (node->nodeDef != NULL) {
+            node->topSortData->word[0] = node->topSortData->word[1] = 0;
+        }
+    }
+    node = pipeline->nodes;
+    for (i = 0; i < pipeline->numNodes; node++, i++) {
+        if (node->nodeDef != NULL) {
+            RwUInt32 n = node->numOutputs;
+            if (n != 0) {
+                RwUInt32 *out = node->outputs;
+                do {
+                    if ((RwInt32)*out != -1) pipeline->nodes[*out].topSortData->word[0]++;
+                    out++;
+                } while (--n);
+            }
+        }
+    }
+    if (pipeline->nodes[pipeline->entryPoint].topSortData->word[0] != 0) {
+        RW_ERROR(0x24);
+        return NULL;
+    }
+    for (j = 0; j < pipeline->numNodes; j++) {
+        if (j != pipeline->entryPoint && pipeline->nodes[j].topSortData->word[0] == 0) {
+            RW_ERROR(0x22);
+            return NULL;
+        }
+    }
+    fn_8049BDF0(&sort, pipeline->entryPoint);
+    for (j = 0; j < pipeline->numNodes; j++) {
+        if (pipeline->nodes[j].topSortData->word[0] != pipeline->nodes[j].topSortData->word[1]) {
+            RW_ERROR(0x1C);
+            return NULL;
+        }
+    }
+    pipeline->entryPoint = 0;
+    return pipeline;
+}
+
+/* RxLockedPipeUnlock: sorts the nodes, works out the clusters' packet slots (the dependency
+ * chase, which allocates from the temporary memory: the node block's free space between the
+ * outputs and the sort data), shrinks the node block to what the unlocked pipeline keeps and runs
+ * the nodes' initialisation, undoing it when one fails.  The output sizes are summed from the
+ * first node only, as retail does.
+ * NonMatching (43 rows, every one a register number): in the size sums retail keeps the
+ * temporary size in r7 and the node and cluster product * 36 in r22, GC/2.7 the other way round,
+ * and the final size goes to r24 instead of r25.  The instruction order of the sums is retail's
+ * (GC/2.7 adds the first term of a longer sum last, so the temporary size is two statements and
+ * the block size four); declaration orders, a variable of its own for the node and output size,
+ * the comparison as a conditional and the order of the set-up statements leave it there
+ * (probes/RenderWare_RwPowerPipe_W43*.py). */
+RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
+    if (pipeline != NULL && pipeline->locked) {
+        if (pipeline->numNodes != 0) {
+            RwDlTopSortData *sortDst;
+            RwUInt32 size;
+            RwDlTopSortData *sortSrc;
+            RwUInt32 *packed;
+            RwUInt32 numOutputs = 0;
+            RwBool failed = 0;
+            RwUInt32 numInited = 0;
+            RwUInt32 numClusters;
+            RwUInt32 max;
+            RwUInt32 lockSize;
+            RwUInt32 tempSize;
+            RwUInt32 blockSize;
+            RwUInt32 *outputs;
+            RwInt32 i;
+            if (pipeline->entryPoint >= pipeline->numNodes ||
+                pipeline->nodes[pipeline->entryPoint].nodeDef == NULL) {
+                RW_ERROR(0x24);
+                return NULL;
+            }
+            numClusters = fn_8049B9A4(pipeline);
+            max = RW_PIPE_GLOBAL(RwUInt32, 0x38);
+            tempSize = pipeline->numNodes * sizeof(RwDlPipelineNode);
+            lockSize = max * sizeof(RwDlPipelineNode) + max * 32 * sizeof(RwUInt32) +
+                       max * sizeof(RwDlTopSortData);
+            for (i = 0; i < pipeline->numNodes; i++) {
+                tempSize += pipeline->nodes->numOutputs * sizeof(RwUInt32);
+            }
+            /* the dependency chase's scratch data (36 and 16 bytes per node and cluster, 20 per
+             * node) and the sort data go in the temporary memory, the slot tables, the private
+             * data and the embedded packet stay in the node block */
+            tempSize = max * sizeof(RwDlTopSortData) + tempSize;
+            tempSize = pipeline->numNodes * 20 + pipeline->numNodes * numClusters * 36 +
+                       pipeline->numNodes * numClusters * 16 + tempSize;
+            blockSize = numClusters * 8;
+            blockSize += numClusters * 12;
+            blockSize += pipeline->numNodes * numClusters * 4;
+            blockSize += pipeline->numNodes * (numClusters + 1) * 4;
+            for (i = 0; i < pipeline->numNodes; i++) {
+                RwDlNodeDefinition *def = pipeline->nodes[i].nodeDef;
+                if (def->pipelineNodePrivateDataSize != 0) {
+                    blockSize += def->pipelineNodePrivateDataSize;
+                }
+                blockSize += def->numClustersOfInterest * sizeof(RwUInt32);
+            }
+            blockSize += (numClusters - 1) * 0x1C + 0x30;
+            size = lockSize;
+            if (tempSize + blockSize > lockSize) size = tempSize + blockSize;
+            if (size > pipeline->superBlockSize && !RwDlPipelineGrow(pipeline, size)) return NULL;
+            lbl_805EDF58[0] = (u8 *)pipeline->superBlock + size;
+            lbl_805EDF58[1] = NULL;
+            pipeline = RwDlPipelineSort(pipeline);
+            if (pipeline == NULL) return NULL;
+            {
+                RwInt32 j;
+                outputs = (RwUInt32 *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38));
+                sortDst = (RwDlTopSortData *)((u8 *)pipeline->superBlock + size);
+                sortDst--;
+                sortSrc = (RwDlTopSortData *)(outputs + RW_PIPE_GLOBAL(RwUInt32, 0x38) * 32);
+                sortSrc += pipeline->numNodes - 1;
+                for (j = pipeline->numNodes - 1; j >= 0; j--) {
+                    memcpy(sortDst, sortSrc, sizeof(RwDlTopSortData));
+                    pipeline->nodes[j].topSortData = sortDst;
+                    sortSrc--;
+                    sortDst--;
+                }
+                packed = (RwUInt32 *)(pipeline->nodes + pipeline->numNodes);
+                for (i = 0; i < pipeline->numNodes; i++) {
+                    if (pipeline->nodes[i].numOutputs == 0) {
+                        pipeline->nodes[i].outputs = NULL;
+                    } else {
+                        memcpy(packed, outputs, pipeline->nodes[i].numOutputs * sizeof(RwUInt32));
+                        pipeline->nodes[i].outputs = packed;
+                    }
+                    outputs += 32;
+                    numOutputs += pipeline->nodes[i].numOutputs;
+                    packed += pipeline->nodes[i].numOutputs;
+                }
+                lbl_805EDF58[0] = (u8 *)sortSrc;
+                lbl_805EDF58[1] = (u8 *)(outputs + numOutputs);
+            }
+            if (fn_8049E9AC(pipeline) != 0) return NULL;
+            size = lbl_805EDF58[1] - (u8 *)pipeline->superBlock;
+            if (!RwDlPipelineGrow(pipeline, size)) goto fail;
+            for (i = 0; i < pipeline->numNodes; i++) {
+                pipeline->nodes[i].topSortData = NULL;
+            }
+            for (i = pipeline->numNodes - 1; i >= 0; i--) {
+                RwDlPipelineNode *n = &pipeline->nodes[i];
+                RwDlNodeDefinition *def = n->nodeDef;
+                if (def->inputPipesCnt++ == 0 && (RwDlNodeInit)def->nodeMethods[1] != NULL &&
+                    !((RwDlNodeInit)def->nodeMethods[1])(def)) {
+                    failed = 1;
+                    numInited = pipeline->numNodes - 1 - i;
+                    break;
+                }
+                if ((RwDlPipelineNodeInit)def->nodeMethods[3] != NULL &&
+                    !((RwDlPipelineNodeInit)def->nodeMethods[3])(n)) {
+                    def->inputPipesCnt--;
+                    if (def->inputPipesCnt == 0 && (RwDlNodeTerm)def->nodeMethods[2] != NULL) {
+                        ((RwDlNodeTerm)def->nodeMethods[2])(def);
+                    }
+                    failed = 1;
+                    numInited = pipeline->numNodes - 1 - i;
+                    break;
+                }
+            }
+            if (!failed) {
+                for (i = pipeline->numNodes - 1; i >= 0; i--) {
+                    RwDlPipelineNode *n = &pipeline->nodes[i];
+                    if ((RwDlPipelineNodeConfig)n->nodeDef->nodeMethods[5] != NULL &&
+                        !((RwDlPipelineNodeConfig)n->nodeDef->nodeMethods[5])(n, pipeline)) {
+                        numInited = pipeline->numNodes;
+                        failed = 1;
+                        break;
+                    }
+                }
+            }
+            if (failed) {
+                for (i = pipeline->numNodes - numInited; i < pipeline->numNodes; i++) {
+                    RwDlPipelineNode *n = &pipeline->nodes[i];
+                    RwDlNodeDefinition *def = n->nodeDef;
+                    if ((RwDlPipelineNodeTerm)def->nodeMethods[4] != NULL) {
+                        ((RwDlPipelineNodeTerm)def->nodeMethods[4])(n);
+                    }
+                    def->inputPipesCnt--;
+                    if (def->inputPipesCnt == 0 && (RwDlNodeTerm)def->nodeMethods[2] != NULL) {
+                        ((RwDlNodeTerm)def->nodeMethods[2])(def);
+                    }
+                }
+                goto fail;
+            }
+        }
+        pipeline->locked = 0;
+        return pipeline;
+    }
+    if (pipeline == NULL) {
+        RW_ERROR(0x80000016);
+    } else {
+        RW_ERROR(0x34);
+    }
+    return NULL;
+fail:
+    fn_8049BA30(pipeline, pipeline);
+    return NULL;
+}
+
+/* Visits a node of the topological sort: the node moves to the next place (it trades places,
+ * outputs and sort data with the node there, and every output that led to either is
+ * renumbered), then each node it leads to is visited once all of that node's inputs are placed. */
+void fn_8049BDF0(RwDlTopSort *sort, RwUInt32 index) {
+    RwUInt32 place = sort->next;
+    RwUInt32 i;
+    if (place != index) {
+        RwUInt32 *a = sort->pipeline->nodes[place].outputs;
+        RwUInt32 *b = sort->pipeline->nodes[index].outputs;
+        RwDlTopSortData *sa;
+        RwDlTopSortData *sb;
+        RwDlTopSortData sortTmp;
+        RwDlPipelineNode nodeTmp;
+        for (i = 0; i < 32; i++) {
+            RwUInt32 t = a[i];
+            a[i] = b[i];
+            b[i] = t;
+        }
+        sort->pipeline->nodes[place].outputs = b;
+        sort->pipeline->nodes[index].outputs = a;
+        sa = sort->pipeline->nodes[place].topSortData;
+        sb = sort->pipeline->nodes[index].topSortData;
+        sortTmp = *sa;
+        *sa = *sb;
+        *sb = sortTmp;
+        sort->pipeline->nodes[place].topSortData = sb;
+        sort->pipeline->nodes[index].topSortData = sa;
+        nodeTmp = sort->pipeline->nodes[place];
+        sort->pipeline->nodes[place] = sort->pipeline->nodes[index];
+        sort->pipeline->nodes[index] = nodeTmp;
+        for (i = 0; i < sort->pipeline->numNodes; i++) {
+            RwUInt32 j;
+            RwDlPipelineNode *node = &sort->pipeline->nodes[i];
+            for (j = 0; j < node->numOutputs; j++) {
+                if (place == node->outputs[j]) {
+                    node->outputs[j] = index;
+                } else if (index == node->outputs[j]) {
+                    node->outputs[j] = place;
+                }
+            }
+        }
+    }
+    {
+        RwDlPipelineNode *node = &sort->pipeline->nodes[sort->next];
+        sort->next++;
+        if (node->numOutputs != 0) {
+            for (i = 0; i < node->numOutputs; i++) {
+                RwUInt32 out = node->outputs[i];
+                if (out != (RwUInt32)-1) {
+                    RwDlPipelineNode *dest = &sort->pipeline->nodes[out];
+                    dest->topSortData->word[1]++;
+                    if (dest->topSortData->word[0] == dest->topSortData->word[1]) {
+                        fn_8049BDF0(sort, out);
+                    }
+                }
+            }
+        }
+    }
+}
+
 /* Sets up a new node at the end of an unlocked pipeline: its output and sort data live in the
  * pipeline's node block, after the nodes.
  * NonMatching (15 rows): retail adds the node block's base first, (nodes + max * 40) + n * 128;
@@ -385,7 +671,9 @@ RwBool fn_8049BA30(RwDlPipeline *dst, RwDlPipeline *src) {
     return 1;
 }
 
-/* The number of distinct clusters the nodes of a pipeline use. */
+/* The number of distinct clusters the nodes of a pipeline use.  RxLockedPipeUnlock expands it
+ * while it stays out of line for the dependency chase: automatic inlining is on for it alone. */
+#pragma auto_inline on
 RwUInt32 fn_8049B9A4(RwDlPipeline *pipeline) {
     void *prev;
     void *next;
@@ -409,6 +697,7 @@ RwUInt32 fn_8049B9A4(RwDlPipeline *pipeline) {
     }
     return count;
 }
+#pragma auto_inline reset
 
 /* Temporary memory from the bottom of the stack. */
 void *fn_8049B92C(RwUInt32 size) {

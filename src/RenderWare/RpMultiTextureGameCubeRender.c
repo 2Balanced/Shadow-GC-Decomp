@@ -5,8 +5,9 @@
  * Data: .sbss 0x805F16C8 (the plugin offset, padded to 8 bytes), .sdata2 0x805FB488..0x805FB498.
  * Built with cflags_rw_r5 like RpMatFX.c: fn_804A6170 is too large to be expanded in fn_804A62E4.
  * Functions keep their fn_ symbols.
- * Status: every function matches except fn_804A62E4 (frame 16 bytes short of retail's, so its
- * stack slots and saved registers differ).  Wave 42: fn_804A6170 returns its type-3 matrix
+ * Status: every function matches except fn_804A62E4 (wave 43: retail's frame once the environment
+ * matrix is a 3x4 buffer; its saved registers are a permutation of retail's, the matrix parameter
+ * r30 for retail's r25, and neither declaration orders nor the scoped optimizer pragmas move it).  Wave 42: fn_804A6170 returns its type-3 matrix
  * through a result variable (retail's r0 copy), and fn_804A6A08 expands the restore loops as a
  * helper of their own (GcnMatEffectRestore: the copied counters of an expanded loop). */
 #include <dolphin/types.h>
@@ -108,7 +109,7 @@ RwMatrix *fn_804A6170(s32 type, RwMatrix *matrix, RwMatrix *out) {
  * TEV stages and texture coordinate generation; textureFlags renumbers texture sources. */
 u8 *fn_804A62E4(u8 *instance, u32 numTextures, u8 *textureFlags, RwMatrix *matrix) {
     RwMatrix product;
-    f32 envMtx[2][4];
+    f32 envMtx[3][4]; /* the 2x4 environment matrix in a 3x4 buffer, as retail's frame has it */
     RwMatrix sourceMtx;
     f32 rwMtx[3][4];
     f32 texMtx[3][4];

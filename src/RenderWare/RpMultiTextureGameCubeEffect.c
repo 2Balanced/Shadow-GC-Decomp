@@ -6,8 +6,9 @@
  * fn_804A60D8 are calls in RpMultiTextureGameCubeRender.c and fn_804A6C30 / fn_804A5F08 calls in
  * RpMultiTextureGameCube.c, which puts file boundaries at 0x804A6128 and 0x804A6C74.
  * Functions keep their fn_ symbols.
- * Status: fn_804A55CC, fn_804A560C, fn_804A5A94, fn_804A5F08, fn_804A60D0 and fn_804A60D8 match;
- * fn_804A5F48 is near (GC/2.7 reassociates the size sums' +3 onto the products). */
+ * Status (wave 43): Matching.  fn_804A5F48 rounds each partial size through a variable of its
+ * own with copy propagation off for it alone (#pragma opt_propagation; otherwise GC/2.7
+ * reassociates the sums' +3 onto the products and moves a parameter copy). */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -257,17 +258,26 @@ s32 fn_804A5F08(void) {
     return fn_804A912C(6, fn_804A5A94, fn_804A560C, fn_804A55CC, 0);
 }
 
+/* Copy propagation is off here: with it GC/2.7 substitutes each sum into the alignment and
+ * adds the 3 to the product first (retail rounds the sum). */
+#pragma opt_propagation off
 GcnMatInstance *fn_804A5F48(u32 numTevStages, u32 numTexGens, u32 numC, u32 numIndStages,
                             u32 numE) {
     u32 size;
+    u32 s;
     GcnMatInstance *instance;
     u8 *next;
 
     size = RWALIGN4(sizeof(GcnMatInstance) + numTexGens * sizeof(GcnMatTexGen));
-    size = RWALIGN4(size + numTevStages * sizeof(GcnMatTevStage));
-    size = RWALIGN4(size + numIndStages * sizeof(GcnMatIndStage));
-    size = RWALIGN4(size + numC * sizeof(GcnMatElementC));
-    size = RWALIGN4(size + numE * sizeof(GcnMatElementE));
+    s = size + numTevStages * sizeof(GcnMatTevStage);
+    size = RWALIGN4(s);
+    s = size + numIndStages * sizeof(GcnMatIndStage);
+    size = RWALIGN4(s);
+    s = size + numC * sizeof(GcnMatElementC);
+    size = RWALIGN4(s);
+    s = size + numE * sizeof(GcnMatElementE);
+    s = RWALIGN4(s);
+    size = s;
     instance = (GcnMatInstance *)RwEngineInstance->memAlloc(size, 0x30129);
     if (instance == NULL) {
         RWERROR(0x120, (0x80000013, size));
@@ -307,6 +317,7 @@ GcnMatInstance *fn_804A5F48(u32 numTevStages, u32 numTexGens, u32 numC, u32 numI
     }
     return instance;
 }
+#pragma opt_propagation reset
 
 u8 *fn_804A60D0(u8 *object) {
     return object + 0x30;

@@ -1909,13 +1909,13 @@ config.libs = [
             # a call marks the file boundaries at 0x804A6128 and 0x804A6C74.  Measured on RxHeap.c and
             # RpMultiTextureGameCubeEffect.c: GC 2.5..2.7 give retail's code; 1.3.2/2.0 break the effect
             # stream write and 3.0a3/a5 and 1.2.5 break nearly everything.
-            Object(NonMatching, "RenderWare/RxHeap.c", cflags=cflags_rw_driver),
+            Object(Matching, "RenderWare/RxHeap.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RxRenderStateVector.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RxKeySort.c", cflags=cflags_rw_driver),
             Object(Matching, "RenderWare/RwIm3DGameCubePipes.c", cflags=cflags_rw_driver),
             Object(NonMatching, "RenderWare/RpMatFX.c", cflags=cflags_rw_r5),
-            Object(NonMatching, "RenderWare/RpMatFXGameCube.c", cflags=cflags_rw_r5),
-            Object(NonMatching, "RenderWare/RpMultiTextureGameCubeEffect.c", cflags=cflags_rw_r5),
+            Object(Matching, "RenderWare/RpMatFXGameCube.c", cflags=cflags_rw_r5),
+            Object(Matching, "RenderWare/RpMultiTextureGameCubeEffect.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTextureGameCubeRender.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTextureGameCube.c", cflags=cflags_rw_r5),
             Object(NonMatching, "RenderWare/RpMultiTexture.c", cflags=cflags_rw_r5),
@@ -2003,7 +2003,7 @@ config.libs = [
             Object(NonMatching, "RenderWare/RwGameCubeRaster.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRenderState.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRasterRender.c", cflags=[*cflags_rw_driver, "-lang=c"]),
-            Object(NonMatching, "RenderWare/RwGameCubeNativeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
+            Object(Matching, "RenderWare/RwGameCubeNativeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(NonMatching, "RenderWare/RwGameCubeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeDrawSync.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeIm3D.c", cflags=[*cflags_rw_driver, "-lang=c"]),
