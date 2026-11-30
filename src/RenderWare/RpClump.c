@@ -24,16 +24,34 @@
  * as a copy of the zeroed counter); RpClumpAddAtomic (fn_80457608) matches written as the
  * link-list macro over a link structure, returning the clump. The atomic's sphere resync
  * (fn_80456560), RpAtomicSetGeometry (fn_80456F0C), RpAtomicDestroy (fn_80456FD8), RpClumpCreate
- * (fn_804573A8) and RpClumpDestroy (fn_80457468) are `inline` definitions with external linkage:
- * emitted where they stand, called by the code before them and expanded in
+ * (fn_804573A8), RpClumpDestroy (fn_80457468), RpClumpAddAtomic (fn_80457608) and the clump's
+ * light and camera removal (fn_80457630, fn_80457664) are `inline` definitions with external
+ * linkage: emitted where they stand, called by the code before them and expanded in
  * RpAtomicGetWorldBoundingSphere (fn_804566D0), RpClumpClone (fn_80457090) and RpClumpStreamRead
  * (fn_80457698: retail holds eight copies of RpClumpDestroy and no call to it), as in retail.
- * Near misses: fn_80456560 (8 rows: GC/2.7 adds the bounding sphere's offset to the scaled
- * morph target index where retail adds it as the loads' displacement), fn_804566D0 (the same, plus
- * one saved register), RpClumpDestroy (fn_80457468, 12 rows of saved registers in the light and
- * camera loops) and RpClumpClone (fn_80457090: retail's instructions, four saved registers in
- * another order). RwCpp19Fail stands in for retail's inlined failure path of fn_80457698
- * (RpClumpStreamRead, a draft).
+ * Wave 43 (probes/RenderWare_RpClump_W43*.py): RpClumpStreamRead matches. It is written as
+ * RenderWare reads a clump (struct chunk and version test, then frame list, geometry list,
+ * atomics, lights, cameras and plugin data, every failure freeing what was read and destroying the
+ * clump), with each call's success kept in a status flag (retail materialises it: neg/or/srwi or
+ * subfic/cntlzw) and an error record of its own per failure. Inside its copies of RpClumpDestroy
+ * the light and camera removals are expanded (they are defined before the reader, after
+ * RpClumpDestroy, whose own code calls them), and the copies' registers come out as retail's only
+ * with RpClumpDestroy written as the clump's three member walks (cursor, terminator and member
+ * declared in that order in a block per walk) calling inline destroy callbacks that return the
+ * member, as RenderWare's ForAll loops do. That shape costs the stand-alone RpClumpDestroy:
+ * its walk variables take r26-r30 in the reverse of retail's order (41 rows; the older loops left
+ * 12, but give the reader's eight copies other registers). No declaration order, scope, callback
+ * signature or optimizer pragma (opt_lifetimes, opt_common_subs, opt_loop_invariants,
+ * opt_propagation, opt_pointer_analysis) fixes both (W43b, W43c, W43f).
+ * The atomic's sphere resync (fn_80456560) matches written as the plain test (interpolate between
+ * two morph targets, else copy the start target's sphere, else the first target's) with copy
+ * propagation off around it: with the pass on GC/2.7 adds the bounding sphere's offset to the
+ * scaled morph target index where retail adds it as the loads' displacement (W43g).
+ * Near misses: fn_804566D0 (with the pass off as well, 8 rows: its copy of the resync swaps the
+ * end index and the morph target array, r5/r6), RpClumpDestroy (above) and RpClumpClone (fn_80457090: the atomic clone
+ * callback adds the new atomic after its frame test, as retail lays it out; left are the walk's
+ * and the callback's saved registers and the callback's result, which retail keeps in the
+ * member's register; W43e).
  */
 #include <dolphin/types.h>
 
@@ -424,28 +442,23 @@ typedef struct ClumpMorphTarget {
     u32 normals;
 } ClumpMorphTarget;
 
+/* Copy propagation off for the resync and its expansion below: see the header comment. */
+#pragma opt_propagation off
 inline void fn_80456560(u8 *object) {
     u32 *fields = (u32 *)object;
     u32 *current = (u32 *)fields[6];
     if (current == NULL) {
         return;
     }
-    if (((s16 *)object)[40] != ((s16 *)object)[41] && ((s16 *)object)[40] < (s32)current[6] && ((s16 *)object)[41] < (s32)current[6]) {
-        goto interpolate;
-    }
-    if (((s16 *)object)[40] < (s32)current[6] && ((s16 *)object)[41] < (s32)current[6]) {
-        goto copy_indexed;
-    }
-    *(ClumpSphere *)(object + 0x1C) = ((ClumpMorphTarget *)current[23])[0].boundingSphere;
-    goto finished;
-copy_indexed:
-    {
-        ClumpMorphTarget *target = (ClumpMorphTarget *)current[23] + ((s16 *)object)[40];
-        *(ClumpSphere *)(object + 0x1C) = target->boundingSphere;
-    }
-    goto finished;
-interpolate:
-    {
+    if (((s16 *)object)[40] == ((s16 *)object)[41] || ((s16 *)object)[40] >= (s32)current[6] ||
+        ((s16 *)object)[41] >= (s32)current[6]) {
+        if (((s16 *)object)[40] >= (s32)current[6] || ((s16 *)object)[41] >= (s32)current[6]) {
+            *(ClumpSphere *)(object + 0x1C) = ((ClumpMorphTarget *)current[23])[0].boundingSphere;
+        } else {
+            ClumpMorphTarget *target = (ClumpMorphTarget *)current[23] + ((s16 *)object)[40];
+            *(ClumpSphere *)(object + 0x1C) = target->boundingSphere;
+        }
+    } else {
         u32 *base = (u32 *)current[23];
         u32 *left = (u32 *)((u8 *)base + ((s16 *)object)[40] * 28);
         u32 *right = (u32 *)((u8 *)base + ((s16 *)object)[41] * 28);
@@ -461,14 +474,15 @@ interpolate:
         ((f32 *)object)[8] += ((f32 *)left)[2];
         ((f32 *)object)[9] += ((f32 *)left)[3];
     }
-finished:
     fields[19] &= ~2;
     object[3] |= 1;
 }
+#pragma opt_propagation reset
 
 
 #define CLUMP_MAX(a, b) ((a) >= (b) ? (a) : (b))
 
+#pragma opt_propagation off
 u32 *fn_804566D0(u8 *object) {
     u32 *fields = (u32 *)object;
     u32 *child = (u32 *)fields[1];
@@ -491,6 +505,7 @@ u32 *fn_804566D0(u8 *object) {
     }
     return (u32 *)(object + 44);
 }
+#pragma opt_propagation reset
 
 
 u32 *fn_80456994(u32 *object) {
@@ -738,7 +753,6 @@ static inline u8 *ClumpCloneAtomic(u8 *atomic, void *pData) {
     }
     if (((u32 *)atomic)[1] != 0) {
         fn_80458CBC(newAtomic, *(void **)(((u32 *)atomic)[1] + 0xA0));
-        fn_80457608(data->dstClump, newAtomic);
     } else {
         u32 error[2];
 
@@ -748,6 +762,7 @@ static inline u8 *ClumpCloneAtomic(u8 *atomic, void *pData) {
         fn_8047DB84(error);
         return NULL;
     }
+    fn_80457608(data->dstClump, newAtomic);
     return atomic;
 }
 
@@ -814,79 +829,83 @@ inline u32 *fn_804573A8(u32 *object) {
 }
 
 /* RpClumpDestroy's light and camera loops: each member is taken out of the clump and destroyed. */
-static inline void ClumpDestroyLights(u32 *node) {
-    u32 *end = node + 4;
-    u32 *cur = (u32 *)node[4];
-    u32 *light;
-
-    while (cur != end) {
-        light = (u32 *)((u8 *)(cur - 1) - clumpLightExtOffset);
-        cur = *(u32 **)cur;
-        fn_80457630(*(u8 **)((u8 *)light + clumpLightExtOffset), (u8 *)light);
-        fn_8045ACD4(light);
-        if (light == NULL) break;
-    }
+static inline u32 *ClumpDestroyAtomicCB(u32 *atomic) {
+    fn_80456FD8((u8 *)atomic);
+    return atomic;
 }
 
-static inline void ClumpDestroyCameras(u32 *node) {
-    u32 *end = node + 6;
-    u32 *cur = (u32 *)node[6];
-    u32 *camera;
+static inline u32 *ClumpDestroyLightCB(u32 *light) {
+    fn_80457630(*(u8 **)((u8 *)light + clumpLightExtOffset), (u8 *)light);
+    fn_8045ACD4(light);
+    return light;
+}
 
-    while (cur != end) {
-        camera = (u32 *)((u8 *)(cur - 1) - clumpCameraExtOffset);
-        cur = *(u32 **)cur;
-        fn_80457664(*(u8 **)((u8 *)camera + clumpCameraExtOffset), (u8 *)camera);
-        fn_804859F8(camera);
-        if (camera == NULL) break;
-    }
+static inline u32 *ClumpDestroyCameraCB(u32 *camera) {
+    fn_80457664(*(u8 **)((u8 *)camera + clumpCameraExtOffset), (u8 *)camera);
+    fn_804859F8(camera);
+    return camera;
 }
 
 inline u32 fn_80457468(u32 *node) {
     fn_80482144(lbl_8056D7F8, node);
-    { u32 *sentinel = node + 2;
-    u32 *current;
-    u32 *link = (u32 *)node[2];
-    while (link != sentinel) {
-        current = link - 0x10;
-        link = *(u32 **)link;
-        fn_80482144(lbl_8056D7E0, current);
-        if (current[5] != 0) {
-            fn_8048071C(current[5]);
+    {
+        u32 *cur;
+        u32 *end;
+        u32 *object;
+        cur = (u32 *)node[2];
+        end = node + 2;
+        while (cur != end) {
+            object = cur - 0x10;
+            cur = (u32 *)cur[0];
+            if (ClumpDestroyAtomicCB(object) == NULL) {
+                break;
+            }
         }
-        if (current[6] != 0) {
-            if (current[6] != 0) {
-                fn_8045985C(current[6]);
+    }
+    {
+        u32 *cur;
+        u32 *end;
+        u32 *object;
+        cur = (u32 *)node[4];
+        end = node + 4;
+        while (cur != end) {
+            object = (u32 *)((u8 *)(cur - 1) - clumpLightExtOffset);
+            cur = (u32 *)cur[0];
+            if (ClumpDestroyLightCB(object) == NULL) {
+                break;
             }
-            current[6] = 0;
-            { u32 child = current[1];
-            if (child != 0 && fn_804622F0(current) != 0) {
-                fn_8048722C(child);
+        }
+    }
+    {
+        u32 *cur;
+        u32 *end;
+        u32 *object;
+        cur = (u32 *)node[6];
+        end = node + 6;
+        while (cur != end) {
+            object = (u32 *)((u8 *)(cur - 1) - clumpCameraExtOffset);
+            cur = (u32 *)cur[0];
+            if (ClumpDestroyCameraCB(object) == NULL) {
+                break;
             }
-         }}
-        fn_8048D834(current);
-        { u8 *manager = *(u8 **)(lbl_805F15B4 + clumpModule.globalsOffset);
-        ((void (*)(u8 *, u32 *))*(u32 *)(lbl_805F15B4 + 0x11C))(manager, current);
-        if (current == NULL) break;
-     }}
-
-    ClumpDestroyLights(node);
-    ClumpDestroyCameras(node);
-
+        }
+    }
     if (node[1] != 0) {
         fn_80487208(node[1]);
     }
-    { u8 *manager = *(u8 **)(lbl_805F15B4 + clumpModule.globalsOffset + 4);
-    ((void (*)(u8 *, u32 *))*(u32 *)(lbl_805F15B4 + 0x11C))(manager, node);
-    return 1;
- } }}
+    {
+        u8 *manager = *(u8 **)(lbl_805F15B4 + clumpModule.globalsOffset + 4);
+        ((void (*)(u8 *, u32 *))*(u32 *)(lbl_805F15B4 + 0x11C))(manager, node);
+        return 1;
+    }
+}
 
 typedef struct ClumpLLLink {
     struct ClumpLLLink *next;
     struct ClumpLLLink *prev;
 } ClumpLLLink;
 
-u32 *fn_80457608(u32 *clump, u32 *atomic) {
+inline u32 *fn_80457608(u32 *clump, u32 *atomic) {
     ((ClumpLLLink *)(atomic + 0x10))->next = ((ClumpLLLink *)(clump + 2))->next;
     ((ClumpLLLink *)(atomic + 0x10))->prev = (ClumpLLLink *)(clump + 2);
     ((ClumpLLLink *)(clump + 2))->next->prev = (ClumpLLLink *)(atomic + 0x10);
@@ -895,7 +914,7 @@ u32 *fn_80457608(u32 *clump, u32 *atomic) {
     return clump;
 }
 
-u8 *fn_80457630(u8 *callback, u8 *other) {
+inline u8 *fn_80457630(u8 *callback, u8 *other) {
     u32 *target = (u32 *)(other + clumpLightExtOffset);
     *(u32 *)target[2] = target[1];
     *(u32 *)(target[1] + 4) = target[2];
@@ -905,7 +924,7 @@ u8 *fn_80457630(u8 *callback, u8 *other) {
     return callback;
 }
 
-u8 *fn_80457664(u8 *callback, u8 *other) {
+inline u8 *fn_80457664(u8 *callback, u8 *other) {
     u32 *target = (u32 *)(other + clumpCameraExtOffset);
     *(u32 *)target[2] = target[1];
     *(u32 *)(target[1] + 4) = target[2];
@@ -916,128 +935,153 @@ u8 *fn_80457664(u8 *callback, u8 *other) {
 }
 
 
-static u32 *RwCpp19Fail(u32 *node, u32 *ownerA, u32 *ownerB, u32 count) {
-    if (ownerB[0] != 0) {
-        u32 *table = (u32 *)ownerB[0];
-        { u32 i; for (i = 0; i < count; i++) {
-            fn_8045985C(table[i]);
-        } }
-        ((void (*)(u32 *))*(u32 *)(lbl_805F15B4 + 0x10C))(table);
-    }
-    fn_80483728(&ownerA);
-    fn_80457468(node);
-    { u32 args[2];
-    args[0] = 2;
-    args[1] = fn_8047DC28(0x8000001A);
-    fn_8047DB84(args);
-    return NULL;
- }}
+/* RWERROR as the clump reader writes it: an error record of its own for every failure. */
+#define CLUMPERROR(code)                   \
+    do {                                   \
+        u32 _error[2];                     \
+        _error[0] = 2;                     \
+        _error[1] = fn_8047DC28(code);     \
+        fn_8047DB84(_error);               \
+    } while (0)
 
+/* RpClumpStreamRead: the clump structure (atomic, light and camera counts), the frame list, the
+ * geometry list, the atomics, lights and cameras, then the plugin data; every failure after the
+ * clump is made frees what was read so far and destroys the clump (RpClumpDestroy, expanded). */
 u32 *fn_80457698(void *stream) {
-    u32 header[3];
-    if (fn_8047CF50(stream, 1, NULL, NULL) == 0) {
-        u32 args[2];
-        args[0] = 2;
-        args[1] = fn_8047DC28(0x8000001A);
-        fn_8047DB84(args);
+    u32 size;
+    u32 version;
+    u32 info[3];
+    if (fn_8047CF50(stream, 1, &size, &version) == 0) {
+        CLUMPERROR(0x8000001A);
         return NULL;
     }
-    if (fn_80480D4C(stream, header, 12) != 12) {
-        u32 args[2];
-        args[0] = 2;
-        args[1] = fn_8047DC28(0x8000001A);
-        fn_8047DB84(args);
-        return NULL;
+    if (version >= 0x00035000 && version <= 0x00037002) {
+        u32 *clump;
+        u32 frameList[2];
+        u32 geometryList[2];
+        u32 listVersion;
+        s32 status;
+        s32 i;
+        status = fn_80480D4C(stream, info, 12) == 12;
+        if (!status) {
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        fn_8047D254(info, 12);
+        clump = fn_804573A8((u32 *)stream);
+        if (clump == NULL) {
+            return NULL;
+        }
+        if (fn_8047CF50(stream, 14, NULL, &listVersion) == 0) {
+            fn_80457468(clump);
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        status = fn_80483774(stream, frameList) != 0;
+        if (!status) {
+            fn_80457468(clump);
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        clump[1] = ((u32 *)frameList[0])[0];
+        if (fn_8047CF50(stream, 26, NULL, &listVersion) == 0) {
+            fn_80483728(frameList);
+            fn_80457468(clump);
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        status = fn_80455F18(stream, geometryList) != 0;
+        if (!status) {
+            fn_80483728(frameList);
+            fn_80457468(clump);
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        for (i = 0; i < (s32)info[0]; i++) {
+            u32 *atomic;
+            status = fn_8047CF50(stream, 20, NULL, &version);
+            if (status) {
+                atomic = (u32 *)fn_80456234(stream, frameList, geometryList);
+                status = atomic != NULL;
+            }
+            if (!status) {
+                RwCpp18ClearStreamOwner(geometryList);
+                fn_80483728(frameList);
+                fn_80457468(clump);
+                CLUMPERROR(0x8000001A);
+                return NULL;
+            }
+            fn_80457608(clump, atomic);
+        }
+        for (i = 0; i < (s32)info[1]; i++) {
+            u32 frameIndex;
+            u32 *light;
+            status = fn_8047CF50(stream, 1, NULL, NULL) && fn_8047D868(stream, &frameIndex, 4);
+            if (status) {
+                status = fn_8047CF50(stream, 18, NULL, NULL);
+            }
+            if (status) {
+                light = (u32 *)fn_8045AB1C(stream);
+                status = light != NULL;
+            }
+            if (!status) {
+                RwCpp18ClearStreamOwner(geometryList);
+                fn_80483728(frameList);
+                fn_80457468(clump);
+                CLUMPERROR(0x8000001A);
+                return NULL;
+            }
+            fn_8048D7C0(light, ((u32 **)frameList[0])[frameIndex]);
+            {
+                u32 *link = (u32 *)((u8 *)light + clumpLightExtOffset);
+                ((ClumpLLLink *)(link + 1))->next = ((ClumpLLLink *)(clump + 4))->next;
+                ((ClumpLLLink *)(link + 1))->prev = (ClumpLLLink *)(clump + 4);
+                ((ClumpLLLink *)(clump + 4))->next->prev = (ClumpLLLink *)(link + 1);
+                ((ClumpLLLink *)(clump + 4))->next = (ClumpLLLink *)(link + 1);
+                link[0] = (u32)clump;
+            }
+        }
+        for (i = 0; i < (s32)info[2]; i++) {
+            u32 frameIndex;
+            u32 *camera;
+            status = fn_8047CF50(stream, 1, NULL, NULL) && fn_8047D868(stream, &frameIndex, 4);
+            if (status) {
+                status = fn_8047CF50(stream, 5, NULL, NULL);
+            }
+            if (status) {
+                camera = (u32 *)fn_80483590(stream);
+                status = camera != NULL;
+            }
+            if (!status) {
+                RwCpp18ClearStreamOwner(geometryList);
+                fn_80483728(frameList);
+                fn_80457468(clump);
+                CLUMPERROR(0x8000001A);
+                return NULL;
+            }
+            fn_8048D7C0(camera, ((u32 **)frameList[0])[frameIndex]);
+            {
+                u32 *link = (u32 *)((u8 *)camera + clumpCameraExtOffset);
+                ((ClumpLLLink *)(link + 1))->next = ((ClumpLLLink *)(clump + 6))->next;
+                ((ClumpLLLink *)(link + 1))->prev = (ClumpLLLink *)(clump + 6);
+                ((ClumpLLLink *)(clump + 6))->next->prev = (ClumpLLLink *)(link + 1);
+                ((ClumpLLLink *)(clump + 6))->next = (ClumpLLLink *)(link + 1);
+                link[0] = (u32)clump;
+            }
+        }
+        RwCpp18ClearStreamOwner(geometryList);
+        fn_80483728(frameList);
+        status = fn_804816AC(lbl_8056D7F8, stream, clump) != 0;
+        if (!status) {
+            fn_80457468(clump);
+            CLUMPERROR(0x8000001A);
+            return NULL;
+        }
+        return clump;
     }
-    fn_8047D254(header, 12);
-    { u32 *node = fn_804573A8((u32 *)stream);
-    if (node == NULL) {
-        return NULL;
-    }
-    { u32 *ownerA = NULL;
-    u32 ownerB[2];
-
-    ownerB[0] = 0;
-    ownerB[1] = 0;
-    if (fn_80483774(&ownerA) == 0) {
-        return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-    }
-    node[1] = ownerA[0];
-    if (fn_8047CF50(stream, 26, NULL, NULL) == 0) {
-        return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-    }
-    if (fn_80455F18(stream, ownerB) == 0) {
-        return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-    }
-    { u32 i; for (i = 0; i < header[0]; i++) {
-        if (fn_8047CF50(stream, 20, NULL, NULL) == 0) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        { u32 *created = (u32 *)fn_80456234(stream, ownerA, ownerB);
-        if (created == NULL) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        fn_80457608(node, created);
-     }} }
-    { u32 i; for (i = 0; i < header[1]; i++) {
-        u32 type;
-        if (fn_8047CF50(stream, 1, NULL, NULL) == 0 ||
-            fn_8047D868(stream, &type, 4) == 0) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        if (type == 0) {
-            continue;
-        }
-        if (fn_8047CF50(stream, 18, NULL, NULL) == 0) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        { u32 *created = (u32 *)fn_8045AB1C(stream);
-        if (created == NULL) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        fn_8048D7C0(created, (u32 *)ownerA[type]);
-        { u32 *link = (u32 *)((u8 *)created + clumpLightExtOffset);
-        node[4] = (u32)link;
-        link[2] = (u32)(node + 4);
-        node[4] = (u32)(link + 1);
-        link[0] = (u32)node;
-     } }} }
-    { u32 i; for (i = 0; i < header[1]; i++) {
-        u32 type;
-        if (fn_8047CF50(stream, 1, NULL, NULL) == 0 ||
-            fn_8047D868(stream, &type, 4) == 0) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        if (type == 0) {
-            continue;
-        }
-        if (fn_8047CF50(stream, 5, NULL, NULL) == 0) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        { u32 *created = (u32 *)fn_80483590(stream);
-        if (created == NULL) {
-            return RwCpp19Fail(node, (u32 *)ownerA, (u32 *)ownerB, (u32)header[2]);
-        }
-        fn_8048D7C0(created, (u32 *)ownerA[type]);
-        { u32 *link = (u32 *)((u8 *)created + clumpCameraExtOffset);
-        node[6] = (u32)link;
-        link[2] = (u32)(node + 6);
-        node[6] = (u32)(link + 1);
-        link[0] = (u32)node;
-     } }} }
-    if (ownerB[0] != 0) {
-        u32 *table = (u32 *)ownerB[0];
-        { u32 i; for (i = 0; i < header[2]; i++) {
-            fn_8045985C(table[i]);
-        } }
-        ((void (*)(u32 *))*(u32 *)(lbl_805F15B4 + 0x10C))(table);
-    }
-    fn_80483728(&ownerA);
-    if (fn_804816AC(lbl_8056D7F8, (u32 *)stream, node) == 0) {
-        return RwCpp19Fail(node, ownerA, NULL, 0);
-    }
-    return node;
- } }}
+    CLUMPERROR(0x80000004);
+    return NULL;
+}
 
 
 void fn_80458B6C(u32 first, u32 second, u32 third, u32 fourth, u32 fifth) {

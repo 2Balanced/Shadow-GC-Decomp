@@ -19,6 +19,13 @@
  * what is left is retail's scratch copy of the sector (r8, then r31) and of the format word (r7,
  * then r28), which GC/2.7 coalesces into the saved register, and the saved registers that follow
  * from it (probes/RenderWare_RpWorldStream_W42*.py).
+ * Wave 43: with common-subexpression elimination off around the world sector reader (the pragma
+ * pair below), the sector stays in a scratch register for the stores before the first call and is
+ * copied to r31 as in retail; 23 rows are left (the size variable's saved register, retail r24
+ * for all three vertex arrays; the old-format unpacking's counter and offset swapped; two loads),
+ * and no declaration order or loop shape moves them (probes/RenderWare_RpWorldStream_W43*.py).
+ * RpWorldStreamRead does not improve with any optimizer pragma (51 rows), nor does the whole file
+ * with the pass off.
  */
 #include <dolphin/types.h>
 
@@ -170,6 +177,8 @@ static inline void SectorConvertTriangles(u32 *sector, const s32 *header) {
     }
 }
 
+/* Common subexpressions off: see the header comment. */
+#pragma opt_common_subs off
 u32 *fn_80454CE4(void *stream, u8 **cursor, u32 *object, u32 flags) {
     u32 *base;
     s32 status = 1;
@@ -302,6 +311,7 @@ u32 *fn_80454CE4(void *stream, u8 **cursor, u32 *object, u32 flags) {
     }
     return base;
 }
+#pragma opt_common_subs reset
 
 
 u32 *fn_804552AC(void *stream, u8 **cursor, u32 *object, u32 flags) {
