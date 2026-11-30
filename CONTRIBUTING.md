@@ -20,15 +20,17 @@ treat every rule here as part of their instructions.
   likely written in: the game's own code in C++, libraries that were built from C (RenderWare,
   the CRI ADX/Sofdec middleware, the Dolphin SDK, MSL, MetroTRK) in C, built with `-lang=c` where
   needed. When a unit departs from its neighbours, say why in its header comment.
-- **RenderWare and CRI are real source only.** `.s` files, inline-asm functions, and one-to-one
-  assembly transcriptions do not count as decompilation and must not be committed as RenderWare
-  or CRI progress; routines of these two libraries that were hand-written assembly in the
-  original stay unwritten. The one
-  exception is a short `asm` statement inside an otherwise ordinary C function that only reads or
-  writes a special register C cannot reach (a GQR or HID2 `mtspr`, for example), the way the SDK's
-  own headers do it; it carries a comment saying so. (In the Dolphin SDK, the runtime and MetroTRK,
-  routines that were hand-written assembly in the original are kept as `asm` functions, as
-  `dolphin/base/PPCArch.c` does, each with a comment giving the evidence.)
+- **Assembly only where the original was assembly.** Use only languages the original toolchain
+  had in 2005: C, C++ and PowerPC assembly through CodeWarrior's inline assembler (`asm` functions
+  and `asm` statements in `.c`/`.cpp` files; no `.s` files). Code the compiler generated is
+  written in C or C++, never transcribed into assembly.
+  - A routine that was **hand-written assembly** in the original (no compiler prologue,
+    paired-single blocks, cr5-cr7, saving its own registers) is kept as an `asm` function, in
+    every library: the Dolphin SDK, the runtime, MetroTRK, RenderWare and CRI. Its comment gives
+    the evidence that it was hand-written, as `dolphin/base/PPCArch.c` does.
+  - A **compiled** function that needs an instruction C cannot express (a GQR or HID2 `mtspr`,
+    `dcbi`, `dcbz_l`, a time-base read) uses the compiler's intrinsic where one exists, else a
+    short `asm` statement inside the C function, with a comment saying why.
 
 ## References
 
