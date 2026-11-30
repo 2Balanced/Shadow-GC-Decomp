@@ -5,10 +5,10 @@
  * callbacks. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (46 of 48 functions): fn_80038D24 and fn_80038780 (5 rows each, see there). The
- * statics in .sbss are defined in retail's address order (wave 43); the zero word in .sbss2 is
- * an unreferenced compiler object, and .sbss and .sdata2 end 4 bytes short of the split
- * (retail's 8-byte alignment tails). */
+ * Matching since wave 44 (fn_80038D24 and fn_80038780, see there). The statics in .sbss are
+ * defined in retail's address order (wave 43); the zero word in .sbss2 is an unreferenced
+ * compiler object, and .sbss and .sdata2 end 4 bytes short of the split (retail's 8-byte
+ * alignment tails). */
 #include "Game/DebugDispShape.h"
 #include "Game/TBGRead.h"
 #include <dolphin/types.h>
@@ -570,15 +570,18 @@ extern "C" RwFrame *fn_80038E84(RwFrame *frame, s32 key) {
 }
 
 inline RwFrame *FindNodeFrame(RwFrame *frame, UnkNodeSearch_80038D24 *search) {
+    int i;
+    RwFrame *nodeFrame;
+    s32 id;
     if (search->m_frame != 0) {
         return frame;
     }
     RpHAnimHierarchy *hierarchy = fn_8044757C(frame);
     if (hierarchy != 0) {
-        RwFrame *nodeFrame;
-        for (int i = 0; i < hierarchy->numNodes; i++) {
+        id = search->m_id;
+        for (i = 0; i < hierarchy->numNodes; i++) {
             nodeFrame = hierarchy->pNodeInfo[i].pFrame;
-            if (nodeFrame != 0 && search->m_id == hierarchy->pNodeInfo[i].nodeID) {
+            if (nodeFrame != 0 && id == hierarchy->pNodeInfo[i].nodeID) {
                 search->m_frame = nodeFrame;
                 return frame;
             }
@@ -615,15 +618,13 @@ extern "C" RwFrame *fn_80038DD8(RwFrame *frame, UnkNodeSearch_80038D24 *search) 
     return frame;
 }
 
-/* The frame of node id of clump's hierarchy.
- * NonMatching (5 rows): in the inlined loop retail gives the hoisted search id r4, the node frame
- * r5 and the offset r6; GC/2.7 the offset r4 and the id r6 (the reverse order). Wave 43
- * (probes/Game_UnkClumpFade_80038120_W43c.py, _W43d.py, _W43f.py): the loop written out in
- * place (with or without a goto, a pointer to the search, an entry pointer, the id in a local
- * before or after the node frame), FindNodeFrame with the entry pointer, its parameters swapped,
- * by reference or as void *, static, the id read into a local first, the node frame declared in
- * the loop, the search built by an aggregate initializer, and propagation, loop-invariant or
- * strength-reduction pragmas give 5 to 33 rows; none gives the id the first register. */
+/* The frame of node id of clump's hierarchy. In the expansion of FindNodeFrame retail gives the
+ * search id r4, the node frame r5, the offset r6 and the entry r7. GC/2.7 hands an expanded
+ * inline's locals registers in the reverse of their declaration order and its own temporaries the
+ * ones after them (measured in wave 44, probes/Game_UnkClumpFade_80038120_W44.py: 110 orders), so
+ * FindNodeFrame declares the counter, the node frame and the id in that order, reads the id
+ * ahead of the loop and leaves the entry to the compiler (_W44b.py). Wave 43 had the id as a
+ * hoisted load, which always took the last register (5 to 33 rows, _W43c.py, _W43d.py, _W43f.py). */
 extern "C" RwFrame *fn_80038D24(RpClump *clump, s32 id) {
     UnkNodeSearch_80038D24 search;
     RwFrame *root = fn_804872D8(clump->frame);
@@ -740,18 +741,15 @@ extern "C" RpMaterial *fn_80038950(RpMaterial *material, void *data) {
     return material;
 }
 
-/* Applies a fade's colour to a material. */
-/* NonMatching: retail addresses the alpha factors through a base it computes first (fade + 0x10,
- * then lfsx); ~8 shapes tried before wave 42. Wave 42 (probes/Game_UnkClumpFade_80038120_W42.py):
- * the factors through a pointer of their own declared in an earlier block (here, or ahead of any of
- * the four tests) give the lfsx and take the function from 45 rows to 5: GC/2.7 still puts the
- * base's addi first in the last block where retail has it fourth, and the red byte in r4 where
- * retail has r3. Declared in the last block the pointer is folded back (45 rows), and an inline
- * getter of the array behaves the same. Wave 43 (probes/Game_UnkClumpFade_80038120_W43b.py,
- * _W43e.py): the pointer const, made by a cast, declared in a block of its own in the last
- * statement, the index in a local, the four scale lines or the alpha line in an inline function
- * (the factors as its parameter) and the fade read as const all give 5 rows or fold the pointer
- * back (41 to 45). */
+/* Applies a fade's colour to a material.
+ * Retail addresses the alpha factors through a base it computes in the last block (fade + 0x10,
+ * then lfsx). With copy propagation on, GC/2.7 folds a pointer made there back into the indexed
+ * load (41 to 45 rows), and a pointer made in an earlier block left its addi up there (5 rows;
+ * waves 42 and 43, probes/Game_UnkClumpFade_80038120_W42.py, _W43b.py, _W43e.py). With
+ * `opt_propagation off` for this function the pointer declared at its use stays a value of its
+ * own and the function is retail's (wave 44, tools/shapesearch.py with
+ * probes/Game_UnkClumpFade_80038120_W44c_g6.py). */
+#pragma opt_propagation off
 extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     UnkFade_80038198 *fade = (UnkFade_80038198 *)data;
     if (fade == 0) {
@@ -759,7 +757,6 @@ extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     }
     fn_800389A4(material, 0);
     RwRGBA color = material->color;
-    float *alpha = fade->m_alpha;
     if (fade->m_color[0] >= 0.0f) {
         color.red = 255.0f * fade->m_color[0];
     }
@@ -775,10 +772,12 @@ extern "C" RpMaterial *fn_80038780(RpMaterial *material, void *data) {
     color.red = color.red * fade->m_scaleRed + 0.5f;
     color.green = color.green * fade->m_scaleGreen + 0.5f;
     color.blue = color.blue * fade->m_scaleBlue + 0.5f;
+    float *alpha = fade->m_alpha;
     color.alpha = color.alpha * alpha[lbl_805F0170] + 0.5f;
     material->color = color;
     return material;
 }
+#pragma opt_propagation reset
 
 extern "C" RpAtomic *fn_800386C4(RpAtomic *atomic) {
     UnkRenderLink_80037D04 *link = fn_80037D04(atomic);

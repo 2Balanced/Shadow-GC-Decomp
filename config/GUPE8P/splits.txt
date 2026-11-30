@@ -363,10 +363,14 @@ Game/TDestroyManager.cpp:
 	.sbss       start:0x805EE120 end:0x805EE128
 	.sdata2     start:0x805F1B48 end:0x805F1B50
 
+Game/UnkByteOrder_80043C58.cpp:
+	.text       start:0x80043C58 end:0x80043D34
+	.data       start:0x8051D038 end:0x8051D110
+
 Game/TExpandBG.cpp:
-	.text       start:0x80043C58 end:0x80044148
+	.text       start:0x80043D34 end:0x80044148
 	.rodata     start:0x804AB768 end:0x804AB7B0
-	.data       start:0x8051D038 end:0x8051D150
+	.data       start:0x8051D110 end:0x8051D150
 	.sdata      start:0x805E3810 end:0x805E3838
 	.sdata2     start:0x805F1B50 end:0x805F1B58
 
@@ -3231,13 +3235,17 @@ Game/TGameDefaultParam.cpp:
 	.sdata2     start:0x805F5F40 end:0x805F6028
 
 Game/GameSystem.cpp:
-	.text       start:0x801E1BD4 end:0x801E29D8
+	.text       start:0x801E1BD4 end:0x801E29CC
 	.rodata     start:0x804D1098 end:0x804D1150
 	.data       start:0x8053D790 end:0x8053D860
 	.bss        start:0x80583898 end:0x80583918
 	.sdata      start:0x805E8CC8 end:0x805E8CF0
-	.sbss       start:0x805EF9A8 end:0x805EF9F0
+	.sbss       start:0x805EF9A8 end:0x805EF9E8
 	.sdata2     start:0x805F6028 end:0x805F6048
+
+Game/UnkObject_801E29CC.cpp:
+	.text       start:0x801E29CC end:0x801E29D8
+	.sbss       start:0x805EF9E8 end:0x805EF9F0
 
 Game/LineTarget.cpp:
 	.text       start:0x801E29D8 end:0x801E2E30

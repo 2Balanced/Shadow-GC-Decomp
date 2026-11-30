@@ -6,22 +6,14 @@
  * File name inferred from the class name; other names are inferred. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * Not yet matching: the static initializer (0x80058970) has retail's instructions, registers and
- * constants, but GC/2.7 restores r31 at the end, where retail restores it right after the store to
- * the first record that uses it (the same scheduling difference as in Game/BulletGun.cpp; see
- * docs/research-notes.md). Everything else, including the data, matches, and linking this unit
- * changes only those instructions. Wave 42: across the DOL only this initializer, BulletGun's and
- * the ones in the excluded band at 0x8020D394 have a saved-register restore scheduled above
- * stores; WeaponStick's initializer (Matching) keeps its lmw behind two trailing stores in
- * retail too, so retail's scheduler does it only sometimes, and no source handle is known.
- * Wave 43: the stores through the pool registers and WeaponStick's two trailing stores are the same
- * kind (pool-based float stores), so alias information alone does not explain why retail moves the
- * restore here. The unit compiled with -O4,p, -O3, -O2, -proc 750 or 7400, and with GC 1.3.2, 2.0,
- * 2.5 and 2.6 keeps the restore last as GC/2.7 does; -proc 603e, 604, 603 and generic and `-opt
- * nopeephole` move other instructions (5 to 16 rows) and never the restore. At the top of the file
- * or before the records, opt_pointer_analysis on or off, float_constants, pool_strings,
- * readonly_strings and ppc_opt_bclr_bcctr, and common subexpressions, lifetimes, dead assignments
- * or propagation off leave it too (probes/Game_BulletHoming_W43.py). */
+ * The bullet records are const (wave 44; the lever Game/BulletGun.cpp found in wave 43). In the
+ * static initializer GC/2.7 lets a store to a const object move past the epilogue's restore: with
+ * the records non-const, `lwz r31` came last, where retail restores r31 right after the store to
+ * the first record (the only one held in r31). Waves 42 and 43 had put that down to the scheduler
+ * (compiler flags, processor models and file-wide pragmas all left it,
+ * probes/Game_BulletHoming_W43.py). Each record is declared `extern const` ahead of its
+ * definition, because a const object has internal linkage otherwise and Game/BulletTypeTable.cpp
+ * refers to all eleven. */
 #include <boost/function.hpp>
 
 #include "Game/AttackIgnoreList.h"
@@ -579,14 +571,17 @@ static void Initialize2() {
 
 static void Finalize() {}
 
-extern UnkBulletType_80546018 lbl_8051DD50;
-extern UnkBulletType_80546018 lbl_8051DD64;
-extern UnkBulletType_80546018 lbl_8051DD78;
-extern UnkBulletType_80546018 lbl_8051DD8C;
-extern UnkBulletType_80546018 lbl_8051DDA0;
-extern UnkBulletType_80546018 lbl_8051DDB4;
-extern UnkBulletType_80546018 lbl_8051DDC8;
-extern UnkBulletType_80546018 lbl_8051DDDC;
+extern const UnkBulletType_80546018 lbl_8051DD14;
+extern const UnkBulletType_80546018 lbl_8051DD28;
+extern const UnkBulletType_80546018 lbl_8051DD3C;
+extern const UnkBulletType_80546018 lbl_8051DD50;
+extern const UnkBulletType_80546018 lbl_8051DD64;
+extern const UnkBulletType_80546018 lbl_8051DD78;
+extern const UnkBulletType_80546018 lbl_8051DD8C;
+extern const UnkBulletType_80546018 lbl_8051DDA0;
+extern const UnkBulletType_80546018 lbl_8051DDB4;
+extern const UnkBulletType_80546018 lbl_8051DDC8;
+extern const UnkBulletType_80546018 lbl_8051DDDC;
 
 /* Fires a shot of each type (names inferred). */
 static void Create0(const ShotInfo &info) {
@@ -633,14 +628,14 @@ static void Create10(const ShotInfo &info) {
     new Homing(info, lbl_8051DDDC.m_reach, 7);
 }
 
-UnkBulletType_80546018 lbl_8051DD14 = {Initialize0, Finalize, Create0, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD28 = {Initialize1, Finalize, Create1, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD3C = {Initialize2, Finalize, Create2, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD50 = {0, 0, Create3, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD64 = {0, 0, Create4, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD78 = {0, 0, Create5, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DD8C = {0, 0, Create6, 0, Plain(2000.0f)};
-UnkBulletType_80546018 lbl_8051DDA0 = {0, 0, Create7, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DDB4 = {0, 0, Create8, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051DDC8 = {0, 0, Create9, 0, Plain(1500.0f)};
-UnkBulletType_80546018 lbl_8051DDDC = {0, 0, Create10, 0, Plain(1500.0f)};
+const UnkBulletType_80546018 lbl_8051DD14 = {Initialize0, Finalize, Create0, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD28 = {Initialize1, Finalize, Create1, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD3C = {Initialize2, Finalize, Create2, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD50 = {0, 0, Create3, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD64 = {0, 0, Create4, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD78 = {0, 0, Create5, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD8C = {0, 0, Create6, 0, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DDA0 = {0, 0, Create7, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DDB4 = {0, 0, Create8, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DDC8 = {0, 0, Create9, 0, Plain(1500.0f)};
+const UnkBulletType_80546018 lbl_8051DDDC = {0, 0, Create10, 0, Plain(1500.0f)};

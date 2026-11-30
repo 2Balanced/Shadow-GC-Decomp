@@ -5,7 +5,7 @@
  * emits functions last-defined first). The unit starts after Game/PlayerBehaviorWallJump.cpp and
  * ends with its __sinit (0x80094074, the .ctors entry at 0x804A9CDC).
  *
- * NonMatching: 23 of 24 functions match. fn_8009325C, fn_800936F4, fn_80093C60 and fn_80093FC0 read
+ * fn_8009325C, fn_800936F4, fn_80093C60 and fn_80093FC0 read
  * the player pointer (lwz rN, 0(r3)) above the store of the link register or the copy of r3, as in
  * fn_80334480 of Game/VehiclePathMove.cpp; GC/2.7 does that with a const object parameter, so the
  * four are declared that way here (callers in other units may declare them either way). fn_8009339C
@@ -37,13 +37,18 @@
  * rows, _W43s.py). On the get() shape above (11 rows), with the player parameter a pointer to
  * const and the dead-assignment pass off, GC/2.7 merges the get() reads with the first one and
  * copies it per statement as retail does: 4 rows left (probes/Game_PlayerUtil_W43p2.py), kept.
- * What is left is the order of two address computations ahead of the last fn_8040B67C call:
+ * What was left was the order of two address computations ahead of the last fn_8040B67C call:
  * retail forms the return slot (addi r3,r1,0x18) before the up vector's address (addi r5,r1,0xc),
  * GC/2.7 the other way round. The up vector named (its stack slot moves above the temporaries),
  * named in a block, as a const reference, through an inline function, as named or partly named
  * floats, the inner call through an inline assignment wrapper, fn_8040B67C declared with
  * reference parameters (in a namespace of its own) and each other pragma together with dead
- * assignments off stay at 4 to 26 rows. */
+ * assignments off stayed at 4 to 26 rows.
+ * Wave 44: a test unit showed that the swap comes from `opt_dead_assignments off` itself (with the
+ * pass on GC/2.7 forms the return slot first, as retail), and that the rotation called through an
+ * inline wrapper taking references (RotateBy) has retail's order under the pragma too: the
+ * function matches and the unit links (probes/Game_PlayerUtil_W44b_g6.py; the accessor forms of
+ * the last statements, 400 combinations, changed nothing: _W44_g6.py). */
 #include "Game/MathConstants.h"
 #include "Game/MathTypes.h"
 #include "Game/Player.h"
@@ -457,6 +462,10 @@ extern "C" Quatf fn_800934FC(const Vec3f *up) {
  * pointer to const and each statement reads its pointer through get(), with the dead-assignment
  * pass off: GC/2.7 then merges those reads with the first one and copies it once per statement,
  * as retail does (wave 43, probes/Game_PlayerUtil_W43p2.py; 4 rows left, see the header). */
+inline Vec3f RotateBy(const Mtx34f &matrix, const Vec3f &v) {
+    return fn_8040B67C(&matrix, &v);
+}
+
 #pragma opt_dead_assignments off
 extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const Vec3f *up) {
     fn_800091D0(&Fields(player->px)->m_groundUp, up);
@@ -474,8 +483,7 @@ extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const V
     Fields(player->operator->())->field_0x198 =
         fn_8040B228(&Fields(player->operator->())->field_0x188);
     fn_800091D0(&Fields(player->px)->field_0x17C,
-                &(const Vec3f &)fn_8040B67C(&Fields(player->px)->field_0x198,
-                                            &(const Vec3f &)Vec3f(0.0f, 1.0f, 0.0f)));
+                &(const Vec3f &)RotateBy(Fields(player->px)->field_0x198, Vec3f(0.0f, 1.0f, 0.0f)));
     fn_8040C958(&Fields(player->px)->field_0x188);
     fn_8040C958(&Fields(player->px)->field_0x1D4);
 }

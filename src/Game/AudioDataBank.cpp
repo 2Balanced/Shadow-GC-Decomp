@@ -24,6 +24,10 @@
  * that put Game/gcaxSndVoice.c's fn_8043C9D0 in declaration order). Wave 43: the common-
  * subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around the
  * function, alone, in pairs and in threes, stay at 5 rows (probes/Game_AudioDataBank_W43.py).
+ * Wave 44: tools/shapesearch.py (pragmas, declaration moves and hoists, depth 2: 239 variants; type
+ * toggles on i, key, entry, found, m_id and m_count) stays at 5 rows, and the search as an inline
+ * finder with every order of its locals and the key as a parameter or a local gives 7 or more
+ * (probes/Game_AudioDataBank_W44.py).
  * Linked as Matching, the DOL differs only inside fn_801D852C (5 words). */
 #include "Game/SoundManager.h"
 #include <dolphin/types.h>

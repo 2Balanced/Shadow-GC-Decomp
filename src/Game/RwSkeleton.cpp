@@ -5,21 +5,14 @@
  * RenderWare's start initializes. The file name and all names are inferred. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (10/11; every section's data matches): fn_80051850 (99.4%) returns the result of
- * starting RenderWare as a comparison that retail moves into r3 (mr r3, r0) and GC/2.7 masks
- * (clrlwi r3, r0, 24) as a bool; about 25 source shapes (bool, int, ?:, casts, variables, the
- * unit compiled as C) were tried. It is the game's only such site (48 other subic/subfe pairs in
- * the game are followed by clrlwi). Wave 42 (probes/Game_RwSkeleton_W42*.py, 45 more): every
- * spelling gives one of two codes, the bool's clrlwi (!= 0, a bool or u8 local, (bool), !!, casts
- * to long/unsigned/an enum, an inline wrapper returning bool or int, result assigned with a
- * break, every case written `result = ...; break;` as the skeleton usually is) or the subfe
- * straight into r3 (?: 1 : 0, an int or enum ternary, if/else returns or assignments, the inline
- * wrapper's ternary); RenderWare's start declared returning bool gives clrlwi r3,r3 before the
- * compare.
- * Wave 43: test files show the two codes are GC/2.7's only ones: compiled as C the comparison goes
- * straight into r3, as C++ it is masked or converted by its cast (clrlwi, extsb, extsh); long
- * long, void *, +0, |0, ^0 and a double negation give one of them, never retail's mr; every
- * optimizer pragma scoped to the function keeps 1 row (probes/Game_RwSkeleton_W43P.py). */
+ * fn_80051850 (wave 44): retail moves case 13's comparison into r3 (subfe r0, then mr r3, r0)
+ * where every one-variable spelling gives GC/2.7's direct subfe r3 or a bool's clrlwi (about 110
+ * shapes in waves 41 to 43, probes/Game_RwSkeleton_W4*.py). A small test unit showed the mr is an
+ * uncoalesced copy: the comparison's result cannot take r3 while another value is live there.
+ * With the handlers' status in a variable of its own (`es`) that the default case and the else
+ * branch hand on to `result`, GC/2.7 leaves the comparison of a case that assigns `result` and
+ * breaks in r0 and moves it, as retail does in case 13; a case that returns its comparison itself
+ * has it in r3 at once, as retail's case 15 (probes/Game_RwSkeleton_W44c.py, _W44d.py). */
 #include <string.h>
 #include <dolphin/types.h>
 #include "size_assert.h"
@@ -30,6 +23,11 @@ class UnkPads_80051734 {
     UnkPads_80051734();
     ~UnkPads_80051734();
     void Init();
+
+    /* The pads fn_80051734 hands out. A static member, defined behind that function: retail has
+     * the object's guard byte ahead of this pointer in .sbss, and a static local declared ahead of
+     * the object comes out before the guard (the shape of Game/BulletBase.cpp's manager). */
+    static UnkPads_80051734 *s_instance;
 
     /* 0x000 */ u8 field_0x0[0x124];
 };
@@ -162,22 +160,29 @@ inline void Terminate() {
 
 /* The skeleton's events: the platform's handler first, then the application's, then the
  * skeleton's own. */
+/* The event handler. The platform's handler and the application's answer in `es`; an event neither
+ * has processed is handled here, each case leaving its answer in `result`. (The two variables are
+ * what makes case 13 retail's: with `es` still to be handed on by the default case, GC/2.7 keeps
+ * the comparison out of r3 and moves it there. Case 15 returns its answer itself: assigned to
+ * `result` like the others, its comparison would be moved too.) */
 extern "C" int fn_80051850(int event, void *param) {
-    int result = fn_80050EBC(event, param);
-    if (result != 2) {
-        return result;
+    int result;
+    int es = fn_80050EBC(event, param);
+    if (es != 2) {
+        return es;
     }
-    result = fn_80048E90(event, param);
+    es = fn_80048E90(event, param);
     if (event == 21) {
         lbl_80575CF0.m_quit = 1;
     }
-    if (result == 2) {
+    if (es == 2) {
         switch (event) {
         case 15:
             return fn_80050F00(s_defaultVideoMode) ? 1 : 0;
         case 1:
             fn_80051850(2, param);
-            return 1;
+            result = 1;
+            break;
         case 28: {
             int processed;
             if (strcmp((const char *)param, "-vms") == 0) {
@@ -186,24 +191,35 @@ extern "C" int fn_80051850(int event, void *param) {
             } else {
                 processed = 0;
             }
-            return processed ? 1 : 0;
+            result = processed ? 1 : 0;
+            break;
         }
         case 3:
-            return 1;
+            result = 1;
+            break;
         case 10:
-            return 1;
+            result = 1;
+            break;
         case 14:
             Terminate();
-            return 1;
+            result = 1;
+            break;
         case 13:
-            /* Retail moves the comparison into r3 (mr) where GC/2.7 masks it (clrlwi). */
-            return fn_80051598(param) != 0;
+            result = fn_80051598(param) ? 1 : 0;
+            break;
         case 17:
             fn_80050F08();
-            return 1;
+            result = 1;
+            break;
         case 16:
-            return Initialize() ? 1 : 0;
+            result = Initialize() ? 1 : 0;
+            break;
+        default:
+            result = es;
+            break;
         }
+    } else {
+        result = es;
     }
     return result;
 }
@@ -227,13 +243,14 @@ extern "C" void fn_800517A0(void) {
 
 /* The pads. */
 extern "C" UnkPads_80051734 *fn_80051734(void) {
-    static UnkPads_80051734 *s_pads;
-    if (s_pads == 0) {
+    if (UnkPads_80051734::s_instance == 0) {
         static UnkPads_80051734 s_object;
-        s_pads = &s_object;
+        UnkPads_80051734::s_instance = &s_object;
     }
-    return s_pads;
+    return UnkPads_80051734::s_instance;
 }
+
+UnkPads_80051734 *UnkPads_80051734::s_instance;
 
 /* Starts RenderWare. */
 extern "C" int fn_80051598(void *params) {

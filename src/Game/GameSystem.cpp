@@ -8,28 +8,28 @@
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
  *
- * NonMatching: 16 of 17 functions match. fn_801E2878 (96%) stores the count before loading the
- * second loop's start, retail the other way round (one instruction pair). The function-local
- * statics come out in definition order, while retail has them in the order the start-up function
- * (fn_801E2234) first calls their functions (fn_801E2178, fn_801E2878, fn_801E2128, fn_801E265C,
- * then fn_801E1BD4), with the instance pointers and lbl_805EF9E8 after them; .sbss and .bss
- * differ by that order. Wave 39: the start-up function now calls ResourceManagerTask's constructor
- * by its symbol (it matched but for that name); for fn_801E2878's store, the count written as
- * m_first[26], the table through a pointer, the counter declared outside or before the store and
- * a while loop give the same two rows or more. Wave 40: the second loop over a pointer to the
- * table, as do/while or while, with a long counter, the counter declared or set ahead of the
- * store, the count stored as m_first[i + 1] and the count re-read for the store give the same
- * row; the loop or the store in static inline members of the index give 41 rows, and
- * `#pragma scheduling off` 7. Wave 41 (probes/Game_GameSystem_W41.py): copy propagation off,
- * with the table through a pointer local or the counter declared apart, keeps the row. Wave 43
- * (probes/Game_GameSystem_W43.py, _W43b.py): the nine optimizer pragmas alone and in every pair,
- * and a named copy of the count, the table or the count's slot through a pointer or reference and
- * the loop's start in a local, with or without propagation or dead assignments off, and
- * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
- * readonly_strings and ppc_opt_bclr_bcctr (_W43c.py) keep it too.
- * Unscheduled, GC/2.7 has retail's order (store, then the second loop's start); its scheduler then
- * issues the start's `li r3,100` in the cycle of the table's `addi r4,r3`, which it may only
- * follow (it overwrites r3), where retail's waits for the store. */
+ * The getters of the unit's singletons (thread list, file index, system manager, loading screen)
+ * and the file check are inline functions defined ahead of the unit's own functions (wave 44).
+ * Each getter calls an inline creator that holds the object as a function-local static, which
+ * under `-inline level=1` keeps the getter itself out of line; GC/2.7 emits such a copy behind
+ * the function that first refers to it, last referred first, which is retail's text order
+ * (fn_801E2128 and fn_801E2178 behind the frame function, fn_801E265C, fn_801E2718, fn_801E2844
+ * and fn_801E2878 behind the start-up function), and makes the statics where the inline functions
+ * are defined, which is retail's .sbss and .bss order (list, index, manager, screen, then the frame
+ * timer's). The instance pointers are static members of a class template (`Instance<T>`, as in
+ * Game/UnkSystemManager_801E2128.cpp): they come out behind every other object, last used first.
+ * As ordinary functions with their pointers as static locals (waves 39 to 43) everything stood in
+ * definition order.
+ *
+ * fn_801E2878 (the index's constructor): the first loop's character is an `int`. As a `char` it
+ * compiles to the same instructions, but GC/2.7 then schedules the second loop's `li r3,100`
+ * ahead of the count's store (the one row waves 39 to 43 could not move: about 120 spellings of
+ * the store and the second loop, and every optimizer pragma, probes/Game_GameSystem_W4*.py). A
+ * test unit showed the order of that block depends on the loop before it.
+ *
+ * The constructor at 0x801E29CC and the pointer at 0x805EF9E8 that earlier waves kept here are a
+ * unit of their own (Game/UnkObject_801E29CC.cpp): retail has 4 bytes of alignment padding
+ * between this unit's last pointer and that one. */
 #include "Effect/System/EffectSystem.h"
 #include "Game/GameSystem.h"
 #include "Game/NowLoading.h"
@@ -185,7 +185,9 @@ struct UnkFileIndex_801E2878 {
         memset(&lbl_80583AF8, 0xFF, sizeof(lbl_80583AF8));
         s32 count = lbl_805F6498;
         for (int i = count - 1; i >= 0; i--) {
-            char c = lbl_8053E530[i][0];
+            /* An int: as a char the second loop's start is scheduled ahead of the count's
+             * store (see the header comment). */
+            int c = lbl_8053E530[i][0];
             if (c >= 'A' && c <= 'Z') {
                 lbl_80583AF8.m_first[c - 'A'] = i;
             }
@@ -212,12 +214,6 @@ struct UnkObject_800BADE8 {
 };
 
 class TPauseManager;
-
-/* An object of another unit (struct name unknown): a byte at 0x8 it clears (fn_801E29CC). */
-struct UnkObject_801E29CC {
-    /* 0x0 */ u8 field_0x0[0x8];
-    /* 0x8 */ u8 field_0x8;
-};
 
 /* The object fn_800122D4 returns (struct name unknown). */
 struct UnkObject_800122D4 {
@@ -323,12 +319,69 @@ u8 lbl_805EF9AC;
 float lbl_805EF9B0;
 float lbl_805EF9B4;
 float lbl_805EF9B8;
-/* Shared with the system manager's unit (name and meaning unknown). */
-u32 lbl_805EF9E8[2];
 
-/* Clears the byte at 0x8 of an object of another unit (name inferred). */
-extern "C" void fn_801E29CC(UnkObject_801E29CC *object) {
-    object->field_0x8 = 0;
+/* The instance pointer of a class made on first use (name invented; see
+ * Game/NpcControlSonicType.cpp). */
+template <class T> struct Instance {
+    static T *s_instance;
+};
+template <class T> T *Instance<T>::s_instance;
+
+/* The singletons' getters (see the header comment): the thread list, */
+inline UnkThreadList_801E2178 *CreateThreadList() {
+    static UnkThreadList_801E2178 s_list;
+    return &s_list;
+}
+
+extern "C" inline UnkThreadList_801E2178 *fn_801E2178(void) {
+    if (Instance<UnkThreadList_801E2178>::s_instance == 0) {
+        Instance<UnkThreadList_801E2178>::s_instance = CreateThreadList();
+    }
+    return Instance<UnkThreadList_801E2178>::s_instance;
+}
+
+/* The file index (name inferred). */
+extern "C" inline UnkFileIndex_801E2878 *fn_801E2878(void) {
+    static UnkFileIndex_801E2878 s_index;
+    return &s_index;
+}
+
+extern "C" inline UnkFileIndex_801E2878 *fn_801E2844(void) {
+    if (Instance<UnkFileIndex_801E2878>::s_instance == 0) {
+        Instance<UnkFileIndex_801E2878>::s_instance = fn_801E2878();
+    }
+    return Instance<UnkFileIndex_801E2878>::s_instance;
+}
+
+inline UnkSystemManager_801E2128 *CreateSystemManager() {
+    static s8 s_constructed;
+    static UnkSystemManager_801E2128 s_manager;
+    if (!s_constructed) {
+        fn_801E59B8(&s_manager);
+        s_constructed = true;
+    }
+    return &s_manager;
+}
+
+/* The system manager (name inferred). */
+extern "C" inline UnkSystemManager_801E2128 *fn_801E2128(void) {
+    if (lbl_805EF338 == 0) {
+        lbl_805EF338 = CreateSystemManager();
+    }
+    return lbl_805EF338;
+}
+
+inline NowLoadingScreen *CreateNowLoadingScreen() {
+    static NowLoadingScreen s_screen;
+    return &s_screen;
+}
+
+/* The loading screen (name inferred). */
+extern "C" inline NowLoadingScreen *fn_801E265C(void) {
+    if (Instance<NowLoadingScreen>::s_instance == 0) {
+        Instance<NowLoadingScreen>::s_instance = CreateNowLoadingScreen();
+    }
+    return Instance<NowLoadingScreen>::s_instance;
 }
 
 GameSystem::GameSystem() {
@@ -342,22 +395,8 @@ GameSystem::~GameSystem() {
     lbl_805EF9AC = 0;
 }
 
-/* The file index (name inferred). */
-extern "C" UnkFileIndex_801E2878 *fn_801E2878(void) {
-    static UnkFileIndex_801E2878 s_index;
-    return &s_index;
-}
-
-extern "C" UnkFileIndex_801E2878 *fn_801E2844(void) {
-    static UnkFileIndex_801E2878 *s_instance;
-    if (s_instance == 0) {
-        s_instance = fn_801E2878();
-    }
-    return s_instance;
-}
-
 /* Whether the disc's file list has path, in upper case with '/' separators (name inferred). */
-extern "C" bool fn_801E2718(const char *path) {
+extern "C" inline bool fn_801E2718(const char *path) {
     char name[0x80];
     for (int i = 0; i < 0x80; i++) {
         if (path[i] >= 'a' && path[i] <= 'z') {
@@ -389,16 +428,6 @@ extern "C" bool fn_801E2718(const char *path) {
         }
     }
     return false;
-}
-
-/* The loading screen (name inferred). */
-extern "C" NowLoadingScreen *fn_801E265C(void) {
-    static NowLoadingScreen *s_instance;
-    if (s_instance == 0) {
-        static NowLoadingScreen s_screen;
-        s_instance = &s_screen;
-    }
-    return s_instance;
 }
 
 /* Reads the video mode into the game state (name inferred). */
@@ -508,29 +537,6 @@ extern "C" bool fn_801E21E4(void) {
     fn_80051734()->Reset();
     fn_8004EA40();
     return true;
-}
-
-extern "C" UnkThreadList_801E2178 *fn_801E2178(void) {
-    static UnkThreadList_801E2178 *s_instance;
-    if (s_instance == 0) {
-        static UnkThreadList_801E2178 s_list;
-        s_instance = &s_list;
-    }
-    return s_instance;
-}
-
-/* The system manager (name inferred). */
-extern "C" UnkSystemManager_801E2128 *fn_801E2128(void) {
-    if (lbl_805EF338 == 0) {
-        static s8 s_constructed;
-        static UnkSystemManager_801E2128 s_manager;
-        if (!s_constructed) {
-            fn_801E59B8(&s_manager);
-            s_constructed = true;
-        }
-        lbl_805EF338 = &s_manager;
-    }
-    return lbl_805EF338;
 }
 
 extern "C" void fn_801E1BD4(void);
