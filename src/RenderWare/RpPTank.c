@@ -12,9 +12,11 @@
  * `(flags & bit) != 0` (retail's extrwi and compare with 1); the interleaved one asks for its block
  * with hint 0x30000 and does not clear the lock flags; the create function builds the defaults
  * from initialized locals (the pivot, size, colour and UVs initializers are its .sbss2, .sdata2
- * and .rodata objects), declared pivot first and stored size first. */
+ * and .rodata objects), declared pivot first and stored size first. Wave 43: the tank is
+ * Game/rw/ptank.h's PTank, the one description the GameCube files use too. */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
+#include "Game/rw/ptank.h"
 
 extern u8 *lbl_805F15B4;
 
@@ -35,65 +37,6 @@ s32 fn_80485D78(u32, u32, R1Callback, R1Callback);
 void *fn_80456DD8(void);
 void fn_80456FD8(R1Atomic *atomic);
 void fn_80455EB4(void);
-
-typedef struct R1V2d {
-    float x;
-    float y;
-} R1V2d;
-
-typedef struct R1RGBA {
-    u8 red;
-    u8 green;
-    u8 blue;
-    u8 alpha;
-} R1RGBA;
-
-typedef struct R1Matrix {
-    R1V3d right;
-    u32 flags;
-    R1V3d up;
-    u32 pad1;
-    R1V3d at;
-    u32 pad2;
-    R1V3d pos;
-    u32 pad3;
-} R1Matrix;
-
-/* A particle array: the first particle's data and the step to the next. */
-typedef struct R1PTankArray {
-    u8 *m_data;
-    u32 m_stride;
-} R1PTankArray;
-
-/* The tank (0x138 bytes; the atomic extension points at it). */
-typedef struct R1PTank {
-    /* 0x000 */ u32 m_maxParticles;
-    /* 0x004 */ s32 m_numParticles;
-    /* 0x008 */ u32 field_0x8;
-    /* 0x00C */ void *m_rawData;
-    /* 0x010 */ R1AtomicCallBackRender m_renderCallBack;
-    /* 0x014 */ void *m_callBacks[4]; /* allocate, create, instance, lock (the platform's) */
-    /* 0x024 */ u8 field_0x24[0x18];
-    /* 0x03C */ u32 m_lockFlags;
-    /* 0x040 */ u32 m_instanceFlags;
-    /* 0x044 */ u32 m_platFlags;
-    /* 0x048 */ u32 field_0x48;
-    /* 0x04C */ R1PTankArray m_arrays[9];
-    /* 0x094 */ u32 field_0x94;
-    /* 0x098 */ u32 m_numArrays;
-    /* 0x09C */ u32 m_stride; /* of the interleaved layout, 0 otherwise */
-    /* 0x0A0 */ u32 m_dataFlags;
-    /* 0x0A4 */ u32 m_srcBlend;
-    /* 0x0A8 */ u32 m_dstBlend;
-    /* 0x0AC */ u32 m_vertexAlphaBlend;
-    /* 0x0B0 */ R1V2d m_constPivot;
-    /* 0x0B8 */ R1V2d m_constSize;
-    /* 0x0C0 */ float m_constRotate;
-    /* 0x0C4 */ R1RGBA m_constColor;
-    /* 0x0C8 */ R1RGBA m_constVtxColor[4];
-    /* 0x0D8 */ R1V2d m_constUV[4];
-    /* 0x0F8 */ R1Matrix m_constMatrix;
-} R1PTank;
 
 /* 0x8051BCA8: the stride of each of the nine particle arrays. */
 static const u32 s_strides[9] = {0xC, 0x40, 0xC, 8, 4, 0x10, 4, 0x10, 0x20};
@@ -130,7 +73,7 @@ u32 fn_80447640(void) {
 }
 
 /* Lays the particle arrays out one after the other, each maxParticles long. */
-u32 fn_804476B8(R1PTank *tank, u32 dataFlags, u32 platFlags) {
+u32 fn_804476B8(PTank *tank, u32 dataFlags, u32 platFlags) {
     int position = (dataFlags & 0x1) != 0;
     u32 result;
     int color = (dataFlags & 0x2) != 0;
@@ -143,114 +86,114 @@ u32 fn_804476B8(R1PTank *tank, u32 dataFlags, u32 platFlags) {
     int vtx4TexCoords = (dataFlags & 0x100) != 0;
     u32 bytes;
     u8 *data;
-    tank->m_dataFlags &= ~0x1FF;
-    tank->m_numArrays = 0;
-    tank->m_lockFlags = 0;
+    tank->dataFlags &= ~0x1FF;
+    tank->numArrays = 0;
+    tank->lockFlags = 0;
     result = 0;
     bytes = 0;
     if (position == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x1;
-        bytes += s_strides[0] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x1;
+        bytes += s_strides[0] * tank->maxParticles;
     }
     if (matrix == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x8;
-        bytes += s_strides[1] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x8;
+        bytes += s_strides[1] * tank->maxParticles;
     }
     if (normal == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x10;
-        bytes += s_strides[2] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x10;
+        bytes += s_strides[2] * tank->maxParticles;
     }
     if (size == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x4;
-        bytes += s_strides[3] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x4;
+        bytes += s_strides[3] * tank->maxParticles;
     }
     if (color == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x2;
-        bytes += s_strides[4] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x2;
+        bytes += s_strides[4] * tank->maxParticles;
     }
     if (vtxColor == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x40;
-        bytes += s_strides[5] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x40;
+        bytes += s_strides[5] * tank->maxParticles;
     }
     if (rotate == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x20;
-        bytes += s_strides[6] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x20;
+        bytes += s_strides[6] * tank->maxParticles;
     }
     if (vtx2TexCoords == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x80;
-        bytes += s_strides[7] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x80;
+        bytes += s_strides[7] * tank->maxParticles;
     }
     if (vtx4TexCoords == 1) {
-        tank->m_numArrays++;
-        tank->m_dataFlags |= 0x100;
-        bytes += s_strides[8] * tank->m_maxParticles;
+        tank->numArrays++;
+        tank->dataFlags |= 0x100;
+        bytes += s_strides[8] * tank->maxParticles;
     }
     data = (u8 *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(bytes + 0x10, 0x3012F);
     if (data != NULL) {
         u32 offset = 0;
         u8 *aligned = (u8 *)(((u32)data + 0xF) & ~0xF);
         if (position == 1) {
-            tank->m_arrays[0].m_data = aligned + offset;
-            tank->m_arrays[0].m_stride = 0xC;
-            offset += s_strides[0] * tank->m_maxParticles;
+            tank->data.arrays[0].data = aligned + offset;
+            tank->data.arrays[0].stride = 0xC;
+            offset += s_strides[0] * tank->maxParticles;
         }
         if (matrix == 1) {
-            tank->m_arrays[1].m_data = aligned + offset;
-            tank->m_arrays[1].m_stride = 0x40;
-            offset += s_strides[1] * tank->m_maxParticles;
+            tank->data.arrays[1].data = aligned + offset;
+            tank->data.arrays[1].stride = 0x40;
+            offset += s_strides[1] * tank->maxParticles;
         }
         if (normal == 1) {
-            tank->m_arrays[2].m_data = aligned + offset;
-            tank->m_arrays[2].m_stride = 0xC;
-            offset += s_strides[2] * tank->m_maxParticles;
+            tank->data.arrays[2].data = aligned + offset;
+            tank->data.arrays[2].stride = 0xC;
+            offset += s_strides[2] * tank->maxParticles;
         }
         if (size == 1) {
-            tank->m_arrays[3].m_data = aligned + offset;
-            tank->m_arrays[3].m_stride = 8;
-            offset += s_strides[3] * tank->m_maxParticles;
+            tank->data.arrays[3].data = aligned + offset;
+            tank->data.arrays[3].stride = 8;
+            offset += s_strides[3] * tank->maxParticles;
         }
         if (color == 1) {
-            tank->m_arrays[4].m_data = aligned + offset;
-            tank->m_arrays[4].m_stride = 4;
-            offset += s_strides[4] * tank->m_maxParticles;
+            tank->data.arrays[4].data = aligned + offset;
+            tank->data.arrays[4].stride = 4;
+            offset += s_strides[4] * tank->maxParticles;
         }
         if (vtxColor == 1) {
-            tank->m_arrays[5].m_data = aligned + offset;
-            tank->m_arrays[5].m_stride = 0x10;
-            offset += s_strides[5] * tank->m_maxParticles;
+            tank->data.arrays[5].data = aligned + offset;
+            tank->data.arrays[5].stride = 0x10;
+            offset += s_strides[5] * tank->maxParticles;
         }
         if (rotate == 1) {
-            tank->m_arrays[6].m_data = aligned + offset;
-            tank->m_arrays[6].m_stride = 4;
-            offset += s_strides[6] * tank->m_maxParticles;
+            tank->data.arrays[6].data = aligned + offset;
+            tank->data.arrays[6].stride = 4;
+            offset += s_strides[6] * tank->maxParticles;
         }
         if (vtx2TexCoords == 1) {
-            tank->m_arrays[7].m_data = aligned + offset;
-            tank->m_arrays[7].m_stride = 0x10;
-            offset += s_strides[7] * tank->m_maxParticles;
+            tank->data.arrays[7].data = aligned + offset;
+            tank->data.arrays[7].stride = 0x10;
+            offset += s_strides[7] * tank->maxParticles;
         }
         if (vtx4TexCoords == 1) {
-            tank->m_arrays[8].m_data = aligned + offset;
-            tank->m_arrays[8].m_stride = 0x20;
+            tank->data.arrays[8].data = aligned + offset;
+            tank->data.arrays[8].stride = 0x20;
         }
-        tank->m_stride = 0;
+        tank->stride = 0;
         result = 1;
-        tank->m_rawData = data;
+        tank->rawData = data;
     }
     return result;
 }
 
 /* Lays the particle arrays out interleaved: one record per particle, the arrays' strides summed
  * (to a multiple of 4 when there is a matrix). */
-u32 fn_80447AF8(R1PTank *tank, u32 dataFlags, u32 platFlags) {
+u32 fn_80447AF8(PTank *tank, u32 dataFlags, u32 platFlags) {
     int position = (dataFlags & 0x1) != 0;
     u32 result;
     int color = (dataFlags & 0x2) != 0;
@@ -263,106 +206,106 @@ u32 fn_80447AF8(R1PTank *tank, u32 dataFlags, u32 platFlags) {
     int vtx4TexCoords = (dataFlags & 0x100) != 0;
     u32 stride;
     u8 *data;
-    tank->m_dataFlags &= ~0x1FF;
-    tank->m_numArrays = 0;
+    tank->dataFlags &= ~0x1FF;
+    tank->numArrays = 0;
     result = 0;
     stride = 0;
     if (position == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[0];
-        tank->m_dataFlags |= 0x1;
+        tank->dataFlags |= 0x1;
     }
     if (matrix == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[1];
-        tank->m_dataFlags |= 0x8;
+        tank->dataFlags |= 0x8;
     }
     if (normal == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[2];
-        tank->m_dataFlags |= 0x10;
+        tank->dataFlags |= 0x10;
     }
     if (size == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[3];
-        tank->m_dataFlags |= 0x4;
+        tank->dataFlags |= 0x4;
     }
     if (color == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[4];
-        tank->m_dataFlags |= 0x2;
+        tank->dataFlags |= 0x2;
     }
     if (vtxColor == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[5];
-        tank->m_dataFlags |= 0x40;
+        tank->dataFlags |= 0x40;
     }
     if (rotate == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[6];
-        tank->m_dataFlags |= 0x20;
+        tank->dataFlags |= 0x20;
     }
     if (vtx2TexCoords == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[7];
-        tank->m_dataFlags |= 0x80;
+        tank->dataFlags |= 0x80;
     }
     if (vtx4TexCoords == 1) {
-        tank->m_numArrays++;
+        tank->numArrays++;
         stride += s_strides[8];
-        tank->m_dataFlags |= 0x100;
+        tank->dataFlags |= 0x100;
     }
     if (matrix != 0) stride = (stride + 3) & ~3;
-    tank->m_stride = stride;
-    data = (u8 *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(stride * tank->m_maxParticles + 0x10, 0x30000);
+    tank->stride = stride;
+    data = (u8 *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(stride * tank->maxParticles + 0x10, 0x30000);
     if (data != NULL) {
         u32 offset = 0;
         u8 *aligned = (u8 *)(((u32)data + 0xF) & ~0xF);
         if (position == 1) {
-            tank->m_arrays[0].m_data = aligned + offset;
-            tank->m_arrays[0].m_stride = tank->m_stride;
+            tank->data.arrays[0].data = aligned + offset;
+            tank->data.arrays[0].stride = tank->stride;
             offset += s_strides[0];
         }
         if (matrix == 1) {
-            tank->m_arrays[1].m_data = aligned + offset;
-            tank->m_arrays[1].m_stride = tank->m_stride;
+            tank->data.arrays[1].data = aligned + offset;
+            tank->data.arrays[1].stride = tank->stride;
             offset += s_strides[1];
         }
         if (normal == 1) {
-            tank->m_arrays[2].m_data = aligned + offset;
-            tank->m_arrays[2].m_stride = tank->m_stride;
+            tank->data.arrays[2].data = aligned + offset;
+            tank->data.arrays[2].stride = tank->stride;
             offset += s_strides[2];
         }
         if (size == 1) {
-            tank->m_arrays[3].m_data = aligned + offset;
-            tank->m_arrays[3].m_stride = tank->m_stride;
+            tank->data.arrays[3].data = aligned + offset;
+            tank->data.arrays[3].stride = tank->stride;
             offset += s_strides[3];
         }
         if (color == 1) {
-            tank->m_arrays[4].m_data = aligned + offset;
-            tank->m_arrays[4].m_stride = tank->m_stride;
+            tank->data.arrays[4].data = aligned + offset;
+            tank->data.arrays[4].stride = tank->stride;
             offset += s_strides[4];
         }
         if (vtxColor == 1) {
-            tank->m_arrays[5].m_data = aligned + offset;
-            tank->m_arrays[5].m_stride = tank->m_stride;
+            tank->data.arrays[5].data = aligned + offset;
+            tank->data.arrays[5].stride = tank->stride;
             offset += s_strides[5];
         }
         if (rotate == 1) {
-            tank->m_arrays[6].m_data = aligned + offset;
-            tank->m_arrays[6].m_stride = tank->m_stride;
+            tank->data.arrays[6].data = aligned + offset;
+            tank->data.arrays[6].stride = tank->stride;
             offset += s_strides[6];
         }
         if (vtx2TexCoords == 1) {
-            tank->m_arrays[7].m_data = aligned + offset;
-            tank->m_arrays[7].m_stride = tank->m_stride;
+            tank->data.arrays[7].data = aligned + offset;
+            tank->data.arrays[7].stride = tank->stride;
             offset += s_strides[7];
         }
         if (vtx4TexCoords == 1) {
-            tank->m_arrays[8].m_data = aligned + offset;
-            tank->m_arrays[8].m_stride = tank->m_stride;
+            tank->data.arrays[8].data = aligned + offset;
+            tank->data.arrays[8].stride = tank->stride;
         }
-        tank->m_rawData = data;
+        tank->rawData = data;
         result = 1;
     }
     return result;
@@ -448,62 +391,62 @@ R1Atomic *fn_80448074(u32 maxParticles, u32 dataFlags, u32 platFlags) {
 R1Atomic *fn_804480C8(u32 maxParticles, u32 dataFlags, u32 platFlags, void **callBacks) {
     s32 result = 0;
     R1Atomic *atomic;
-    R1PTank *tank;
+    PTank *tank;
     atomic = (R1Atomic *)fn_80456DD8();
     if (atomic == NULL) goto fail;
-    tank = (R1PTank *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(sizeof(R1PTank), 0x3012F);
+    tank = (PTank *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(sizeof(PTank), 0x3012F);
     if (tank == NULL) goto fail;
-    tank->m_renderCallBack = atomic->m_renderCallBack;
+    tank->renderCallBack = (void *(*)(void *))atomic->m_renderCallBack;
     atomic->m_renderCallBack = (R1AtomicCallBackRender)fn_80447FC0;
     if (atomic->m_renderCallBack == NULL) atomic->m_renderCallBack = (R1AtomicCallBackRender)fn_80455EB4;
-    tank->m_maxParticles = maxParticles;
-    tank->m_numParticles = 0;
-    tank->m_dataFlags = dataFlags;
-    tank->m_platFlags = platFlags;
-    tank->m_instanceFlags = (u32)-1;
-    tank->m_lockFlags = 0;
-    tank->m_rawData = NULL;
-    *(R1PTank **)((u8 *)atomic + lbl_805F1448) = tank;
-    memcpy(tank->m_callBacks, callBacks, sizeof(tank->m_callBacks));
-    if (tank->m_callBacks[0] != NULL) {
-        tank->m_rawData = ((void *(*)(void *, u32, u32, u32))tank->m_callBacks[0])(
-            &tank->field_0x48, tank->m_maxParticles, dataFlags, platFlags);
+    tank->maxParticles = maxParticles;
+    tank->numParticles = 0;
+    tank->dataFlags = dataFlags;
+    tank->platFlags = platFlags;
+    tank->instanceFlags = (u32)-1;
+    tank->lockFlags = 0;
+    tank->rawData = NULL;
+    *(PTank **)((u8 *)atomic + lbl_805F1448) = tank;
+    memcpy(tank->callBacks, callBacks, sizeof(tank->callBacks));
+    if (tank->callBacks[0] != NULL) {
+        tank->rawData = ((void *(*)(void *, u32, u32, u32))tank->callBacks[0])(
+            &tank->data, tank->maxParticles, dataFlags, platFlags);
     } else if ((dataFlags & 0x20000000) == 0x20000000) {
         result = fn_80447AF8(tank, dataFlags, platFlags);
     } else {
         result = fn_804476B8(tank, dataFlags, platFlags);
     }
-    if (result != 1 && tank->m_rawData == NULL) goto fail;
-    if (((s32 (*)(R1Atomic *, void *, u32, u32, u32))tank->m_callBacks[1])(
-            atomic, &tank->field_0x48, tank->m_maxParticles, dataFlags, platFlags) != 1) {
+    if (result != 1 && tank->rawData == NULL) goto fail;
+    if (((s32 (*)(R1Atomic *, void *, u32, u32, u32))tank->callBacks[1])(
+            atomic, &tank->data, tank->maxParticles, dataFlags, platFlags) != 1) {
         goto fail;
     }
     {
-        R1V2d pivot = {0.0f, 0.0f};
-        R1V2d size = {1.0f, 1.0f};
-        R1RGBA colour = {0, 0, 0, 255};
-        R1V2d uvs[4] = {{0.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f}};
+        PTankV2d pivot = {0.0f, 0.0f};
+        PTankV2d size = {1.0f, 1.0f};
+        PTankRGBA colour = {0, 0, 0, 255};
+        PTankV2d uvs[4] = {{0.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f}};
         fn_8045B270(*atomic->m_geometry->m_materials, NULL);
-        tank->m_constSize = size;
-        tank->m_constRotate = 0.0f;
-        tank->m_constPivot = pivot;
-        tank->m_constMatrix.right.x = tank->m_constMatrix.up.y = tank->m_constMatrix.at.z = 1.0f;
-        tank->m_constMatrix.pos.x = tank->m_constMatrix.pos.y = tank->m_constMatrix.pos.z =
-            tank->m_constMatrix.up.z = tank->m_constMatrix.at.x = tank->m_constMatrix.at.y =
-                tank->m_constMatrix.right.y = tank->m_constMatrix.right.z = tank->m_constMatrix.up.x = 0.0f;
-        tank->m_constMatrix.flags |= 0x20003;
-        tank->m_constColor = colour;
-        tank->m_constVtxColor[0] = colour;
-        tank->m_constVtxColor[1] = colour;
-        tank->m_constVtxColor[2] = colour;
-        tank->m_constVtxColor[3] = colour;
-        tank->m_constUV[0] = uvs[0];
-        tank->m_constUV[1] = uvs[1];
-        tank->m_constUV[2] = uvs[2];
-        tank->m_constUV[3] = uvs[3];
-        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xA, &tank->m_srcBlend);
-        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xB, &tank->m_dstBlend);
-        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xC, &tank->m_vertexAlphaBlend);
+        tank->constSize = size;
+        tank->constRotate = 0.0f;
+        tank->constPivot = pivot;
+        tank->constMatrix.right.x = tank->constMatrix.up.y = tank->constMatrix.at.z = 1.0f;
+        tank->constMatrix.pos.x = tank->constMatrix.pos.y = tank->constMatrix.pos.z =
+            tank->constMatrix.up.z = tank->constMatrix.at.x = tank->constMatrix.at.y =
+                tank->constMatrix.right.y = tank->constMatrix.right.z = tank->constMatrix.up.x = 0.0f;
+        tank->constMatrix.flags |= 0x20003;
+        tank->constColor = colour;
+        tank->constVtxColor[0] = colour;
+        tank->constVtxColor[1] = colour;
+        tank->constVtxColor[2] = colour;
+        tank->constVtxColor[3] = colour;
+        tank->constUV[0] = uvs[0];
+        tank->constUV[1] = uvs[1];
+        tank->constUV[2] = uvs[2];
+        tank->constUV[3] = uvs[3];
+        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xA, &tank->srcBlend);
+        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xB, &tank->dstBlend);
+        ((void (*)(u32, void *))*(u32 *)(lbl_805F15B4 + 0x24))(0xC, &tank->vertexAlphaBlend);
     }
     return atomic;
 fail:

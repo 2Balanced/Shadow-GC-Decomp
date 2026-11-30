@@ -21,7 +21,6 @@ typedef struct R2MeshHeader R2MeshHeader;
 typedef struct R2MeshGlobals R2MeshGlobals;
 typedef struct R2Geometry R2Geometry;
 typedef struct R2Atomic R2Atomic;
-typedef struct R2PTank R2PTank;
 typedef struct R2SkinSplit R2SkinSplit;
 typedef struct R2Skin R2Skin;
 typedef struct R2MatrixWeights R2MatrixWeights;
@@ -203,35 +202,6 @@ struct R2Atomic {
     void *pipeline;          // 0x6C
 };
 
-/* RpPTank's per-atomic data on GameCube (the atomic extension holds a pointer to it). */
-struct R2PTank {
-    u32 unk00;
-    u32 counts;                  // 0x04: low half = active particles
-    u8 pad08[8];
-    u32 (*render)(R2Atomic *);   // 0x10
-    u8 pad14[0x10];
-    void *unk24;                 // 0x24
-    void *submit;                // 0x28
-    void *unk2C;                 // 0x2C
-    void *unk30;                 // 0x30
-    void *unk34;                 // 0x34
-    void *unk38;                 // 0x38
-    u8 pad3C[8];
-    u32 submitMask;              // 0x44
-    u8 locks[0x4C];              // 0x48
-    R2V3d *axes;                 // 0x94: right and up used to build the quads
-    u8 pad98[8];
-    u32 dataFlags;               // 0xA0
-    u32 srcBlend;                // 0xA4
-    u32 dstBlend;                // 0xA8
-    s32 vertexAlphaBlend;        // 0xAC
-    u8 padB0[0x10];
-    f32 cRotate;                 // 0xC0
-    u32 cColor;                  // 0xC4
-    u8 padC8[0x30];
-    R2Matrix cMatrix;            // 0xF8
-};
-
 /* One pair of RpSkin's run-length tables: per mesh (start run, number of runs), per run (first
  * bone, number of bones). */
 struct R2SkinRLE {
@@ -358,6 +328,7 @@ struct R2GxNodeData {
     u8 lighting[0x10];         // 0x0C: handed to the material lighting callback
     u32 unk1C;                 // 0x1C
     u32 unk20;                 // 0x20
+    s32 numLights;             // 0x24
 };
 
 /* The per-mesh material lighting callback fn_804655D4 picks. */

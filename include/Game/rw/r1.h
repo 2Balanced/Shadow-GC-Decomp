@@ -500,12 +500,18 @@ struct R1MorphTarget {
  * geometry (object type 8) and a world sector. */
 struct R1Geometry {
     /* 0x00 */ u8 m_type;
-    /* 0x01 */ u8 field_0x1[0x1F];
+    /* 0x01 */ u8 field_0x1[7];
+    /* 0x08 */ u32 m_flags; /* 0x10 normals, 8 colours, 4 or 0x80 texture coordinates */
+    /* 0x0C */ u8 field_0xC[8];
+    /* 0x14 */ s32 m_numVertices;
+    /* 0x18 */ s32 m_numMorphTargets;
+    /* 0x1C */ u8 field_0x1C[4];
     /* 0x20 */ void **m_materials; /* the material list's array */
     /* 0x24 */ u8 field_0x24[0xC];
     /* 0x30 */ u8 *m_preLitLum; /* RwRGBA per vertex */
     /* 0x34 */ float *m_texCoords; /* the first set, two floats per vertex */
-    /* 0x38 */ u8 field_0x38[0x24];
+    /* 0x38 */ u8 field_0x38[0x20];
+    /* 0x58 */ void *m_repEntry; /* the instance data when there is one morph target */
     /* 0x5C */ R1MorphTarget *m_morphTarget;
 };
 
@@ -513,7 +519,8 @@ struct R1Geometry {
 typedef struct R1Atomic R1Atomic;
 typedef R1Atomic *(*R1AtomicCallBackRender)(R1Atomic *atomic);
 struct R1Atomic {
-    /* 0x00 */ u8 field_0x0[0x18];
+    /* 0x00 */ u8 field_0x0[0x14];
+    /* 0x14 */ void *m_repEntry; /* the instance data of a morphing atomic */
     /* 0x18 */ R1Geometry *m_geometry;
     /* 0x1C */ u8 field_0x1C[0x2C];
     /* 0x48 */ R1AtomicCallBackRender m_renderCallBack;
@@ -583,7 +590,7 @@ typedef struct R1DMorphGeometryData {
     /* 0x00 */ u32 m_numTargets;
     /* 0x04 */ R1DMorphTarget *m_targets;
     /* 0x08 */ float *m_currentValues; /* the weights last applied, behind the targets */
-    /* 0x0C */ u8 field_0xC[0x10];
+    /* 0x0C */ void *m_sources[4]; /* GameCube: the instanced streams the deltas are added to */
 } R1DMorphGeometryData;
 
 typedef struct R1DMorphFrame {

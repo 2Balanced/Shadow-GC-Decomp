@@ -25,7 +25,11 @@
  * fn_80451BCC (the display list address is read before the instance token is stored, and the
  * matrix index declared ahead of the counter; 5 rows left: the mesh pointer's saved register and
  * one scratch register; probes/RenderWare_RpSkinGameCube_W42b.py). The display-list instancing
- * functions (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts.
+ * functions (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts, except fn_8044F740 (wave 43, the
+ * mesh's bone-slot map: 3 of 169 rows; retail adds the run list's base and the run's offset before
+ * the mesh's first-run offset, GC/2.7 adds the two offsets first in every spelling tried,
+ * probes/RenderWare_RpSkinGameCube_W43*.py; the run counts are read into locals once, which gives
+ * retail's counted and unrolled loops, and the first run is a byte offset).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -1207,57 +1211,57 @@ u32 fn_8044F4D0(u32 *object, u32 *table) {
     return (u32)skinVertexFormat;
  } }}
 
-u32 fn_8044F740(u32 *object, u16 *tableA, u32 *tableB, s32 count, u32 index) {
-    u16 *output;
-    if (object[13] != 0) {
-        u8 local[0x28];
-        u32 written = 0;
-        u8 *table = (u8 *)object[16];
-        u32 pair = index * 2;
-        u32 first = table[pair];
-        u32 outerCount = table[pair + 1];
-        u32 tableOffset = (first & 0x7F) * 2;
-        { u32 outer; for (outer = 0; outer < outerCount; outer++) {
-            u8 *entry = (u8 *)object[17] + outer * 2 + tableOffset;
-            u32 base = entry[0];
-            u32 innerCount = entry[1];
-            u8 *cursor = local + written;
-            { u32 i; for (i = 0; i < innerCount; i++) {
-                *cursor++ = (u8)(base + i);
-            } }
-            written += innerCount;
-        } }
+/* Maps a mesh's vertex indices to bone slots: for every index, three times the slot of the
+ * vertex's first bone in the mesh's bone list (the bones of the split's runs for the mesh, or the
+ * skin's used bones), in a block of its own. */
+u16 *fn_8044F740(R2Skin *skin, const u16 *indices, const u32 *vertexBones, s32 numIndices,
+                 u32 meshIndex) {
+    u16 *result;
+    s32 i;
 
-        output = (u16 *)lbl_805F15B4->memAlloc(count * 2, 0x30116);
-        { s32 i; for (i = 0; i < count; i++) {
-            u32 expected = tableB[tableA[i]] & 0xFF;
-            u32 candidate = 0;
-            int found = 0;
-            { u32 round; for (round = 0; round < 2 && !found; round++) {
-                { u32 j; for (j = 0; j < 5; j++) {
-                    if (local[round * 5 + j] == expected) {
-                        output[i] = (u16)(candidate * 3);
-                        found = 1;
-                        break;
-                    }
-                    candidate++;
-                } }
-            } }
-        } }
-    } else {
-        output = (u16 *)lbl_805F15B4->memAlloc(count * 2, 0x30116);
-        { s32 i; for (i = 0; i < count; i++) {
-            u32 expected = tableB[tableA[i]] & 0xFF;
-            u8 *candidates = (u8 *)object[2];
-            { u32 j; for (j = 0; j < object[1]; j++) {
-                if (candidates[j] == expected) {
-                    output[i] = (u16)(j * 3);
+    if (skin->split.numMeshes != 0) {
+        u8 bones[10];
+        u8 *cursor = bones;
+        u8 *meshes = (u8 *)skin->split.meshRLECount;
+        u32 first = (meshes[meshIndex * 2] & 0x7F) * 2;
+        s32 numRuns = meshes[meshIndex * 2 + 1];
+        s32 k;
+
+        for (k = 0; k < numRuns; k++) {
+            R2SkinRLE *run = (R2SkinRLE *)((u8 *)(skin->split.meshRLE + k) + first);
+            u8 start = run->start;
+            u8 length = run->length;
+            u8 j;
+
+            for (j = 0; j < length; j++) {
+                *cursor++ = start + j;
+            }
+        }
+        result = lbl_805F15B4->memAlloc(numIndices * 2, SKIN_HINT);
+        for (i = 0; i < numIndices; i++) {
+            u32 b;
+
+            for (b = 0; b < 10; b++) {
+                if (bones[b] == (u8)vertexBones[indices[i]]) {
+                    result[i] = b * 3;
                     break;
                 }
-            } }
-        } }
+            }
+        }
+    } else {
+        result = lbl_805F15B4->memAlloc(numIndices * 2, SKIN_HINT);
+        for (i = 0; i < numIndices; i++) {
+            u32 b;
+
+            for (b = 0; b < skin->numUsedBones; b++) {
+                if (skin->usedBones[b] == (u8)vertexBones[indices[i]]) {
+                    result[i] = b * 3;
+                    break;
+                }
+            }
+        }
     }
-    return (u32)output;
+    return result;
 }
 
 R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef) {
@@ -1387,7 +1391,7 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
             if ((object[2] & 0x10) != 0) streamIndex++;
             if ((object[2] & 0x8) != 0) streamIndex++;
             if ((object[2] & 0x84) != 0) streamIndex += object[7];
-            lookup = (u32 *)fn_8044F740(record, (u16 *)vertexValues[0],
+            lookup = (u32 *)fn_8044F740((R2Skin *)record, (u16 *)vertexValues[0],
                                         (u32 *)packed[streamIndex], descriptor[5], vertex);
         }
         if (*(u32 *)((u8 *)object + lbl_805F1520) == 0) {

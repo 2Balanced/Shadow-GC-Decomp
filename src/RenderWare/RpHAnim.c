@@ -18,12 +18,9 @@
  * NonMatching: fn_80445E08, fn_8044621C, fn_80446790, fn_804468D0 (drafts), fn_80445CF4 (58 of
  * 69 rows: written as the nine matrix entries over the quaternion's components, retail keeps only z,
  * w and w*y in saved float registers where GC/2.7 keeps all four components; wave 42),
- * fn_80446780 (retail multiplies by 36 with li + mullw where every compiler and spelling tried
- * gives mulli; wave 42 also tried the constant on the left, inline helpers, long long, unsigned
- * and signed operands, static const scalars, arrays and structs, null-pointer sizes and the
- * optimizer pragmas, probes/RenderWare_RpHAnim_W42*: GC/2.7 picks mulli at every optimization
- * level, and a value it cannot fold stays a load), fn_804472AC (6 rows: retail gives the key frame
- * size and the new hierarchy the same r31). */
+ * fn_804472AC (6 rows: retail gives the key frame size and the new hierarchy the same r31).
+ * Wave 43: fn_80446780 matches with the size in a variable multiplied with `*=` (retail's li +
+ * mullw; every product with the constant, which wave 42 tried at length, is a mulli). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -299,9 +296,14 @@ u32 fn_804466DC(const u32 *animation, void *stream) {
     return 1;
 }
 
-/* Keyframe stream size. NonMatching draft. */
+/* Keyframe stream size: the frames' bytes. The size is a variable multiplied with *= (retail's
+ * li + mullw; a product with the constant is a mulli). */
 u32 fn_80446780(u32 *object) {
-    return object[1] * 0x24;
+    u32 size;
+
+    size = sizeof(R1HAnimKeyFrame);
+    size *= object[1];
+    return size;
 }
 
 /* Keyframe multiply by the inverse. NonMatching draft. */

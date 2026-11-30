@@ -9,8 +9,19 @@
  * fn_80445C00.
  * Built as C without lmw/stmw at -O4,p, inlining only what is declared inline, in definition order
  * (cflags_rw_c; cflags_rw_r3, _r5 and _r6 give the same code; the render callback
- * fn_80445934 matches as C, where the old C++ unit under the game's flags did not). Names are inferred from behavior. NonMatching: fn_80444A2C (draft), fn_80444E7C
- * (not written yet). */
+ * fn_80445934 matches as C, where the old C++ unit under the game's flags did not). Names are
+ * inferred from behavior.
+ * Wave 43: fn_80444A2C matches, written the way RpSkinGameCube.c's fn_8044CF68 is (the same
+ * resource entry use and reservation); each of its three passes over the streams starts the index
+ * at 0 for the positions and counts it up (`index = 0; ... index++`): GC/2.7 does not substitute a
+ * value made by an increment into the uses that follow, so the normals' index stays in a register
+ * as in retail, where `index = 1` is folded into the addresses. fn_80444E7C, the instance
+ * callback, is written (stream by stream as retail has it; the format tables in inline helpers,
+ * which is what gives them retail's ascending stack order) and NonMatching: about 170 of 686 rows,
+ * all register choices (retail keeps the atomic data's offset in r31 and the atomic in r30 ahead of
+ * the geometry data, and numbers the loops' scratch registers differently; the code, stack frame
+ * and constants are retail's). Writing the streams as inline functions of their own (GC/2.7 needs
+ * #pragma inline_max_size to expand the colour one) is worse (773 rows). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -31,12 +42,11 @@ void *fn_80480878(void *, void *, u32, void *);
 s32 fn_80462C28(void);
 void fn_80462C20(u32);
 void fn_804639AC(u32 *, u32);
-void *fn_80444E7C(void);
 /* Hand-written paired-single assembly in the original (no compiler prologue, psq_lux/psq_stux
  * loops on GQR6): not written. */
-void fn_804459C0(u8 *, u8 *, float *, float *, u32 *, u32, u32);
-void fn_80445AE8(u8 *, u8 *, float *, float *, u32 *, u32, u32);
-void fn_80445C00(u8 *, u8 *, u32, u32, s32);
+void fn_804459C0(void *, void *, float *, float *, u32 *, u32, u32);
+void fn_80445AE8(void *, void *, float *, float *, u32 *, u32, u32);
+void fn_80445C00(void *, void *, u32, u32, u32);
 void *fn_8046335C(u32, void *, R1Callback, R1Callback, R1Callback, R1Callback);
 void fn_80463428(void);
 void fn_80462914(void);
@@ -86,117 +96,490 @@ u32 fn_804449A4(u8 *object) {
     return result;
 }
 
-static inline void RwCpp07MoveToFront(u32 *node) {
-    u32 *next;
-    u32 *previous;
-    u32 *sentinel;
-    if (node[0] == 0) return;
-    next = (u32 *)node[0];
-    previous = (u32 *)node[1];
-    previous[0] = (u32)next;
-    next[1] = (u32)previous;
-    sentinel = *(u32 **)(lbl_805F15B4 + lbl_805F1578 + 0x24);
-    node[0] = sentinel[0];
-    node[1] = (u32)sentinel;
-    *(u32 *)(sentinel[0] + 4) = (u32)node;
-    sentinel[0] = (u32)node;
-}
+/* A link of RenderWare's doubly linked lists. */
+typedef struct R1LLLink {
+    struct R1LLLink *next;
+    struct R1LLLink *prev;
+} R1LLLink;
 
-/* Reserves (or reuses) the instance's resource block for the blended streams. NonMatching draft. */
-u32 fn_80444A2C(u32 *object, u32 *params, u32 *nodeOut, u32 *links, u32 flagsA, u32 flagsB) {
-    u32 *owner = (u32 *)object[6];
-    u32 stride = owner[5];
-    u32 *node = (u32 *)*nodeOut;
-    u32 *result;
-    RwCpp07MoveToFront(node);
-    node[5] = (u32)fn_804448B8;
+/* A resource arena entry; its data follows it. */
+typedef struct R1ResEntry {
+    /* 0x00 */ R1LLLink link;
+    /* 0x08 */ s32 size;
+    /* 0x0C */ void *owner;
+    /* 0x10 */ struct R1ResEntry **ownerRef;
+    /* 0x14 */ void (*destroyNotify)(struct R1ResEntry *entry);
+} R1ResEntry;
 
-    if (links[0] == 0) {
+/* The resources module's block in the engine globals (at lbl_805F1578). */
+typedef struct R1ResGlobals {
+    u8 field_0x0[0x24];
+    /* 0x24 */ R1LLLink *usedEntries;
+} R1ResGlobals;
+
+/* One instanced vertex stream: its data and the bytes per vertex. */
+typedef struct R1GxStream {
+    void *data;
+    u8 field_0x4;
+    u8 stride;
+    u8 field_0x6[2];
+} R1GxStream;
+
+/* The GameCube instance data behind a resource entry: the draw-sync token of the last frame that
+ * used it, then the streams (positions, normals if any, colours if any, texture coordinates). */
+typedef struct R1GxInstance {
+    /* 0x00 */ u16 token;
+    /* 0x02 */ u16 field_0x2;
+    /* 0x04 */ u32 flags;
+    /* 0x08 */ u32 numStreams;
+    /* 0x0C */ R1GxStream streams[4];
+} R1GxInstance;
+
+typedef struct R1GxResEntry {
+    R1ResEntry entry;
+    R1GxInstance instance;
+} R1GxResEntry;
+
+/* The GameCube vertex descriptor (lbl_805F1520 in RpGeometry): per attribute the GX component type
+ * ([0] positions, [1] normals) and the fraction bits. */
+typedef struct R1VertexDesc {
+    u8 type[0xC];
+    u8 frac[0xA];
+    u16 refCount;
+} R1VertexDesc;
+
+typedef struct R1TexCoords {
+    float u;
+    float v;
+} R1TexCoords;
+
+typedef struct R1RGBA {
+    u8 red;
+    u8 green;
+    u8 blue;
+    u8 alpha;
+} R1RGBA;
+
+extern s32 lbl_805F1430;
+extern s32 lbl_805F1520;
+
+void DCStoreRange(void *start, u32 size);
+void fn_80394F2C(void);
+
+#define LL_REMOVE(link) \
+    ((link)->prev->next = (link)->next, (link)->next->prev = (link)->prev)
+#define LL_ADD_FRONT(list, link) \
+    ((link)->next = (list)->next, (link)->prev = (list), (list)->next->prev = (link), \
+     (list)->next = (link))
+#define RES_USED (((R1ResGlobals *)(lbl_805F15B4 + lbl_805F1578))->usedEntries)
+#define RES_OF(data) (((R1GxResEntry **)(data))[-1])
+#define DMORPH_OF(geometry) (*(R1DMorphGeometryData **)((u8 *)(geometry) + lbl_805F1428))
+#define DMORPH_ATOMIC(atomic) ((R1DMorphAtomicData *)((u8 *)(atomic) + lbl_805F1430))
+#define VERTEX_DESC(geometry) (*(R1VertexDesc **)((u8 *)(geometry) + lbl_805F1520))
+
+/* Keeps the instance's resource entry in use and makes sure the streams the targets write exist:
+ * the first time, the instanced streams become the sources the deltas are added to, and the
+ * positions (and each stream a target changes) get a block of their own, whose address is kept
+ * in the word in front of the positions. */
+s32 fn_80444A2C(R1Atomic *atomic, R1GxInstance *instance, R1ResEntry **repEntry, void **sources,
+                u32 geometryFlags, u32 targetFlags) {
+    s32 numVertices;
+    R1Geometry *geometry = atomic->m_geometry;
+
+    numVertices = geometry->m_numVertices;
+
+    if ((*repEntry)->link.next != NULL) {
+        LL_REMOVE(&(*repEntry)->link);
+        LL_ADD_FRONT(RES_USED, &(*repEntry)->link);
+    }
+    (*repEntry)->destroyNotify = (void (*)(R1ResEntry *))fn_804448B8;
+
+    if (sources[0] == NULL) {
         u32 index;
-        links[0] = params[3];
-        params[3] = 0;
-        index = 1;
-        if ((flagsA & 0x10) != 0) {
-            if ((flagsB & 0x10) != 0) links[index] = params[index * 2 + 3];
+        index = 0;
+        sources[index] = instance->streams[index].data;
+        instance->streams[index].data = NULL;
+        index++;
+        if (geometryFlags & 0x10) {
+            if (targetFlags & 0x10) {
+                sources[index] = instance->streams[index].data;
+            }
             index++;
         }
-        if ((flagsA & 0x20) != 0) {
-            if ((flagsB & 0x20) != 0) links[index] = params[index * 2 + 3];
+        if (geometryFlags & 0x8) {
+            if (targetFlags & 0x8) {
+                sources[index] = instance->streams[index].data;
+            }
             index++;
         }
-        if ((flagsA & 0x84) != 0 && (flagsB & 0x84) != 0) {
-            links[index] = params[index * 2 + 3];
+        if ((geometryFlags & 0x84) && (targetFlags & 0x84)) {
+            sources[index] = instance->streams[index].data;
         }
     }
 
-    if (params[3] != 0) {
-        u32 *existing = (u32 *)(params[3] - 4);
-        if (fn_8049A78C(*(u16 *)((u8 *)existing + 0x18)) == 0) {
-            existing[4] = 0;
-            params[3] = 0;
+    if (instance->streams[0].data != NULL) {
+        if (!fn_8049A78C(RES_OF(instance->streams[0].data)->instance.token)) {
+            RES_OF(instance->streams[0].data)->entry.ownerRef = NULL;
+            instance->streams[0].data = NULL;
         }
     }
 
-    if (params[3] == 0) {
+    if (instance->streams[0].data == NULL) {
         u32 sizes[4];
         u32 total;
         u32 index;
-        void *memory;
-        u32 ownerValue;
-        sizes[0] = 0;
-        sizes[1] = 0;
-        sizes[2] = 0;
-        sizes[3] = 0;
-        sizes[0] = (((u8 *)params)[0x11] * stride + 0x1F) & ~0x1F;
-        total = sizes[0] + 6;
-        index = 1;
-        if ((flagsA & 0x10) != 0) {
-            if ((flagsB & 0x10) != 0) {
-                sizes[index] = (((u8 *)params)[index * 8 + 0x11] * stride + 0x1F) & ~0x1F;
+        R1ResEntry *entry;
+        void *source;
+
+        index = 0;
+        sizes[index] = (instance->streams[index].stride * numVertices + 31) & ~31;
+        total = sizes[index] + 6;
+        index++;
+        if (geometryFlags & 0x10) {
+            if (targetFlags & 0x10) {
+                sizes[index] = (instance->streams[index].stride * numVertices + 31) & ~31;
                 total += sizes[index];
             }
             index++;
         }
-        if ((flagsA & 0x20) != 0) {
-            if ((flagsB & 0x20) != 0) {
-                sizes[index] = (((u8 *)params)[index * 8 + 0x11] * stride + 0x1F) & ~0x1F;
+        if (geometryFlags & 0x8) {
+            if (targetFlags & 0x8) {
+                sizes[index] = (instance->streams[index].stride * numVertices + 31) & ~31;
                 total += sizes[index];
             }
             index++;
         }
-        if ((flagsA & 0x84) != 0 && (flagsB & 0x84) != 0) {
-            sizes[index] = (((u8 *)params)[index * 8 + 0x11] * stride + 0x1F) & ~0x1F;
+        if ((geometryFlags & 0x84) && (targetFlags & 0x84)) {
+            sizes[index] = (instance->streams[index].stride * numVertices + 31) & ~31;
             total += sizes[index];
         }
 
-        memory = fn_80480878(object, params + 3, total, fn_804449A4);
-        ownerValue = owner[6] == 1 ? owner[0x16] : object[5];
-        if (memory == NULL || ownerValue == 0) {
-            if (memory != NULL) fn_8048071C(memory);
+        entry = fn_80480878(atomic, &instance->streams[0].data, total, fn_804449A4);
+        if (geometry->m_numMorphTargets == 1) {
+            source = geometry->m_repEntry;
+        } else {
+            source = atomic->m_repEntry;
+        }
+        if (entry == NULL || source == NULL) {
+            if (entry != NULL) {
+                fn_8048071C(entry);
+            }
             return 0;
         }
-        params[3] = (params[3] + 0x3D) & ~0x1F;
-
-        index = 1;
-        if ((flagsA & 0x10) != 0) {
-            if ((flagsB & 0x10) != 0) params[index * 2 + 3] = params[index * 2 + 1] + sizes[index];
+        index = 0;
+        instance->streams[index].data = (void *)(((u32)instance->streams[index].data + 0x3D) & ~0x1F);
+        index++;
+        if (geometryFlags & 0x10) {
+            if (targetFlags & 0x10) {
+                instance->streams[index].data =
+                    (u8 *)instance->streams[index - 1].data + sizes[index - 1];
+            }
             index++;
         }
-        if ((flagsA & 0x20) != 0) {
-            if ((flagsB & 0x20) != 0) params[index * 2 + 3] = params[index * 2 + 1] + sizes[index];
+        if (geometryFlags & 0x8) {
+            if (targetFlags & 0x8) {
+                instance->streams[index].data =
+                    (u8 *)instance->streams[index - 1].data + sizes[index - 1];
+            }
             index++;
         }
-        if ((flagsA & 0x84) != 0 && (flagsB & 0x84) != 0) {
-            params[index * 2 + 3] = params[index * 2 + 1] + sizes[index];
+        if ((geometryFlags & 0x84) && (targetFlags & 0x84)) {
+            instance->streams[index].data =
+                (u8 *)instance->streams[index - 1].data + sizes[index - 1];
         }
-        *(u32 *)(params[3] - 4) = (u32)memory;
+        RES_OF(instance->streams[0].data) = (R1GxResEntry *)entry;
     } else {
-        RwCpp07MoveToFront((u32 *)(params[3] - 4));
+        if (RES_OF(instance->streams[0].data)->entry.link.next != NULL) {
+            LL_REMOVE(&RES_OF(instance->streams[0].data)->entry.link);
+            LL_ADD_FRONT(RES_USED, &RES_OF(instance->streams[0].data)->entry.link);
+        }
+    }
+    RES_OF(instance->streams[0].data)->instance.token = lbl_805EDF40;
+    return 1;
+}
+
+static inline u32 DMorphPositionsGQR(const R1VertexDesc *desc, u32 *componentSize) {
+    u8 types[5] = {4, 6, 5, 7, 0};
+    u8 sizes[5] = {1, 1, 2, 2, 4};
+    u32 gqr = types[desc->type[0]] | (desc->frac[0] << 8);
+
+    *componentSize = sizes[desc->type[0]];
+    return gqr;
+}
+
+static inline u32 DMorphNormalsGQR(const R1VertexDesc *desc, u32 *componentSize, u32 *scale) {
+    u8 types[5] = {4, 6, 5, 7, 0};
+    u8 sizes[5] = {1, 1, 2, 2, 4};
+    u8 fracs[5] = {0, 6, 0, 14, 0};
+
+    *componentSize = sizes[desc->type[1]];
+    *scale = desc->frac[1] != 0 ? *componentSize * 6 : 0;
+    return types[desc->type[1]] | (fracs[desc->type[1]] << 8);
+}
+
+/* The pipeline's instance callback: reserves the streams (fn_80444A2C), then writes each stream a
+ * target changes as its source plus every target's deltas scaled by the target's weight (a
+ * target's runs byte: bit 7 set, the next count points carry deltas; clear, skip count points).
+ * The positions and normals go through the paired-single helpers, which read and write them in
+ * the vertex format's quantization (GQR6, a special register C cannot reach, is set with a short
+ * asm statement); the colours and texture coordinates are blended here. */
+R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
+    R1DMorphAtomicData *atomicData = DMORPH_ATOMIC(object);
+    u32 targetFlags;
+    R1Atomic *atomic = object;
+    u32 i;
+    R1DMorphGeometryData *data;
+    R1GxInstance *instance;
+    u32 numVertices;
+    u32 index;
+    float weight;
+    u32 geometryFlags;
+    R1Geometry *geometry;
+
+    geometry = atomic->m_geometry;
+    data = DMORPH_OF(geometry);
+    if (data == NULL) {
+        return atomic;
+    }
+    targetFlags = 2;
+    instance = &((R1GxResEntry *)*repEntry)->instance;
+    geometryFlags = geometry->m_flags;
+    for (i = 0; i < data->m_numTargets; i++) {
+        targetFlags |= data->m_targets[i].m_flags;
+    }
+    if (!fn_80444A2C(atomic, instance, repEntry, data->m_sources, geometryFlags, targetFlags)) {
+        return NULL;
+    }
+    numVertices = geometry->m_numVertices;
+
+    index = 0;
+    if (targetFlags & 2) {
+        R1VertexDesc *desc = VERTEX_DESC(geometry);
+        register u32 gqr = 0;
+        u32 componentSize;
+        u8 *source;
+        s32 first;
+        u32 i;
+
+        if (desc != NULL) {
+            gqr = DMorphPositionsGQR(desc, &componentSize);
+            gqr |= gqr << 16;
+        } else {
+            componentSize = 4;
+        }
+        /* GQR6 is a special register C cannot reach. */
+        asm {
+            mtspr GQR6, gqr
+        }
+        source = data->m_sources[index];
+        first = 1;
+        for (i = 0; i < data->m_numTargets; i++) {
+            R1DMorphTarget *target = &data->m_targets[i];
+            if ((target->m_flags & 2) && atomicData->m_values[i] != 0.0f) {
+                u32 *runs;
+                float *deltas;
+                void *dst;
+
+                weight = atomicData->m_values[i];
+                runs = (u32 *)&target->m_runs;
+                deltas = (float *)target->m_vertices;
+                dst = instance->streams[index].data;
+                if (first) {
+                    fn_804459C0(dst, source, deltas, &weight, runs, componentSize, 0);
+                    first = 0;
+                } else {
+                    fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, 0);
+                }
+            }
+        }
+        if (first) {
+            fn_80445C00(instance->streams[index].data, source, componentSize, 0, numVertices);
+        }
+    }
+    index++;
+
+    if (targetFlags & 0x10) {
+        R1VertexDesc *desc = VERTEX_DESC(geometry);
+        register u32 gqr = 0;
+        u32 componentSize;
+        u32 scale;
+        u8 *source;
+        s32 first;
+        u32 i;
+
+        if (desc != NULL) {
+            gqr = DMorphNormalsGQR(desc, &componentSize, &scale);
+            gqr |= gqr << 16;
+        } else {
+            componentSize = 4;
+            scale = 0;
+        }
+        /* GQR6 is a special register C cannot reach. */
+        asm {
+            mtspr GQR6, gqr
+        }
+        source = data->m_sources[index];
+        first = 1;
+        for (i = 0; i < data->m_numTargets; i++) {
+            R1DMorphTarget *target = &data->m_targets[i];
+            if ((target->m_flags & 0x10) && atomicData->m_values[i] != 0.0f) {
+                u32 *runs;
+                float *deltas;
+                void *dst;
+
+                weight = atomicData->m_values[i];
+                runs = (u32 *)&target->m_runs;
+                deltas = (float *)target->m_normals;
+                dst = instance->streams[index].data;
+                if (first) {
+                    fn_804459C0(dst, source, deltas, &weight, runs, componentSize, scale);
+                    first = 0;
+                } else {
+                    fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, scale);
+                }
+            }
+        }
+        if (first) {
+            fn_80445C00(instance->streams[index].data, source, componentSize, scale, numVertices);
+        }
+    }
+    if (geometryFlags & 0x10) {
+        index++;
     }
 
-    result = (u32 *)(params[3] - 4);
-    *(u16 *)((u8 *)result + 0x18) = lbl_805EDF40;
-    return 1;
+    if (targetFlags & 0x8) {
+        s32 first = 1;
+        R1RGBA *source = data->m_sources[index];
+
+        for (i = 0; i < data->m_numTargets; i++) {
+            R1DMorphTarget *target = &data->m_targets[i];
+            if ((target->m_flags & 0x8) && atomicData->m_values[i] != 0.0f) {
+                R1RGBA *delta;
+                R1RGBA *dst;
+                u32 run;
+                u32 j;
+
+                weight = atomicData->m_values[i];
+                delta = (R1RGBA *)target->m_preLitLum;
+                dst = instance->streams[index].data;
+                if (first) {
+                    for (run = 0; run < target->m_runsSize; run++) {
+                        if (target->m_runs[run] & 0x80) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->red = source->red + (s32)(weight * delta->red);
+                                dst->green = source->green + (s32)(weight * delta->green);
+                                dst->blue = source->blue + (s32)(weight * delta->blue);
+                                dst->alpha = source->alpha + (s32)(weight * delta->alpha);
+                                delta++;
+                                source++;
+                                dst++;
+                            }
+                        } else {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->red = source->red;
+                                dst->green = source->green;
+                                dst->blue = source->blue;
+                                dst->alpha = source->alpha;
+                                source++;
+                                dst++;
+                            }
+                        }
+                    }
+                    first = 0;
+                } else {
+                    for (run = 0; run < target->m_runsSize; run++) {
+                        u8 code = target->m_runs[run];
+                        if (code & 0x80) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->red = dst->red + (s32)(weight * delta->red);
+                                dst->green = dst->green + (s32)(weight * delta->green);
+                                dst->blue = dst->blue + (s32)(weight * delta->blue);
+                                dst->alpha = dst->alpha + (s32)(weight * delta->alpha);
+                                delta++;
+                                dst++;
+                            }
+                        } else {
+                            dst += code & 0x7F;
+                        }
+                    }
+                }
+            }
+        }
+        if (first) {
+            R1RGBA *dst = instance->streams[index].data;
+            for (i = 0; i < numVertices; i++) {
+                *dst++ = *source++;
+            }
+        }
+    }
+    if (geometryFlags & 0x8) {
+        index++;
+    }
+
+    if (targetFlags & 0x4) {
+        s32 first = 1;
+        R1TexCoords *source = data->m_sources[index];
+
+        for (i = 0; i < data->m_numTargets; i++) {
+            R1DMorphTarget *target = &data->m_targets[i];
+            if ((target->m_flags & 0x4) && atomicData->m_values[i] != 0.0f) {
+                R1TexCoords *delta;
+                R1TexCoords *dst;
+                u32 run;
+                u32 j;
+
+                weight = atomicData->m_values[i];
+                delta = (R1TexCoords *)target->m_texCoords;
+                dst = instance->streams[index].data;
+                if (first) {
+                    for (run = 0; run < target->m_runsSize; run++) {
+                        if (target->m_runs[run] & 0x80) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->u = weight * delta->u + source->u;
+                                dst->v = weight * delta->v + source->v;
+                                delta++;
+                                source++;
+                                dst++;
+                            }
+                        } else {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->u = source->u;
+                                dst->v = source->v;
+                                source++;
+                                dst++;
+                            }
+                        }
+                    }
+                    first = 0;
+                } else {
+                    for (run = 0; run < target->m_runsSize; run++) {
+                        u8 code = target->m_runs[run];
+                        if (code & 0x80) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                                dst->u = weight * delta->u + dst->u;
+                                dst->v = weight * delta->v + dst->v;
+                                delta++;
+                                dst++;
+                            }
+                        } else {
+                            dst += code & 0x7F;
+                        }
+                    }
+                }
+            }
+        }
+        if (first) {
+            R1TexCoords *dst = instance->streams[index].data;
+            for (i = 0; i < numVertices; i++) {
+                *dst++ = *source++;
+            }
+        }
+    }
+
+    DCStoreRange(&RES_OF(instance->streams[0].data)->instance,
+                 RES_OF(instance->streams[0].data)->entry.size - 6);
+    fn_80394F2C();
+    return atomic;
 }
 
 /* The pipeline's render callback. */

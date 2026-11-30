@@ -8,6 +8,8 @@
  * this file's -1.0f, which one translation unit would not leave.
  *
  * Built as C with cflags_rw_c (configure.py), the flags the code was matched with in wave 40.
+ * The tank is Game/rw/ptank.h's PTank (wave 43; it replaced this file's R2PTank and RpPTank.c's
+ * R1PTank).
  * fn_80448850 differs only in which saved registers hold its values: with the atomic made from a
  * `void *` parameter (probes/RenderWare_RpPTankGameCube_W41*.py) the atomic, the geometry flags, the
  * data flags and the vertex descriptor get retail's r31-r28, but the material and the mesh header
@@ -16,8 +18,9 @@
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
+#include "Game/rw/ptank.h"
 
-extern s32 lbl_805F1448; /* offset of the R2PTank pointer in RpAtomic (the plugin file's) */
+extern s32 lbl_805F1448; /* offset of the PTank pointer in RpAtomic (the plugin file's) */
 extern s32 lbl_805F14F0; /* offset of R2MeshGlobals in the engine globals */
 
 R2Matrix *RwFrameGetLTM(void *frame);
@@ -75,64 +78,64 @@ void *fn_80448610(void *instance) {
 
 /* Picks the vertex writer for the tank's data flags and packs the flags the writer tests. */
 void fn_80448658(R2Atomic *atomic) {
-    R2PTank *tank = R2_PLUGIN(R2PTank, atomic, lbl_805F1448);
+    PTank *tank = R2_PLUGIN(PTank, atomic, lbl_805F1448);
     u32 mask = 0;
 
-    tank->unk24 = NULL;
-    tank->submit = NULL;
-    tank->unk2C = NULL;
-    tank->unk30 = NULL;
-    tank->unk34 = NULL;
-    tank->unk38 = NULL;
+    tank->field_0x24 = NULL;
+    tank->writer = NULL;
+    tank->field_0x2C = NULL;
+    tank->field_0x30 = NULL;
+    tank->field_0x34 = NULL;
+    tank->field_0x38 = NULL;
 
     if (tank->dataFlags & 0x8) {
         if (tank->dataFlags & 0x1000000) {
-            tank->submit = (void *)fn_804495D0;
+            tank->writer = (void *)fn_804495D0;
             mask |= 0x2;
         } else {
-            tank->submit = (void *)fn_8044920C;
+            tank->writer = (void *)fn_8044920C;
             mask |= 0x1;
         }
     } else if (tank->dataFlags & 0x8000) {
         if (tank->dataFlags & 0x1000000) {
-            tank->submit = (void *)fn_80449D5C;
+            tank->writer = (void *)fn_80449D5C;
             mask |= 0x8;
         } else {
-            tank->submit = (void *)fn_80449994;
+            tank->writer = (void *)fn_80449994;
             mask |= 0x4;
         }
     } else if (tank->dataFlags & 0x20) {
         if (tank->dataFlags & 0x4) {
             if (tank->dataFlags & 0x1000000) {
-                tank->submit = (void *)fn_8044B654;
+                tank->writer = (void *)fn_8044B654;
                 mask |= 0x200;
             } else {
-                tank->submit = (void *)fn_8044B210;
+                tank->writer = (void *)fn_8044B210;
                 mask |= 0x100;
             }
         } else {
             if (tank->dataFlags & 0x1000000) {
-                tank->submit = (void *)fn_8044ADA8;
+                tank->writer = (void *)fn_8044ADA8;
                 mask |= 0x80;
             } else {
-                tank->submit = (void *)fn_8044A93C;
+                tank->writer = (void *)fn_8044A93C;
                 mask |= 0x40;
             }
         }
     } else if (tank->dataFlags & 0x4) {
         if (tank->dataFlags & 0x1000000) {
-            tank->submit = (void *)fn_8044A540;
+            tank->writer = (void *)fn_8044A540;
             mask |= 0x20;
         } else {
-            tank->submit = (void *)fn_8044A168;
+            tank->writer = (void *)fn_8044A168;
             mask |= 0x10;
         }
     } else {
         if (tank->dataFlags & 0x1000000) {
-            tank->submit = (void *)fn_80449D5C;
+            tank->writer = (void *)fn_80449D5C;
             mask |= 0x8;
         } else {
-            tank->submit = (void *)fn_80449994;
+            tank->writer = (void *)fn_80449994;
             mask |= 0x4;
         }
     }
@@ -160,7 +163,7 @@ void fn_80448658(R2Atomic *atomic) {
     if (tank->dataFlags & 0x10) {
         mask |= 0x1000000;
     }
-    tank->submitMask = mask;
+    tank->platFlags = mask;
 }
 
 /* Gives a new tank atomic its one-vertex geometry, vertex descriptor, material and mesh. */
@@ -234,17 +237,17 @@ u32 fn_80448A24(R2Atomic *atomic) {
     u32 srcBlend;
     u32 dstBlend;
     R2V3d axes[2];
-    R2PTank *tank = R2_PLUGIN(R2PTank, atomic, lbl_805F1448);
+    PTank *tank = R2_PLUGIN(PTank, atomic, lbl_805F1448);
     s32 flags = tank->dataFlags;
 
     if ((flags & 0x8000) == 0x8000) {
-        axes[0] = tank->cMatrix.right;
-        axes[1] = tank->cMatrix.up;
+        axes[0] = *(R2V3d *)&tank->constMatrix.right;
+        axes[1] = *(R2V3d *)&tank->constMatrix.up;
     } else {
         R2Matrix *ltm = RwFrameGetLTM(lbl_805F15B4->curCamera->parent);
         if ((flags & 0x20000) == 0x20000) {
-            f32 s = (f32)sin(tank->cRotate);
-            f32 c = (f32)cos(tank->cRotate);
+            f32 s = (f32)sin(tank->constRotate);
+            f32 c = (f32)cos(tank->constRotate);
             f32 ns = -s;
             axes[0].x = c * ltm->right.x + ns * ltm->up.x;
             axes[0].y = c * ltm->right.y + ns * ltm->up.y;
@@ -260,7 +263,7 @@ u32 fn_80448A24(R2Atomic *atomic) {
     axes[1].x = -1.0f * axes[1].x;
     axes[1].y = -1.0f * axes[1].y;
     axes[1].z = -1.0f * axes[1].z;
-    tank->axes = axes;
+    tank->axes = (PTankV3d *)axes;
 
     if (tank->vertexAlphaBlend) {
         lbl_805F15B4->renderStateGet(10, &srcBlend);
@@ -272,7 +275,7 @@ u32 fn_80448A24(R2Atomic *atomic) {
         lbl_805F15B4->renderStateSet(12, (void *)0);
     }
 
-    tank->render(atomic);
+    tank->renderCallBack(atomic);
 
     if (tank->vertexAlphaBlend) {
         lbl_805F15B4->renderStateSet(10, (void *)srcBlend);
