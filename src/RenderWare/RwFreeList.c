@@ -18,12 +18,22 @@
  * condition GC/2.7 hoists it into a saved register); RwFreeListFree (fn_8047FF50) matches with
  * the terminator in a variable, the bit's byte and position formed separately
  * (index - (byte << 3)), the bitmap's sum in an inline helper and strength reduction off.
- * NonMatching: fn_8048038C (the memory close, one row: retail has a dead `li r0,0` ahead of the
- * first load; a zero variable, other statement orders and the dead-code, dead-assignment,
- * lifetime and propagation pragmas do not produce it); fn_8047FDB0 and fn_804800DC: other
- * register allocation (retail keeps the block search's block and end in the saved registers r28
- * and r29 that the new block and its bitmap take after the allocation; one variable for each
- * pair in either pairing and order leaves them in volatile registers, W44e). Wave 43
+ * Wave 45 (probes/RenderWare_RwFreeList_W45*.py): the memory close (fn_8048038C) matches with the
+ * same terminator variable: what earlier waves read as a dead `li r0,0` ahead of its first load
+ * is the list's address (`addi r0,0,list@sda21`, shown as `li r0,0`), formed for the first test.
+ * RwFreeListAlloc (fn_8047FDB0, 39 rows to 7) has every local at function scope, the bitmap
+ * scan's variables declared ahead of the block, end and count (a hill climb over the orders:
+ * retail colours the scan's values first, so they take the volatile registers and the block, the
+ * end and the count the saved ones), the end in a variable, the bit's index as `(i << 3) + bit`
+ * and the new block's first entry returned directly. Left: retail adds `alignment + 7` to the
+ * hoisted `block + heapSize` where GC/2.7 reassociates the constant outwards (about 60 spellings,
+ * casts and helpers tried), and its new-block path forms the entry in r0 and copies it to r3.
+ * RwFreeListForAllUsed (fn_804800DC, 29 rows to 21) has the same function-scope declarations in
+ * the order the climb found, and the same reassociation left.
+ * NonMatching: fn_8047FDB0 and fn_804800DC (above; wave 44: retail keeps the block search's block
+ * and end in the saved registers r28 and r29 that the new block and its bitmap take after the
+ * allocation; one variable for each pair in either pairing and order leaves them in volatile
+ * registers, W44e). Wave 43
  * (probes/RenderWare_RwFreeList_W43*.py) took fn_8047FDB0 from 66 rows to 39 and fn_804800DC
  * from 30 to 29: retail keeps the bitmap's byte counter live (the bytes are indexed by it, which
  * also adds the saved register retail has), and MWCC's reassociation of the address sums
@@ -176,28 +186,34 @@ RwBool fn_8047FCDC(R5FreeList *freeList) {
 
 /* RwFreeListAlloc: the first free entry of the blocks, else the first of a new block. */
 void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
-    u32 heapSize = freeList->heapSize;
-    R5Link *block = freeList->blockList.next;
-    void *entry = 0;
+    u8 bits;
+    u32 i;
+    u8 *heap;
+    u32 bit;
+    void *entry;
+    R5Link *block;
+    u32 heapSize;
+    u8 mask;
+    R5Link *end;
+    u32 left;
 
-    while (block != &freeList->blockList && entry == 0) {
-        u8 *heap = (u8 *)(block + 1);
-        u32 i;
-        u32 left = freeList->entriesPerBlock;
-
+    heapSize = freeList->heapSize;
+    block = freeList->blockList.next;
+    entry = 0;
+    end = &freeList->blockList;
+    while (block != end && entry == 0) {
+        heap = (u8 *)(block + 1);
+        left = freeList->entriesPerBlock;
         for (i = 0; i < heapSize; i++) {
-            u8 bits = heap[i];
-
+            bits = heap[i];
             if (bits != 0xFF) {
-                u32 bit;
-
                 for (bit = 0; bit < 8 && left != 0; bit++, left--) {
-                    u8 mask = 0x80 >> bit;
-
+                    mask = 0x80 >> bit;
                     if (!(bits & mask)) {
                         heap[i] = mask | bits;
-                        entry = (void *)(BLOCKENTRIES(block, heapSize, freeList->alignment) +
-                                         freeList->entrySize * (i * 8 + bit));
+                        entry = (void *)(((((u32)block + heapSize) + (freeList->alignment + 7)) &
+                                          ~(freeList->alignment - 1)) +
+                                         freeList->entrySize * ((i << 3) + bit));
                         break;
                     }
                 }
@@ -211,8 +227,6 @@ void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
         block = block->next;
     }
     if (entry == 0) {
-        u8 *heap;
-
         block = (R5Link *)RWSRCGLOBAL(rwmalloc)(
             sizeof(R5Link) + heapSize + freeList->entriesPerBlock * freeList->entrySize + freeList->alignment - 1,
             hint);
@@ -226,7 +240,7 @@ void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
         freeList->blockList.next->prev = block;
         freeList->blockList.next = block;
         *heap = 0x80;
-        entry = (void *)BLOCKENTRIES(block, heapSize, freeList->alignment);
+        return (void *)BLOCKENTRIES(block, heapSize, freeList->alignment);
     }
     return entry;
 }
@@ -280,16 +294,23 @@ R5FreeList *fn_8047FF50(R5FreeList *freeList, void *entry) {
 /* RwFreeListForAllUsed: calls `callBack` for every used entry, from a copy of each block's bitmap
  * (the callback may free entries). */
 R5FreeList *fn_804800DC(R5FreeList *freeList, R5FreeListCallBack callBack, void *data) {
-    u32 heapSize = freeList->heapSize;
-    R5Link *block = freeList->blockList.next;
+    u32 i;
+    R5Link *block;
+    u8 *heap;
+    u32 heapSize;
+    u32 n;
+    R5Link *next;
+    u8 *copy;
+    u8 bits;
+    u32 index;
+    u32 bit;
+    u32 first;
 
+    heapSize = freeList->heapSize;
+    block = freeList->blockList.next;
     while (block != &freeList->blockList) {
-        u8 *heap = (u8 *)(block + 1);
-        u8 *copy = (u8 *)RWSRCGLOBAL(rwmalloc)(heapSize, 0x10000);
-        R5Link *next;
-        u32 index;
-        u32 i;
-
+        heap = (u8 *)(block + 1);
+        copy = (u8 *)RWSRCGLOBAL(rwmalloc)(heapSize, 0x10000);
         if (copy == 0) {
             return 0;
         }
@@ -298,17 +319,12 @@ R5FreeList *fn_804800DC(R5FreeList *freeList, R5FreeListCallBack callBack, void 
         heap = copy;
         index = 0;
         for (i = 0; i < heapSize; i++, heap++, index += 8) {
-            u8 bits = *heap;
-
+            bits = *heap;
             if (bits != 0) {
-                u32 n = index;
-                u32 bit;
-
+                n = index;
                 for (bit = 0; bit < 8; bit++, n++) {
                     if (bits & (u8)(0x80 >> bit)) {
-                        u32 first = ((u32)block + (heapSize + sizeof(R5Link) + freeList->alignment - 1)) &
-                                    ~(freeList->alignment - 1);
-
+                        first = (((u32)block + heapSize) + (freeList->alignment + 7)) & ~(freeList->alignment - 1);
                         callBack((void *)(first + freeList->entrySize * n), data);
                     }
                 }
@@ -368,11 +384,16 @@ RwBool fn_80480274(const R5MemoryFunctions *functions) {
 /* Closes the memory module: destroys every free list, then the free list of free lists. */
 void fn_8048038C(void) {
     R5Link *link;
+    R5Link *end;
 
-    for (link = lbl_805F1570.next; link != &lbl_805F1570; link = lbl_805F1570.next) {
+    end = &lbl_805F1570;
+    link = lbl_805F1570.next;
+    while (link != end) {
         R5FreeList *freeList = (R5FreeList *)((u8 *)link - 0x1C);
 
         fn_8047FCDC(freeList);
+        link = lbl_805F1570.next;
+        end = &lbl_805F1570;
     }
     fn_8047FCDC(lbl_805F156C);
     lbl_805F156C = 0;

@@ -1611,6 +1611,29 @@ six more functions closed in units that stay open. What closed them:
   function be searched separately; register-only differences (shapesearch's regb = 0) respond to
   declaration sampling plus hill climbing, structural ones do not.
 
+## RenderWare, fourth pass (wave 45, agent w2)
+
+- **`li rD,0 -> symbol` is an address, not a dead zero.** A small-data address formed for a later
+  compare (`addi rD,0,sym@sda21`, which the linker turns into an `r13`/`r2` base) disassembles as
+  `li rD,0` with the symbol's relocation. `RwFreeList`'s memory close had been listed for two waves
+  as "a dead `li r0,0` that no source produces"; it is the list's terminator, formed ahead of the
+  loop's first test by the wave 44 terminator-variable shape (`end = &list` before the loop and
+  after each step), and it matched at once. Read the relocation column before calling an
+  instruction dead.
+- **Function-scope declarations plus a hill climb** reach orders that block-scoped ones cannot:
+  `RwFreeListAlloc` went from 39 rows to 7 with every local at the top and the bitmap scan's
+  locals declared ahead of the block, end and count (retail colours them first, so they take the
+  volatile registers and the long-lived values the saved ones). Climbing over the orders
+  (every move and swap of one declaration, best kept) found it in about 1000 compiles, a minute.
+- **Operand order of an index sum:** `(i << 3) + bit` gives retail's `add r0,i8,bit` where
+  `i * 8 + bit` puts the bit first.
+- Unsolved, for the next pass: GC/2.7 reassociates `(block + heapSize) + (alignment + 7)` (the
+  free list's first entry, retail keeps `alignment + 7` as one value next to the hoisted
+  `block + heapSize`) in every spelling, cast and helper tried; `RwImage`'s gamma loop is unrolled
+  by two where retail unrolls it by four (no loop spelling or unroll pragma changes the factor);
+  `RwMatrix`'s optimiser reloads the axes the inlined error measures loaded (helpers through
+  vector pointers and an inline identity measure do not make them common subexpressions).
+
 ## The C++ runtime library (Runtime.PPCEABI.H)
 
 `NMWException.cp`, `MWRTTI.cp` and `Gecko_ExceptionPPC.cp` match under GC/2.7 with the runtime flags
