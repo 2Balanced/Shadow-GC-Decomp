@@ -21,7 +21,9 @@
  * fn_80415530 does not follow from that alone: over about 25,000 declaration orders of its twelve
  * locals (probes/Game_MotionHalfKeyTrack_R3.py: random orders, a hill climb, every order two moves
  * from the best) the best is 41 rows of 71, with retail's saved registers (b f31, inv f30,
- * inv2 f29, c6 f28) but s in f0 for retail's f13; the function is left as it was (48 rows). */
+ * inv2 f29, c6 f28) but s in f0 for retail's f13; the function is left as it was (48 rows).
+ * Wave 43 (probes/Game_MotionHalfKeyTrack_W43.py): the time parameter declared at any place among
+ * the pointer parameters (the EABI keeps it in f1) changes nothing. */
 /* fn_8041575C takes a pointer to non-const here (see Game/MotionHalfKeyTrack.h). */
 #define MOTIONHALFKEYTRACK_IMPL
 #include <dolphin/types.h>

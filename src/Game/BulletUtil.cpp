@@ -23,7 +23,9 @@
  * r24 and r28, and the copy of to scheduled first); copy propagation off, plain copies and the
  * object, node and list declared at the top in any order do not move the last two. Wave 42
  * (probes/Game_BulletUtil_W42.py): fn_8005AFE4 with the node read through the iterator each time,
- * or the object declared ahead of the node, keeps its node/object swap (11 or 12 rows). */
+ * or the object declared ahead of the node, keeps its node/object swap (11 or 12 rows). Wave 43
+ * (probes/Game_BulletUtil_W43.py): the node read through an inline getter of the iterator, in the
+ * loop condition, in the body or both, makes all three worse. */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"

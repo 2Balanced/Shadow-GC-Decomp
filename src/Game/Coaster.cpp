@@ -12,26 +12,24 @@
  * .data, so the linker keeps that section whole: the orphan RTTI base lists of the two first
  * headers lead it, and zeroed copies of weak vtables close it.
  *
- * Not yet matching (one function; everything else, including the data, matches):
- * - Behave: in the running-back case retail keeps the stage record's pointer in r5 and loads
- *   its flag before m_backward; GC/2.7 uses r8 and loads the flag last (4 instructions, register
- *   allocation only). Wave 41 (probes/Game_Coaster_W41.py, 17 shapes): copy propagation off for
- *   the function (38 rows), the record or the flag in a local or through inline functions, casts
- *   of the flag, the callee's parameter as u8, s8, bool, u16 or u32, and the record pointer to
- *   non-const leave it. Wave 42 (probes/Game_Coaster_W42.py): with scheduling off the arguments
- *   come out left to right with the record in r8, so the difference is made by the scheduler that
- *   runs before register allocation: retail has the flag's lbz between the path's and
- *   m_backward's loads, so the record's live range ends before r5 is set. A u8 parameter (its
- *   zero extension, removed later, makes the lbz more urgent) moves the lbz ahead of m_backward
- *   but also ahead of the path, which gives the record r4 (5 rows); a sign-extending type adds an
- *   extsb. The field as bool, long or unsigned long parameters, `dt * speed`, `!= 0`, the manager
- *   or the flag in a local, `bool end; end = ...` and the flag through an inline function (which
- *   moves it ahead of the manager's call) do not give retail's order.
+ * Matching since wave 43 (85/85 functions). Behave's running-back call was the last function:
+ * retail keeps the stage record's pointer in r5 and loads its flag between the path's and
+ * m_backward's loads, an order made by the scheduler that runs before register allocation (with
+ * scheduling off the arguments come out left to right, waves 41 and 42). Two things give it
+ * (probes/Game_Coaster_W43.py): the callee's byte parameter as u8, whose conversion from the
+ * record's const u8 adds a step (removed later) that makes the lbz more urgent (with the record
+ * pointer non-const a u8 parameter gives the int parameter's code), and the distance declared
+ * ahead of the byte in fn_8001C91C's prototype: the EABI still passes the float in f1 and the byte
+ * in r8, but the arguments are generated in the prototype's order, so the float's load comes
+ * first and wins its tie with the record's load. (The byte is likely right: fn_8001C91C passes it
+ * unchanged to fn_80018434, which tests it with clrlwi.; whether the original prototype had this
+ * order is not known.) Tried before that without effect (waves 41 to 43, about 60 shapes): copy
+ * propagation off, the record, the flag, the step, the speed, the path or the character as
+ * locals, through inline functions, casts or const references, the parameter as s8, bool, u16,
+ * u32, long or unsigned long, const pointer parameters and `dt * speed`.
  * OnCameraUpdate matches since wave 41 with copy propagation off (see there).
- * The zeroed vtables at the end of .data keep placeholder names in symbols.txt while the unit is
- * not linked: with their real names the assembly of this range would resolve the live
- * sp_counted_base vtable to its own zeroed copy. Give them their names (scope:local) when the unit
- * links, as FootingMovable has them. */
+ * The zeroed vtables at the end of .data have their names (scope:local) since the unit links, as
+ * FootingMovable has them. */
 /* Keeps the dead copy of bad_alloc's vtable in .data, as retail has it (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
 
@@ -228,8 +226,11 @@ bool fn_8001C7B4(UnkPathManager_8001B494 *manager, PathCtrl *path, u32 id);
 void fn_80018304(PathCtrl *path);
 Vec3f fn_80018634(PathCtrl *path);
 Vec3f fn_80018434(PathCtrl *path, int arg1, int arg2);
+/* The byte (fn_8001C91C passes it on unchanged to fn_80018434, which tests it as a bool) is
+ * declared after the distance: the float still goes in f1 and the byte in r8, but the arguments
+ * are generated in this order, which gives the running-back call of Behave retail's schedule. */
 bool fn_8001C91C(UnkPathManager_8001B494 *manager, PathCtrl *path, int backward,
-                 GadgetCharInfo *charInfo, Vec3f *rotation, int arg5, float distance);
+                 GadgetCharInfo *charInfo, Vec3f *rotation, float distance, u8 loops);
 
 /* True when value is (nearly) zero (behaviour inferred). */
 bool fn_8000B044(float value);
@@ -499,8 +500,8 @@ void Coaster::Behave(float dt) {
             UpdateMatrix();
             break;
         case 1: {
-            bool end = fn_8001C91C(fn_8001B494(), m_path.get(), m_backward, m_chara.get(), &m_rotation, 1,
-                                   m_params.moveSpeed * dt);
+            bool end = fn_8001C91C(fn_8001B494(), m_path.get(), m_backward, m_chara.get(), &m_rotation,
+                                   m_params.moveSpeed * dt, 1);
             UpdateMatrix();
             if (end) {
                 fn_801CE9F4(fn_80099954(), boost::shared_ptr<CameraMode>(m_camera));
@@ -567,7 +568,7 @@ void Coaster::Behave(float dt) {
         }
         case 2: {
             bool end = fn_8001C91C(fn_8001B494(), m_path.get(), m_backward, m_chara.get(), &m_rotation,
-                                   lbl_805EEEC0->returnLoops, m_params.moveSpeed * dt);
+                                   m_params.moveSpeed * dt, lbl_805EEEC0->returnLoops);
             UpdateMatrix();
             if (end) {
                 if (m_particles.get() != 0) {

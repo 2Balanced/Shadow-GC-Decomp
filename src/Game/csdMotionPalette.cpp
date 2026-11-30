@@ -14,7 +14,10 @@
  * pools the constants too, and SetMatrixPool and ResetMatrixPool inlined into a pool_data off
  * InitScene give retail's constants but address the statics one by one. An unused function creating
  * the constants under pool_data off first and the -pool off option change nothing. The loop over
- * the layers also differs (retail reloads the layer's cast count after the inner loop). */
+ * the layers also differs (retail reloads the layer's cast count after the inner loop). Wave 43
+ * (probes/Game_csdMotionPalette_W43.py): the three statics as one struct under pool_data off give
+ * InitScene its single base but break SetMatrixPool (stwu) and AllocMatrices (one base for two
+ * fields), which match as three objects; the two constants as named static consts are folded. */
 #include <string.h>
 
 #include <dolphin/types.h>

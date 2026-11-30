@@ -29,7 +29,15 @@
  * a named lock or `#pragma opt_propagation off` with named copies keeps the and's operand order
  * (probes/Game_TargetManageTask_W41*.py). Wave 42: IsNotOfKind with a goto to the comparison
  * after the block (either path first) or the comparison in an inline function over the kind's
- * address stays above the 12 rows (probes/Game_TargetManageTask_W42b.py). */
+ * address stays above the 12 rows (probes/Game_TargetManageTask_W42b.py). Wave 43
+ * (probes/Game_TargetManageTask_W43.py): in the three bind callers retail passes the vector's
+ * address as the copy's return value (bl fn_800091EC; mr r6,r3), which is an out-of-line
+ * constructor call, not the inline copy constructor. A vector whose implicit copy constructor
+ * calls a base's or member's out-of-line one changes nothing; fn_800091EC declared (in a
+ * namespace of its own) as returning the vector by value puts _1's copy first, as retail has it,
+ * but passes the temporary's stack address (3 rows each in fn_801E81B0 and fn_801E8218). Only a
+ * C++ copy constructor at 0x800091EC would give both, and Game/CameraModeMtnViewer.cpp, which is
+ * linked from source, defines that address under the C name fn_800091EC. */
 #define MSL_ALGORITHM_FOR_EACH
 #define MSL_ALGORITHM_REMOVE_IF
 #define MSL_LIST_ACCESSORS

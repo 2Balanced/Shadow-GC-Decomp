@@ -22,7 +22,12 @@
  * the ground's up and of the target tilt are kept in saved registers across the statements).
  * Wave 41 (probes/Game_PlayerUtil_W41.py): copy propagation off, with per-statement copies of the
  * fields pointer or inline helpers for the dot product and the slerp: 14 to 19 rows.
- * Wave 42: fn_80093C60's limits are 0.707f, not 1/sqrt(2) (retail's .sdata2 holds 0x3F34FDF4). */
+ * Wave 42: fn_80093C60's limits are 0.707f, not 1/sqrt(2) (retail's .sdata2 holds 0x3F34FDF4).
+ * Wave 43 (probes/Game_PlayerUtil_W43.py): the fields pointer read through inline get() calls in
+ * the dot product and the slerp (11 rows: each statement loads it afresh, lwz r4,0(r30), where
+ * retail copies r31), the fields as a reference, and the slerp's destination through inline
+ * wrappers (either parameter order: the address is recomputed after the call) do not give the
+ * copies. */
 #include "Game/MathConstants.h"
 #include "Game/MathTypes.h"
 #include "Game/Player.h"

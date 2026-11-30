@@ -33,7 +33,9 @@
  * Wave 41 (probes/Game_SonicteamMotionBank_W41.py): the event offset reached through labels (the
  * lever that kept Game/Target.cpp's test a branch) still becomes the subfic/subfe mask, and copy
  * propagation off does not move fn_80412BFC's bare name; nor (wave 42) the separator as a literal,
- * the name declared ahead of the separator, or a static separator.
+ * the name declared ahead of the separator, or a static separator. Wave 43
+ * (probes/Game_SonicteamMotionBank_W43.py): entry reused as the search loop's variable (one
+ * variable, two live ranges) leaves fn_80413318's entry in the last saved register.
  *
  * What matched the others in wave 39, as it may help elsewhere in this library:
  * - fn_804124DC: FindRecord names the bank's base id (`int base = bank->m_base;`).

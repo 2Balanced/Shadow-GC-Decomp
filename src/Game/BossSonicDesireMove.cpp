@@ -8,14 +8,15 @@
  * and local names are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching (16/18 functions; the data matches):
- * KeepAway and Approach differ in register use. Within one statement GC/2.7 keeps the target's
- * pointer in a saved register between the vector calls (the point beside the target: target +
- * Normalize(npc - target) * 10), where retail reloads it from the stack after each call; splitting
- * the statement fixes the loads but reorders the temporaries' stack slots. Approach also loads the
- * circle speed after the Normalize call where retail keeps it in f31 from before. About 25 source
- * shapes and the optimizer pragmas were tried (see docs/research-notes.md on the game's later
- * 2.7-era compiler). */
+ * Matching since wave 43 (18/18 functions). KeepAway and Approach match with the scaling done
+ * through an inline function, ScaleVector (probes/Game_BossSonicDesireMove_W43.py). In the point
+ * beside the target (target + Normalize(npc - target) * 10) the inline call is evaluated ahead of
+ * the outer call's other argument, so the target's pointer is read again after the vector calls
+ * as retail does (written with fn_8040CDA8 directly, GC/2.7 merged the two target-> reads and
+ * kept the pointer in a saved register); and in Approach's circling step the scale argument is
+ * evaluated before the inline function's body, so the circle speed is loaded into f31 ahead of
+ * the Normalize call. (The target's position read through px in the outer call fixes the first
+ * alone; a local, a getter or a member function for the speed do not fix the second.) */
 #include "Game/BossSonic.h"
 #include "Game/MathTypes.h"
 #include "boost/shared_ptr.hpp"
@@ -73,6 +74,12 @@ inline void AddVector(Vec3f &a, const Vec3f &b) {
 /* vector = value through the out-of-line assignment. */
 inline void AssignVector(Vec3f &vector, const Vec3f &value) {
     fn_800091D0(&vector, &value);
+}
+
+/* vector * scale (through the vector helper). As an inline call it is evaluated ahead of the other
+ * arguments of the call it stands in, and its scale is read before its body runs (see above). */
+inline Vec3f ScaleVector(const Vec3f &vector, float scale) {
+    return fn_8040CDA8(&vector, scale);
 }
 
 namespace Player {
@@ -185,10 +192,10 @@ void Move::Approach() {
             fn_800091D0(&center, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&player->m_position, &target->m_position), 0.5f));
             fn_800091D0(&points[count++],
                         &(const Vec3f &)fn_8040CDD0(&target->m_position,
-                                                    &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &target->m_position)), 10.0f)));
+                                                    &(const Vec3f &)ScaleVector(fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &target->m_position)), 10.0f)));
             UnkCopyVector3_800091EC side;
             fn_800091EC(&AS_VEC(side), &(const Vec3f &)fn_8040CFB8(&(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&points[0], &center)), &(const Vec3f &)Vec3f(0.0f, 1.0f, 0.0f)));
-            fn_800091D0(&AS_VEC(side), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&AS_VEC(side)), m_work->m_params->m_circleSpeed));
+            fn_800091D0(&AS_VEC(side), &(const Vec3f &)ScaleVector(fn_8040CEE8(&AS_VEC(side)), m_work->m_params->m_circleSpeed));
             fn_800091D0(&points[count++], &(const Vec3f &)fn_8040CDD0(&center, &AS_VEC(side)));
             fn_800091D0(&points[count++], &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&center, &AS_VEC(side)));
             BossSonicWork *work = m_work.get();
@@ -217,7 +224,7 @@ void Move::KeepAway() {
         if (fn_8040CF90(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &player->m_position), &side) > 0.0f) {
             fn_800091D0(&points[count++],
                         &(const Vec3f &)fn_8040CDD0(&target->m_position,
-                                                    &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &target->m_position)), 10.0f)));
+                                                    &(const Vec3f &)ScaleVector(fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &target->m_position)), 10.0f)));
         }
         BossSonicWork *work = m_work.get();
         fn_800091D0(&work->m_destination, &(const Vec3f &)Nearest(npc, points, count));
