@@ -101,27 +101,39 @@ Rt2dPath *fn_80476C4C(RwStream *stream) {
     return result;
 }
 
+/* RwIm3DVertexSetRGBA as a function: its arguments are read before the stores. */
+static inline void R5VertexSetRGBA(RwIm3DVertex *vertex, u8 r, u8 g, u8 b, u8 a) {
+    vertex->color.red = r;
+    vertex->color.green = g;
+    vertex->color.blue = b;
+    vertex->color.alpha = a;
+}
+
 /* Strokes a path with a brush: a triangle strip along both sides of the flattened path, shaded
  * and textured along its length when the brush says so; then the sub-paths chained to it.
- * NonMatching (same instructions; ~85 rows of float and scratch register numbering): retail has
- * the half width in f29 and the inset in f30, the shading factor in f7, and loads the flat
- * colour's four bytes before storing them. 3500 sampled declaration orders and four spellings of
- * the colour copies were tried. */
+ * NonMatching (same instructions; 52 rows of float and scratch register numbering, 94 before
+ * wave 43): copy propagation is off for this function and the flat colour is set through
+ * R5VertexSetRGBA, which give retail's shading registers and the four colour loads ahead of the
+ * stores; with the half width declared first the half width and the inset take retail's f29/f30
+ * (probes/RenderWare_Rt2dStroke_W43b.py). Left: the side positions' float registers, the order of
+ * the colour's loads and the scratch registers of the shaded colours' conversions. 3500 sampled
+ * declaration orders and four spellings of the colour copies were tried before wave 43. */
+#pragma opt_propagation off
 Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
     if (path != 0) {
+        f32 halfwidth;
         f32 outer;
         f32 inner;
+        f32 scale;
+        f32 inset;
+        f32 z;
         RwIm3DVertex *vertex;
         s32 count;
-        f32 inset;
-        f32 scale;
         Rt2dPathNode *node;
         s32 i;
         const Rt2dPath *flat;
         s32 numVertex;
-        f32 z;
         RwMatrix *ltm;
-        f32 halfwidth;
 
         ltm = fn_804749CC();
         halfwidth = brush->halfwidth;
@@ -204,10 +216,8 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
                 vertex[0].color.blue = col.blue;
                 vertex[0].color.alpha = col.alpha;
             } else {
-                vertex[0].color.red = brush->colorCache.red;
-                vertex[0].color.green = brush->colorCache.green;
-                vertex[0].color.blue = brush->colorCache.blue;
-                vertex[0].color.alpha = brush->colorCache.alpha;
+                R5VertexSetRGBA(&vertex[0], brush->colorCache.red, brush->colorCache.green,
+                                brush->colorCache.blue, brush->colorCache.alpha);
             }
             if (brush->flag & 2) {
                 f32 t = node->dist * scale;
@@ -251,10 +261,8 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
                 vertex[1].color.blue = col.blue;
                 vertex[1].color.alpha = col.alpha;
             } else {
-                vertex[1].color.red = brush->colorCache.red;
-                vertex[1].color.green = brush->colorCache.green;
-                vertex[1].color.blue = brush->colorCache.blue;
-                vertex[1].color.alpha = brush->colorCache.alpha;
+                R5VertexSetRGBA(&vertex[1], brush->colorCache.red, brush->colorCache.green,
+                                brush->colorCache.blue, brush->colorCache.alpha);
             }
             if (brush->flag & 2) {
                 f32 t = node->dist * scale;
@@ -282,6 +290,7 @@ Rt2dPath *fn_80476CF8(Rt2dPath *path, Rt2dBrush *brush) {
     }
     return path;
 }
+#pragma opt_propagation reset
 
 /* Rt2dPathStroke. */
 Rt2dPath *fn_804771C0(Rt2dPath *path, Rt2dBrush *brush) {

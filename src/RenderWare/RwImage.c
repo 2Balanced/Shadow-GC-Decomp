@@ -10,12 +10,17 @@
  * open's 1.0f and the gamma tables' constants share it, so the gamma code is this file's).
  * Boundary: the raster module from 0x80489B2C has its own globals; the image/raster conversions
  * between them use no data and stay with the images they convert.
- * NonMatching, every opcode right but registers (probes/Game_RwCpp49.py, Game_RwCpp50.py):
- * fn_80487FA8 (volatile register numbering of the two loops), fn_80488088 (the temporary image
- * and the width trade r30/r31; retail also shifts the mask's palette index with slwi where GC/2.7
+ * RwImageCopy (fn_804893B8) matches since wave 43 with `#pragma opt_loop_invariants off` around it
+ * and the source stride declared first (probes/RenderWare_RwImage_W43d.py).
+ * NonMatching, every opcode right but registers (probes/Game_RwCpp49.py, Game_RwCpp50.py,
+ * RenderWare_RwImage_W43*.py): fn_80487FA8 (10 rows since wave 43, from 23: the palette indexed by
+ * the counter; the colours' red and green are loaded in the other order, and the 32-bit loop's
+ * row and pixel pointers trade r4/r6), fn_80488088 (27 rows since wave 43, from 92, with
+ * `#pragma opt_propagation off` around it and the mask copy's locals in this order: the mask
+ * copy's volatile registers, and retail shifts the mask's palette index with slwi where GC/2.7
  * masks the byte with rlwinm), fn_804886CC (the directory length and the buffer size trade
- * r27/r28), fn_80488B94 (the image and the mask name trade r30/r31), fn_8048915C and fn_804893B8
- * (register numbering) and fn_804894B8 (retail unrolls the gamma loop by four, GC/2.7 by two).
+ * r27/r28), fn_80488B94 (the image and the mask name trade r30/r31), fn_8048915C (register
+ * numbering) and fn_804894B8 (retail unrolls the gamma loop by four, GC/2.7 by two).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -190,16 +195,15 @@ RwImage *fn_80487FA8(RwImage *image) {
         s32 i;
 
         for (i = 0; i < count; i++) {
-            s32 max = color->red;
+            s32 max = color[i].red;
 
-            if (color->green > max) {
-                max = color->green;
+            if (color[i].green > max) {
+                max = color[i].green;
             }
-            if (color->blue > max) {
-                max = color->blue;
+            if (color[i].blue > max) {
+                max = color[i].blue;
             }
-            color->alpha = max;
-            color++;
+            color[i].alpha = max;
         }
         break;
     }
@@ -232,6 +236,7 @@ RwImage *fn_80487FA8(RwImage *image) {
 }
 
 /* RwImageApplyMask: a palettised image becomes 32-bit first, then takes the mask's alpha. */
+#pragma opt_propagation off
 RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
     if (image->width != mask->width || image->height != mask->height) {
         RWERROR((0x8000000A));
@@ -260,12 +265,12 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
         fn_80487DB0(temp);
     }
     case 32: {
-        const u8 *maskRow = mask->cpPixels;
-        const RwRGBA *maskPalette = mask->palette;
         u8 *imageRow = image->cpPixels;
         s32 maskDepth = mask->depth;
-        s32 maskStride = mask->stride;
         s32 y;
+        const RwRGBA *maskPalette = mask->palette;
+        s32 maskStride = mask->stride;
+        const u8 *maskRow = mask->cpPixels;
 
         for (y = 0; y < image->height; y++) {
             u8 *dst = imageRow;
@@ -305,6 +310,7 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
     }
     return image;
 }
+#pragma opt_propagation reset
 
 /* The scratch buffer of the image module, grown to at least size bytes. */
 static inline char *ImageScratch(s32 size) {
@@ -569,12 +575,13 @@ RwBool fn_8048915C(RwImage *destImage, const RwImage *sourceImage) {
 
 /* RwImageCopy: the palette and the rows when the depths agree, a conversion otherwise; the
  * gamma corrected flag follows the source. */
+#pragma opt_loop_invariants off
 RwImage *fn_804893B8(RwImage *destImage, const RwImage *sourceImage) {
     if (destImage->depth == sourceImage->depth) {
+        s32 srcStride;
         u8 *dst;
         const u8 *src;
         s32 y;
-        s32 srcStride;
         s32 rowBytes;
 
         if (destImage->palette && sourceImage->palette && sourceImage->depth <= 8) {
@@ -597,6 +604,7 @@ RwImage *fn_804893B8(RwImage *destImage, const RwImage *sourceImage) {
     destImage->flags |= sourceImage->flags & 2;
     return destImage;
 }
+#pragma opt_loop_invariants reset
 
 /* Puts the red, green and blue of count colours through the gamma table. */
 static inline void ImageGammaCorrectColors(RwRGBA *dst, const RwRGBA *src, s32 count) {

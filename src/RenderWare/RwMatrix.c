@@ -12,13 +12,16 @@
  * original (psq_l/ps_madds blocks behind a bare frame) and stays unwritten, so this unit cannot
  * link. fn_8047E298 (the orthonormalise worker) and fn_8047E990 (RwMatrixOptimize) were written in
  * wave 42.
+ * fn_8047E750 and fn_8047E7A8 (the error measures) match since wave 43 through inline vector
+ * helpers (R5Dot, R5LengthSq): written out in place their products and sums take other float
+ * registers (probes/RenderWare_RwMatrix_W43.py, _W43b.py).
  * NonMatching: fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine: float register allocation and the
  * spill of the axis), fn_8047F0B0 (RwMatrixInvert: the general case's schedule and frame),
- * fn_8047E750, fn_8047E7A8 (float register numbering), fn_8047E298 (6 rows: the three absolute
- * dot products are negated in place behind a `bne`/`b` pair in retail; written as ternaries they
- * get that branch shape but other registers, probes/RenderWare_RwMatrix_W42.py) and fn_8047E990
- * (it inlines fn_8047E7A8 and fn_8047E750, whose registers are not right yet, and keeps more
- * floats live: retail saves f29-f31).
+ * fn_8047E298 (6 rows: the three absolute dot products are negated in place behind a `bne`/`b`
+ * pair in retail; written as ternaries, through an inline absolute value or with R5Dot they get
+ * that branch shape but other registers, probes/RenderWare_RwMatrix_W42.py, _W43c.py) and
+ * fn_8047E990 (95 rows: it inlines the two error measures, and retail keeps the axes they loaded
+ * for the identity test where GC/2.7 reloads them, probes/RenderWare_RwMatrix_W43d.py).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -46,6 +49,22 @@ R5FreeList lbl_805E2A58;
 R5ModuleInfo lbl_805F1560;
 
 #define R5MATRIXGLOBAL ((R5MatrixGlobals *)((u8 *)lbl_805F15B4 + lbl_805F1560.globalsOffset))
+
+/* RwV3dDotProduct. The vector helpers are inline functions: written in place, the products and
+ * sums get other float registers (wave 43, probes/RenderWare_RwMatrix_W43*.py). */
+static inline f32 R5Dot(const RwV3d *a, const RwV3d *b) {
+    return a->x * b->x + a->y * b->y + a->z * b->z;
+}
+
+/* The squared length of a vector, its squares summed without multiply-adds. */
+static inline f32 R5LengthSq(const RwV3d *v) {
+    RwV3d sq;
+
+    sq.x = v->x * v->x;
+    sq.y = v->y * v->y;
+    sq.z = v->z * v->z;
+    return sq.x + sq.y + sq.z;
+}
 
 /* The matrix module's own multiply (C), which the module open installs: dst = a x b, flags
  * untouched. */
@@ -214,34 +233,23 @@ f32 fn_8047E704(const RwMatrix *matrix) {
 
 /* How far the axes are from orthogonal: the sum of their squared dot products. */
 f32 fn_8047E750(const RwMatrix *matrix) {
-    f32 upAt = matrix->up.x * matrix->at.x + matrix->up.y * matrix->at.y + matrix->up.z * matrix->at.z;
-    f32 atRight = matrix->at.x * matrix->right.x + matrix->at.y * matrix->right.y + matrix->at.z * matrix->right.z;
-    f32 rightUp = matrix->right.x * matrix->up.x + matrix->right.y * matrix->up.y + matrix->right.z * matrix->up.z;
+    f32 upAt = R5Dot(&matrix->up, &matrix->at);
+    f32 atRight = R5Dot(&matrix->at, &matrix->right);
+    f32 rightUp = R5Dot(&matrix->right, &matrix->up);
 
     return upAt * upAt + atRight * atRight + rightUp * rightUp;
 }
 
+
 /* How far the axes are from unit length. */
 f32 fn_8047E7A8(const RwMatrix *matrix) {
     f32 rightError;
-    RwV3d at;
-    RwV3d right;
-    RwV3d up;
-    f32 atError;
     f32 upError;
+    f32 atError;
 
-    up.x = matrix->up.x * matrix->up.x;
-    up.y = matrix->up.y * matrix->up.y;
-    right.x = matrix->right.x * matrix->right.x;
-    right.y = matrix->right.y * matrix->right.y;
-    up.z = matrix->up.z * matrix->up.z;
-    right.z = matrix->right.z * matrix->right.z;
-    at.x = matrix->at.x * matrix->at.x;
-    at.y = matrix->at.y * matrix->at.y;
-    at.z = matrix->at.z * matrix->at.z;
-    upError = up.x + up.y + up.z - 1.0f;
-    rightError = right.x + right.y + right.z - 1.0f;
-    atError = at.x + at.y + at.z - 1.0f;
+    rightError = R5LengthSq(&matrix->right) - 1.0f;
+    upError = R5LengthSq(&matrix->up) - 1.0f;
+    atError = R5LengthSq(&matrix->at) - 1.0f;
     return rightError * rightError + upError * upError + atError * atError;
 }
 

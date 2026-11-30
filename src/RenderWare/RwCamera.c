@@ -10,7 +10,10 @@
  * copy (dead-stripped in retail) puts its constants at the head of the pool, as in retail.
  * NonMatching (floors from wave 40, probes/Game_RwCpp47.py): fn_804842C8 (the perspective frustum:
  * GC/2.7 keeps another count of float values in saved registers and strength-reduces the corner
- * loop differently) and fn_80484C10 (float registers of the corner sums).
+ * loop differently) and fn_80484C10 (float registers of the corner sums: 12 rows since wave 43,
+ * from 22, with `#pragma opt_propagation off` around it, the negated offset in a local of its own
+ * and the float locals one per line in this order, found by a local search over the orders,
+ * probes/RenderWare_RwCamera_W43b.py, _W43c.py).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -267,15 +270,25 @@ RwCamera *fn_80484AAC(RwCamera *camera) {
 
 /* The frustum of a parallel camera: the eight corners of the sheared view box in world space,
  * the far and near planes from the frame's at axis, and the four sides from the corners. */
+#pragma opt_propagation off
 void fn_80484C10(RwCamera *camera) {
     RwV3d *corners = camera->frustumCorners;
     const RwMatrix *ltm = &CameraFrame(camera)->ltm;
     RwV3d edge0;
     RwV3d edge1;
-    f32 x0, x1, y0, y1;
-    f32 nearZ, farZ;
-    f32 nearX, nearY, farX, farY;
-    f32 offX, offY;
+    f32 x1;
+    f32 negX;
+    f32 x0;
+    f32 farY;
+    f32 y1;
+    f32 y0;
+    f32 farX;
+    f32 nearZ;
+    f32 farZ;
+    f32 nearX;
+    f32 offX;
+    f32 offY;
+    f32 nearY;
 
     /* Read into locals first: the corners are stored through a pointer into the camera. */
     x0 = camera->viewWindow.x;
@@ -286,9 +299,10 @@ void fn_80484C10(RwCamera *camera) {
     offY = camera->viewOffset.y;
     x1 = -x0;
     y1 = -y0;
-    nearX = (1.0f - nearZ) * -offX;
+    negX = -offX;
+    nearX = (1.0f - nearZ) * negX;
     nearY = (1.0f - nearZ) * offY;
-    farX = (1.0f - farZ) * -offX;
+    farX = (1.0f - farZ) * negX;
     farY = (1.0f - farZ) * offY;
     corners[0].z = corners[1].z = corners[2].z = corners[3].z = nearZ;
     corners[4].z = corners[5].z = corners[6].z = corners[7].z = farZ;
@@ -353,6 +367,7 @@ void fn_80484C10(RwCamera *camera) {
         V3DDOT(corners[3], camera->frustumPlanes[5].plane.normal);
     PLANESETCLOSEST(camera->frustumPlanes[5]);
 }
+#pragma opt_propagation reset
 
 /* The view matrix of a parallel camera: the frame's axes scaled by the view window, sheared by
  * the view offset, with the frame's position taken out. */

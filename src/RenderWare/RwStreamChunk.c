@@ -297,7 +297,14 @@ RwStream *fn_8047D868(RwStream *stream, s32 *ints, u32 numBytes) {
  * inside it, RwMemNative32 as a loop over the constant 12 that is not unrolled, and it keeps the
  * header reader's null tests of the addresses of this function's locals. GC/2.7 (and 1.3.2-2.6)
  * unrolls the loop and drops the tests; no inlining or optimisation pragma tried reproduces it
- * (probes/RenderWare_RwStreamChunk_R4.py). */
+ * (probes/RenderWare_RwStreamChunk_R4.py). Retail's inlined copy is RwMemNative32's standalone
+ * code (the ctr loop unrolled by four over a size held in a register) and it also tests the
+ * reader's constant result (`li r0,1; cmpwi r0,0`), as if the inlined bodies were not optimised
+ * again in this function. Wave 43 (probes/RenderWare_RwStreamChunk_W43.py): `#pragma
+ * optimization_level 2` around this function keeps the tests and a loop (37 rows) but not the
+ * unrolling; the level of the callees' own definitions changes nothing here, and the
+ * opt_propagation, opt_unroll_loops, opt_dead_code and global_optimizer pragmas, -inline levels 1-8,
+ * smart and deferred inlining and inline_bottom_up do not reproduce it. */
 RwStream *fn_8047D94C(RwStream *stream, R5ChunkHeaderInfo *headerInfo) {
     u32 type;
     u32 length;

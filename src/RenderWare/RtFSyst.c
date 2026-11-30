@@ -11,11 +11,11 @@
  * The file interface takes its file (fgets also its buffer) as a void * (fread/fwrite match only
  * with the typed pointer as a local of its own, see probes/RenderWare_RtFSyst_R3.py; fgets as
  * well, probes/RenderWare_RtFSyst_W42e..i.py).
- * NonMatching: fn_8047A044 and the two functions that inline it, fn_8047A178 (fopen) and
- * fn_8047A67C, 12 rows each: in the device-prefix loop retail keeps the scanning pointer in r31,
- * the name's length in r30 and the file system in r29, GC/2.7 the length, the file system and the
- * pointer (~150 declaration orders before wave 42; wave 42 added the loop's increment order, the
- * 720 orders and scopes of its locals and the pointer's type, probes/RenderWare_RtFSyst_W42b..d,j).
+ * fn_8047A044 (inlined by fn_8047A178, the fopen, and fn_8047A67C) indexes the name and the device
+ * buffer with the loop counter: the scanning pointers are then the loop optimiser's strength-reduced
+ * copies, which take r31 and r28 below the name's length and the file system as in retail (wave
+ * 43, probes/RenderWare_RtFSyst_W43.py). Walked with pointers of its own, as before, the pointer
+ * came out in r29 whatever the declaration order (~870 orders and scopes tried in waves 41-42).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -377,19 +377,15 @@ RtFileSystem *fn_80479FD0(const char *deviceName) {
 RtFileSystem *fn_8047A044(const char *name) {
     if (lbl_805E2A40.numFS != 0) {
         char device[100];
-        const char *p;
         u32 length;
-        RtFileSystem *fs;
-        char *q;
         u32 i;
+        RtFileSystem *fs;
 
         length = RWSRCGLOBAL(vecStrlen)(name);
-        p = name;
-        q = device;
-        for (i = 0; i < length; q++, i++, p++) {
-            if (*p == ':') {
+        for (i = 0; i < length; i++) {
+            if (name[i] == ':') {
                 fn_803ACABC(device, name, i + 1);
-                q[1] = 0;
+                device[i + 1] = 0;
                 fs = fn_80479FD0(device);
                 if (fs != 0) {
                     return fs;
@@ -400,10 +396,6 @@ RtFileSystem *fn_8047A044(const char *name) {
             return lbl_805F1548;
         }
     }
-    if (lbl_805E2A40.errorCallback != 0) {
-        lbl_805E2A40.errorCallback(6);
-    }
-    return 0;
     if (lbl_805E2A40.errorCallback != 0) {
         lbl_805E2A40.errorCallback(6);
     }

@@ -14,10 +14,18 @@
  * per function with #pragma inline_depth/inline_max_size, and the box cut is kept out of
  * automatic inlining (retail calls it). Several helpers take pointers to non-const (the const
  * lever: their loads stay behind the prologue and the stores).
- * NonMatching (8 of 21): fn_8048E300 and fn_8048E47C (the box tests: retail computes the four
- * differences of each test before branching, and the last test of a group jumps over a branch;
- * no spelling tried reproduces both), fn_8048E748 (float registers of the two halves, 45 rows),
- * fn_8048EB24 (164 rows), fn_8048F1E4 (registers of the inlined leaf colour, 29 rows),
+ * NonMatching (8 of 21): fn_8048E300 and fn_8048E47C (the box walks). Since wave 43 they compute
+ * each box test's four differences into locals and return early when a test fails, which gives
+ * retail's branch shape, and take the position as a pointer to non-const, so that it is reloaded
+ * behind the recursive call as retail does (probes/RenderWare_RwPaletteQuantize_W43*.py):
+ * fn_8048E300 is down to 7 rows (the position's first word and the cell size trade r10/r11),
+ * fn_8048E47C to 47 (from 114; the inner test as two nested groups, as retail has it, and
+ * `#pragma opt_lifetimes off` around it, but the groups' values take other volatile and saved
+ * registers). fn_8048E748 (float registers of the two halves, 45 rows), fn_8048EB24 (116 rows with
+ * `#pragma opt_strength_reduction off` around it, 160 without; wave 43's pragma sweep,
+ * probes/RenderWare_W43_pragmas_b.py), fn_8048F1E4 (registers of the inlined leaf colour, 29 rows;
+ * the colour's channel integers declared one per line help the inlined copy and break the
+ * standalone one, probes/RenderWare_RwPaletteQuantize_W43c.py),
  * fn_8048F5D0 (registers, 148 rows), fn_8048FAB0 (99 rows).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
@@ -254,65 +262,96 @@ void fn_8048DEB0(rwPalQuant *pq, RwImage *image, f32 weight) {
 }
 
 /* Gives every leaf of a box the palette index of the box. */
-void fn_8048E300(rwPalQuantNode *node, const s32 *pos, s32 level, const rwPalQuantBox *box,
+void fn_8048E300(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
                  u8 index) {
-    if (node) {
-        s32 size = 1 << level;
+    s32 a0, a1, a2, a3;
 
-        if (pos[0] + size - box->col0[0] > 0 && pos[1] + size - box->col0[1] > 0 &&
-            pos[2] + size - box->col0[2] > 0 && pos[3] + size - box->col0[3] > 0 &&
-            pos[0] - box->col1[0] < 0 && pos[1] - box->col1[1] < 0 &&
-            pos[2] - box->col1[2] < 0 && pos[3] - box->col1[3] < 0) {
-            if (!level) {
-                node->leaf.index = index;
-            } else {
-                s32 i;
+    if (!node) {
+        return;
+    }
+    a0 = (1 << level) + pos[0] - box->col0[0];
+    a1 = (1 << level) + pos[1] - box->col0[1];
+    a2 = (1 << level) + pos[2] - box->col0[2];
+    a3 = (1 << level) + pos[3] - box->col0[3];
+    if (a0 <= 0 || a1 <= 0 || a2 <= 0 || a3 <= 0) {
+        return;
+    }
+    a0 = pos[0] - box->col1[0];
+    a1 = pos[1] - box->col1[1];
+    a2 = pos[2] - box->col1[2];
+    a3 = pos[3] - box->col1[3];
+    if (a0 >= 0 || a1 >= 0 || a2 >= 0 || a3 >= 0) {
+        return;
+    }
+    if (!level) {
+        node->leaf.index = index;
+    } else {
+        s32 i;
 
-                for (i = 0; i < 16; i++) {
-                    s32 sub[4];
+        for (i = 0; i < 16; i++) {
+            s32 sub[4];
 
-                    sub[0] = pos[0] + (((i >> 3) & 1) << (level - 1));
-                    sub[1] = pos[1] + (((i >> 2) & 1) << (level - 1));
-                    sub[2] = pos[2] + (((i >> 1) & 1) << (level - 1));
-                    sub[3] = pos[3] + ((i & 1) << (level - 1));
-                    fn_8048E300(node->child[i], sub, level - 1, box, index);
-                }
-            }
+            sub[0] = pos[0] + (((i >> 3) & 1) << (level - 1));
+            sub[1] = pos[1] + (((i >> 2) & 1) << (level - 1));
+            sub[2] = pos[2] + (((i >> 1) & 1) << (level - 1));
+            sub[3] = pos[3] + ((i & 1) << (level - 1));
+            fn_8048E300(node->child[i], sub, level - 1, box, index);
         }
     }
 }
 
 /* Sums the leaves of a box. */
-void fn_8048E47C(rwPalQuantNode *node, const s32 *pos, s32 level, const rwPalQuantBox *box,
+#pragma opt_lifetimes off
+void fn_8048E47C(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
                  rwPalQuantLeaf *sum) {
-    if (node) {
-        s32 size = 1 << level;
+    s32 a0, a1, a2, a3;
 
-        if (pos[0] + size - box->col0[0] > 0 && pos[1] + size - box->col0[1] > 0 &&
-            pos[2] + size - box->col0[2] > 0 && pos[3] + size - box->col0[3] > 0 &&
-            pos[0] - box->col1[0] < 0 && pos[1] - box->col1[1] < 0 &&
-            pos[2] - box->col1[2] < 0 && pos[3] - box->col1[3] < 0) {
-            if (pos[0] - box->col0[0] >= 0 && pos[1] - box->col0[1] >= 0 &&
-                pos[2] - box->col0[2] >= 0 && pos[3] - box->col0[3] >= 0 &&
-                box->col1[0] - (pos[0] + size) >= 0 && box->col1[1] - (pos[1] + size) >= 0 &&
-                box->col1[2] - (pos[2] + size) >= 0 && box->col1[3] - (pos[3] + size) >= 0) {
-                fn_8048D9C8(sum, sum, &node->leaf);
-            } else if (level > 0) {
-                s32 i;
+    if (!node) {
+        return;
+    }
+    a0 = pos[0] + (1 << level) - box->col0[0];
+    a1 = pos[1] + (1 << level) - box->col0[1];
+    a2 = pos[2] + (1 << level) - box->col0[2];
+    a3 = pos[3] + (1 << level) - box->col0[3];
+    if (a0 <= 0 || a1 <= 0 || a2 <= 0 || a3 <= 0) {
+        return;
+    }
+    a0 = pos[0] - box->col1[0];
+    a1 = pos[1] - box->col1[1];
+    a2 = pos[2] - box->col1[2];
+    a3 = pos[3] - box->col1[3];
+    if (a0 >= 0 || a1 >= 0 || a2 >= 0 || a3 >= 0) {
+        return;
+    }
+    a0 = pos[0] - box->col0[0];
+    a1 = pos[1] - box->col0[1];
+    a2 = pos[2] - box->col0[2];
+    a3 = pos[3] - box->col0[3];
+    if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
+        a0 = box->col1[0] - (pos[0] + (1 << level));
+        a1 = box->col1[1] - (pos[1] + (1 << level));
+        a2 = box->col1[2] - (pos[2] + (1 << level));
+        a3 = box->col1[3] - (pos[3] + (1 << level));
+        if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
+            fn_8048D9C8(sum, sum, &node->leaf);
+            return;
+        }
+    }
+    if (level > 0) {
+        s32 i;
 
-                for (i = 0; i < 16; i++) {
-                    s32 sub[4];
+        for (i = 0; i < 16; i++) {
+            s32 sub[4];
 
-                    sub[0] = pos[0] + (((i >> 3) & 1) << (level - 1));
-                    sub[1] = pos[1] + (((i >> 2) & 1) << (level - 1));
-                    sub[2] = pos[2] + (((i >> 1) & 1) << (level - 1));
-                    sub[3] = pos[3] + ((i & 1) << (level - 1));
-                    fn_8048E47C(node->child[i], sub, level - 1, box, sum);
-                }
-            }
+            sub[0] = pos[0] + (((i >> 3) & 1) << (level - 1));
+            sub[1] = pos[1] + (((i >> 2) & 1) << (level - 1));
+            sub[2] = pos[2] + (((i >> 1) & 1) << (level - 1));
+            sub[3] = pos[3] + ((i & 1) << (level - 1));
+            fn_8048E47C(node->child[i], sub, level - 1, box, sum);
         }
     }
 }
+#pragma opt_lifetimes reset
 
 /* The best cut of a box along one axis: a binary search for the cut that leaves the least
  * variance in the two halves. */
@@ -416,6 +455,7 @@ RwBool fn_8048E988(rwPalQuantNode *root, rwPalQuantLeaf *whole, rwPalQuantBox *b
 
 #pragma pop
 /* The sums of every node from its children, the leaves from their colour address. */
+#pragma opt_strength_reduction off
 rwPalQuantNode *fn_8048EB24(rwPalQuantNode *node, const RwRGBA *color, s32 level) {
     rwPalQuantNode *result = NULL;
 
@@ -445,6 +485,7 @@ rwPalQuantNode *fn_8048EB24(rwPalQuantNode *node, const RwRGBA *color, s32 level
     }
     return result;
 }
+#pragma opt_strength_reduction reset
 
 /* The number of leaves under a node. */
 #pragma push

@@ -9,7 +9,8 @@
  * quad builder before it calls it, the functions after it have it inlined.
  *
  * NonMatching: fn_8047832C (the quad builder: float and saved-register allocation of its
- * clipping) and fn_80478C14 (RtCharsetSetColors, 47 rows of probes/RenderWare_RtCharset_W42.py's
+ * clipping; 192 rows with `#pragma opt_strength_reduction off` around it, 214 without, wave 43's
+ * pragma sweep, probes/RenderWare_W43_pragmas_b.py) and fn_80478C14 (RtCharsetSetColors, 47 rows of probes/RenderWare_RtCharset_W42.py's
  * count, 62 before wave 42: its saved registers, and retail multiplies the tile row by the stride
  * in every character where GC/2.7 strength-reduces it).
  *
@@ -136,6 +137,7 @@ const u8 *fn_80478AE8(RtCharsetDesc *desc, s32 *size);
 
 /* Builds the quads of `string` at (x, y) into `vertices` and `indices`, skipping characters off
  * the frame buffer; returns the number of quads. */
+#pragma opt_strength_reduction off
 s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y, RwIm2DVertex *vertices,
                 u16 *indices, u16 base, RwBool hideSpaces) {
     RtCharsetDesc desc;
@@ -274,6 +276,7 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
     }
     return count;
 }
+#pragma opt_strength_reduction reset
 
 /* Prints `string` at (x, y) with the character set: one indexed triangle list, drawn with the
  * render states it needs and the previous ones restored afterwards. */

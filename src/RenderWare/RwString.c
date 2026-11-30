@@ -5,8 +5,12 @@
  * owns the empty string written for a NULL string (.sdata2 0x805FB2D0, padded to 8).
  * Boundary: the frame list binary at 0x804836EC has its own constants (0x805FB2D8); the absolute
  * path test (0x80483444) and RwBBoxCalculate (0x8048349C) are other modules.
- * NonMatching: fn_80483060 (_rwStringStreamFindAndRead), 44 rows of register numbering in the
- * two inlined readers (declaration orders tried).
+ * NonMatching: fn_80483060 (_rwStringStreamFindAndRead), 34 rows (44 before wave 43): with the
+ * string reader's chunk count written as a default of 64 lowered to the length, and declared after
+ * the output pointer, the string reader has retail's registers (its count in r31); the unicode
+ * reader's length copy then takes r31 instead of r28, in every count form and declaration order
+ * of that reader tried (probes/RenderWare_RwString_W43*.py; with the old ternary the unicode reader
+ * matches and the string reader does not).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -170,8 +174,8 @@ const char *fn_80482FA4(const char *string, RwStream *stream) {
 
 static inline char *StringStreamRead(char *string, RwStream *stream, u32 length) {
     char buffer[64];
-    u32 count;
     char *out;
+    u32 count;
 
     if (!string) {
         string = (char *)RwEngineInstance->memoryFuncs.rwmalloc(length, 0x30002);
@@ -183,7 +187,10 @@ static inline char *StringStreamRead(char *string, RwStream *stream, u32 length)
     out = string;
     while (length > 0) {
         u32 i;
-        count = (length > 64) ? 64 : length;
+        count = 64;
+        if (length <= 64) {
+            count = length;
+        }
         if (count != fn_80480D4C(stream, buffer, count)) {
             return NULL;
         }

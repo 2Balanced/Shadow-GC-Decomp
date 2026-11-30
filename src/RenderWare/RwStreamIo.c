@@ -7,8 +7,8 @@
  * automatic inlining they would inline RwStreamSkip, which retail calls out of line.
  * Functions keep their fn_ names because game code calls them by those; each comment gives the
  * public RenderWare function the behaviour corresponds to. C, cflags_rw_core (configure.py).
- * NonMatching: fn_80481368 (RwStreamOpen), 26 rows: the inlined initialiser's result and the
- * stream type trade r28/r29 (seven shapes of the initialiser tried, inline and out of line). */
+ * RwStreamOpen (fn_80481368) inlines the initialiser, which opens a named file in place and a
+ * memory stream through an inline helper of its own (probes/RenderWare_RwStreamIo_W43d.py). */
 #include "Game/rw/r6.h"
 
 RwFreeList *fn_8047FC04(s32 entrySize, s32 entriesPerBlock, s32 alignment, s32 preallocBlocks,
@@ -238,27 +238,9 @@ static inline RwStream *StreamOpenMemory(RwStream *stream, s32 accessType, const
     return opened;
 }
 
-static inline void *StreamOpenFile(const char *name, s32 accessType) {
-    void *file = NULL;
-
-    switch (accessType) {
-    case 1:
-        file = fn_8047A178(name, "rb");
-        break;
-    case 2:
-        file = fn_8047A178(name, "wb");
-        break;
-    case 3:
-        file = fn_8047A178(name, "ab");
-        break;
-    default:
-        RWERROR((0xD));
-        break;
-    }
-    return file;
-}
-
-/* _rwStreamInitialize, which retail only has inlined into RwStreamOpen. */
+/* _rwStreamInitialize, which retail only has inlined into RwStreamOpen. The file name's open is
+ * written in its case: as a nested inline function of its own, its result is coloured ahead of the
+ * stream type's, which trades r28/r29 against retail (wave 43). */
 static inline RwStream *StreamInitialize(RwStream *stream, RwBool rwOwned, s32 type, s32 accessType,
                                   const void *data) {
     RwStream *result = NULL;
@@ -279,7 +261,22 @@ static inline RwStream *StreamInitialize(RwStream *stream, RwBool rwOwned, s32 t
         }
         break;
     case 2: {
-        void *file = StreamOpenFile((const char *)data, accessType);
+        void *file = NULL;
+
+        switch (accessType) {
+        case 1:
+            file = fn_8047A178((const char *)data, "rb");
+            break;
+        case 2:
+            file = fn_8047A178((const char *)data, "wb");
+            break;
+        case 3:
+            file = fn_8047A178((const char *)data, "ab");
+            break;
+        default:
+            RWERROR((0xD));
+            break;
+        }
         if (file) {
             stream->Type.fpFile = file;
             result = stream;
