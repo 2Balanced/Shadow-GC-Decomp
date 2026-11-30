@@ -6,7 +6,8 @@
  * and its list of three entries at +0x3518.  Its errors are 0xFF0006xx; the one public function
  * above the table's (fn_803FE5C4, called from 0x804035D8 and 0x80403870) reports 0xFF000191 for a
  * bad handle, the 0x19x code of the handle checks.  Functions in table order (deferred inlining
- * emits them in reverse).  Built with cflags_cri_sfd. */
+ * emits them in reverse).  Built with cflags_cri_sfd.  fn_803FE4A4's entry loop is an inline
+ * (SfdEntInit): only an expanded loop starts its counter as a copy of the stored zero (wave 46). */
 #include "CRI/c7.h"
 
 extern s32 fn_803EF280(SfdHn *hn, s32 sj);
@@ -51,8 +52,21 @@ s32 fn_803FE51C(SfdHn *hn) {
     return 0;
 }
 
-s32 fn_803FE4A4(SfdHn *hn) {
+static inline void SfdEntInit(SfdHn *hn, SfdEntList *list, s32 sj) {
     s32 i;
+
+    for (i = 0; i < 3; i++) {
+        SfdEnt *e = &list->e[i];
+
+        e->a = 0;
+        e->b = 0;
+        e->c = 0;
+        e->d = 0;
+        fn_803EFBA4(hn, sj, i, e);
+    }
+}
+
+s32 fn_803FE4A4(SfdHn *hn) {
     SfdEntList *list;
     s32 sj;
 
@@ -60,13 +74,7 @@ s32 fn_803FE4A4(SfdHn *hn) {
     hn->stm[8].p08 = &hn->el8;
     sj = hn->stm[8].sj;
     hn->el8.n = 0;
-    for (i = 0; i < 3; i++) {
-        list->e[i].a = 0;
-        list->e[i].b = 0;
-        list->e[i].c = 0;
-        list->e[i].d = 0;
-        fn_803EFBA4(hn, sj, i, &list->e[i]);
-    }
+    SfdEntInit(hn, list, sj);
     return 0;
 }
 

@@ -13,100 +13,451 @@
  * callers are SFD's; its subject is SFH's), so it is named after the header it reads.  Deferred
  * inlining: definitions in reverse address order.  Built with cflags_cri_sfd.
  *
- * Status: only fn_803FF848 is written so far. */
+ * Status (wave 46): every function is written; the header checks are the inline helpers of
+ * CRI/c7.h (CRI_SFH_INLINES), shared with src/CRI/sfh.c: the state test is a switch
+ * (cases -1, 0, 1), the entry search an inline over the data pointer whose result starts as NULL
+ * and whose counter retail keeps as a copy of that zero.  Open: the seven 32-bit byte-swapping
+ * readers (fn_8040102C, fn_804010C8, fn_80401164, fn_80401200, fn_804014E0, fn_804016A8 and
+ * fn_80400AD4): GC/2.7's peephole turns every shift-and-mask spelling, the __rlwinm/__rlwimi
+ * intrinsics included, into stwbrx when the value is stored, where retail keeps the rlwinm and
+ * three rlwimi; `#pragma peephole off` gives retail's sequence but acts on the whole file (the
+ * state at the end of a deferred file), which breaks every other function.  fn_80400810 keeps
+ * srawi/clrlwi for its 16-bit swap where GC/2.7 folds them into one rlwinm. */
+#define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
-/* One stream entry of the header (0x40 bytes). */
-typedef struct SfhEnt {
-    u8 pad_00[0x18];
-    u8 id;                  /* +0x18: the stream id */
-    u8 pad_19[0x7];
-    u8 f_20;
-    u8 pad_21[0x6];
-    u8 f_27;
-    u8 pad_28[0x18];
-} SfhEnt;
+static inline u32 SfhSwap32(u32 v) {
+    return (v >> 24) | ((v >> 8) & 0xFF00) | ((v << 8) & 0xFF0000) | (v << 24);
+}
 
-typedef struct SfhData {
-    u8 pad_000[0x180];
-    SfhEnt ent[26];
-} SfhData;
+static inline s16 SfhSwap16(s32 v) {
+    return (s16)(u16)(((v << 8) & 0xFF00) | ((v >> 8) & 0xFF));
+}
 
-typedef struct SfhInfo {
-    s32 state;
+s32 fn_804016A8(SfhInfo *sh, s32 *out) {
     SfhData *data;
-    s32 f_08;
-    s32 ver;
-} SfhInfo;
 
-static inline s32 SfhReady(SfhInfo *sh) {
-    s32 ok;
-
-    if (sh->state >= 2 || sh->state < -1) {
-        ok = 1;
-    } else {
-        ok = 0;
-    }
-    if (!ok) {
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
         return 0;
     }
-    ok = 0;
-    if (sh->ver == 107 || sh->ver >= 110) {
-        ok = 1;
-    }
-    if (!ok) {
+    *out = SfhSwap32(data->f_80);
+    return 1;
+}
+
+s32 fn_80401618(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = -1;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
         return 0;
+    }
+    *out = data->f_84;
+    return 1;
+}
+
+s32 fn_8040157C(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = SfhSwap16(data->f_88);
+    return 1;
+}
+
+s32 fn_804014E0(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = SfhSwap32(data->f_8C);
+    return 1;
+}
+
+s32 fn_80401454(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = data->f_B0;
+    return 1;
+}
+
+s32 fn_804013C8(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = data->f_B1;
+    return 1;
+}
+
+s32 fn_8040133C(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = data->f_B2;
+    return 1;
+}
+
+s32 fn_804012B0(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = data->f_B3;
+    return 1;
+}
+
+s32 fn_80401200(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    if (sh->ver < 110) {
+        return 0;
+    }
+    *out = SfhSwap32(data->f_B4);
+    return 1;
+}
+
+s32 fn_80401164(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = SfhSwap32(data->f_B8);
+    return 1;
+}
+
+s32 fn_804010C8(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = SfhSwap32(data->f_BC);
+    return 1;
+}
+
+s32 fn_8040102C(SfhInfo *sh, s32 *out) {
+    SfhData *data;
+
+    *out = 0;
+    data = SfhGetData(sh);
+    if (!SfhReady(sh)) {
+        return 0;
+    }
+    *out = SfhSwap32(data->f_C0);
+    return 1;
+}
+
+s32 fn_80400EDC(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xC0) {
+        return 0;
+    }
+    *out = e->u.v.f_19;
+    return 1;
+}
+
+s32 fn_80400D7C(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xC0) {
+        return 0;
+    }
+    if (e->u.v.f_19 != 1) {
+        return 0;
+    }
+    *out = e->u.a.f_1A;
+    return 1;
+}
+
+s32 fn_80400C30(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xC0) {
+        return 0;
+    }
+    *out = e->u.a.f_1B;
+    return 1;
+}
+
+s32 fn_80400AD4(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xC0) {
+        return 0;
+    }
+    *out = SfhSwap32(e->u.a.f_1C);
+    return 1;
+}
+
+s32 fn_80400984(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xE0) {
+        return 0;
+    }
+    *out = e->u.v.f_19;
+    return 1;
+}
+
+s32 fn_80400810(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+    s32 v;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xE0) {
+        return 0;
+    }
+    v = SfhSwap16(e->u.v.f_1A);
+    *out = (v == 0xFFFF) ? 0 : v;
+    return 1;
+}
+
+s32 fn_8040067C(SfhInfo *sh, u8 id, s32 *w, s32 *h) {
+    SfhEnt *e;
+
+    *w = 0;
+    *h = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xE0) {
+        return 0;
+    }
+    *w = e->u.v.f_1C;
+    *w = (*w << 4) | ((e->u.v.f_1D >> 4) & 0xF);
+    *w &= 0xFFF;
+    *h = e->u.v.f_1D;
+    *h = (*h << 8) | e->u.v.f_1E;
+    *h &= 0xFFF;
+    return 1;
+}
+
+s32 fn_804004C0(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+    s32 v;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (SfhKind(id) != 0xE0) {
+        return 0;
+    }
+    switch (e->u.v.f_1F) {
+    case 1:
+        v = 23976;
+        break;
+    case 2:
+        v = 24000;
+        break;
+    case 3:
+        v = 25000;
+        break;
+    case 4:
+        v = 29970;
+        break;
+    case 5:
+        v = 30000;
+        break;
+    case 6:
+        v = 50000;
+        break;
+    case 7:
+        v = 59940;
+        break;
+    case 8:
+        v = 60000;
+        break;
+    default:
+        v = 0;
+        break;
+    }
+    *out = v;
+    return 1;
+}
+
+s32 fn_80400338(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = e->u.v.f_21;
+    return 1;
+}
+
+s32 fn_804001B0(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = e->u.v.f_22;
+    return 1;
+}
+
+s32 fn_80400028(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = e->u.v.f_23 & 1;
+    return 1;
+}
+
+s32 fn_803FFEA0(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = (e->u.v.f_23 >> 4) & 1;
+    return 1;
+}
+
+s32 fn_803FFD1C(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = 0;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = e->u.v.f_24;
+    return 1;
+}
+
+s32 fn_803FFB80(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
+
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
+        return 0;
+    }
+    if (!SfhIsVideo1(e, id)) {
+        return 0;
+    }
+    *out = e->u.v.f_25;
+    if (*out > 0x3F) {
+        *out = -1;
     }
     return 1;
 }
 
-static inline SfhEnt *SfhFind(SfhData *data, u8 id) {
-    s32 i;
+s32 fn_803FF9E4(SfhInfo *sh, u8 id, s32 *out) {
+    SfhEnt *e;
 
-    for (i = 0; i < 26; i++) {
-        if (data->ent[i].id == id) {
-            return &data->ent[i];
-        }
-    }
-    return NULL;
-}
-
-static inline s32 SfhKind(u8 id) {
-    if (id >= 0xC0 && id <= 0xDF) {
-        return 0xC0;
-    }
-    if (id >= 0xE0 && id <= 0xEF) {
-        return 0xE0;
-    }
-    if (id == 0xBD || id == 0xBF) {
-        return 0xBD;
-    }
-    return 0;
-}
-
-static inline s32 SfhIsVideo1(SfhEnt *e, u8 id) {
-    if (SfhKind(id) != 0xE0) {
+    *out = -1;
+    e = SfhFind(sh, id);
+    if (e == NULL) {
         return 0;
     }
-    if (e->f_20 > 1) {
+    if (!SfhIsVideo1(e, id)) {
         return 0;
     }
-    if (e->f_20 == 0) {
-        return 0;
+    *out = e->u.v.f_26;
+    if (*out > 0x3F) {
+        *out = -1;
     }
     return 1;
 }
 
 s32 fn_803FF848(SfhInfo *sh, u8 id, s32 *out) {
-    SfhData *data;
     SfhEnt *e;
 
     *out = -1;
-    data = sh->data;
-    if (!SfhReady(sh)) {
-        return 0;
-    }
-    e = SfhFind(data, id);
+    e = SfhFind(sh, id);
     if (e == NULL) {
         return 0;
     }
@@ -116,6 +467,6 @@ s32 fn_803FF848(SfhInfo *sh, u8 id, s32 *out) {
     if (sh->ver < 210) {
         return 0;
     }
-    *out = e->f_27;
+    *out = e->u.v.f_27;
     return 1;
 }

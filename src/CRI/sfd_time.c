@@ -10,7 +10,12 @@
  * first in .rodata and the literals follow in code order, as deferred inlining emits them; the
  * functions are defined in reverse address order.  Built with cflags_cri_sfd.
  *
- * Status: written so far are fn_803FC04C .. fn_803FC468, fn_803FC970 .. fn_803FD104. */
+ * Status (wave 46): written are fn_803FC04C .. fn_803FC468 and fn_803FC970 .. fn_803FD904;
+ * fn_803FC4F0, fn_803FC728 and fn_803FD940 (the time-source table set-up, 912 bytes) are not.  The
+ * .bss words are defined here in address order.  Open rows: fn_803FD830 (retail branches round
+ * the 0x7FFFFFFF return where GC/2.7 makes a conditional return), fn_803FD3B0 (retail reaches the
+ * conversion at +0xE48 through its own base register), fn_803FD578 and fn_803FD660 (load order
+ * and registers), and wave 45's converters. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -33,6 +38,57 @@ typedef struct SfdTc {
 
 typedef void (*SfdTcConv)(s32 rate, SfdTc *tc, s32 *t, s32 *unit);
 
+/* A time source of the handle (+0xD30 table, chosen by condition 0xF). */
+typedef s32 (*SfdTimeSrc)(SfdHn *hn, s32 *t, s32 *unit);
+
+s32 fn_803FD330(SfdHn *hn, s32 *t, s32 *unit);
+
+/* A timing record of the audio side (fn_803FD448 .. fn_803FD4D0, called from sfd_adx.c). */
+typedef struct SfdTmObj {
+    u8 pad_000[0x110];
+    s32 f_110;
+    s32 f_114;
+    s32 f_118;
+    u8 pad_11C[0x20];
+    s32 f_13C;
+    s32 f_140;
+    s32 f_144;
+    s32 f_148;
+    u8 pad_14C[0xC];
+    s64 f_158;
+} SfdTmObj;
+
+/* Frame-interval statistics (fn_803FD830, fn_803FD868, called from sfd_mpv.c). */
+typedef struct SfdIvl {
+    u8 pad_000[0x294];
+    s32 last;
+    s32 avg;
+    s32 max;
+    s32 min;
+} SfdIvl;
+
+/* A timecode record as fn_803FD904 clears it (sfd_mpv.c). */
+typedef struct SfdTcRec {
+    s32 w[8];
+    s16 h0;
+    s16 h1;
+    s32 rate;
+    s32 one;
+} SfdTcRec;
+
+/* The time conversion of the handle at +0xE48 (fn_803FD3B0). */
+typedef struct SfdHnTime {
+    s32 on;
+    u8 pad_04[0x20];
+    s32 num;
+    s32 den;
+} SfdHnTime;
+
+s32 lbl_805DD698;
+s32 lbl_805DD69C;
+s32 lbl_805DD6A0;
+s64 lbl_805DD6A8;
+
 const s32 lbl_80518908[9] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000};
 
 extern const SfdTcConv lbl_8051892C[9][2];
@@ -47,6 +103,251 @@ static inline s32 HnPlaying(SfdHn *hn, s32 *t, s32 *unit) {
         return 0;
     }
     return 1;
+}
+
+void fn_803FD904(SfdTcRec *tc, s32 rate) {
+    tc->w[0] = 0;
+    tc->w[1] = 0;
+    tc->w[2] = 0;
+    tc->w[3] = 0;
+    tc->w[4] = 0;
+    tc->w[5] = 0;
+    tc->w[6] = 0;
+    tc->w[7] = 0;
+    tc->h0 = 0;
+    tc->h1 = 0;
+    tc->rate = rate;
+    tc->one = 1;
+}
+
+void fn_803FD868(SfdIvl *iv, s32 v) {
+    s32 d;
+    s32 q;
+
+    if (iv->last == -5) {
+        iv->last = v;
+        return;
+    }
+    d = v - iv->last;
+    if (d == 0) {
+        return;
+    }
+    iv->last = v;
+    iv->max = (iv->max > d) ? iv->max : d;
+    iv->min = (iv->min < d) ? iv->min : d;
+    if (iv->avg == 0x7FFFFFFF) {
+        iv->avg = d;
+        return;
+    }
+    if (iv->avg <= d) {
+        iv->avg = d;
+        return;
+    }
+    q = (iv->avg - d) / 8;
+    if (q != 0) {
+        iv->avg -= q;
+        return;
+    }
+    iv->avg = d;
+}
+
+s32 fn_803FD830(SfdIvl *iv, s32 v) {
+    s32 lo = iv->last + iv->avg;
+    s32 hi = iv->last + iv->max;
+
+    if (v < lo) {
+        return lo;
+    }
+    return (v < hi) ? hi : 0x7FFFFFFF;
+}
+
+static inline s32 HnRunning(SfdHn *hn) {
+    if (hn->f_0048 != 4) {
+        return 0;
+    }
+    if (hn->f_0050 != 0) {
+        return 0;
+    }
+    if (hn->f_0970 != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static inline s32 HnFrameCount(SfdHn *hn) {
+    if (hn->f_0FFC == -1) {
+        return 0;
+    }
+    if (hn->f_004C != 4) {
+        return 0;
+    }
+    return 1;
+}
+
+void fn_803FD660(void) {
+    SfdHn **pp = lbl_805CABA8.hn;
+    SfdHn *hn;
+    s32 i;
+    SfdTimeSrc src;
+    s32 st;
+    s32 t;
+    s32 unit;
+
+    lbl_805CABA8.f_190[8]++;
+    for (i = 0; i < 8; i++, pp++) {
+        hn = *pp;
+        if (fn_803F1378(hn) == -1) {
+            continue;
+        }
+        if (HnRunning(hn)) {
+            hn->f_0FD8 += hn->f_0FDC;
+        }
+        if (HnFrameCount(hn)) {
+            hn->f_0FFC += hn->f_0FDC;
+        }
+        if (fn_803FC0D8(hn, 0x47) != 1) {
+            continue;
+        }
+        fn_803F1358(&st);
+        src = (SfdTimeSrc)hn->f_0D30[fn_803FC0D8(hn, 0xF)];
+        if (src == NULL) {
+            src = fn_803FD330;
+        }
+        src(hn, &t, &unit);
+        fn_803F1338(&st);
+        if (hn->f_0FBC != t || hn->f_0FC0 != unit) {
+            if (fn_803FC0D8(hn, 0x47) == 1) {
+                hn->f_1000 = hn->f_0FD8;
+            } else {
+                hn->f_1000 = hn->time_acc;
+            }
+            hn->f_0FBC = t;
+            hn->f_0FC0 = unit;
+        }
+        hn->f_0044 = 1;
+    }
+}
+
+static inline s32 HnTimeOver(SfdHn *hn) {
+    SfdLib *lib;
+    s32 lim;
+    s32 d;
+
+    if (fn_803FC0D8(hn, 6) == 0) {
+        return 0;
+    }
+    lim = fn_803FC0D8(hn, 0x33);
+    if (lim == 0) {
+        return 0;
+    }
+    lib = &lbl_805CABA8;
+    if (fn_803FC0D8(hn, 0x47) == 1) {
+        d = (hn->f_0FD8 - hn->f_1000) / lib->f_190[10];
+    } else {
+        d = (hn->time_acc - hn->f_1000) / hn->time_unit;
+    }
+    if (d > lim) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 fn_803FD578(SfdHn *hn) {
+    if (HnTimeOver(hn)) {
+        fn_803F1478(hn, 0xFF000222);
+        return 1;
+    }
+    return 0;
+}
+
+s32 fn_803FD4D0(SfdTmObj *o, s32 unit) {
+    s64 v = o->f_158;
+    s32 r;
+
+    if (v < 0) {
+        return -1;
+    }
+    r = v * unit / 90000;
+    lbl_805DD6A8 = v;
+    lbl_805DD6A0 = r;
+    return r;
+}
+
+s32 fn_803FD454(SfdTmObj *o, s32 unit, s32 *mode) {
+    s32 a;
+    s32 c;
+    s32 r;
+
+    *mode = o->f_118;
+    if (*mode != 0) {
+        a = o->f_13C;
+        c = o->f_140;
+    } else if (o->f_110 >= 0) {
+        a = o->f_110;
+        c = o->f_114;
+    } else {
+        return -1;
+    }
+    r = fn_80402344(a, unit, c);
+    lbl_805DD69C = a;
+    lbl_805DD698 = r;
+    return r;
+}
+
+void fn_803FD448(SfdTmObj *o, s32 a, s32 b) {
+    o->f_144 = a;
+    o->f_148 = b;
+}
+
+static inline void HnTimeAdd(SfdHnTime *tm, s32 *t, s32 unit) {
+    if (tm->on != 0) {
+        *t += fn_80402344(tm->num, unit, tm->den);
+    }
+}
+
+s32 fn_803FD3B0(SfdHn *hn, s32 *t, s32 *unit) {
+    *t = hn->f_0FBC;
+    *unit = hn->f_0FC0;
+    if (*unit == 1) {
+        return 0;
+    }
+    if (*unit == hn->f_0E78) {
+        *t += hn->f_0E74;
+    } else {
+        HnTimeAdd((SfdHnTime *)&hn->f_0E48, t, *unit);
+    }
+    return 0;
+}
+
+s32 fn_803FD398(SfdHn *hn, s32 *t, s32 *unit) {
+    *t = hn->f_0FBC;
+    *unit = hn->f_0FC0;
+    return 0;
+}
+
+s32 fn_803FD330(SfdHn *hn, s32 *t, s32 *unit) {
+    if (!HnPlaying(hn, t, unit)) {
+        return 0;
+    }
+    *t = -2;
+    *unit = 1;
+    return 0;
+}
+
+s32 fn_803FD2C0(SfdHn *hn, s32 *t, s32 *unit) {
+    if (!HnPlaying(hn, t, unit)) {
+        return 0;
+    }
+    *t = hn->f_0FD8;
+    *unit = lbl_805CABA8.f_190[10];
+    return 0;
+}
+
+s32 fn_803FD268(SfdHn *hn, s32 *t, s32 *unit) {
+    if (!HnPlaying(hn, t, unit)) {
+        return 0;
+    }
+    return 0;
 }
 
 s32 fn_803FD104(SfdHn *hn, s32 *t, s32 *unit) {

@@ -10,11 +10,18 @@
  * the 0x11x/0x12x API of sfd_time.c.  Deferred inlining: definitions in reverse address order.
  * Built with cflags_cri_sfd.
  *
- * Status: fn_803FBE08 and fn_803FBB88 are not written yet. */
+ * Status (wave 46): fn_803FBB88 matches (its three slot tests are inline helpers: the first two
+ * report through a pointer, the third is TimeInfoHas(...) != 0, which keeps retail's boolean
+ * conversion).  fn_803FBE08 is 90%: retail keeps hn + 0x3554 and the stream-slot base in saved
+ * registers across fn_803F0864 (a 0x20 frame with r29-r31) where every shape tried (inline
+ * parameters, one-expression getters) lets GC/2.7 fold them into hn; fn_803FB4C0 is 89% (wave 45). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */
 extern void *memset(void *dst, int c, u32 n);
+extern s32 fn_803F0924(SfdHn *hn);
+extern s32 fn_803F0864(SfdHn *hn);
+void fn_803FBB88(SfdHn *hn);
 
 /* Recomputes the timing object's rate from its settings, its stream values and its defaults. */
 static inline void TimeInfoRecalc(SfdTimeInfo *ti) {
@@ -51,6 +58,63 @@ static inline void TimeInfoRecalc(SfdTimeInfo *ti) {
     ti->f_DA8 = ti->f_004;
 }
 
+/* Whether stream slot stm is active with condition cond set; *on says so, the result is whether
+ * its frame rate is still unknown (flag zero). */
+static inline s32 TimeInfoWait(SfdHn *hn, s32 stm, s32 cond, s32 *flag, s32 *on) {
+    if (fn_803FDCE8(hn, stm) != 0 && fn_803FC0D8(hn, cond) == 1) {
+        *on = 1;
+        if (*flag == 0) {
+            return 1;
+        }
+        return 0;
+    }
+    *on = 0;
+    return 0;
+}
+
+static inline s32 TimeInfoHas(SfdHn *hn, s32 stm) {
+    return fn_803FDCE8(hn, stm) != 0;
+}
+
+/* Fills in the rate defaults of the timing object from the streams once they are known. */
+static inline void TimeInfoUpdate(SfdHn *hn, SfdTimeInfo *ti, s32 *cfg) {
+    s32 chg;
+    s32 base;
+    s32 v;
+    s32 t;
+
+    if (fn_803F0864(hn) != 0) {
+        return;
+    }
+    chg = 0;
+    if (ti->f_DAC <= 0) {
+        if (cfg[1] == -3) {
+            base = 0;
+        } else {
+            base = ti->f_DD4;
+        }
+        if (base >= 0) {
+            v = -1;
+            t = hn->stm[hn->pts[hn->stm[0].f_14].f_38].f_20;
+            if (t >= 0) {
+                v = t;
+            }
+            if (v != -1) {
+                ti->f_DAC = base + v;
+                chg = 1;
+            }
+        }
+    }
+    if (ti->f_DB0 <= 0 && hn->f_0DE8 > 0) {
+        ti->f_DB0 = hn->f_0DE8;
+        chg = 1;
+        ti->f_DB4 = hn->f_0DEC;
+    }
+    if (chg) {
+        TimeInfoRecalc(hn->tinfo);
+    }
+}
+
 void fn_803FC02C(s32 *p) {
     p[0] = 0;
     p[1] = 0;
@@ -78,6 +142,63 @@ void fn_803FBFA0(SfdHn *hn, s32 a, s32 b) {
     if (ti->f_DBC < 0) {
         ti->f_DBC = b;
     }
+}
+
+void fn_803FBE08(SfdHn *hn) {
+    if (hn->tinfo == NULL) {
+        return;
+    }
+    fn_803FBB88(hn);
+    TimeInfoUpdate(hn, hn->tinfo, &hn->f_3554);
+}
+
+void fn_803FBB88(SfdHn *hn) {
+    SfdTimeInfo *ti = hn->tinfo;
+    s32 on3;
+    s32 on2;
+    s32 x;
+    s32 y;
+    s32 a;
+    s32 b;
+
+    if (ti->f_000 != 0) {
+        return;
+    }
+    if (TimeInfoWait(hn, 3, 6, &ti->f_D0C, &on3)) {
+        return;
+    }
+    if (TimeInfoWait(hn, 2, 5, &ti->f_AD0, &on2)) {
+        return;
+    }
+    if (TimeInfoHas(hn, 1) != 0) {
+        ti->f_8A0 = 1;
+        if (ti->f_00C != 0 && ti->f_018 > 0) {
+            a = ti->f_DC4;
+            b = ti->f_040;
+            if (a > 0 && b > 0) {
+                x = fn_80402344(a, 1000, b);
+            } else {
+                x = ti->f_018;
+            }
+        } else if (ti->f_00C != 0 && fn_803F0924(hn) < 108) {
+            x = (ti->f_8A4 << 11) / 2018;
+        } else {
+            x = ti->f_8A4;
+        }
+        y = ti->f_8A8;
+    } else if (on2) {
+        x = ti->f_AD4;
+        y = ti->f_AD8;
+    } else if (on3) {
+        x = ti->f_D10;
+        y = ti->f_D14;
+    } else {
+        return;
+    }
+    ti->f_004 = x;
+    ti->f_008 = y;
+    ti->f_000 = 1;
+    TimeInfoRecalc(hn->tinfo);
 }
 
 s32 fn_803FBA84(SfdHn *hn, s32 v) {

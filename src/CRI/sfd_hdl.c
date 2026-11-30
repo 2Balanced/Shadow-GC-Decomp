@@ -11,8 +11,8 @@
  * sit at the start of the file.  Deferred inlining: definitions in reverse address order.
  * Built with cflags_cri_sfd.
  *
- * Status: fn_803FE2E0 and fn_803FE264 keep the loop counter in r31 copied from the result's zero
- * (`mr r31, r0`) where GC/2.7 loads it with its own `li`: one row each. */
+ * fn_803FE2E0 and fn_803FE264 share an inline (SfdHdlRun): the loop counter starts as a copy of
+ * the result's zero (`mr r31, r0`) only when the loop is an expanded inline (wave 46). */
 #include "CRI/c7.h"
 
 /* A list of fifteen handler-table pointers (fn_803FE2E0 copies one whole). */
@@ -20,28 +20,10 @@ typedef struct SfdHdlList {
     SfdHdlFn *tbl[15];
 } SfdHdlList;
 
-s32 fn_803FE2E0(SfdHdlList *dst, SfdHdlList *src) {
-    s32 i;
+/* Calls entry k of every handler table of a list, up to the first empty slot or error. */
+static inline s32 SfdHdlRun(SfdHdlList *list, s32 k) {
     SfdHdlFn **p;
-    s32 r;
-
-    *dst = *src;
-    r = 0;
-    for (i = 0, p = src->tbl; i < 15; i++, p++) {
-        if (*p == NULL) {
-            break;
-        }
-        r = (*p)[0](0, 0, 0, 0);
-        if (r != 0) {
-            break;
-        }
-    }
-    return r;
-}
-
-s32 fn_803FE264(SfdHdlList *list) {
     s32 i;
-    SfdHdlFn **p;
     s32 r;
 
     r = 0;
@@ -49,7 +31,7 @@ s32 fn_803FE264(SfdHdlList *list) {
         if (*p == NULL) {
             break;
         }
-        r = (*p)[1](0, 0, 0, 0);
+        r = (*p)[k](0, 0, 0, 0);
         if (r != 0) {
             break;
         }
@@ -57,15 +39,26 @@ s32 fn_803FE264(SfdHdlList *list) {
     return r;
 }
 
+s32 fn_803FE2E0(SfdHdlList *dst, SfdHdlList *src) {
+    *dst = *src;
+    return SfdHdlRun(src, 0);
+}
+
+s32 fn_803FE264(SfdHdlList *list) {
+    return SfdHdlRun(list, 1);
+}
+
 s32 fn_803FE170(SfdHn *hn, SfdStm *stm, SfdHdlFn ***tbls) {
     SfdHdlFn **tbl = *tbls;
     s32 i;
 
     for (i = 0; i < 9; i++) {
+        SfdHdlFn *h;
         stm[i].p08 = NULL;
-        stm[i].hdl = tbl[i];
-        stm[i].f_00 = 0;
+        h = tbl[i];
         stm[i].f_04 = 0;
+        stm[i].f_00 = 0;
+        stm[i].hdl = h;
         stm[i].sj = 8;
         stm[i].f_14 = 8;
         stm[i].f_18 = 8;
