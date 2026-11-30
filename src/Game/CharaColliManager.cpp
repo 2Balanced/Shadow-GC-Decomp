@@ -22,7 +22,16 @@
  * (probes/Game_CharaColliManager_W41.py): with copy propagation off the copies stay, but they add
  * instructions (fn_800C5478 258 of 256) and move nothing the right way; a copy of filter declared
  * first in fn_800C4DE0 is no better. Wave 42 (probes/Game_CharaColliManager_W42.py): the manager
- * as a pointer to const (with a plain local made from it) costs 9 more rows in either query. */
+ * as a pointer to const (with a plain local made from it) costs 9 more rows in either query.
+ * Wave 43, the optimizer-pragma sweep (probes/Game_CharaColliManager_W43p*.py: opt_common_subs,
+ * opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
+ * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around each of the five,
+ * then 14 pairs): fewer instruction rows but a lower objdiff score, so none is kept -
+ * opt_common_subs off takes fn_800C6C80 from 114 rows to 64 (still i r27/kind r18/j r26 where
+ * retail has r26/r27/r25, and two loads formed differently) and opt_propagation off
+ * fn_800C5478 and fn_800C5D74 from 75 to 65, while objdiff drops from 98.7% to 98.5% and from
+ * 98.5% to 96.5%; nothing moves fn_800C4DE0 (37 rows: retail's filter r20 is above the block
+ * temporaries r16-r19 and filterArg r15) or fn_800C5938 (49). */
 #define CHARACOLLI_BASE_MEMBERS
 #include "Game/AttackIgnoreList.h"
 #include "Game/BitTable.h"

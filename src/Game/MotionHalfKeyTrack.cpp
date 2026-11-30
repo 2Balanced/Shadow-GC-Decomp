@@ -23,7 +23,12 @@
  * from the best) the best is 41 rows of 71, with retail's saved registers (b f31, inv f30,
  * inv2 f29, c6 f28) but s in f0 for retail's f13; the function is left as it was (48 rows).
  * Wave 43 (probes/Game_MotionHalfKeyTrack_W43.py): the time parameter declared at any place among
- * the pointer parameters (the EABI keeps it in f1) changes nothing. */
+ * the pointer parameters (the EABI keeps it in f1) changes nothing. The wave-43 pragma sweep
+ * (probes/Game_MotionHalfKeyTrack_W43p.py: each of opt_common_subs, opt_loop_invariants,
+ * opt_lifetimes, opt_pointer_analysis on, opt_propagation, opt_strength_reduction,
+ * opt_dead_assignments, scheduling and peephole around fn_80415530, eleven pairs, the whole-file
+ * forms) leaves it at 52 rows or more (dead assignments off 52 of the 56 measured, propagation
+ * off 74, scheduling off 72; the others do not change its code). */
 /* fn_8041575C takes a pointer to non-const here (see Game/MotionHalfKeyTrack.h). */
 #define MOTIONHALFKEYTRACK_IMPL
 #include <dolphin/types.h>

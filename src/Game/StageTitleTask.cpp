@@ -87,7 +87,11 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * language suffix through an inline function: 14 rows or more. Wave 41
  * (probes/Game_StageTitleTask_W41.py, 14 shapes): copy propagation off, alone or with a named
  * copy of this (plain or const, before or after the buffer) or of stage, and each string through
- * a local with and without it: 14 rows or more. */
+ * a local with and without it: 14 rows or more. Wave 43 (probes/Game_StageTitleTask_W43p.py): none
+ * of opt_common_subs, opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on,
+ * opt_propagation, opt_strength_reduction, opt_dead_assignments, scheduling or peephole around
+ * Load, nor eleven pairs of them, changes its code at all (scheduling off: 24 rows); the
+ * whole-file forms change other functions, so the pragmas are taken. */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];
     if (m_state != 0) {

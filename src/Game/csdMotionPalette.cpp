@@ -17,7 +17,12 @@
  * the layers also differs (retail reloads the layer's cast count after the inner loop). Wave 43
  * (probes/Game_csdMotionPalette_W43.py): the three statics as one struct under pool_data off give
  * InitScene its single base but break SetMatrixPool (stwu) and AllocMatrices (one base for two
- * fields), which match as three objects; the two constants as named static consts are folded. */
+ * fields), which match as three objects; the two constants as named static consts are folded.
+ * Wave 43 pragma sweep (probes/Game_csdMotionPalette_W43p.py; each of opt_common_subs,
+ * opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
+ * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around one function):
+ * nothing helps (InitTextCast 143 rows, InitScene 96; common subexpressions, scheduling or the
+ * peephole pass off make either worse, the others leave the code as it is). */
 #include <string.h>
 
 #include <dolphin/types.h>

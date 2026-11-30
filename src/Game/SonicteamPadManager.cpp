@@ -17,7 +17,14 @@
  * status read before the state pointer, the state as a reference, as a pointer to const or as
  * `states + i`, the status as u32, the switch value in a local, and lifetimes, dead assignments,
  * strength reduction or loop invariants off all keep the same 14 rows; every use written as
- * states[i] (no state pointer) gives 43 to 47. */
+ * states[i] (no state pointer) gives 43 to 47. Wave 43 pragma sweep
+ * (probes/Game_SonicteamPadManager_W43p.py: each of opt_common_subs, opt_loop_invariants,
+ * opt_lifetimes, opt_pointer_analysis on, opt_propagation, opt_strength_reduction,
+ * opt_dead_assignments, scheduling and peephole around the read, twelve pairs, the whole-file
+ * forms): 14 rows or more. So do the status, the state pointer, both or the switch value read
+ * through inline functions, the status read first, and the state pointer only in case 0 with the
+ * other cases on states[i], each with propagation, dead assignments or common subexpressions off
+ * (14 to 48 rows, _W43s.py, _W43s2.py). */
 #include <algorithm>
 
 #include "Game/SonicteamPeripheral.h"

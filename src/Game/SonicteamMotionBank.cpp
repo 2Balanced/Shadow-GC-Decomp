@@ -35,7 +35,13 @@
  * propagation off does not move fn_80412BFC's bare name; nor (wave 42) the separator as a literal,
  * the name declared ahead of the separator, or a static separator. Wave 43
  * (probes/Game_SonicteamMotionBank_W43.py): entry reused as the search loop's variable (one
- * variable, two live ranges) leaves fn_80413318's entry in the last saved register.
+ * variable, two live ranges) leaves fn_80413318's entry in the last saved register. Later in wave
+ * 43, the optimizer-pragma sweep (probes/Game_SonicteamMotionBank_W43p.py: each of
+ * opt_common_subs, opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
+ * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around one of the three):
+ * none closes one. Common subexpressions off takes fn_80413318 from 75 rows to 55 but turns the
+ * event length's mask into a branch; scheduling off takes fn_80412BFC from 33 to 25 (its bare
+ * name stays in r27); fn_80411DEC stays at 17 or worse.
  *
  * What matched the others in wave 39, as it may help elsewhere in this library:
  * - fn_804124DC: FindRecord names the bank's base id (`int base = bank->m_base;`).

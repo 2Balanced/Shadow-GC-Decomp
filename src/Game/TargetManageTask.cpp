@@ -6,38 +6,25 @@
  * File name from the task. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (191 of 197 functions match). HasFlags and LacksFlags match since wave 42 with the
- * test in an inline function that takes the target's pointer (AnyFlag; a member of Target that
- * returns the bool gives the same code), probes/Game_TargetManageTask_W42.py; that table also has
- * StoreDistance through a pointer, a reference or the macro on the lock (14 to 20 rows).
- * - fn_801E7FB4, fn_801E81B0, fn_801E8218: retail copies the placeholder _1 before the vectors it
- *   binds by value. GC/2.7 evaluates inline calls in an argument list first, and the vector's copy
- *   constructor here is inline (it calls fn_800091EC). With an out-of-line copy constructor (a
- *   label at 0x800091EC) these three match, but then boost's value<T> constructor is expanded in the
- *   bind instances, which retail keeps out of line; both cannot hold under GC/2.7.
- * - IsNotOfKind (0x801E8E94), IsFacing (0x801E9014): retail loads the compared values, runs the
- *   shared_ptr destructors and compares afterwards; GC/2.7 compares before the destructors.
- * - StoreDistance (0x801E91D8): retail reads the first lock's pointer between the subtraction and
- *   fn_8040CF2C; GC/2.7 calls operator-> out of line or reads it earlier.
- * - HasFlags (0x801E8FBC), LacksFlags (0x801E8F5C): the operands of one and were swapped (fixed
- *   in wave 42, see above).
- * - fn_801E848C: retail loads 999999.9 straight into f31 on the null branch.
- * Forms tried for each are in the history of this unit; they look like the compiler differences of
- * docs/research-notes.md. Wave 41: the shared pointers of IsNotOfKind in a block with the
- * comparison after it does compare after the destructors, but lays the null path out first and
- * swaps kind and the owner's kind (r30/r31); HasFlags with the operands of & swapped, a ternary,
- * a named lock or `#pragma opt_propagation off` with named copies keeps the and's operand order
- * (probes/Game_TargetManageTask_W41*.py). Wave 42: IsNotOfKind with a goto to the comparison
- * after the block (either path first) or the comparison in an inline function over the kind's
- * address stays above the 12 rows (probes/Game_TargetManageTask_W42b.py). Wave 43
- * (probes/Game_TargetManageTask_W43.py): in the three bind callers retail passes the vector's
- * address as the copy's return value (bl fn_800091EC; mr r6,r3), which is an out-of-line
- * constructor call, not the inline copy constructor. A vector whose implicit copy constructor
- * calls a base's or member's out-of-line one changes nothing; fn_800091EC declared (in a
- * namespace of its own) as returning the vector by value puts _1's copy first, as retail has it,
- * but passes the temporary's stack address (3 rows each in fn_801E81B0 and fn_801E8218). Only a
- * C++ copy constructor at 0x800091EC would give both, and Game/CameraModeMtnViewer.cpp, which is
- * linked from source, defines that address under the C name fn_800091EC. */
+ * NonMatching (194 of 197 functions match). Wave 43 closed three predicates: IsNotOfKind with
+ * `#pragma opt_dead_assignments off` around it and the comparison written kind != ownerKind (the
+ * pragma sweep, probes/Game_TargetManageTask_W43p.py, _W43s.py); IsFacing, which compares with the
+ * float at 0x24 (not m_radius) and subtracts the target's position from position, with the shared
+ * pointer in a block that ends before the comparison (_W43s2.py to _W43s5.py); and StoreDistance,
+ * whose setter takes the offset and its pointer through px (_W43s6.py to _W43s9.py). Earlier:
+ * HasFlags and LacksFlags match since wave 42 (AnyFlag, probes/Game_TargetManageTask_W42.py).
+ * Left: fn_801E7FB4, fn_801E81B0 and fn_801E8218 copy the placeholder _1 before the vectors they
+ * bind by value, and pass each vector's address as the copy's return value (bl fn_800091EC;
+ * mr r6,r3): an out-of-line copy constructor call. With TargetVector's copy constructor declared
+ * out of line the three match (probes/Game_TargetManageTask_W43b.py), but its symbol then has to be
+ * the one at 0x800091EC, which Game/CameraModeMtnViewer.cpp (linked from source) defines under the
+ * C name fn_800091EC that some 300 other units call; one function cannot carry both names without
+ * an assembler entry point or a linker alias, so they stay as they are. (That variant also
+ * expands value<TargetVector>'s copy constructor, which retail keeps out of line.) Earlier in wave 43:
+ * fn_800091EC declared as returning the vector by value puts _1's copy first but passes the
+ * temporary's stack address (3 rows each); a vector whose implicit copy constructor calls a base's
+ * or member's out-of-line one changes nothing (probes/Game_TargetManageTask_W43.py). The pragma
+ * sweep does not move them either (scheduling off takes fn_801E81B0 from 9 rows to 7). */
 #define MSL_ALGORITHM_FOR_EACH
 #define MSL_ALGORITHM_REMOVE_IF
 #define MSL_LIST_ACCESSORS
@@ -131,14 +118,21 @@ UnkTargetManager_80060058 *fn_80060058(void);
 
 /* The predicates the searches bind (names inferred). */
 
-/* Stores the distance squared from position in the target. */
-static inline void SetDistance(const boost::shared_ptr<Target> &t, float distance) {
-    TARGET_DISTANCE(t) = distance;
+/* Stores the length squared of offset in the target (name inferred). The length is taken here, after
+ * the target's pointer is read into a local: retail reads it between the subtraction and
+ * fn_8040CF2C. The pointer is read through px, not the inline operator-> or get(), so that this
+ * function is expanded (wave 43). */
+static inline void SetDistance(const boost::shared_ptr<Target> &t, const Vec3f &offset) {
+    Target *target = t.px;
+    TARGET_DISTANCE(target) = fn_8040CF2C(&offset);
 }
 
+/* Stores the distance squared from position in the target. The position is read through px: in an
+ * argument of an inline call the inline operator-> would be called out of line (wave 43,
+ * probes/Game_TargetManageTask_W43s6.py to _W43s9.py). */
 static void StoreDistance(TargetEntry target, const TargetVector &position) {
-    SetDistance(target->lock(), fn_8040CF2C(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-        &(const Vec3f &)target->lock()->GetPosition(VEC(position)), VEC(position))));
+    SetDistance(target->lock(), ((VectorSubtractFn)fn_8040CD74)(
+        &(const Vec3f &)target->lock().px->GetPosition(VEC(position)), VEC(position)));
 }
 
 /* Whether the target is not active. */
@@ -151,17 +145,26 @@ static bool IsBeyond(TargetEntry target, float rangeSq) {
     return TARGET_DISTANCE(target->lock()) > rangeSq;
 }
 
-/* Whether the target is set and position lies inside its cone (the set direction and the radius as
- * the cosine of the angle). */
+/* Whether the target is set and the direction from it to position lies inside its cone: the dot
+ * product with the set direction below field 0x24 (meaning inferred; m_radius at 0x20 is not
+ * read). The shared pointer lives in a block that ends before the comparison, so that its
+ * destructor runs between the loads and the compare, as retail has it (wave 43,
+ * probes/Game_TargetManageTask_W43s2.py to _W43s5.py). */
 static bool IsFacing(TargetEntry target, const TargetVector &position) {
-    boost::shared_ptr<Target> locked(target->lock());
-    if (!locked->IsPositionSet()) {
-        return false;
+    float dot;
+    float limit;
+    {
+        boost::shared_ptr<Target> locked(target->lock());
+        if (!locked->IsPositionSet()) {
+            return false;
+        }
+        Vec3f direction;
+        fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
+                                    VEC(position), &(const Vec3f &)locked->GetPosition(VEC(position)))));
+        dot = fn_8040CF90(&direction, &locked->m_setPosition);
+        limit = locked->field_0x24;
     }
-    Vec3f direction;
-    fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                &(const Vec3f &)locked->GetPosition(VEC(position)), VEC(position))));
-    return fn_8040CF90(&direction, &locked->m_setPosition) < locked->m_radius;
+    return dot < limit;
 }
 
 /* Whether target has any of flags (name inferred). Read through this inline function, the and
@@ -181,16 +184,20 @@ static bool LacksFlags(TargetEntry target, u32 flags) {
     return !has;
 }
 
-/* Whether the target's owner is not of kind (CharInfo field 0x5C). */
+/* Whether the target's owner is not of kind (CharInfo field 0x5C). The dead-assignment pass is off
+ * for it: then GC/2.7 loads the owner's kind, runs the two destructors and compares afterwards, as
+ * retail does (wave 43, probes/Game_TargetManageTask_W43p.py and _W43s.py). */
+#pragma opt_dead_assignments off
 static bool IsNotOfKind(TargetEntry target, int kind) {
     boost::shared_ptr<Target> locked(target->lock());
     boost::shared_ptr<CharInfo> owner(locked->m_owner.lock());
     if (owner.get() != 0) {
         int ownerKind = owner->field_0x5C;
-        return ownerKind != kind;
+        return kind != ownerKind;
     }
     return true;
 }
+#pragma opt_dead_assignments reset
 
 /* Whether the target lies outside the cone of cosine cosAngle about direction from position. */
 static bool IsOutsideCone(TargetEntry target, const TargetVector &position, const TargetVector &direction,

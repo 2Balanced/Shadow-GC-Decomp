@@ -9,47 +9,21 @@
  * from the class's role; other names are inferred. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: every function body matches, but the unit does not link in place, and what is left is
- * one crossed pair of shared_ptr control blocks. Retail's .sbss is 12 bytes at 0x805EDFB0: the byte
- * static s_screenGuard (0x805EDFB0), then the guard bytes of the two control blocks, @505 at
- * 0x805EDFB4 and @482 at 0x805EDFB8, each byte followed by a three-byte gap; ours is nine bytes with
- * the same three records but our CameraManagerUnit guard first. The guards are read through r13, so
- * the inverted pair alone costs two addi immediates: 0x8000d33c, in
- * __ct<CameraManagerUnit>__shared_ptr<CameraManagerUnit>FPQ..., holds 880d2b74 where retail has
- * 880d2b78, and 0x8000d7bc, in the CameraShake one, holds the same two displacements the other way
- * round. The same crossing runs through the checked_deleter half of both control blocks: retail's
- * dispose__ of the CameraManagerUnit block (.text+0xe54), its type name (@749, the 72 bytes at
- * 0x804AA480) and its __RTTI__Q25boostN12checked_deleter...E record (.sdata+0x28) all come first,
- * while ours put CameraShake's three first (dispose__ at .text+0x1150) and cost 0x8000defc, the
- * 84 bytes of type names at 0x804AA4C0..0x804AA514 and two .sdata words. The two shared_ptr and
- * control-block constructors, the two control-block vtables in .data (CameraShake's at +0xc,
- * CameraManagerUnit's at +0x30) and the impl __RTTI__ records at .sdata+0x8 and +0x10 already follow
- * retail, so only the deleter half is crossed; and the order does not answer to the shape of the
- * source: including CameraManagerUnit.h before CameraShake.h, and keeping the CameraShake new behind
- * the CameraManagerUnit one behind a file-scope inline helper, were both tried and changed nothing
- * (the helper also cost an out-of-line MakeShake). Wave 39: retail does have that out-of-line
- * helper (0x8000D728, called from fn_8000D664), so MakeShake is back and both functions match
- * again; the crossed pair is as before. Its two "guards" are the zero bytes the compiler copies a
- * checked_deleter temporary from: ours number CameraManagerUnit's first wherever MakeShake is
- * defined (ahead of fn_8000D664, or at the end of the file behind a declaration) and also when an
- * unused function defined after fn_8000D1E0 builds a shared_ptr<CameraShake> first. The first two macros below are what puts our
- * .data records exactly where retail's are, the 4-byte gap retail has at its end
- * (gap_07_8051C594_data) aside: the shared_ptr base destructor goes to the library, which retires
- * our local copy of the base's vtable, its __RTTI__ record and its .sdata word, and std::exception's
- * what() goes out of line, which retires our local copy of that vtable, its RTTI and the
- * "exception" string; retail's object references all three by name.
- * Retail also has an unused function first (stripped), whose instances the vector's begin and end and
- * fn_8000D0F0 are.
- * Wave 42: the two control blocks' destructors (62% since the base destructor went to the library)
- * match when the base destructor stays declared out of line, so that no vtable of the base is
- * emitted here, but is defined inline after the class (`inline sp_counted_base::~sp_counted_base()
- * {}`): they then inline it as retail's do, and .sdata keeps its layout. Not kept: it needs a guarded
- * addition to boost/detail/sp_counted_base_impl.hpp, renumbers this unit's @N locals by 2 to 8, and
- * the crossed deleter pair still blocks the link. The crossing itself did not answer to an early
- * sizeof of the CameraManagerUnit deleter or control block, an unused inline function using that
- * deleter, or an early inline shared_ptr<CameraManagerUnit> maker (probes/Game_CameraManager_W42b.py). */
+ * Matching since wave 43. What held it since wave 38 was one crossed pair of shared_ptr control
+ * blocks: retail has CameraShake's checked_deleter guard byte first in .sbss (0x805EDFB4, then
+ * CameraManagerUnit's at 0x805EDFB8) but CameraManagerUnit's dispose/get_deleter, deleter type name
+ * and __RTTI__ record first, which is the order GC/2.7 gives when CameraShake's shared_ptr
+ * constructor is instantiated first: MakeShake is an ordinary function (an inline one is
+ * instantiated only when it is generated, after fn_8000D1E0), see there. The two control blocks'
+ * destructors inline the base destructor, defined inline below the includes (wave 42 had it in
+ * the boost header). std::exception's what() is inline again (no MSL_EXCEPTION_WHAT_OUT_OF_LINE):
+ * its local vtable is what makes that class's RTTI name come ahead of std::bad_alloc's in .rodata,
+ * as in retail; our weak copies of that vtable and of what(), and of the base's vtable and
+ * destructor, fold into the game's (0x8051C4A4, 0x8000A198, 0x8051C45C, 0x80009500) and the
+ * "exception" string is dropped with them, so the link is byte-identical although objdiff shows
+ * them in .data and .rodata. Retail also has an unused function first (stripped), whose instances
+ * the vector's begin and end and fn_8000D0F0 are (probes/Game_CameraManager_W42*.py, _W43.py). */
 #define BOOST_SP_EXTERN_BASE_DESTRUCTOR
-#define MSL_EXCEPTION_WHAT_OUT_OF_LINE
 #define MSL_NEW_INLINE_BAD_ALLOC
 #define MSL_VECTOR_AT
 #define MSL_VECTOR_DESTROY_ALL_LATE
@@ -66,6 +40,15 @@
 #include "Game/MathTypes.h"
 #include "Game/ScreenHolder.h"
 #include "boost/shared_ptr.hpp"
+
+/* The control blocks' base destructor: declared out of line by BOOST_SP_EXTERN_BASE_DESTRUCTOR
+ * and defined inline here, so that the two control blocks' destructors inline it as retail's do
+ * (its weak copy and vtable fold into the game's at 0x80009500 and 0x8051C45C). */
+namespace boost {
+namespace detail {
+inline sp_counted_base::~sp_counted_base() {}
+} // namespace detail
+} // namespace boost
 
 using SonicteamUSA::System::Camera::CameraFactory;
 using SonicteamUSA::System::Camera::CameraManagerUnit;
@@ -211,9 +194,12 @@ extern "C" void fn_8000D8EC(CameraManager *manager, int kind, int index, float s
     fn_8000D0F0(manager, index)->m_shake = fn_8000EDD0(kind, strength);
 }
 
-/* A shake from its values. Retail has it out of line (0x8000D728), as GC/2.7 emits an inline
- * function whose body calls inline functions. */
-inline boost::shared_ptr<CameraShake> MakeShake(float duration, float amplitude, float frequency) {
+/* A shake from its values (0x8000D728). An ordinary function, not an inline one: its use of the
+ * shared_ptr<CameraShake> constructor is then instantiated when it is read, ahead of
+ * fn_8000D1E0's use of the CameraManagerUnit one, which numbers CameraShake's checked_deleter
+ * temporary and control block first, as retail's .sbss, dispose order and .sdata records show
+ * (wave 43, probes/Game_CameraManager_W43.py). It is still emitted behind fn_8000D664. */
+boost::shared_ptr<CameraShake> MakeShake(float duration, float amplitude, float frequency) {
     return boost::shared_ptr<CameraShake>(new CameraShake(duration, amplitude, frequency));
 }
 

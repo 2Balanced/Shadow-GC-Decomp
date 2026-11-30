@@ -9,7 +9,8 @@
  * the player pointer (lwz rN, 0(r3)) above the store of the link register or the copy of r3, as in
  * fn_80334480 of Game/VehiclePathMove.cpp; GC/2.7 does that with a const object parameter, so the
  * four are declared that way here (callers in other units may declare them either way). fn_8009339C
- * (89%) keeps the player pointer in r31 and reaches the tilt quaternion through a copy of it in
+ * (89% before wave 43, 4 rows since: see the end) keeps the player pointer in r31 and reaches the
+ * tilt quaternion through a copy of it in
  * r4; GC/2.7 allocates the registers differently. Retail makes that copy once per statement where
  * the statement uses the pointer twice (mr r4,r31 before the dot product and before the slerp, after
  * which r31 is reused for the tilt's address), as if each statement read the pointer through
@@ -27,7 +28,22 @@
  * the dot product and the slerp (11 rows: each statement loads it afresh, lwz r4,0(r30), where
  * retail copies r31), the fields as a reference, and the slerp's destination through inline
  * wrappers (either parameter order: the address is recomputed after the call) do not give the
- * copies. */
+ * copies. Wave 43 pragma sweep (probes/Game_PlayerUtil_W43p.py: each of opt_common_subs,
+ * opt_loop_invariants, opt_lifetimes, opt_pointer_analysis on, opt_propagation,
+ * opt_strength_reduction, opt_dead_assignments, scheduling and peephole around fn_8009339C, ten
+ * pairs, and the whole-file forms): nothing goes below its 14 rows on the shape of that time
+ * (propagation or dead assignments off 18, scheduling off 26); neither do the dot product and the
+ * slerp as inline members of the fields struct or as helpers taking a const pointer (14 to 35
+ * rows, _W43s.py). On the get() shape above (11 rows), with the player parameter a pointer to
+ * const and the dead-assignment pass off, GC/2.7 merges the get() reads with the first one and
+ * copies it per statement as retail does: 4 rows left (probes/Game_PlayerUtil_W43p2.py), kept.
+ * What is left is the order of two address computations ahead of the last fn_8040B67C call:
+ * retail forms the return slot (addi r3,r1,0x18) before the up vector's address (addi r5,r1,0xc),
+ * GC/2.7 the other way round. The up vector named (its stack slot moves above the temporaries),
+ * named in a block, as a const reference, through an inline function, as named or partly named
+ * floats, the inner call through an inline assignment wrapper, fn_8040B67C declared with
+ * reference parameters (in a namespace of its own) and each other pragma together with dead
+ * assignments off stay at 4 to 26 rows. */
 #include "Game/MathConstants.h"
 #include "Game/MathTypes.h"
 #include "Game/Player.h"
@@ -437,18 +453,24 @@ extern "C" Quatf fn_800934FC(const Vec3f *up) {
     return fn_8040C874(&axis, fn_80015D68(fn_8040CF90(&worldUp, &to)));
 }
 
-/* Sets the player's ground up and turns the player towards it. */
-extern "C" void fn_8009339C(boost::shared_ptr<PlayerBase> *player, const Vec3f *up) {
+/* Sets the player's ground up and turns the player towards it. The player is reached through a
+ * pointer to const and each statement reads its pointer through get(), with the dead-assignment
+ * pass off: GC/2.7 then merges those reads with the first one and copies it once per statement,
+ * as retail does (wave 43, probes/Game_PlayerUtil_W43p2.py; 4 rows left, see the header). */
+#pragma opt_dead_assignments off
+extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const Vec3f *up) {
     fn_800091D0(&Fields(player->px)->m_groundUp, up);
-    UnkPlayerFields_800930AC *fields = Fields(player->px);
-    fn_8007A34C(&fields->field_0x1D4, &(const Quatf &)fn_800934FC(&fields->m_groundUp));
+    fn_8007A34C(&Fields(player->get())->field_0x1D4,
+                &(const Quatf &)fn_800934FC(&Fields(player->get())->m_groundUp));
     Fields(player->operator->())->field_0x1E4 =
         fn_8040B228(&Fields(player->operator->())->field_0x1D4);
     float rate = 15.0f * (lbl_805FAD38 / 180.0f) /
-                 fn_80015D68(fn_8040CF90(&fields->field_0x17C, &fields->m_groundUp));
+                 fn_80015D68(fn_8040CF90(&Fields(player->get())->field_0x17C,
+                                         &Fields(player->get())->m_groundUp));
     rate = fn_800704AC(rate, s_maxTilt);
-    fn_8007A34C(&fields->field_0x188,
-                &(const Quatf &)fn_8040C3EC(&fields->field_0x188, &fields->field_0x1D4, rate));
+    fn_8007A34C(&Fields(player->get())->field_0x188,
+                &(const Quatf &)fn_8040C3EC(&Fields(player->get())->field_0x188,
+                                            &Fields(player->get())->field_0x1D4, rate));
     Fields(player->operator->())->field_0x198 =
         fn_8040B228(&Fields(player->operator->())->field_0x188);
     fn_800091D0(&Fields(player->px)->field_0x17C,
@@ -457,6 +479,7 @@ extern "C" void fn_8009339C(boost::shared_ptr<PlayerBase> *player, const Vec3f *
     fn_8040C958(&Fields(player->px)->field_0x188);
     fn_8040C958(&Fields(player->px)->field_0x1D4);
 }
+#pragma opt_dead_assignments reset
 
 /* Whether the player is on ground no steeper than s_maxSlope. */
 extern "C" bool fn_8009330C(boost::shared_ptr<PlayerBase> *player) {

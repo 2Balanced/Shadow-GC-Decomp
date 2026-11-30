@@ -1070,7 +1070,7 @@ config.libs = [
             Object(Matching, "Game/CameraAdjust.cpp"),
             Object(Matching, "Game/CameraBlend.cpp"),
             Object(Matching, "Game/CameraFactory.cpp"),
-            Object(NonMatching, "Game/CameraManager.cpp"),
+            Object(Matching, "Game/CameraManager.cpp"),
             Object(Matching, "Game/CameraManagerUnit.cpp"),
             Object(Matching, "Game/CameraMode.cpp"),
             Object(Matching, "Game/CameraModeFixEye.cpp"),

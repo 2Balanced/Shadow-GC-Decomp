@@ -25,7 +25,20 @@
  * (probes/Game_BulletUtil_W42.py): fn_8005AFE4 with the node read through the iterator each time,
  * or the object declared ahead of the node, keeps its node/object swap (11 or 12 rows). Wave 43
  * (probes/Game_BulletUtil_W43.py): the node read through an inline getter of the iterator, in the
- * loop condition, in the body or both, makes all three worse. */
+ * loop condition, in the body or both, makes all three worse. Wave 43, the optimizer-pragma
+ * sweep (probes/Game_BulletUtil_W43p*.py; opt_common_subs, opt_loop_invariants, opt_lifetimes,
+ * opt_pointer_analysis on, opt_propagation, opt_strength_reduction, opt_dead_assignments,
+ * scheduling and peephole, each around one function, then 13 pairs): opt_dead_assignments off
+ * takes fn_8005A9D0 from 24 rows to 12 and is kept there (left: retail's object r26 and hoisted
+ * &result.m_normal r25 sit above the manager r21 and the contacts r20, GC/2.7 has the two pairs
+ * the other way round; 25 declaration orders and inline getters of the manager, the contacts
+ * and the object, with and without the pragma, and its pointer parameters non-const, stay at 12
+ * or more, probes/Game_BulletUtil_W43s*);
+ * nothing improves fn_8005AFE4 (11) or fn_8005B2F0 (16; 11 with the wave-41 shape, which no
+ * pragma or pair improves either, _W43p3). Measured with them: opt_strength_reduction is
+ * accepted but changes no code (also not in a strided test loop GC/2.7 strength-reduces),
+ * opt_lifetimes changes nothing here (it does in ClumpUpdater), and peephole off changes code
+ * only for the whole file: wrapped around one function it is a no-op. */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"
@@ -314,7 +327,9 @@ extern "C" HitResult fn_8005AFE4(int kind, const Vec3f *from, const Vec3f *to,
 
 /* What the laser moving from from to to hits first, with its attack collision: what its attack
  * ignores lets it pass, and with stop set it stops at what its attack meets (Game/BulletLaser.cpp
- * calls it by its address). A hit point is pulled back a tenth of a unit along the move. */
+ * calls it by its address). A hit point is pulled back a tenth of a unit along the move. The
+ * dead-assignment pass is off for it: 12 rows left instead of 24 (see the header). */
+#pragma opt_dead_assignments off
 extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
                                  const boost::shared_ptr<CharaColliAttack> *attack, bool stop) {
     UnkLine_80020A20 line;
@@ -376,6 +391,7 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
     }
     return HitResult(false);
 }
+#pragma opt_dead_assignments reset
 
 /* Creates the attack collision of a bullet: of kind 5, flags 0x40, the given damage and
  * callbacks, for owner (side is not used; other units call it by its address). */
