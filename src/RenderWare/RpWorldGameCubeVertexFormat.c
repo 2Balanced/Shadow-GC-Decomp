@@ -16,11 +16,12 @@
  * fn_8046FF34: the field update is an inline function (SetField, mask & value), which shifts a
  * variable mask in the register of its constant, and the first texture's count declares its
  * count ahead of its counter (the other seven declare the counter first), as retail's
- * registers show (probes/RenderWare_RpWorldGameCubeVertexFormat_W43.py). fn_8046F6CC (92%)
- * differs in the scheduling of its texture cases: retail keeps the shifted one in r3 and forms
- * the array record's address after it, except in TEX4, whose shift reads another word (named
- * scale, shift and word locals tried, _W43b.py). The texture shifts of TEX1..TEX3 are masked
- * after the shift, as retail computes them. */
+ * registers show (probes/RenderWare_RpWorldGameCubeVertexFormat_W43.py), and since wave 44
+ * fn_8046F6CC: its texture cases assign the component type and then the scale to two locals of
+ * the function (not of the case's block: those are folded back into the call) ahead of the
+ * call, which keeps the shifted one in r3 as retail does (_W44.py; the other order, the scale
+ * alone, and the scale through an inline function leave it in r0). The texture shifts of
+ * TEX1..TEX3 are masked after the shift, as retail computes them. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -252,6 +253,8 @@ void fn_8046F6CC(RwGameCubeVtxDesc *desc, RwGameCubeInstHeader *header, RwGameCu
                  s32 packedNormals, const RwV3d *offset) {
     u32 attr;
     u32 n = 0;
+    f32 scale;
+    s32 type;
 
     for (attr = GX_VA_POS; attr < GX_VA_TEX7 + 1; attr++) {
         switch (attr) {
@@ -300,65 +303,73 @@ void fn_8046F6CC(RwGameCubeVtxDesc *desc, RwGameCubeInstHeader *header, RwGameCu
             break;
         case GX_VA_TEX0:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 0))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatA >> 22) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)(1 << ((desc->vatA >> 25) & 0x1F)));
+                type = (desc->vatA >> 22) & 7;
+                scale = (f32)(1 << ((desc->vatA >> 25) & 0x1F));
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX1:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 1))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatB >> 1) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)((1 << (desc->vatB >> 4)) & 0x1F));
+                type = (desc->vatB >> 1) & 7;
+                scale = (f32)((1 << (desc->vatB >> 4)) & 0x1F);
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX2:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 2))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatB >> 10) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)((1 << (desc->vatB >> 13)) & 0x1F));
+                type = (desc->vatB >> 10) & 7;
+                scale = (f32)((1 << (desc->vatB >> 13)) & 0x1F);
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX3:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 3))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatB >> 19) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)((1 << (desc->vatB >> 22)) & 0x1F));
+                type = (desc->vatB >> 19) & 7;
+                scale = (f32)((1 << (desc->vatB >> 22)) & 0x1F);
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX4:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 4))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatB >> 28) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)(1 << (desc->vatC & 0x1F)));
+                type = (desc->vatB >> 28) & 7;
+                scale = (f32)(1 << (desc->vatC & 0x1F));
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX5:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 5))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatC >> 6) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)(1 << ((desc->vatC >> 9) & 0x1F)));
+                type = (desc->vatC >> 6) & 7;
+                scale = (f32)(1 << ((desc->vatC >> 9) & 0x1F));
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX6:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 6))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatC >> 15) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)(1 << ((desc->vatC >> 18) & 0x1F)));
+                type = (desc->vatC >> 15) & 7;
+                scale = (f32)(1 << ((desc->vatC >> 18) & 0x1F));
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;
         case GX_VA_TEX7:
             if (INDEXED(RWGAMECUBE_TEX_TYPE(desc, 7))) {
-                fn_8046A270(header->arrays[n].data, arrays->data[attr], (desc->vatC >> 24) & 7,
-                            arrays->num[attr], header->arrays[n].stride,
-                            (f32)(1 << ((desc->vatC >> 27) & 0x1F)));
+                type = (desc->vatC >> 24) & 7;
+                scale = (f32)(1 << ((desc->vatC >> 27) & 0x1F));
+                fn_8046A270(header->arrays[n].data, arrays->data[attr], type, arrays->num[attr],
+                            header->arrays[n].stride, scale);
                 n++;
             }
             break;

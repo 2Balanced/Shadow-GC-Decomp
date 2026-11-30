@@ -11,10 +11,20 @@
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
  * Matching: fn_8046B110 (the geometry is the typed first parameter: a void * parameter copied
- * into a typed local costs three saved registers), fn_8046B554, fn_8046BEC4. fn_8046B79C and
- * fn_8046C0D4 have retail's instruction count but other saved-register assignments; retail also
- * keeps a copy of the instance data as the header (mr r21,r25 in fn_8046C0D4) that no spelling
- * tried here reproduces (probes/RenderWare_RpGeometryGameCubeInstance.py). */
+ * into a typed local costs three saved registers), fn_8046B554, fn_8046BEC4. fn_8046B79C has
+ * retail's instruction count but other saved-register assignments.
+ * Wave 44, fn_8046C0D4 (3 rows left of 255): what gives retail's registers is (1) the array and
+ * index set-up through inline functions (GeometryArrays, GeometryIndices: the mesh's indices
+ * are then a parameter temporary, which GC/1.3.2 ranks above the locals, r28), (2) a counter of
+ * its own for the second loop (a variable's second loop is renamed and ranked with the
+ * temporaries; its first is ranked by its declaration), (3) the list records walked by pointer
+ * and the mesh offset as a variable stepped between data and lists, as retail orders the four
+ * steps, and (4) the declaration order below: locals take descending registers in that order,
+ * and a copy (instSize of size, header of the instance data) keeps a register of its own when
+ * the original's is taken by a later variable, which is retail's mr r26,r23 and mr r21,r25.
+ * Left: retail adds lists and listsSize before the 31 and starts the mesh offset as a copy of
+ * the counter (mr r27,r25); thirty spellings of the placement leave both as they are
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W44*.py; build/t/hill.py-style order search). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -386,46 +396,75 @@ RwGameCubeVtxDesc *fn_8046BEC4(RpGeometry *geom) {
 /* Instances a geometry drawn with its own arrays into display lists, one per mesh, in a
  * resource entry of `owner`: allocated here for rpGEOMETRYNATIVEINSTANCE geometries, from
  * the resource arena otherwise. Returns the entry. */
-RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
-    RwGameCubeArrays arrays;
-    u16 *indices[26];
-    s32 instSize;
-    RwGameCubeInstHeader *header;
-    u32 headerSize;
-    u32 listsSize;
-    u32 primitive;
-    u32 listSize;
-    u32 size;
-    RwResEntry *entry;
-    RwGameCubeVtxDesc *desc;
-    RwGameCubeDisplayList *lists;
-    u8 *instData;
-    u8 *data;
-    u32 i;
-    s32 j;
+/* The attribute arrays of a geometry, by GX attribute. */
+static inline void GeometryArrays(RpGeometry *geom, RwGameCubeArrays *arrays) {
     RpMorphTarget *morph;
+    s32 j;
 
-    desc = fn_8046BEC4(geom);
     if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
         fn_80462E1C();
     }
     morph = geom->morphTarget;
-    arrays.num[GX_VA_POS] = geom->numVertices;
-    arrays.data[GX_VA_POS] = morph->verts;
+    arrays->num[GX_VA_POS] = geom->numVertices;
+    arrays->data[GX_VA_POS] = morph->verts;
     if (geom->flags & 0x10) {
-        arrays.num[GX_VA_NRM] = geom->numVertices;
-        arrays.data[GX_VA_NRM] = morph->normals;
+        arrays->num[GX_VA_NRM] = geom->numVertices;
+        arrays->data[GX_VA_NRM] = morph->normals;
     }
     if (geom->flags & 8) {
-        arrays.num[GX_VA_CLR0] = geom->numVertices;
-        arrays.data[GX_VA_CLR0] = geom->preLitLum;
+        arrays->num[GX_VA_CLR0] = geom->numVertices;
+        arrays->data[GX_VA_CLR0] = geom->preLitLum;
     }
     if (geom->flags & 0x84) {
         for (j = 0; j < geom->numTexCoordSets; j++) {
-            arrays.num[GX_VA_TEX0 + j] = geom->numVertices;
-            arrays.data[GX_VA_TEX0 + j] = geom->texCoords[j];
+            arrays->num[GX_VA_TEX0 + j] = geom->numVertices;
+            arrays->data[GX_VA_TEX0 + j] = geom->texCoords[j];
         }
     }
+}
+
+/* One index list for every attribute array a geometry has. */
+static inline void GeometryIndices(RpGeometry *geom, u16 **indices, u16 *meshIndices) {
+    s32 j;
+
+    if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
+        fn_80462E1C();
+    }
+    indices[GX_VA_POS] = meshIndices;
+    if (geom->flags & 0x10) {
+        indices[GX_VA_NRM] = meshIndices;
+    }
+    if (geom->flags & 8) {
+        indices[GX_VA_CLR0] = meshIndices;
+    }
+    if (geom->flags & 0x84) {
+        for (j = 0; j < geom->numTexCoordSets; j++) {
+            indices[GX_VA_TEX0 + j] = meshIndices;
+        }
+    }
+}
+
+RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
+    RwGameCubeArrays arrays;
+    u16 *indices[26];
+    u32 offset;
+    s32 instSize;
+    u32 k;
+    u8 *data;
+    RwGameCubeDisplayList *lists;
+    u32 size;
+    u32 listsSize;
+    u8 *instData;
+    RwResEntry *entry;
+    RwGameCubeVtxDesc *desc;
+    u32 primitive;
+    u32 headerSize;
+    RwGameCubeInstHeader *header;
+    u32 i;
+    u32 listSize;
+
+    desc = fn_8046BEC4(geom);
+    GeometryArrays(geom, &arrays);
 
     headerSize = fn_8046EE8C(desc);
     listsSize = geom->mesh->numMeshes * 8;
@@ -459,31 +498,17 @@ RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     header->flags = 0;
     SET_ALPHA_FLAG(header, geom);
 
-    lists = (RwGameCubeDisplayList *)((u8 *)header + headerSize);
+    lists = (RwGameCubeDisplayList *)(instData + headerSize);
     data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
-    for (i = 0; i < geom->mesh->numMeshes; i++) {
-        u16 *meshIndices;
-        listSize = fn_8046B094(desc, 1, RPMESHES(geom->mesh)[i].numIndices);
-        fn_8046B0E0((void **)&lists[i], i, listSize, data);
-        meshIndices = RPMESHES(geom->mesh)[i].indices;
-        if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
-            fn_80462E1C();
-        }
-        indices[GX_VA_POS] = meshIndices;
-        if (geom->flags & 0x10) {
-            indices[GX_VA_NRM] = meshIndices;
-        }
-        if (geom->flags & 8) {
-            indices[GX_VA_CLR0] = meshIndices;
-        }
-        if (geom->flags & 0x84) {
-            for (j = 0; j < geom->numTexCoordSets; j++) {
-                indices[GX_VA_TEX0 + j] = meshIndices;
-            }
-        }
-        fn_8046E594(desc, &lists[i], indices, RPMESHES(geom->mesh)[i].numIndices, 0, fn_8046ACBC(desc), 1,
+    for (k = 0, offset = 0; k < geom->mesh->numMeshes; k++) {
+        listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices);
+        fn_8046B0E0((void **)lists, k, listSize, data);
+        GeometryIndices(geom, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->indices);
+        fn_8046E594(desc, lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, 0, fn_8046ACBC(desc), 1,
                     primitive, NULL);
         data += listSize;
+        offset += sizeof(RpMesh);
+        lists++;
     }
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 0, 0);

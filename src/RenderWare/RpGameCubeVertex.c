@@ -9,7 +9,9 @@
  * copy of numIndices (retail makes it after the allocation's size) and the inner loop, where retail
  * keeps the remapped index in r12 apart from the loop bound (probes/RenderWare_RpGameCubeVertex.py).
  * fn_80465ED4 allocates through RwMalloc itself (through the inline rwAlloc the header size and
- * the result trade r30/r31); its copy loop's element size and walker offset still trade r26/r27.
+ * the result trade r30/r31); wave 44: its copy loop declares the source ahead of the destination
+ * (retail's r21/r20); the element size and the weld-table offset still trade r27/r26 under every
+ * declaration order, record types and an inline copy helper (_W44.py, _W44b.py, _W44c.py).
  * fn_80466194 (a draft) is left too. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
@@ -202,8 +204,8 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
     { u32 i; for (i = 0; i < streams; i++) {
         u32 j;
         u32 size = rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
-        u8 *dest = (u8 *)result[i * 2];
         u8 *source = *(u8 **)(inputs + i * 0x18);
+        u8 *dest = (u8 *)result[i * 2];
         { for (j = 0; j < vertices; j++) {
             if (((s32 *)descriptors[i * 2])[j] == -1) {
                 memcpy(dest, source, size);

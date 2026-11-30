@@ -16,6 +16,12 @@
  * Wave 43: `#pragma opt_lifetimes off` around fn_8046D4C8 takes it from 125 to 118 rows (not
  * kept); the other scoped optimizer pragmas change neither function for the better
  * (probes/RenderWare_W43_pragmas.py).
+ * Wave 44: fn_8046D4C8 (5 rows left of 256) takes the shape found for its twin fn_8046C0D4 in
+ * RpGeometryGameCubeInstance.c (inline SectorArrays and SectorIndices, a counter of its own and
+ * an explicit mesh offset in the second loop, the list records walked by pointer) and its own
+ * declaration order, found by an order search; the same two differences are left (lists +
+ * listsSize before the 31, the mesh offset started as a copy of the counter). fn_8046CB94 is as
+ * it was.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -387,44 +393,73 @@ RwGameCubeVtxDesc *fn_8046D2B8(RpWorld *world, RpWorldSector *sector) {
 }
 
 /* fn_8046C0D4 for a world sector drawn with its own arrays. */
-RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwResEntry **ownerRef) {
-    RwGameCubeArrays arrays;
-    u16 *indices[26];
-    RwGameCubeInstHeader *header;
-    u32 headerSize;
-    u32 listsSize;
-    u32 primitive;
-    u32 listSize;
-    RwResEntry *entry;
-    u8 *data;
-    s32 instSize;
-    RwGameCubeVtxDesc *desc;
-    RwGameCubeDisplayList *lists;
-    u8 *instData;
-    u32 size;
-    u32 i;
+/* The attribute arrays of a world sector, by GX attribute. */
+static inline void SectorArrays(RpWorld *world, RpWorldSector *sector, RwGameCubeArrays *arrays) {
     s32 j;
 
-    desc = fn_8046D2B8(world, sector);
     if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
         fn_80462E1C();
     }
-    arrays.num[GX_VA_POS] = sector->numVertices;
-    arrays.data[GX_VA_POS] = sector->vertices;
+    arrays->num[GX_VA_POS] = sector->numVertices;
+    arrays->data[GX_VA_POS] = sector->vertices;
     if (world->flags & 0x10) {
-        arrays.num[GX_VA_NRM] = sector->numVertices;
-        arrays.data[GX_VA_NRM] = sector->normals;
+        arrays->num[GX_VA_NRM] = sector->numVertices;
+        arrays->data[GX_VA_NRM] = sector->normals;
     }
     if (world->flags & 8) {
-        arrays.num[GX_VA_CLR0] = sector->numVertices;
-        arrays.data[GX_VA_CLR0] = sector->preLitLum;
+        arrays->num[GX_VA_CLR0] = sector->numVertices;
+        arrays->data[GX_VA_CLR0] = sector->preLitLum;
     }
     if (world->flags & 0x84) {
         for (j = 0; j < world->numTexCoordSets; j++) {
-            arrays.num[GX_VA_TEX0 + j] = sector->numVertices;
-            arrays.data[GX_VA_TEX0 + j] = sector->texCoords[j];
+            arrays->num[GX_VA_TEX0 + j] = sector->numVertices;
+            arrays->data[GX_VA_TEX0 + j] = sector->texCoords[j];
         }
     }
+}
+
+/* One index list for every attribute array a world has. */
+static inline void SectorIndices(RpWorld *world, u16 **indices, u16 *meshIndices) {
+    s32 j;
+
+    if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
+        fn_80462E1C();
+    }
+    indices[GX_VA_POS] = meshIndices;
+    if (world->flags & 0x10) {
+        indices[GX_VA_NRM] = meshIndices;
+    }
+    if (world->flags & 8) {
+        indices[GX_VA_CLR0] = meshIndices;
+    }
+    if (world->flags & 0x84) {
+        for (j = 0; j < world->numTexCoordSets; j++) {
+            indices[GX_VA_TEX0 + j] = meshIndices;
+        }
+    }
+}
+
+RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwResEntry **ownerRef) {
+    RwGameCubeArrays arrays;
+    u16 *indices[26];
+    u32 offset;
+    u32 headerSize;
+    s32 instSize;
+    u32 k;
+    u8 *instData;
+    u8 *data;
+    RwGameCubeDisplayList *lists;
+    u32 listsSize;
+    RwResEntry *entry;
+    u32 size;
+    u32 listSize;
+    u32 i;
+    RwGameCubeInstHeader *header;
+    RwGameCubeVtxDesc *desc;
+    u32 primitive;
+
+    desc = fn_8046D2B8(world, sector);
+    SectorArrays(world, sector, &arrays);
 
     headerSize = fn_8046EE8C(desc);
     listsSize = sector->mesh->numMeshes * 8;
@@ -458,31 +493,17 @@ RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwRe
     header->flags = 0;
     SET_ALPHA_FLAG(header, world, sector);
 
-    lists = (RwGameCubeDisplayList *)((u8 *)header + headerSize);
+    lists = (RwGameCubeDisplayList *)(instData + headerSize);
     data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
-    for (i = 0; i < sector->mesh->numMeshes; i++) {
-        u16 *meshIndices;
-        listSize = fn_8046B094(desc, 1, RPMESHES(sector->mesh)[i].numIndices);
-        fn_8046B0E0((void **)&lists[i], i, listSize, data);
-        meshIndices = RPMESHES(sector->mesh)[i].indices;
-        if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
-            fn_80462E1C();
-        }
-        indices[GX_VA_POS] = meshIndices;
-        if (world->flags & 0x10) {
-            indices[GX_VA_NRM] = meshIndices;
-        }
-        if (world->flags & 8) {
-            indices[GX_VA_CLR0] = meshIndices;
-        }
-        if (world->flags & 0x84) {
-            for (j = 0; j < world->numTexCoordSets; j++) {
-                indices[GX_VA_TEX0 + j] = meshIndices;
-            }
-        }
-        fn_8046E594(desc, &lists[i], indices, RPMESHES(sector->mesh)[i].numIndices, 0, fn_8046ACBC(desc), 1,
+    for (k = 0, offset = 0; k < sector->mesh->numMeshes; k++) {
+        listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices);
+        fn_8046B0E0((void **)lists, k, listSize, data);
+        SectorIndices(world, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->indices);
+        fn_8046E594(desc, lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, 0, fn_8046ACBC(desc), 1,
                     primitive, &sector->unk6C);
         data += listSize;
+        offset += sizeof(RpMesh);
+        lists++;
     }
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 1, &sector->unk6C);
