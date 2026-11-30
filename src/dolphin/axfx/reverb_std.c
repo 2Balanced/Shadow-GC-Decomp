@@ -28,7 +28,17 @@
  * strength-reduced pointers start from and one more saved register (42 rows). A typed local made
  * from a void * parameter, the parameter declared register, DLcreate as a static (auto-inlined)
  * function or with a copy of its length, and the pre-delay block in an inline or static helper
- * change nothing. */
+ * change nothing.
+ *
+ * Wave 43 (probes/dolphin_axfx_reverb_std_W43.py): the all-pass loop counted by a counter of its
+ * own (j) gives the comb counter retail's register (k r24 above i r23) and takes the function from
+ * 108 to 95 rows, with i declared first (the other declaration orders give more); what is left is
+ * the work pointer (r23 for retail's r31, the hoisted constant, the line pointers and the counters
+ * one register higher) and DLcreate's length/size order. Without effect or worse: a const copy of
+ * the work pointer declared first or last (111, 121 rows, eight instructions more), the parameter
+ * itself const, `i * 2 + k` for the index, a counter of its own for the pre-delay loop, and
+ * `#pragma opt_lifetimes off` (98), `opt_dead_assignments off` (131) and `opt_loop_invariants off`
+ * (137). No compiler from GC/1.0 to 3.0a5.2 does better than GC/1.2.5n here. */
 #include <dolphin/os.h>
 
 #pragma fp_contract off
@@ -120,6 +130,7 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
                     f32 preDelay) {
     u8 i;
     u8 k;
+    u8 j;
 
     if (coloration < 0.0f || coloration > 1.0f || time < 0.01f || time > 10.0f || mix < 0.0f ||
         mix > 1.0f || damping < 0.0f || damping > 1.0f || preDelay < 0.0f || preDelay > 0.1f) {
@@ -137,12 +148,12 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
             DLsetdelay(&rv->C[k + i * 2], lens[k]);
             rv->combCoef[k + i * 2] = powf(10.0f, (lens[k] * -3) / (32000.0f * time));
         }
-        for (k = 0; k < 2; k++) {
-            if (!DLcreate(&rv->AP[k + i * 2], lens[k + 2] + 2)) {
+        for (j = 0; j < 2; j++) {
+            if (!DLcreate(&rv->AP[j + i * 2], lens[j + 2] + 2)) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }
-            DLsetdelay(&rv->AP[k + i * 2], lens[k + 2]);
+            DLsetdelay(&rv->AP[j + i * 2], lens[j + 2]);
         }
         rv->lpLastout[i] = 0.0f;
     }

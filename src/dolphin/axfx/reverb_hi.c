@@ -19,7 +19,17 @@
  * Wave 42 (probes/dolphin_axfx_reverb_hi_W42.py): DLcreate without the size local (the size
  * written out, or read back from dl->length) gives 139 to 143 rows, either inline's parameters in
  * the other order changes nothing, `rv->C + n` for `&rv->C[n]` gives 384, and the counters
- * declared k first give 232 or as int 101 (with nine instructions fewer). */
+ * declared k first give 232 or as int 101 (with nine instructions fewer).
+ * Wave 43 (probes/dolphin_axfx_reverb_hi_W43*.py): retail colours each loop's counter above the
+ * pointers the loop steps (pre-delay loop: i r17, pointer r16; this source the other way round).
+ * Without effect (112 rows): counters of their own for the all-pass and pre-delay loops in every
+ * declaration order (the change that helps ReverbSTDCreate), the comb loop's length pointer as a
+ * named local, `i * 3 + k` or `3 * i + k`, `lens[3 + k]`, and `#pragma opt_lifetimes off`.
+ * Worse: the delay line as a named local (116, one instruction fewer), `(lens + 3)[k]` (90 rows
+ * but one copy of the lens base fewer), const copies of the work pointer (182), and the pragmas
+ * opt_strength_reduction_strict, optimize_for_size, opt_common_subs off, opt_dead_assignments
+ * off, global_optimizer off and scheduling off (138 to 294). No compiler from GC/1.0 to 3.0a5.2
+ * does better than GC/1.2.5n (1.0-1.2.5 114, 1.3-2.7 281 with 18 instructions more). */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

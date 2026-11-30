@@ -22,7 +22,12 @@
  * an offset instead of a pointer keeps xfb in r26 but adds the address arithmetic, and inline
  * helpers for the clear or the glyph loops are worse. Wave 42: `#pragma opt_propagation off`
  * (alone and with six declaration orders) renumbers every register (245 rows;
- * probes/dolphin_os_OSFatal_W42.py). */
+ * probes/dolphin_os_OSFatal_W42.py). Wave 43 (probes/dolphin_os_OSFatal_W43.py, 86 rows to
+ * start from): the line start formed from a copy of xfb, as an index expression, shifted or with
+ * x first, the pointer step written as a sum, after xpos's or as two steps, xfb as a u8 *
+ * parameter, the clear loop with an index (and a counter) of its own, and `register` on xfb, the
+ * pointer, the parameters or xpos and i all leave 86 rows or give more (87 to 130); retail keeps
+ * the clear loop's row offset in r5 where this source has r18. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */

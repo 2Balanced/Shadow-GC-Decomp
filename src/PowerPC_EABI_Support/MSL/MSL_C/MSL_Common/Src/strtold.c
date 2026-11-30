@@ -110,7 +110,14 @@ enum {
  * order, moving the block locals, copying the parameters and the count-- idiom that settled
  * strtoul.c do not move the parameters. Wave 41: copy propagation off with read, context and
  * overflow copied into locals declared after the others keeps the copies but adds moves (291 and
- * 324 differing rows against 257). */
+ * 324 differing rows against 257). Wave 43 (probes/PowerPC_EABI_Support_MSL_MSL_C_MSL_Common_Src_
+ * strtold_W43.py): const copies of read and context declared after the other locals, read first
+ * (`ReadFn const read = read_; void *const context = context_;`), are not merged back and add no
+ * instruction; they move context to retail's r17 and read to r18 (retail r16), 224 differing rows,
+ * but the schedule shifts with them and objdiff's score drops from 97.82% to 97.30%, so they are
+ * not kept. overflow stays in r31 (retail r18) whatever is done with it: a const copy declared
+ * first or last, a void * parameter with a typed local, const or register parameters all leave
+ * it there; the copies of context before read give 258 rows. */
 
 /* The most significant digits kept; further integer digits only scale the exponent. */
 #define MAX_SIG_DIGITS 20
