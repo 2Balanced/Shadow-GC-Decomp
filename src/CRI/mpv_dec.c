@@ -7,12 +7,17 @@
  * (the picture header's table of slice decoders, then the user-data keywords); its end is the
  * handle check fn_803D9E30, which mpv_lib.c expands into the functions after it.
  * .bss: the decoder table.
- * Built with cflags_cri_mpv.  Status: NonMatching.  Every function is written (wave 46); 8 of 11
- * match.  Open: fn_803D8570 (two rows: GC/2.7 reassociates data + i + 4 as data + (i + 4)),
- * fn_803D88B4 (about 30 rows in the selection of the decoders: retail loads params[4] early and
- * keeps type * 4 in a saved register; statement orders, index spellings and pragmas tried) and
- * fn_803D9580 (8 rows: the bit-reader locals of the two header cases take r25/r26 where retail
- * has r26/r29).  fn_803D86FC needs opt_propagation off (size is a copy of i that retail keeps).
+ * Built with cflags_cri_mpv.  Status: NonMatching, 10/11 (the 4-byte .rodata gap is the padding
+ * to mpv_lib.c's 8-aligned .rodata).  Wave 47: fn_803D8570 matches with the keyword pointer
+ * written (data + 4) + i; fn_803D88B4 with params[4] read into a local (set) next to sel and
+ * opt_common_subs off for the function; in fn_803D9580 the extension case (0x10) matches with the
+ * chunk's data in a local (d) declared after ptr and bits, and ptr declared ahead of bits.  Open:
+ * fn_803D9580, 2 rows: in the user-data case (0x20) the bit position takes r25 where retail has
+ * r29 (tools/alloctrace.py: it is coloured with r27/r28/r31 as its only saved neighbours, so it
+ * takes r25, handed out earlier by the expanded start-code search; retail's r29 means r25 and r26
+ * were taken by values live there.  Block or function scope, declaration orders, a local for the
+ * data, the case as an inline function and shapesearch's pragma/declaration sweep leave it).
+ * fn_803D86FC needs opt_propagation off (size is a copy of i that retail keeps).
  * The decoder table's five arrays are laid out in address order by a stand-in that the linker
  * drops (MpvDecTableOrder). */
 #include "CRI/c4.h"
@@ -67,7 +72,7 @@ s32 fn_803D8570(MpvHandle *h, u8 *data, s32 len) {
 
     ret = 0;
     for (i = 0; i < len - 4; i++) {
-        p = (char *)(data + i) + 4;
+        p = (char *)(data + 4) + i;
         if (fn_803AC8DC(p, "IDCPREC", 7) == 0) {
             if (atoi(p + 0x10) == 0) {
                 h->idctPrec = 0;
@@ -254,6 +259,7 @@ void *MpvDecTableOrder(s32 i) {
 /* Reads a picture header: the temporal reference, the picture type and the VBV delay, the
  * motion-vector ranges of P and B pictures, then selects the slice and macroblock decoders of
  * the picture type and skips the extra information. */
+#pragma opt_common_subs off
 s32 fn_803D88B4(MpvHandle *h, SjObj *sj) {
     u32 nxt;
     s32 bits;
@@ -264,6 +270,7 @@ s32 fn_803D88B4(MpvHandle *h, SjObj *sj) {
     u32 w1;
     s32 type;
     s32 sel;
+    s32 set;
     u32 v;
     u32 rsize;
     MpvMotion *mv;
@@ -302,11 +309,12 @@ s32 fn_803D88B4(MpvHandle *h, SjObj *sj) {
         mv->f = 1 << rsize;
     }
     sel = h->params[6] != 3;
+    set = h->params[4];
     h->unk2C8 = fn_803D548C;
     h->unk2CC = fn_803D53D8;
     h->sliceFunc = lbl_80518398[type];
     h->unk2C4 = lbl_805C8E28[sel][type];
-    h->unk2D0 = lbl_805C8DD8[h->params[4]][sel][type];
+    h->unk2D0 = lbl_805C8DD8[set][sel][type];
     h->unk2D8 = lbl_805C8D88[sel][type];
     h->unk2DC = lbl_805C8DB0[sel][type];
     h->unk2E0 = lbl_805C8D60[sel][type];
@@ -337,6 +345,7 @@ s32 fn_803D88B4(MpvHandle *h, SjObj *sj) {
     sj->vtbl->put(sj, 1, &rest);
     return 0;
 }
+#pragma opt_common_subs reset
 
 /* Reads a group-of-pictures header: the time code, the closed and broken-link flags. */
 s32 fn_803D8D4C(MpvHandle *h, SjObj *sj) {
@@ -586,15 +595,17 @@ s32 fn_803D9580(MpvHn hn, SjObj *sj) {
         case 0x10: {
             u32 cur;
             u32 nxt;
-            s32 bits;
             u32 *ptr;
+            s32 bits;
+            u8 *d;
             u32 top;
             u32 w0;
             u32 w1;
 
             sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
-            BS_OPEN(h->ck.data);
-            fn_803CAEE4(&h->ck, (u8 *)(ptr - 2) + ((bits + 7) >> 3) - h->ck.data, &h->ck, &rest);
+            d = h->ck.data;
+            BS_OPEN(d);
+            fn_803CAEE4(&h->ck, (u8 *)(ptr - 2) + ((bits + 7) >> 3) - d, &h->ck, &rest);
             sj->vtbl->unget(sj, 0, &h->ck);
             sj->vtbl->put(sj, 1, &rest);
             SearchStartCode(sj);

@@ -9,11 +9,16 @@
  * .bss: the two tables of motion-compensation routines (filled by fn_803DFA6C, mpv_mc2.c).  They
  * belong here and not to mpv_mc2.c: GC/2.7 lays out a file's .bss in the order of first use, and
  * fn_803DF3A0 reads lbl_805CA920 first, where fn_803DFA6C writes lbl_805CA940 first.
- * Built with cflags_cri_mpv.  Status: NonMatching (fn_803DF3A0 is written but about 90 rows off
- * in its schedule and registers: retail saves 11 registers, GC/2.7 10; fn_803DF540, fn_803DF618
- * and fn_803DF6CC are two rows off, the last call's first two argument registers set in the other
- * order; fn_803DEC08 and fn_803DF8FC have register and load
- * order residues). */
+ * Built with cflags_cri_mpv.  Status: NonMatching, 10/11 (wave 47).  fn_803DF540, fn_803DF618 and
+ * fn_803DF6CC match once MPV_SET_BLOCKS stores through a pointer to the block array (b_); traced
+ * with tools/alloctrace.py, fn_803DF8FC and fn_803DEC08 match with the macroblock column, row and
+ * column * 8 as named locals declared column first, kept as variables (opt_propagation and
+ * opt_dead_assignments off for the function) so they are coloured in declaration order, the
+ * offsets written as shifts ((row << 3) * stride gives retail's multiply operand order), and in
+ * fn_803DEC08 the row * 8 a local too and the backward planes as dst + 1.  Open: fn_803DF3A0,
+ * about 90 rows off in its schedule and registers (retail saves 11 registers, GC/2.7 10: retail
+ * keeps the chroma stride and the half-pel flag apart and adds them before each chroma call;
+ * `hc + sC` in the second call gives the 11 registers and 82 rows, probes/CRI_mpv_idct_c5e.py). */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -422,6 +427,8 @@ L_803DEA78:
 }
 
 /* Skipped macroblocks of a predicted picture: copied from the forward reference. */
+#pragma opt_dead_assignments off
+#pragma opt_propagation off
 void fn_803DEC08(MpvHandle *h, s32 n) {
     s32 end;
     MpvPlanes *dst;
@@ -431,7 +438,7 @@ void fn_803DEC08(MpvHandle *h, s32 n) {
     dst = &h->frame.fwd;
     n--;
     end = h->mbNext;
-    src = &h->frame.bwd;
+    src = dst + 1;
     h->mbNext = end - n;
     h->mbCol -= n;
     while (h->mbCol < 0) {
@@ -439,8 +446,17 @@ void fn_803DEC08(MpvHandle *h, s32 n) {
         h->mbRow--;
     }
     while (h->mbNext < end) {
-        pos.offC = h->mbCol * 8 + h->mbRow * 8 * dst->strideC;
-        pos.offY = h->mbCol * 16 + h->mbRow * 16 * dst->strideY;
+        s32 col;
+        s32 row;
+        s32 c8;
+        s32 r8;
+
+        row = h->mbRow;
+        col = h->mbCol;
+        r8 = row << 3;
+        c8 = col << 3;
+        pos.offC = c8 + r8 * dst->strideC;
+        pos.offY = (col << 4) + (row << 4) * dst->strideY;
         fn_803DE67C(&pos, dst, src);
         h->mbCol++;
         if (h->mbCol >= h->picInfo.mbWidth) {
@@ -450,6 +466,9 @@ void fn_803DEC08(MpvHandle *h, s32 n) {
         h->mbNext++;
     }
 }
+
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
 
 /* Inverse DCT of the blocks, added to the prediction.  Hand-written assembly (no prologue, dcbz on the destination lines, paired-single arithmetic, registers used straight from the caller's arguments). */
 asm void fn_803DED2C(MpvBlkInfo *blk, MpvBlockDst *blocks, s32 n) {
@@ -952,12 +971,13 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
 /* Points the six blocks at the macroblock in the frame being decoded. */
 #define MPV_SET_BLOCKS(h, pos) \
     do { \
-        (h)->blocks[0].dst = (h)->bufU + (pos).offC; \
-        (h)->blocks[1].dst = (h)->bufV + (pos).offC; \
-        (h)->blocks[2].dst = (h)->bufY + (pos).offY; \
-        (h)->blocks[3].dst = (h)->blocks[2].dst + 8; \
-        (h)->blocks[4].dst = (h)->blocks[2].dst + (h)->strideY * 8; \
-        (h)->blocks[5].dst = (h)->blocks[4].dst + 8; \
+        MpvBlockDst *b_ = (h)->blocks; \
+        b_[0].dst = (h)->bufU + (pos).offC; \
+        b_[1].dst = (h)->bufV + (pos).offC; \
+        b_[2].dst = (h)->bufY + (pos).offY; \
+        b_[3].dst = b_[2].dst + 8; \
+        b_[4].dst = b_[2].dst + (h)->strideY * 8; \
+        b_[5].dst = b_[4].dst + 8; \
     } while (0)
 
 /* A bidirectionally predicted macroblock. */
@@ -1098,17 +1118,29 @@ L_803DF8F0:
 }
 
 /* An intra macroblock. */
+#pragma opt_dead_assignments off
+#pragma opt_propagation off
 void fn_803DF8FC(MpvHandle *h) {
+    s32 sY = h->strideY;
+    s32 col;
+    s32 row;
+    s32 c8;
+    MpvBlockDst *b_;
     MpvMbPos pos;
-    s32 strideY = h->strideY;
 
-    pos.offC = h->mbCol * 8 + h->mbRow * 8 * h->strideC;
-    pos.offY = h->mbCol * 16 + h->mbRow * 16 * strideY;
-    h->blocks[0].dst = h->bufU + pos.offC;
-    h->blocks[1].dst = h->bufV + pos.offC;
-    h->blocks[2].dst = h->bufY + pos.offY;
-    h->blocks[3].dst = h->blocks[2].dst + 8;
-    h->blocks[4].dst = h->blocks[2].dst + strideY * 8;
-    h->blocks[5].dst = h->blocks[4].dst + 8;
+    row = h->mbRow;
+    col = h->mbCol;
+    c8 = col << 3;
+    pos.offC = c8 + (row << 3) * h->strideC;
+    pos.offY = (col << 4) + (row << 4) * sY;
+    b_ = h->blocks;
+    b_[0].dst = h->bufU + pos.offC;
+    b_[1].dst = h->bufV + pos.offC;
+    b_[2].dst = h->bufY + pos.offY;
+    b_[3].dst = b_[2].dst + 8;
+    b_[4].dst = b_[2].dst + sY * 8;
+    b_[5].dst = b_[4].dst + 8;
     fn_803DF780((u8 *)h + 0x3A0, h->blocks, h->clip);
 }
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset

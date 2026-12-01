@@ -9,7 +9,11 @@
  * (see there) and matches.  fn_803DE34C is about 16 rows off: after the 0x280 copy retail forms
  * work + 0x300 once in a saved register and addresses the last five copies from it (-0x100 ..
  * -0x300); GC/2.7 forms each from work (a pointer variable, folded offsets and the pragmas do
- * not reproduce it). */
+ * not reproduce it).  Wave 47 (probes/CRI_mpv_vlc_c5.py): a running pointer, p - k from a local
+ * p = work + 0x300 (with opt_propagation off too), integer arithmetic, u32 casts, an inline
+ * helper taking the base and a constant held in a variable are all folded back to work + k; only
+ * a base GC/2.7 cannot see through (the stored pointer read back) keeps a base register, and then
+ * the 0x280 copy uses it too. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);

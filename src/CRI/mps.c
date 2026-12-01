@@ -16,11 +16,16 @@
  * of its own, and the system header's entry loop tests at the top (written for (;;) with a break).
  * The byte-order probe is read as the first byte of a word (dtk had split it in two).
  *
- * NonMatching (23 of 25 functions match, data matches): fn_803D42D4 is 3 rows off: in its first
- * 2-bit read retail folds the shifts as if it knew the bit position was below 32 (`next >> 1`,
- * `next << 1`), which no spelling of the reader's start tried here reproduces; fn_803D4F90 (init)
- * is 28 rows off: retail shares one zero register between the cleared error fields and the loop
- * index and has two dead branches after the loop. */
+ * NonMatching (24 of 25 functions match, data matches; the 4-byte .bss gap after mps_work is the
+ * padding to mpv_pic.c's 8-aligned .bss).  Wave 47: fn_803D42D4 matches with its first 2-bit read
+ * written out (retail shifts by the constant 1 in the straddling case); in fn_803D4F90 the handle
+ * loop is a static inline function (mps_InitHn), which gives retail's shared zero register for
+ * the cleared error fields and the loop index.  fn_803D4F90 is still 4 rows off: retail has two
+ * unreachable branches after the unrolled loop (`b` to the calls, then `b` to the epilogue past
+ * `li r3,0`, i.e. a value-less return jump).  About 45 shapes tried (the loop and the calls in
+ * inline functions returning void or int, `return;` statements, if/do/while/break forms, dead
+ * conditions after the loop, auto-inlined static helpers, pragmas, GC 1.3.2-2.6): none leaves an
+ * unreachable block there; probes/CRI_mps_c5*.py. */
 #include "CRI/c3.h"
 
 typedef long long Sint64;
@@ -359,7 +364,25 @@ void fn_803D42D4(MpsHn *hn, unsigned char *buf, int *size) {
     unsigned int scr0;
     unsigned int rate;
     MPS_BIT_INIT(buf + 4);
-    MPS_GET_BITS(2, kind);
+    /* The first 2-bit read is written out: retail shifts the next word by the constant 1 in the
+     * straddling case (pos 31, the only one left once pos 30 is taken out), where the reader's
+     * macro shifts by 2 - pos. */
+    if (pos >= 30) {
+        pos -= 30;
+        if (pos != 0) {
+            cur |= next >> 1;
+            kind = cur >> 30;
+            cur = next << 1;
+        } else {
+            kind = cur >> 30;
+            cur = next;
+        }
+        next = *p++;
+    } else {
+        kind = cur >> 30;
+        cur <<= 2;
+        pos += 2;
+    }
     MPS_SKIP_BITS(2);
     MPS_GET_BITS(3, scr2);
     MPS_SKIP_BITS(1);
@@ -690,6 +713,13 @@ static inline void mps_ResetErr(MpsWork *work) {
 }
 
 /* Init: `n` handles in `work`. */
+static inline void mps_InitHn(MpsHn *hn, int n) {
+    int i;
+    for (i = 0; i < n; i++) {
+        hn[i].stat = 1;
+    }
+}
+
 int fn_803D4F90(int n, MpsWork *work) {
     MpsHn *hn;
     int i;
@@ -703,10 +733,7 @@ int fn_803D4F90(int n, MpsWork *work) {
     fn_804022CC(work, 0, (sizeof(MpsWork) + (n - 1) * sizeof(MpsHn)) / 4);
     mps_ResetErr(mps_work);
     mps_work->count = n;
-    hn = mps_work->hn;
-    for (i = 0; i < n; i++) {
-        hn[i].stat = 1;
-    }
+    mps_InitHn(mps_work->hn, n);
     fn_803D4870();
     fn_803D4B20();
     return 0;

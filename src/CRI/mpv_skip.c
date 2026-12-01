@@ -7,12 +7,13 @@
  * expands into fn_803D79C8.  The cut between this file and mpv_sc.c is the least certain of the
  * range: nothing of mpv_sc.c is small enough to have been expanded here, so the two could also be
  * one file.  .data: the VLC table.
- * Built with cflags_cri_mpv.  Status: NonMatching.  Both functions are written (wave 46) with the
- * bit reader of mpv_api.c as macros; fn_803D7654 matches (the macroblock type peek is a switch on
- * an int, the variable-length read's else branch adds to bits before shifting).  fn_803D72D4 has
- * retail's instructions (regb 0) but 38 register rows: retail keeps w0 and nxt in one register and
- * cur below them, GC/2.7 pairs w1 with nxt; about 30 declaration orders and the climb of
- * tools/shapesearch.py stay at 38. */
+ * Built with cflags_cri_mpv.  Status: Matching.  Both functions are written (wave 46) with the
+ * bit reader of mpv_api.c as macros; in fn_803D7654 the macroblock type peek is a switch on an
+ * int, the variable-length read's else branch adds to bits before shifting.  fn_803D72D4 (wave 47,
+ * traced with tools/alloctrace.py): the first 5-bit peek of the slice is a variable of its own
+ * (code), declared below cur and nxt, and cur is declared ahead of nxt, so cur is coloured first
+ * (r6), nxt next (r7) and the peek after them (r8); with the peek in v it was a back-end
+ * temporary coloured ahead of cur, which took r6 and pushed cur to r8. */
 #include "CRI/c4.h"
 
 char *fn_803D7038(char *p, s32 len, u32 mask);
@@ -107,11 +108,12 @@ s16 lbl_80569028[36] = {
  * and that the next picture, sequence or group start code follows within the buffer. */
 s32 fn_803D72D4(char *p, s32 len, s32 mba) {
     s32 elen;
-    u32 nxt;
     u32 cur;
+    u32 nxt;
     u32 top;
     s32 n;
     u32 e;
+    u32 code;
     u32 w0;
     u32 w1;
     u32 v;
@@ -135,8 +137,8 @@ s32 fn_803D72D4(char *p, s32 len, s32 mba) {
     if (v == 0) {
         return 0;
     }
-    BS_PEEK(v, 5);
-    if (v != 7) {
+    BS_PEEK(code, 5);
+    if (code != 7) {
         return 0;
     }
     BS_SKIP(5);

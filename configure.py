@@ -1072,7 +1072,7 @@ config.libs = [
             # Range c4 (wave 45): CRI MPV, 0x803D6FC0..0x803E0CB4.
             Object(Matching, "CRI/mpv_ver.c", cflags=cflags_cri_mpv),
             Object(Matching, "CRI/mpv_sc.c", cflags=cflags_cri_mpv),
-            Object(NonMatching, "CRI/mpv_skip.c", cflags=cflags_cri_mpv),
+            Object(Matching, "CRI/mpv_skip.c", cflags=cflags_cri_mpv),
             Object(Matching, "CRI/mpv_err.c", cflags=cflags_cri_mpv),
             Object(Matching, "CRI/mpv_api.c", cflags=cflags_cri_mpv),
             Object(NonMatching, "CRI/mpv_dec.c", cflags=cflags_cri_mpv),
