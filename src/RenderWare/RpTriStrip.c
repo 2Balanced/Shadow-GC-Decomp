@@ -28,6 +28,11 @@
  * (W47c-e). fn_8045CA38: the left terms' masked results are low-index nodes coloured last, retail
  * has the right terms' there; comparison directions, if/ternary forms, locals for the keys and
  * single-expression sums do not swap them (W47b).
+ * Wave 49 (alloctrace + colsim): fn_8045D3A8 needs the strip (v32) renumbered above the hoisted
+ * /3 constant or two more neighbours; a block-local `u16 last` for the strip's last index ahead
+ * of TriStripNodeEdge gives one (pushed at 28 of 29); a second was not found among about 20 locals,
+ * copies and helpers. fn_8045CA38: whichever ternary of a pair is written first gets the low
+ * index (writing right before left reschedules the block, 23 to 48 rows).
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).

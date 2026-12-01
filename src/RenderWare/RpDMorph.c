@@ -29,7 +29,11 @@
  * inline copy helper keeps fn_80444088 at 13 rows (W45-W45d). Wave 47 (W47, W47b, alloctrace):
  * fn_80444088's destination atomic has degree 28 and is pushed in the first pass; one neighbour
  * more would colour it first (retail r31). Getters for the count and the data, and wrappers that
- * return memcpy's or memset's result, add none. */
+ * return memcpy's or memset's result, add none.
+ * Wave 49: a `size = count * sizeof(float)` local live across the copy-or-clear test gives the
+ * destination its 29th neighbour (retail's r31) but computes the size once where retail computes
+ * it in each arm (14 rows); colsim then also wants the destination data numbered between the
+ * byte size and the count. fn_804443A0: colsim finds no single change (values r31, i r26). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
