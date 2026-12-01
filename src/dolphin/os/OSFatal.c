@@ -38,7 +38,25 @@
  * (r30) and xfb, with the lowest spill cost, is pushed by cost (r17). A replay of the graph with
  * the pointer's edges to the clear loop's temporaries removed gives retail's colouring except
  * the pointer (r18 for r19) and xfbH - 24 (r17 for r16): retail's pointer is very probably not
- * live across the clear loop. No source shape for that was found yet. */
+ * live across the clear loop. No source shape for that was found yet.
+ *
+ * Wave 49: the build settings are right. Compiled with GC/1.1, 1.1p1, 1.2.5, 1.3, 1.3.2 and 2.0,
+ * and with -O4,s, -O3, -O2, -inline off/deferred, -fp_contract off, peephole or scheduling off,
+ * only GC/1.2.5n with this library's flags gives Halt, OSFatal and ConfigureVideo exactly (1.2.5 and
+ * 1.1 miss Halt by two rows) and ScreenReport's 86 rows (every other version 250 or more). The 86
+ * rows are register-only (the register-blind rows are scheduling that follows the registers). A
+ * full what-if map of the clear loop (build/t/clrwant.py in the s1 worktree) shows retail's clear
+ * loop is this one with every temporary one volatile register higher, because retail colours the
+ * 24 * (i / 8) induction value early (r5): the replay gives exactly that when the induction value
+ * has an index above the unrolled temporaries (the late copy v191 made at counter-loop conversion
+ * survives, not the early v73 it is coalesced into; retail also initialises it after the counter,
+ * li r4,0 then li r5,0). With that and the pointer's degree 12 lower, nine wanted registers still
+ * differ (the pointer r17). No degree, cost or index change of single nodes or pairs gives
+ * retail. Measured without effect (probes/dolphin_os_OSFatal_W49*.py): seven spellings of j and
+ * seven store orders crossed (all identical code), split and rewritten forms of j (j = i % 8;
+ * j += 24 * (i / 8) keeps the registers and makes the code register-blind closer, 87 rows), do,
+ * while, goto and != forms of the clear loop, a block-scoped counter, i++ and i += 1, pointer
+ * stores, and the type mutator on every local (int image[] gives 88). */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */

@@ -1841,3 +1841,26 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
   and then 34 rows of registers (the segment length must be coloured before the scratch size);
   `RwImageResample`'s `fn_8048A790` needs the row loop's locals pushed in an earlier pass than the
   parameters (each one neighbour fewer, or the parameters seven more).
+
+## SDK and runtime, wave 49 (agent s1)
+
+- **The global allocation operators are `Runtime.PPCEABI.H/New.cp`** (0x803A0208-0x803A03BC, linked).
+  Every section of the four operators (extab, extabindex, .text, the thrown type's name
+  "!std::exception!!std::bad_alloc!!" in .rodata, the new handler in .sbss) sits between
+  `CPlusLibPPC.cp` and `NMWException.cp`, so they are a runtime file, built like the other C++
+  runtime files (`cflags_runtime_cpp`). Deferred inlining gives the layout: source order new, delete,
+  new[], delete[] comes out reversed, and new[] and delete[] carry inlined copies (new[]'s copy
+  compares the size before the frame is set up, the out-of-line new uses `mr.`). `throw()` on the
+  delete operators is their SPECIFICATION action. `bad_alloc` is defined inline in the file: its
+  destructor, vtable, RTTI and the strings of the weak `what()`s are emitted and dropped at link
+  (the game's copies come first), and the DOL hash holds. new's retry loop must be
+  `for (;;) { p = malloc(n); if (p) break; ... } return p;` (a `return` inside the loop adds a
+  branch, a `while ((p = malloc(n)) == 0)` rotates the loop). malloc and free keep their
+  placeholder names (fn_803A2DC4/fn_803A2D54, see msl_internal.h).
+- **OSFatal's build settings checked**: only GC/1.2.5n with the Dolphin flags matches its three
+  other functions; ScreenReport is register-only. A what-if replay with retail's registers for every
+  clear-loop temporary (build/t/clrwant.py, wi*.py in the s1 worktree) shows retail's clear loop is
+  this source's with its 24 * (i / 8) induction value coloured early (r5): the replay needs that
+  value to be a node indexed above the unrolled temporaries (the late copy made at counter-loop
+  conversion), which also fits retail initialising it after the counter. Not reached from source
+  yet (unit header).

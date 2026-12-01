@@ -689,6 +689,7 @@ config.libs = [
             Object(Matching, "Runtime.PPCEABI.H/__va_arg.c"),
             Object(Matching, "Runtime.PPCEABI.H/global_destructor_chain.c"),
             Object(Matching, "Runtime.PPCEABI.H/CPlusLibPPC.cp"),
+            Object(Matching, "Runtime.PPCEABI.H/New.cp", cflags=cflags_runtime_cpp),
             Object(Matching, "Runtime.PPCEABI.H/NMWException.cp", cflags=cflags_runtime_cpp),
             Object(Matching, "Runtime.PPCEABI.H/ptmf.c"),
             Object(Matching, "Runtime.PPCEABI.H/MWRTTI.cp", cflags=cflags_runtime_cpp),

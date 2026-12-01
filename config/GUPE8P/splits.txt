@@ -7564,6 +7564,13 @@ Runtime.PPCEABI.H/global_destructor_chain.c:
 Runtime.PPCEABI.H/CPlusLibPPC.cp:
 	.text       start:0x803A01D8 end:0x803A0208
 
+Runtime.PPCEABI.H/New.cp:
+	extab       start:0x80005600 end:0x80005660
+	extabindex  start:0x80007520 end:0x80007550
+	.text       start:0x803A0208 end:0x803A03BC
+	.rodata     start:0x80513B78 end:0x80513BA0
+	.sbss       start:0x805F12D0 end:0x805F12D8
+
 Runtime.PPCEABI.H/NMWException.cp:
 	extab       start:0x80005660 end:0x800056C8
 	extabindex  start:0x80007550 end:0x800075BC
