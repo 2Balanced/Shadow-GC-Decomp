@@ -13,10 +13,12 @@
  * definitions out last first).  fn_803D2C0C is an asm function: hand-written paired-single code
  * (f1-f6 live across the whole routine beside f0 and f7 in its scalar DC path, which a compiled
  * function around asm statements would not use; it saves its own f31 and r31).
- * Status: NonMatching: 12 of 13 functions match; fn_803D2AF8 is two rows off (retail forms the
- * matrix's address before the call to fn_803D2BF8 straight into r31 and the row pointer as
- * addi r28,r31,0; without '#pragma opt_propagation off' GC/2.7 forms the address after the call,
- * with it through r0 and a mr; pointer, index, inline, order and pragma shapes tried). */
+ * Status: NonMatching: 12 of 13 functions match; fn_803D2AF8 is one row off: retail makes the
+ * row pointer as addi r28,r31,0 where GC/2.7 copies with mr.  The matrix's address is taken
+ * before the call into r31 as retail has it only when an inline makes the call (DctVersion) under
+ * '#pragma opt_propagation off'; spellings of the row pointer (&m->c[0][0], casts, offsets, the
+ * global named directly, pt - 64, index forms with strength reduction) and the pragma scoped to
+ * the inline alone all keep the mr or lose the address (wave 47, round 2). */
 #include <dolphin/types.h>
 #include "CRI/c3.h"
 
@@ -108,9 +110,17 @@ void fn_803D2AD0(double *in, double *out) {
 const char *fn_803D2BF8(void);
 
 /* Fills the cosine matrix and its transpose. */
+/* Sets the version and gives the matrix. */
+static inline DctMatrix *DctVersion(void) {
+    DctMatrix *m = &lbl_805C4680;
+
+    m->version = fn_803D2BF8();
+    return m;
+}
+
 #pragma opt_propagation off
 void fn_803D2AF8(void) {
-    DctMatrix *m = &lbl_805C4680;
+    DctMatrix *m;
     double *p;
     double *q;
     double *pc;
@@ -121,7 +131,7 @@ void fn_803D2AF8(void) {
     double a;
     double v;
 
-    m->version = fn_803D2BF8();
+    m = DctVersion();
     pc = m->c[0];
     pt = m->ct[0];
     for (u = 0; u < 8; u++) {

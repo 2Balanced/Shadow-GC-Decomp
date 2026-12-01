@@ -8,15 +8,20 @@
  * (mps.c) ends with its init fn_803D4F90 and its finish; the .rodata (0x805182C8) and .bss
  * (0x805C8CA8) of these functions start on 8-byte boundaries right after MPS's own.
  *
- * Built with cflags_cri_adx.  Status: NonMatching: wave 47 wrote the small functions on the
- * handle (fn_803D53D8, fn_803D58E8..fn_803D59D8, fn_803D65C8, fn_803D65DC; five match):
- * fn_803D53D8 has one instruction (mr r30,r25) scheduled before the work pointer's addi;
- * fn_803D590C and fn_803D594C store the blocks' strides through a pointer of their own in retail
- * (addi r5,h,0x124 / 0x158), where GC/2.7 folds the offsets into the handle under every shape
- * tried (explicit stores, loops, an inline helper); fn_803D50D4,
- * fn_803D548C, fn_803D5A20, fn_803D5DF0, fn_803D642C, fn_803D65F4 and fn_803D6BC8 and the data are
- * not written yet.  The handle's fields at 0x44..0x78 and 0x120..0x188 are reached through
- * offsets here (MpvHandle in CRI/c4.h does not name them yet). */
+ * Built with cflags_cri_adx.  Status: NonMatching.  Written: fn_803D50D4 (the scan and matrix in
+ * the IDCT's order and the work area's tables; matches but for the pooled base's name, which only
+ * the unwritten functions' second .rodata object (0.0 at 0x80518388) gives its real name),
+ * fn_803D53D8, fn_803D58E8..fn_803D59D8, fn_803D642C (a motion vector component), fn_803D65C8,
+ * fn_803D65DC, the four constant tables and the .bss (its order kept by a stand-in the linker
+ * drops, MpvPicBssOrder).  Near misses: fn_803D53D8 (mr r30,r25
+ * scheduled before the work pointer's addi); fn_803D590C and fn_803D594C (retail stores the
+ * blocks' strides through a pointer of its own, addi r5,h,0x124 / 0x158, where GC/2.7 folds the
+ * offsets into the handle under explicit stores, loops and an inline helper); fn_803D642C (the
+ * code length in r30 where retail has r31, and mv->f loaded straight into r11; the bit pattern
+ * and the code share a variable, the f-1-r term reuses r_size's).  Not written yet:
+ * fn_803D548C, fn_803D5A20, fn_803D5DF0, fn_803D65F4, fn_803D6BC8 (the coefficient and macroblock
+ * decoders).  The handle's fields at 0x44..0x78 and 0x120..0x188 are reached through offsets
+ * here (MpvHandle in CRI/c4.h does not name them yet). */
 #include "CRI/c4.h"
 
 #define PIC_AT(h, type, off) (*(type *)((u8 *)(h) + (off)))
@@ -26,6 +31,82 @@ typedef struct MpvBlkOut {
     u8 *dst;                    /* 0x00 */
     s32 stride;                 /* 0x04 */
 } MpvBlkOut;
+
+void fn_803D2F94(const u8 *src, s8 *dst);
+void fn_80402208(void *dst, const void *src, s32 words);
+void *memcpy(void *dst, const void *src, unsigned long n);
+
+/* The layer's constant tables: the bit masks of the bit reader (0xFFFF >> n), the zig-zag scan,
+ * MPEG-1's default intra quantiser matrix and a table of 32 bytes the decoder copies into its work
+ * area.  Four objects addressed from one pooled base in fn_803D50D4 (which is why the binary's
+ * symbols name only the first). */
+const u16 lbl_805182C8[16] = {
+    0xFFFF, 0x7FFF, 0x3FFF, 0x1FFF, 0x0FFF, 0x07FF, 0x03FF, 0x01FF,
+    0x00FF, 0x007F, 0x003F, 0x001F, 0x000F, 0x0007, 0x0003, 0x0001,
+};
+const s8 lbl_805182E8[64] = {
+    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+};
+const u8 lbl_80518328[64] = {
+    8, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
+    19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
+    22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
+    26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83,
+};
+const u8 lbl_80518368[32] = {5, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1};
+
+u8 lbl_805C8CA8[64];            /* the default intra matrix in the IDCT's order */
+s8 lbl_805C8CE8[64];            /* the zig-zag scan in the IDCT's order */
+
+/* Stand-in, not in the game: an uncalled function that the linker drops.  GC/2.7 lays the
+ * file's .bss out in the order of first use, and retail has the matrix ahead of the scan although
+ * fn_803D50D4 writes the scan first; this reference ahead of it keeps retail's order. */
+void MpvPicBssOrder(void) {
+    lbl_805C8CA8[0] = 0;
+    lbl_805C8CE8[0] = 0;
+}
+
+/* Builds the scan and matrix in the IDCT's order and sets up the decoder's tables in the work
+ * area: the scan, the bit masks, the 32-byte table and the VLC tables with their lengths. */
+void fn_803D50D4(u8 *wb) {
+    u8 order[64];
+    s8 map[64];
+    s32 i;
+    u8 *p;
+
+    for (i = 0; i < 64; i++) {
+        order[i] = i;
+    }
+    fn_803D2F94(order, map);
+    for (i = 0; i < 64; i++) {
+        lbl_805C8CE8[i] = map[lbl_805182E8[i]];
+        lbl_805C8CA8[map[i]] = lbl_80518328[i];
+    }
+    p = wb + 0x1120;
+    if (p != NULL) {
+        fn_80402208(p, lbl_805C8CE8, 16);
+    }
+    p = wb + 0x1100;
+    if (p != NULL) {
+        fn_80402208(p, lbl_805182C8, 8);
+    }
+    memcpy(wb + 0x1260, lbl_80518368, 32);
+    PIC_AT(wb, u8 *, 0x1280) = (u8 *)lbl_805CA8CC - 0x10;
+    PIC_AT(wb, s32, 0x1284) = 21;
+    PIC_AT(wb, u8 *, 0x1288) = (u8 *)lbl_805CA8D0 - 0x20;
+    PIC_AT(wb, s32, 0x128C) = 19;
+    PIC_AT(wb, u8 *, 0x1290) = (u8 *)lbl_805CA8D4 - 0x20;
+    PIC_AT(wb, s32, 0x1294) = 18;
+    PIC_AT(wb, u8 *, 0x1298) = (u8 *)lbl_805CA8D8 - 0x20;
+    PIC_AT(wb, s32, 0x129C) = 17;
+    PIC_AT(wb, u8 *, 0x12A0) = (u8 *)lbl_805CA8DC - 0x20;
+    PIC_AT(wb, s32, 0x12A4) = 16;
+    PIC_AT(wb, u8 *, 0x12A8) = (u8 *)lbl_805CA8E0 - 0x20;
+    PIC_AT(wb, s32, 0x12AC) = 15;
+}
 
 typedef u8 (*MpvBlockFunc)(MpvHandle *h, void *blk);
 typedef void (*MpvIdctFunc)(MpvSub078 *sub);
@@ -146,6 +227,96 @@ void fn_803D59D8(void) {
     lbl_805C8D28[5] = fn_803DA96C;
     lbl_805C8D28[6] = fn_803DAD58;
     lbl_805C8D28[7] = fn_803DAD58;
+}
+
+/* The decoder's bit reader: the current word (bits at the top), the next word, the number of
+ * bits of the current word consumed and the words still to read. */
+typedef struct MpvBits {
+    u32 cur;                    /* 0x00 */
+    u32 next;                   /* 0x04 */
+    s32 pos;                    /* 0x08 */
+    u32 *ptr;                   /* 0x0C */
+} MpvBits;
+
+/* Decodes one motion vector component: the motion code (VLC tables lbl_805CA8FC for codes of
+ * more than four leading zeros, lbl_805CA8F8 for the others; 0x7F marks no code), the residual of
+ * r_size bits, the prediction and the wrap to the range; -1 for a bad code. */
+s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred) {
+    s32 code;
+    s32 n;
+    s32 t;
+    s32 pos = br->pos;
+    u32 cur = br->cur;
+    u32 next = br->next;
+    u32 *ptr = br->ptr;
+    s32 ret = 0;
+    s32 c = cur >> 21;
+    s32 rsize = mv->rsize;
+    s32 shift = mv->shift;
+
+    if (pos > 21) {
+        c |= next >> (53 - pos);
+    }
+    if (((u32)c >> 7) == 0) {
+        t = ((s16 *)lbl_805CA8FC)[c];
+    } else {
+        t = ((s16 *)lbl_805CA8F8)[(u32)c >> 6];
+    }
+    code = (s8)t;
+    if (code == 0x7F) {
+        ret = -1;
+    } else {
+        n = (t >> 8) & 0xFF;
+        pos += n;
+        if (pos >= 32) {
+            pos -= 32;
+            cur = next << pos;
+            next = *ptr++;
+        } else {
+            cur <<= n;
+        }
+        if (code == 0) {
+            *out = *pred;
+        } else {
+            if (rsize != 0) {
+                t = 32 - rsize;
+                if (pos >= t) {
+                    pos -= t;
+                    if (pos != 0) {
+                        cur |= next >> (rsize - pos);
+                        t = cur >> t;
+                        cur = next << pos;
+                    } else {
+                        t = cur >> t;
+                        cur = next;
+                    }
+                    next = *ptr++;
+                } else {
+                    t = cur >> t;
+                    pos += rsize;
+                    cur <<= rsize;
+                }
+                code <<= rsize;
+                rsize = mv->f - 1 - t;
+                if (code > 0) {
+                    code -= rsize;
+                } else {
+                    code += rsize;
+                }
+            }
+            code += *pred;
+            *out = (code << shift) >> shift;
+            *pred = *out;
+        }
+        if (mv->fullPel) {
+            *out <<= 1;
+        }
+    }
+    br->cur = cur;
+    br->next = next;
+    br->pos = pos;
+    br->ptr = ptr;
+    return ret;
 }
 
 void fn_803D65C8(MpvHandle *h) {
