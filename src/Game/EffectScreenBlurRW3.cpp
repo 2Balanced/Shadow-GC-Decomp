@@ -348,15 +348,14 @@ void UnkScreenBlur_8042DA00::Capture() {
     m_captured = 1;
 }
 
-/* NonMatching (98.6%, 51 rows): retail gives the frame buffer's offset and size other scratch
- * registers in the uv set-up (x r0, width r10, y r8, height r11); every instruction and stack
- * slot is retail's. Tried: copy propagation off, the width and height read after the frame
- * buffer's parent or before the offset, declared at the top, as u32, x and y copied to ints
- * (wave 41, probes/Game_EffectScreenBlurRW3_W41.py); the width and height read after the u/v
- * pairs or not at all, the offsets copied to ints ahead of them, the pairs member by member, as
- * four floats or v before u (wave 42, probes/Game_EffectScreenBlurRW3_W42*.py: 51 rows or more).
- * Wave 43 (probes/Game_EffectScreenBlurRW3_W43.py): scheduling, propagation, common
- * subexpression, lifetime, peephole and dead-assignment pragmas around Draw: 51 rows or more. */
+/* Matches since wave 47 (agent g2): the screen's width and height are named locals, width first.
+ * tools/alloctrace.py showed them as common subexpressions numbered above the frame buffer's
+ * locals (screen->height highest of the four uv values, so coloured first); a replay of the
+ * colouring with screen->height renumbered as a local gave all but three of retail's scratch
+ * registers, and naming both (probes/Game_EffectScreenBlurRW3_W47g2.py; height alone 10 rows,
+ * height first 6) gives the rest. Earlier shapes (waves 41 to 43, 51 rows or more): copy
+ * propagation off, the frame buffer's size read elsewhere or as u32, int copies of the offsets,
+ * the pairs member by member or v before u, and the optimizer pragmas around Draw. */
 void UnkScreenBlur_8042DA00::Draw() {
     if (!m_param.enabled) {
         return;
@@ -396,9 +395,10 @@ void UnkScreenBlur_8042DA00::Draw() {
     s32 width = frameBuffer->width;
     s32 height = frameBuffer->height;
     RwRaster_8042DA00 *screen = frameBuffer->parent;
-    RwV2d_8042DA00 u = {(0.5f + x) / (u32)screen->width, (0.5f + (x + width)) / (u32)screen->width};
-    RwV2d_8042DA00 v = {(0.5f + y) / (u32)screen->height,
-                        (0.5f + (y + height)) / (u32)screen->height};
+    u32 screenWidth = screen->width;
+    u32 screenHeight = screen->height;
+    RwV2d_8042DA00 u = {(0.5f + x) / screenWidth, (0.5f + (x + width)) / screenWidth};
+    RwV2d_8042DA00 v = {(0.5f + y) / screenHeight, (0.5f + (y + height)) / screenHeight};
     m_quad.v[0].u = u.x;
     m_quad.v[0].v = v.x;
     m_quad.v[1].u = u.x;

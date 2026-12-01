@@ -27,7 +27,16 @@
  * sum of squares written first is not fused into fmadds.)
  * Wave 43: both functions under the common-subexpression, loop-invariant, lifetime,
  * pointer-analysis and propagation pragmas (alone, in pairs and in threes): no improvement
- * (fn_80023B28 54 rows, fn_800221A8 207; probes/Game_UnkSphereSweep_800221A8_W43*.py). */
+ * (fn_80023B28 54 rows, fn_800221A8 207; probes/Game_UnkSphereSweep_800221A8_W43*.py).
+ * Wave 47 (agent g2, tools/alloctrace.py --cls 3 and a replay of its float colouring): in
+ * fn_800221A8 the radius (f28, retail f31), 0.001f + radius (f26, retail f28) and a hoisted
+ * constant (f27, retail f30) are coloured after the three corners' px/py/pz (f31-f29, retail
+ * f27-f25), which are numbered as the function's own locals (v33-v41). Renumbered to about v100,
+ * the index of an expanded inline function's locals, the replay gives the radius f31, the constant
+ * f30 and the corners f28-f26, one step from retail: the three corner blocks, which differ only in
+ * the corner, the edges and the index values, may have been one inline function in the original.
+ * Not written: MoveLengthSq inside it would keep it out of line. px/py/pz declared at the top, before
+ * edgeMove or in reverse order change nothing (probes/Game_UnkSphereSweep_800221A8_W47g2.py). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>
