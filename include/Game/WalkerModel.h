@@ -9,10 +9,10 @@ namespace Vehicle {
 
 class WalkerModelImpl;
 
-/* The model and motion of the walker (Vehicle::Walker; code at 0x8020DF48..0x8020E3EC, not yet
- * matched). Its state lives in a Vehicle::WalkerModelImpl (class name from the RTTI of a bound
- * callback's type), so the class name is inferred from it. Constructor 0x8020E39C, destructor
- * 0x8020E2E0; the other functions are declared by the units that call them. */
+/* The model and motion of the walker (Vehicle::Walker; Game/WalkerModel.cpp). Its state lives in a
+ * Vehicle::WalkerModelImpl (class name from the RTTI of a bound callback's type), so the class name
+ * is inferred from it. Constructor 0x8020E39C, destructor 0x8020E2E0; the other functions are
+ * declared by the units that call them. */
 class WalkerModel {
   public:
     WalkerModel(CharInfo *owner);
