@@ -15,6 +15,13 @@
  * offset; what is left there is `li offset,0` standing last among the row's set-up where retail
  * has it first, under every statement order, and the 16-bit case's row offset in r23 for retail's
  * r26 with r23 unused, under all 720 declaration orders and with a second walking pointer).
+ * Wave 47 (r2, alloctrace): the 16-bit cases match with the case's walking pointer, tile counter
+ * and row offset declared at FUNCTION scope (only that case uses them; the other cases' block
+ * variables of the same name shadow them): coloured ahead of every case's block locals, the row
+ * offset takes retail's r26 and leaves r23 unused. Each function is now 2 rows from retail: the
+ * 32-bit case's `li offset,0` scheduled behind the row set-up (not changed by any function-scope
+ * subset of that case's 11 locals (4094 variants), lineOffset/rowBase spellings, offset types or
+ * increment spellings: probes/RenderWare_RwGameCubeRaster_W47r2*.py).
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
@@ -158,8 +165,12 @@ RwBool fn_80495688(void *out, void *inOut, RwInt32 num) {
 /* Converts a linear image into GX's tiled texture layout: 8x8 tiles at 4 bits, 8x4 at 8 bits,
  * 4x4 at 16 bits, and at 32 bits 4x4 tiles whose alpha/red and green/blue halves are 32 bytes
  * apart (the source pixels are already in that order).
- * NonMatching: register allocation of the 16- and 32-bit cases (see the top of the file). */
+ * NonMatching: the 32-bit case's scheduling (see the top of the file). */
 void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
+    RwInt32 tile;
+    RwInt32 srcRow;
+    u8 *line;
+
     switch (depth) {
     case 4: {
         RwInt32 srcRow;
@@ -211,9 +222,6 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 rowBase;
         RwInt32 lineOffset;
         RwInt32 x;
-        RwInt32 srcRow;
-        u8 *line;
-        RwInt32 tile;
         tilesPerRow = ((width + 3) & ~3) >> 2;
         for (y = 0, srcRow = 0; y < height; y++) {
             rowBase = tilesPerRow * (y >> 2);
@@ -271,6 +279,10 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
 /* Converts a texture in GX's tiled layout back into a linear image: the reverse of fn_8049572C,
  * written the same way. NonMatching: the same register allocation as fn_8049572C. */
 void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
+    u8 *line;
+    RwInt32 dstRow;
+    RwInt32 tile;
+
     switch (depth) {
     case 4: {
         RwInt32 dstRow;
@@ -322,9 +334,6 @@ void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 rowBase;
         RwInt32 lineOffset;
         RwInt32 x;
-        RwInt32 dstRow;
-        RwInt32 tile;
-        u8 *line;
         tilesPerRow = ((width + 3) & ~3) >> 2;
         for (y = 0, dstRow = 0; y < height; y++) {
             rowBase = tilesPerRow * (y >> 2);

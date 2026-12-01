@@ -26,6 +26,12 @@
  * pointer, compare orders and v0's type change nothing that helps
  * (probes/RenderWare_RpMultiTextureGameCube_W46a1*.py). fn_804A6F8C: `#pragma opt_lifetimes off`
  * halves it (1113 -> 526 shapesearch rows, not kept).
+ * Wave 47 (r2, alloctrace): the restart test is `v1 == v2` (retail compares v1 first; 23 -> 16
+ * rows). What is left is the whole v1/v2 swap: in each block the INDEX() loads go into
+ * temporaries that are not coalesced into v1/v2, and the temporary made second is coloured first
+ * (r11), so v1, which copies the first, ends in r12. Swapping the loads, the declarations, the
+ * scoped optimizer pragmas, register/u8 spellings, v1/v2 as later webs of a variable and
+ * shapesearch (--depth 2 --cross) do not change it (probes/RenderWare_RpMultiTextureGameCube_W47r2*.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
@@ -82,7 +88,7 @@ void fn_804A6CDC(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
     } else {
         v1 = INDEX(i - 2);
         v2 = INDEX(i - 1);
-        if (v2 == v1) {
+        if (v1 == v2) {
             u8 next = INDEX(i + 1);
             if (v0 == next) {
                 v1 = INDEX(i + 2);
@@ -132,7 +138,7 @@ void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
     } else {
         v1 = INDEX(i - 2);
         v2 = INDEX(i - 1);
-        if (v2 == v1) {
+        if (v1 == v2) {
             u16 next = INDEX(i + 1);
             if (v0 == next) {
                 v1 = INDEX(i + 2);

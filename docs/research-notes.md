@@ -1768,6 +1768,38 @@ place and why, where several hundred shapes over earlier waves had not.
   costs are loop-weighted. PCode: blocks at 0x587C74, block+0x14 first instruction, op s16 at
   +0x14, argc +0x1A, args at +0x1C (12 bytes, byte 0 = register class, s16 at +2 = register); the
   procedure name is `*(proc + 0xA) + 0xA` as in 2.7, proc in ebx at simplifygraph. A tracer built
-  on these (build/t/at125.py in the s1 worktree, a subclass of tools/alloctrace.py's Tracer)
+  on these (tools/alloctrace125.py, a subclass of tools/alloctrace.py's Tracer)
   replays correctly on OSFatal, reverb_std and reverb_hi. Findings: OSFatal's ScreenReport line
   pointer and reverb_std's work pointer (see the unit headers); reverb_hi's graph differs more.
+
+## RenderWare GameCube driver, sixth pass (wave 47, agent r2)
+
+Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 rows to 0).
+
+- **Only a variable's later live range takes a temporary by coalescing.** A copy `MR var, tmp`
+  from a load or table lookup into a variable stayed a copy (one `mr` more, and the temporary
+  coloured on its own) while the target was the variable's first web; the same copy into a
+  second web of the variable (numbered with the split webs, between the declared locals and the
+  back end's temporaries) was coalesced. `fn_80464814` matches with the GQR variable first
+  holding the start morph target's index (`gqr = interpolator->startMorphTarget; start =
+  &targets[gqr];`), so the positions' GQR value is a second web and its lookup lands in it.
+- **A declared local coloured last avoids the registers of everything that interferes with
+  it.** With the lookup coalesced, the lookup's index as a declared local (declared last) took
+  retail's r8 behind the GQR value and the descriptor; a back-end CSE temporary is coloured
+  first and takes the lowest register.
+- **Function-scope declarations of one case's variables** (`RwGameCubeRaster`'s tiling copies,
+  the 16-bit case's walking pointer, tile counter and row offset; the other cases' block
+  variables shadow them) colour them ahead of every case's block locals: the row offset takes
+  retail's r26 and leaves r23 unused, which no block-level declaration order could give.
+- **Locals declared at the top in retail's colouring order** (`RpSkinGameCube`'s `fn_80451BCC`:
+  the mesh and the remaining count ahead of the first loop's id and counter) take the registers
+  that are handed out first.
+- Three inline table lookups written as one inline function with three local arrays (types,
+  sizes, scales) keep the pool and stack order and give retail's registers for the table words.
+- Still open, with the trace's reading: `RwGameCubeDevice`'s `fn_80493C84` (the chosen format
+  must be coloured before the structure copy's load temporaries, so it must be a back-end
+  temporary made after them, yet with the format assigned before the test and 2 in the arm);
+  `RwGameCubeRaster`'s 32-bit `li offset,0` (scheduled behind the row set-up; it is generated
+  first, `#pragma scheduling off` shows); `RpMultiTextureGameCube`'s strip lookups (the second
+  INDEX() temporary is coloured first in every spelling); `RpGameCubeVertex`'s `fn_80465ED4` (the
+  inline switch's result is coloured before the strength-reduced weld offset).

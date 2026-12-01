@@ -5,21 +5,22 @@
  * psq_stux through GQR6), kept as an asm function at the end of the file (wave 46). The file owns
  * the GQR settings (.sdata 0x805EDDE0-0x805EDDF0) and the format tables copied to the stack
  * (.sdata2 0x805FB1C0-0x805FB1D8).
- * NonMatching: fn_80464814, 30 rows, all volatile register numbers (shapesearch regb 4): retail
- * gives the positions' GQR value r6 and the morph-target base r8 (GC/2.7: r8, r6), and numbers the
- * normals' table addresses and values otherwise. What wave 46 found (58 -> 30 rows, and the pool
- * and frame are now retail's):
- * - the normals' three tables are inline lookups (NormalType, NormalSize, NormalScale): retail's
- *   .sdata2 has them types, sizes, scales and its frame types lowest, which a function's own
- *   arrays cannot give together (pool in declaration order, frame descending); an inline's array
- *   is pooled where the inline is defined and a later expansion lies lower, so the lookups are
- *   expanded scales, sizes, types;
- * - `#pragma opt_propagation off` gives the size, the morph targets, the header, the geometry and
- *   the padding retail's r31, r30/r29, r28, r27 and r26;
- * - GQR6 is written by an inline SetGQR6(register u32) (the asm statement with the inline's
- *   parameter): with the asm statement in place the one gqr variable needs an extra `mr`.
- * Declaration orders, the position of `gqr = 0`, register/u8/u32 spellings and every scoped
- * pragma change nothing under opt_propagation off (probes/RenderWare_RpInterpolatorGameCube_W46a1*.py).
+ * Matching since wave 47 (r2), traced with tools/alloctrace.py (30 rows at the start):
+ * - the morph targets' base is a declared local (`targets`, declared after the GQR value and the
+ *   descriptor, assigned after `out`): coloured after them it takes retail's r8;
+ * - the GQR variable first holds the start morph target's index: the positions' GQR value is
+ *   then a second live range (web) of the variable, and only such a web gets the table lookup's
+ *   temporary coalesced into it (the variable's first web keeps the lookup in a temporary of its
+ *   own and one `mr` more). The lookup's index is a declared local (`type`, declared last), so it
+ *   is coloured after the GQR value and the descriptor and takes retail's r8;
+ * - the normals' three tables are local arrays of ONE inline function (NormalFormat: pooled
+ *   types, sizes, scales; ascending on the stack; initialised in declaration order, which gives
+ *   retail's registers for the table words and addresses), returning the size and writing the GQR
+ *   value through a pointer;
+ * - `extra = desc->size[1] ? size * 6 : 0` is GC/2.7's branchless select, retail's `and` operands;
+ * - (wave 46) GQR6 is written by an asm inline SetGQR6(register u32), and the function is under
+ *   `#pragma opt_propagation off` (the saved registers).
+ * Probes: probes/RenderWare_RpInterpolatorGameCube_W47r2*.py.
  */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
@@ -112,22 +113,16 @@ static inline void SetGQR6(register u32 value) {
     asm { mtspr 918, value }
 }
 
-/* The normals' format tables, one lookup each (the GQR load type, the component size and the
- * dequantisation scale): as inline functions their initializers are pooled types, sizes, scales
- * and laid out on the stack by expansion, which is retail's .sdata2 and frame. */
-static inline u8 NormalType(u32 i) {
+/* The normals' format: the GQR value and the component size of a normal type. Its three tables
+ * are local arrays of one inline function: pooled types, sizes, scales and laid out ascending on
+ * the stack (retail's .sdata2 and frame), initialised in that order (retail's registers). */
+static inline u32 NormalFormat(u32 i, u32 *gqr) {
     u8 types[5] = { 4, 6, 5, 7, 0 };
-    return types[i];
-}
-
-static inline u8 NormalSize(u32 i) {
     u8 sizes[5] = { 1, 1, 2, 2, 4 };
-    return sizes[i];
-}
-
-static inline u8 NormalScale(u32 i) {
     u8 scales[5] = { 0, 6, 0, 14, 0 };
-    return scales[i];
+    u32 scale = scales[i];
+    *gqr = types[i] | (scale << 8);
+    return sizes[i];
 }
 
 /* Interpolates an atomic's two morph targets straight into its instanced position and normal
@@ -141,17 +136,22 @@ void fn_80464814(RpGeometry *geometry, RxGCInstanceHeader *header, RpInterpolato
     f32 scale;
     void *out;
     RxGCVertexDesc *desc;
-    register u32 gqr;
+    u32 gqr;
+    RpMorphTarget *targets;
+    u32 type;
 
-    start = &geometry->morphTarget[interpolator->startMorphTarget];
-    end = &geometry->morphTarget[interpolator->endMorphTarget];
     out = header->arrays[0].data;
+    targets = geometry->morphTarget;
+    gqr = interpolator->startMorphTarget;
+    start = &targets[gqr];
+    end = &targets[interpolator->endMorphTarget];
     scale = interpolator->recipTime * interpolator->position;
     desc = *(RxGCVertexDesc **)((u8 *)geometry + lbl_805F1520);
     gqr = 0;
     if (desc != NULL) {
-        gqr = lbl_805EDDE0[desc->type[0]] | (desc->size[0] << 8);
-        size = lbl_805EDDE8[desc->type[0]];
+        type = desc->type[0];
+        gqr = lbl_805EDDE0[type] | (desc->size[0] << 8);
+        size = lbl_805EDDE8[type];
     } else {
         size = 4;
     }
@@ -163,10 +163,8 @@ void fn_80464814(RpGeometry *geometry, RxGCInstanceHeader *header, RpInterpolato
         desc = *(RxGCVertexDesc **)((u8 *)geometry + lbl_805F1520);
         gqr = 0;
         if (desc != NULL) {
-            u32 scaleBits = NormalScale(desc->type[1]);
-            size = NormalSize(desc->type[1]);
-            gqr = NormalType(desc->type[1]) | (scaleBits << 8);
-            extra = (size * 6) & -(desc->size[1] != 0);
+            size = NormalFormat(desc->type[1], &gqr);
+            extra = desc->size[1] ? size * 6 : 0;
         } else {
             size = 4;
             extra = 0;

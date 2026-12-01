@@ -25,9 +25,8 @@
  * Near misses: fn_8044DD1C and fn_8044DE74 (retail keeps incrementing the
  * run's bone counter beside its strength-reduced matrix offset; GC/2.7 drops the dead counter),
  * fn_80451BCC (the display list address is read before the instance token is stored, and the
- * matrix index declared ahead of the counter; 5 rows left: the mesh pointer's saved register and
- * one scratch register; probes/RenderWare_RpSkinGameCube_W42b.py). The display-list instancing
- * functions (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts, except fn_8044F740 (wave 43, the
+ * matrix index declared ahead of the counter; 2 rows left (wave 47): one scratch register;
+ * probes/RenderWare_RpSkinGameCube_W42b.py). The display-list instancing functions (fn_8044EEAC-fn_8045066C, fn_80450938) are drafts, except fn_8044F740 (wave 43, the
  * mesh's bone-slot map: 3 of 169 rows; retail adds the run list's base and the run's offset before
  * the mesh's first-run offset, GC/2.7 adds the two offsets first in every spelling tried,
  * probes/RenderWare_RpSkinGameCube_W43*.py; the run counts are read into locals once, which gives
@@ -35,7 +34,12 @@
  * Wave 46: shapesearch on fn_8044DE74 finds `#pragma opt_strength_reduction off` with every local
  * hoisted to the top (remaining, list, skin, i, ltm, mesh, callback) at 53 rows from 107 (not kept);
  * fn_80451BCC's mesh pointer (retail r25, GC/2.7 the loop counter's r23) does not move with the
- * mesh declared at the top either.
+ * mesh declared at the top either. Wave 47 (r2, alloctrace): it does with the mesh AND the
+ * remaining count declared at the top, in that order (coloured ahead of the first loop's id and
+ * counter, they take r25/r24 before r23 is handed out); 2 rows left: the bone index's shift takes
+ * r0 where retail reuses the loaded byte's r3 (spellings of the matrix address, an index local
+ * shifted in place, a matrix local, the callee's parameter types: no change,
+ * probes/RenderWare_RpSkinGameCube_W47r2.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -2610,6 +2614,8 @@ R2Atomic *fn_80451BCC(R2Atomic *atomic, R2GxNodeData *node) {
     R2Skin *skin;
     R2Matrix *ltm;
     R2SkinInstance *instance = &node->resEntry->instance;
+    R2Mesh *mesh;
+    s32 remaining;
 
     list = (R2DisplayList *)&instance->normals + (instance->numArrays - 1);
     node->resEntry->instance.token = lbl_805EDF40;
@@ -2634,8 +2640,8 @@ R2Atomic *fn_80451BCC(R2Atomic *atomic, R2GxNodeData *node) {
     }
     fn_804A2F08();
     {
-        R2Mesh *mesh = (R2Mesh *)(meshHeader + 1);
-        s32 remaining = meshHeader->numMeshes;
+        mesh = (R2Mesh *)(meshHeader + 1);
+        remaining = meshHeader->numMeshes;
 
         while (remaining-- != 0) {
             if (skin->maxWeights == 1 && skin->split.numMeshes != 0) {
