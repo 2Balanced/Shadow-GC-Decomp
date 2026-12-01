@@ -26,6 +26,11 @@
  * fn_803EE000 (retail sets work/out/buf/hn aside before the loop locals), fn_803EE504 (retail
  * gives hn r31 above err and len) and fn_803EDD18 (work/player order and the SJ pointer kept out
  * of r3). .bss: lbl_805CA968 is 0x1C bytes (cleared as 7 words) where the split gives 0x20.
+ * Wave 47 (agent c8, traced with tools/alloctrace.py): fn_803EDED0 walks a copy of the buffer
+ * pointer (5 rows left: retail keeps len - 18 in the parameter's register, GC/2.7 makes the
+ * difference a temporary of its own); fn_803EDD18 sets the work pointer through an inline
+ * (SfdAdxWorkSet) and the player through SfdAdxSetup, which puts work in r30 and the player in r29
+ * (11 rows left: the SJ pointer, which retail copies out of r3 with `mr.`).
  */
 #include <CRI/c6.h>
 
@@ -656,6 +661,7 @@ void fn_803EDED0(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     s32 i;
     s32 nch;
     s32 err;
+    u8 *p = buf;
     *out = 0;
     if (fn_803F0924(hn) >= 108) {
         work->read = fn_803EE000;
@@ -663,11 +669,11 @@ void fn_803EDED0(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     }
     len -= 18;
     for (i = 0; i < len; i += 18) {
-        if (fn_803A8DA8(buf, lbl_80518598, 18) != 0) {
+        if (fn_803A8DA8(p, lbl_80518598, 18) != 0) {
             work->read = fn_803EE000;
             break;
         }
-        buf += 18;
+        p += 18;
     }
     *out = i;
     hn->total += i;
@@ -683,6 +689,21 @@ void fn_803EDED0(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     }
 }
 
+static inline void *SfdAdxSetup(void *adxt) {
+    if (adxt == NULL) {
+        return NULL;
+    }
+    fn_803C1438(adxt, 0);
+    fn_803C47E4(adxt, 1);
+    return adxt;
+}
+
+static inline SfdAdxWork *SfdAdxWorkSet(SfdAdxHn *hn) {
+    SfdAdxWork *w = &hn->adx;
+    hn->work = w;
+    return w;
+}
+
 s32 fn_803EDD18(SfdAdxHn *hn) {
     SfdAdxWork *work;
     void *adxt;
@@ -691,8 +712,7 @@ s32 fn_803EDD18(SfdAdxHn *hn) {
     if (fn_803FC0D8(hn, 6) == 0) {
         return 0;
     }
-    work = &hn->adx;
-    hn->work = work;
+    work = SfdAdxWorkSet(hn);
     err = fn_803EDB08(hn, work);
     if (err != 0) {
         return err;
@@ -702,12 +722,7 @@ s32 fn_803EDD18(SfdAdxHn *hn) {
     } else {
         adxt = lbl_805CABA8.adxt;
     }
-    if (adxt == NULL) {
-        adxt = NULL;
-    } else {
-        fn_803C1438(adxt, 0);
-        fn_803C47E4(adxt, 1);
-    }
+    adxt = SfdAdxSetup(adxt);
     if (adxt == NULL) {
         return fn_803F1478(NULL, 0xFF000C04);
     }

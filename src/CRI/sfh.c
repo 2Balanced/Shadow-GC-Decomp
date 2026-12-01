@@ -15,12 +15,21 @@
  * needs).  fn_80401744 is retail's out-of-line copy of the version reader fn_80401D54 expands
  * (SfhGetVer); the number reader is an inline of its own, a test-at-top loop.
  *
- * Status (wave 46): fn_80401C64, fn_80401D54, fn_80401FC0 and fn_80402058 match.  The init count
- * and the pool record are two statics (fn_80401FC0 and fn_80402058 address the record from its
- * own symbol), but fn_80402088 reaches both from the count's base, which GC/2.7 gives only when
- * they are one structure (and then fn_80401FC0/fn_80402058 lose their own base): 83%.
- * fn_80401FEC is a register pair off, fn_80401744 keeps the first number in r3 and copies it
- * (retail) where GC/2.7 coalesces it, fn_80401918 is 94%. */
+ * Status: Matching (wave 47, agent c8).
+ * - .bss: the init count, the pool and the version record are three statics. A function that
+ *   reaches three objects of a section gets the section's pooled base (fn_80402088 addresses the
+ *   count, the pool and the version pointer from the count's symbol); with two or fewer each is
+ *   addressed alone (fn_80401FC0, fn_80402058). The count is zero-initialised so it is laid out
+ *   ahead of the pool, which is used first. The record behind the version pointer has a word
+ *   nothing linked uses (the .bss ends at 0x805DD6E8).
+ * - fn_80402088's clearing loop is an inline function: its counter, a local of an expanded
+ *   inline, is coloured ahead of the loop pointers (r6 against r8).
+ * - fn_80401744 is SfhGetVer written out (not a call of the inline): retail keeps the number
+ *   reader's result apart from the caller's local (mr r31,r3). The reader declares its character
+ *   before the number, since an inline's locals are coloured in reverse declaration order.
+ * - fn_80401918 reads the version once through a volatile pointer: retail reloads it in the
+ *   inlined readiness test, which GC/2.7 otherwise takes from the first read; the id widened into
+ *   a u32 local after that test takes r0 ahead of every temporary, as in retail. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
@@ -46,15 +55,15 @@ typedef struct SfhPool {
     SfhHdl *hdl;
 } SfhPool;
 
-/* The module record after the init count: the pool, the version string. */
-typedef struct SfhLib {
-    SfhPool pool;
+/* The module's version record: the banner pointer and a word nothing linked uses. */
+typedef struct SfhVer {
     const char *ver;
-    s32 f_10;
-} SfhLib;
+    s32 f_04;
+} SfhVer;
 
-static s32 lbl_805DD6D0;
-static SfhLib lbl_805DD6D4;
+static s32 lbl_805DD6D0 = 0;
+static SfhPool lbl_805DD6D4;
+static SfhVer lbl_805DD6E0;
 
 /* Copies the header's version string (state checked only). */
 static inline s32 SfhVerString(SfhInfo *sh, char *buf, char *str) {
@@ -78,8 +87,8 @@ static inline s32 SfhIsDigit(s32 c) {
 /* Reads a decimal number, stopping at '.', ' ', the end or any other non-digit. */
 static inline s32 SfhReadNum(char **pp) {
     char *p = *pp;
-    s32 n = 0;
     s32 c;
+    s32 n = 0;
 
     for (;;) {
         c = *p;
@@ -142,7 +151,35 @@ static inline s32 SfhGetVer(SfhInfo *sh, s32 *maj, s32 *min) {
 }
 
 s32 fn_80401744(SfhInfo *sh, s32 *maj, s32 *min) {
-    return SfhGetVer(sh, maj, min);
+    SfhData *data;
+    s32 smaj;
+    char *str;
+    s32 smin;
+    s32 hmaj;
+    s32 hmin;
+    char buf[0x21];
+
+    *maj = 0;
+    *min = 0;
+    data = sh->data;
+    str = data->ver_str;
+    buf[0] = '\0';
+    if (!SfhVerString(sh, buf, str)) {
+        return 0;
+    }
+    hmaj = data->ver_maj;
+    hmin = data->ver_min;
+    if (!SfhParseVer(buf, &smaj, &smin)) {
+        return 0;
+    }
+    if (hmaj * 100 + hmin >= smaj * 100 + smin) {
+        *maj = hmaj;
+        *min = hmin;
+    } else {
+        *maj = smaj;
+        *min = smin;
+    }
+    return 1;
 }
 
 static inline s32 SfhIsAudio1(SfhEnt *e, u8 id) {
@@ -160,24 +197,26 @@ static inline s32 SfhIsAudio1(SfhEnt *e, u8 id) {
 
 s32 fn_80401918(SfhInfo *sh, u8 id, s32 *out) {
     SfhEnt *e;
+    u32 uid;
 
-    if (sh->ver < 110) {
+    if (((volatile SfhInfo *)sh)->ver < 110) {
         return 0;
     }
-    switch (SfhKind(id)) {
+    uid = id;
+    switch (SfhKind(uid)) {
     case 0xC0:
-        e = SfhFind(sh, id);
+        e = SfhFind(sh, uid);
         if (e == NULL) {
             return 0;
         }
-        *out = SfhIsAudio1(e, id);
+        *out = SfhIsAudio1(e, uid);
         break;
     case 0xE0:
-        e = SfhFind(sh, id);
+        e = SfhFind(sh, uid);
         if (e == NULL) {
             return 0;
         }
-        *out = SfhIsVideo1(e, id);
+        *out = SfhIsVideo1(e, uid);
         break;
     default:
         return 0;
@@ -237,31 +276,31 @@ void fn_80401FC0(SfhHdl *h) {
     h->a = 0;
     h->b = 0;
     h->c = 0;
-    lbl_805DD6D4.pool.used--;
+    lbl_805DD6D4.used--;
 }
 
 SfhHdl *fn_80401FEC(s32 a, s32 b) {
     SfhHdl *h = NULL;
-    SfhHdl *p;
+    SfhHdl *hdl;
     s32 max;
     s32 i;
 
-    max = lbl_805DD6D4.pool.max;
-    p = lbl_805DD6D4.pool.hdl;
+    max = lbl_805DD6D4.max;
+    hdl = lbl_805DD6D4.hdl;
 
-    if (lbl_805DD6D4.pool.used >= max) {
+    if (lbl_805DD6D4.used >= max) {
         return NULL;
     }
-    for (i = 0; i < max; i++, p++) {
-        h = p;
-        if (p->used == 0) {
+    for (i = 0; i < max; i++) {
+        h = &hdl[i];
+        if (h->used == 0) {
             break;
         }
     }
     h->used = 1;
     h->a = a;
     h->b = b;
-    lbl_805DD6D4.pool.used++;
+    lbl_805DD6D4.used++;
     return h;
 }
 
@@ -269,26 +308,29 @@ void fn_80402058(void) {
     if (--lbl_805DD6D0 > 0) {
         return;
     }
-    lbl_805DD6D4.pool.max = 0;
-    lbl_805DD6D4.pool.used = 0;
-    lbl_805DD6D4.pool.hdl = NULL;
+    lbl_805DD6D4.max = 0;
+    lbl_805DD6D4.used = 0;
+    lbl_805DD6D4.hdl = NULL;
 }
 
-void fn_80402088(s32 n, SfhHdl *pool) {
+static inline void SfhPoolClear(SfhHdl *pool, s32 n) {
     s32 i;
-
-    if (lbl_805DD6D0 > 0) {
-        return;
-    }
-    lbl_805DD6D0++;
-    lbl_805DD6D4.ver = lbl_80518B98;
     for (i = 0; i < n; i++) {
         pool[i].used = 0;
         pool[i].a = 0;
         pool[i].b = 0;
         pool[i].c = 0;
     }
-    lbl_805DD6D4.pool.max = n;
-    lbl_805DD6D4.pool.used = 0;
-    lbl_805DD6D4.pool.hdl = pool;
+}
+
+void fn_80402088(s32 n, SfhHdl *pool) {
+    if (lbl_805DD6D0 > 0) {
+        return;
+    }
+    lbl_805DD6D0++;
+    lbl_805DD6E0.ver = lbl_80518B98;
+    SfhPoolClear(pool, n);
+    lbl_805DD6D4.max = n;
+    lbl_805DD6D4.used = 0;
+    lbl_805DD6D4.hdl = pool;
 }

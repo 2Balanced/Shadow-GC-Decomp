@@ -1051,7 +1051,7 @@ config.libs = [
             Object(Matching, "CRI/sud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             # 0x80401744-0x8040ABC8 (share c8): the end of SFH, Sofdec's timer/arithmetic file, the MWSFD player
             # library (MWSFD/GC Ver.3.50) and CFT (CRI CFT/GC Ver.1.72).
-            Object(NonMatching, "CRI/sfh.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfh.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/sftmr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/mwsffrm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwsflib.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
@@ -1064,7 +1064,7 @@ config.libs = [
             Object(NonMatching, "CRI/cft.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/cftcnv.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_adx.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfd_hdr.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_hdr.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_lib.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_m05.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_m0a.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),

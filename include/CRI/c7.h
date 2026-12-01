@@ -177,7 +177,12 @@ typedef struct SfdHn {
     u8 pad_0FC4[0x14];
     s32 f_0FD8;                   /* +0xFD8 */
     s32 f_0FDC;                   /* +0xFDC */
-    u8 pad_0FE0[0x1C];
+    s32 f_0FE0;                   /* +0xFE0 */
+    u8 pad_0FE4[0x8];
+    s32 f_0FEC;                   /* +0xFEC: frames held early in a row (fn_803FC4F0) */
+    f32 f_0FF0;                   /* +0xFF0: the time last held early */
+    s32 f_0FF4;                   /* +0xFF4: the last decision */
+    f32 f_0FF8;                   /* +0xFF8: the time it was made for */
     s32 f_0FFC;                   /* +0xFFC */
     s32 f_1000;                   /* +0x1000: the time at the last change of the time source */
     SfdTimeFn time_fn;            /* +0x1004 */

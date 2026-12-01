@@ -21,6 +21,8 @@
  * fn_803F1CB0 and fn_803F2528 (the same: n8/n4/i start as copies of one zero), fn_803F21C4 (retail
  * keeps 16 more bytes of frame and a separate copy of the length the inline put gets),
  * fn_803F2BB8 and fn_803F322C.
+ * Wave 47 (agent c8): fn_803F1AF0 matches with the stream-joint clear loop as an inline
+ * (SfdMpsClearStm): the counter, a local of an expanded inline, starts as a copy of the zero.
  */
 #include <CRI/c6.h>
 
@@ -969,11 +971,16 @@ void fn_803F1CB0(SfdMpsHn *hn) {
     }
 }
 
+static inline void SfdMpsClearStm(SfdMpsWork *w, s32 n) {
+    s32 i;
+    for (i = 0; i < n; i++) {
+        w->stm[i] = NULL;
+    }
+}
+
 s32 fn_803F1AF0(SfdMpsHn *hn) {
     SfdMpsWork *w;
     void *mps;
-    s32 i;
-    s32 n;
     w = &hn->mpswork;
     hn->work = w;
     w->mps = NULL;
@@ -989,10 +996,7 @@ s32 fn_803F1AF0(SfdMpsHn *hn) {
     w->x34 = -1;
     w->x38 = -1;
     w->x3c = 0;
-    n = 0x44;
-    for (i = 0; i < n; i++) {
-        w->stm[i] = NULL;
-    }
+    SfdMpsClearStm(w, 0x44);
     w->fn = NULL;
     w->obj = NULL;
     w->x158 = -1;

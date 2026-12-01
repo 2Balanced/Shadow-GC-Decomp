@@ -15,7 +15,18 @@
  * .bss words are defined here in address order.  Open rows: fn_803FD830 (retail branches round
  * the 0x7FFFFFFF return where GC/2.7 makes a conditional return), fn_803FD3B0 (retail reaches the
  * conversion at +0xE48 through its own base register), fn_803FD578 and fn_803FD660 (load order
- * and registers), and wave 45's converters. */
+ * and registers), and wave 45's converters.
+ *
+ * Wave 47 (agent c8): fn_803FD940 (the timing block's set-up: the time-source table through the
+ * handle, then the block passed beside it; the six time-code records are cleared through an
+ * inline copy of fn_803FD904, the fourth first) matches.  fn_803FC4F0 and fn_803FC728 are
+ * written: fn_803FC4F0 has the body itself (its first test returns directly) and fn_803FC728
+ * expands the same body as an inline (its locals declared in the reverse order, as GC/2.7
+ * colours an inline's locals); both are a few rows off (retail reloads +0xFFC for the time
+ * callback's argument; fn_803FC728 also colours the inline's unit parameter ahead of the rate and
+ * base).  The handle fields +0xFE0..+0xFF8 they use are spelled out in CRI/c7.h.  A stand-in that
+ * the linker drops (SfdTimeStandInToFloat) puts the int-to-float constant ahead of 10000.0f in
+ * .rodata, as retail has it. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -42,6 +53,9 @@ typedef void (*SfdTcConv)(s32 rate, SfdTc *tc, s32 *t, s32 *unit);
 typedef s32 (*SfdTimeSrc)(SfdHn *hn, s32 *t, s32 *unit);
 
 s32 fn_803FD330(SfdHn *hn, s32 *t, s32 *unit);
+s32 fn_803FD2C0(SfdHn *hn, s32 *t, s32 *unit);
+s32 fn_803FD268(SfdHn *hn, s32 *t, s32 *unit);
+s32 fn_803FD104(SfdHn *hn, s32 *t, s32 *unit);
 
 /* A timing record of the audio side (fn_803FD448 .. fn_803FD4D0, called from sfd_adx.c). */
 typedef struct SfdTmObj {
@@ -103,6 +117,157 @@ static inline s32 HnPlaying(SfdHn *hn, s32 *t, s32 *unit) {
         return 0;
     }
     return 1;
+}
+
+/* The timing block of the handle at +0xD30 as fn_803FD940 sets it up (the time-source table
+ * of its first 0x18 bytes is written through the handle). */
+typedef struct SfdTmTc {
+    s32 w[8];
+    s16 h0;
+    s16 h1;
+} SfdTmTc;
+
+typedef struct SfdTmBlk {
+    u8 pad_000[0x18];
+    SfdTmTc tc;             /* 0x18 */
+    SfdTcRec rec[6];        /* 0x3C */
+    s32 x144;
+    s32 x148;
+    s32 x14c;
+    s64 x150;
+    s64 x158;
+    s32 x160;
+    s32 x164;
+    s32 x168;
+    s32 a[32];              /* 0x16C */
+    s32 x1ec;
+    s32 x1f0;
+    s32 x1f4;
+    s32 x1f8;
+    s32 b[32];              /* 0x1FC */
+    s32 x27c;
+    s32 x280;
+    s32 x284;
+    s32 x288;
+    s32 x28c;
+    s32 x290;
+    s32 last;               /* 0x294: the frame-interval statistics of fn_803FD868 */
+    s32 avg;
+    s32 max;
+    s32 min;
+    s32 x2a4;
+    s32 x2a8;
+    s32 x2ac;
+    s32 x2b0;
+    s32 x2b4;
+    s32 x2b8;
+    s32 x2bc;
+    f32 x2c0;
+    s32 x2c4;
+    f32 x2c8;
+    s32 x2cc;
+    s32 x2d0;
+    s32 x2d4;
+    s32 x2d8;
+    s32 x2dc;
+    s32 x2e0;
+    s32 x2e4;
+    s32 x2e8;
+    u8 pad_2EC[0x5B0 - 0x2EC];
+    s32 x5b0;
+    s32 x5b4;
+    s32 x5b8;
+} SfdTmBlk;
+
+/* fn_803FD904 written out. */
+static inline void TcRecClear(SfdTcRec *tc, s32 rate) {
+    tc->w[0] = 0;
+    tc->w[1] = 0;
+    tc->w[2] = 0;
+    tc->w[3] = 0;
+    tc->w[4] = 0;
+    tc->w[5] = 0;
+    tc->w[6] = 0;
+    tc->w[7] = 0;
+    tc->h0 = 0;
+    tc->h1 = 0;
+    tc->rate = rate;
+    tc->one = 1;
+}
+
+void fn_803FD940(SfdHn *hn, SfdTmBlk *b) {
+    s32 i;
+
+    hn->f_0D30[0] = (s32)fn_803FD330;
+    hn->f_0D30[1] = (s32)fn_803FD2C0;
+    hn->f_0D30[2] = 0;
+    hn->f_0D30[3] = (s32)fn_803FD268;
+    hn->f_0D40 = NULL;
+    *(SfdTimeSrc *)((u8 *)hn + 0xD44) = fn_803FD104;
+    b->tc.w[0] = 0;
+    b->tc.w[1] = 0;
+    b->tc.w[2] = 0;
+    b->tc.w[3] = 0;
+    b->tc.w[4] = 0;
+    b->tc.w[5] = 0;
+    b->tc.w[6] = 0;
+    b->tc.w[7] = 0;
+    b->tc.h0 = 0;
+    b->tc.h1 = 0;
+    TcRecClear(&b->rec[3], 0);
+    TcRecClear(&b->rec[0], 0x7FFFFFFF);
+    TcRecClear(&b->rec[1], -1);
+    TcRecClear(&b->rec[2], -1);
+    TcRecClear(&b->rec[4], -1);
+    TcRecClear(&b->rec[5], 0x7FFFFFFF);
+    b->x144 = 0;
+    b->x148 = 0;
+    b->x150 = -1;
+    b->x158 = -1;
+    b->x160 = 0;
+    b->x164 = 0;
+    b->x168 = 0;
+    for (i = 0; i < 32; i++) {
+        b->a[i] = 0;
+    }
+    b->x1ec = 1;
+    b->x1f0 = 0;
+    b->x1f4 = 0;
+    b->x1f8 = 0;
+    for (i = 0; i < 32; i++) {
+        b->b[i] = 0;
+    }
+    b->x27c = -5;
+    b->x280 = 1;
+    b->x284 = -5;
+    b->x288 = 1;
+    b->x28c = -1;
+    b->x290 = 1;
+    b->last = -5;
+    b->avg = 0x7FFFFFFF;
+    b->max = 0;
+    b->min = 0x7FFFFFFF;
+    b->x2a4 = 0;
+    b->x2a8 = 0;
+    b->x2ac = 1000;
+    b->x2b0 = 0;
+    b->x2b4 = 0;
+    b->x2b8 = 1;
+    b->x2bc = 100;
+    b->x2c0 = -1.0f;
+    b->x2c4 = 0;
+    b->x2c8 = -1.0f;
+    b->x2cc = -1;
+    b->x2d0 = b->x2a8;
+    b->x2d4 = 0;
+    b->x2d8 = -5;
+    b->x2dc = 0;
+    b->x2e0 = 1;
+    b->x2e4 = -1;
+    b->x2e8 = 0;
+    b->x5b0 = 0;
+    b->x5b4 = 0;
+    b->x5b8 = 0;
 }
 
 void fn_803FD904(SfdTcRec *tc, s32 rate) {
@@ -573,6 +738,170 @@ s32 fn_803FC970(SfdHn *hn, s32 *rate) {
     }
     *rate = lbl_80518908[hn->f_0920];
     return 0;
+}
+
+/* Whether a frame stamped t (in 1/unit seconds) is due: by the time-source callback when the
+ * rate is 1, else against the playback time in 1/10000 s with the tolerance of condition 46.  The
+ * shared body of fn_803FC728 and fn_803FC4F0. */
+static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit) {
+    f32 tol;
+    f32 fn;
+    f32 ft;
+    s32 rate;
+    s32 cnt;
+    s32 lim;
+    s32 res;
+    s32 base;
+    s32 k;
+    SfdLib *lib;
+
+    if (hn->flag[14] != 0) {
+        return 1;
+    }
+    lib = &lbl_805CABA8;
+    rate = hn->f_0FC0;
+    k = hn->flag[44];
+    base = hn->f_0FBC;
+    if (rate == 1) {
+        if (base == -2) {
+            res = 1;
+        } else if (hn->f_0FFC < 0) {
+            hn->f_0FFC = 0;
+            res = 1;
+        } else if (fn_804021BC(t, unit, hn->f_0FFC, lib->f_190[10]) != 0) {
+            res = 1;
+        } else {
+            res = 0;
+        }
+    } else {
+        base += rate * k / lib->f_190[10];
+        ft = 10000.0f * t / unit;
+        fn = 10000.0f * base / rate;
+        if (hn->flag[15] != 1) {
+            tol = hn->flag[46];
+            if (fn + tol < ft) {
+                res = 0;
+            } else if (fn - tol >= ft) {
+                res = 1;
+                if (hn->f_0FF8 != ft && hn->f_0FF0 != ft) {
+                    hn->f_0FF0 = ft;
+                    hn->f_0FEC++;
+                }
+            } else {
+                cnt = hn->f_0FEC;
+                lim = 0;
+                if (lib->f_190[10] == 59940 && hn->f_0920 <= 2 && hn->f_0FDC == 1000) {
+                    lim = 1;
+                }
+                if (cnt <= (lim != 0)) {
+                    res = hn->f_0FF4;
+                } else if (fn < ft) {
+                    res = 0;
+                } else {
+                    res = 1;
+                }
+                hn->f_0FEC = 0;
+                hn->f_0FF4 = res;
+                hn->f_0FF8 = ft;
+            }
+        } else if (ft <= fn) {
+            res = 1;
+        } else {
+            res = 0;
+        }
+    }
+    return res;
+}
+
+typedef struct SfdTimeFrm {
+    u8 pad_00[0x14];
+    s32 t;
+    s32 unit;
+} SfdTimeFrm;
+
+s32 fn_803FC728(SfdHn *hn, SfdTimeFrm *frm) {
+    if (frm == NULL) {
+        return 0;
+    }
+    return HnFrameDue(hn, frm->t, frm->unit);
+}
+
+s32 fn_803FC4F0(SfdHn *hn, s32 t, s32 unit) {
+    SfdLib *lib;
+    s32 rate;
+    s32 k;
+    s32 base;
+    s32 res;
+    s32 lim;
+    s32 cnt;
+    f32 ft;
+    f32 fn;
+    f32 tol;
+
+    if (hn->flag[14] != 0) {
+        return 1;
+    }
+    lib = &lbl_805CABA8;
+    rate = hn->f_0FC0;
+    k = hn->flag[44];
+    base = hn->f_0FBC;
+    if (rate == 1) {
+        if (base == -2) {
+            res = 1;
+        } else if (hn->f_0FFC < 0) {
+            hn->f_0FFC = 0;
+            res = 1;
+        } else if (fn_804021BC(t, unit, hn->f_0FFC, lib->f_190[10]) != 0) {
+            res = 1;
+        } else {
+            res = 0;
+        }
+    } else {
+        base += rate * k / lib->f_190[10];
+        ft = 10000.0f * t / unit;
+        fn = 10000.0f * base / rate;
+        if (hn->flag[15] != 1) {
+            tol = hn->flag[46];
+            if (fn + tol < ft) {
+                res = 0;
+            } else if (fn - tol >= ft) {
+                res = 1;
+                if (hn->f_0FF8 != ft && hn->f_0FF0 != ft) {
+                    hn->f_0FF0 = ft;
+                    hn->f_0FEC++;
+                }
+            } else {
+                cnt = hn->f_0FEC;
+                lim = 0;
+                if (lib->f_190[10] == 59940 && hn->f_0920 <= 2 && hn->f_0FDC == 1000) {
+                    lim = 1;
+                }
+                if (cnt <= (lim != 0)) {
+                    res = hn->f_0FF4;
+                } else if (fn < ft) {
+                    res = 0;
+                } else {
+                    res = 1;
+                }
+                hn->f_0FEC = 0;
+                hn->f_0FF4 = res;
+                hn->f_0FF8 = ft;
+            }
+        } else if (ft <= fn) {
+            res = 1;
+        } else {
+            res = 0;
+        }
+    }
+    return res;
+}
+
+/* Stand-in, not linked: retail's .rodata has the int-to-float constant ahead of fn_803FC4F0's
+ * 10000.0f, so a function generated before it (defined after it) converted an integer to a
+ * float; the game does not link that function.  This one only reproduces the conversion and
+ * is dropped by the linker. */
+f32 SfdTimeStandInToFloat(s32 v) {
+    return v;
 }
 
 s32 fn_803FC468(SfdHn *hn) {

@@ -8,8 +8,13 @@
  * begin (they would expand it if they were in this file).
  *
  * Wave 46 (agent c5): fn_803F08F0 matches with an info pointer, a sub pointer taken from it and the
- * inline reader. Open: fn_803F094C (registers only: retail colours the id counter after both
- * parameters; inlined finders, open-coded loops with one or two counters and goto exits leave it).
+ * inline reader.
+ * Wave 47 (agent c8): fn_803F094C matches, Matching. The allocator trace showed the second id
+ * counter at 30 neighbours (12 physical, the two parameters, nine '?:' results and the six values
+ * of the 'valid' test), so it was set aside and coloured first. Every getter result now goes
+ * through one local 't' under '#pragma opt_lifetimes off' (which keeps 't' one node instead of a
+ * web per assignment): the counters drop to 15-22 neighbours, are pushed first and take r29 after
+ * the info pointer (r31) and the SFH handle (r30), as retail has them.
  */
 #include <CRI/c6.h>
 
@@ -154,6 +159,7 @@ static inline s32 SfdHdrFindId(void *sfh, s32 lo, s32 hi, s32 *on) {
     return 0;
 }
 
+#pragma opt_lifetimes off
 void fn_803F094C(void *sfh, SfdHdrInfo *info) {
     s32 hdr;
     s32 v88;
@@ -192,6 +198,7 @@ void fn_803F094C(void *sfh, SfdHdrInfo *info) {
     s32 ver;
     s32 id;
     s32 id2;
+    s32 t;
     if (fn_80401D54(sfh, &hdr) == 0) {
         hdr = 0;
     }
@@ -212,64 +219,190 @@ void fn_803F094C(void *sfh, SfdHdrInfo *info) {
         v88 = -v88;
     }
     info->x0c = v88;
-    info->x10 = (fn_804016A8(sfh, &v68) == 0) ? -1 : v68;
-    info->x14 = (fn_80401618(sfh, &v64) == 0) ? -1 : v64;
-    info->x18 = (fn_8040157C(sfh, &v60) == 0) ? -1 : v60;
+    if (fn_804016A8(sfh, &v68) == 0) {
+        t = -1;
+    } else {
+        t = v68;
+    }
+    info->x10 = t;
+    if (fn_80401618(sfh, &v64) == 0) {
+        t = -1;
+    } else {
+        t = v64;
+    }
+    info->x14 = t;
+    if (fn_8040157C(sfh, &v60) == 0) {
+        t = -1;
+    } else {
+        t = v60;
+    }
+    info->x18 = t;
     if (info->x18 == -1) {
         info->x18 = 2;
     }
-    info->x1c = (fn_804014E0(sfh, &v5c) == 0) ? -1 : v5c;
-    info->x20 = (fn_80401454(sfh, &v58) == 0) ? -1 : v58;
-    info->x24 = (fn_804013C8(sfh, &v54) == 0) ? -1 : v54;
-    info->x28 = (fn_8040133C(sfh, &v50) == 0) ? -1 : v50;
-    info->x2c = (fn_804012B0(sfh, &v4c) == 0) ? -1 : v4c;
-    info->x30 = (fn_80401164(sfh, &v48) == 0) ? -1 : v48;
-    info->x34 = (fn_804010C8(sfh, &v44) == 0) ? -1 : v44;
-    info->x38 = (fn_8040102C(sfh, &v40) == 0) ? -1 : v40;
+    if (fn_804014E0(sfh, &v5c) == 0) {
+        t = -1;
+    } else {
+        t = v5c;
+    }
+    info->x1c = t;
+    if (fn_80401454(sfh, &v58) == 0) {
+        t = -1;
+    } else {
+        t = v58;
+    }
+    info->x20 = t;
+    if (fn_804013C8(sfh, &v54) == 0) {
+        t = -1;
+    } else {
+        t = v54;
+    }
+    info->x24 = t;
+    if (fn_8040133C(sfh, &v50) == 0) {
+        t = -1;
+    } else {
+        t = v50;
+    }
+    info->x28 = t;
+    if (fn_804012B0(sfh, &v4c) == 0) {
+        t = -1;
+    } else {
+        t = v4c;
+    }
+    info->x2c = t;
+    if (fn_80401164(sfh, &v48) == 0) {
+        t = -1;
+    } else {
+        t = v48;
+    }
+    info->x30 = t;
+    if (fn_804010C8(sfh, &v44) == 0) {
+        t = -1;
+    } else {
+        t = v44;
+    }
+    info->x34 = t;
+    if (fn_8040102C(sfh, &v40) == 0) {
+        t = -1;
+    } else {
+        t = v40;
+    }
+    info->x38 = t;
     if (fn_80401C64(sfh, 0xBD, &v7c) != 0 && v7c != 0) {
-        ver = 0xBD;
+        t = 0xBD;
     } else {
-        ver = 0;
+        t = 0;
     }
-    info->x3c = ver;
+    info->x3c = t;
     if (fn_80401C64(sfh, 0xBF, &v78) != 0 && v78 != 0) {
-        ver = 0xBF;
+        t = 0xBF;
     } else {
-        ver = 0;
+        t = 0;
     }
-    info->x40 = ver;
+    info->x40 = t;
     info->x44 = SfdHdrFindId(sfh, 0xC0, 0xDF, &v74);
     info->x48 = SfdHdrFindId(sfh, 0xE0, 0xEF, &v70);
     id = info->x44;
     if (id != 0) {
-        info->x4c = (fn_80400EDC(sfh, id, &v3c) == 0) ? -1 : v3c;
-        info->x50 = (fn_80400D7C(sfh, id, &v38) == 0) ? -1 : v38;
-        info->x54 = (fn_80400C30(sfh, id, &v34) == 0) ? -1 : v34;
-        info->x58 = (fn_80400AD4(sfh, id, &v30) == 0) ? -1 : v30;
+        if (fn_80400EDC(sfh, id, &v3c) == 0) {
+            t = -1;
+        } else {
+            t = v3c;
+        }
+        info->x4c = t;
+        if (fn_80400D7C(sfh, id, &v38) == 0) {
+            t = -1;
+        } else {
+            t = v38;
+        }
+        info->x50 = t;
+        if (fn_80400C30(sfh, id, &v34) == 0) {
+            t = -1;
+        } else {
+            t = v34;
+        }
+        info->x54 = t;
+        if (fn_80400AD4(sfh, id, &v30) == 0) {
+            t = -1;
+        } else {
+            t = v30;
+        }
+        info->x58 = t;
     }
     id2 = info->x48;
-    info->sub.x00 = (fn_80400984(sfh, id2, &v2c) == 0) ? -1 : v2c;
-    info->sub.x04 = (fn_80400810(sfh, id2, &v28) == 0) ? -1 : v28;
+    if (fn_80400984(sfh, id2, &v2c) == 0) {
+        t = -1;
+    } else {
+        t = v2c;
+    }
+    info->sub.x00 = t;
+    if (fn_80400810(sfh, id2, &v28) == 0) {
+        t = -1;
+    } else {
+        t = v28;
+    }
+    info->sub.x04 = t;
     if (fn_8040067C(sfh, id2, &info->sub.x08, &info->sub.x0c) == 0) {
         info->sub.x08 = -1;
         info->sub.x0c = -1;
     }
-    info->sub.x10 = (fn_804004C0(sfh, id2, &v24) == 0) ? -1 : v24;
+    if (fn_804004C0(sfh, id2, &v24) == 0) {
+        t = -1;
+    } else {
+        t = v24;
+    }
+    info->sub.x10 = t;
     if (fn_80401918(sfh, id2, &v6c) == 0) {
         v6c = 0;
     }
     info->sub.valid = (v6c != 0);
     if (v6c != 0) {
-        info->sub.val = (fn_80400338(sfh, id2, &v20) == 0) ? -1 : v20;
-        info->x78 = (fn_804001B0(sfh, id2, &v1c) == 0) ? -1 : v1c;
-        info->x7c = (fn_80400028(sfh, id2, &v18) == 0) ? -1 : v18;
-        info->x80 = (fn_803FFEA0(sfh, id2, &v14) == 0) ? -1 : v14;
-        info->x84 = (fn_803FFD1C(sfh, id2, &v10) == 0) ? -1 : v10;
-        info->x88 = (fn_803FFB80(sfh, id2, &v0c) == 0) ? -1 : v0c;
-        info->x8c = (fn_803FF9E4(sfh, id2, &v08) == 0) ? -1 : v08;
+        if (fn_80400338(sfh, id2, &v20) == 0) {
+            t = -1;
+        } else {
+            t = v20;
+        }
+        info->sub.val = t;
+        if (fn_804001B0(sfh, id2, &v1c) == 0) {
+            t = -1;
+        } else {
+            t = v1c;
+        }
+        info->x78 = t;
+        if (fn_80400028(sfh, id2, &v18) == 0) {
+            t = -1;
+        } else {
+            t = v18;
+        }
+        info->x7c = t;
+        if (fn_803FFEA0(sfh, id2, &v14) == 0) {
+            t = -1;
+        } else {
+            t = v14;
+        }
+        info->x80 = t;
+        if (fn_803FFD1C(sfh, id2, &v10) == 0) {
+            t = -1;
+        } else {
+            t = v10;
+        }
+        info->x84 = t;
+        if (fn_803FFB80(sfh, id2, &v0c) == 0) {
+            t = -1;
+        } else {
+            t = v0c;
+        }
+        info->x88 = t;
+        if (fn_803FF9E4(sfh, id2, &v08) == 0) {
+            t = -1;
+        } else {
+            t = v08;
+        }
+        info->x8c = t;
     }
     info->valid = 1;
 }
+#pragma opt_lifetimes reset
 
 s32 fn_803F0924(SfdHdrHn *hn) {
     if (hn->info.valid != 0) {
