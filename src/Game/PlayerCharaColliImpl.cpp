@@ -42,10 +42,22 @@
  *   _W43d.py).
  * - fn_80098224: the registers of the loop counter and the hoisted filter address are swapped
  *   (as in Game/VehicleColliMove.cpp's Settle).
+ *   Wave 49 (agent g4, tools/alloctrace.py + tools/colsim.py, probes/Game_PlayerCharaColliImpl_W49.py):
+ *   24 rows to 13. colsim put the inner loop's object among the declared locals right after the
+ *   counter: one variable declared at the top of the loop body (touched) gives the inner object,
+ *   the hits and the outer object retail's registers (14), and `reach = radius; reach += 1.0f;`
+ *   retail's fadds operand order (13). Left: the counter (retail r30) and the filter pointer
+ *   (retail r27) and the AcceptHit address; colsim wants the filter pointer numbered above the
+ *   back end's &line temporary, which no local, const local or inline result (FilterOf) gives;
+ *   passing &filter without the local is worse (44); shapesearch decl/hoist/split/pragma at
+ *   depth 2 finds nothing below 13.
  * - the range constructor of the list's storage (0x800993CC): its two argument copies are in the
  *   other order (init(i, last), init(first, last), copies of last and of i in several orders were
  *   tried; wave 41 also explicit temporaries, a copy of last declared first, this->init and an
  *   inline forwarder, probes/Game_PlayerCharaColliImpl_W41.py with temporary <list> guards).
+ *   Wave 49 (probes/Game_PlayerCharaColliImpl_W49b.py, temporary <list> paths again): init with
+ *   explicit InputIterator(first) and/or InputIterator(last) temporaries, two named copies,
+ *   this->init, and an inline user copy constructor for the const iterator: 4 to 12 rows.
  * .sbss: retail places the compiler's iterator-tag object before the bound callbacks' temporaries.
  * The player is read through boost::shared_ptr::px where the game loads it at each use: get() or
  * operator-> are inline calls, which the compiler evaluates before the statement. */
@@ -847,10 +859,13 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
     UnkCopyVector3_800091EC point;
     fn_800091EC(reinterpret_cast<Vec3f *>(&point), position);
     float radius = World(player->px)->m_radius;
-    float reach = radius + 1.0f;
+    float reach = radius;
+    reach += 1.0f;
     float lift = radius + s_skin;
     const UnkPlayerColliFilter_80097E74 *self = &filter;
     for (int i = 3; i > 0; i--) {
+        /* The contact loop's object, declared here: it ranks after the counter, as in retail. */
+        void *touched;
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;
         fn_80021C04(&sphere, reinterpret_cast<Vec3f *>(&point), reach);
@@ -870,16 +885,16 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
         UnkColliContactNode_800587A0 *node;
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(&list)); (node = it.m_node) != fn_8001EDEC(&list);
              fn_80027374(&it, 0)) {
-            void *object = node->m_object;
+            touched = node->m_object;
             Line line;
             AssignVector(line.m_start, reinterpret_cast<Vec3f &>(point));
-            AssignVector(line.m_end, *fn_8001E9BC(object));
+            AssignVector(line.m_end, *fn_8001E9BC(touched));
             UnkColliContactNode_800587A0 *blocked = fn_80021E24(world, &line, 1, 2, AcceptHit, self);
             if (blocked != 0) {
                 fn_800265A4(blocked, 1);
             } else {
                 AssignVector(reinterpret_cast<Vec3f &>(point),
-                             fn_8040CDD0(fn_8001E9BC(object), &fn_8040CDA8(fn_800266D4(object), lift)));
+                             fn_8040CDD0(fn_8001E9BC(touched), &fn_8040CDA8(fn_800266D4(touched), lift)));
                 clear = false;
                 break;
             }

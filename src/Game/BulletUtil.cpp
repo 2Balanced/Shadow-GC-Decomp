@@ -42,7 +42,17 @@
  * tools/alloctrace.py and a replay of its colouring): in fn_8005B2F0 the contact list has 29
  * neighbours and is set aside (r31); renumbering it above the hoisted addresses gives every
  * register but object/list swapped, and no renumbering of two of the parameters and locals gives
- * retail's set, so a neighbour count has to change as well. */
+ * retail's set, so a neighbour count has to change as well
+ * Wave 49 (agent g4, tools/alloctrace.py + tools/colsim.py, probes/Game_BulletUtil_W49*.py):
+ * fn_8005AFE4 and fn_8005B2F0 match. The AssignVector wrapper's two parameter copies of the
+ * object's vectors were two coalesced neighbours of the node; with fn_800091D0 called directly
+ * for those two (not the third) the node drops to 28 neighbours, and with the object read
+ * through the inline ContactObject (a value of its own, numbered above the declared locals) the
+ * object is coloured ahead of the node, which gives retail's registers in both. fn_8005A9D0 stays
+ * at 12 rows: the same shapes, the manager and world as inline results, and all 63 mixtures of
+ * the six (_W49c, _W49d) give 12 to 49; colsim finds no single or paired renumbering or neighbour
+ * change of the object, the hoisted &result.m_normal, the manager and the contacts that gives
+ * retail's object r26 / address r25 above manager r21 / contacts r20. */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"
@@ -150,6 +160,12 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
     fn_800091D0(&vector, &value);
 }
 
+/* The object a contact touched (wave 49: read through this inline, the object is coloured ahead of
+ * the node as retail has it). */
+static inline void *ContactObject(const UnkColliContactNode_800587A0 *node) {
+    return node->m_object;
+}
+
 /* A rotation made of the angles about x and y that a direction gives (struct name unknown; see
  * Game/BulletCannon.cpp). */
 struct UnkRotation {
@@ -246,9 +262,9 @@ extern "C" HitResult fn_8005B2F0(int kind, const Vec3f *from, const Vec3f *to, s
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts);
              fn_80027374(&it, 0)) {
             UnkColliContactNode_800587A0 *node = it.m_node;
-            void *object = node->m_object;
-            AssignVector((Vec3f &)result.m_position, *fn_8001E9BC(object));
-            AssignVector((Vec3f &)result.m_normal, *fn_800266D4(object));
+            void *object = ContactObject(node);
+            fn_800091D0((Vec3f *)&result.m_position, fn_8001E9BC(object));
+            fn_800091D0((Vec3f *)&result.m_normal, fn_800266D4(object));
             AssignVector((Vec3f &)result.field_0x18, ((VectorSubtractFn)fn_8040CD74)(to, from));
             result.field_0x2C = fn_80026588(node) & 0x0FFFFFFF;
             result.field_0x30 = fn_80026588(node) >> 28;
@@ -305,9 +321,9 @@ extern "C" HitResult fn_8005AFE4(int kind, const Vec3f *from, const Vec3f *to,
         HitResult result(false);
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts); fn_80027374(&it, 0)) {
             UnkColliContactNode_800587A0 *node = it.m_node;
-            void *object = node->m_object;
-            AssignVector((Vec3f &)result.m_position, *fn_8001E9BC(object));
-            AssignVector((Vec3f &)result.m_normal, *fn_800266D4(object));
+            void *object = ContactObject(node);
+            fn_800091D0((Vec3f *)&result.m_position, fn_8001E9BC(object));
+            fn_800091D0((Vec3f *)&result.m_normal, fn_800266D4(object));
             AssignVector((Vec3f &)result.field_0x18, ((VectorSubtractFn)fn_8040CD74)(to, from));
             result.field_0x2C = fn_80026588(node) & 0x0FFFFFFF;
             result.field_0x30 = fn_80026588(node) >> 28;
