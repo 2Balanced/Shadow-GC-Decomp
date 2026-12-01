@@ -13,12 +13,14 @@
  * definitions out last first).  fn_803D2C0C is an asm function: hand-written paired-single code
  * (f1-f6 live across the whole routine beside f0 and f7 in its scalar DC path, which a compiled
  * function around asm statements would not use; it saves its own f31 and r31).
- * Status: NonMatching: 12 of 13 functions match; fn_803D2AF8 is one row off: retail makes the
- * row pointer as addi r28,r31,0 where GC/2.7 copies with mr.  The matrix's address is taken
- * before the call into r31 as retail has it only when an inline makes the call (DctVersion) under
- * '#pragma opt_propagation off'; spellings of the row pointer (&m->c[0][0], casts, offsets, the
- * global named directly, pt - 64, index forms with strength reduction) and the pragma scoped to
- * the inline alone all keep the mr or lose the address (wave 47, round 2). */
+ * Status: Matching (wave 49).  fn_803D2AF8's 'addi r28,r31,0' is a pooled base plus the offset
+ * of the first object in the pool, which a struct field at offset 0 never gives (the struct
+ * spellings of waves 47 and 48 all came out as 'mr'): the matrix, its transpose and the version
+ * pointer are three objects, defined ahead of fn_803D2AF8 and reached under '#pragma pool_data
+ * on'.  A pool is laid out in the order pooled code first reaches its objects, so an uncalled
+ * stand-in (fn_803D2AF8_pool_order, dropped by the linker) reaches them in retail's order, and
+ * also reaches the unused word at 0x805C4A84 that puts lbl_805C4A88 at retail's offset.
+ * fn_803D2F94 comes after the asm function, as in retail. */
 #include <dolphin/types.h>
 #include "CRI/c3.h"
 
@@ -36,13 +38,14 @@ __declspec(section ".rodata") extern const double lbl_80518268;
 
 #pragma pool_data off
 
-typedef struct DctMatrix {
-    double c[8][8];             /* 0x000: c[u][x] = C(u) cos((2x + 1) u pi / 16) */
-    double ct[8][8];            /* 0x200: its transpose */
-    const char *version;        /* 0x400 */
-} DctMatrix;
+/* The cosine matrix c[u][x] = C(u) cos((2x + 1) u pi / 16), its transpose, and the version string
+ * fn_803D2AF8 records.  Three objects, not one struct: fn_803D2AF8 reaches them through one pooled
+ * base (addi r28,r31,0 for the first, which a struct field at offset 0 never gives). */
+double lbl_805C4680[8][8];
+double lbl_805C4880[8][8];
+const char *lbl_805C4A80;
+s32 lbl_805C4A84;             /* never read by retail: the word ahead of lbl_805C4A88 */
 
-extern DctMatrix lbl_805C4680;
 extern const char *lbl_805C4A88;
 extern float lbl_805C4A90[64][64];
 extern double lbl_805C8A90[64];
@@ -104,23 +107,23 @@ void fn_803D281C(double *in, double *out, double (*c)[8]) {
 }
 
 void fn_803D2AD0(double *in, double *out) {
-    fn_803D281C(in, out, lbl_805C4680.c);
+    fn_803D281C(in, out, lbl_805C4680);
 }
 
 const char *fn_803D2BF8(void);
 
-/* Fills the cosine matrix and its transpose. */
-/* Sets the version and gives the matrix. */
-static inline DctMatrix *DctVersion(void) {
-    DctMatrix *m = &lbl_805C4680;
-
-    m->version = fn_803D2BF8();
-    return m;
+/* Never called; the linker drops it.  The objects of a pool are laid out in the order the pooled
+ * code first reaches them, and retail has the matrix, its transpose, then the version. */
+#pragma pool_data on
+void fn_803D2AF8_pool_order(double *c, double *ct, const char *version) {
+    lbl_805C4680[0][0] = *c;
+    lbl_805C4880[0][0] = *ct;
+    lbl_805C4A80 = version;
+    lbl_805C4A84 = 0;
 }
 
-#pragma opt_propagation off
+/* Fills the cosine matrix and its transpose. */
 void fn_803D2AF8(void) {
-    DctMatrix *m;
     double *p;
     double *q;
     double *pc;
@@ -131,9 +134,9 @@ void fn_803D2AF8(void) {
     double a;
     double v;
 
-    m = DctVersion();
-    pc = m->c[0];
-    pt = m->ct[0];
+    lbl_805C4A80 = fn_803D2BF8();
+    pc = lbl_805C4680[0];
+    pt = lbl_805C4880[0];
     for (u = 0; u < 8; u++) {
         cu = (u == 0) ? lbl_805181B0 : 0.5;
         a = lbl_805181B8 * u;
@@ -150,7 +153,7 @@ void fn_803D2AF8(void) {
         pt++;
     }
 }
-#pragma opt_propagation reset
+#pragma pool_data reset
 
 const double lbl_805181B0 = 0.3535533905932738;
 const double lbl_805181B8 = 0.39269908169872414;
@@ -166,15 +169,6 @@ const double lbl_80518218[8] = {
     0.3535533905932738, 0.4903926402016152, 0.46193976625564337, 0.4157348061512726,
     0.3535533905932738, 0.2777851165098011, 0.1913417161825449, 0.09754516100806414,
 };
-
-/* Puts each coefficient index of a scan table into the IDCT's order. */
-void fn_803D2F94(const s8 *src, u8 *dst) {
-    s32 i;
-
-    for (i = 0; i < 64; i++) {
-        dst[i] = DctIndex(src[i]);
-    }
-}
 
 /* The paired-single IDCT of a macroblock's six blocks (cbp from its top bit; a block with only its
  * DC coefficient is filled with the rounded value, any other is transformed by rows into the
@@ -419,6 +413,15 @@ L_803D2F6C:
     blr      
 }
 
+/* Puts each coefficient index of a scan table into the IDCT's order. */
+void fn_803D2F94(const s8 *src, u8 *dst) {
+    s32 i;
+
+    for (i = 0; i < 64; i++) {
+        dst[i] = DctIndex(src[i]);
+    }
+}
+
 void fn_803D3084(u8 *blk) {
     fn_803D2C0C(blk, *(s32 *)(blk + 0x28));
 }
@@ -502,4 +505,3 @@ const char *lbl_805C8C90;
 double lbl_805C8A90[64];
 float lbl_805C4A90[64][64] __attribute__((aligned(8)));
 const char *lbl_805C4A88;
-DctMatrix lbl_805C4680;
