@@ -1059,7 +1059,7 @@ config.libs = [
             Object(NonMatching, "CRI/mwsfsfx.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/mwsfcre.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwsfd.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/mwsfply.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/mwsfply.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/mwsfsvr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwstm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/cft.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),

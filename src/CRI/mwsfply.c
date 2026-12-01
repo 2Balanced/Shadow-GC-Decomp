@@ -16,15 +16,14 @@
  * 0x805DEF80 (8-byte aligned after the main file's .bss), which mwsfsvr.c counts and the main file
  * resets: mwsfd.c reaches 0x805DEF84 with an address of its own, not from its pooled .bss base.
  *
- * Status (wave 47): NonMatching, 15/16 functions and the .rodata/.bss match. The API functions take
- * the handle untyped (void *) and cast it into a local: that local is what retail colours ahead of
- * the other parameters (mwPlyGetOutVol, mwPlySetOutVol, mwPlyStartFname, mwPlyPause; in
- * mwPlyGetOutVol and mwPlySetOutVol the handle test reads the parameter itself, so it is made
- * before the copy). mwPlyPause's body has the cast declared after its locals, while
- * mw_sfd_start_ex expands the pause on the typed player with the flag passed straight in
- * (`mwsfd_Pause(ply, ply->f072)`): the two inlines differ only in that. Left: fn_80406F08 (6 rows:
- * retail loads the field into r5 and the double constants' addresses into r6/r7, as if the field
- * still lived when it is flipped; types, casts, locals, helper inlines and pragmas left it so).
+ * Status (wave 49): Matching. The API functions take the handle untyped (void *) and cast it into
+ * a local: that local is what retail colours ahead of the other parameters (mwPlyGetOutVol,
+ * mwPlySetOutVol, mwPlyStartFname, mwPlyPause; in mwPlyGetOutVol and mwPlySetOutVol the handle test
+ * reads the parameter itself, so it is made before the copy). mwPlyPause's body has the cast declared
+ * after its locals, while mw_sfd_start_ex expands the pause on the typed player with the flag passed
+ * straight in (`mwsfd_Pause(ply, ply->f072)`): the two inlines differ only in that. fn_80406F08 was
+ * the last: retail leaves the unscaled volume in r5 at the call, so fn_8040773C takes it as a third
+ * argument it does not read (no single-argument shape gives r5/r6/r7).
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 
@@ -105,7 +104,7 @@ void fn_80407124(MwPly *ply, const char *fname, Sint32 a, Sint32 b);
 Sint32 fn_80406A78(Sint32 err);
 Sint32 fn_80406B70(void);
 Sint32 fn_80406B80(void);
-void fn_8040773C(MwPly *ply, Sint32 arg);
+void fn_8040773C(MwPly *ply, Sint32 arg, Sint32 base);
 void fn_80407784(MwPly *ply, Sint32 id, Sint32 value);
 Sint32 fn_80407724(MwPly *ply);
 MwsfdWork *fn_80406EB0(void);
@@ -134,8 +133,12 @@ static void mwPlyStartFnameRange(char *buf, Sint32 a, Sint32 b) {
     fn_804030F8("E211151: ADXF_GetFnameRangeEx() faild.");
 }
 
+/* The volume setter takes the unscaled volume as a third argument, which it does not read: retail
+ * hands the field over in r5 (the load goes straight into it, so the constants' addresses take r6
+ * and r7 and the flipped value r4). */
 void fn_80406F08(MwPly *ply) {
-    fn_8040773C(ply, (Sint32)(0.8 * ply->f1C8));
+    Sint32 vol = ply->f1C8;
+    fn_8040773C(ply, (Sint32)(0.8 * vol), vol);
 }
 
 static void mwPlyStartAfs(void) {
@@ -400,7 +403,7 @@ Sint32 fn_80407724(MwPly *ply) {
     return ply->used;
 }
 
-void fn_8040773C(MwPly *ply, Sint32 arg) {
+void fn_8040773C(MwPly *ply, Sint32 arg, Sint32 base) {
     fn_804034B0(ply->adxt);
     fn_8040307C(ply, arg);
 }

@@ -22,7 +22,10 @@
  * intrinsics included, into stwbrx when the value is stored, where retail keeps the rlwinm and
  * three rlwimi; `#pragma peephole off` gives retail's sequence but acts on the whole file (the
  * state at the end of a deferred file), which breaks every other function.  fn_80400810 keeps
- * srawi/clrlwi for its 16-bit swap where GC/2.7 folds them into one rlwinm. */
+ * srawi/clrlwi for its 16-bit swap where GC/2.7 folds them into one rlwinm. Wave 49: `#pragma
+ * peephole off` for the whole file gives srwi/rlwinm/slwi/or (8 rows), not retail's rlwimi chain;
+ * GC/1.3.2, 2.0, 2.5 and 2.6 also emit stwbrx; optimization_level 1-3, optimize_for_size and
+ * scheduling off do not help. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 

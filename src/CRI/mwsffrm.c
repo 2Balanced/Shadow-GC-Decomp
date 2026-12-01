@@ -19,6 +19,10 @@
  * handle would need two more neighbours and the flag one fewer (the store order, an inline for
  * the header entry, inlines for the readers and every declaration order left them so).
  * The .rodata pool is in retail's order.
+ * Wave 49 trace: retail's order (handle, ply, flag, tmpRef) needs the handle set aside (+2
+ * neighbours), the flag pushed in the first pass (-1: its 29 are the switch's five values, the
+ * seq/pstr loads and the record stores after the handle's last use, none removable without new
+ * code) and the flag declared before tmpRef; an inline computing the flag did not move it.
  * C, built with cflags_cri_sf (GC/2.7 -O4,p, no automatic inlining, no small data, read-only
  * strings). */
 #include "CRI/c8.h"
