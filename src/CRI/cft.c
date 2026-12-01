@@ -14,11 +14,22 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching. Written: fn_80409E1C (table setup), fn_8040A044 (10 rows: retail keeps one more
- * value live and spills a0 to r31), fn_8040A4A8 (a plain compiled 3x3 inverse: its psq_st saves
- * are GC/2.7's ordinary Gekko prologue, not paired-single code), fn_8040AB94, fn_8040AB98.
- * Not written yet: fn_8040A0E0, fn_8040A30C (the two key converters) and fn_8040A630 (the byte
- * ramps). */
+ * NonMatching (wave 49: every function written). Open:
+ * - fn_8040A044: the mode word is the key's byte table and is passed on to fn_8040A0E0 in r5
+ *   (fn_8040A0E0 reads r5 without loading it); passing it keeps it live in r5 across the copy, which
+ *   is what spills a0 to r31 in retail, but GC/2.7 then also grows the frame from 0x50 to 0x60 (a
+ *   4-byte slot above dst). Not passing it gives the right frame and the wrong registers. Tried
+ *   (wave 49): m register/first/last, struct order, passing to one or both calls, *mode reloaded.
+ * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
+ *   temporaries); the named a/b words give retail's mr copies, src += 4 then src += step (step =
+ *   pitch - 4 at the top of the block) keeps the two adds apart. Retail still has step copied per
+ *   row (mr r7,r31; mr r4,r31) and recomputed for the last row, and saves r25-r31.
+ * - fn_8040A30C: rows written out with b, the word-1 half, as a named variable (colsim: it must be
+ *   numbered before the out[] load) and opt_dead_assignments off (else b's copy survives only in the
+ *   first two rows). Left: the entry block's schedule (retail issues the f04 load before stwu).
+ * - fn_8040A630: 6 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
+ *   i = v = 0x80 both ways, v = i, comma for-init, while/do forms, every opt_ pragma.
+ * - fn_80409E1C, fn_8040A4A8 (written before wave 49) and the data symbols' names. */
 #include "CRI/c8.h"
 
 /* The converters' argument blocks (see CRI/cftcnv.c's fn_80409C84). */
@@ -65,7 +76,7 @@ typedef struct CftArg {
 } CftArg;
 
 void fn_80409D20(void);                     /* cftcnv.c: builds the coefficient tables */
-void fn_8040A0E0(CftDst *dst, CftArg *arg);
+void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl);
 void fn_8040A30C(CftDst *dst, CftArg *arg);
 
 /* The luminance-key table state (0x805E03C0). */
@@ -118,10 +129,10 @@ void fn_80409E1C(Float32 (*tbl)[4]) {
 }
 
 /* SFX's alpha conversion callback: picks the converter for the frame's mode. */
-void fn_8040A044(CftFrm *frm, CftSrc *src, Uint32 *mode) {
+void fn_8040A044(CftFrm *frm, CftSrc *src, Uint8 **mode) {
     CftArg arg;
     CftDst dst;
-    Uint32 m;
+    Uint8 *m;
     void *b3, *b2, *b1, *b0, *a5, *a4, *a3, *a2, *a1, *a0;
     m = *mode;
     a0 = frm->f04;
@@ -144,13 +155,121 @@ void fn_8040A044(CftFrm *frm, CftSrc *src, Uint32 *mode) {
     arg.f04 = b1;
     arg.f08 = b2;
     arg.f0C = b3;
-    if (m == 0) {
+    if (m == NULL) {
         fn_8040A30C(&dst, &arg);
     } else {
-        fn_8040A0E0(&dst, &arg);
+        fn_8040A0E0(&dst, &arg, m);
     }
 }
 
+
+/* Keys alpha from a luminance plane through the byte table: each 4x4 block of the RGBA8 texture's
+ * AR half gets tbl[Y] as alpha. */
+void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
+    Sint32 y;
+    Sint32 bw;
+    Sint32 bh;
+    Uint32 *out;
+    Uint8 *src;
+    Sint32 pitch;
+    Sint32 width;
+    Sint32 x, skip, step;
+    Uint32 a, b;
+    width = (Sint32)arg->f04;
+    bw = width / 4;
+    bh = (Sint32)arg->f08 / 4;
+    pitch = (Sint32)dst->f0C;
+    skip = ((Sint32)arg->f0C - width) / 4;
+    out = arg->f00;
+    src = dst->f00;
+    for (y = 0; y < bh; y++) {
+        for (x = 0; x < bw; x++) {
+            step = pitch - 4;
+            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
+            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            out[0] = out[0] & (a | 0xFF00FF);
+            out[1] = out[1] & (b | 0xFF00FF);
+            src += 4;
+            src += step;
+            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
+            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            out[2] = out[2] & (a | 0xFF00FF);
+            out[3] = out[3] & (b | 0xFF00FF);
+            src += 4;
+            src += step;
+            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
+            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            out[4] = out[4] & (a | 0xFF00FF);
+            out[5] = out[5] & (b | 0xFF00FF);
+            src += 4;
+            src += step;
+            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
+            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            out[6] = out[6] & (a | 0xFF00FF);
+            out[7] = out[7] & (b | 0xFF00FF);
+            src += 4;
+            src += step;
+            src = src - pitch * 4 + 4;
+            out += 16;
+        }
+        src += pitch * 3 + (pitch - width);
+        out += skip * 16;
+    }
+}
+
+
+#pragma opt_dead_assignments off
+/* Keys alpha from the Y bytes of a packed YCbCr frame (the even bytes of each word). */
+void fn_8040A30C(CftDst *dst, CftArg *arg) {
+    Sint32 y;
+    Sint32 bw;
+    Sint32 bh;
+    Uint32 *out;
+    Uint32 *src;
+    Uint32 pitch;
+    Uint32 pw;
+    Sint32 x, r, skip;
+    Uint32 w, b;
+    bw = (Sint32)arg->f04 / 4;
+    bh = (Sint32)arg->f08 / 4;
+    pitch = (Uint32)dst->f0C;
+    pw = pitch / 4;
+    skip = ((Sint32)arg->f0C - (Sint32)arg->f04) / 4;
+    out = arg->f00;
+    src = dst->f00;
+    for (y = 0; y < bh; y++) {
+        for (x = 0; x < bw; x++) {
+            w = *src;
+            src += pw;
+            b = ((w << 16) & 0xFF000000) | ((w & 0xFF) << 8);
+            out[0] = out[0] & ((w & 0xFF000000) | ((w >> 8) & 0xFF00) | 0xFF00FF);
+            out[1] = out[1] & (b | 0xFF00FF);
+            w = *src;
+            src += pw;
+            b = ((w << 16) & 0xFF000000) | ((w & 0xFF) << 8);
+            out[2] = out[2] & ((w & 0xFF000000) | ((w >> 8) & 0xFF00) | 0xFF00FF);
+            out[3] = out[3] & (b | 0xFF00FF);
+            w = *src;
+            src += pw;
+            b = ((w << 16) & 0xFF000000) | ((w & 0xFF) << 8);
+            out[4] = out[4] & ((w & 0xFF000000) | ((w >> 8) & 0xFF00) | 0xFF00FF);
+            out[5] = out[5] & (b | 0xFF00FF);
+            w = *src;
+            src += pw;
+            b = ((w << 16) & 0xFF000000) | ((w & 0xFF) << 8);
+            out[6] = out[6] & ((w & 0xFF000000) | ((w >> 8) & 0xFF00) | 0xFF00FF);
+            out[7] = out[7] & (b | 0xFF00FF);
+            src = src - pw * 4 + 1;
+            out += 16;
+        }
+        src += pw * 3;
+        out += skip * 16;
+    }
+}
+
+
+
+#pragma opt_dead_assignments reset
 /* Inverts the 3x3 matrix m into o. */
 void fn_8040A4A8(Float32 *m, Float32 *o) {
     Float32 a = m[0], b = m[1], c = m[2];
@@ -179,6 +298,70 @@ void fn_8040A4A8(Float32 *m, Float32 *o) {
     o[7] = s * r7;
     o[8] = s * r8;
 }
+
+/* The three byte ramps behind the key tables: r0 climbs in steps of 1.5, then 0.5, then 1, then
+ * 2 up to the 255 ceiling; r1 and r2 run linearly from 0 up to a short plateau around 128 and
+ * from there linearly up to 255. */
+void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
+    Sint32 i, v, li, lv, j, t;
+    Sint32 ht, hi, hv, h0;     /* the upper ramp has its own variables: retail colours them apart */
+    i = 0;
+    v = 0;
+    while (i < 16) {
+        r0[i++] = v++;
+        r0[i++] = v;
+        v += 2;
+    }
+    for (; i < 0xB0; i += 2) {
+        r0[i] = v;
+        r0[i + 1] = v;
+        v++;
+    }
+    for (; i < 0xC0; i++) {
+        r0[i] = v;
+        v++;
+    }
+    for (; i < 0x100; i++) {
+        r0[i] = v < 0xFF ? v : 0xFF;
+        v += 2;
+    }
+    li = 0x80;
+    lv = li;
+    for (; li > 0x68; li -= 3) {
+        r1[li] = lv;
+        r2[li] = lv;
+        r1[li - 1] = lv;
+        r2[li - 1] = lv;
+        r1[li - 2] = lv;
+        r2[li - 2] = lv;
+        lv--;
+    }
+    for (j = li; j >= 0; j--) {
+        t = lv * j / li;
+        r1[j] = t;
+        r2[j] = t;
+    }
+    hi = 0x80;
+    hv = hi;
+    for (; hi < 0x98; hi += 3) {
+        r1[hi] = hv;
+        r2[hi] = hv;
+        r1[hi + 1] = hv;
+        r2[hi + 1] = hv;
+        r1[hi + 2] = hv;
+        r2[hi + 2] = hv;
+        hv++;
+    }
+    h0 = hi;
+    for (; hi <= 0xFF; hi++) {
+        ht = hv + (0xFF - hv) * (hi - h0) / (0xFF - h0);
+        r1[hi] = ht;
+        r2[hi] = ht;
+    }
+}
+
+
+
 
 /* Finish. */
 void fn_8040AB94(void) {

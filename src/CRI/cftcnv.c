@@ -16,16 +16,27 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching. Not written yet: fn_80408F2C, and the two paired-single converters fn_804091B4
- * and fn_8040977C. Those two are compiled C with asm statements, not hand-written routines:
- * besides the ps_/psq_ body they hold the compiler's own code (signed /4 as srawi+addze, loop
- * counters and products kept in stack slots, as GC/2.7 does for non-register locals of a function
- * with asm statements), and fn_8040977C loads 255.0f from this file's literal pool (0x8051A20C,
- * shared with fn_80408740's clamp), which only compiled code can name. GC/2.7 has no paired-single
- * intrinsics (__psq_l compiles as a call; __dcbz exists), so the ps work must be asm statements
- * on register variables. (An asm function with fralloc gives the same stfd/psq_st + stmw frame, so
- * the prologue alone does not decide it.) fn_80409C84 is 10 rows off: retail keeps one more value
- * live during the copy and spills the first plane pointer to r31. */
+ * NonMatching (wave 49: every function written). fn_804091B4 and fn_8040977C are compiled C with
+ * asm statements, not hand-written routines: besides the ps_/psq_ body they hold the compiler's own
+ * code (signed /4 as srawi+addze, loop counters and products kept in stack slots, as GC/2.7 does for
+ * the non-register locals of a function with asm statements), and fn_8040977C loads 255.0f from this
+ * file's literal pool (0x8051A20C, shared with fn_80408740's clamp), which only compiled code can
+ * name. GC/2.7 has no paired-single intrinsics (__psq_l compiles as a call; __dcbz exists), so the
+ * ps work is an asm statement on register variables. (An asm function with fralloc gives the same
+ * stfd/psq_st + stmw frame, so the prologue alone does not decide it.)
+ *
+ * Wave 49: the clamp of the two key tables is an inline function, cft_clip(): its arguments are
+ * evaluated right to left, which puts 255.0 ahead of 68.0 in the literal pool as retail has it (a
+ * macro or an if/else does not), and gives retail's separate result register. With it and the Cb/Cr
+ * tables addressed through their own pointers, fn_80408740, fn_80408BB8 and fn_80408F2C differ from
+ * retail only in the entry block's schedule: retail issues the first lfs before the two addi that
+ * set up the Cb/Cr pointers; ours puts the addi first. Tried: the pointers as statements, in the for
+ * init, &tbl[0x100], (tbl + 0x100)[i], tbl[i + 0x100], a 2-D or struct view (those three collapse
+ * into one pointer with displacements), declaration orders, each opt_ pragma.
+ * fn_804091B4/fn_8040977C (68%): the asm body is retail's, transcribed with the C register variables
+ * by name; the C part's register assignment is still far off (GC/2.7 puts the register variables in
+ * other registers, saves r14 and folds zero into the asm as li). fn_80409C84 passes the mode word on
+ * to fn_804091B4 (its r5 table), which costs the same 0x10 of frame as CRI/cft.c's fn_8040A044. */
 #include "CRI/c8.h"
 
 /* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
@@ -93,16 +104,21 @@ void fn_803D0FF0(void *sfx, void *func);                     /* sfx.c: alpha tab
 void fn_803D0FE8(void *sfx, void *func);                     /* sfx.c: table builder */
 void fn_804035A8(MwPly *ply, void *frm, Sint32 a, void *func); /* mwsfsfx.c */
 
-void fn_8040A044(CftFrm *frm, CftSrc *src, Uint32 *mode);   /* cft.c */
+void fn_8040A044(CftFrm *frm, CftSrc *src, Uint8 **mode);   /* cft.c */
 void fn_80409E1C(CftEnt *tbl);                               /* cft.c */
-void fn_80408F2C(void);
+void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl);
 void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode);
-void fn_804091B4(CftDst *dst, CftArg *arg);
+void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl);
 void fn_8040977C(CftDst *dst, CftArg *arg);
 
 static CftCoef cft_coef;
+
+/* Clamps x into [lo, hi]. */
+static inline Float32 cft_clip(Float32 x, Float32 lo, Float32 hi) {
+    return x < lo ? lo : (x > hi ? hi : x);
+}
 
 /* Converts the current frame through SFX with this file's callbacks. */
 void fn_80408680(MwPly *ply, void *frm, Sint32 a) {
@@ -119,17 +135,19 @@ void fn_80408680(MwPly *ply, void *frm, Sint32 a) {
 /* The alpha table of the first luminance-key mode: Cb/Cr terms at +0x1000/+0x2000, then the
  * alpha ramp over Y (a0 below 48, a ramp from 68 up to 123, a ramp down from 247). */
 void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
+    CftEnt *cb = tbl + 0x100;
+    CftEnt *cr = tbl + 0x200;
     Sint32 i;
     Float32 v;
     for (i = 0; i < 256; i++) {
-        tbl[0x100 + i][3] = 2.017f * (Float32)(i - 128) + 0.5f;
-        tbl[0x100 + i][2] = -0.392f * (Float32)(i - 128) + 0.5f;
-        tbl[0x100 + i][1] = 0.0f;
-        tbl[0x100 + i][0] = 0.0f;
-        tbl[0x200 + i][3] = 0.0f;
-        tbl[0x200 + i][2] = -0.813f * (Float32)(i - 128) + 0.5f;
-        tbl[0x200 + i][1] = 1.596f * (Float32)(i - 128) + 0.5f;
-        tbl[0x200 + i][0] = 0.0f;
+        cb[i][3] = 2.017f * (Float32)(i - 128) + 0.5f;
+        cb[i][2] = -0.392f * (Float32)(i - 128) + 0.5f;
+        cb[i][1] = 0.0f;
+        cb[i][0] = 0.0f;
+        cr[i][3] = 0.0f;
+        cr[i][2] = -0.813f * (Float32)(i - 128) + 0.5f;
+        cr[i][1] = 1.596f * (Float32)(i - 128) + 0.5f;
+        cr[i][0] = 0.0f;
     }
     for (i = 0; i < 48; i++) {
         tbl[i][3] = -18.130136f;
@@ -138,26 +156,14 @@ void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
         tbl[i][0] = a0;
     }
     for (i = 48; i < 130; i++) {
-        v = (Float32)i - 68.0f;
-        if (v < 0.0f) {
-            v = 0.0f;
-        } else if (v > 255.0f) {
-            v = 255.0f;
-        }
-        v = 4.6363635f * v + 0.5f;
+        v = 4.6363635f * cft_clip((Float32)i - 68.0f, 0.0f, 255.0f) + 0.5f;
         tbl[i][3] = v;
         tbl[i][2] = v;
         tbl[i][1] = v;
         tbl[i][0] = a1;
     }
     for (i = 130; i < 256; i++) {
-        v = 247.0f - (Float32)i;
-        if (v < 0.0f) {
-            v = 0.0f;
-        } else if (v > 255.0f) {
-            v = 255.0f;
-        }
-        v = 2.2972972f * v + 0.5f;
+        v = 2.2972972f * cft_clip(247.0f - (Float32)i, 0.0f, 255.0f) + 0.5f;
         tbl[i][3] = v;
         tbl[i][2] = v;
         tbl[i][1] = v;
@@ -168,17 +174,19 @@ void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
 /* The alpha table of the second luminance-key mode (a0 below 9, a ramp from 16 up to 126, a ramp
  * down from 251). */
 void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
+    CftEnt *cb = tbl + 0x100;
+    CftEnt *cr = tbl + 0x200;
     Sint32 i;
     Float32 v;
     for (i = 0; i < 256; i++) {
-        tbl[0x100 + i][3] = 2.017f * (Float32)(i - 128) + 0.5f;
-        tbl[0x100 + i][2] = -0.392f * (Float32)(i - 128) + 0.5f;
-        tbl[0x100 + i][1] = 0.0f;
-        tbl[0x100 + i][0] = 0.0f;
-        tbl[0x200 + i][3] = 0.0f;
-        tbl[0x200 + i][2] = -0.813f * (Float32)(i - 128) + 0.5f;
-        tbl[0x200 + i][1] = 1.596f * (Float32)(i - 128) + 0.5f;
-        tbl[0x200 + i][0] = 0.0f;
+        cb[i][3] = 2.017f * (Float32)(i - 128) + 0.5f;
+        cb[i][2] = -0.392f * (Float32)(i - 128) + 0.5f;
+        cb[i][1] = 0.0f;
+        cb[i][0] = 0.0f;
+        cr[i][3] = 0.0f;
+        cr[i][2] = -0.813f * (Float32)(i - 128) + 0.5f;
+        cr[i][1] = 1.596f * (Float32)(i - 128) + 0.5f;
+        cr[i][0] = 0.0f;
     }
     for (i = 0; i < 9; i++) {
         tbl[i][3] = -18.130136f;
@@ -187,30 +195,650 @@ void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
         tbl[i][0] = a0;
     }
     for (i = 9; i < 134; i++) {
-        v = (Float32)i - 16.0f;
-        if (v < 0.0f) {
-            v = 0.0f;
-        } else if (v > 255.0f) {
-            v = 255.0f;
-        }
-        v = 2.3181818f * v + 0.5f;
+        v = 2.3181818f * cft_clip((Float32)i - 16.0f, 0.0f, 255.0f) + 0.5f;
         tbl[i][3] = v;
         tbl[i][2] = v;
         tbl[i][1] = v;
         tbl[i][0] = a1;
     }
     for (i = 134; i < 256; i++) {
-        v = 251.0f - (Float32)i;
-        if (v < 0.0f) {
-            v = 0.0f;
-        } else if (v > 255.0f) {
-            v = 255.0f;
-        }
-        v = 2.3181818f * v + 0.5f;
+        v = 2.3181818f * cft_clip(251.0f - (Float32)i, 0.0f, 255.0f) + 0.5f;
         tbl[i][3] = v;
         tbl[i][2] = v;
         tbl[i][1] = v;
         tbl[i][0] = a2;
+    }
+}
+
+/* The alpha table of the linear key: the YCbCr terms of all three tables, then the alpha ramp
+ * between lo and hi (rising for mode 1, falling otherwise). */
+void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl) {
+    CftEnt *y = tbl;
+    CftEnt *cb = tbl + 0x100;
+    CftEnt *cr = tbl + 0x200;
+    Sint32 i, n;
+    Float32 v, s;
+    for (i = 0; i < 256; i++) {
+        v = 1.164f * (Float32)(i - 16) + 0.5f;
+        (*y)[3] = v;
+        (*y)[2] = v;
+        (*y)[1] = v;
+        y++;
+        (*cb)[3] = 2.017f * (Float32)(i - 128) + 0.5f;
+        (*cb)[2] = -0.392f * (Float32)(i - 128) + 0.5f;
+        (*cb)[1] = 0.0f;
+        (*cb)[0] = 0.0f;
+        cb++;
+        (*cr)[3] = 0.0f;
+        (*cr)[2] = -0.813f * (Float32)(i - 128) + 0.5f;
+        (*cr)[1] = 1.596f * (Float32)(i - 128) + 0.5f;
+        (*cr)[0] = 0.0f;
+        cr++;
+    }
+    n = hi - lo;
+    s = 255.0f / (Float32)n;
+    if (mode == 1) {
+        for (i = 0; i < 256; i++) {
+            if (i < lo) {
+                tbl[i][0] = 255.0f;
+            } else if (i > hi) {
+                tbl[i][0] = 0.0f;
+            } else {
+                tbl[i][0] = s * (Float32)(n - (i - lo));
+            }
+        }
+    } else {
+        for (i = 0; i < 256; i++) {
+            if (i < lo) {
+                tbl[i][0] = 0.0f;
+            } else if (i > hi) {
+                tbl[i][0] = 255.0f;
+            } else {
+                tbl[i][0] = s * (Float32)(i - lo);
+            }
+        }
+    }
+}
+
+/* Converts planar YCbCr (4:2:0) to the RGBA8 texture through the coefficient tables tbl, two
+ * pixel pairs at a time in paired singles: each 4x4 block is two cache lines (AR, then GB),
+ * cleared with dcbz and filled with psq_st through GQR4 (u8, no scale), which is saved first and
+ * restored at the end.  The block body is hand-scheduled paired-single code in an asm statement
+ * on the function's register variables; the loops, the strides (kept in stack slots, as GC/2.7
+ * keeps the non-register locals of a function with asm statements) and the GQR save are the
+ * compiler's. */
+void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
+    register Uint32 *out0;
+    register Uint32 *out1;
+    register Uint32 *ys;
+    register Uint16 *pu0;
+    register Uint16 *pv0;
+    register Uint16 *pv1;
+    register Uint16 *pu1;
+    register Uint16 *u;
+    register Uint16 *v;
+    register CftEnt *ut;
+    register CftEnt *vt;
+    register Sint32 ystr;
+    register Sint32 ystr2;
+    register Sint32 zero;
+    Sint32 bw, bh, y, x, skip;
+    Uint32 ypw, cpw;
+    ut = tbl + 0x100;
+    vt = tbl + 0x200;
+    asm {
+        mfspr r0, GQR4
+        li r7, 4
+        lis r6, cft_coef@ha
+        oris r7, r7, 4
+        stw r0, cft_coef@l(r6)
+        mtspr GQR4, r7
+    }
+    zero = 0;
+    bw = (Sint32)dst->f0C / 4;
+    bh = (Sint32)arg->f08 / 4;
+    skip = ((Sint32)arg->f0C - (Sint32)dst->f0C) / 4;
+    u = dst->f04;
+    v = dst->f08;
+    ypw = (Uint32)dst->f0C / 4;
+    ys = dst->f00;
+    out0 = arg->f00;
+    cpw = (Uint32)dst->f10 / 2;
+    out1 = out0 + 8;
+    ystr = ypw * 4;
+    ystr2 = ypw * 8;
+    for (y = 0; y < bh; y++) {
+        pu0 = u;
+        pv0 = v;
+        pv1 = v + cpw;
+        pu1 = u + cpw;
+        for (x = 0; x < bw; x++) {
+            asm {
+                lwz r16, 0x0(ys)
+                lhz r9, 0x0(pu0)
+                lhz r22, 0x0(pv0)
+                dcbz out0, zero
+                dcbz out1, zero
+                rlwinm r19, r16, 20, 20, 27
+                clrlslwi r25, r16, 24, 4
+                rlwinm r17, r22, 28, 20, 27
+                add r17, vt, r17
+                rlwinm r15, r16, 12, 20, 27
+                rlwinm r21, r16, 28, 20, 27
+                add r16, tbl, r15
+                add r20, tbl, r19
+                clrlslwi r22, r22, 24, 4
+                add r23, vt, r22
+                rlwinm r18, r9, 28, 20, 27
+                add r18, ut, r18
+                clrlslwi r22, r9, 24, 4
+                add r24, ut, r22
+                add r28, tbl, r25
+                add r22, tbl, r21
+                lfs f6, 0x4(r16)
+                lfs f7, 0x4(r20)
+                lfs f12, 0x4(r17)
+                ps_merge11 f1, f6, f7
+                lfs f10, 0xc(r18)
+                lfs f31, 0x8(r17)
+                lfs f30, 0x8(r18)
+                lfs f8, 0x4(r22)
+                ps_add f27, f1, f12
+                lfs f9, 0x4(r28)
+                ps_add f31, f31, f30
+                lfsx f0, tbl, r15
+                ps_add f23, f1, f10
+                lfs f29, 0x8(r23)
+                lfs f28, 0x8(r24)
+                ps_add f25, f1, f31
+                ps_merge11 f2, f8, f9
+                lfs f13, 0x4(r23)
+                ps_add f29, f29, f28
+                lfs f11, 0xc(r24)
+                ps_merge00 f19, f25, f23
+                lfsx f3, tbl, r19
+                ps_merge10 f21, f0, f27
+                lfsx f4, tbl, r21
+                ps_add f26, f2, f13
+                lfsx f5, tbl, r25
+                ps_add f22, f2, f11
+                ps_add f24, f2, f29
+                ps_merge10 f20, f4, f26
+                ps_merge11 f27, f3, f27
+                ps_merge00 f18, f24, f22
+                ps_merge11 f26, f5, f26
+                ps_merge11 f23, f25, f23
+                ps_merge11 f22, f24, f22
+                psq_st f21, 0x0(out0), 0, 4
+                psq_st f27, 0x2(out0), 0, 4
+                psq_st f20, 0x4(out0), 0, 4
+                psq_st f26, 0x6(out0), 0, 4
+                psq_st f19, 0x0(out1), 0, 4
+                psq_st f23, 0x2(out1), 0, 4
+                psq_st f18, 0x4(out1), 0, 4
+                psq_st f22, 0x6(out1), 0, 4
+                extrwi r15, r9, 8, 16
+                lfs f31, 0x8(r17)
+                lwzx r16, ys, ystr
+                rlwinm r17, r16, 12, 20, 27
+                add r9, tbl, r17
+                lfsx f0, tbl, r17
+                lfs f6, 0x4(r9)
+                extrwi r9, r16, 8, 8
+                slwi r18, r9, 4
+                slwi r19, r15, 4
+                add r9, tbl, r18
+                rlwinm r17, r16, 28, 20, 27
+                lfs f7, 0x4(r9)
+                clrlslwi r15, r16, 24, 4
+                add r19, ut, r19
+                add r16, tbl, r17
+                ps_merge11 f1, f6, f7
+                add r9, tbl, r15
+                lfs f30, 0x8(r19)
+                lfs f29, 0x8(r23)
+                ps_add f31, f31, f30
+                lfs f8, 0x4(r16)
+                lfs f9, 0x4(r9)
+                ps_add f27, f1, f12
+                ps_add f29, f29, f28
+                lfsx f3, tbl, r18
+                ps_merge11 f2, f8, f9
+                lfsx f4, tbl, r17
+                ps_merge10 f21, f0, f27
+                lfsx f5, tbl, r15
+                ps_add f25, f1, f31
+                ps_add f26, f2, f13
+                ps_add f23, f1, f10
+                ps_add f24, f2, f29
+                ps_add f22, f2, f11
+                ps_merge10 f20, f4, f26
+                ps_merge00 f19, f25, f23
+                ps_merge00 f18, f24, f22
+                ps_merge11 f27, f3, f27
+                ps_merge11 f26, f5, f26
+                ps_merge11 f23, f25, f23
+                ps_merge11 f22, f24, f22
+                psq_st f21, 0x8(out0), 0, 4
+                psq_st f27, 0xa(out0), 0, 4
+                psq_st f20, 0xc(out0), 0, 4
+                psq_st f26, 0xe(out0), 0, 4
+                psq_st f19, 0x8(out1), 0, 4
+                psq_st f23, 0xa(out1), 0, 4
+                psq_st f18, 0xc(out1), 0, 4
+                psq_st f22, 0xe(out1), 0, 4
+                add ys, ys, ystr2
+                lwz r16, 0x0(ys)
+                lhz r9, 0x0(pu1)
+                rlwinm r24, r16, 12, 20, 27
+                rlwinm r20, r16, 20, 20, 27
+                lhz r22, 0x0(pv1)
+                rlwinm r18, r16, 28, 20, 27
+                rlwinm r15, r9, 28, 20, 27
+                add r23, tbl, r24
+                add r21, ut, r15
+                rlwinm r17, r22, 28, 20, 27
+                add r28, vt, r17
+                add r19, tbl, r20
+                add r17, tbl, r18
+                lfs f6, 0x4(r23)
+                lfsx f0, tbl, r24
+                clrlwi r15, r9, 24
+                lfs f12, 0x4(r28)
+                clrlwi r23, r22, 24
+                lfs f10, 0xc(r21)
+                lfs f31, 0x8(r28)
+                lfs f30, 0x8(r21)
+                lfs f7, 0x4(r19)
+                lfsx f3, tbl, r20
+                lfs f8, 0x4(r17)
+                lfsx f4, tbl, r18
+                slwi r17, r23, 4
+                ps_merge11 f1, f6, f7
+                add r18, vt, r17
+                clrlslwi r16, r16, 24, 4
+                slwi r17, r15, 4
+                ps_add f31, f31, f30
+                add r17, ut, r17
+                add r15, tbl, r16
+                lfs f29, 0x8(r18)
+                lfs f9, 0x4(r15)
+                ps_add f27, f1, f12
+                lfs f28, 0x8(r17)
+                ps_add f25, f1, f31
+                ps_merge11 f2, f8, f9
+                lfs f13, 0x4(r18)
+                ps_add f29, f29, f28
+                lfs f11, 0xc(r17)
+                ps_merge10 f21, f0, f27
+                ps_add f26, f2, f13
+                ps_add f23, f1, f10
+                lfsx f5, tbl, r16
+                ps_add f24, f2, f29
+                ps_add f22, f2, f11
+                ps_merge10 f20, f4, f26
+                ps_merge00 f19, f25, f23
+                ps_merge00 f18, f24, f22
+                ps_merge11 f27, f3, f27
+                ps_merge11 f26, f5, f26
+                ps_merge11 f23, f25, f23
+                ps_merge11 f22, f24, f22
+                psq_st f21, 0x10(out0), 0, 4
+                psq_st f27, 0x12(out0), 0, 4
+                psq_st f20, 0x14(out0), 0, 4
+                psq_st f26, 0x16(out0), 0, 4
+                psq_st f19, 0x10(out1), 0, 4
+                psq_st f23, 0x12(out1), 0, 4
+                psq_st f18, 0x14(out1), 0, 4
+                psq_st f22, 0x16(out1), 0, 4
+                clrlslwi r15, r22, 24, 4
+                add r18, vt, r15
+                clrlslwi r9, r9, 24, 4
+                lwzx r16, ys, ystr
+                add r17, ut, r9
+                lfs f31, 0x8(r28)
+                rlwinm r23, r16, 12, 20, 27
+                rlwinm r21, r16, 20, 20, 27
+                clrlslwi r15, r16, 24, 4
+                rlwinm r19, r16, 28, 20, 27
+                add r22, tbl, r23
+                add r20, tbl, r21
+                add r16, tbl, r19
+                add r9, tbl, r15
+                lfs f6, 0x4(r22)
+                ps_add f31, f31, f30
+                lfs f7, 0x4(r20)
+                lfs f8, 0x4(r16)
+                ps_merge11 f1, f6, f7
+                lfs f9, 0x4(r9)
+                lfs f29, 0x8(r18)
+                lfs f28, 0x8(r17)
+                ps_merge11 f2, f8, f9
+                lfs f13, 0x4(r18)
+                ps_add f29, f29, f28
+                lfs f11, 0xc(r17)
+                ps_add f27, f1, f12
+                lfsx f0, tbl, r23
+                lfsx f3, tbl, r21
+                ps_add f26, f2, f13
+                ps_merge10 f21, f0, f27
+                lfsx f4, tbl, r19
+                ps_add f25, f1, f31
+                lfsx f5, tbl, r15
+                ps_add f23, f1, f10
+                ps_merge10 f20, f4, f26
+                ps_add f24, f2, f29
+                ps_add f22, f2, f11
+                ps_merge00 f19, f25, f23
+                ps_merge11 f27, f3, f27
+                ps_merge00 f18, f24, f22
+                ps_merge11 f26, f5, f26
+                ps_merge11 f23, f25, f23
+                ps_merge11 f22, f24, f22
+                psq_st f21, 0x18(out0), 0, 4
+                psq_st f27, 0x1a(out0), 0, 4
+                psq_st f20, 0x1c(out0), 0, 4
+                psq_st f26, 0x1e(out0), 0, 4
+                psq_st f19, 0x18(out1), 0, 4
+                psq_st f23, 0x1a(out1), 0, 4
+                psq_st f18, 0x1c(out1), 0, 4
+                psq_st f22, 0x1e(out1), 0, 4
+                addi ys, ys, 0x4
+                addi out1, out1, 0x40
+                subf ys, ystr2, ys
+                addi pu0, pu0, 0x2
+                addi pu1, pu1, 0x2
+                addi pv0, pv0, 0x2
+                addi pv1, pv1, 0x2
+                addi out0, out0, 0x40
+            }
+        }
+        ys += ypw * 3;
+        u += cpw * 2;
+        v += cpw * 2;
+        out0 += skip * 16;
+        out1 += skip * 16;
+    }
+    asm {
+        lis r3, cft_coef@ha
+        lwz r0, cft_coef@l(r3)
+        mtspr GQR4, r0
+    }
+}
+
+/* The packed-input twin of fn_804091B4: the same 4x4 block conversion through this file's own
+ * coefficient tables (cft_coef), with the alpha fixed at 255.  Hand-scheduled paired-single block
+ * in an asm statement on the function's register variables; loops, strides and the GQR4 save are
+ * the compiler's. */
+void fn_8040977C(CftDst *dst, CftArg *arg) {
+    register Uint32 *out0;
+    register Uint32 *out1;
+    register Uint32 *ys;
+    register Uint16 *pu0;
+    register Uint16 *pv0;
+    register Uint16 *pu1;
+    register Uint16 *pv1;
+    register Uint16 *u;
+    register Uint16 *v;
+    register Float32 *ytab;
+    register Float32 *crr;
+    register Float32 *cbb;
+    register Float32 *crg;
+    register Float32 *cbg;
+    register Sint32 ystr;
+    register Sint32 ystr2;
+    register Sint32 zero;
+    register Sint32 y;
+    register Float32 alpha;
+    CftCoef *c;
+    Sint32 bw, bh, x, skip;
+    Uint32 ypw, cpw;
+    c = &cft_coef;
+    alpha = 255.0f;
+    asm {
+        mfspr r0, GQR4
+        li r6, 4
+        lwz r5, c
+        oris r6, r6, 4
+        stw r0, 0(r5)
+        mtspr GQR4, r6
+    }
+    zero = 0;
+    y = 0;
+    bw = (Sint32)dst->f0C / 4;
+    bh = (Sint32)arg->f08 / 4;
+    skip = ((Sint32)arg->f0C - (Sint32)dst->f0C) / 4;
+    u = dst->f04;
+    out0 = arg->f00;
+    v = dst->f08;
+    ypw = (Uint32)dst->f0C / 4;
+    ys = dst->f00;
+    cpw = (Uint32)dst->f10 / 2;
+    out1 = out0 + 8;
+    ytab = c->y;
+    crr = c->cr_r;
+    cbb = c->cb_b;
+    crg = c->cr_g;
+    cbg = c->cb_g;
+    ystr = ypw * 4;
+    ystr2 = ypw * 8;
+    for (; y < bh; y++) {
+        pu0 = u;
+        pv0 = v;
+        pv1 = v + cpw;
+        pu1 = u + cpw;
+        for (x = 0; x < bw; x++) {
+            asm {
+                lwz r25, 0x0(ys)
+                lhz r24, 0x0(pu0)
+                lhz r23, 0x0(pv0)
+                dcbz out0, zero
+                dcbz out1, zero
+                rlwinm r12, r25, 10, 22, 29
+                rlwinm r10, r23, 26, 22, 29
+                rlwinm r8, r24, 26, 22, 29
+                clrlslwi r23, r23, 24, 2
+                clrlslwi r17, r24, 24, 2
+                rlwinm r15, r25, 18, 22, 29
+                rlwinm r16, r25, 26, 22, 29
+                clrlslwi r25, r25, 24, 2
+                lfsx f0, ytab, r12
+                lfsx f3, ytab, r15
+                lfsx f8, crr, r10
+                ps_merge11 f1, f0, f3
+                lfsx f6, cbb, r8
+                lfsx f10, crg, r10
+                lfsx f11, cbg, r8
+                ps_add f31, f1, f8
+                lfsx f4, ytab, r16
+                lfsx f5, ytab, r25
+                ps_add f10, f10, f11
+                lfsx f12, crg, r23
+                ps_add f27, f1, f6
+                lfsx f13, cbg, r17
+                ps_add f29, f1, f10
+                ps_merge10 f25, alpha, f31
+                lfsx f9, crr, r23
+                ps_merge11 f2, f4, f5
+                lfsx f7, cbb, r17
+                ps_add f12, f12, f13
+                ps_merge00 f23, f29, f27
+                ps_add f30, f2, f9
+                ps_add f28, f2, f12
+                ps_add f26, f2, f7
+                ps_merge10 f24, alpha, f30
+                ps_merge11 f31, alpha, f31
+                ps_merge00 f22, f28, f26
+                ps_merge11 f30, alpha, f30
+                ps_merge11 f27, f29, f27
+                ps_merge11 f26, f28, f26
+                psq_st f25, 0x0(out0), 0, 4
+                psq_st f31, 0x2(out0), 0, 4
+                psq_st f24, 0x4(out0), 0, 4
+                psq_st f30, 0x6(out0), 0, 4
+                psq_st f23, 0x0(out1), 0, 4
+                psq_st f27, 0x2(out1), 0, 4
+                psq_st f22, 0x4(out1), 0, 4
+                psq_st f26, 0x6(out1), 0, 4
+                clrlwi r16, r24, 24
+                lwzx r25, ys, ystr
+                lfsx f8, crr, r10
+                rlwinm r15, r25, 10, 22, 29
+                rlwinm r12, r25, 18, 22, 29
+                lfsx f10, crg, r10
+                extrwi r10, r25, 8, 16
+                lfsx f0, ytab, r15
+                lfsx f6, cbb, r8
+                lfsx f11, cbg, r8
+                lfsx f3, ytab, r12
+                ps_merge11 f1, f0, f3
+                slwi r12, r10, 2
+                slwi r10, r16, 2
+                clrlslwi r8, r25, 24, 2
+                lfsx f4, ytab, r12
+                ps_add f10, f10, f11
+                lfsx f5, ytab, r8
+                ps_add f31, f1, f8
+                lfsx f12, crg, r23
+                ps_add f29, f1, f10
+                lfsx f13, cbg, r10
+                ps_add f27, f1, f6
+                ps_merge10 f25, alpha, f31
+                ps_merge11 f2, f4, f5
+                lfsx f9, crr, r23
+                ps_add f12, f12, f13
+                lfsx f7, cbb, r10
+                ps_merge00 f23, f29, f27
+                ps_add f30, f2, f9
+                ps_add f28, f2, f12
+                ps_add f26, f2, f7
+                ps_merge10 f24, alpha, f30
+                ps_merge11 f31, alpha, f31
+                ps_merge00 f22, f28, f26
+                ps_merge11 f30, alpha, f30
+                ps_merge11 f27, f29, f27
+                ps_merge11 f26, f28, f26
+                psq_st f25, 0x8(out0), 0, 4
+                psq_st f31, 0xa(out0), 0, 4
+                psq_st f24, 0xc(out0), 0, 4
+                psq_st f30, 0xe(out0), 0, 4
+                psq_st f23, 0x8(out1), 0, 4
+                psq_st f27, 0xa(out1), 0, 4
+                psq_st f22, 0xc(out1), 0, 4
+                psq_st f26, 0xe(out1), 0, 4
+                add ys, ys, ystr2
+                lwz r25, 0x0(ys)
+                lhz r24, 0x0(pu1)
+                lhz r23, 0x0(pv1)
+                rlwinm r17, r25, 10, 22, 29
+                rlwinm r12, r24, 26, 22, 29
+                clrlslwi r8, r24, 24, 2
+                rlwinm r24, r23, 26, 22, 29
+                clrlslwi r10, r23, 24, 2
+                rlwinm r23, r25, 18, 22, 29
+                rlwinm r16, r25, 26, 22, 29
+                clrlslwi r15, r25, 24, 2
+                lfsx f0, ytab, r17
+                lfsx f3, ytab, r23
+                lfsx f8, crr, r24
+                ps_merge11 f1, f0, f3
+                lfsx f6, cbb, r12
+                lfsx f10, crg, r24
+                lfsx f11, cbg, r12
+                ps_add f31, f1, f8
+                lfsx f4, ytab, r16
+                lfsx f5, ytab, r15
+                ps_add f10, f10, f11
+                lfsx f12, crg, r10
+                ps_add f27, f1, f6
+                lfsx f13, cbg, r8
+                ps_add f29, f1, f10
+                ps_merge10 f25, alpha, f31
+                lfsx f9, crr, r10
+                ps_merge11 f2, f4, f5
+                lfsx f7, cbb, r8
+                ps_add f12, f12, f13
+                ps_merge00 f23, f29, f27
+                ps_add f30, f2, f9
+                ps_add f28, f2, f12
+                ps_add f26, f2, f7
+                ps_merge10 f24, alpha, f30
+                ps_merge11 f31, alpha, f31
+                ps_merge00 f22, f28, f26
+                ps_merge11 f30, alpha, f30
+                ps_merge11 f27, f29, f27
+                ps_merge11 f26, f28, f26
+                psq_st f25, 0x10(out0), 0, 4
+                psq_st f31, 0x12(out0), 0, 4
+                psq_st f24, 0x14(out0), 0, 4
+                psq_st f30, 0x16(out0), 0, 4
+                psq_st f23, 0x10(out1), 0, 4
+                psq_st f27, 0x12(out1), 0, 4
+                psq_st f22, 0x14(out1), 0, 4
+                psq_st f26, 0x16(out1), 0, 4
+                lwzx r25, ys, ystr
+                lfsx f8, crr, r24
+                rlwinm r16, r25, 10, 22, 29
+                rlwinm r15, r25, 18, 22, 29
+                lfsx f0, ytab, r16
+                rlwinm r16, r25, 26, 22, 29
+                lfsx f3, ytab, r15
+                clrlslwi r15, r25, 24, 2
+                lfsx f10, crg, r24
+                ps_merge11 f1, f0, f3
+                lfsx f11, cbg, r12
+                lfsx f4, ytab, r16
+                lfsx f5, ytab, r15
+                ps_add f10, f10, f11
+                ps_add f31, f1, f8
+                lfsx f6, cbb, r12
+                ps_merge11 f2, f4, f5
+                lfsx f9, crr, r10
+                ps_add f29, f1, f10
+                lfsx f7, cbb, r8
+                ps_add f27, f1, f6
+                lfsx f12, crg, r10
+                lfsx f13, cbg, r8
+                ps_add f30, f2, f9
+                ps_merge10 f25, alpha, f31
+                ps_add f12, f12, f13
+                ps_merge10 f24, alpha, f30
+                ps_merge00 f23, f29, f27
+                ps_add f28, f2, f12
+                ps_add f26, f2, f7
+                ps_merge11 f31, alpha, f31
+                ps_merge11 f30, alpha, f30
+                ps_merge00 f22, f28, f26
+                ps_merge11 f27, f29, f27
+                ps_merge11 f26, f28, f26
+                psq_st f25, 0x18(out0), 0, 4
+                psq_st f31, 0x1a(out0), 0, 4
+                psq_st f24, 0x1c(out0), 0, 4
+                psq_st f30, 0x1e(out0), 0, 4
+                psq_st f23, 0x18(out1), 0, 4
+                psq_st f27, 0x1a(out1), 0, 4
+                psq_st f22, 0x1c(out1), 0, 4
+                psq_st f26, 0x1e(out1), 0, 4
+                addi ys, ys, 0x4
+                subf ys, ystr2, ys
+                addi out0, out0, 0x40
+                addi out1, out1, 0x40
+                addi pu0, pu0, 0x2
+                addi pu1, pu1, 0x2
+                addi pv0, pv0, 0x2
+                addi pv1, pv1, 0x2
+            }
+        }
+        ys += ypw * 3;
+        u += cpw * 2;
+        v += cpw * 2;
+        out0 += skip * 16;
+        out1 += skip * 16;
+    }
+    asm {
+        lwz r3, c
+        lwz r0, 0(r3)
+        mtspr GQR4, r0
     }
 }
 
@@ -244,7 +872,7 @@ void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode) {
     if (m == 0) {
         fn_8040977C(&dst, &arg);
     } else {
-        fn_804091B4(&dst, &arg);
+        fn_804091B4(&dst, &arg, (CftEnt *)m);
     }
 }
 
