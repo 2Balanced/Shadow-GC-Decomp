@@ -1890,6 +1890,13 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
   value to be a node indexed above the unrolled temporaries (the late copy made at counter-loop
   conversion), which also fits retail initialising it after the counter. Not reached from source
   yet (unit header).
+- **OSFatal, round 2 with tools/colsim.py (GC/1.2.5n traces)**: the greedy search with neighbours
+  and costs stops at 4 of 69 registers wrong (induction value, an address temporary, the line
+  pointer and one clear-loop temporary renumbered); xfb stays cost-pushed. Every source form that
+  should leave 24 * (i / 8) to the back end (inside the address, macro, inline result, casts)
+  compiles to identical code: GC/1.2.5n canonicalises these index expressions before the loop
+  passes, so the induction value's creation time is not steered by the spelling. Loop forms of the
+  line restart (for(;;), do, while) are identical or worse. Details in the unit header.
 
 ## The instruction scheduler (wave 49)
 

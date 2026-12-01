@@ -56,7 +56,21 @@
  * seven store orders crossed (all identical code), split and rewritten forms of j (j = i % 8;
  * j += 24 * (i / 8) keeps the registers and makes the code register-blind closer, 87 rows), do,
  * while, goto and != forms of the clear loop, a block-scoped counter, i++ and i += 1, pointer
- * stores, and the type mutator on every local (int image[] gives 88). */
+ * stores, and the type mutator on every local (int image[] gives 88).
+ *
+ * Wave 49, round 2 (tools/colsim.py on the GC/1.2.5n trace, retail map in build/t/want.txt of the
+ * s1 worktree): no single change; --greedy 8 --neighbours --costs stops at 4 of 69 registers wrong
+ * after four renumberings: the induction value v73 to ~143 (among the last unrolled temporaries),
+ * the clear loop's sixth address temporary v62 to ~130, the line pointer v44 to just above xfb (the
+ * lowest index after the first parameter) and v112 to ~115; xfb (r17 for r26), the pointer and two
+ * clear-loop temporaries stay wrong, and no further change of any kind helps. Source forms meant to
+ * make 24 * (i / 8) a late back-end temporary all compile to this function's code unchanged: the
+ * term written inside each store's address (four orders), a macro, an inline function returning
+ * the index, casts to s32, shift/add spellings, and the pointer declared last; an inline function
+ * returning a row pointer, a u16 cast and the shift/add forms that change the code are 151 to 293
+ * rows. The line restart written as for(;;), do-while or while loops instead of the label gives
+ * identical code or more rows (92-117), so xfb's spill cost is not a loop-weighting matter of the
+ * restart. Probes: probes/dolphin_os_OSFatal_W49e.py to W49g.py. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
