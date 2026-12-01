@@ -222,7 +222,18 @@ SIZE_ASSERT(ClrVelocityCommand, 0x14);
  * the game, 0x800DE6B4). */
 class SetVelocityCommand : public CharCommand {
   public:
+#ifdef CHARCOMMAND_TORNADO
+    /* Inline, where CHARCOMMAND_TORNADO is defined (Game/Tornado.cpp has the copy linked, 0x800DE6B4);
+     * an inline type accessor, as in PlayerCommand, keeps it out of line. */
+    static u16 CommandType(int type) {
+        return type;
+    }
+    SetVelocityCommand(const Vec3f &velocity, int arg1) : CharCommand(CommandType(5), arg1) {
+        fn_800091EC(&m_velocity, &velocity);
+    }
+#else
     SetVelocityCommand(const Vec3f &velocity, int arg1);
+#endif
     virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
@@ -592,17 +603,21 @@ class PlayerCommand : public CharCommand {
   public:
     /* id identifies the command (inferred from the constants its subclasses pass); arg1's meaning
      * is unknown. */
-#ifdef CHARCOMMAND_PLAYER_COMMANDS
+#if defined(CHARCOMMAND_PLAYER_COMMANDS) || defined(CHARCOMMAND_TORNADO)
     /* Inline in the game, as Game/PlayerCommands.cpp sees them (the copies linked are 0x8006EE30
      * and 0x8006EDD4); the inline type accessor keeps the constructor out of line. The vtable is
-     * then emitted with GetName, in Game/PlayerCommands.cpp. */
+     * then emitted with GetName, in Game/PlayerCommands.cpp. Game/Tornado.cpp sees the constructor
+     * so too (CHARCOMMAND_TORNADO), which keeps its subclasses' inline constructors out of line. */
     static u16 CommandType(int id) {
         return id;
     }
     PlayerCommand(int id, int arg1) : CharCommand(CommandType(id), arg1) {}
-    virtual ~PlayerCommand() {}
 #else
     PlayerCommand(int id, int arg1);
+#endif
+#ifdef CHARCOMMAND_PLAYER_COMMANDS
+    virtual ~PlayerCommand() {}
+#else
     virtual ~PlayerCommand();
 #endif
     /* The command's name, looked up by its id (0x8009CCE4). */
@@ -625,10 +640,15 @@ class LaunchCommand : public PlayerCommand {
 
 class IgnoreInputCommand : public PlayerCommand {
   public:
+#ifdef CHARCOMMAND_TORNADO
+    /* Inline, where CHARCOMMAND_TORNADO is defined (Game/Tornado.cpp has the copy linked, 0x800DE704). */
+    IgnoreInputCommand(int arg0, float time) : PlayerCommand(0x127, 0), m_time(time), m_kind(0), m_mode(arg0) {}
+#else
     IgnoreInputCommand(int arg0, float time);
+#endif
     /* 0x800774C4: stores the two integers at 0x18 and 0x1C (meanings unknown). */
     IgnoreInputCommand(int arg0, int arg1);
-#ifdef CHARCOMMAND_PLAYER_COMMANDS
+#if defined(CHARCOMMAND_PLAYER_COMMANDS) || defined(CHARCOMMAND_TORNADO)
     virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
@@ -959,6 +979,18 @@ class EndJumpCommand : public PlayerCommand {
     EndJumpCommand(int arg1) : PlayerCommand(0x105, arg1) {}
 };
 #endif
+#endif
+
+#if defined(CHARCOMMAND_TORNADO) && !defined(CHARCOMMAND_PLAYER_COMMANDS)
+/* InvincibleCommand (see above) as Game/Tornado.cpp sends it: command 0x126, with its inline
+ * constructor (Game/Tornado.cpp has the copy linked, 0x800DE768). */
+class InvincibleCommand : public PlayerCommand {
+  public:
+    InvincibleCommand(bool on, int arg1) : PlayerCommand(0x126, arg1), m_on(on) {}
+    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+
+    /* 0x14 */ bool m_on;
+};
 #endif
 
 #if defined(CHARCOMMAND_PLAYER_CONTROLLER) && !defined(CHARCOMMAND_PLAYER_COMMANDS)

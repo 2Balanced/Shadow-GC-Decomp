@@ -19,10 +19,13 @@ using PJSCamera::CameraModeLookFront;
 using PJSCamera::PJSCameraMode;
 using SonicteamUSA::System::Camera::CameraMode;
 
+namespace boost {
+/* boost 1.32's static_pointer_cast, which the trimmed shared_ptr.hpp leaves out; the instance for
+ * Player::Player is Game/TornadoCollision.cpp's (0x800DFAD4). */
+template <class T, class U> shared_ptr<T> static_pointer_cast(shared_ptr<U> const &r);
+} // namespace boost
+
 extern "C" {
-/* The player as a Player::Player (boost::dynamic_pointer_cast's instance; see
- * Game/CameraModeGeneral.cpp). */
-boost::shared_ptr<Player::Player> fn_800DFAD4(const boost::shared_ptr<CharInfo> &chara);
 /* The character of a screen (behaviour inferred). */
 boost::weak_ptr<CharInfo> fn_800A8C54(UnkCharaList_80074194 *list, int index);
 /* A player's front and up vectors (behaviour inferred). */
@@ -206,7 +209,7 @@ CameraModeLookFront::~CameraModeLookFront() {}
 
 void CameraModeLookFront::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
-    boost::shared_ptr<Player::Player> player(fn_800DFAD4(chara));
+    boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() == 0) {
         return;
     }
@@ -215,7 +218,7 @@ void CameraModeLookFront::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
 
 void CameraModeLookFront::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
-    boost::shared_ptr<Player::Player> player(fn_800DFAD4(chara));
+    boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() != 0) {
         if (fn_8040CF50(&player->field_0x18) > 1.0f) {
             fn_800091D0(&m_impl->m_direction, &player->field_0x18);

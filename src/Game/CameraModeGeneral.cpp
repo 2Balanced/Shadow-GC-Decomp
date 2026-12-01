@@ -122,6 +122,12 @@ struct UnkFlags_8000AAEC {
 /* The filter a collision query calls for each candidate (see Game/MeteorsHolder.cpp). */
 typedef bool (*UnkCollisionFilter_80021934)(void *candidate);
 
+namespace boost {
+/* boost 1.32's static_pointer_cast, which the trimmed shared_ptr.hpp leaves out; the instance for
+ * Player::Player is Game/TornadoCollision.cpp's (0x800DFAD4). */
+template <class T, class U> shared_ptr<T> static_pointer_cast(shared_ptr<U> const &r);
+} // namespace boost
+
 extern "C" {
 /* The camera manager, the target a screen's camera follows and the placement of a screen's camera
  * (behaviour inferred). */
@@ -130,9 +136,6 @@ const PJSCameraTargetInfo *fn_801C0B98(UnkCameraManager_80009548 *manager, int i
 const UnkCameraState_8000AA70 *fn_80009370(UnkCameraManager_80009548 *manager, int index);
 UnkScreenHolder_8000DCC0 *fn_8000DCC0(void);
 
-/* The player as a Player::Player (boost::dynamic_pointer_cast's instance; see
- * Game/PlayerPostManager.cpp). */
-boost::shared_ptr<Player::Player> fn_800DFAD4(const boost::shared_ptr<CharInfo> &chara);
 /* The character of a screen (behaviour inferred). */
 boost::weak_ptr<CharInfo> fn_800A8C54(UnkCharaList_80074194 *list, int index);
 
@@ -1171,7 +1174,7 @@ CameraMode *CameraModeGeneral::Create(UnkCameraOwner_8000E9BC *owner, int number
 
 void CameraModeGeneral::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
-    boost::shared_ptr<Player::Player> player(fn_800DFAD4(chara));
+    boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() == 0) {
         return;
     }

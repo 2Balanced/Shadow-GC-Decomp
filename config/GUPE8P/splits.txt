@@ -1628,6 +1628,49 @@ Game/PoleHolder.cpp:
 	.sbss       start:0x805EE7D8 end:0x805EE820
 	.sdata2     start:0x805F3268 end:0x805F32B0
 
+Game/StoneStatue.cpp:
+	.text       start:0x800DC40C end:0x800DD77C
+	.ctors      start:0x804A9D10 end:0x804A9D14
+	.rodata     start:0x804B7E48 end:0x804B7FD8
+	.data       start:0x80523B00 end:0x80523C50
+	.sdata      start:0x805E5058 end:0x805E5098
+	.sbss       start:0x805EE820 end:0x805EE838
+	.sdata2     start:0x805F32B0 end:0x805F32E8
+
+Game/Tornado.cpp:
+	.text       start:0x800DD77C end:0x800DF4E8
+	.rodata     start:0x804B7FD8 end:0x804B8180
+	.data       start:0x80523C50 end:0x80523F00
+	.bss        start:0x8057D968 end:0x8057F9F8
+	.sdata      start:0x805E5098 end:0x805E50F0
+	.sbss       start:0x805EE838 end:0x805EE840
+	.sdata2     start:0x805F32E8 end:0x805F3330
+
+Game/TornadoCollision.cpp:
+	.text       start:0x800DF4E8 end:0x800DFBAC
+	.rodata     start:0x804B8180 end:0x804B81A8
+	.data       start:0x80523F00 end:0x80523F90
+	.sdata      start:0x805E50F0 end:0x805E5108
+	.sbss       start:0x805EE840 end:0x805EE848
+	.sdata2     start:0x805F3330 end:0x805F3348
+
+Game/CityChaosEmerald.cpp:
+	.text       start:0x800DFBAC end:0x800E0590
+	.rodata     start:0x804B81A8 end:0x804B8290
+	.data       start:0x80523F90 end:0x80524000
+	.sdata      start:0x805E5108 end:0x805E5130
+	.sbss       start:0x805EE848 end:0x805EE858
+	.sdata2     start:0x805F3348 end:0x805F3360
+
+Game/CityLaser.cpp:
+	.text       start:0x800E0590 end:0x800E2590
+	.ctors      start:0x804A9D14 end:0x804A9D18
+	.rodata     start:0x804B8290 end:0x804B83F8
+	.data       start:0x80524000 end:0x80524128
+	.sdata      start:0x805E5130 end:0x805E5168
+	.sbss       start:0x805EE858 end:0x805EE870
+	.sdata2     start:0x805F3360 end:0x805F3398
+
 Game/FallBuilding.cpp:
 	.text       start:0x800E2590 end:0x800E3EE8
 	.rodata     start:0x804B83F8 end:0x804B86D8

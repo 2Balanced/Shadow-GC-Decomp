@@ -139,6 +139,59 @@ template <> class vector<void *, allocator<void *> > {
     /* 0x8 */ void **m_data;
 };
 #else
+#ifdef PTRVECTOR_ERASE
+/* Where PTRVECTOR_ERASE is defined before this header (Game/Tornado.cpp, the unit that holds the
+ * game's erase of vector<void *>, 0x800DF450, and the forward copy it calls), erase has its body.
+ * A partial specialization, so that erase, a template member defined out of the class, comes out
+ * at the end of the unit as in the game; the other members are as below. */
+template <class A> class vector<void *, A> {
+  public:
+    vector() {
+        __ptrvec_nop();
+    }
+    ~vector() {
+        __ptrvec_nop();
+    }
+    void **begin() {
+        __ptrvec_nop();
+        return m_data;
+    }
+    void **end() {
+        __ptrvec_nop();
+        return m_data + m_size;
+    }
+    size_t size() const {
+        return m_size;
+    }
+    bool empty() const {
+        return m_size == 0;
+    }
+    void clear() {
+        m_size = 0;
+    }
+    void reserve(size_t n) {
+        __ptrvec_nop();
+    }
+    void push_back(void *const &x) {
+        __ptrvec_nop();
+    }
+    void **erase(void **position);
+
+    /* 0x0 */ size_t m_capacity;
+    /* 0x4 */ size_t m_size;
+    /* 0x8 */ void **m_data;
+};
+
+/* Removes the element at position, moving the ones after it down. */
+template <class A> void **vector<void *, A>::erase(void **position) {
+    void **e = end();
+    if (e - position - 1 != 0) {
+        copy(position + 1, e, position);
+    }
+    --m_size;
+    return position;
+}
+#else
 template <> class vector<void *, allocator<void *> > {
   public:
 #ifdef PTRVECTOR_ASSIGN
@@ -203,6 +256,7 @@ template <> class vector<void *, allocator<void *> > {
     /* 0x4 */ size_t m_size;
     /* 0x8 */ void **m_data;
 };
+#endif
 
 #ifdef PTRVECTOR_ASSIGN
 /* The iterator the assignment of a vector<T *> reads through: a T ** and the (empty) conversion
@@ -358,7 +412,12 @@ template <class T> T *&__ptrvec_imp<T>::at(size_t n) {
     return (T *&)this->m_data[n];
 }
 
+#ifdef PTRVECTOR_ERASE
+/* With the allocator a parameter, so that the vector<void *> above is the more specialized. */
+template <class T, class A> class vector<T *, A> : public __ptrvec_imp<T> {
+#else
 template <class T> class vector<T *, allocator<T *> > : public __ptrvec_imp<T> {
+#endif
   public:
     typedef __ptrvec_imp<T> imp;
     typedef T **iterator;

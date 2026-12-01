@@ -33,10 +33,14 @@ struct UnkPlayerPart_80078CEC {
     /* 0x0C */ Vec3f m_position;
 };
 
+namespace boost {
+/* boost 1.32's static_pointer_cast, which the trimmed shared_ptr.hpp leaves out; the instance for
+ * Player::Player is Game/TornadoCollision.cpp's (0x800DFAD4). */
+template <class T, class U> shared_ptr<T> static_pointer_cast(shared_ptr<U> const &r);
+} // namespace boost
+
 extern "C" {
-/* The player as a Player::Player (see Game/CameraModeGeneral.cpp) and a part of it (see
- * Game/CatchStick.cpp). */
-boost::shared_ptr<Player::Player> fn_800DFAD4(const boost::shared_ptr<CharInfo> &chara);
+/* A part of a player (see Game/CatchStick.cpp). */
 UnkPlayerPart_80078CEC *fn_80078CEC(Player::PlayerBase *player, int index);
 /* The up vector of a gravity number (behaviour inferred), and whether two vectors are about the
  * same (see Game/CameraModeGeneral.cpp). */
@@ -69,7 +73,7 @@ bool SetCameraArea::Check(boost::shared_ptr<CharInfo> chara, const PJSCameraTarg
     }
     if (m_data->m_shape.m_kind == 4) {
         if (line) {
-            boost::shared_ptr<Player::Player> player = fn_800DFAD4(chara);
+            boost::shared_ptr<Player::Player> player = boost::static_pointer_cast<Player::Player>(chara);
             UnkLine_80020A20 segment;
             fn_80020A20(&segment, &fn_80078CEC(player.get(), 1)->m_position, &player->m_position);
             return fn_800C6174(fn_80021B08(), &segment, m_collision, 0);

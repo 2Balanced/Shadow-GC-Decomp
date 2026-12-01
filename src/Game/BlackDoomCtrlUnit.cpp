@@ -27,12 +27,13 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-/* MSL's std::sin, std::cos and std::fabs for floats, which the game calls out of line (as in
- * DevilDoomCtrlUnit.cpp). */
+/* MSL's std::sin, std::cos, std::fabs and std::asin for floats, which the game calls out of line
+ * (as in DevilDoomCtrlUnit.cpp; the game's std::asin is Game/Tornado.cpp's, 0x800DF25C). */
 namespace std {
 float sin(float x);
 float cos(float x);
 float fabs(float x);
+float asin(float x);
 } // namespace std
 
 using Effect::System::EffectElement;
@@ -247,7 +248,6 @@ void *fn_8001277C(void *loader, s32 slot, int arg2);
 float fn_8040EE90(void);             /* a random value in [0, 1) */
 float fn_8000FEE4(float value);      /* square root */
 float fn_8000F3F8(float value);      /* arc sine */
-float fn_800DF25C(float value);      /* arc sine */
 float fn_80016260(float x, float z); /* the angle of (x, z) */
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *vector);
@@ -941,7 +941,7 @@ int BlackDoomCtrlUnit_Boomerang::Tick(float dt) {
                     &Ref(fn_8040CFB8(&Ref(fn_80016284(&Ref(fn_8040CEE8(&m_velocity)))), normal)));
         Mtx34f rotation;
         fn_8040C148(&rotation, &lbl_805E0720);
-        fn_8040B848(&rotation, 2.0f * fn_800DF25C(fn_8040CF50(&axis)));
+        fn_8040B848(&rotation, 2.0f * std::asin(fn_8040CF50(&axis)));
         fn_800091D0(&m_velocity, &Ref(fn_8040B618(&rotation, &Ref(fn_80016284(&m_velocity)))));
     }
     fn_801D53C4(fn_80053164(), 0x8038, &m_position, this, 3, 0, 3);
