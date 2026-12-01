@@ -151,16 +151,22 @@ struct UnkColliContact_8001FF00 {
 };
 
 /* A contact as a collider hands it out (0x48 bytes; struct name unknown): allocated from a pool
- * by fn_8001FC88 and built by fn_8002686C from the shape hit and its contact. */
+ * by its operator new (0x8001FC88) and built by its constructor (0x8002686C) from the shape hit and
+ * its contact. Both are defined under their mangled names as C functions (Game/CollisionResult.cpp,
+ * Game/UnkCollisionQuery_80020D40.cpp) and called so by most units; Game/CharaColliManager.cpp
+ * writes the new expression. */
 struct UnkColliHit_8002686C {
+    static void *operator new(u32 size);
+    UnkColliHit_8002686C(SonicteamUSA::System::Range::RangeBase *shape, const UnkColliContact_8001FF00 *contact);
+
     /* 0x00 */ u8 field_0x0[0x48];
 };
 
 extern "C" {
 void fn_8001FF00(UnkColliContact_8001FF00 *contact);
-void *fn_8001FC88(u32 size);
-UnkColliHit_8002686C *fn_8002686C(UnkColliHit_8002686C *hit, SonicteamUSA::System::Range::RangeBase *shape,
-                                  const UnkColliContact_8001FF00 *contact);
+void *__nw__20UnkColliHit_8002686CFUl(u32 size);
+UnkColliHit_8002686C *__ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(
+    UnkColliHit_8002686C *hit, SonicteamUSA::System::Range::RangeBase *shape, const UnkColliContact_8001FF00 *contact);
 }
 
 #endif

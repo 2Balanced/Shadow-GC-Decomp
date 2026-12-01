@@ -205,30 +205,30 @@ bool CharaColliBody::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Range:
                 *theirs = otherShape;
                 if (firstSolid) {
                     if (shape->m_priority >= otherShape->m_priority) {
-                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
                         if (hit != 0) {
-                            hit = fn_8002686C(hit, otherShape, &firstContact);
+                            hit = __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(hit, otherShape, &firstContact);
                         }
                         *mineHit = hit;
                     } else {
-                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
                         if (hit != 0) {
-                            hit = fn_8002686C(hit, own, &firstContact);
+                            hit = __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(hit, own, &firstContact);
                         }
                         *theirHit = hit;
                     }
                 }
                 if (secondSolid) {
                     if (shape->m_priority >= otherShape->m_priority) {
-                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
                         if (hit != 0) {
-                            hit = fn_8002686C(hit, own, &secondContact);
+                            hit = __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(hit, own, &secondContact);
                         }
                         *theirHit = hit;
                     } else {
-                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+                        UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
                         if (hit != 0) {
-                            hit = fn_8002686C(hit, otherShape, &secondContact);
+                            hit = __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(hit, otherShape, &secondContact);
                         }
                         *mineHit = hit;
                     }

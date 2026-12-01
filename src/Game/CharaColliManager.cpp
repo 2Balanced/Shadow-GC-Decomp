@@ -7,8 +7,8 @@
  * name, member and function names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * NonMatching (102 of 104 functions): fn_800C5938 (7 rows) and fn_800C6C80 (104 rows) differ in
- * the choice of callee-saved registers only. Two unused functions (DrawColliders, PoolConstants)
+ * NonMatching (103 of 104 functions): fn_800C6C80 (104 rows) differs in the choice of
+ * callee-saved registers only (fn_800C5938 matches since wave 47). Two unused functions (DrawColliders, PoolConstants)
  * place the list's iterator functions and order the .sdata2 constants as retail has them; the
  * linker strips them.
  * Wave 44 (probes/Game_CharaColliManager_W44.py, _W44b.py; tools/alloctrace.py): fn_800C4DE0,
@@ -18,7 +18,7 @@
  *   symbols.txt), not an inline wrapper: the wrapper's return value is a coalesced copy that
  *   stays in its neighbours' degrees (350 rows over the five functions to 171).
  * - The hits stand for new expressions of a class whose operator new and constructors have C
- *   names in several units (fn_8001FC88, fn_8002686C, fn_800267B0). A new expression's value is
+ *   names in several units (__nw__20UnkColliHit_8002686CFUl, __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00, fn_800267B0). A new expression's value is
  *   a compiler temporary numbered above the declared locals, and nodes of equal standing are
  *   pushed in index order; a declared `hit` filled by an if is numbered below the result's
  *   temporary and trades registers with it. The 3-argument hits come from the inline NewHit_
@@ -36,17 +36,12 @@
  * - fn_800C6C80 (104 rows: i r27/kind r18/j r26 where retail has r26/r27/r25) was not reached;
  *   shapesearch's best single steps are split:known (32 rows, 478 instructions) and
  *   opt_common_subs off (34).
- * Wave 47 (agent g1, probes/Game_CharaColliManager_W47g1.py): fn_800C5938 matches (0 rows) with
- * the first hit written as a real new expression, `new HitNew_(nearestShape, &nearestContact)` of a
- * class whose operator new and constructor are fn_8001FC88 and fn_8002686C (a colouring simulator
- * on the traced graph said the hit must be numbered between the first result's new-expression
- * temporary and the collider, which is where a new expression's value goes). It is not applied:
- * it needs those two C names renamed to members in symbols.txt and in Game/RangeBase.h,
- * CharaColliBody, CharaColliGeneral, CollisionResult and UnkCollisionQuery_80020D40, worth doing
- * when fn_800C6C80 is solved too. fn_800C6C80 (retail colours manager, i * stride, collider,
- * results, kind, i, j, moved, found; GC/2.7 sets i aside first and spills kind by cost): no single
- * renumbering or added neighbour reaches it in the simulator (best 4 of 18 values after two
- * moves).
+ * Wave 47 (agent g1, probes/Game_CharaColliManager_W47g1.py): fn_800C5938 matches with the first
+ * hit as a real new expression, `new UnkColliHit_8002686C(nearestShape, &nearestContact)` (the
+ * class's operator new and constructor are 0x8001FC88 and 0x8002686C, renamed to their mangled
+ * names in symbols.txt; the other units call them by those names as C functions). A colouring
+ * simulator on the traced graph said the hit must be numbered between the first result's
+ * new-expression temporary and the collider, which is where a new expression's value goes.
  * Earlier waves, for the record: copy propagation off, const manager, the single-pragma sweep and
  * 14 pairs (probes/Game_CharaColliManager_W41.py, _W42.py, _W43p*.py) moved nothing the right way.
  */
@@ -168,9 +163,9 @@ template <> inline void weak_ptr<CharaColliBase>::reset() {
 /* A hit from the pool: stands for the game's new expression (see the header comment). */
 inline UnkColliHit_8002686C *NewHit_(SonicteamUSA::System::Range::RangeBase *shape,
                                      const UnkColliContact_8001FF00 *contact) {
-    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
     if (hit) {
-        hit = fn_8002686C(hit, shape, contact);
+        hit = __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(hit, shape, contact);
     }
     return hit;
 }
@@ -1144,7 +1139,7 @@ CollisionResult *fn_800C5938(Manager *manager, const UnkDebugLine_80020A20 *line
     }
     if (nearestShape) {
         if (collect) {
-            UnkColliHit_8002686C *hit = NewHit_(nearestShape, &nearestContact);
+            UnkColliHit_8002686C *hit = new UnkColliHit_8002686C(nearestShape, &nearestContact);
             result = new CollisionResult(nearest, nearestShape, hit, 0);
         } else {
             result = new CollisionResult(nearest, nearestShape, 0, 0);
@@ -1301,7 +1296,7 @@ CollisionResultList *fn_800C4DE0(Manager *manager, const UnkSphere_8004E6CC *sph
                             results = 0;
                         }
                     }
-                    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)fn_8001FC88(0x48);
+                    UnkColliHit_8002686C *hit = (UnkColliHit_8002686C *)__nw__20UnkColliHit_8002686CFUl(0x48);
                     hit = hit ? fn_800267B0(hit, shape, &contact, fn_8040CF2C(move)) : hit;
                     CollisionResult *result = new CollisionResult(colliderRef, shape, hit, 0);
                     if (results == 0) {

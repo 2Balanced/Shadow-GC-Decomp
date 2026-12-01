@@ -481,7 +481,7 @@ UnkBlock_8003A540 *fn_8003A540(UnkBlockSet_80045A98 *blocks, int id);
 struct UnkSphere_80021C04;
 
 extern "C" void *fn_8001FFA4(u32 size);
-extern "C" void *fn_8001FC88(u32 size);
+extern "C" void *__nw__20UnkColliHit_8002686CFUl(u32 size);
 
 /* new expressions of the classes whose constructors have C names: allocate, then construct when
  * the allocation succeeded (the arguments are read after the allocation). */
@@ -492,15 +492,15 @@ extern "C" void *fn_8001FC88(u32 size);
     }
 
 #define NEW_HIT(var, shape, contact)                                                                            \
-    var = static_cast<UnkColliHit *>(fn_8001FC88(0x48));                                                       \
+    var = static_cast<UnkColliHit *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                                       \
     if (var != 0) {                                                                                            \
         var = reinterpret_cast<UnkColliHit *>(                                                                 \
-            fn_8002686C(reinterpret_cast<UnkColliHit_8002686C *>(var), shape, contact));                       \
+            __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(reinterpret_cast<UnkColliHit_8002686C *>(var), shape, contact));                       \
     }
 
 #define NEW_MOVING_HIT(var, shape, contact, length2)                                                            \
     {                                                                                                          \
-        UnkColliHit *hit_ = static_cast<UnkColliHit *>(fn_8001FC88(0x48));                                     \
+        UnkColliHit *hit_ = static_cast<UnkColliHit *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                     \
         if (hit_ != 0) {                                                                                       \
             hit_ = fn_800267B0(hit_, shape, contact, length2);                                                 \
         }                                                                                                      \
@@ -530,7 +530,7 @@ CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, const Ve
                                  CollisionResultList *list, bool arg9, float radius);
 void *fn_8001FADC(u32 size);
 void *fn_8001FB68(void);
-void *fn_8001FC88(u32 size);
+void *__nw__20UnkColliHit_8002686CFUl(u32 size);
 UnkPool<UnkColliHit> *fn_8001FD38(void);
 UnkPool<UnkColliHit> *fn_8001FD6C(void);
 void *fn_8001FE54(UnkPool<UnkColliHit> *pool, short flags);
@@ -1306,7 +1306,7 @@ extern "C" UnkPool<UnkColliHit> *fn_8001FD38(void) {
 }
 
 /* A contact's allocation (other units call it by this name). */
-extern "C" void *fn_8001FC88(u32 size) {
+extern "C" void *__nw__20UnkColliHit_8002686CFUl(u32 size) {
     return PoolNew(fn_8001FD38(), size);
 }
 

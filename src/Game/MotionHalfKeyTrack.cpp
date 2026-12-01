@@ -9,10 +9,8 @@
  * sign decides in which direction a track starts.
  * The unit was built with C++ exceptions on (its functions have extab entries). Definitions are
  * in reverse address order (deferred inlining emits functions last-defined first).
- * Open: fn_80414120 and fn_804142B0 only get retail's code as inline functions (their early
- * return becomes a branch over a dead jump), but GC/2.7 then emits them as weak copies right after
- * fn_80413B30 instead of after fn_80413E38; the Hermite function fn_80415530 differs only in
- * float register numbers.
+ * Open: the Hermite function fn_80415530 differs only in float register numbers.
+ * fn_80414120 and fn_804142B0 match since wave 47 (see the Wave 47 note below and MoveBack_).
  * Matched in wave 39: fn_8041575C keeps its four copies in load-store order because its parameter
  * points to non-const (through a pointer to const GC/2.7 hoists the loads above the stores), and
  * fn_804156D8 has retail's float registers with its locals declared at the top in the order
@@ -35,17 +33,21 @@
  * present order, and 3300 orders of the nineteen locals declared at the top on top of it (random
  * orders plus a hill climb, tools/shapesearch.py -m hoist,decl --climb) give 41 at best, as
  * before. */
-/* Wave 47 (agent g1, probes/Game_MotionHalfKeyTrack_W47g1.py, _W47g1b.py): GC/2.7 emits a weak copy
- * right after the first emitted function that calls it (fn_80413B30 here), whatever the
- * definition order, and the two copies in reverse order of first use. Retail's order is the
- * definition order of ordinary functions; ordinary functions in the same shape (goto, for(;;),
- * do-while(0)) branch directly (8 rows). Ordinary functions whose body is an expanded inline
- * (MoveBack_/MoveForward_) under a file-wide `#pragma inline_depth(2)` give retail's code shape,
- * the branch over the dead jump, the T symbols and retail's order with no other function changed;
- * left are the volatile registers (35 and 15 rows): retail's cursor and index are set aside
- * (coloured first, r4 and r5) as the matching weak copy's declared locals are, while the expanded
- * inline numbers them above HalfToFloat's parameters. Declaration orders (24 and 120), split
- * declarations and the cursor and index passed as arguments do not change that. */
+/* Wave 47 (agent g1, probes/Game_MotionHalfKeyTrack_W47g1.py to _W47g1c.py): GC/2.7 emits the weak
+ * copy of an inline function right after the first emitted function that calls it (fn_80413B30),
+ * whatever the definition order, so the two key walkers could not stay inline functions. They are
+ * ordinary functions whose body is an expanded inline (MoveBack_, MoveForward_): the inline's
+ * early return gives retail's branch over a dead jump, and the functions keep their places. That
+ * takes two levels of inlining (the walkers expand HalfToFloat), hence the file-wide
+ * `#pragma inline_depth(2)`, which changes no other function. The cursor, index, next pointer and
+ * header are the functions' own locals passed by reference: as the inline's locals they were
+ * numbered above HalfToFloat's parameters and lost the volatile registers retail gives them
+ * (35 and 15 rows; tools/colsim.py). fn_80415530: with s as the parameter itself (48 rows), a
+ * colouring simulator shows that no declaration order of the twelve locals gives retail's float
+ * registers (24 of 50 values wrong at best); the temporaries' numbering (expression shapes) would
+ * have to change too. */
+/* Two levels of inlining for fn_80414120 and fn_804142B0 (see the Wave 47 note above). */
+#pragma inline_depth(2)
 /* fn_8041575C takes a pointer to non-const here (see Game/MotionHalfKeyTrack.h). */
 #define MOTIONHALFKEYTRACK_IMPL
 #include <dolphin/types.h>
@@ -529,13 +531,9 @@ extern "C" void fn_80414438(float *value, float *slope, HalfKeyTrack *track) {
 }
 
 /* Moves a track's keys forwards until the later one is at or after the time. */
-extern "C" inline void fn_804142B0(HalfKeyTrack *track) {
-    u16 *words = track->m_cursor;
-    s16 index = track->m_index;
-    s16 count = track->m_count;
-    u16 *next;
-    u16 header;
-
+/* (name inferred; expanded into fn_804142B0, see the Wave 47 note at the top) */
+static inline void MoveForward_(HalfKeyTrack *track, u16 *&words, s16 &index, s16 count, u16 *&next,
+                                u16 &header) {
     if (lbl_805E12C0.m_time < 0.0001f + track->m_next.m_time) {
         return;
     }
@@ -553,12 +551,8 @@ extern "C" inline void fn_804142B0(HalfKeyTrack *track) {
 }
 
 /* Moves a track's keys backwards until the earlier one is at or before the time. */
-extern "C" inline void fn_80414120(HalfKeyTrack *track) {
-    u16 *words = track->m_cursor;
-    s16 index = track->m_index;
-    u16 *next;
-    u16 header;
-
+/* (name inferred; expanded into fn_80414120, see the Wave 47 note at the top) */
+static inline void MoveBack_(HalfKeyTrack *track, u16 *&words, s16 &index, u16 *&next, u16 &header) {
     if (lbl_805E12C0.m_time > track->m_prev.m_time - 0.0001f) {
         return;
     }
@@ -573,6 +567,27 @@ extern "C" inline void fn_80414120(HalfKeyTrack *track) {
     }
     track->m_index = index;
     track->m_cursor = words;
+}
+
+/* Moves a track's keys forwards until the later one is at or after the time. */
+extern "C" void fn_804142B0(HalfKeyTrack *track) {
+    u16 *words = track->m_cursor;
+    s16 index = track->m_index;
+    s16 count = track->m_count;
+    u16 *next;
+    u16 header;
+
+    MoveForward_(track, words, index, count, next, header);
+}
+
+/* Moves a track's keys backwards until the earlier one is at or before the time. */
+extern "C" void fn_80414120(HalfKeyTrack *track) {
+    u16 *words = track->m_cursor;
+    s16 index = track->m_index;
+    u16 *next;
+    u16 header;
+
+    MoveBack_(track, words, index, next, header);
 }
 
 /* Starts a track on the packed keys data. */

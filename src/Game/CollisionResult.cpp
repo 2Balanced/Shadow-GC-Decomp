@@ -507,7 +507,7 @@ extern "C" void fn_800268B0(ListPool *pool, CollisionResultList **list) {
 }
 
 /* A contact from a shape's contact (the hit's fields are UnkColliHitFields_8002686C). */
-extern "C" UnkColliHit_8002686C *fn_8002686C(UnkColliHit_8002686C *hit, RangeBase *shape,
+extern "C" UnkColliHit_8002686C *__ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(UnkColliHit_8002686C *hit, RangeBase *shape,
                                             const UnkColliContact_8001FF00 *contact) {
     fn_800267F8(&reinterpret_cast<UnkColliHitFields_8002686C *>(hit)->m_contact, contact);
     reinterpret_cast<UnkColliHitFields_8002686C *>(hit)->m_length = contact->m_distance;
