@@ -57,3 +57,15 @@ rv("t2", ("    if (pos >= end) {\n        pos -= size;\n    }\n", "    if (pos >
 rv("r1", ("            *out = hn->pts[idx].buf[k];", "            *out = recs[k];"))
 rv("o1", ("    out->t = -1;\n    recs", "    recs"), ("    if (recs == NULL) {", "    out->t = -1;\n    if (recs == NULL) {"))
 rv("e1", ("    if (recs == NULL) {\n        return 0;\n    }\n", "    if (recs != NULL) {\n"), ("            *out = hn->pts[idx].buf[k];\n        }\n    }\n    return 0;", "            *out = hn->pts[idx].buf[k];\n        }\n    }\n    }\n    return 0;"))
+NL = chr(10)
+H1 = OLD.replace("hn->pts[idx].", "h->pts[0].").replace("    s32 found;" + NL, "    s32 found;" + NL + "    SfdHn *h;" + NL, 1).replace("    out->t = -1;" + NL, "    h = (SfdHn *)((u8 *)hn + idx * sizeof(SfdPts));" + NL + "    out->t = -1;" + NL, 1)
+REPL["h1"] = [(OLD, H1)]
+H2 = H1.replace("    h = (SfdHn *)((u8 *)hn + idx * sizeof(SfdPts));" + NL + "    out->t = -1;" + NL, "    out->t = -1;" + NL + "    h = (SfdHn *)((u8 *)hn + idx * sizeof(SfdPts));" + NL)
+REPL["h2"] = [(OLD, H2)]
+INL = ("static inline s32 PtsFind", "static inline SfdHn *PtsBase(SfdHn *hn, s32 idx) {" + NL + "    return (SfdHn *)((u8 *)hn + idx * sizeof(SfdPts));" + NL + "}" + NL + NL + "static inline s32 PtsFind")
+REPL["h3"] = [INL, (OLD, H1.replace("(SfdHn *)((u8 *)hn + idx * sizeof(SfdPts))", "PtsBase(hn, idx)"))]
+REPL["h4"] = [INL, (OLD, H2.replace("(SfdHn *)((u8 *)hn + idx * sizeof(SfdPts))", "PtsBase(hn, idx)"))]
+H5 = OLD.replace("hn->pts[idx].", "PtsBase(hn, idx)->pts[0].")
+REPL["h5"] = [INL, (OLD, H5)]
+H6 = OLD.replace("hn->pts[idx].", "((SfdHn *)((u8 *)hn + idx * sizeof(SfdPts)))->pts[0].")
+REPL["h6"] = [(OLD, H6)]

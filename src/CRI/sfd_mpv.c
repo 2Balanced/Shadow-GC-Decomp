@@ -13,12 +13,14 @@
  * slot of the user data buffer kept at +0x1000) and the frame queues. The handle's time code
  * block at +0xD30 is shared with CRI/sfd_time.c (fn_803FD830, fn_803FD868 take it).
  *
- * Written in full (wave 46); .rodata and .bss match, .text is longer than retail. 34 of 55
+ * Written in full (wave 46); .rodata and .bss match, .text is longer than retail. 35 of 55
  * functions match (wave 47 closed ten with the allocator trace and shape search: loop counters
  * declared first, array indexing instead of a walked pointer in fn_803F85A0/fn_803F861C, a cursor
  * local in SfdMpvSetBuf (fn_803F4084 keeps its own copy, SfdMpvSetBufLib, until it matches),
  * declaration orders from tools/shapesearch.py). fn_803F3B80 keeps a compare whose branch retail
- * folded away; no source shape tried reproduces it. Open, mostly register allocation: retail keeps an inline function's pointer
+ * folded away; no source shape tried reproduces it. fn_803F8F74 matched with the work pointer
+ * in a local and the frame cursor started from it in the for. fn_803F5AA8 is down to three
+ * volatile registers: the history value must be coloured before the k * 4 offset temporary. Open, mostly register allocation: retail keeps an inline function's pointer
  * parameter (or a pointer local) in a register of its own and folds only its first use into the
  * base (fn_803F3CF4's parameter checks, fn_803F6A70's time code, also CRI/sfd_sfh.c's
  * fn_803F11A4 and CRI/sfd_mps.c's fn_803F1890, which matched once the pointer was a local
@@ -796,9 +798,12 @@ SfdMpvFrm *fn_803F8FC0(SfdMpvHn *hn, s32 id) {
 }
 
 s32 *fn_803F8F74(SfdMpvHn *hn, SfdMpvFrm *fr) {
-    SfdMpvFrm *p = hn->work->frm;
     s32 i;
-    for (i = 0; i < hn->work->x178; i++, p++) {
+    SfdMpvWork *w;
+    SfdMpvFrm *p;
+    i = 0;
+    w = hn->work;
+    for (p = w->frm; i < w->x178; i++, p++) {
         if (p == fr) {
             return &hn->usr[i].ref;
         }
@@ -2009,16 +2014,16 @@ void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on) {
 }
 
 void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
-    s32 rt = lbl_80518908[rate];
-    s32 fps = lbl_80518708[rate];
     s32 n;
-    s32 h;
-    s32 m;
     s32 s;
-    s32 f;
+    s32 h;
     s32 r;
-    s32 m10;
     const SfdMpvDf *df;
+    s32 m;
+    s32 f;
+    s32 m10;
+    s32 fps = lbl_80518708[rate];
+    s32 rt = lbl_80518908[rate];
     n = fn_804023A0(t, rt * 2, 90000000);
     tc->x1e = n & 1;
     n = (n >> 1) - bias;
@@ -2451,13 +2456,13 @@ s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
 }
 
 s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out) {
-    SfdMpvWork *w = hn->work;
-    s32 mbw;
-    s32 mbh;
-    s32 ypitch;
     s32 cpitch;
-    s32 ysize;
+    s32 ypitch;
+    s32 mbw;
     s32 csize;
+    s32 ysize;
+    s32 mbh;
+    SfdMpvWork *w = hn->work;
     if (w->x168 != NULL) {
         *out = w->x168;
     } else {
@@ -2516,17 +2521,17 @@ static inline u8 *SfdMpvAt(SfdSjInfo *si, s32 i, u8 *p) {
 }
 
 s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
-    SfdSjInfo si;
-    u8 tmp[8];
-    u8 *pos;
-    s32 n1;
-    s32 n2;
-    s32 lim;
-    u8 *p;
-    s32 i;
-    s32 skip;
     s32 nz;
     u8 *q;
+    s32 skip;
+    s32 i;
+    u8 *p;
+    s32 lim;
+    s32 n2;
+    s32 n1;
+    u8 *pos;
+    u8 tmp[8];
+    SfdSjInfo si;
     if (fn_803EF8B8(hn, hn->x1FC8, &si) != 0) {
         return 0;
     }
@@ -2709,9 +2714,10 @@ void fn_803F3CB0(void *obj, s32 code) {
 }
 
 s32 fn_803F3BA0(SfdMpvHn *hn) {
+    void *mpv;
     SfdMpvLib *lib = &lbl_805CB5E8;
     SfdMpvWork *w = hn->work;
-    void *mpv = w->mpv;
+    mpv = w->mpv;
     if (mpv == NULL) {
         return 0;
     }
