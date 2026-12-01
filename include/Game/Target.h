@@ -47,6 +47,14 @@ class Target {
     u32 IsActive() const {
         return m_flags & 1;
     }
+    /* Makes the target active (name inferred; Game/RollCircle.cpp). */
+    void Activate() {
+        m_flags |= 1;
+    }
+    /* Makes the target inactive (name inferred; Game/PoleHolder.cpp). */
+    void Deactivate() {
+        m_flags &= ~1;
+    }
 
     /* Whether a position was set (bit 1; name inferred). */
     u32 IsPositionSet() const {
