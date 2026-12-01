@@ -1038,7 +1038,7 @@ config.libs = [
             Object(Matching, "CRI/sfd_strm8.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_time.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_tmr.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfd_tst.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_tst.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfh_info.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfx.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfxa.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
