@@ -31,7 +31,12 @@
  * inline taking the size, and the counter's zero copied into the mesh offset (`offset = k`,
  * chained assignments) leave both functions as they are
  * (probes/RenderWare_RpGeometryGameCubeInstance_W47r2*.py). The world-sector twin's fn_8046CB94
- * lacks the same copy (157 rows, no climb gain). */
+ * lacks the same copy (157 rows, no climb gain).
+ * Wave 49 (r2): fn_8046C0D4 keeps retail's (lists + listsSize) + 31 with the sum in a variable
+ * (`end`) under `#pragma opt_dead_assignments off` (wave 47's RwFreeList lever; opt_propagation
+ * off breaks the rest). One row left: the mesh offset's zero, li r27,0 for retail's mr r27,r25,
+ * under copies from the counter, chained and split zeroings, k/offset type mixes, the indexed
+ * mesh and pragma pairs (probes/RenderWare_RpGeometryGameCubeInstance_W49r2*.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -451,6 +456,7 @@ static inline void GeometryIndices(RpGeometry *geom, u16 **indices, u16 *meshInd
     }
 }
 
+#pragma opt_dead_assignments off
 RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     RwGameCubeArrays arrays;
     u16 *indices[26];
@@ -469,6 +475,7 @@ RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     RwGameCubeInstHeader *header;
     u32 i;
     u32 listSize;
+    u32 end;
 
     desc = fn_8046BEC4(geom);
     GeometryArrays(geom, &arrays);
@@ -506,7 +513,8 @@ RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     SET_ALPHA_FLAG(header, geom);
 
     lists = (RwGameCubeDisplayList *)(instData + headerSize);
-    data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
+    end = (u32)lists + listsSize;
+    data = (u8 *)((end + 31) & ~31);
     for (k = 0, offset = 0; k < geom->mesh->numMeshes; k++) {
         listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices);
         fn_8046B0E0((void **)lists, k, listSize, data);
@@ -523,3 +531,4 @@ RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     fn_80394F2C();
     return entry;
 }
+#pragma opt_dead_assignments reset

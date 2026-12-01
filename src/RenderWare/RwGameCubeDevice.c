@@ -15,7 +15,12 @@
  * flag; every spelling that does so swaps the registers of the render mode copy above it). The
  * video set-up of the start request and the standard function table are inline functions in
  * retail (written out, their locals take other registers); the table is the inline function's own
- * local array, which is what gives fn_80493E8C retail's loop registers (wave 42). */
+ * local array, which is what gives fn_80493E8C retail's loop registers (wave 42).
+ * Wave 49 (r2, colsim on the `used = format; if (aa) used = 2;` form): the one change that gives
+ * retail's registers is `used` numbered between the structure copy's last load temporary and the
+ * 0x2A constant, i.e. a back-end temporary made after the copy and before that store; a const or
+ * plain local holding the 2, (1 << 1), casts of the format arm and the mode read through the
+ * parameter or the copy leave the ternary's constant arm first (probes/RenderWare_RwGameCubeDevice_W49r2.py). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

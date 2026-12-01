@@ -40,6 +40,12 @@
  * r0 where retail reuses the loaded byte's r3 (spellings of the matrix address, an index local
  * shifted in place, a matrix local, the callee's parameter types: no change,
  * probes/RenderWare_RpSkinGameCube_W47r2.py).
+ * Wave 49 (r2): fn_80451BCC matches with the flag argument written `(node->flags & 0x10) >> 4`
+ * (alloctrace/colsim: the bone shift wanted one more neighbour; mask-then-shift is generated so
+ * that the shift is defined while the flags word is live). fn_8044DD1C under
+ * `#pragma opt_strength_reduction off` keeps retail's dead bone counter and goes from 41 rows to
+ * 21 (not kept: the run address is then reassociated as in fn_8044F740, (i + start) before the
+ * list, under every spelling and pragma pair tried, probes/RenderWare_RpSkinGameCube_W49r2*.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -2633,8 +2639,10 @@ R2Atomic *fn_80451BCC(R2Atomic *atomic, R2GxNodeData *node) {
         u32 i;
 
         for (i = 0, id = 0; i < skin->numUsedBones; i++) {
+            /* Mask, then shift (wave 49): the bone's shift is then generated while the flags
+             * word is live and takes the loaded byte's r3, as retail (`>> 4 & 1` gave r0). */
             fn_8044DC4C((R2Matrix *)SKIN_GLOBALS->matrixCache + skin->usedBones[i], id,
-                        (node->flags >> 4) & 1);
+                        (node->flags & 0x10) >> 4);
             id += 3;
         }
     }

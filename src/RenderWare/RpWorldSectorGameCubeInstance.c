@@ -22,6 +22,9 @@
  * declaration order, found by an order search; the same two differences are left (lists +
  * listsSize before the 31, the mesh offset started as a copy of the counter). fn_8046CB94 is as
  * it was.
+ * Wave 49 (r2): fn_8046D4C8 takes its twin's `end` variable and `#pragma opt_dead_assignments off`
+ * (end declared first): the sum is retail's; left are the mesh offset's copied zero and the
+ * hoisted &sector->unk6C scheduled ahead of the sum (probes/RenderWare_RpWorldSectorGameCubeInstance_W49r2.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -439,7 +442,9 @@ static inline void SectorIndices(RpWorld *world, u16 **indices, u16 *meshIndices
     }
 }
 
+#pragma opt_dead_assignments off
 RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwResEntry **ownerRef) {
+    u32 end;
     RwGameCubeArrays arrays;
     u16 *indices[26];
     u32 offset;
@@ -494,7 +499,8 @@ RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwRe
     SET_ALPHA_FLAG(header, world, sector);
 
     lists = (RwGameCubeDisplayList *)(instData + headerSize);
-    data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
+    end = (u32)lists + listsSize;
+    data = (u8 *)((end + 31) & ~31);
     for (k = 0, offset = 0; k < sector->mesh->numMeshes; k++) {
         listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices);
         fn_8046B0E0((void **)lists, k, listSize, data);
@@ -511,3 +517,4 @@ RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwRe
     fn_80394F2C();
     return entry;
 }
+#pragma opt_dead_assignments reset

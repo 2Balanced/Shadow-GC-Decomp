@@ -12,7 +12,11 @@
  * the result trade r30/r31); wave 44: its copy loop declares the source ahead of the destination
  * (retail's r21/r20); the element size and the weld-table offset still trade r27/r26 under every
  * declaration order, record types and an inline copy helper (_W44.py, _W44b.py, _W44c.py).
- * fn_80466194 (a draft) is left too. */
+ * fn_80466194 (a draft) is left too.
+ * Wave 49 (r2, colsim): in fn_80465ED4 the copy loop's element size (the inline switch's result,
+ * v57) must be numbered below the weld map's strength-reduced offset (v50), or that offset above
+ * it; a walking map pointer (declared first or last, indexed or incremented), an explicit offset
+ * and the size assigned after source/dest are worse (probes/RenderWare_RpGameCubeVertex_W49r2.py). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
