@@ -17,9 +17,15 @@
  * in one expression or from six named bits do not change it. Wave 47
  * (probes/Game_MemoryCardCrypt_W47g1.py): the S-box step written in the loop instead of
  * through SBox (with x and the output pointer, or indexing mixed[j * 6 + k]) gives 54 to 64 rows. */
-/* Wave 49 (agent g3): the S-box residue is instruction ORDER (the six loads, the shifts and
- * the s_sbox[n] stride step scheduled differently; the row then lands in r0, not r20), left for
- * the scheduler trace (tools/schedtrace.py). */
+/* Wave 49 (agent g3, tools/schedtrace.py, probes/Game_MemoryCardCrypt_W49g3.py; 25 rows to 21):
+ * the S-box block reached the scheduler with the row built after the column's second half (the
+ * row, defined once and used once, was forwarded to its use), so the loads came 1, 2, 3, 4, 0, 5.
+ * The row built in two statements keeps its place (retail's source order 1, 2, 0, 5, 3, 4), and
+ * the column's last two bits or'd one at a time give retail's three separate ors. Left: the block
+ * is scheduled again after allocation (the allocator deletes the char conversions of the four
+ * output bits), and that pass, with our registers (the row in r21, retail r20, the mixed pointer's
+ * register), places the loads and shifts differently; the pragmas tried with this shape
+ * (propagation, dead assignments, lifetimes, common subexpressions off) are worse (27 to 160). */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>
@@ -327,8 +333,10 @@ void CardDes::SetKey(const char *key) {
 
 static inline void SBox(int n, const char *x, char *out) {
     int col = (x[1] << 3) | (x[2] << 2);
-    int row = (x[0] << 1) | x[5];
-    col |= (x[3] << 1) | x[4];
+    int row = x[0] << 1;
+    row |= x[5];
+    col |= x[3] << 1;
+    col |= x[4];
     char v = s_sbox[n][row][col];
     out[0] = (v >> 3) & 1;
     out[1] = (v >> 2) & 1;

@@ -675,8 +675,16 @@ void NpcSonicType::UpdateState(float dt) {
  * the new expression's cleanup temporary (v34 in tools/alloctrace.py's --ir), formed at the top
  * of the argument set-up with or without propagation. WatchJump's weak_ptr and delay as default
  * arguments, the new expression in an inline function (46 rows) and an int literal delay leave it. */
-/* Wave 49 (agent g3): the 2 rows are instruction ORDER (addi r5 of the weak_ptr temporary set
- * before mr r3/addi r4 instead of after), left for the scheduler trace (tools/schedtrace.py). */
+/* Wave 49 (agent g3, tools/schedtrace.py, probes/Game_NpcControlSonicType_W49g3.py): under the
+ * pragma the temporary's address is a value of its own copied to r5, so in the first pass it has
+ * height 2 and is urgent in cycle 0; the allocator then deletes the copy and the block is scheduled
+ * again from that order, addi r5 first. Without the pragma that block is retail's, but CharaParam's
+ * table address is then a back-end temporary numbered above the kind's load (colsim: the kind
+ * must be numbered after the table at both sites; 8 rows). Default argument, split or two-step
+ * definitions, the kind first or last, pointer arithmetic, kind[table], a u32 index, a byte
+ * offset, register, a reference to the first entry, a row pointer and a static table keep 8 (20
+ * for the static); opt_dead_assignments off in place of the pragma gives the same 2 rows, the
+ * other optimizer pragmas 8 or more. */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;

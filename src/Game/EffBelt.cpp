@@ -6,11 +6,9 @@
  * Names marked "(name inferred)" are not original. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching (21 of 22 functions since wave 42, when Update matched): Impl::Draw, see its
- * comment. Wave 43: with BeltRing's members defined out of line ahead of the ribbon's, the unit has
- * retail's function order, and linked as Matching the DOL differs only inside Draw (23 words);
- * Draw with the points, the colour or both read through pointers to const, or the position added
- * through an inline function, stays at 23 rows or more (probes/Game_EffBelt_W43.py). */
+ * Matching since wave 49 (Impl::Draw closed with tools/schedtrace.py and tools/colsim.py, see its
+ * comment). Wave 43: with BeltRing's members defined out of line ahead of the ribbon's, the unit
+ * has retail's function order. */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
 
@@ -76,6 +74,12 @@ enum {
     rwBLENDSRCALPHA = 5,
     rwPRIMTYPETRISTRIP = 4
 };
+
+/* A colour's green (not original): Draw reads it through this ahead of the setter, which numbers
+ * the value above the other two bytes and loads it first, as retail does. */
+inline u8 GreenOf(const UnkColor_8040D2EC &c) {
+    return c.m_g;
+}
 
 /* The vertex setters (rw/rwcore.h; inline functions here, which evaluate their arguments before
  * storing, as retail does). */
@@ -320,27 +324,20 @@ bool EffBelt::Impl::Update() {
     return true;
 }
 
-/* NonMatching (98%): retail loads the colour bytes and the position components in a slightly
- * different order (left to right); the vertex setters and locals tried get most of it. The setter
- * with blue before green that matches Game/EffLocusMultiVtx.cpp does not help here (24 rows for
- * 23): in the second loop retail also holds the red in r6 where GC/2.7 uses r0. Wave 42
- * (probes/Game_EffBelt_W42c.py to _W42f.py, 34 shapes): the registers of the first loop are
- * already retail's and only two load pairs are scheduled the other way (blue before green, z before
- * y), as if retail's scheduler kept the vertex stores in order; the six orders of the x, y and z
- * statements with either setter, RenderWare-style macro setters (colour, position or both), the
- * position through the setter, the position components or the colour bytes read into locals
- * first (in four orders each), and the pointer-analysis, propagation, common-subexpression and
- * lifetime pragmas give 23 rows or more.
- * Wave 47 (tools/alloctrace.py, probes/Game_EffBelt_W47.py): the setter's green and blue are its
- * inline parameters (numbered g above b, so g is coloured first, r6, as in retail) and the red a
- * back-end temporary; retail differs only in loading g before b (and y before z). All 24 orders of
- * the setter's parameters with the matching call keep 23 or 24 rows (the g-before-b orders load in
- * retail's order but swap the two registers), the bytes read into locals first in four orders
- * with each setter order give 30 or more, and a byte read through an inline getter (by value,
- * reference or pointer to the colour) adds four instructions per loop. */
-/* Wave 49 (agent g3): the residue is instruction ORDER (g/b and y/z load pairs and their adds
- * scheduled the other way; the second loop's registers follow from it), left for the scheduler
- * trace (tools/schedtrace.py). */
+/* Matching since wave 49 (agent g3, probes/Game_EffBelt_W49g3.py; t1's float-alpha lever,
+ * probes/Game_EffBelt_W49t1b.py). Three things decided the order and registers that earlier waves
+ * (23 rows, probes/Game_EffBelt_W4*.py) read as scheduling:
+ * - the alpha passed as the float itself: (int)alpha left a clrlwi the store no longer used, the
+ *   allocator deleted it, and both loop bodies were scheduled again after allocation, which put z's
+ *   load ahead of y's;
+ * - green read through an inline getter into a local ahead of the setter: the three colour loads
+ *   have equal height and keep the frontend's order (the setter's arguments right to left, b, g,
+ *   r), so green must be evaluated first, and as an inline's result it is numbered above blue and
+ *   takes r6 (a plain local, or blue before green in the setter, loads in retail's order with the
+ *   two registers swapped);
+ * - in the second loop the vertex address written at each use instead of a pointer local: the
+ *   index's mulli is then numbered after the red load (colsim: the only single change), which
+ *   gives retail's r6-r9 and mulli r0. */
 void EffBelt::Impl::Draw() {
     RwIm3DVertex vertices[22];
     u32 srcBlend;
@@ -371,8 +368,8 @@ void EffBelt::Impl::Draw() {
             fn_800091EC(&side, &point->m_side);
             for (int i = 0; i <= 10; i++) {
                 RwIm3DVertex *vertex = &vertices[i * 2];
-                RwIm3DVertexSetRGBA(vertex, m_color.m_r, m_color.m_g, m_color.m_b,
-                                    (int)newest->m_alpha);
+                u8 g = GreenOf(m_color);
+                RwIm3DVertexSetRGBA(vertex, m_color.m_r, g, m_color.m_b, newest->m_alpha);
                 float x = newest->m_position.x + side.x;
                 float y = newest->m_position.y + side.y;
                 float z = newest->m_position.z + side.z;
@@ -390,15 +387,14 @@ void EffBelt::Impl::Draw() {
             fn_800091EC(&side, &point->m_side);
             parity ^= 1;
             for (int i = 0; i <= 10; i++) {
-                RwIm3DVertex *vertex = &vertices[parity + i * 2];
-                RwIm3DVertexSetRGBA(vertex, m_color.m_r, m_color.m_g, m_color.m_b,
-                                    (int)point->m_alpha);
+                u8 g = GreenOf(m_color);
+                RwIm3DVertexSetRGBA(&vertices[parity + i * 2], m_color.m_r, g, m_color.m_b, point->m_alpha);
                 float x = point->m_position.x + side.x;
                 float y = point->m_position.y + side.y;
                 float z = point->m_position.z + side.z;
-                vertex->objVertex.x = x;
-                vertex->objVertex.y = y;
-                vertex->objVertex.z = z;
+                vertices[parity + i * 2].objVertex.x = x;
+                vertices[parity + i * 2].objVertex.y = y;
+                vertices[parity + i * 2].objVertex.z = z;
                 AssignVector(side, fn_8040B67C(&turn, &side));
             }
             if (fn_8049A82C(vertices, 22, 0, 0x18) != 0) {

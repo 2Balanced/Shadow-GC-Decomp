@@ -200,7 +200,8 @@ static inline u8 ParseHex(const char *text) {
  * off stays at 54; with opt_common_subs off it is 149. */
 /* Wave 49 (agent g3, probes/Game_AdvStaffRollFont_W49g3.py): not a register residue. The index
  * written (i & 0) + 1, i * 0 + 1, i - i + 1 and (text + i)[1 - i] is folded and hoisted the same
- * (98 rows). */
+ * (98 rows). The load leaves the loop before scheduling, so tools/schedtrace.py does not bear on it:
+ * the scheduler only orders instructions inside one block. */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {

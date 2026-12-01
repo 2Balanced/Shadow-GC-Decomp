@@ -11,10 +11,15 @@
  * everything here is named from what the code does. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 17 of 18 functions match (fn_80413318 is left, 4 rows; see below).
- * Wave 49 (agent g3): the 4 rows are instruction ORDER only (registers equal): retail schedules
- * the third read's set-up add, subf r4, mr r3, mr r5; GC/2.7 add, mr r5, mr r3, subf r4. Left
- * for the scheduler trace (tools/schedtrace.py).
+ * Matching since wave 49 (fn_80413318 closed; see below).
+ * Wave 49 (agent g3, tools/schedtrace.py, probes/Game_SonicteamMotionBank_W49g3.py): fn_80413318
+ * matches. Its last 4 rows were the scheduler's: in the first pass the third read's subf r4 (height
+ * 1, not urgent) lost cycle 0's second slot to mr r5 on the opcode class. With the source address in
+ * a local and `#pragma opt_dead_assignments off` around the function, the subtraction goes into the
+ * local and is copied to r4, so it has a successor (height 2, urgent in cycle 0); the allocator then
+ * deletes the copy and the block is scheduled again after allocation from that order, without the
+ * class rule: add, subf, mr r3, mr r5, as retail has it. The local alone, or the pragma alone, keeps
+ * 4 rows.
  * Wave 47 (agent g2, tools/alloctrace.py, probes/Game_SonicteamMotionBank_W47g2.py): fn_80411DEC
  * matches. The trace showed PassesPoint's hit (an inline's local, index above the loop's hoisted
  * masks) coloured ahead of them, and the hoisted (u16)type numbered above type & 0x8000; a
@@ -484,6 +489,7 @@ inline u32 Misalign32(const u8 *p) {
     return (u32)p & 0x1F;
 }
 /* Takes a reference to a motion, reading it back from ARAM when it is not in memory. */
+#pragma opt_dead_assignments off
 void fn_80413318(u16 id) {
     MotionBankEntry *entry;
     s32 eventOffset;
@@ -550,7 +556,8 @@ void fn_80413318(u16 id) {
             entry->m_record.m_data = (MotionBankData *)(cursor + dataOffset);
             if (desc->m_eventAddr != 0) {
                 cursor += dataLength;
-                fn_804211E4(cursor, desc->m_eventAddr - eventOffset, eventLength);
+                u32 source = desc->m_eventAddr - eventOffset;
+                fn_804211E4(cursor, source, eventLength);
                 entry->m_record.m_events = (MotionBankEvent *)(cursor + eventOffset);
             }
             if (prev != 0) {
@@ -562,6 +569,7 @@ void fn_80413318(u16 id) {
         }
     }
 }
+#pragma opt_dead_assignments reset
 
 /* Drops a reference to a motion. */
 void fn_80413240(u16 id) {
