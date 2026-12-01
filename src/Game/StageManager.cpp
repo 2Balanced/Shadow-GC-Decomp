@@ -356,7 +356,7 @@ void fn_801E2F28(UnkObject_800BADE8 *object);
 void fn_801E2EDC(UnkObject_800BADE8 *object);
 void *fn_80079808(void);
 void fn_80178C54(void *record, u8 arg1);
-void fn_800CB438(void *task, Task *parent);
+void __ct__14SetManagerTaskFP4Task(void *task, Task *parent);
 bool fn_8025DD20(UnkFlag_80178678 *flag);
 void fn_801D3980(Task *parent, s32 stageId);
 void __ct__22CharCommandManagerTaskFP4Task(void *task, Task *parent);
@@ -534,7 +534,7 @@ bool StageManager::Start() {
     Task *parent = fn_801EB304(fn_8001C4F8(), 6);
     void *task = operator new(0x28);
     if (task != 0) {
-        fn_800CB438(task, parent);
+        __ct__14SetManagerTaskFP4Task(task, parent);
     }
     new TStageInitalizeTask(parent, 1);
     fn_801D2DE8(0);

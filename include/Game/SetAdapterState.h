@@ -22,6 +22,13 @@ class CharInfo;
 /* The placement record itself (struct name unknown; layout from Game/SetAdapterState.cpp, which
  * reads it through its owner; names inferred). */
 struct UnkPlacementRecord_800C9CD0 {
+#ifdef UNKPLACEMENT_800C9CD0_CONSTRUCTORS
+    /* Game/SetManagerTask.cpp's arrays of records (0x800CB1B0). */
+    UnkPlacementRecord_800C9CD0()
+        : m_position(0.0f, 0.0f, 0.0f), m_rotation(0.0f, 0.0f, 0.0f), m_flags(0), field_0x1C(0),
+          field_0x20(0), m_switch(0), m_range(0), m_paramSize(0), m_params(0) {}
+
+#endif
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_rotation; /* in degrees */
     /* 0x18 */ u32 m_flags;
@@ -40,6 +47,12 @@ struct UnkPlacementRecord_800C9CD0 {
 class UnkPlacement_800C9CD0 {
   public:
 #ifdef UNKPLACEMENT_800C9CD0_MEMBERS
+#ifdef UNKPLACEMENT_800C9CD0_CONSTRUCTORS
+    /* Game/SetManagerTask.cpp's array of owners (0x800CB1F0). */
+    UnkPlacement_800C9CD0()
+        : m_record(0), field_0x4(0), field_0x8(0), m_task(0), m_type(-1), m_adapterState(0) {}
+
+#endif
     /* 0x00 */ UnkPlacementRecord_800C9CD0 *m_record;
     /* 0x04 */ u32 field_0x4;
     /* 0x08 */ u32 field_0x8;
