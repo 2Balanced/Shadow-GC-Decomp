@@ -16,9 +16,12 @@ struct UnkDebrisParam_8015F0B8 {
 
     /* 0x00 */ u8 field_0x0[0x34];
     /* 0x34 */ float scale;
-    /* 0x38 */ u8 field_0x38[0x44 - 0x38];
+    /* 0x38 */ u8 field_0x38[0x40 - 0x38];
+    /* 0x40 */ float field_0x40; /* a height (the owner's Y is stored here) */
     /* 0x44 */ s32 model; /* from fn_80012700 */
-    /* 0x48 */ u32 field_0x48;
+    /* 0x48 */ u8 field_0x48[0x4A - 0x48];
+    /* 0x4A */ u8 field_0x4A;
+    /* 0x4B */ u8 field_0x4B;
     /* 0x4C */ s32 field_0x4C; /* a piece count or lifetime (meaning unknown) */
     /* 0x50 */ u32 field_0x50;
     /* 0x54 */ u8 field_0x54;

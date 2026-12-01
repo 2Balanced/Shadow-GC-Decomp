@@ -1817,6 +1817,8 @@ config.libs = [
             Object(Matching, "Game/PoisonGas.cpp"),
             Object(Matching, "Game/PooledListPool.cpp"),
             Object(Matching, "Game/PopFooting.cpp"),
+            Object(Matching, "Game/PowerDeviceCage.cpp"),
+            Object(Matching, "Game/PowerDeviceNaked.cpp"),
             Object(Matching, "Game/ProgressiveModeCheck.cpp"),
             Object(Matching, "Game/RailSwitch.cpp"),
             Object(Matching, "Game/RangeBase.cpp"),
