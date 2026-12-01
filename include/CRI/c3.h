@@ -136,4 +136,27 @@ void fn_803D1468(SfxAHn *hn, int alpha, void *dst);
 void fn_803D14AC(SfxAHn *hn, int alpha, void *dst);
 void fn_803D14F0(SfxAHn *hn, int alpha, void *arg);
 
+/* AXRNA: the error and lock helpers (axrna_err.c), the RNA handles (axrna.c) and their A-RAM
+ * resources (rnares.c). */
+typedef void (*AxrnaErrFunc)(void *obj, const char *msg);
+
+typedef struct AxrnaRes {
+    int used;               /* 0x00 */
+    unsigned long adr;      /* 0x04: in samples (bytes / 2) */
+    unsigned long size;     /* 0x08: in samples */
+} AxrnaRes;
+
+/* axrna_err.c */
+void fn_803CDAC4(const char *msg);
+void fn_803CDB1C(AxrnaErrFunc func, void *obj);
+void fn_803CDB30(void);
+void fn_803CDB50(void);
+/* rnares.c */
+unsigned long fn_803CF394(AxrnaRes *res);
+unsigned long fn_803CF3AC(AxrnaRes *res);
+void fn_803CF3C4(AxrnaRes *res);
+AxrnaRes *fn_803CF3D8(void);
+void fn_803CF4E0(void);
+void fn_803CF64C(void);
+
 #endif

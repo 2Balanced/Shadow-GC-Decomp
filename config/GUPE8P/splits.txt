@@ -7663,11 +7663,20 @@ CRI/gcci.c:
 	.data       start:0x80568F08 end:0x80568F78
 	.bss        start:0x805C0AF8 end:0x805C1BB0
 
+CRI/axrna_err.c:
+	.text       start:0x803CDAC4 end:0x803CDB70
+	.bss        start:0x805C1BB0 end:0x805C1CB8
+
 CRI/axrna.c:
-	.text       start:0x803CDAC4 end:0x803CF7C4
-	.rodata     start:0x80517B60 end:0x80517DA8
+	.text       start:0x803CDB70 end:0x803CF394
+	.rodata     start:0x80517B60 end:0x80517D58
 	.data       start:0x80568F78 end:0x80568FF8
-	.bss        start:0x805C1BB0 end:0x805C3DE8
+	.bss        start:0x805C1CB8 end:0x805C3C50
+
+CRI/rnares.c:
+	.text       start:0x803CF394 end:0x803CF7C4
+	.rodata     start:0x80517D58 end:0x80517DA8
+	.bss        start:0x805C3C50 end:0x805C3DE8
 
 CRI/sud.c:
 	.text       start:0x803CF7C4 end:0x803CF97C
@@ -7901,11 +7910,16 @@ CRI/mwstm.c:
 	.text       start:0x80408048 end:0x80408680
 	.data       start:0x80569E30 end:0x80569E38
 
+CRI/cftcnv.c:
+	.text       start:0x80408680 end:0x80409E1C
+	.rodata     start:0x8051A1F0 end:0x8051A240
+	.bss        start:0x805DEFA0 end:0x805E03C0
+
 CRI/cft.c:
-	.text       start:0x80408680 end:0x8040ABC8
-	.rodata     start:0x8051A1F0 end:0x8051A2B0
+	.text       start:0x80409E1C end:0x8040ABC8
+	.rodata     start:0x8051A240 end:0x8051A2B0
 	.data       start:0x80569E38 end:0x80569E60
-	.bss        start:0x805DEFA0 end:0x805E0720
+	.bss        start:0x805E03C0 end:0x805E0720
 
 Game/SonicteamHeap.cpp:
 	extab       start:0x8000574C end:0x8000577C
