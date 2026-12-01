@@ -9,9 +9,12 @@
  * pool). The first functions (the busy flags) have no data; they set the fields the server
  * functions test. .bss: the handle being served (0x805DEF88).
  *
- * Status: NonMatching. Left: fn_8040780C (the busy-flag loop keeps two zero registers where ours
- * has one) and fn_80407D30 (the switch's compare tree: retail tests 2, then 0, with a dead branch;
- * every case order and case-0/default spelling tried gives the range tree or 3+ rows).
+ * Status (wave 47): NonMatching, 12/13 functions. fn_80407D30 matched with `case 0: case 3:
+ * break;` ahead of case 1 (the extra label gives retail's compare tree: 2, then 0, and the dead
+ * branch). Left: fn_8040780C (the busy-flag loop: retail hoists the two zero stores of the second
+ * expansion as two copies of the loop counter's zero, r30/r31, where GC/2.7 here hoists one `li 0`;
+ * the 1-stores share one register in both. Not the loop pragmas (they do not move the back end's
+ * hoisting), the field/parameter/counter types, a written-out expansion or other loop forms).
  * C, built with cflags_cri_sf (GC/2.7 -O4,p, no automatic inlining, no small data, read-only strings). */
 #include "CRI/c8.h"
 
@@ -234,6 +237,9 @@ Sint32 fn_80407D30(MwPly *ply) {
     Sint32 stat;
     Sint32 ret;
     switch (ply->stat) {
+    case 0:
+    case 3:
+        break;
     case 1:
         sfd = ply->sfd;
         if (ply->reqStart == 1) {

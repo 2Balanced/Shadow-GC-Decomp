@@ -17,11 +17,15 @@
  * table loops index with a `long` (with `int` GC/2.7 folds their entry tests away); the mode
  * check's switch needs the case labels 0, 0xB-0xD and 0x64 for retail's compare tree.
  *
- * NonMatching (12 of 14 functions match, data matches): fn_803CF97C is 3 rows off (GC/2.7 puts
- * the x offset ahead of the pitch product in each plane's sum in every spelling tried);
+ * NonMatching (13 of 14 functions match, data matches). fn_803CF97C matched (wave 47) with the
+ * plane pointer moved as an integer, `(unsigned char *)((int)p->ptr + y * pitch + x)`.
  * fn_803CFF44 (4260 bytes) has retail's instructions and stack layout but the handle and the
  * destination trade saved registers (r29/r31) throughout: ~40 shapes (casts, wrapper inlines,
- * parameter orders of every expanded inline, pragmas, declaration orders) left it so. */
+ * parameter orders of every expanded inline, pragmas, declaration orders) left it so. Wave 47's
+ * allocator trace: all three parameters are set aside; the destination (214 neighbours) is pushed
+ * last and coloured first, where retail colours the handle first. Untyped parameters cast into
+ * locals (every subset and order) and untyped handle/destination parameters of the expanded
+ * inlines did not change that. */
 #include "CRI/c3.h"
 
 extern const char sfx_tag_sfxz[];    /* sfxtag.c */
@@ -44,7 +48,7 @@ void fn_803D1ACC(void *zhn, int alpha, void *tbl); /* sfxz.c */
 static inline void sfxcnv_MovePlane(SfxPlane *p, int x, int y) {
     int pitch = p->pitch;
     int h = p->height;
-    p->ptr = (p->ptr + x) + y * pitch;
+    p->ptr = (unsigned char *)((int)p->ptr + y * pitch + x);
     p->height = h - y;
 }
 

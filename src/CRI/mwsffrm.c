@@ -11,10 +11,14 @@
  * type conversion to SFD): they were dead-stripped, so they stand here only as their messages, in
  * the order the pool has them. The file ends with mwPlyGetCurFrm, the last user of the pool.
  *
- * Status: NonMatching. Matched: fn_804028C0, fn_80402918, mwPlyRelCurFrm, fn_80402A98. Left:
- * fn_804026E8 and mwPlyGetCurFrm differ only in two swapped saved registers (the handle against
- * the SFH handle / the frame information; regb 0), fn_80402AF8 by register colouring (shape
- * matched, about 30 rows). The .rodata pool is in retail's order.
+ * Status (wave 47): NonMatching, 6/7 functions. mwPlyGetCurFrm matched with both parameters untyped
+ * (void *) and cast into locals; fn_80402AF8 with a declaration order found by shapesearch's climb,
+ * opt_propagation off around it and the tag size's decrement folded into the call's argument.
+ * Left: fn_804026E8 (12 rows, registers only): the allocator trace shows the GOP-top flag with 29
+ * neighbours (set aside, r31) and the SFH handle with 27, where retail has the handle first: the
+ * handle would need two more neighbours and the flag one fewer (the store order, an inline for
+ * the header entry, inlines for the readers and every declaration order left them so).
+ * The .rodata pool is in retail's order.
  * C, built with cflags_cri_sf (GC/2.7 -O4,p, no automatic inlining, no small data, read-only
  * strings). */
 #include "CRI/c8.h"
@@ -341,36 +345,37 @@ static Sint32 mwl_convPtypeFromSFD(Sint32 ptype) {
 }
 
 /* Converts an SFD frame into the player's frame information. */
+#pragma opt_propagation off
 void fn_80402AF8(MwPly *ply, SfdFrm *frm, MwsfdFrmInf *inf) {
+    Sint32 ptagSize;
     Sint32 field;
     Sint32 ptype;
     Sint32 scale;
+    Sint32 f20;
     Sint32 f00;
     Sint32 f04;
     Sint32 f08;
     Sint32 f0C;
-    Sint32 f24;
     Sint32 f34;
     Sint32 fpsBase;
     Sint32 f30;
+    Sint32 f24;
     Sint32 f28;
     Sint32 f2C;
     void *list;
     void *head;
-    char *usr;
     Sint32 usrSize;
     char *ptag;
-    Sint32 ptagSize;
     Sint32 type;
     char *ftag;
     Sint32 ftagSize;
-    Sint32 f20;
     void *sfd;
     Sint32 t24;
     Sint32 t34;
     Sint32 fps;
     Sint32 tagSize;
     char *tag;
+    char *usr;
     sfd = ply->sfd;
     f20 = frm->f20;
     switch (frm->field) {
@@ -463,8 +468,7 @@ void fn_80402AF8(MwPly *ply, SfdFrm *frm, MwsfdFrmInf *inf) {
     inf->tagSize = 0;
     if (ptag != NULL && ptagSize > 4) {
         ptag += 4;
-        ptagSize -= 4;
-        fn_803CF7C4(ptag, ptagSize, &tag, &tagSize);
+        fn_803CF7C4(ptag, ptagSize - 4, &tag, &tagSize);
     }
     if (tag != NULL && tagSize > 0) {
         inf->tag = tag;
@@ -479,6 +483,7 @@ void fn_80402AF8(MwPly *ply, SfdFrm *frm, MwsfdFrmInf *inf) {
     inf->f4C = type;
     memcpy(&inf->atr, &frm->atr, sizeof(SfdPicAtr));
 }
+#pragma opt_propagation reset
 
 static inline void mwsffrm_SaveFrmAtr(MwPly *ply, SfdFrm *frm) {
     ply->f088 = frm->atr.pstruct;
@@ -491,7 +496,9 @@ static inline void mwsffrm_SaveFrmAtr(MwPly *ply, SfdFrm *frm) {
     ply->f0A4 = 0;
 }
 
-void mwPlyGetCurFrm(MwPly *ply, MwsfdFrmInf *inf) {
+void mwPlyGetCurFrm(void *hn, void *buf) {
+    MwPly *ply = (MwPly *)hn;
+    MwsfdFrmInf *inf = (MwsfdFrmInf *)buf;
     void *sfd;
     SfdFrm *frm;
     Sint32 i;

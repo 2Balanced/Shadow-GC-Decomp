@@ -8,7 +8,11 @@
  * NonMatching: 7 of 8 functions match. fn_803D1568 (create) is 11 rows off: GC/2.7 forms the pool's
  * address for the count's increment before the handle's constants where retail forms it after
  * them (a scheduling difference); every store order, a reset helper, separate statics and the
- * other compilers left it so. */
+ * other compilers left it so. Wave 47: all 5040 orders of the seven handle stores, 1500 random
+ * orders of all nine statements, the search written out four ways and setter inlines (int and
+ * unsigned char parameters): best 10 rows. Retail's pre-colouring order has the 0xFF constant
+ * after the 100 store (so 100 takes r0) and the pool's lis ahead of the 0x1F store; GC/2.7 here
+ * puts the lis first in the block. */
 #include "CRI/c3.h"
 
 typedef struct SfxAPool {

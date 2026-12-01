@@ -16,11 +16,15 @@
  * 0x805DEF80 (8-byte aligned after the main file's .bss), which mwsfsvr.c counts and the main file
  * resets: mwsfd.c reaches 0x805DEF84 with an address of its own, not from its pooled .bss base.
  *
- * Status (wave 46): NonMatching, 10/16 functions and the .rodata/.bss match. Left (register
- * colouring only unless noted): mwPlyPause (18 rows) and its expansion in fn_80407124 (10 rows),
- * mwPlySetOutVol (8), fn_80406F08 (6: the two double constants' address registers),
- * mwPlyStartFname (5), mwPlyGetOutVol (3: retail tests the handle before copying it). In each,
- * retail colours the handle ahead of the other parameters.
+ * Status (wave 47): NonMatching, 15/16 functions and the .rodata/.bss match. The API functions take
+ * the handle untyped (void *) and cast it into a local: that local is what retail colours ahead of
+ * the other parameters (mwPlyGetOutVol, mwPlySetOutVol, mwPlyStartFname, mwPlyPause; in
+ * mwPlyGetOutVol and mwPlySetOutVol the handle test reads the parameter itself, so it is made
+ * before the copy). mwPlyPause's body has the cast declared after its locals, while
+ * mw_sfd_start_ex expands the pause on the typed player with the flag passed straight in
+ * (`mwsfd_Pause(ply, ply->f072)`): the two inlines differ only in that. Left: fn_80406F08 (6 rows:
+ * retail loads the field into r5 and the double constants' addresses into r6/r7, as if the field
+ * still lived when it is flipped; types, casts, locals, helper inlines and pragmas left it so).
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 
@@ -31,7 +35,7 @@ void fn_8040307C(MwPly *ply, Sint32 arg);
 void fn_804034B0(void *adxt);
 Sint32 fn_8040830C(MwStm *stm);
 void fn_804083AC(MwStm *stm, Sint32 vol);
-void mwPlyStartFname(MwPly *ply, const char *fname);
+void mwPlyStartFname(void *hn, const char *fname);
 Sint32 fn_803F94D8(void *sfd);
 Sint32 fn_803F9CE0(void *sfd);
 Sint32 fn_803F977C(void *sfd);
@@ -138,6 +142,37 @@ static void mwPlyStartAfs(void) {
     fn_804030F8("E1122638: mwPlyStartAfs: handle is invalid.");
 }
 
+/* mwPlyPause's body: the handle comes in untyped and is cast after the locals (retail colours it
+ * after them); mw_sfd_start_ex expands the same pause on the player itself (mwsfd_Pause). */
+static inline void mwsfd_PauseHn(void *hn, Sint32 sw) {
+    void *sfd;
+    Sint32 v;
+    MwPly *ply = (MwPly *)hn;
+    if (fn_80407724(ply) != 1) {
+        fn_804030F8("E1122604 mwPlyPause; handle is invalid.");
+        return;
+    }
+    sfd = ply->sfd;
+    if (ply->f072 == 0 && sw == 0) {
+        return;
+    }
+    if (fn_80406B70() == 1 && ply->cprm.ftype == 1) {
+        if (fn_803FC0E8(sfd, 6, &v) == 0) {
+            if (v == 1) {
+                fn_8040780C(ply);
+            }
+        } else {
+            fn_8040780C(ply);
+        }
+    }
+    if (fn_803F92FC(sfd, sw) != 0) {
+        fn_80406A78(-0x136);
+        fn_804030F8("E2007 mwPlyPause; can't pause (%s)", (sw == 1) ? "ON" : "OFF");
+    }
+    fn_80408438(&ply->stm, sw);
+    ply->f072 = sw;
+}
+
 static inline void mwsfd_Pause(MwPly *ply, Sint32 sw) {
     void *sfd;
     Sint32 v;
@@ -167,7 +202,7 @@ static inline void mwsfd_Pause(MwPly *ply, Sint32 sw) {
 }
 
 void mwPlyPause(MwPly *ply, Sint32 sw) {
-    mwsfd_Pause(ply, sw);
+    mwsfd_PauseHn(ply, sw);
 }
 
 static void mwSfdStop(void) {
@@ -206,7 +241,6 @@ static void mwPlyStartSj(void) {
 }
 
 static inline void mwsfd_StartEx(MwPly *ply) {
-    Sint32 pause;
     MwsfdWork *work = fn_80406EB0();
     if (ply->sfd != NULL) {
         if (MWSFCRE_ResetSfdHn(ply) != 0) {
@@ -228,8 +262,7 @@ static inline void mwsfd_StartEx(MwPly *ply) {
         fn_80406A78(-0x137);
         fn_804030F8("E20010703F mwPlySfdStandby: ");
     }
-    pause = ply->f072;
-    mwsfd_Pause(ply, pause);
+    mwsfd_Pause(ply, ply->f072);
     fn_80408438(&ply->stm, 1);
     fn_804085F0(&ply->stm);
     ply->nSkipFrm = 0;
@@ -261,7 +294,8 @@ static void mwPlyStartMem(void) {
     fn_804030F8("E4111701 mwPlyStartMem: can't play file type MPV. Use memory file system(MFS).");
 }
 
-void mwPlyStartFname(MwPly *ply, const char *fname) {
+void mwPlyStartFname(void *hn, const char *fname) {
+    MwPly *ply = (MwPly *)hn;
     if (fn_80407724(ply) != 1) {
         fn_804030F8("E1122601: mwPlyStartFname: handle is invalid.");
         return;
@@ -307,10 +341,11 @@ static void mwsfd_GetSfdHnMsg(void) {
     fn_804030F8("E1122640: mwPlyGetSfdHn: handle is invalid.");
 }
 
-Sint32 mwPlyGetOutVol(MwPly *ply) {
+Sint32 mwPlyGetOutVol(void *hn) {
+    MwPly *ply = (MwPly *)hn;
     Sint32 vol;
     Sint32 svol;
-    if (!mwsfd_IsHn(ply)) {
+    if (!mwsfd_IsHn((MwPly *)hn)) {
         fn_804030F8("E1122606 mwPlyGetOutVol: handle is invalid.");
         return 0;
     }
@@ -328,8 +363,9 @@ Sint32 mwPlyGetOutVol(MwPly *ply) {
     return svol;
 }
 
-void mwPlySetOutVol(MwPly *ply, Sint32 vol) {
-    if (!mwsfd_IsHn(ply)) {
+void mwPlySetOutVol(void *hn, Sint32 vol) {
+    MwPly *ply = (MwPly *)hn;
+    if (!mwsfd_IsHn((MwPly *)hn)) {
         fn_804030F8("E1122605 mwPlySetOutVol: handle is invalid.");
         return;
     }

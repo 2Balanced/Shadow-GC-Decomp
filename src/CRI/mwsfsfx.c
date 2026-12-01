@@ -13,7 +13,11 @@
  *
  * Status (wave 46): NonMatching, 18/19 functions and the whole .rodata pool match. Left:
  * fn_80403A68 (7 rows: the Y pitch and the halved height of the three-plane branch take r4/r5 the
- * other way round; shapesearch and 20 spellings of the plane stores found nothing).
+ * other way round; shapesearch and 20 spellings of the plane stores found nothing). Wave 47 trace:
+ * the pitch is the first expansion's parameter (node 54) and the halved height the optimizer's
+ * shared temporary (node 48), so the pitch is coloured first; every parameter and store order of
+ * the plane inline, a nested three-plane inline (with the half as its local or parameter), a
+ * halving inline, written-out planes and a named half local left it so.
  * fn_804039C4 is MWSFSFX_SetOutBufSize (named from its message).
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"

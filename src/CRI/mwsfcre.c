@@ -14,7 +14,9 @@
  * Status (wave 46): NonMatching, 5/9 written functions match (MWSFCRE_DestroySfd,
  * MWSFCRE_ResetSfdHn, MWSFCRE_SetSupplySj, mwPlyCalcWorkCprmSfd; names from their messages).
  * Left: fn_80404038 (69 rows, register colouring only: retail colours the handle first, ahead of
- * the pool base), fn_8040629C (12 rows: the width/height registers and the struct copy of the
+ * the pool base; wave 47 trace: both are set aside, the handle is pushed in the second pass at 25
+ * neighbours and the base after it at 20, so the base is coloured first; retail needs the handle
+ * still at 29 or more there, four more coalesced copies (a kept malloc result adds two)), fn_8040629C (12 rows: the width/height registers and the struct copy of the
  * user's picture buffers), fn_804066B8 (shape not yet found: retail keeps the work-size sum
  * unfolded, 0x20 + 0x840 + 0x4800 added one by one, and loads every field up front). Not written:
  * mwPlyCreateSofdec (0x804042FC, 4148 bytes; MWSFCRE_DestroySfd is expanded six times in it) and
