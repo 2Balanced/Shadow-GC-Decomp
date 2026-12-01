@@ -26,7 +26,10 @@
  * W45f): one exit for the stop and start paths and the stop loop written in place take it to 14
  * rows: retail still reads the weights pointer into r0 and copies it into the data pointer's r31
  * (one instruction more), and the new weights' byte size takes r26, ours r27; the body as an
- * inline copy helper keeps fn_80444088 at 13 rows (W45-W45d). */
+ * inline copy helper keeps fn_80444088 at 13 rows (W45-W45d). Wave 47 (W47, W47b, alloctrace):
+ * fn_80444088's destination atomic has degree 28 and is pushed in the first pass; one neighbour
+ * more would colour it first (retail r31). Getters for the count and the data, and wrappers that
+ * return memcpy's or memset's result, add none. */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 

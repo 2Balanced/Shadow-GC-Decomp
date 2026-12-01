@@ -18,6 +18,16 @@
  * same code; 1.0-1.2.5n and 3.0 do not). The sort-key constant lbl_805FB170 is a one-element const
  * array: C puts a const scalar in .sdata, an aggregate in .sdata2, and the comparator loads it.
  *
+ * Wave 47 (probes/RenderWare_RpTriStrip_W47*.py, tools/alloctrace.py): fn_8045E904 matches with
+ * the mesh header declared ahead of `meshes` (a higher node index, so it is coloured before the
+ * meshes array and opens r23) and the final block's mesh cursor declared at function scope after
+ * numGroups (coloured before `next`, so it reuses r22 instead of opening r21). fn_8045D3A8: the
+ * strip parameter (degree 119) drops to 27 by the second pass and is pushed first; retail needs it
+ * two neighbours higher to be coloured first (r31). Getters fold away, helpers returning a local
+ * do not add coalesced copies, and assigning `usable` from the open-edge helpers changes the code
+ * (W47c-e). fn_8045CA38: the left terms' masked results are low-index nodes coloured last, retail
+ * has the right terms' there; comparison directions, if/ternary forms, locals for the keys and
+ * single-expression sums do not swap them (W47b).
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
@@ -34,7 +44,7 @@
  *     W43q, W43r). Its dead-end and turn tests are inline helpers: the dead-end test is two
  *     nested helpers, the turn test one helper in the caller, which is what gives retail's
  *     `mr` copies of the constants.
- *   fn_8045E904 (6 rows since wave 46, from 13): the final mesh header (retail r23, ours r21);
+ *   fn_8045E904 (matched in wave 47; 6 rows in wave 46, from 13): the final mesh header (retail r23, ours r21);
  *     the locals are at the top in retail's order, the final block's three in a block of their
  *     own, the group loop counted by i (W43d, W43e). Wave 46 (statement and declaration climbs):
  *     the serial number read before the index pointer is formed, the mesh stepped before its
@@ -848,12 +858,13 @@ u32 fn_8045E51C(TriStripList **strips, s32 keepWinding) {
 RpMeshHeader *fn_8045E904(RpBuildMesh *buildMesh, s32 mode, s32 keepWinding) {
     RpBuildMeshTriangle **sorted;
     u16 numMeshes = 0;
+    RpMeshHeader *header;
     RpMesh **meshes;
     TriStripGroup *groups;
     u32 i;
     u32 numGroups;
+    RpMesh *mesh;
     RpBuildMeshTriangle **next;
-    RpMeshHeader *header;
     RpBuildMeshTriangle *copy;
     u32 numMaterials;
     TriStripList *stripHead;
@@ -932,7 +943,6 @@ RpMeshHeader *fn_8045E904(RpBuildMesh *buildMesh, s32 mode, s32 keepWinding) {
     {
         u16 *indices;
         u32 totalIndices;
-        RpMesh *mesh;
         u32 size;
         size = sizeof(RpMeshHeader);
         totalIndices = 0;
