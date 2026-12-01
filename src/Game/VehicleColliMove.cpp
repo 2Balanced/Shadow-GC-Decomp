@@ -32,7 +32,11 @@
  * filter pointer, object and hit list (probes/Game_VehicleColliMove_W43.py), and the object or the
  * filter pointer through inline functions, a while loop, an unsigned counter or the object and the
  * filter pointer declared in the loop (_W43b.py) give 20 to 31 rows; no optimizer pragma
- * (lifetimes, propagation, loop invariants, common subexpressions, pointer analysis) helps Sweep. */
+ * (lifetimes, propagation, loop invariants, common subexpressions, pointer analysis) helps Sweep.
+ * Wave 47 (agent g1): a colouring simulator replaying Settle's traced graph reproduces GC/2.7's
+ * registers; none of the 40320 orders of the eight declared locals (nor with the hit-list
+ * address or AcceptHit's address numbered among them, nor one value moved or given extra
+ * neighbours) gives retail's (counter r30, AcceptHit r28, &filter r27; best 3 of 12 values). */
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"

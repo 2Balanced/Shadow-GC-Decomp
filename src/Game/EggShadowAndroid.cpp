@@ -314,6 +314,15 @@ void EggShadowAndroid::vfStat_0x38() {
  * address kept from its construction (v37, the 4-row residual). Getters for the slot and the
  * render member, an inline for the file manager, the handle's type, the motion and model calls
  * returning other types with casts, and the remaining pragmas leave 28. */
+/* Wave 47 (agent g1, probes/Game_EggShadowAndroid_W47g1.py and a colouring simulator replaying the
+ * traced graph): only this's degree (+2) or this numbered above the loader (an inline's copy that
+ * is not merged) gives retail's registers. Inline wrappers for the handle (with and without a
+ * local), the file manager as a parameter, the motion, model and loader calls with locals in
+ * them, the file name and the motion table's entries through inline functions, a named result
+ * and a member getter of EnemyReferer for m_enemy all stay at 28 neighbours (the optimizer merges
+ * every extra copy); EnemyOf(this) adds the virtual base's null test. Propagation off with the
+ * handle local is still the only 29 (4 rows; also with common subexpressions off or the file
+ * name inline). */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

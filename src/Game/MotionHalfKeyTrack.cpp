@@ -35,6 +35,17 @@
  * present order, and 3300 orders of the nineteen locals declared at the top on top of it (random
  * orders plus a hill climb, tools/shapesearch.py -m hoist,decl --climb) give 41 at best, as
  * before. */
+/* Wave 47 (agent g1, probes/Game_MotionHalfKeyTrack_W47g1.py, _W47g1b.py): GC/2.7 emits a weak copy
+ * right after the first emitted function that calls it (fn_80413B30 here), whatever the
+ * definition order, and the two copies in reverse order of first use. Retail's order is the
+ * definition order of ordinary functions; ordinary functions in the same shape (goto, for(;;),
+ * do-while(0)) branch directly (8 rows). Ordinary functions whose body is an expanded inline
+ * (MoveBack_/MoveForward_) under a file-wide `#pragma inline_depth(2)` give retail's code shape,
+ * the branch over the dead jump, the T symbols and retail's order with no other function changed;
+ * left are the volatile registers (35 and 15 rows): retail's cursor and index are set aside
+ * (coloured first, r4 and r5) as the matching weak copy's declared locals are, while the expanded
+ * inline numbers them above HalfToFloat's parameters. Declaration orders (24 and 120), split
+ * declarations and the cursor and index passed as arguments do not change that. */
 /* fn_8041575C takes a pointer to non-const here (see Game/MotionHalfKeyTrack.h). */
 #define MOTIONHALFKEYTRACK_IMPL
 #include <dolphin/types.h>

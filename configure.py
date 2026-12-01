@@ -1149,7 +1149,7 @@ config.libs = [
             Object(Matching, "Game/AdvPadInput.cpp"),
             Object(Matching, "Game/AdvPhaseManager.cpp"),
             Object(Matching, "Game/AdvStoryLibrary.cpp"),
-            Object(NonMatching, "Game/AdvSelectMode.cpp"),
+            Object(Matching, "Game/AdvSelectMode.cpp"),
             Object(Matching, "Game/AdvStaffRoll.cpp"),
             Object(NonMatching, "Game/AdvStaffRollFont.cpp"),
             Object(Matching, "Game/AdvStaffRollMovie.cpp"),

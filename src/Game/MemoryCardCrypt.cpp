@@ -14,7 +14,9 @@
  * (probes/Game_MemoryCardCrypt_W43*.py): the nine optimizer pragmas alone and in every pair,
  * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
  * readonly_strings and ppc_opt_bclr_bcctr, and the column or'd one bit at a time,
- * in one expression or from six named bits do not change it. */
+ * in one expression or from six named bits do not change it. Wave 47
+ * (probes/Game_MemoryCardCrypt_W47g1.py): the S-box step written in the loop instead of
+ * through SBox (with x and the output pointer, or indexing mixed[j * 6 + k]) gives 54 to 64 rows. */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>

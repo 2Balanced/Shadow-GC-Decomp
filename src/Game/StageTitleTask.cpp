@@ -107,6 +107,10 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * leaves FileExists out of line (4 instructions fewer); the file system through a const local,
  * a split declaration, a function-pointer local, a parameter, a default argument, an inline
  * getter, an assignment in the condition or a register local keeps 29 or changes the code.
+ * Wave 47 (agent g1): a colouring simulator on the traced graph confirms that one coalesced
+ * neighbour fewer for this (28) is the only single change that gives retail's registers (or this
+ * numbered between the base's lis and the base, which a parameter cannot be); the member Exists
+ * called on the call result keeps the same three copies (its this is an inline parameter).
  */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];

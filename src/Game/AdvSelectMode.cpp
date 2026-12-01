@@ -58,7 +58,7 @@ SIZE_ASSERT(UnkStageSave_800BB74C, 0x60);
 struct UnkSaveData_800BB74C {
     /* 0x0000 */ u8 field_0x0[0xA8];
     /* 0x00A8 */ UnkStageSave_800BB74C m_stages[59];
-    /* 0x1688 */ u8 field_0x1688[0x16CC - 0x1688];
+    /* 0x16C8 */ u8 field_0x16C8[0x16CC - 0x16C8];
     /* 0x16CC */ s32 m_keys; /* of the 71 */
 };
 
@@ -109,9 +109,14 @@ class TGiNumberDisplay {
     /* 0x00C */ float m_scaleY;
 };
 
-/* The front-end's number display (struct name unknown; fn_802B61F4 returns the one object). */
-struct UnkNumbers_802B61F4 {
+/* The holder of the front-end's number display (class name unknown; see Game/AdvFolder.cpp, which
+ * emits GetInstance at 0x802B61F4). */
+class UnkDisplayHolder_80353AB0 {
+  public:
+    static UnkDisplayHolder_80353AB0 *GetInstance();
+
     /* 0x0 */ boost::shared_ptr<TGiNumberDisplay> m_display;
+    /* 0x8 */ u32 field_0x8;
 };
 
 class UnkManager_801E5E00;
@@ -175,8 +180,7 @@ UnkManager_801E5D48 *fn_801E5D48(void);
 bool fn_802BEEC8(UnkManager_801E5D48 *self, s32 id, s32 branch, float x, float y, bool right);
 bool fn_802BEC5C(UnkManager_801E5D48 *self, int color, float alpha);
 
-/* The number display, and drawing text at (x, y) (see Game/TGi.h). */
-UnkNumbers_802B61F4 *fn_802B61F4(void);
+/* Drawing text at (x, y) with a number display (see Game/TGi.h). */
 void fn_800BC7BC(TGiNumberDisplay *display, const char *text, float x, int arg3, float y);
 
 /* Sound effects (see Game/AdvTitle.cpp). */
@@ -594,15 +598,16 @@ void Screen::Select() {
     }
 }
 
-/* Shows every stage of the maps and the boss list, the one under the cursor chosen.
- * NonMatching (98.5%): retail gives keys r31, this r30, the two pool bases r29 and r28, index r27,
- * x r26 and y r25; GC/2.7 gives the parameters the lowest registers. Wave 41: under
- * `#pragma opt_propagation off` a copy of keys (`bool k = keys;`) gives x, y and the pool bases
- * one register closer but keys only r27 (34 rows); a copy of this is merged into it, and the
- * copy as u8, as a const or after the x and y declarations is worse (68 to 79 rows;
- * probes/Game_AdvSelectMode_W41*.py).
- * Wave 43 (probes/Game_AdvSelectMode_W43P.py): of the optimizer pragmas scoped to UpdateMap,
- * lifetimes off is best (64 rows to 49), with the parameters still in the lowest registers. */
+/* The stage record of index, through the stage table (name inferred). As an inline function its
+ * result is numbered with the expanded inlines' values, above the declared locals; the allocator
+ * trace (tools/alloctrace.py, wave 47) showed that UpdateMap's second info pointer needs exactly
+ * that, and the parameters, pool bases, index, x and y then take retail's registers. */
+static inline const UnkStageInfo_804C4A18 *StageInfo_(int index) {
+    fn_800B74B4();
+    return &lbl_804C4A18[index];
+}
+
+/* Shows every stage of the maps and the boss list, the one under the cursor chosen. */
 void Screen::UpdateMap(bool keys) {
     m_text.m_mode = 3;
     for (int x = 0; x < 6; x++) {
@@ -625,8 +630,7 @@ void Screen::UpdateMap(bool keys) {
             }
             index = fn_802BF3C0(x, y, false);
             if (index != -1) {
-                fn_800B74B4();
-                const UnkStageInfo_804C4A18 *info = &lbl_804C4A18[index];
+                const UnkStageInfo_804C4A18 *info = StageInfo_(index);
                 if (info != 0) {
                     bool selected = false;
                     if (x == s_cursor.m_values.m_x && y == s_cursor.m_values.m_y) {
@@ -641,8 +645,7 @@ void Screen::UpdateMap(bool keys) {
             }
             index = fn_802BF2EC(x, y, true);
             if (index != -1) {
-                fn_800B74B4();
-                const UnkStageInfo_804C4A18 *info = &lbl_804C4A18[index];
+                const UnkStageInfo_804C4A18 *info = StageInfo_(index);
                 if (info != 0) {
                     bool selected = false;
                     if (x == s_cursor.m_values.m_x && y == s_cursor.m_values.m_y) {
@@ -660,8 +663,7 @@ void Screen::UpdateMap(bool keys) {
     for (int i = 0; i < 10; i++) {
         int index = fn_802BF244(i, false);
         if (index != -1) {
-            fn_800B74B4();
-            const UnkStageInfo_804C4A18 *info = &lbl_804C4A18[index];
+            const UnkStageInfo_804C4A18 *info = StageInfo_(index);
             if (info != 0) {
                 ShowBoss(index, info->m_id, i,
                          s_cursor.m_values.m_bossList && i == s_cursor.m_values.m_boss, keys);
@@ -1060,13 +1062,18 @@ struct TextPlace {
     /* 0x8 */ float m_y;
 };
 
+/* The place of mission i's rank, score and time in the table below (name inferred). Written out
+ * (or as a named pointer) the place is numbered among the declared locals and takes the mission
+ * pointer's register; as this inline's result it is numbered above the common subexpression of
+ * stage->m_missions[i] and below the stage index, as retail colours them (allocator trace,
+ * wave 47). */
+static inline TextPlace *PlaceAt_(TextPlace *places, int i) {
+    return &places[i + 1];
+}
+
 /* Prints the chosen stage's name and its missions' ranks, scores and times, or the number of keys
- * found.
- * NonMatching (31 rows): in case 1's loop retail gives place r28 and the mission
- * (stage->m_missions[i], a common subexpression) r27, GC/2.7 the other way round. Wave 42
- * (probes/Game_AdvSelectMode_W42.py): place declared in the loop (35 rows), a reference for it
- * (35), places[i + 1] written out everywhere (56), and a named mission pointer before or after
- * place (21, but it folds m_missions' offset into the pointer, which retail adds per field). */
+ * found. The menu's scale is reset through a local: written as one statement GC/2.7 loads the
+ * constant before the call. */
 void Screen::DrawTexts() {
     static float s_messageScale = Pixels(0.03f);
     static float s_numberScaleX = Pixels(0.45f);
@@ -1096,14 +1103,13 @@ void Screen::DrawTexts() {
         {0x16B0, s_left + s_width * 2.0f, s_top + s_height * 3.0f},
         {0x16B0, s_left + s_width * 3.0f, s_top + s_height * 3.0f},
     };
-    TextPlace *place;
     char score[32];
     char time[32];
     char time2[32];
     char keys[32];
     fn_802BEC5C(fn_801E5D48(), 0, 1.0f);
     fn_801E5D48()->m_scale = s_messageScale;
-    fn_802B61F4()->m_display->SetScale(s_numberScaleX, s_numberScaleY);
+    UnkDisplayHolder_80353AB0::GetInstance()->m_display->SetScale(s_numberScaleX, s_numberScaleY);
     UnkSaveData_800BB74C *save = fn_800BB74C();
     UnkStageSave_800BB74C *stage = &save->m_stages[m_text.m_stage];
     switch (m_text.m_mode) {
@@ -1117,15 +1123,14 @@ void Screen::DrawTexts() {
         fn_802BEEC8(fn_801E5D48(), places[12].m_id, 1, places[12].m_x,
                     places[12].m_y * Pixels(1.0f), false);
         for (int i = 0; i < 3; i++) {
-            place = &places[i + 1];
-            fn_802BEEC8(fn_801E5D48(), place->m_id, 1, place->m_x,
-                        place->m_y * Pixels(1.0f), false);
+            fn_802BEEC8(fn_801E5D48(), PlaceAt_(places, i)->m_id, 1, PlaceAt_(places, i)->m_x,
+                        PlaceAt_(places, i)->m_y * Pixels(1.0f), false);
             if (stage->m_missions[i].m_cleared) {
-                fn_802BEEC8(fn_801E5D48(), stage->m_missions[i].m_rank + 0x16AB, 1, place[4].m_x,
-                            place[4].m_y * Pixels(1.0f), false);
+                fn_802BEEC8(fn_801E5D48(), stage->m_missions[i].m_rank + 0x16AB, 1, PlaceAt_(places, i)[4].m_x,
+                            PlaceAt_(places, i)[4].m_y * Pixels(1.0f), false);
                 sprintf(score, "%8d", stage->m_missions[i].m_score);
-                fn_800BC7BC(fn_802B61F4()->m_display.get(), score, place[8].m_x, 0,
-                            s_numberOffset + (place[8].m_y - 18.0f * s_numberScaleY));
+                fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), score, PlaceAt_(places, i)[8].m_x, 0,
+                            s_numberOffset + (PlaceAt_(places, i)[8].m_y - 18.0f * s_numberScaleY));
                 if (stage->m_missions[i].m_minutes == 99 && stage->m_missions[i].m_seconds == 59 &&
                     stage->m_missions[i].m_frames == 98) {
                     sprintf(time, "99:59:99");
@@ -1134,15 +1139,15 @@ void Screen::DrawTexts() {
                             stage->m_missions[i].m_seconds,
                             stage->m_missions[i].m_frames);
                 }
-                fn_800BC7BC(fn_802B61F4()->m_display.get(), time, place[12].m_x, 0,
-                            s_numberOffset + (place[12].m_y - 18.0f * s_numberScaleY));
+                fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), time, PlaceAt_(places, i)[12].m_x, 0,
+                            s_numberOffset + (PlaceAt_(places, i)[12].m_y - 18.0f * s_numberScaleY));
             } else {
-                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, place[4].m_x,
-                            place[4].m_y * Pixels(1.0f), false);
-                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, place[8].m_x,
-                            place[8].m_y * Pixels(1.0f), false);
-                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, place[12].m_x,
-                            place[12].m_y * Pixels(1.0f), false);
+                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, PlaceAt_(places, i)[4].m_x,
+                            PlaceAt_(places, i)[4].m_y * Pixels(1.0f), false);
+                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, PlaceAt_(places, i)[8].m_x,
+                            PlaceAt_(places, i)[8].m_y * Pixels(1.0f), false);
+                fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, PlaceAt_(places, i)[12].m_x,
+                            PlaceAt_(places, i)[12].m_y * Pixels(1.0f), false);
             }
         }
         break;
@@ -1165,17 +1170,18 @@ void Screen::DrawTexts() {
             sprintf(time2, "%02d:%02d:%02d", mission->m_minutes, mission->m_seconds,
                     mission->m_frames);
         }
-        fn_800BC7BC(fn_802B61F4()->m_display.get(), time2, places[13].m_x, 0,
+        fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), time2, places[13].m_x, 0,
                     s_numberOffset + (places[13].m_y - 18.0f * s_numberScaleY));
         break;
     }
     case 3:
         sprintf(keys, "%02d/71", save->m_keys);
-        fn_802B61F4()->m_display->SetScale(1.0f, 1.0f);
-        fn_800BC7BC(fn_802B61F4()->m_display.get(), keys, s_keysX, 0, s_keysY);
+        UnkDisplayHolder_80353AB0::GetInstance()->m_display->SetScale(1.0f, 1.0f);
+        fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), keys, s_keysX, 0, s_keysY);
         break;
     }
-    fn_801E5D48()->m_scale = 0.04f;
+    UnkManager_801E5D48 *m = fn_801E5D48();
+    m->m_scale = 0.04f;
 }
 
 /* Not original: an unused table that pools the unit's later .rodata strings in retail's order

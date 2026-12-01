@@ -36,6 +36,17 @@
  * - fn_800C6C80 (104 rows: i r27/kind r18/j r26 where retail has r26/r27/r25) was not reached;
  *   shapesearch's best single steps are split:known (32 rows, 478 instructions) and
  *   opt_common_subs off (34).
+ * Wave 47 (agent g1, probes/Game_CharaColliManager_W47g1.py): fn_800C5938 matches (0 rows) with
+ * the first hit written as a real new expression, `new HitNew_(nearestShape, &nearestContact)` of a
+ * class whose operator new and constructor are fn_8001FC88 and fn_8002686C (a colouring simulator
+ * on the traced graph said the hit must be numbered between the first result's new-expression
+ * temporary and the collider, which is where a new expression's value goes). It is not applied:
+ * it needs those two C names renamed to members in symbols.txt and in Game/RangeBase.h,
+ * CharaColliBody, CharaColliGeneral, CollisionResult and UnkCollisionQuery_80020D40, worth doing
+ * when fn_800C6C80 is solved too. fn_800C6C80 (retail colours manager, i * stride, collider,
+ * results, kind, i, j, moved, found; GC/2.7 sets i aside first and spills kind by cost): no single
+ * renumbering or added neighbour reaches it in the simulator (best 4 of 18 values after two
+ * moves).
  * Earlier waves, for the record: copy propagation off, const manager, the single-pragma sweep and
  * 14 pairs (probes/Game_CharaColliManager_W41.py, _W42.py, _W43p*.py) moved nothing the right way.
  */
