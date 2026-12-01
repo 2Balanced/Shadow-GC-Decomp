@@ -20,7 +20,19 @@
  * code length in r30 where retail has r31, and mv->f loaded straight into r11; the bit pattern
  * and the code share a variable, the f-1-r term reuses r_size's).  Not written yet:
  * fn_803D548C, fn_803D5A20, fn_803D5DF0, fn_803D65F4, fn_803D6BC8 (the coefficient and macroblock
- * decoders).  The handle's fields at 0x44..0x78 and 0x120..0x188 are reached through offsets
+ * decoders).  Read of fn_803D5DF0 (wave 47 round 3, for whoever writes it): the P-picture
+ * slice loop.  It keeps the handle's bit reader (MpvBits at h+0, the SJ chunk at h+0x1328) in
+ * locals cur/next/pos/ptr (r30/r29/r31/r28) and uses three bit-reader macros that the other four
+ * functions share: PEEK(n) (cur >> (32-n), or'd with next >> (64-n-pos) when pos > 32-n), SKIP(n)
+ * (pos += n; on pos >= 32 refill from *ptr++) and GET(n) (fn_803D642C's r_size read).  Per
+ * macroblock: the address increment (VLC lbl_805CA90C/lbl_805CA908; codes 0x22 stuffing, 0x23
+ * escape +33, 0x24 end), mb_type (lbl_805CA900, 6 bits, unless intra), quantiser (5 bits, into
+ * quantScale), forward and backward motion vectors (fn_803D642C twice each on unk2F0/unk314),
+ * cbp (lbl_805CA8F4, 9 bits), then the block callbacks (0x2C8/0x2D0 for intra, else the
+ * motion-compensation routine picked by mb_type from 0x2D4 and 0x2CC for coded blocks), the
+ * per-macroblock callback countdown at 0x1344 (params[7], 0x1B0/0x1B4), and every 0x800 bytes
+ * the SJ chunk is returned and re-fetched (fn_803CAEE4, vtable slots 0x18/0x1C/0x20).  The
+ * handle's fields at 0x44..0x78 and 0x120..0x188 are reached through offsets
  * here (MpvHandle in CRI/c4.h does not name them yet). */
 #include "CRI/c4.h"
 
