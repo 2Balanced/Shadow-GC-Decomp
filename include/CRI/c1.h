@@ -85,7 +85,10 @@ typedef struct AdxbObj {
     s16 f98;             /* 0x98 */
     s16 f9a;             /* 0x9A */
     s16 f9c;             /* 0x9C */
-    u8 pad9e[0xA6 - 0x9E];
+    u8 pad9e[0xA0 - 0x9E];
+    s16 fa0;             /* 0xA0: the decryption key */
+    s16 fa2;             /* 0xA2 */
+    s16 fa4;             /* 0xA4 */
     s16 fa6;             /* 0xA6 */
     s16 fa8;             /* 0xA8 */
     s16 faa;             /* 0xAA */

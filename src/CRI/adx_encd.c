@@ -3,10 +3,17 @@
  * second a pointer to that copyright string). Header writing (with the length from adx_dcd.c's
  * fn_803BC298), the end-of-stream writer, the block loop, the scrambled block writer, the ADPCM
  * quantizer and predictor, and the joint writer fn_803BF650. The output helpers are expanded.
- * NonMatching (3/7): fn_803BE848 is 2 rows off (the first 16-bit store schedules its lha after
+ * NonMatching (3/7, fn_803BF188 now written): fn_803BE848 is 2 rows off (the first 16-bit store schedules its lha after
  * the joint pointer's copy), fn_803BEA78 (~57 rows: retail hoists &enc->sji out of the block loop
  * and walks both input loops from it), fn_803BEF54 (~36 rows, register choice in the quantizer
- * loop) and fn_803BF188 (the predictor, 0x4C8 bytes) is not written yet. */
+ * loop) and fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
+ * is addressed through its own addi where retail folds it into the lfd, and the loop's pointer
+ * copy takes r4 first; every instruction else matches). fn_803BF188 runs the block through the
+ * predictor twice with the expanded helpers adxenc_SetHist, adxenc_Predict, adxenc_GetErr and
+ * adxenc_Decode: first open-loop to find the block's scale ((maxerr - 1) / 7 + 1, kept in
+ * 1..lbl_80568C40) and the reciprocal 32767.0 / maxerr, then from the decoder's state, quantizing
+ * each error to 4 bits and decoding it into the second predictor. Note for a flip: fn_803BED14 is
+ * defined after fn_803BEF54 here, which is the reverse of retail's order. */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -17,7 +24,7 @@ s32 lbl_80568C40 = 0x1000;
 char *lbl_80568C44 = "(c)CRI";
 
 s32 fn_803BF650(void *data, s32 size, s32 count, SJ sj);
-void fn_803BF188(AdxEncObj *enc, s32 ch);
+s32 fn_803BF188(AdxEncObj *enc, s32 ch);
 void fn_803BEF54(AdxEncObj *enc, s32 ch);
 s32 fn_803BED14(AdxEncObj *enc);
 
@@ -361,6 +368,7 @@ static s16 adxenc_GetErr(AdxEncPred *pred, s32 i) {
     return pred->err[i];
 }
 
+#define ADXENC_ABS(v) (((v) < 0) ? -(v) : (v))
 #define ADXENC_CLAMP4(v) (((((v) < -8) ? -8 : (v)) < 7) ? (((v) < -8) ? -8 : (v)) : 7)
 
 /* Quantizes one channel's block to 4-bit codes and packs them into its output block. */
@@ -423,6 +431,98 @@ s32 fn_803BED14(AdxEncObj *enc) {
         n += 0x12;
     }
     return n;
+}
+
+/* Sets a predictor's two previous samples. */
+static void adxenc_SetHist(AdxEncPred *pred, s16 h1, s16 h2) {
+    pred->f08 = h1;
+    pred->f0a = h2;
+}
+
+/* Runs one sample through a predictor: the error against the prediction from the two previous
+ * samples is stored (clamped to 16 bits) and its largest magnitude kept; the first sample of a
+ * block clears the errors. */
+static void adxenc_Predict(AdxEncPred *pred, s32 i, s16 s) {
+    s32 j;
+    s32 v;
+    s16 e;
+
+    if (i == 0) {
+        for (j = 0; j < pred->n; j++) {
+            pred->err[j] = 0;
+        }
+        pred->maxerr = 0;
+    }
+    if (pred != NULL) {
+        v = s - ((pred->k1 * pred->f08) >> 12) - ((pred->k2 * pred->f0a) >> 12);
+        e = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
+        pred->err[i] = e;
+        if (ADXENC_ABS(e) > pred->maxerr) {
+            pred->maxerr = ADXENC_ABS(e);
+        }
+        pred->f0a = pred->f08;
+        pred->f08 = s;
+    }
+}
+
+/* Feeds a decoded sample to the decoder-side predictor. */
+static void adxenc_Decode(AdxEncPred *pred, s16 d) {
+    s32 v;
+
+    if (pred != NULL) {
+        v = d + ((pred->k1 * pred->f08 + pred->k2 * pred->f0a) >> 12);
+        v = (((v > -0x8000) ? v : -0x8000) < 0x7FFF) ? ((v > -0x8000) ? v : -0x8000) : 0x7FFF;
+        pred->f0a = pred->f08;
+        pred->f08 = v;
+    }
+}
+
+/* Predicts one channel's block twice: once open-loop to find the block's scale, then again from
+ * the decoder's state, quantizing each error and decoding it as the player will. */
+s32 fn_803BF188(AdxEncObj *enc, s32 ch) {
+    s16 *src = enc->f90[ch];
+    s32 i;
+    AdxEncPred *pred = enc->pred[ch];
+    AdxEncPred *dec = pred->next;
+    s32 sc;
+    s32 v;
+    s16 q;
+    s16 d;
+    s16 s;
+    s32 code;
+
+    adxenc_SetHist(pred, enc->f88[ch], enc->f8c[ch]);
+    for (i = 0; i < enc->f44; i++) {
+        adxenc_Predict(pred, i, src[i]);
+    }
+    sc = (pred->maxerr - 1) / 7 + 1;
+    pred->scale = ((((sc < lbl_80568C40) ? sc : lbl_80568C40) > 1) ? ((sc < lbl_80568C40) ? sc : lbl_80568C40) : 1);
+    if (pred->maxerr == 0) {
+        pred->rscale = 32767.0;
+    } else {
+        pred->rscale = 32767.0 / pred->maxerr;
+    }
+    adxenc_SetHist(pred->next, enc->f88[ch], enc->f8c[ch]);
+    for (i = 0; i < enc->f44; i++) {
+        s = src[0];
+        adxenc_SetHist(pred, dec->f08, dec->f0a);
+        adxenc_Predict(pred, i, s);
+        q = adxenc_GetErr(pred, i);
+        v = q * pred->rscale;
+        q = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
+        if (q < 0) {
+            code = (q - 2340) / 4681;
+        } else {
+            code = (q + 2340) / 4681;
+        }
+        code = ADXENC_CLAMP4(code);
+        pred->code[i] = code;
+        v = code * pred->scale;
+        d = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
+        adxenc_Decode(pred->next, d);
+        src++;
+    }
+    return 0;
 }
 
 s32 fn_803BF650(void *data, s32 size, s32 count, SJ sj) {

@@ -1,11 +1,13 @@
 NL = chr(10)
-P = "extern void *memset(void *dst, int val, u32 n);"
+OLD = "    n = fn_803B666C(sjd);" + NL + "    if (sjd->sjo[0]->vtbl->f24(sjd->sjo[0], 0) / 2 < n) {"
 REPL = {
- "ps32": [(P, "extern void *memset(void *dst, int val, s32 n);")],
- "pint": [(P, "extern void *memset(void *dst, int val, int n);")],
- "pul": [(P, "extern void *memset(void *dst, int val, unsigned long n);")],
+ "len": [(OLD, "    len = fn_803B666C(sjd);" + NL + "    if (sjd->sjo[0]->vtbl->f24(sjd->sjo[0], 0) / 2 < len) {")],
+ "k": [(OLD, "    k = fn_803B666C(sjd);" + NL + "    if (sjd->sjo[0]->vtbl->f24(sjd->sjo[0], 0) / 2 < k) {")],
 }
-for k in list(REPL):
-    REPL[k + "_lt"] = REPL[k] + [("void fn_803B67C0(AdxsjdObj *sjd) {", "#pragma opt_lifetimes off\nvoid fn_803B67C0(AdxsjdObj *sjd) {")]
-REPL["lt"] = [("void fn_803B67C0(AdxsjdObj *sjd) {", "#pragma opt_lifetimes off\nvoid fn_803B67C0(AdxsjdObj *sjd) {")]
-SCORE = ["fn_803B67C0", "fn_803B6C6C"]
+SCORE = ["fn_803B6C6C"]
+F = "void fn_803B6C6C(AdxsjdObj *sjd) {"
+base = dict(REPL)
+REPL = {}
+for k, v in list(base.items()) + [("n", [])]:
+    for pr in ("opt_lifetimes", "opt_propagation", "opt_dead_assignments", "opt_common_subs"):
+        REPL[k + "_" + pr] = v + [(F, "#pragma %s off\n" % pr + F)]
