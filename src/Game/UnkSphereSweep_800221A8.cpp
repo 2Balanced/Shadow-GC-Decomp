@@ -35,8 +35,20 @@
  * the index of an expanded inline function's locals, the replay gives the radius f31, the constant
  * f30 and the corners f28-f26, one step from retail: the three corner blocks, which differ only in
  * the corner, the edges and the index values, may have been one inline function in the original.
- * Not written: MoveLengthSq inside it would keep it out of line. px/py/pz declared at the top, before
- * edgeMove or in reverse order change nothing (probes/Game_UnkSphereSweep_800221A8_W47g2.py). */
+ * px/py/pz declared at the top, before edgeMove or in reverse order change nothing
+ * (probes/Game_UnkSphereSweep_800221A8_W47g2.py). Tested directly (round 3,
+ * probes/Game_UnkSphereSweep_800221A8_W47g2b.py): the three blocks as one static inline CornerHit
+ * (v and the corner's index, d, move, the two edges by pointer, a constant flag for the two
+ * shifted corners' set-up and second-edge negation, the two index values) is left out of line
+ * (908 instructions) under the game's flags, also with `#pragma always_inline on`,
+ * `inline_depth(8)` or `inline_max_total_size`; it is expanded only with `#pragma
+ * inline_max_size(10000)` in effect at the end of the file (deferred inlining) and MoveLengthSq
+ * written out inside it (kept as an inline call it also needs `inline_depth(2)`: 238 rows). Then
+ * the radius takes retail's f31 and the rows on saved float registers halve (60 to 31; 200 rows in
+ * all, int saved registers r23/r24 now swapped), but the corners' px/py/pz are still coloured
+ * ahead of 0.001f + radius (f26, retail f28) and of the inverse-length group (retail f24, f30,
+ * f29, f28). Kept in the plain form, since the inline needs a size pragma the original build
+ * would not have had. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>
