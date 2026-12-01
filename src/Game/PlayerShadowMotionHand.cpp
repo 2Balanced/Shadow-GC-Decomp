@@ -37,6 +37,15 @@
  * enough: the player, its motion, the clump, the index, the zero and the bone id in locals, at the
  * top or in the loop, const or cast; inline helpers for the id, the anim load or the clear; the
  * hand model through a pointer or reference; casts of the index; each optimizer pragma. */
+/* Wave 49 (agent g2, colsim on build/t variants, probes/Game_PlayerShadowMotionHand_W49.py): with
+ * the loader declared ahead of the counter (loader v37, counter v36) colsim --want needs exactly
+ * one more change: the first loop's address (this + i * 4, v45) numbered above 57 (it is made by
+ * the loop optimizer before code generation, retail's apparently during it) or two of its four
+ * coalesced neighbours fewer (the motion pointer, the reloaded clump, the file index and
+ * fn_800AA584's result). Not found: with the loader first (13 rows) the bone index, the motion,
+ * its fade, the clump and the file index in locals, int/s32/u16 counters, the array slots through
+ * pointers or a reference, and each optimizer pragma give 13 rows or more; a pointer to the file
+ * entry (plus, reference, array base, whole m_files) gives 14 with the 40 folded in. */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"

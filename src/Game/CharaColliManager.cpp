@@ -36,6 +36,13 @@
  * - fn_800C6C80 (104 rows: i r27/kind r18/j r26 where retail has r26/r27/r25) was not reached;
  *   shapesearch's best single steps are split:known (32 rows, 478 instructions) and
  *   opt_common_subs off (34).
+ * Wave 49 (agent g2): traced (found v36, moved v38, j v37, i v39, kind v46, collider v55,
+ *   results v54, other v53, i*16 v168, j*16 v167); colsim --want with retail's ten registers
+ *   has no single change; the best chains (found numbered above the collider's cleanup value,
+ *   then moved one use cheaper or kind one dearer; or found with one coalesced neighbour fewer,
+ *   then j or moved renumbered) stop at 3 wrong (other and j*16 one register off). found
+ *   declared at the top, the collider/other assigned to declared locals, found as int or u8
+ *   give 104 to 116 rows (probes/Game_CharaColliManager_W49.py).
  * Wave 47 (agent g1, probes/Game_CharaColliManager_W47g1.py): fn_800C5938 matches with the first
  * hit as a real new expression, `new UnkColliHit_8002686C(nearestShape, &nearestContact)` (the
  * class's operator new and constructor are 0x8001FC88 and 0x8002686C, renamed to their mangled

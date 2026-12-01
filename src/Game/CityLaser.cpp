@@ -13,6 +13,11 @@
  * parameter orders of fn_800C7A84, a named or inline manager, and the scoped pragmas did not move
  * it. Everything else, the vector of weak collider pointers included (MSL_VECTOR_MIDDLE,
  * MSL_VECTOR_ERASE, MSL_ALGORITHM_REMOVE_IF), matches. */
+/* Wave 49 (agent g2, probes/Game_CityLaser_W49.py): an instruction ORDER residue for the
+ * scheduler work (retail: li r0,0; fmr f1,f31; stw r0,8(r1); mr r4,r3; lfs f2,s_beamRadius;
+ * GC/2.7 puts mr r4 and the stw first and the lfs after the two addi). The height written as the
+ * expression, a const or cast height, the radius in a local (before or after the vectors) and the
+ * manager in a local give 6 to 62 rows. */
 #define MSL_ALGORITHM_COPY
 #define MSL_ALGORITHM_REMOVE_IF
 #define MSL_VECTOR_ERASE

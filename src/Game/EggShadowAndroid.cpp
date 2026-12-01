@@ -323,6 +323,8 @@ void EggShadowAndroid::vfStat_0x38() {
  * every extra copy); EnemyOf(this) adds the virtual base's null test. Propagation off with the
  * handle local is still the only 29 (4 rows; also with common subexpressions off or the file
  * name inline). */
+/* Wave 49 (agent g2): colsim --want 'this=31, loader=30, model=29' confirms the two single
+ * changes (this, v32, numbered above the loader, 35.5 to 50.5, or two more neighbours). */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);

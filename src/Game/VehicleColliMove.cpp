@@ -36,7 +36,15 @@
  * Wave 47 (agent g1): a colouring simulator replaying Settle's traced graph reproduces GC/2.7's
  * registers; none of the 40320 orders of the eight declared locals (nor with the hit-list
  * address or AcceptHit's address numbered among them, nor one value moved or given extra
- * neighbours) gives retail's (counter r30, AcceptHit r28, &filter r27; best 3 of 12 values). */
+ * neighbours) gives retail's (counter r30, AcceptHit r28, &filter r27; best 3 of 12 values).
+ * Wave 49 (agent g2): the hit list's destructor was declared out of line, so the scope exits
+ *   called __dt__19UnkHitList_800270CCFv, a symbol nothing defines (the unit could not have
+ *   linked even with Settle's registers right); retail calls the C-named list destructor
+ *   0x80026FB4 (Game/CollisionResult.cpp) with -1, so the destructor is now an inline call of
+ *   it (the unit has no extab, so no out-of-line copy is emitted; registers unchanged, 13 rows).
+ *   Traced again (v40 &filter, v53 AcceptHit, v41 counter, v39 object): colsim --want finds no
+ *   single change and --greedy stops at 3 wrong; the counter as an up-counting loop, a local
+ *   counter, while and do-while forms give 14 to 20 rows (probes/Game_VehicleColliMove_W49.py). */
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
@@ -255,13 +263,17 @@ struct UnkHitList_800270CC;
 
 extern "C" {
 UnkHitList_800270CC *fn_800270CC(UnkHitList_800270CC *list);
+void fn_80026FB4(CollisionResultList *hits, int arg1);
 }
 
 struct UnkHitList_800270CC {
     UnkHitList_800270CC() {
         fn_800270CC(this);
     }
-    ~UnkHitList_800270CC();
+    /* The list's destructor is the C-named 0x80026FB4 (Game/CollisionResult.cpp). */
+    ~UnkHitList_800270CC() {
+        fn_80026FB4(reinterpret_cast<CollisionResultList *>(this), -1);
+    }
 
     /* 0x00 */ u8 field_0x0[0x1C];
 };
