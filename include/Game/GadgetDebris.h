@@ -12,6 +12,8 @@ class CharInfo;
  * and the gadgets that set fields; names inferred). BreakObj, CaptureCage, ElecSmallCube and Stick
  * still declare the same struct locally. */
 struct UnkDebrisParam_8015F0B8 {
+    /* At a character info's place without a template (0x8015F200; Game/VehicleBatteryArmy.cpp). */
+    UnkDebrisParam_8015F0B8(const boost::shared_ptr<CharInfo> &info);
     UnkDebrisParam_8015F0B8(const boost::shared_ptr<CharInfo> &info, int index);
 
     /* 0x00 */ u8 field_0x0[0x34];

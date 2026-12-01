@@ -2033,6 +2033,8 @@ config.libs = [
             Object(Matching, "Game/VehicleAirSaucer.cpp"),
             Object(Matching, "Game/VehicleAirWing.cpp"),
             Object(Matching, "Game/VehicleAirWingCamera.cpp"),
+            Object(Matching, "Game/VehicleBatteryArmy.cpp"),
+            Object(Matching, "Game/VehicleBatteryBlackKiller.cpp"),
             Object(Matching, "Game/VehicleBirdPath.cpp"),
             Object(Matching, "Game/VehicleCarResource.cpp"),
             Object(Matching, "Game/VehicleCharaColliMove.cpp"),
