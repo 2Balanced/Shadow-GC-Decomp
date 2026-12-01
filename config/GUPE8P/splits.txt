@@ -3447,6 +3447,13 @@ Game/ElecFireWall.cpp:
 	.sbss       start:0x805EFB50 end:0x805EFB60
 	.sdata2     start:0x805F65B8 end:0x805F6628
 
+Game/ElecCircuit.cpp:
+	.text       start:0x801F78B8 end:0x801F7D24
+	.rodata     start:0x804EB930 end:0x804EB958
+	.data       start:0x805422C0 end:0x80542328
+	.sdata      start:0x805E9008 end:0x805E9028
+	.sdata2     start:0x805F6628 end:0x805F6640
+
 Game/ElecCircuitEntrance.cpp:
 	.text       start:0x801F7D24 end:0x801F8C58
 	.ctors      start:0x804A9E04 end:0x804A9E08
@@ -3695,6 +3702,23 @@ Game/ElecSmallCube.cpp:
 	.sbss       start:0x805EFD40 end:0x805EFD50
 	.sdata2     start:0x805F6C68 end:0x805F6CA0
 
+Game/ElecCube.cpp:
+	.text       start:0x8021BCF0 end:0x8021C5AC
+	.rodata     start:0x804F0558 end:0x804F0580
+	.data       start:0x805458F0 end:0x805459A8
+	.sdata      start:0x805E9868 end:0x805E9888
+	.sdata2     start:0x805F6CA0 end:0x805F6CE0
+
+Game/ElecPillar.cpp:
+	.text       start:0x8021C5AC end:0x8021C958
+	.rodata     start:0x804F0580 end:0x804F05A8
+	.data       start:0x805459A8 end:0x80545A10
+	.sdata      start:0x805E9888 end:0x805E98A8
+	.sdata2     start:0x805F6CE0 end:0x805F6CF8
+
+Game/UnkPlayerAttacker_8021C958.cpp:
+	.text       start:0x8021C958 end:0x8021C994
+
 Game/Meteor.cpp:
 	.text       start:0x8021C994 end:0x8021DDB8
 	.ctors      start:0x804A9E70 end:0x804A9E74
@@ -3879,6 +3903,20 @@ Game/ElecKyuu.cpp:
 	.sdata      start:0x805E9C60 end:0x805E9C88
 	.sbss       start:0x805EFEA8 end:0x805EFEB8
 	.sdata2     start:0x805F7130 end:0x805F7158
+
+Game/ElecSmallPillar.cpp:
+	.text       start:0x80230F98 end:0x80231340
+	.rodata     start:0x804F2568 end:0x804F25A0
+	.data       start:0x80546F98 end:0x80547000
+	.sdata      start:0x805E9C88 end:0x805E9CA8
+	.sdata2     start:0x805F7158 end:0x805F7170
+
+Game/ElecWakka.cpp:
+	.text       start:0x80231340 end:0x8023169C
+	.rodata     start:0x804F25A0 end:0x804F25C8
+	.data       start:0x80547000 end:0x80547068
+	.sdata      start:0x805E9CA8 end:0x805E9CC8
+	.sdata2     start:0x805F7170 end:0x805F7188
 
 Game/MissionClearCollision.cpp:
 	.text       start:0x8023169C end:0x80231B08
@@ -4924,6 +4962,9 @@ Game/AdvSelectMode.cpp:
 	.sdata      start:0x805EBFF8 end:0x805EC030
 	.sbss       start:0x805F0558 end:0x805F05B0
 	.sdata2     start:0x805F8CD8 end:0x805F8D88
+
+Game/UnkFrameMatrix_802C8068.cpp:
+	.text       start:0x802C8068 end:0x802C80A8
 
 Game/ElecCircuitExit.cpp:
 	.text       start:0x802C80A8 end:0x802C8308
