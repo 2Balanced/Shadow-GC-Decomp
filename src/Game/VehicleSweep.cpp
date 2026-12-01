@@ -42,6 +42,12 @@
  * pushed first, which takes two coalesced copies fewer on self than on the node; with this
  * structure the copies are inherent (self lives across the whole loop). Setting self inside the
  * loop (three places) gives 62 rows (probes/Game_VehicleSweep_W47.py). */
+/* Wave 49 (agent g3, build/t/pair_g3.py over tools/colsim.py, probes/Game_VehicleSweep_W49g3.py):
+ * no single change; every two-change fix is either self numbered above AcceptHit's hoisted address
+ * (v61, a back-end temporary) together with one neighbour more on the object, or self numbered
+ * just above the parameters together with two of its coalesced neighbours (the hits call result
+ * v62 and one of v65/v67/v73, which node and object share) gone. &filter passed directly (no self)
+ * is rematerialised in the loop: 357 instructions, 62 rows. */
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
 #include "Game/CharaColliBaseCharInfo.h"

@@ -17,6 +17,9 @@
  * in one expression or from six named bits do not change it. Wave 47
  * (probes/Game_MemoryCardCrypt_W47g1.py): the S-box step written in the loop instead of
  * through SBox (with x and the output pointer, or indexing mixed[j * 6 + k]) gives 54 to 64 rows. */
+/* Wave 49 (agent g3): the S-box residue is instruction ORDER (the six loads, the shifts and
+ * the s_sbox[n] stride step scheduled differently; the row then lands in r0, not r20), left for
+ * the scheduler trace (tools/schedtrace.py). */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>

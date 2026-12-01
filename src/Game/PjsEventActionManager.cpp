@@ -554,6 +554,11 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * on fn_800371D8()'s result, the file system as a parameter of an inner inline, a register or
  * split-declared local, a static inline FileExists, a void pointer parameter and the letter as
  * i + 'A' all keep both copies (15 rows). */
+/* Wave 49 (agent g3, probes/Game_PjsEventActionManager_W49g3.py): colsim --want v32=29,v41=31,
+ * v33=30 gives only 'this with one or two coalesced neighbours fewer'. The letter's sign extension
+ * as shifts (17 rows: slwi/srawi, registers unchanged), (int)(char), (int)(signed char), (s8) and
+ * the sprintf through an inline wrapper with a char or int letter parameter keep 15 rows. See
+ * Game/StageTitleTask.cpp for the file system's copies. */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

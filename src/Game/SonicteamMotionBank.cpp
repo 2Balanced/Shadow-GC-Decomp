@@ -12,6 +12,9 @@
  * (deferred inlining emits functions last-defined first).
  *
  * NonMatching: 17 of 18 functions match (fn_80413318 is left, 4 rows; see below).
+ * Wave 49 (agent g3): the 4 rows are instruction ORDER only (registers equal): retail schedules
+ * the third read's set-up add, subf r4, mr r3, mr r5; GC/2.7 add, mr r5, mr r3, subf r4. Left
+ * for the scheduler trace (tools/schedtrace.py).
  * Wave 47 (agent g2, tools/alloctrace.py, probes/Game_SonicteamMotionBank_W47g2.py): fn_80411DEC
  * matches. The trace showed PassesPoint's hit (an inline's local, index above the loop's hoisted
  * masks) coloured ahead of them, and the hoisted (u16)type numbered above type & 0x8000; a

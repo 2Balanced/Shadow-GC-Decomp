@@ -38,6 +38,10 @@
  * v63, m00 v51: 90 rows, m00 then lives in f31); the determinant evaluated twice, the twelve
  * term orders of an inline DetY(row, cofactors) and the W44c spellings on the current source stay
  * at 87 rows or more. */
+/* Wave 49 (agent g3): colsim --cls 3 with retail's ten volatile registers (cofactor loads f3-f8,
+ * row 0 f9-f11, the third cofactor f2) finds no single change and its greedy renumbering gets 2
+ * of 10 right; the residue needs the row-0 loads created before the cofactors, which no spelling
+ * tried gives. */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720

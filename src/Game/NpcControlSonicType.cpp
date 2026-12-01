@@ -675,6 +675,8 @@ void NpcSonicType::UpdateState(float dt) {
  * the new expression's cleanup temporary (v34 in tools/alloctrace.py's --ir), formed at the top
  * of the argument set-up with or without propagation. WatchJump's weak_ptr and delay as default
  * arguments, the new expression in an inline function (46 rows) and an int literal delay leave it. */
+/* Wave 49 (agent g3): the 2 rows are instruction ORDER (addi r5 of the weak_ptr temporary set
+ * before mr r3/addi r4 instead of after), left for the scheduler trace (tools/schedtrace.py). */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;

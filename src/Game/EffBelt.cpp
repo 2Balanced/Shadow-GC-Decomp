@@ -338,6 +338,9 @@ bool EffBelt::Impl::Update() {
  * retail's order but swap the two registers), the bytes read into locals first in four orders
  * with each setter order give 30 or more, and a byte read through an inline getter (by value,
  * reference or pointer to the colour) adds four instructions per loop. */
+/* Wave 49 (agent g3): the residue is instruction ORDER (g/b and y/z load pairs and their adds
+ * scheduled the other way; the second loop's registers follow from it), left for the scheduler
+ * trace (tools/schedtrace.py). */
 void EffBelt::Impl::Draw() {
     RwIm3DVertex vertices[22];
     u32 srcBlend;

@@ -198,6 +198,9 @@ static inline u8 ParseHex(const char *text) {
  * Wave 47 (probes/Game_AdvStaffRollFont_W47.py): the volatile read (one load per pass, 54 rows)
  * as a char, const char or s8 local, under opt_propagation, opt_lifetimes or opt_dead_assignments
  * off stays at 54; with opt_common_subs off it is 149. */
+/* Wave 49 (agent g3, probes/Game_AdvStaffRollFont_W49g3.py): not a register residue. The index
+ * written (i & 0) + 1, i * 0 + 1, i - i + 1 and (text + i)[1 - i] is folded and hoisted the same
+ * (98 rows). */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {

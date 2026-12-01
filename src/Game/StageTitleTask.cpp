@@ -111,6 +111,12 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * neighbour fewer for this (28) is the only single change that gives retail's registers (or this
  * numbered between the base's lis and the base, which a parameter cannot be); the member Exists
  * called on the call result keeps the same three copies (its this is an inline parameter).
+ * Wave 49 (agent g3, probes/Game_StageTitleTask_W49g3.py): colsim still asks for exactly one
+ * coalesced neighbour fewer on this. A reference return, &*call, &call[0], call + 0, a u32 return
+ * cast to the pointer, a reference local and the file system set in Load by a comma expression or
+ * a statement keep 14 rows (16 for the last two: the call result is then a node of its own in r0,
+ * still a neighbour). Test functions (build/t) show every spelling that keeps one bl gives the
+ * call result's copy plus the local's or the inline parameter's.
  */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];
