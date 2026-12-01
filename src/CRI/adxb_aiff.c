@@ -2,11 +2,12 @@
  * "FORM", "AIFF"). The decode dispatch, the 8-bit and the byte-swapping 16-bit block decoders,
  * the header decoder, the FORM/AIFF check and the chunk parser (COMM/SSND, the 80-bit sample rate).
  * The chunk fields are read as little-endian words and swapped (macros below).
- * NonMatching (4/6): fn_803B8B08 is one instruction off: in the stereo loop unrolled by eight,
- * retail shifts the eighth copy's sample with rlwinm where every other copy has srawi (GC/2.7
- * gives srawi in all eight; spellings, casts, helpers, pragmas and GC/1.3.2-2.6 do not move it;
- * adxb_au.c's fn_803B9A54 has the same instruction). fn_803B90A4, the chunk parser, schedules the
- * byte gathers differently (~94 rows). */
+ * NonMatching (5/6): fn_803B8B08 matches with each stereo sample read into one u16 variable that
+ * both swaps share ((s << 8) | (s >> 8)): GC/2.7 then shifts the last of the eight unrolled copies
+ * with rlwinm, as retail does (adxb_au.c's fn_803B9A54 is the same loop). fn_803B90A4, the chunk
+ * parser, schedules the byte gathers differently (~91 rows: retail gathers the tag before the
+ * size in the header and in the loop, and forms the end as p + (size - 4); the macro spellings,
+ * the operand order of AIFF_RD16B and the end's spelling did not move it). */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -89,8 +90,11 @@ void fn_803B8B08(ADXB adxb) {
         if (adxb->nch == 2) {
             dst2 = (u16 *)adxb->f5c + (adxb->f64 + adxb->f68);
             for (i = 0; i < n; i++) {
-                dst[i] = (src[i * 2] >> 8) | (src[i * 2] << 8);
-                dst2[i] = (src[i * 2 + 1] >> 8) | (src[i * 2 + 1] << 8);
+                u16 a;
+                a = src[i * 2];
+                dst[i] = (a << 8) | (a >> 8);
+                a = src[i * 2 + 1];
+                dst2[i] = (a << 8) | (a >> 8);
             }
         } else {
             for (i = 0; i < n; i++) {

@@ -2,10 +2,10 @@
  * "fmt ", "data", "RIFF", "WAVE"; data 0x80568A38-0x80568A40: the two chunk-tag pointers). The
  * decode dispatch on the sample format, three PCM block decoders (16-bit through sthbrx, 8-bit,
  * 4-bit), the header check and the header decoder with its chunk walker (stmw r18).
- * NonMatching (6/7): fn_803B8428, the chunk walker (~39 rows): retail forms the data chunk's
- * address as i + hdr and loads its size at +4, where GC/2.7 reassociates to (hdr + 4) + i in
- * every spelling tried (pointer, integer, struct and index forms); the swaps are a macro whose
- * 16-bit form takes the high byte first. */
+ * Matching. fn_803B8428, the chunk walker, keeps the data chunk's address in a local under
+ * '#pragma opt_propagation off' (with propagation GC/2.7 reassociates it to (hdr + 4) + i) and
+ * reads the size before it stores the header length; the swaps are a macro whose 16-bit form
+ * takes the high byte first. */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -189,6 +189,7 @@ s32 fn_803B833C(ADXB adxb, u8 *hdr, s32 len) {
     return hdrlen;
 }
 
+#pragma opt_propagation off
 s32 fn_803B8428(u8 *hdr, s32 len, s16 *hdrlen, s8 *hdrtype, s8 *nbits, s8 *blklen, s8 *nch,
                 s32 *sfreq, s32 *nsmpl, s32 *f10, s16 *f9c) {
     s32 i;
@@ -219,10 +220,10 @@ s32 fn_803B8428(u8 *hdr, s32 len, s16 *hdrlen, s8 *hdrtype, s8 *nbits, s8 *blkle
     if (i == len) {
         return -1;
     }
+    data = (u8 *)(i + (s32)hdr);
+    size = ADXB_SWAP32(*(u32 *)(data + 4));
     *hdrlen = i + 8;
     *hdrtype = -1;
-    size = *(u32 *)((u8 *)(i + (s32)hdr) + 4);
-    size = ADXB_SWAP32(size);
     *sfreq = ADXB_SWAP32(*(u32 *)(fmt + 0xC));
     *nch = ADXB_SWAP16R(*(u16 *)(fmt + 0xA));
     *nbits = ADXB_SWAP16R(*(u16 *)(fmt + 0x16));

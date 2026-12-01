@@ -5,10 +5,10 @@
  * header, and the ADPCM prediction coefficients for a cutoff frequency (with the C library's inline
  * single-precision square root). The header check at the top is expanded in its callers.
  * Functions keep their fn_ symbols.
- * NonMatching (9/10): fn_803BC374 keeps the AINF chunk pointer in r8 where retail has r4 (9 rows,
- * register choice only; pragma, declaration, split and type sweeps leave it there). The pointer
- * sums are written as integer additions, (u8 *)(ofs + (s32)hdr), which is what gives retail's
- * operand order. */
+ * Matching. The pointer sums are written as integer additions, (u8 *)(ofs + (s32)hdr), which is
+ * what gives retail's operand order. fn_803BC374 reads the AINF magic's four bytes into locals
+ * under opt_propagation off: kept as locals they rank below the chunk pointer's temporary, so the
+ * pointer is coloured first and takes r4 as in retail (traced with tools/alloctrace.py). */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -93,6 +93,7 @@ s32 fn_803BC334(u8 *hdr, s32 len, s16 *hdrlen) {
     return 0;
 }
 
+#pragma opt_propagation off
 s32 fn_803BC374(u8 *hdr, s32 len, s32 *ainflen, u8 *dataid, s16 *defvol, s16 *defpan) {
     s32 ret;
     s32 need;
@@ -128,8 +129,11 @@ s32 fn_803BC374(u8 *hdr, s32 len, s32 *ainflen, u8 *dataid, s16 *defvol, s16 *de
         ofs += 0x14;
     }
     p = (u8 *)((s32)hdr + ofs);
-    if (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) != 0x41494E46) {
-        return -2;
+    {
+        u32 b0 = p[0], b1 = p[1], b2 = p[2], b3 = p[3];
+        if (((b0 << 24) | (b1 << 16) | (b2 << 8) | b3) != 0x41494E46) {
+            return -2;
+        }
     }
     *ainflen = *(s32 *)(p + 4);
     memcpy(dataid, p + 8, 0x10);
@@ -140,6 +144,7 @@ s32 fn_803BC374(u8 *hdr, s32 len, s32 *ainflen, u8 *dataid, s16 *defvol, s16 *de
     return 0;
 }
 
+#pragma opt_propagation reset
 s32 fn_803BC4F4(u8 *hdr, s32 len, s32 *f0, s16 *f2, s16 *f6, s32 *f8, s32 *fc, s32 *f10, s32 *f14) {
     s32 ret;
     s32 need;

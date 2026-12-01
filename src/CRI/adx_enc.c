@@ -3,9 +3,9 @@
  * records, and eight encoder handles (0x2F8 bytes) with their server. The block encoder itself is
  * in adx_encd.c; adxt_svr.c's fn_803BD238 drives these entry points. The encoder types are in
  * CRI/c1.h (shared with adx_encd.c). Functions keep their fn_ symbols.
- * NonMatching (9/10): fn_803BD6E4 has retail's instructions with the handle, the output joint and
- * the counters in other saved registers (35 rows; '#pragma opt_common_subs off' gives 23 and was
- * not kept). */
+ * Matching. fn_803BD6E4's start branch is an expanded inline function (adxenc_Begin): its locals
+ * are coloured ahead of the strength-reduced loop pointers, which gives retail's registers (the
+ * handle r31, the counter r30, the output joint r29; traced with tools/alloctrace.py). */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -57,44 +57,50 @@ void fn_803BD688(void) {
     }
 }
 
-void fn_803BD6E4(AdxEncObj *enc) {
+/* Starts an encoder: takes each input's first sample, hands the output to fn_803BE194 and sets
+ * the predictors. */
+static inline void adxenc_Begin(AdxEncObj *enc) {
     SjChunk ck;
-    s16 k2;
     s16 k1;
+    s16 k2;
+    AdxEncPred *pred;
     SJ sjo;
     s32 i;
     s32 n;
-    AdxEncPred *pred;
 
+    sjo = enc->sjo;
+    for (i = 0; i < enc->nch; i++) {
+        enc->sji[i]->vtbl->f18(enc->sji[i], 1, 2, &ck);
+        if (ck.len == 0) {
+            break;
+        }
+        enc->f2c8[i] = enc->f2cc[i] = *(s16 *)ck.data;
+        enc->sji[i]->vtbl->f1c(enc->sji[i], 1, &ck);
+    }
+    if (i < enc->nch) {
+        return;
+    }
+    for (i = 0; i < enc->nch; i++) {
+        enc->f88[i] = enc->f2c8[i];
+        enc->f8c[i] = enc->f2cc[i];
+    }
+    n = fn_803BE194(enc, sjo);
+    if (n == 0) {
+        return;
+    }
+    enc->f2c += n;
+    for (i = 0; i < enc->nch; i++) {
+        pred = enc->pred[i];
+        fn_803BC8E4((s16)enc->cutoff, enc->sfreq, &k1, &k2);
+        adxenc_SetCoef(pred, k1, k2);
+        adxenc_SetCoef(pred->next, k1, k2);
+    }
+    enc->stat = 2;
+}
+
+void fn_803BD6E4(AdxEncObj *enc) {
     if (enc->stat == 1) {
-        sjo = enc->sjo;
-        for (i = 0; i < enc->nch; i++) {
-            enc->sji[i]->vtbl->f18(enc->sji[i], 1, 2, &ck);
-            if (ck.len == 0) {
-                break;
-            }
-            enc->f2c8[i] = enc->f2cc[i] = *(s16 *)ck.data;
-            enc->sji[i]->vtbl->f1c(enc->sji[i], 1, &ck);
-        }
-        if (i < enc->nch) {
-            return;
-        }
-        for (i = 0; i < enc->nch; i++) {
-            enc->f88[i] = enc->f2c8[i];
-            enc->f8c[i] = enc->f2cc[i];
-        }
-        n = fn_803BE194(enc, sjo);
-        if (n == 0) {
-            return;
-        }
-        enc->f2c += n;
-        for (i = 0; i < enc->nch; i++) {
-            pred = enc->pred[i];
-            fn_803BC8E4((s16)enc->cutoff, enc->sfreq, &k1, &k2);
-            adxenc_SetCoef(pred, k1, k2);
-            adxenc_SetCoef(pred->next, k1, k2);
-        }
-        enc->stat = 2;
+        adxenc_Begin(enc);
     } else if (enc->stat == 2) {
         fn_803BD874(enc);
     }

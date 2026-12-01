@@ -2,8 +2,9 @@
  * 0x80514698-0x805146A8: ".snd", ".sd"; data 0x80568A40-0x80568C40: the 256-entry mu-law table).
  * The decode dispatch, three block decoders (mu-law, 8-bit, byte-swapping 16-bit), the header
  * decoder, the check and its parser.
- * NonMatching (6/7): fn_803B9A54 is one instruction off, the same rlwinm/srawi difference in the
- * eighth unrolled copy as adxb_aiff.c's fn_803B8B08. */
+ * Matching. fn_803B9A54's stereo loop reads each sample into one u16 variable that both swaps
+ * share: GC/2.7 then shifts the last of the eight unrolled copies with rlwinm where the other
+ * copies have srawi, as retail does (adxb_aiff.c's fn_803B8B08 is the same loop). */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -159,8 +160,11 @@ void fn_803B9A54(ADXB adxb) {
         if (adxb->nch == 2) {
             dst2 = (u16 *)adxb->f5c + (adxb->f64 + adxb->f68);
             for (i = 0; i < n; i++) {
-                dst[i] = (src[i * 2] >> 8) | (src[i * 2] << 8);
-                dst2[i] = (src[i * 2 + 1] >> 8) | (src[i * 2 + 1] << 8);
+                u16 a;
+                a = src[i * 2];
+                dst[i] = (a << 8) | (a >> 8);
+                a = src[i * 2 + 1];
+                dst2[i] = (a << 8) | (a >> 8);
             }
         } else {
             for (i = 0; i < n; i++) {

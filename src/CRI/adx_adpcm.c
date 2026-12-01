@@ -10,7 +10,14 @@
  * Its .rodata is the low-nibble table (0x80515A00, after ADXGCSDK's strings; whether the table
  * opens a file of its own or ends ADXGCSDK's cannot be told from the layout). ADXF's banner
  * (0x80515A40) starts the next file.
- * C, built with cflags_cri_adx. */
+ * C, built with cflags_cri_adx.
+ * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
+ * the pointer steps, the low nibble's table value written back into the sample variable, and s2
+ * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
+ * ~116 rows) has the same table write-back but its parameters and histories still take other
+ * registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
+ * fn_803C4D3C (the mixing stereo decoder) is 20 instructions short of retail, so its shape
+ * differs. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -45,10 +52,10 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s32 nblk;
     s32 i;
     s32 j;
-    s32 s1L;
     s32 s2L;
-    s32 s1R;
+    s32 s1L;
     s32 s2R;
+    s32 s1R;
     s32 scaleL;
     s32 scaleR;
     s32 dL;
@@ -89,9 +96,11 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(v1R);
             dstL[0] = v1L;
             dstR[0] = v1R;
-            v2L = lbl_80515A00[dL & 0xF] * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
+            dL = lbl_80515A00[dL & 0xF];
+            dR = lbl_80515A00[dR & 0xF];
+            v2L = dL * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
             CLIP16(v2L);
-            v2R = lbl_80515A00[dR & 0xF] * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            v2R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
             CLIP16(v2R);
             dstL[1] = v2L;
             dstR[1] = v2R;
@@ -187,10 +196,10 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C502C(s8 *src, s32 nblk, s16 *dst, s16 *hist, s16 k0, s16 k1, s16 *key, s16 mul, s16 add) {
     s32 j;
-    s32 s1;
     s32 s2;
+    s32 s1;
     s32 i;
-    s32 scale;
+    s16 scale;
     s32 d;
     s32 v1;
     s32 v2;
@@ -207,11 +216,13 @@ s32 fn_803C502C(s8 *src, s32 nblk, s16 *dst, s16 *hist, s16 k0, s16 k1, s16 *key
         *key &= 0x7FFF;
         src += 2;
         for (j = 0; j < 16; j++) {
-            d = *src++;
+            d = *src;
+            src++;
             v1 = (d >> 4) * scale + ((k0 * s1 + k1 * s2) >> 12);
             CLIP16(v1);
             dst[0] = v1;
-            v2 = lbl_80515A00[d & 0xF] * scale + ((k0 * v1 + k1 * s1) >> 12);
+            d = lbl_80515A00[d & 0xF];
+            v2 = d * scale + ((k0 * v1 + k1 * s1) >> 12);
             CLIP16(v2);
             dst[1] = v2;
             s2 = v1;
