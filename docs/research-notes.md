@@ -1864,3 +1864,98 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
   value to be a node indexed above the unrolled temporaries (the late copy made at counter-loop
   conversion), which also fits retail initialising it after the counter. Not reached from source
   yet (unit header).
+
+## The instruction scheduler (wave 49)
+
+`python tools/schedtrace.py -u Unit -s symbol` runs the unit's own GC/2.7 compiler under the
+Windows debug API (as tools/alloctrace.py does) and prints, for every block the scheduler ran on,
+the instructions in the order they reached it (latency, height, ALAP cycle, predecessors; `--dag`
+every edge and what it carries), then each placement with the ready instructions it beat and the
+rule that decided, those the pipeline model refused ("unit busy") and the empty slots. `-g REGEX`
+picks blocks by an instruction (`-g "LBZ.*11"`), `--src` traces a variant, `--skip 0` suppresses
+the pre-allocation pass for that function (an experiment). Its docstring has the addresses and
+structures. The choices are replayed from the dumped data: `replay_ok` held in every block traced
+(about 13,500 placements in Game/EffBelt, Game/CityLaser, CRI/mpv_coef, CRI/sfxa and
+RenderWare/RwGameCubeRaster), and hand-made test functions came out as predicted.
+
+What it shows:
+
+- **Two passes, and when the second one runs.** At -O4 (`#pragma scheduling twice`, the default)
+  every block of more than two instructions is scheduled before register allocation (entry and
+  exit blocks excepted) and marked done. It is scheduled AGAIN after allocation only if an
+  instruction was inserted into it or deleted from it in between: the allocator dropping a dead
+  value (a clrlwi whose result the store no longer uses, an unused copy of r3) or a coalesced copy,
+  loop-latch rewriting, spill code. That second pass starts from the first pass's order, sees the
+  real registers and therefore anti and output edges between values that share a register, and
+  has no opcode-class rule. Whether a block was rescheduled is the first thing to check: a dead
+  instruction in the block changes the order of everything in it.
+- **The DAG.** A definition gets an edge to every later use (its latency) and to every later
+  definition; anti and output edges carry no latency except for LR/CTR/XER. Memory: a load gets an
+  edge to every later store that may alias, a store to every later load and store; stores to one
+  base pointer at different offsets still count as aliasing, so a block's stores are a chain and
+  every load is pinned behind the stores above it. A load from a const object gets no edge.
+  Calls and other barriers order everything around them.
+- **The choice.** In each cycle (two picks on the 750) the scheduler walks the unplaced instructions
+  in their input order, takes the first ready one the pipeline model accepts (one load or store per
+  cycle), and replaces it only with a strictly better later one: (a) urgent (its ALAP cycle has
+  come) over not urgent; (b) more successors whose last unplaced predecessor it is ("frees");
+  (c) greater height; (d) in the pre-allocation pass only, the lower opcode class (0 mr/fmr,
+  1 stores/compares/mtctr, 2 arithmetic, shifts and rotates, 3 loads, 4 li/lis). Otherwise the
+  earlier instruction stays. So equal-height instructions keep the frontend's order (an inline
+  call's arguments evaluated right to left, for example), a `lis` whose `addi` waits on nothing
+  else goes first, and in the first pass `li` goes behind an equal `addi` or `rlwinm`.
+- **`#pragma scheduling once|twice|off`** (`once` = after allocation only) sets the mode for the
+  functions that follow; it moved every function tried, but not to retail (it changes the
+  allocation of the whole function), so it is a tool for experiments rather than a lever found.
+
+Findings on the known scheduling residues:
+
+- **Game/CityLaser SetState: closed by `static const float s_beamRadius = DynamicFloat(10.0f);`**
+  (probes/Game_CityLaser_W49t1.py, 0 rows; the object differs from the current one only inside
+  SetState, s_beamRadius stays in .sbss). The firing collider's eleventh argument is stored to the
+  stack (`stw r0,8(r1)`) and that store had a memory edge (latency 2) to the load of s_beamRadius;
+  the critical path was 5, `fmr f1,f31` was not urgent in cycle 0 and `mr r4,r3` beat it by
+  freeing `addi r3` (anti-dependent on r3). With the radius const, the load loses the edge, the
+  critical path is 3 and `fmr` is urgent in cycle 0, as in retail. Not applied here: the unit is
+  another agent's.
+- **Game/EffBelt Draw: 23 -> 15 rows by passing the alpha float straight to the setter**
+  (`RwIm3DVertexSetRGBA(vertex, m_color.m_r, m_color.m_g, m_color.m_b, point->m_alpha)`, and the
+  same with `newest->m_alpha`; `(u8)point->m_alpha` is the same; probes/Game_EffBelt_W49t1b.py).
+  With `(int)point->m_alpha` the conversion to the u8 parameter leaves a clrlwi that the store no
+  longer uses; the allocator deletes it, so both loop bodies are scheduled a second time after
+  allocation, where `fadds f1,f5,f4` must wait for `fadds f0,f1,f0` to read f1: the load of z frees
+  its fadds and the load of y does not, so z's load moves ahead of y's. Without the int step the
+  bodies are scheduled once and keep retail's x, y, z. What is left: green before blue (2 rows in
+  the first loop: the three colour loads have equal height and free nothing, so they keep the
+  order the inline call evaluated its arguments in, b, g, r; retail's g, b, r is a frontend
+  order, and all 24 setter parameter orders with the float alpha give 15 or 16 rows,
+  probes/Game_EffBelt_W49t1.py) and 13 rows of registers in the second loop (retail has r, g, b in
+  r6, r7, r8 and the vertex in r9): an allocator question for tools/alloctrace.py.
+- **CRI/sfxa fn_803D1568 (the pool lis): not closed.** In the first pass the pool's `lis` frees its
+  `addi` and goes into cycle 0's second slot, ahead of every constant (each constant's store also
+  waits on the store chain, so the `li`s free nothing and go by height down the chain). The block
+  is rescheduled after allocation (the copy of the result into r3 is deleted), with our registers.
+  Retail's order is what the second pass gives with retail's registers: 31 in r5 and the pool's
+  address in r5 after it, so the `addi` waits on `stw r5,12(r3)` (anti) and `li r5,31` (output),
+  `lis` frees nothing and drops behind by height (9 against 20). So the difference is the
+  allocation (0 in r8, 31 in r5, 100 in r0), which follows from the first pass's order, and the
+  first pass cannot put the `lis` late while its `addi` has no other predecessor. `#pragma
+  scheduling once` gives 17 rows (it also changes the search loop's block).
+- **RenderWare/RwGameCubeRaster `li offset,0`: not closed.** The row set-up block (srawi, mullw,
+  rlwinm, add, three `li`s, mtctr) is scheduled in the first pass with the opcode-class rule on:
+  every `li` (class 4) loses to the equal-height `rlwinm`/`add` (class 2), so `li offset,0`, first
+  in the input, goes behind them; the block is rescheduled after allocation (a dead `y & 3` rlwinm
+  is deleted), and that pass, without the class rule, keeps the first pass's order. Retail's order
+  (srawi, li, mullw, add, rlwinm, li, li) fits a second-pass-only schedule of an input with the
+  `li` first and the `add` before the `rlwinm`; no first-pass schedule puts a `li` second while an
+  equal `addi`/`rlwinm` is ready. `#pragma scheduling once` on fn_8049572C gives 28 rows there
+  (probes/RenderWare_RwGameCubeRaster_W49t1.py).
+- **CRI/mpv_coef fn_803E0D08 (multiply before the reload): not closed.** That block is scheduled
+  once (first pass). In cycle 15 both the multiply `(2 * level + 1) * qscale` and the reload of
+  the position (`lwz r31,20(r4)`) are urgent (ALAP 14 and 15); the reload is the last unplaced
+  predecessor of the `lbzx` (the matrix pointer was loaded in cycle 14) and the multiply's
+  successor still waits on that `lbzx`, so the reload wins on "frees 1 vs 0". Retail needs the
+  multiply to win there: the reload not urgent in that cycle (the block's critical path one cycle
+  longer, or the multiply ready one cycle earlier) or the `lbzx` with another predecessor still
+  open. The level and qscale loads wait on the stores of `pos`/`first` (same base, may alias), which
+  is what sets the cycle.

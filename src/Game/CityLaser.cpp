@@ -152,7 +152,7 @@ inline float DynamicFloat(float value) {
 static float s_beamTop = DynamicFloat(1000.0f);
 static float s_pushDistance = DynamicFloat(10.0f);
 static float s_beamLength = DynamicFloat(500.0f);
-static float s_beamRadius = DynamicFloat(10.0f);
+static const float s_beamRadius = DynamicFloat(10.0f); /* const: SetState's load then waits on no store (wave 49 schedtrace) */
 
 /* What each mode sets off (struct name invented): the explosion's kind, and whether the laser
  * shows its particles while it fires. */
