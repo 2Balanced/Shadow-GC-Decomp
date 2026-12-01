@@ -14,7 +14,15 @@
  * (adxt_GetTime, adxt_Destroy, adxt_Create); the entry points keep their fn_ symbols.
  * NonMatching (38/39): adxt_GetTime (0x803C1978) has retail's code with its two pooled bases in
  * each other's saved registers (rodata r31 and bss r30 in retail; GC/2.7 hands the .bss base the
- * higher register in every function shape tried, also in small test units). */
+ * higher register in every function shape tried, also in small test units). Wave 47 (c2) traced
+ * it with tools/alloctrace.py: both bases have 90+ neighbours and are pushed in the same pass, so
+ * they are coloured by index, and GC/2.7 always numbers the .rodata base below the .bss base
+ * (measured in test units: whichever section reaches its third object first, which section is
+ * used first in the unit, statics, zero-initialised or extern-then-defined objects, a struct of
+ * the statics, a local pointer to them: the order never changes). Retail's opposite order shows
+ * in three CRI functions (this one, MPV_Init in mpv_lib.c, fn_8040543C in mwsfcre.c) and
+ * nowhere else in CRI; no GC/2.7 source shape found reproduces it. The tail of the stat-5 branch
+ * is *ntime + (f9c + 1), which retail adds in that order. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -868,7 +876,7 @@ void adxt_GetTime(ADXT adxt, s32 *ntime, s32 *tunit) {
         u = fn_803B66D8(adxt->sjd);
         t = t * (16 / fn_803B6690(adxt->sjd));
         *ntime = (float)lbl_805AB568[0] * ((float)t / (float)u);
-        *ntime = adxt->f9c + *ntime + 1;
+        *ntime = *ntime + (adxt->f9c + 1);
     } else {
         *ntime = 0;
     }

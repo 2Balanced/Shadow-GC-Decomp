@@ -7,9 +7,9 @@
  * fn_803C0744 and fn_803C09D8 are compiled with '#pragma dont_inline on': retail calls the destroy
  * and the create from them, which GC/2.7's automatic inlining would expand. Other functions keep
  * their fn_ symbols. The flag bytes are plain char: GC/2.7 compares them with cmpwi and no extsb.
- * NonMatching (26/27): fn_803C0764 (the create's handle search: retail strength-reduces
- * &handles[start + i] to a running offset, GC/2.7 recomputes (start + i) * 96 in every form
- * tried). */
+ * Matching (wave 47): the create's handle search keeps a second counter j and forms the handle
+ * as a byte offset j * sizeof(AdxStmObj) (an unsigned product, which GC/2.7 strength-reduces to
+ * retail's running offset beside the table base), stepping j before i. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -487,9 +487,10 @@ void fn_803C0744(AdxStmObj *stm) {
 static AdxStmObj *adxstm_alloc(SJ sj, s32 start, s32 num, s32 small) {
     AdxStmObj *stm = NULL;
     s32 i;
+    s32 j;
 
-    for (i = 0; i < num; i++) {
-        stm = &lbl_805AA61C[start + i];
+    for (i = 0, j = start; i < num; j++, i++) {
+        stm = (AdxStmObj *)((char *)lbl_805AA61C + j * sizeof(AdxStmObj));
         if (stm->used == 0) {
             break;
         }

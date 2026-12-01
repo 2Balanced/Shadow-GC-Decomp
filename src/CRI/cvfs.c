@@ -16,11 +16,19 @@
  * C, built with cflags_cri_adx (definition order, automatic inlining).
  *
  * NonMatching (wave 46): every function is written and the data is in place; cvFsGetFileSize
- * (about 30 rows), cvFsOpen (about 80) and cvFsAddDev (about 65) still differ in which saved
+ * (about 30 rows), cvFsOpen (about 55) and cvFsAddDev (2) still differ in which saved
  * registers the expanded name-parsing and device-search helpers get (and cvFsOpen by one
  * instruction). Measured: the device pointer must be a local of cvfs_GetDevice (else GC/2.7 folds
  * the array address into every use and saves one register less); the split loop exits inside a
- * counted loop; the upper-casing counts the length once. */
+ * counted loop; the upper-casing counts the length once. Wave 47 (c2): cvfs_SearchDev's length is
+ * an s32 declared after the u32 counter (all three functions: 186 rows to 96, and cvFsAddDev's
+ * pooled bases in retail's registers). cvFsAddDev (65 rows to 2, traced with tools/alloctrace.py)
+ * passes the search result and the getter's result (an inline with a local, whose extra coalesced
+ * copy keeps the .bss base blocked in the colourer's first pass, so it gets r31) to the inline
+ * cvfs_AddDevIf, and finds the free slot through the inline cvfs_FreeDev (its counter numbered
+ * above the slot pointer: i in r3, pointer in r4). What is left there is one instruction: retail
+ * branches around the free-slot search with 'beq; b' where GC/2.7 gives one bne (also at the start
+ * of wave 47; 30 shapes of the test, the slot loop and the search's return tried). */
 #include "CRI/c2.h"
 
 typedef void (*CvFsErrFunc)(void *obj, const char *msg, s32 x);
@@ -271,8 +279,8 @@ static inline void cvfs_GetDefDev(char *dev) {
 }
 
 static inline CvFsIf *cvfs_SearchDev(const char *name) {
-    u32 n = strlen(name);
     u32 i;
+    s32 n = strlen(name);
     for (i = 0; i < 32; i++) {
         if (fn_803AC8DC(name, lbl_805B6154[i].name, n) == 0) {
             return lbl_805B6154[i].vtbl;
@@ -573,28 +581,30 @@ void cvFsDelDev(char *name) {
     }
 }
 
-/* Adds a device: `getif` returns its interface table. */
-void cvFsAddDev(char *name, CvFsGetIf getif, void *x) {
-    CvFsIf *vtbl;
+/* The first free device slot (32 when none is free). */
+static inline s32 cvfs_FreeDev(void) {
     s32 i;
-
-    (void)cvfs_build_ptr;
-    if (name == NULL) {
-        cvfs_Error("cvFsAddDev #1:illegal device name");
-        return;
-    }
-    if (getif == NULL) {
-        cvfs_Error("cvFsAddDev #2:illegal I/F func name");
-        return;
-    }
-    cvfs_ToUpper(name);
-    vtbl = getif();
-    if (cvfs_SearchDev(name) == NULL) {
-        for (i = 0; i < 32; i++) {
-            if (lbl_805B6154[i].name[0] == '\0') {
-                break;
-            }
+    for (i = 0; i < 32; i++) {
+        if (lbl_805B6154[i].name[0] == '\0') {
+            break;
         }
+    }
+    return i;
+}
+
+/* Calls a device's interface getter. */
+static inline CvFsIf *cvfs_CallGetIf(CvFsGetIf f) {
+    CvFsIf *v = f();
+    return v;
+}
+
+/* Enters `vtbl` under `name` unless `found` (the device of that name) exists, and hands the device
+ * the error callback. Its parameters are coloured as an expanded inline's, ahead of the search's
+ * counter: the interface table takes r28 as in retail. */
+static inline void cvfs_AddDevIf(char *name, CvFsIf *found, CvFsIf *vtbl) {
+    s32 i;
+    if (found == NULL) {
+        i = cvfs_FreeDev();
         if (i == 32) {
             vtbl = NULL;
         } else {
@@ -609,6 +619,22 @@ void cvFsAddDev(char *name, CvFsGetIf getif, void *x) {
     if (vtbl->entryErrFunc != NULL) {
         vtbl->entryErrFunc((CvFsErrFunc)fn_803C7F50, NULL);
     }
+}
+
+/* Adds a device: `getif` returns its interface table. */
+void cvFsAddDev(char *name, CvFsGetIf getif, void *x) {
+    (void)cvfs_build_ptr;
+    if (name == NULL) {
+        cvfs_Error("cvFsAddDev #1:illegal device name");
+        return;
+    }
+    if (getif == NULL) {
+        cvfs_Error("cvFsAddDev #2:illegal I/F func name");
+        return;
+    }
+    cvfs_ToUpper(name);
+    /* arguments are evaluated right to left: the getter is called before the search */
+    cvfs_AddDevIf(name, cvfs_SearchDev(name), cvfs_CallGetIf(getif));
 }
 
 void fn_803C7F50(void *obj, const char *msg, s32 x) {

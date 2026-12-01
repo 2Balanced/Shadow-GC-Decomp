@@ -7,9 +7,14 @@
  * fn_803C1EE8, fn_803C156C, fn_803C165C) out of line where adxt.c expands the internal functions
  * behind them, so they are a second translation unit. Built with cflags_cri_sf like adxt.c; the
  * callbacks take their handle as an s32 and cast it, which gives retail's saved registers.
- * NonMatching (7/9): adxt_ExecHndl (10 rows, register choice only in the prepared state: retail
- * has the renderer in r28 and the decoder in r27) and fn_803C3694 (2 rows: one header offset
- * loaded into r4 where GC/2.7 uses r0). */
+ * NonMatching (8/9): fn_803C3694 (2 rows: one header offset, ofs1 re-read after the second
+ * header parse, is loaded into r4 where GC/2.7 uses r0; alloctrace shows that value's only
+ * neighbours are r1, r3 and the parse result in r3, so GC/2.7's colourer takes the lowest free
+ * register, r0, and none of ~25 shapes (temporaries, casts, operand and statement order, the
+ * r1/r2 conditional as ?:, a shared length variable, shapesearch depth 2) adds a neighbour in r0).
+ * adxt_ExecHndl matches since wave 47: the prepared state's check is the inline adxt_exec_prep
+ * (its locals are coloured ahead of the function's), the limit is min(f48 * 2, 0x4000) through a
+ * temporary, and adxt_ClearObuf declares its stream joint ahead of the counter. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -196,14 +201,15 @@ void fn_803C2DF0(ADXT adxt, s32 patid, s32 fid) {
 
 inline void adxt_ClearObuf(ADXT adxt) {
     SjChunk ck;
-    s32 i;
     s32 len;
+    SJ sj;
+    s32 i;
     s32 nch;
 
     nch = fn_803C1780(adxt);
     len = adxt->f48 * nch * 2;
     for (i = 0; i < nch; i++) {
-        SJ sj = adxt->sjo[i];
+        sj = adxt->sjo[i];
         sj->vtbl->f18(sj, 0, len, &ck);
         memset(ck.data, 0, ck.len);
         sj->vtbl->f20(sj, 1, &ck);
@@ -225,17 +231,37 @@ inline s32 adxt_ObufEmpty(ADXT adxt) {
     return i == nch;
 }
 
-void adxt_ExecHndl(ADXT adxt) {
-    SjChunk ck;
-    void *rna;
+/* The prepared state's start check (adxt_ExecHndl, stat 2). An inline function of its own: its
+ * locals are coloured ahead of the function's, which gives retail's rna r28 / sjd r27; sjd is
+ * declared first and rna loaded first. */
+inline void adxt_exec_prep(ADXT adxt) {
     void *sjd;
+    void *rna;
     s32 n;
     s32 m;
     s32 lim;
-    s32 nch;
     s32 len;
-    s32 i;
 
+    rna = adxt->rna;
+    sjd = adxt->sjd;
+    n = fn_803C4954(rna);
+    m = fn_803C4934(rna);
+    len = adxt->f48 * 2;
+    lim = (len < 0x4000) ? len : 0x4000;
+    if (n >= lim || m <= fn_803B666C(sjd) || fn_803B7460(adxt->sjd) == 3) {
+        if (adxt->f70 == 0) {
+            if (adxt->f72 == 0) {
+                fn_803C4974(rna, 1);
+                adxt->f9c = 0;
+                adxt->fa0 = lbl_805A5864;
+            }
+            adxt->stat = 3;
+        }
+        adxt->f71 = 1;
+    }
+}
+
+void adxt_ExecHndl(ADXT adxt) {
     if (adxt == NULL) {
         fn_803BD09C("E02080842 adxt_ExecHndl: parameter error");
         return;
@@ -253,22 +279,7 @@ void adxt_ExecHndl(ADXT adxt) {
     } else if (adxt->stat == 1) {
         adxt_stat_decinfo(adxt);
     } else if (adxt->stat == 2) {
-        rna = adxt->rna;
-        sjd = adxt->sjd;
-        n = fn_803C4954(rna);
-        m = fn_803C4934(rna);
-        lim = (adxt->f48 * 2 < 0x4000) ? adxt->f48 * 2 : 0x4000;
-        if (n >= lim || m <= fn_803B666C(sjd) || fn_803B7460(adxt->sjd) == 3) {
-            if (adxt->f70 == 0) {
-                if (adxt->f72 == 0) {
-                    fn_803C4974(rna, 1);
-                    adxt->f9c = 0;
-                    adxt->fa0 = lbl_805A5864;
-                }
-                adxt->stat = 3;
-            }
-            adxt->f71 = 1;
-        }
+        adxt_exec_prep(adxt);
         if (fn_803B7460(adxt->sjd) == 3) {
             adxt_ClearObuf(adxt);
         }
