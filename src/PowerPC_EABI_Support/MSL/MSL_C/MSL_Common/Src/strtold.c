@@ -101,23 +101,12 @@ enum {
 #define Fetch() (count++, (*read)(context, 0, READ_GET_CHAR))
 #define Unfetch(c) (*read)(context, c, READ_UNGET_CHAR)
 
-/* NonMatching: the function has retail's size, instruction sequence, stack layout and constants;
- * what differs is which callee-saved register holds which variable (251 of its 1027 instructions
- * name a different register). Retail gives r31 downward to hexState, count, spaces, expValue,
- * expAdjust, resultBytes, nibbleIndex, hexExpChars, hexIntDigits, hexExponent and radixMarker, then
- * the block temporaries, then overflow, context and read (r18-r16), state (r15) and negative (r14);
- * this source gets overflow, context and read in r31-r29 and the locals below them. Declaration
- * order, moving the block locals, copying the parameters and the count-- idiom that settled
- * strtoul.c do not move the parameters. Wave 41: copy propagation off with read, context and
- * overflow copied into locals declared after the others keeps the copies but adds moves (291 and
- * 324 differing rows against 257). Wave 43 (probes/PowerPC_EABI_Support_MSL_MSL_C_MSL_Common_Src_
- * strtold_W43.py): const copies of read and context declared after the other locals, read first
- * (`ReadFn const read = read_; void *const context = context_;`), are not merged back and add no
- * instruction; they move context to retail's r17 and read to r18 (retail r16), 224 differing rows,
- * but the schedule shifts with them and objdiff's score drops from 97.82% to 97.30%, so they are
- * not kept. overflow stays in r31 (retail r18) whatever is done with it: a const copy declared
- * first or last, a void * parameter with a typed local, const or register parameters all leave
- * it there; the copies of context before read give 258 rows. */
+/* Register allocation (wave 47, read with tools/alloctrace.py): the INFINITY and NAN matchers share
+ * one `expected` pointer declared with the function's locals. Two block pointers left the NAN
+ * one, the ctype base of its tag loop and read, context and overflow one interference short of
+ * retail's colouring order (the parameters took r29-r31). radixMarker is declared last: it is
+ * coloured after the other long-lived locals (r21). The hexadecimal result test is `if (result)`,
+ * which compares in retail's operand order. */
 
 /* The most significant digits kept; further integer digits only scale the exponent. */
 #define MAX_SIG_DIGITS 20
@@ -135,7 +124,6 @@ long double __strtold(int maxWidth, ReadFn read, void *context, int *charsScanne
     int expAdjust = 0;
     long double result;
     int signDetected = 0;
-    int radixMarker = *(unsigned char *)__lconv.decimal_point;
 
     /* Hexadecimal constants. */
     unsigned char *resultBytes = (unsigned char *)&result;
@@ -148,6 +136,8 @@ long double __strtold(int maxWidth, ReadFn read, void *context, int *charsScanne
     int hexExpChars = 0;
     int hexIntDigits = 0;
     short hexExponent = 0;
+    char *expected;
+    int radixMarker = *(unsigned char *)__lconv.decimal_point;
 
     *overflow = 0;
     c = Fetch();
@@ -188,7 +178,7 @@ long double __strtold(int maxWidth, ReadFn read, void *context, int *charsScanne
             /* The I is consumed: match the rest of INF or INFINITY. */
             int matched = 1;
             char model[] = "INFINITY";
-            char *expected = model + 1;
+            expected = model + 1;
 
             while (matched < 8 && toupper(c) == *expected) {
                 expected++;
@@ -214,7 +204,7 @@ long double __strtold(int maxWidth, ReadFn read, void *context, int *charsScanne
             int matched = 1;
             int tagChars = 0;
             char model[] = "NAN(";
-            char *expected = model + 1;
+            expected = model + 1;
 
             while (matched < 4 && toupper(c) == *expected) {
                 expected++;
@@ -561,7 +551,7 @@ long double __strtold(int maxWidth, ReadFn read, void *context, int *charsScanne
     } else {
         unsigned long long *resultBits = (unsigned long long *)resultBytes;
 
-        if ((double)result != 0.0) {
+        if (result) {
             if (hexExpNegative) {
                 hexExponent = -hexExponent;
             }

@@ -27,7 +27,18 @@
  * x first, the pointer step written as a sum, after xpos's or as two steps, xfb as a u8 *
  * parameter, the clear loop with an index (and a counter) of its own, and `register` on xfb, the
  * pointer, the parameters or xpos and i all leave 86 rows or give more (87 to 130); retail keeps
- * the clear loop's row offset in r5 where this source has r18. */
+ * the clear loop's row offset in r5 where this source has r18.
+ *
+ * Wave 47: ScreenClear and RGB2YUV are `static inline`, so they are no longer emitted out of line
+ * as well (retail has only the four functions; .text is now retail's size, and Halt still
+ * matches). The .bss (16 bytes short) and .sdata (4) differences are trailing alignment that the
+ * next units' sections should absorb. ScreenReport, read with a GC/1.2.5n allocator trace (the
+ * same simplify/colour algorithm as GC/2.7, K = 29): the line pointer has the most neighbours of
+ * any value because it is live across the unrolled image-clear loop, so it is coloured second
+ * (r30) and xfb, with the lowest spill cost, is pushed by cost (r17). A replay of the graph with
+ * the pointer's edges to the clear loop's temporaries removed gives retail's colouring except
+ * the pointer (r18 for r19) and xfbH - 24 (r17 for r16): retail's pointer is very probably not
+ * live across the clear loop. No source shape for that was found yet. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
@@ -150,7 +161,7 @@ static OSFatalParam FatalParam;
 static OSContext FatalContext;
 
 /* Fills a YUY2 frame buffer (two pixels per Y-Cb-Y-Cr word) with one colour. */
-static void ScreenClear(void *xfb, u16 xfbW, u16 xfbH, GXColor yuv) {
+static inline void ScreenClear(void *xfb, u16 xfbW, u16 xfbH, GXColor yuv) {
     int i;
     int j;
     u8 *ptr;
@@ -272,7 +283,7 @@ static void ConfigureVideo(u16 xfbWidth, u16 xfbHeight) {
 #define CLAMP(x, lo, hi) ((x) > (hi) ? (hi) : ((x) < (lo) ? (lo) : (x)))
 
 /* ITU-R BT.601 conversion with rounding and range clamping. */
-static GXColor RGB2YUV(GXColor rgb) {
+static inline GXColor RGB2YUV(GXColor rgb) {
     f32 Y;
     f32 Cb;
     f32 Cr;

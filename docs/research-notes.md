@@ -1743,3 +1743,31 @@ place and why, where several hundred shapes over earlier waves had not.
   for retail's r4 under every spelling, type and flag set tried, GC 1.3 to 3.0a3); `RwImage`'s
   depth conversion `fn_8048915C`, whose palette case colours the image's width and palette
   ahead of the loop's temporaries where retail colours them behind.
+
+## SDK and runtime, wave 47 (agent s1)
+
+- **`MSL_Common/Src/strtold` linked** with tools/alloctrace.py. Retail colours the parameters
+  read, context and overflow after the eleven long-lived locals; this source had them first
+  because, in the pass after the cost push of `negative`, each parameter still had exactly 29
+  neighbours (K = 29). A replay of the dumped graph with one extra coalesced neighbour on every
+  value except the NAN matcher's pointer and the hoisted ctype base gave retail's order exactly,
+  which pointed at those two: the INFINITY and NAN matchers share one `char *expected` declared
+  with the function's locals (two block-scoped pointers were one node too many). Then
+  `radixMarker` declared last (its index sets it last among the locals, r21) and `if (result)`
+  for `(double)result != 0.0` (operand order of the fcmpu; the extra 0.0 constant stays).
+- **What-if replays.** Dump the graph once, then replay simplify + colour (the replay reproduces the
+  compiler exactly) with an edge removed, a degree bumped, or a fake coalesced node added on a set
+  of values, and compare against retail's registers. It tells which kind of change can work before
+  any source is written (build/t/whatif.py, wi125*.py in the s1 worktree).
+- **GC/1.2.5n has the same allocator.** Its mwcceppc.exe: simplifygraph(class, K, nused) at
+  0x4CE400, assigncolors(class, stack) at 0x4CE2D0 (ret 0x4CE3F4), buildinterferencegraph at
+  0x530A00 (0x530A04 after its first mov), node array `*(IGNode ***)0x587E3C`; IGNode +0 next, +8
+  cost (filled lazily by 0x532790, only when a cost push is needed; read it at assigncolors),
+  +0xC index, +0xE degree, +0x10 colour, +0x12 flags (2 pushed, 4 coalesced, 8 absorbed a copy),
+  +0x14 count, +0x16 s16 adj[]. Class 0 is the GPRs here (virtual count at 0x58846E, 0x58846C for class 1), K = 29,
+  costs are loop-weighted. PCode: blocks at 0x587C74, block+0x14 first instruction, op s16 at
+  +0x14, argc +0x1A, args at +0x1C (12 bytes, byte 0 = register class, s16 at +2 = register); the
+  procedure name is `*(proc + 0xA) + 0xA` as in 2.7, proc in ebx at simplifygraph. A tracer built
+  on these (build/t/at125.py in the s1 worktree, a subclass of tools/alloctrace.py's Tracer)
+  replays correctly on OSFatal, reverb_std and reverb_hi. Findings: OSFatal's ScreenReport line
+  pointer and reverb_std's work pointer (see the unit headers); reverb_hi's graph differs more.

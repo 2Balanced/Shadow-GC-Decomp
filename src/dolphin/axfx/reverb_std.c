@@ -38,7 +38,16 @@
  * the work pointer declared first or last (111, 121 rows, eight instructions more), the parameter
  * itself const, `i * 2 + k` for the index, a counter of its own for the pre-delay loop, and
  * `#pragma opt_lifetimes off` (98), `opt_dead_assignments off` (131) and `opt_loop_invariants off`
- * (137). No compiler from GC/1.0 to 3.0a5.2 does better than GC/1.2.5n here. */
+ * (137). No compiler from GC/1.0 to 3.0a5.2 does better than GC/1.2.5n here.
+ *
+ * Wave 47 (GC/1.2.5n allocator trace): everything is pushed in two passes; the work pointer has 27
+ * neighbours left at the start of the second, so it is pushed first and coloured last of the
+ * long-lived values (r23). A replay with two more neighbours for it (any two values that are still
+ * unpushed then, for example two coalesced copies live while it is) gives retail's r31 and every
+ * other register except two swaps that follow index order: the comb counter against i (k
+ * declared first) and DLcreate's length against its size. Type changes of DLcreate's and
+ * DLsetdelay's parameters, a result local, `== FALSE`, casts on memset/__AXFXAlloc/ReverbSTDFree
+ * and a named delay-line pointer add no neighbour. */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

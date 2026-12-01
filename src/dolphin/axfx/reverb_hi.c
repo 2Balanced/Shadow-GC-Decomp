@@ -29,7 +29,12 @@
  * but one copy of the lens base fewer), const copies of the work pointer (182), and the pragmas
  * opt_strength_reduction_strict, optimize_for_size, opt_common_subs off, opt_dead_assignments
  * off, global_optimizer off and scheduling off (138 to 294). No compiler from GC/1.0 to 3.0a5.2
- * does better than GC/1.2.5n (1.0-1.2.5 114, 1.3-2.7 281 with 18 instructions more). */
+ * does better than GC/1.2.5n (1.0-1.2.5 114, 1.3-2.7 281 with 18 instructions more).
+ *
+ * Wave 47 (GC/1.2.5n allocator trace): the work pointer is already coloured first (third pass);
+ * the inner loops' lens and delay-line pointers are pushed in the second pass here and must be in
+ * the first for retail's r18/r17, and no single or paired degree change in a replay of the graph
+ * comes near retail's colouring (18 of 26 values still wrong at best): the graph itself differs. */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

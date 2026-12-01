@@ -336,7 +336,7 @@ def main():
     cmd = pprobe.unit_cmd(a.unit)
     k = 2 if "sjiswrap" in cmd[0].lower() else 1
     if os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1] != ["gc", "2.7"]:
-        sys.exit("%s is built with %s; the trace knows GC/2.7's mwcceppc.exe only" % (a.unit, cmd[k - 1]))
+        sys.exit("%s is built with %s; the trace knows GC/2.7's mwcceppc.exe only (GC/1.2.5n: tools/alloctrace125.py)" % (a.unit, cmd[k - 1]))
     src = a.src
     for ext in ("" if src else ".cpp", ".c", ".cp"):
         if not src or not os.path.exists(src):
