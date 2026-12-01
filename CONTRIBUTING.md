@@ -31,6 +31,13 @@ treat every rule here as part of their instructions.
   - A **compiled** function that needs an instruction C cannot express (a GQR or HID2 `mtspr`,
     `dcbi`, `dcbz_l`, a time-base read) uses the compiler's intrinsic where one exists, else a
     short `asm` statement inside the C function, with a comment saying why.
+  - When the evidence points to a routine having been written in assembly and no C form, and no C
+    form with `asm` statements, reproduces it byte for byte, it is kept as an `asm` function. Its
+    comment gives the evidence and the forms that were tried.
+  - The build's two object fix-ups are allowed where a unit needs them: `tail_code`
+    (`tools/tailcode.py`, moving named functions to the end of `.text`) and `extab_padding`
+    (setting the uninitialised bytes of an exception record). Both leave every instruction as
+    compiled.
 
 ## References
 
