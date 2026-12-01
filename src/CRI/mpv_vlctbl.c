@@ -7,8 +7,12 @@
  * although it would expand the small ones (fn_803DD55C), so the builders are a file of their own;
  * fn_803DB4D8, which resets a 16-byte state from a constant (.rodata, the file's only data), is
  * the first function of the file.
- * Built with cflags_cri_mpv.  Status: NonMatching: fn_803DD014, fn_803DD610, fn_803DD9CC and
- * fn_803DDD90 (tables whose entries are computed in loops) are not written yet. */
+ * Built with cflags_cri_mpv.  Status: NonMatching: fn_803DD610, fn_803DD9CC and fn_803DDD90
+ * (tables whose entries are computed in loops) are not written yet.  fn_803DD014 (wave 47) has
+ * retail's structure (loops over the value, an s16 entry hoisted out of the guarded 16-entry
+ * loops) but 8 instructions fewer: retail materialises each unrolled value twice (li for the
+ * entry, li again for its negation) in every group, GC/2.7 only in the six-iteration group;
+ * loop forms, entry types and expression spellings tried. */
 #include "CRI/c4.h"
 
 extern u8 lbl_805C92C8[];
@@ -441,6 +445,99 @@ s16 *fn_803DCE6C(s16 *p) {
         *p++ = 0xC708;
     }
     return p;
+}
+
+/* Motion codes: 0x7F for the prefixes that are no code, then (length << 8) | the value as a
+ * byte, the value and its negative, for |value| 16 down to 4 and 3 down to 0 in two tables. */
+void fn_803DD014(void) {
+    s32 i;
+    s32 j;
+    s16 c;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA208;
+    for (j = 0; j < 24; j++) {
+        *p++ = 0x7F;
+    }
+    for (i = 16; i > 10; i--) {
+        c = (11 << 8) | (i & 0xFF);
+        for (j = 0; j < 1; j++) {
+            *p++ = c;
+        }
+        c = (11 << 8) | (-i & 0xFF);
+        for (j = 0; j < 1; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 10; i > 7; i--) {
+        c = (10 << 8) | (i & 0xFF);
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+        c = (10 << 8) | (-i & 0xFF);
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 7; i > 4; i--) {
+        c = (8 << 8) | (i & 0xFF);
+        for (j = 0; j < 8; j++) {
+            *p++ = c;
+        }
+        c = (8 << 8) | (-i & 0xFF);
+        for (j = 0; j < 8; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 4; i > 3; i--) {
+        c = (7 << 8) | (i & 0xFF);
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+        c = (7 << 8) | (-i & 0xFF);
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+    }
+    p = (s16 *)lbl_805CA1C8;
+    *p++ = 0x7F;
+    *p++ = 0x7F;
+    for (i = 3; i > 2; i--) {
+        c = (5 << 8) | (i & 0xFF);
+        for (j = 0; j < 1; j++) {
+            *p++ = c;
+        }
+        c = (5 << 8) | (-i & 0xFF);
+        for (j = 0; j < 1; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 2; i > 1; i--) {
+        c = (4 << 8) | (i & 0xFF);
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+        c = (4 << 8) | (-i & 0xFF);
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 1; i > 0; i--) {
+        c = (3 << 8) | (i & 0xFF);
+        for (j = 0; j < 4; j++) {
+            *p++ = c;
+        }
+        c = (3 << 8) | (-i & 0xFF);
+        for (j = 0; j < 4; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 0; i > -1; i--) {
+        c = (1 << 8) | (i & 0xFF);
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+    }
 }
 
 void fn_803DD3F0(void) {

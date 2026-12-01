@@ -1026,7 +1026,7 @@ config.libs = [
         "objects": [
             Object(NonMatching, "CRI/axrna.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/cri_val.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/dct.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(NonMatching, "CRI/dct.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/gcci.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/mfci.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/mps.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
