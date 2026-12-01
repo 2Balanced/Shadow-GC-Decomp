@@ -8,26 +8,16 @@
  * Built with cflags_rw_r5 (C, automatic inlining in definition order): every call here goes to a
  * function defined later except fn_804A9674's, which expands fn_804A9584 (and, through it,
  * itself) as retail does.  Functions keep their fn_ symbols; comments say what they do.
- * Status: every function matches except fn_804A9914 (wave 43: 31 rows, registers of the expanded
- * dictionary search; retail copies the search's result into the effect, GC/2.7 merges the two).
- * Wave 44 (probes/RenderWare_RpMultiTexture_W44*.py, about 300 variants, also crossed with every
- * optimizer pragma): the search and the stream read as inline functions of their own, a result
- * local or goto in the search, its parameter and local orders, the dictionary cursor and the
- * dictionary as locals in every order, the effect read from the stream in a variable of its own:
- * none below 31 rows.  Retail: name r31, effect r30 (shared with the two effect cursors), the
- * first search's result r29, the second's r28, the effect read from the stream r31.
- * Wave 47 (probes/RenderWare_RpMultiTexture_W47*.py, tools/alloctrace.py): 31 rows to 22 (shape
- * search's row count), the instructions retail's. The all-dictionaries loop is an inline helper
- * that writes the caller's effect through a pointer (its cursor is then coloured between the two
- * searches' locals, as retail's r29), the effect read from the stream is a variable of its own,
- * and the path is a function-scope local declared first. Left: retail colours the globals, the
- * current dictionary and the effect ahead of the second search's dictionary (end r26) and the read
- * effect and type entry first of all (r31, the name's register once it is dead); here the inline
- * parameter is coloured before the function's locals and the read effect last.
+ * Status: every function matches.  fn_804A9914 (open since wave 43, 31 rows, then 22) closed in
+ * wave 49 with tools/alloctrace.py and tools/colsim.py: retail colours the type entry and the read
+ * effect first of all (r31), which only an inline function's locals with nothing expanded ahead
+ * of them can be, so the dictionary searches are written in place (declared in retail's colouring
+ * order, the dictionary last) and the stream read is the inline function; see its comment.
+ * Waves 44-47 (probes/RenderWare_RpMultiTexture_W44*.py, _W47*.py) had kept the searches as inline
+ * functions in every order and with every pragma; that kind of value cannot take retail's order.
  * Wave 43: fn_804A87D8 and fn_804A8B08 match with MTDataCreate's count and size as unsigned int
  * (RenderWare's RwUInt32, not dolphin's u32 = unsigned long) and fn_804A8B08's definition in a
- * local of its own; the search's loop variable is declared ahead of its link in
- * MTEffectDictFindNamed. */
+ * local of its own. */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
 
@@ -550,62 +540,16 @@ void fn_804A9674(MTEffect *effect) {
     }
 }
 
-/* The effect of a dictionary with a name, or NULL. */
-static inline MTEffect *MTEffectDictFindNamed(MTEffectDict *dict, const char *name) {
-    MTEffect *effect;
-    MTLink *cur = dict->effects.next;
-    while (cur != &dict->effects) {
-        effect = MTEFFECTFROMLINK(cur);
-        if (RwEngineInstance->strcmp(effect->name, name) == 0) return effect;
-        cur = cur->next;
-    }
-    return NULL;
-}
-
-static inline void MTEffectFindInAll(MTLink *head, const char *name, MTEffect **effect) {
-    MTLink *cur = head->next;
-    while (cur != head) {
-        *effect = MTEffectDictFindNamed(MTDICTFROMLINK(cur), name);
-        if (*effect != NULL) break;
-        cur = cur->next;
-    }
-}
-
-/* Finds an effect by name in the current dictionary (or in every one when there is none),
- * otherwise reads it from the file of that name in the effect path. */
-MTEffect *fn_804A9914(const char *name) {
-    char *path;
-    u32 length;
-    u32 version;
+/* Reads an effect from an open stream positioned at its chunk: the type, then the type's own
+ * reader; the effect is named from the string chunk ahead of it. */
+static inline MTEffect *MTEffectRead(RwStream *stream) {
     u32 type;
+    u32 version;
+    u32 length;
     MTChunkHeader header;
-    u8 *globals = MTGLOBALSBASE();
     MTEffect *loaded;
-    MTEffect *effect = NULL;
-    MTEffectDict *current = *(MTEffectDict **)(globals + 8);
-    RwStream *stream;
     MTEffectType *entry;
 
-    if (current != NULL) {
-        effect = MTEffectDictFindNamed(current, name);
-    } else {
-        MTEffectFindInAll((MTLink *)globals, name, &effect);
-    }
-    if (effect != NULL) {
-        fn_804A9BE8(effect);
-        return effect;
-    }
-    {
-        path = *(char **)(MTGLOBALSBASE() + 0x14);
-        RwEngineInstance->strcpy(path, *(char **)(MTGLOBALSBASE() + 0x10));
-        RwEngineInstance->strncat(path, name, 31);
-        stream = fn_80481368(2, 1, path);
-    }
-    if (stream == NULL) return NULL;
-    if (!fn_8047CF50(stream, 0x20, NULL, NULL)) {
-        fn_8048124C(stream, NULL);
-        return NULL;
-    }
     if (!fn_8047CF50(stream, 1, NULL, NULL) || !fn_80480D4C(stream, &type, sizeof(type))) {
         loaded = NULL;
     } else {
@@ -626,9 +570,83 @@ MTEffect *fn_804A9914(const char *name) {
             }
         }
     }
-    fn_8048124C(stream, NULL);
     return loaded;
 }
+
+/* Finds an effect by name in the current dictionary (or in every one when there is none),
+ * otherwise reads it from the file of that name in the effect path.  The searches are written in
+ * place and only the read is an inline function: its locals are then coloured ahead of everything
+ * (retail's r31 for the type entry and the read effect).  The store ahead of each `goto` is dead;
+ * kept under opt_dead_assignments off it gives retail's `bne`/`b` pair, and the allocator
+ * coalesces it away afterwards. */
+#pragma opt_dead_assignments off
+MTEffect *fn_804A9914(const char *name) {
+    MTLink *cursor;
+    MTEffect *candidate;
+    MTLink *dictLink;
+    MTLink *link;
+    MTEffect *match;
+    u8 *globals;
+    MTEffectDict *current;
+    MTEffect *effect;
+    char *path;
+    RwStream *stream;
+    MTEffectDict *dict;
+
+    globals = MTGLOBALSBASE();
+    effect = NULL;
+    current = *(MTEffectDict **)(globals + 8);
+    if (current != NULL) {
+        cursor = current->effects.next;
+        while (cursor != &current->effects) {
+            candidate = MTEFFECTFROMLINK(cursor);
+            if (RwEngineInstance->strcmp(candidate->name, name) == 0) {
+                effect = candidate;
+                goto found;
+            }
+            cursor = cursor->next;
+        }
+        candidate = NULL;
+    found:
+        effect = candidate;
+    } else {
+        dictLink = ((MTLink *)globals)->next;
+        while (dictLink != (MTLink *)globals) {
+            dict = MTDICTFROMLINK(dictLink);
+            link = dict->effects.next;
+            while (link != &dict->effects) {
+                match = MTEFFECTFROMLINK(link);
+                if (RwEngineInstance->strcmp(match->name, name) == 0) {
+                    effect = match;
+                    goto foundInDict;
+                }
+                link = link->next;
+            }
+            match = NULL;
+        foundInDict:
+            effect = match;
+            if (effect != NULL) break;
+            dictLink = dictLink->next;
+        }
+    }
+    if (effect != NULL) {
+        fn_804A9BE8(effect);
+        return effect;
+    }
+    path = *(char **)(MTGLOBALSBASE() + 0x14);
+    RwEngineInstance->strcpy(path, *(char **)(MTGLOBALSBASE() + 0x10));
+    RwEngineInstance->strncat(path, name, 31);
+    stream = fn_80481368(2, 1, path);
+    if (stream == NULL) return NULL;
+    if (!fn_8047CF50(stream, 0x20, NULL, NULL)) {
+        fn_8048124C(stream, NULL);
+        return NULL;
+    }
+    effect = MTEffectRead(stream);
+    fn_8048124C(stream, NULL);
+    return effect;
+}
+#pragma opt_dead_assignments reset
 
 /* Names an effect. */
 MTEffect *fn_804A9BA4(MTEffect *effect, const char *name) {

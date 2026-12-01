@@ -27,6 +27,11 @@
  * its argument register). Left: the dead `adde` of the rounded end takes r3 for retail's r4 (no
  * spelling of the end, the bound test, the refill's order or the optimizer and scheduling pragmas
  * moves it; retail's r3 must be held by a neighbour live across it, e.g. the -32 mask).
+ * Wave 49: the trace shows the dead `adde` (node 133) interfering only with r5-r7 and the saved
+ * values, not with the 31 or the -32 (the 64-bit AND of the high word is gone before the graph is
+ * built); colsim finds no single renumbering or added neighbour that gives r4. Tried: `& -32`,
+ * `& ~31LL`/`~31UL`/`~(s64)31`/`(s32)~31`, a mask local, an s64 sum local, operand orders (all
+ * unchanged), and the (s32) cast before the mask (drops the adde, 24 rows).
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the

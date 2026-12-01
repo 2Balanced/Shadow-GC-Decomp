@@ -459,7 +459,12 @@ Rt2dPath *fn_80476490(void) {
  * first inlined level retail keeps the next sub-path in r28, its list in r29 and its count in r27
  * (here r27, r28, r29), and in the two after it the count and the nodes trade r27/r28. Wave 42 tried
  * the 120 orders of all five locals at the top (W42f), their block placement (W42g), the node and
- * count reads as conditional expressions or inline helpers (W42d/e) and an early return. */
+ * count reads as conditional expressions or inline helpers (W42d/e) and an early return.
+ * Wave 49 (tools/alloctrace.py + colsim.py): each expansion numbers its locals next < list <
+ * count < nodes, the first expansion highest. Retail's registers need the first level's count
+ * numbered between the second level's nodes and count, and the third level's count above its
+ * nodes (colsim --greedy: two renumberings, no single one); no declaration order can do that, so
+ * the count is probably not a local of the expansion in retail. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;
