@@ -16,6 +16,7 @@
  * health floor) between 0.0f and 1.0f. */
 #define MSL_LIST_ACCESSORS
 #define MSL_NEW_INLINE_BAD_ALLOC
+#define PTRVECTOR_ULONG
 #include <list>
 
 #include <boost/bind.hpp>
@@ -41,6 +42,9 @@
 #include "boost/weak_ptr.hpp"
 #include <dolphin/types.h>
 #include "size_assert.h"
+/* The numbers of the objects broken this frame: a std::vector<u32>, which MSL builds on
+ * vector<void *> (Game/PtrVector.h); Game/FleetHolder.cpp emits the game's copies of its functions. */
+#include "Game/PtrVector.h"
 
 /* The orphan RTTI base lists that start this unit's .data (see docs/matching-gadgets.md). */
 #include "Game/TNumEdit.h"
@@ -150,30 +154,6 @@ float fn_8040CE74(Vec3f *v);
 
 /* fn_8040CD74 returns a - b by value (as in Game/AudioChannel.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
-
-/* The numbers of the stones broken this frame (see Game/RollCircle.cpp). */
-struct UnkIndexVector_800CC35C;
-
-extern "C" {
-void fn_800CE48C(UnkIndexVector_800CC35C *vector);
-void fn_800CD7FC(UnkIndexVector_800CC35C *vector, short flag);
-void fn_800CE1F0(UnkIndexVector_800CC35C *vector, u32 count);
-void fn_800CC35C(UnkIndexVector_800CC35C *vector, const u32 &value);
-bool fn_800CC494(UnkIndexVector_800CC35C *vector);
-u32 *fn_800CC454(UnkIndexVector_800CC35C *vector);
-u32 *fn_800CC414(UnkIndexVector_800CC35C *vector);
-void fn_800CD640(UnkIndexVector_800CC35C *vector);
-}
-
-struct UnkIndexVector_800CC35C {
-    UnkIndexVector_800CC35C() {
-        fn_800CE48C(this);
-    }
-
-    /* 0x0 */ u32 field_0x0;
-    /* 0x4 */ u32 m_size;
-    /* 0x8 */ u32 *m_data;
-};
 
 /* Copies value into vector through the game's out-of-line assignment (as in
  * Game/ElecFootingRotate.cpp). */
@@ -312,7 +292,7 @@ class StonePole {
     /* 0x30 */ std::list<boost::shared_ptr<FallingStone> > m_stones;
     /* 0x3C */ PoleHolder *m_holder;
     /* 0x40 */ UnkPlacement_800C9CD0 *m_owner;
-    /* 0x44 */ UnkIndexVector_800CC35C m_broken;
+    /* 0x44 */ std::vector<u32> m_broken;
     /* 0x50 */ s32 m_state; /* 0 standing, 1 falling, 3 fallen */
     /* 0x54 */ u8 m_softBroken;
     /* 0x55 */ u8 m_motionStopped;
@@ -660,8 +640,8 @@ StonePole::StonePole(PoleHolder *holder, UnkPlacement_800C9CD0 *owner)
     : m_soundPlayed(0), m_holder(holder), m_owner(owner), m_state(0), m_softBroken(0),
       m_motionStopped(0) {
     m_stones.clear();
-    fn_800CD640(&m_broken);
-    fn_800CE1F0(&m_broken, 5);
+    m_broken.clear();
+    m_broken.reserve(5);
     m_chara = fn_8015CD90(0x2D, 4);
     m_chara.get()->field_0x30 = 1;
     m_model = fn_8015F800(1, "STONEPOLE.BIN");
@@ -684,12 +664,11 @@ StonePole::~StonePole() {
     if (m_state > 0) {
         fn_800C9B34(m_owner);
     }
-    fn_800CD7FC(&m_broken, -1);
 }
 
 bool StonePole::IsBroken(u32 index) {
-    if (!fn_800CC494(&m_broken)) {
-        for (u32 *it = fn_800CC454(&m_broken); it != fn_800CC414(&m_broken); it++) {
+    if (!m_broken.empty()) {
+        for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             if (*it == index) {
                 return true;
             }
@@ -699,7 +678,7 @@ bool StonePole::IsBroken(u32 index) {
 }
 
 void StonePole::AddBroken(u32 index) {
-    fn_800CC35C(&m_broken, index);
+    m_broken.push_back(index);
 }
 
 FallingStone *StonePole::GetStone(u32 index) {
@@ -843,11 +822,11 @@ void StonePole::CreateStones() {
 }
 
 void StonePole::RemoveBroken() {
-    if (!fn_800CC494(&m_broken)) {
-        for (u32 *it = fn_800CC454(&m_broken); it != fn_800CC414(&m_broken); it++) {
+    if (!m_broken.empty()) {
+        for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             RemoveStone(*it);
         }
-        fn_800CD640(&m_broken);
+        m_broken.clear();
     }
 }
 

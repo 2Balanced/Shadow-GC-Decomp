@@ -191,6 +191,66 @@ template <class A> void **vector<void *, A>::erase(void **position) {
     --m_size;
     return position;
 }
+#elif defined(PTRVECTOR_RESERVE)
+/* Where PTRVECTOR_RESERVE is defined before this header (Game/FleetHolder.cpp, the unit that holds
+ * the game's reserve of vector<void *>, 0x800D15D8, and the forward copy it calls), reserve has its
+ * body. A partial specialization, so that reserve, a template member defined out of the class,
+ * comes out at the end of the unit as in the game. The capacity is stored with the (empty)
+ * allocator, as in <vector>; the helpers reserve calls out of line (the pair's first and second,
+ * max_size and allocate) are those of other units. */
+template <class A> class vector<void *, A> {
+  public:
+    vector() : m_cap(0) {
+        __ptrvec_nop();
+    }
+    ~vector() {
+        __ptrvec_nop();
+    }
+    void **begin() {
+        __ptrvec_nop();
+        return m_data;
+    }
+    void **end() {
+        __ptrvec_nop();
+        return m_data + m_size;
+    }
+    size_t size() const {
+        return m_size;
+    }
+    bool empty() const {
+        return m_size == 0;
+    }
+    void clear() {
+        m_size = 0;
+    }
+    size_t max_size() const {
+        return m_cap.first().max_size();
+    }
+    void push_back(void *const &x) {
+        __ptrvec_nop();
+    }
+    void reserve(size_t n);
+
+    /* 0x0 */ __vec_cap_pair<A, size_t> m_cap;
+    /* 0x4 */ size_t m_size;
+    /* 0x8 */ void **m_data;
+};
+
+/* Makes room for n elements (a copy of the whole storage when it grows). */
+template <class A> void vector<void *, A>::reserve(size_t n) {
+    if (n > m_cap.second()) {
+        if (n > max_size()) {
+            __msl_error("vector::reserve length error\n");
+        }
+        void **old = m_data;
+        m_data = m_cap.first().allocate(n, 0);
+        if (old != 0) {
+            copy(old, old + m_size, m_data);
+            m_cap.first().deallocate(old, m_cap.second());
+        }
+        m_cap.second() = n;
+    }
+}
 #else
 template <> class vector<void *, allocator<void *> > {
   public:
@@ -461,6 +521,64 @@ template <class T> class vector<T *, allocator<T *> > : public __ptrvec_imp<T> {
         imp::push_back(x);
     }
 };
+
+#ifdef PTRVECTOR_ULONG
+/* Only where PTRVECTOR_ULONG is defined before this header (Game/FleetHolder.cpp, which emits the
+ * game's copies, Game/RollCircle.cpp and Game/PoleHolder.cpp): std::vector<unsigned long> is built
+ * on vector<void *> the same way, through a layer of its own (the game's push_back, begin, end,
+ * empty, clear, constructor and destructor are each two small out-of-line functions, and reserve
+ * calls vector<void *>'s directly). The layer's name is invented. */
+template <class T> class __ptrvec_word_imp : public vector<void *, allocator<void *> > {
+  public:
+    typedef vector<void *, allocator<void *> > base;
+
+    __ptrvec_word_imp() {}
+    ~__ptrvec_word_imp() {}
+    T *begin() {
+        return (T *)base::begin();
+    }
+    T *end() {
+        return (T *)base::end();
+    }
+    bool empty() const {
+        return base::empty();
+    }
+    void clear() {
+        base::clear();
+    }
+    void push_back(const T &x) {
+        base::push_back((void *const &)x);
+    }
+};
+
+template <> class vector<unsigned long, allocator<unsigned long> > : public __ptrvec_word_imp<unsigned long> {
+  public:
+    typedef __ptrvec_word_imp<unsigned long> imp;
+    typedef unsigned long *iterator;
+
+    vector() {}
+    ~vector() {}
+    iterator begin() {
+        return imp::begin();
+    }
+    iterator end() {
+        return imp::end();
+    }
+    bool empty() const {
+        return imp::empty();
+    }
+    void clear() {
+        imp::clear();
+    }
+    void reserve(size_t n) {
+        __ptrvec_nop();
+        imp::reserve(n);
+    }
+    void push_back(const unsigned long &x) {
+        imp::push_back(x);
+    }
+};
+#endif
 
 #endif
 

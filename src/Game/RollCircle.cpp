@@ -10,6 +10,7 @@
  * last-defined first). */
 #define MSL_LIST_ACCESSORS
 #define MSL_NEW_INLINE_BAD_ALLOC
+#define PTRVECTOR_ULONG
 #include <list>
 
 #include <boost/bind.hpp>
@@ -32,6 +33,9 @@
 #include "boost/weak_ptr.hpp"
 #include <dolphin/types.h>
 #include "size_assert.h"
+/* The numbers of the objects broken this frame: a std::vector<u32>, which MSL builds on
+ * vector<void *> (Game/PtrVector.h); Game/FleetHolder.cpp emits the game's copies of its functions. */
+#include "Game/PtrVector.h"
 
 /* The orphan RTTI base lists that start this unit's .data (see docs/matching-gadgets.md). */
 #include "Game/TNumEdit.h"
@@ -105,32 +109,6 @@ float fn_8040CE74(Vec3f *v);
 /* The vector routines as returning the game's vector class (as in Game/Vector3.h). */
 typedef Vector3 (*VectorTurnFn)(const Vec3f *v, float angle);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
-
-/* The numbers of the objects broken this frame (class name unknown): a std::vector of 4-byte
- * values whose instances an earlier unit emits (MSL's vector<void *> under a typed wrapper, as
- * fn_800CE1F0 shows); this unit calls them by address. */
-struct UnkIndexVector_800CC35C;
-
-extern "C" {
-void fn_800CE48C(UnkIndexVector_800CC35C *vector);
-void fn_800CD7FC(UnkIndexVector_800CC35C *vector, short flag);
-void fn_800CE1F0(UnkIndexVector_800CC35C *vector, u32 count);
-void fn_800CC35C(UnkIndexVector_800CC35C *vector, const u32 &value);
-bool fn_800CC494(UnkIndexVector_800CC35C *vector);
-u32 *fn_800CC454(UnkIndexVector_800CC35C *vector);
-u32 *fn_800CC414(UnkIndexVector_800CC35C *vector);
-void fn_800CD640(UnkIndexVector_800CC35C *vector);
-}
-
-struct UnkIndexVector_800CC35C {
-    UnkIndexVector_800CC35C() {
-        fn_800CE48C(this);
-    }
-
-    /* 0x0 */ u32 field_0x0;
-    /* 0x4 */ u32 m_size;
-    /* 0x8 */ u32 *m_data;
-};
 
 /* Converts degrees to radians (name inferred; as in Game/ElecFootingRotate.cpp). */
 inline float DegToRad(float degrees) {
@@ -246,7 +224,7 @@ class RollCircle : public Gadget {
     /* 0x54 */ Vec3f m_objAngle;
     /* 0x60 */ RollCircleParams m_params;
     /* 0x7C */ std::list<boost::shared_ptr<RollCircleObj> > m_objs;
-    /* 0x88 */ UnkIndexVector_800CC35C m_broken;
+    /* 0x88 */ std::vector<u32> m_broken;
     /* 0x94 */ u32 pad_0x94; /* the class size is a multiple of 8 */
 };
 SIZE_ASSERT(RollCircle, 0x98);
@@ -397,7 +375,7 @@ RollCircle::RollCircle(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), m_objAngle(0.0f, 0.0f, 0.0f) {
     m_name = s_taskName;
     m_objs.clear();
-    fn_800CD640(&m_broken);
+    m_broken.clear();
     LoadFromOwner(owner);
     if (owner->m_adapterState == 0) {
         ResetState();
@@ -405,11 +383,9 @@ RollCircle::RollCircle(Task *parent, UnkPlacement_800C9CD0 *owner)
     CreateObjs();
 }
 
-/* The vector is destroyed by a direct call to its destructor (retail calls the earlier unit's
- * out-of-line copy before the list's destructor). */
-RollCircle::~RollCircle() {
-    fn_800CD7FC(&m_broken, -1);
-}
+/* The vector of broken objects is destroyed first (retail calls Game/FleetHolder.cpp's out-of-line
+ * copy before the list's destructor). */
+RollCircle::~RollCircle() {}
 
 void RollCircle::Behave(float dt) {
     RemoveBroken();
@@ -446,7 +422,7 @@ void RollCircle::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_params.objAngleSpeedX = DegToRad(m_params.objAngleSpeedX);
     m_params.objAngleSpeedY = DegToRad(m_params.objAngleSpeedY);
     m_params.objAngleSpeedZ = DegToRad(m_params.objAngleSpeedZ);
-    fn_800CE1F0(&m_broken, m_params.objNum);
+    m_broken.reserve(m_params.objNum);
     fn_8040CE60(AsVec3f(m_offset));
     m_offset.z -= m_params.radius;
     m_offset = ((VectorTurnFn)fn_8040D0AC)(AsVec3f(m_offset), m_rotation.y);
@@ -478,8 +454,8 @@ void RollCircle::CreateObjs() {
 }
 
 bool RollCircle::IsBroken(u32 index) {
-    if (!fn_800CC494(&m_broken)) {
-        for (u32 *it = fn_800CC454(&m_broken); it != fn_800CC414(&m_broken); it++) {
+    if (!m_broken.empty()) {
+        for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             if (*it == index) {
                 return true;
             }
@@ -489,15 +465,15 @@ bool RollCircle::IsBroken(u32 index) {
 }
 
 void RollCircle::AddBroken(u32 index) {
-    fn_800CC35C(&m_broken, index);
+    m_broken.push_back(index);
 }
 
 void RollCircle::RemoveBroken() {
-    if (!fn_800CC494(&m_broken)) {
-        for (u32 *it = fn_800CC454(&m_broken); it != fn_800CC414(&m_broken); it++) {
+    if (!m_broken.empty()) {
+        for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             BreakObj(*it);
         }
-        fn_800CD640(&m_broken);
+        m_broken.clear();
         if (m_objs.empty()) {
             fn_800C9B34(m_owner);
             m_flags |= 1;

@@ -9,21 +9,89 @@
  * survives the gadget. Also here: Gadget's empty slot 0x14 (0x800CBC1C, which the gadget vtables
  * share) and the label function most parameter tables use (fn_800CBC20).
  *
- * Status: NonMatching, a first draft (wave 48). The unit was cut from the range at 0x800CBC1C
- * (text 0x800CBC1C-0x800D216C, see config/GUPE8P/splits.txt); the functions below follow the
- * disassembly but have not been matched yet. Member and method names are inferred. Definitions
- * are in reverse address order (deferred inlining emits functions last-defined first). */
+ * Status: NonMatching (wave 49): 253/255 functions match. The unit was cut in wave 48 (text
+ * 0x800CBC1C-0x800D216C, see config/GUPE8P/splits.txt). Member and method names are inferred.
+ * Definitions are in reverse address order (deferred inlining emits functions last-defined first).
+ *
+ * Wave 49 wrote EggCannonBullet::Tick, the EggCannon constructor (its two attack callbacks),
+ * EggCannon::Update (blinking and firing), EggFleet::ShowDebug, and gave the instances retail's
+ * shape: checked_delete<EggFleet>/<EggCannon> out of line (EnergyCore specialization),
+ * shared_ptr::reset, the vector<shared_ptr<EggCannon> > of MSL_VECTOR_MIDDLE/AT_OUTLINE/
+ * DESTROY_ALL_LATE+FIRST+OUTLINE, the std::vector<u32> that MSL builds on vector<void *>
+ * (Game/PtrVector.h, PTRVECTOR_ULONG; this unit has the game's copies of its functions, which
+ * Game/RollCircle.cpp and Game/PoleHolder.cpp call, and of vector<void *>::reserve,
+ * PTRVECTOR_RESERVE), and the shared std::swap of boost::function's any_pointer. fn_800D0B64 (the
+ * collision callback's assignment), fn_800CC978 (shared_ptr<GiMissionTarget>::reset) and
+ * fn_800CFDE4 (the result list's operator->) are extern "C" inline functions: other units call
+ * them by those names. The forward declaration of std::vector before every include puts
+ * vector<void *>::reserve ahead of the storage's members at the end of the unit, as in retail.
+ *
+ * Open:
+ * - EggCannon::AimBarrel: 6 rows, registers only. Retail keeps the angle from fn_8040F8FC in f1
+ *   until after pi/180 is computed (pi in f2, 60 in f3, the ratio back in f2); GC/2.7 stores it
+ *   first. Tried: DegToRad as (pi / 180) * d and d * (pi / 180); the bounds as named locals; the
+ *   ratio as a local; the products written out; `float angle = ...; m_barrelAngle = angle;`;
+ *   the assignment as the clamp's first argument (`fn_80070460(m_barrelAngle = angle, ...)`, the
+ *   closest: pi f2, 180 f0, 60 f3, but the ratio in f4 and the store last); shapesearch's pragma
+ *   sweep (opt_common_subs off: 6 rows).
+ * - __sinit_FleetHolder_cpp: retail reaches s_typeTemplates and s_types through one pooled base of
+ *   .data (r30 = section start, offsets 0x30/0x64/0x94/0x98); GC/2.7 addresses each by name here.
+ * - Function order (link only): __vec_base::at comes out among the weak vtables' functions (after
+ *   the control blocks' destructors) where retail has it after their dispose/get_deleter;
+ *   copy<void **, void **> comes out behind vector<void *>::reserve where retail has it ahead of
+ *   it, with the bind instances.
+ * - Data: .rodata matches up to the control blocks' names (0x804B6D5C): retail then has
+ *   bad_weak_ptr's and std::exception's names after EggCannon's, the bad_alloc names, and the
+ *   vector error strings last (at, insert, reserve); .data's weak vtables of exception,
+ *   bad_weak_ptr and sp_counted_base come out in another order and size (retail has their
+ *   zero-filled copies, 32 bytes more); .sdata keeps the TNumEdit-derived RTTI records (dropped by
+ *   the link) and has one RTTI record more than retail between EggCannon's and EggFleet's control
+ *   blocks. .sdata2 matches. */
+#define MSL_VECTOR_MIDDLE
 #define MSL_VECTOR_BACK
 #define MSL_VECTOR_AT
+#define MSL_VECTOR_AT_OUTLINE
 #define MSL_VECTOR_ERASE_ONE
 #define MSL_ALGORITHM_COPY
+#define PTRVECTOR_RESERVE
+#define PTRVECTOR_ULONG
+#define MSL_VECTOR_DESTROY_ALL_LATE
+#define MSL_VECTOR_DESTROY_ALL_FIRST
+#define MSL_VECTOR_DESTROY_ALL_OUTLINE
+/* GadgetCollision.h declares fn_800D0B64 as returning nothing; this unit has the game's copy,
+ * which returns its first argument, and declares it below. */
+#define fn_800D0B64 fn_800D0B64_GadgetCollision
+
+/* This unit's .data and .rodata are kept whole (its code reaches them through pooled base
+ * addresses), with an unreferenced constant block of the original headers in .rodata (as in
+ * Game/BkLarva.cpp): seven zero words before the CharaColliBase names, and a zero vector after the
+ * TNumEdit names. Game/CharaColliBaseCharInfo.h and Game/TNumEdit.h supply the RTTI base lists the
+ * .data starts with; the order of the casts sets their order. */
+static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+#include "Game/CharaColliBaseCharInfo.h"
+#include "Game/TNumEdit.h"
+static const float s_zeroVector[3] = {0.0f, 0.0f, 0.0f};
+namespace std {
+template <class T, class A> class vector;
+}
 #include <algorithm>
+#include <boost/function/function_base.hpp>
+
+/* std::swap for boost::function's functor pointer. The game has one shared copy of that instance
+ * (0x80019164); this overload, declared but not defined here (as in Game/Bomb.cpp), makes
+ * boost::function's swap call the shared one. */
+namespace std {
+void swap(boost::detail::function::any_pointer &a, boost::detail::function::any_pointer &b);
+} // namespace std
+
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 
 #include "Game/CharInfo.h"
+#include "Game/CharaColli.h"
 #include "Game/Vector3.h"
 #include "Game/CharaColliAttack.h"
+#include "Game/DebugDraw.h"
 #include "Game/Gadget.h"
 #include "Game/GadgetCharInfo.h"
 #include "Game/GadgetClassDesc.h"
@@ -41,6 +109,16 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 #include <vector>
+#include "Game/PtrVector.h"
+#undef fn_800D0B64
+
+namespace boost {
+/* boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out of line (boost
+ * 1.32's definition). */
+template <class T> inline void shared_ptr<T>::reset() {
+    this_type().swap(*this);
+}
+} // namespace boost
 
 using SonicteamUSA::System::CharaColli::AttackCallback;
 using SonicteamUSA::System::CharaColli::AttackCallbackParam;
@@ -59,9 +137,6 @@ namespace Collision {
 /* The hits of a collision query (class name from the RTTI of its shared_ptr control block). */
 class CollisionResultList;
 } // namespace Collision
-namespace CharaColli {
-class CharaColliBase;
-}
 } // namespace System
 } // namespace SonicteamUSA
 
@@ -73,11 +148,21 @@ class Target {
     void fn_800CCE38(const Vec3f *position) {
         AsVector3(m_position) = AsVector3(*position);
     }
+    /* Sets bits in the flags (name inferred; an inline function: retail calls the shared_ptr's
+     * operator-> out of line before it). */
+    void SetFlags(u32 bits) {
+        m_flags |= bits;
+    }
 
     /* 0x00 */ u8 field_0x0[0x8];
     /* 0x08 */ Vec3f m_position;
     /* 0x14 */ u8 field_0x14[0x30 - 0x14];
     /* 0x30 */ u32 m_flags;
+};
+
+/* A debug line on the caller's stack (layout unknown). */
+struct UnkDebugLine_80020A20 {
+    /* 0x00 */ u8 field_0x0[0x18];
 };
 
 extern "C" {
@@ -120,7 +205,7 @@ void fn_80166F88(GadgetParticle::GadgetParticleCtrl *ctrl);
 /* Targets and the mission targets (see Game/ArkCannon.cpp and Game/EscapePlane.cpp). */
 boost::shared_ptr<Target> fn_801E72DC(int flags);
 boost::shared_ptr<Target> fn_801E7128(const boost::weak_ptr<CharInfo> &owner, int flags);
-boost::shared_ptr<GiMissionTarget> fn_802B4254(int kind, int arg1, int type);
+boost::shared_ptr<GiMissionTarget> fn_802B4254(int kind, int type);
 void fn_802B4498(GiMissionTarget *target, float radius);
 void fn_802B4510(GiMissionTarget *target, u8 flag);
 void fn_802B44C8(GiMissionTarget *target, const Vec3f *position);
@@ -171,11 +256,13 @@ Mtx34f fn_80049778(const Vec3f *axis, float angle);
 void fn_80049690(void *frame, const Mtx34f *matrix);
 void fn_800493C4(void *frame, const Mtx34f *matrix);
 const float &fn_80070460(const float &value, const float &lowest, const float &highest);
-void fn_802E0AA0(const Mtx34f *matrix, const void *colour, float size);
-void fn_802E0C60(Vec3f *out, const Vec3f *centre, int arg2, float a, float b);
+/* Debug view: a line on the caller's stack, drawn in a colour, and a cylinder (see
+ * Game/BalloonGenerator.cpp). */
+void fn_802E0AA0(UnkDebugLine_80020A20 *line, const UnkDrawColor_802E0E84 *color, float width);
+void fn_802E0C60(const Vec3f *position, const Vec3f &rotation, int arg2, float halfHeight, float radius);
 /* The direction of a vector, and the Euler angles of a direction (behaviour inferred). */
-Vec3f fn_8040F760(const Vec3f *vector);
-void fn_800576CC(Vec3f *rotation, const Vec3f *direction);
+Vec2f fn_8040F760(const Vec3f &direction);
+Vec3f fn_800576CC(const Vec2f &angles);
 }
 
 /* A 32-bit flag word (struct name unknown; see Game/BASwitch.cpp). */
@@ -206,6 +293,75 @@ void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
 u32 fn_8040EA90(u32 n);
 }
 
+/* A node of a collision result's contact list: the contact's collider at 0xC, whose attribute
+ * bits are at 0x1C (names inferred; see Game/MeteorsHolder.cpp). */
+struct UnkColliContactCollider_8021E520 {
+    /* 0x00 */ u8 field_0x0[0x1C];
+    /* 0x1C */ u32 m_attributes;
+};
+struct UnkColliContactNode_800587A0 {
+    /* 0x00 */ u8 field_0x0[0xC];
+    /* 0x0C */ UnkColliContactCollider_8021E520 *m_collider;
+};
+
+/* An iterator over a contact list (layout from fn_8001EDFC; see Game/MeteorsHolder.cpp). */
+struct UnkColliContactIter_8001EDFC {
+    UnkColliContactIter_8001EDFC(UnkColliContactNode_800587A0 *node) : m_node(node) {}
+
+    UnkColliContactNode_800587A0 *m_node;
+};
+
+/* A sphere: centre and radius (built by fn_80021C04). */
+struct UnkSphere_80021C04 {
+    /* 0x00 */ float center[3];
+    /* 0x0C */ float radius;
+};
+
+extern "C" {
+/* The contact list of a collision result: its first and end nodes, the iterator's
+ * post-increment, and a contact's collider (see Game/MeteorsHolder.cpp and Game/ThrowBomb.cpp). */
+UnkColliContactNode_800587A0 *fn_8001EE04(SonicteamUSA::System::Collision::CollisionResultList *list);
+UnkColliContactNode_800587A0 *fn_8001EDEC(SonicteamUSA::System::Collision::CollisionResultList *list);
+UnkColliContactIter_8001EDFC fn_80027374(UnkColliContactIter_8001EDFC *it, int);
+boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> fn_800587A0(UnkColliContactNode_800587A0 *node);
+/* The collision world, a sphere from a centre and a radius, the sweep of a sphere through the
+ * world, and the release of its result (see Game/MeteorsHolder.cpp). */
+void *fn_80020D40(void);
+void fn_80021C04(UnkSphere_80021C04 *sphere, const Vec3f *center, float radius);
+SonicteamUSA::System::Collision::CollisionResultList *fn_80021934(void *world, const UnkSphere_80021C04 *sphere,
+                                                                  const Vec3f *velocity, int arg3, int arg4,
+                                                                  int arg5, void *filter, void *self, int arg8);
+void fn_80026FB4(SonicteamUSA::System::Collision::CollisionResultList *list, int arg1);
+/* Shakes the camera around a character info (see Game/MeteorsHolder.cpp). */
+void fn_801DD0BC(GadgetCharInfo *charInfo, int arg1, float arg2, int arg3);
+}
+
+/* Retail releases a collision result list through its out-of-line release (fn_80026FB4; see
+ * Game/MeteorsHolder.cpp). */
+namespace boost {
+template <> inline void checked_delete<SonicteamUSA::System::Collision::CollisionResultList>(
+    SonicteamUSA::System::Collision::CollisionResultList *x) {
+    fn_80026FB4(x, 1);
+}
+} // namespace boost
+
+/* The result list a shared_ptr holds: its operator->, an inline function whose out-of-line copy
+ * other units call by address. */
+extern "C" inline SonicteamUSA::System::Collision::CollisionResultList *
+fn_800CFDE4(const boost::shared_ptr<SonicteamUSA::System::Collision::CollisionResultList> *hits) {
+    return hits->operator->();
+}
+
+/* The halfword at 0x4 of a collider (meaning unknown; see CharaColliBase::GetType). */
+inline u16 ColliType(SonicteamUSA::System::CharaColli::CharaColliBase *colli) {
+    return *reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(colli) + 4);
+}
+
+/* Degrees to radians. */
+inline float DegToRad(float degrees) {
+    return degrees * (lbl_805FAD38 / 180.0f);
+}
+
 /* fn_8040CD74 called as returning a - b by value (see Game/ArkCannon.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -227,10 +383,6 @@ struct UnkGameState_8057D6A0 {
 };
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-/* Sets a collider's flags through its slot 0x58 (behaviour inferred). */
-inline void CallSetFlags(SonicteamUSA::System::CharaColli::CharaColliBase *colli, u32 flags, int arg2) {
-    (*(void (**)(void *, u32, int))(*(u8 **)colli + 0x58))(colli, flags, arg2);
-}
 
 /* What a fleet type is made of (struct name unknown; names inferred). */
 struct EggFleetType {
@@ -279,10 +431,13 @@ static const float s_shotSpeed = DynamicFloat(250.0f);
 static const float s_shotNear = DynamicFloat(10.0f);
 static const float s_shotRange = DynamicFloat(10000.0f);
 
+/* The health of each fleet type's cannons (the type records refer to them). */
+static const float s_health[2] = {80.0f, 120.0f};
+
 static EggFleetType s_typeTemplates[2] = {
-    {80.0f, s_battleHeight, 3, s_battleNodes, s_battleSmoke, 1, 5, 0x43, {0x7346, 0x7347, 0x7348},
+    {s_health[0], s_battleHeight, 3, s_battleNodes, s_battleSmoke, 1, 5, 0x43, {0x7346, 0x7347, 0x7348},
      &s_battleTarget, s_battleRadius, 0},
-    {120.0f, s_motherHeight, 8, s_motherNodes, s_motherSmoke, 0, -2, 0x44, {0x7346, 0x7347, 0x7348},
+    {s_health[1], s_motherHeight, 8, s_motherNodes, s_motherSmoke, 0, -2, 0x44, {0x7346, 0x7347, 0x7348},
      &s_motherTarget, s_motherRadius, 1},
 };
 static EggFleetType s_types[2] = {s_typeTemplates[0], s_typeTemplates[1]};
@@ -378,6 +533,10 @@ class EggCannon {
     void PlaceBarrel();
     void FindBarrel();
     void OnAttack(AttackCallbackParam &param);
+    /* Asks the cannon to fire (name inferred). */
+    void Fire() {
+        fn_80014E1C(&m_flags.m_bits, 0);
+    }
 
     /* 0x00 */ u32 m_index;
     /* 0x04 */ EggFleet *m_fleet;
@@ -411,13 +570,46 @@ class EggCannonBullet : public Task {
     /* 0x38 */ boost::shared_ptr<Target> m_target;
     /* 0x40 */ boost::shared_ptr<GadgetParticle::GadgetParticleCtrl> m_smoke;
     /* 0x48 */ s32 m_state; /* 0 flying, 1 flying on, 2 hit */
-    /* 0x4C */ Vec3f m_goal;
-    /* 0x58 */ Vec3f m_direction;
+    /* 0x4C */ Vector3 m_goal;
+    /* 0x58 */ Vector3 m_direction;
     /* 0x64 */ float m_distance;
     /* 0x68 */ float m_spin;
     /* 0x6C */ u32 field_0x6C;
 };
 SIZE_ASSERT(EggCannonBullet, 0x70);
+
+/* Retail keeps boost::checked_delete<EggFleet> and <EggCannon> out of line and the destructors at
+ * their own places; these specializations give that under GC/2.7 (see docs/research-notes.md,
+ * EnergyCore). */
+inline void DeleteFleet(EggFleet *fleet) {
+    delete fleet;
+}
+inline void DeleteCannon(EggCannon *cannon) {
+    delete cannon;
+}
+namespace boost {
+template <> inline void checked_delete<EggFleet>(EggFleet *x) {
+    DeleteFleet(x);
+}
+template <> inline void checked_delete<EggCannon>(EggCannon *x) {
+    DeleteCannon(x);
+}
+} // namespace boost
+
+/* The model's collision callback (the class whose assignment this is is not known): assigns
+ * callback and returns the callback assigned to. An inline function whose out-of-line copy other
+ * units call by address (they declare it through Game/GadgetCollision.h). */
+extern "C" inline boost::function1<void, ColliDetectArgs &> *
+fn_800D0B64(boost::function1<void, ColliDetectArgs &> *target, const boost::function1<void, ColliDetectArgs &> &callback) {
+    *target = callback;
+    return target;
+}
+
+/* shared_ptr<GiMissionTarget>::reset, written out: an inline function whose out-of-line copy
+ * other units call by address. */
+extern "C" inline void fn_800CC978(boost::shared_ptr<GiMissionTarget> *target) {
+    boost::shared_ptr<GiMissionTarget>().swap(*target);
+}
 
 /* The label function most parameter tables use: the label of the row asked for. */
 struct UnkLabelQuery_800CBC20 {
@@ -429,34 +621,32 @@ const char *EggCannonBullet::s_taskName = "EggCannonBullet";
 
 EggCannonBullet::EggCannonBullet(Task *parent, const Vec3f &position, const Vec3f &direction,
                                  const Vec3f &goal)
-    : Task(parent), m_state(0), m_goal(goal), m_direction(direction) {
+    : Task(parent), m_state(0), m_goal(AsVector3(goal)), m_direction(AsVector3(direction)) {
     m_distance = 0.0f;
     m_spin = 0.0f;
     m_name = s_taskName;
-    fn_8040CE74(&m_direction);
+    fn_8040CE74(AsVec3f(m_direction));
     m_chara = fn_8015CD90(0x31, 4);
     fn_800091D0(&m_chara->m_position, &position);
-    Vec3f heading = fn_8040F760(&m_direction);
-    Vec3f rotation;
-    fn_800576CC(&rotation, &heading);
-    m_chara->m_rotation.x = rotation.x;
-    m_chara->m_rotation.y = rotation.y;
-    m_chara->m_rotation.z = rotation.z;
+    m_chara->m_rotation = fn_800576CC(fn_8040F760(reinterpret_cast<const Vec3f &>(m_direction)));
     m_model = fn_8015F800(1, "EGGFLEET.BIN");
     fn_801629D8(m_model.get(), "CannonBullet", 0);
     m_model->fn_80161F08("CannonBulletColli", m_chara);
-    fn_800D0B64(&m_model->field_0x4, boost::bind(&EggCannonBullet::OnColliDetect, this, _1));
-    boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> colli =
-        fn_80161518(m_model.get(), "CannonBulletColli").lock();
-    if (colli.get() != 0) {
-        CallSetFlags(colli.get(), 0x100100, -1);
-    }
-    boost::shared_ptr<CharaColliAttack> attack = fn_80161334(m_model.get(), "CannonBulletColli").lock();
-    if (attack.get() != 0) {
-        fn_80096B64(attack.get(), 1, boost::bind(&EggCannonBullet::OnAttack, this, _1));
+    fn_800D0B64(reinterpret_cast<boost::function1<void, ColliDetectArgs &> *>(m_model->field_0x4),
+                boost::function1<void, ColliDetectArgs &>(boost::bind(&EggCannonBullet::OnColliDetect, this, _1)));
+    {
+        boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> colli =
+            fn_80161518(m_model.get(), "CannonBulletColli").lock();
+        if (colli.get() != 0) {
+            colli->SetAttributes(0x100100, -1);
+        }
+        boost::shared_ptr<CharaColliAttack> attack = fn_80161334(m_model.get(), "CannonBulletColli").lock();
+        if (attack.get() != 0) {
+            fn_80096B64(attack.get(), 1, boost::bind(&EggCannonBullet::OnAttack, this, _1));
+        }
     }
     m_target = fn_801E7128(m_chara, 0x2800);
-    m_target->m_flags |= 1;
+    m_target->SetFlags(1);
     UpdateMatrix();
     m_smoke = fn_80166AF4();
     UnkParticleAttach_80169D00 attach;
@@ -469,21 +659,73 @@ EggCannonBullet::EggCannonBullet(Task *parent, const Vec3f &position, const Vec3
 EggCannonBullet::~EggCannonBullet() {}
 
 void EggCannonBullet::Tick(float dt) {
-    if (m_model.get() != 0) {
-        m_model->fn_80162FB0(dt);
+    switch (m_state) {
+    case 0: {
+        Mtx34f turn;
+        Vector3 direction(m_direction);
+        Vector3 toGoal = AsVector3(((VectorSubtractFn)fn_8040CD74)(AsVec3f(m_goal), &m_chara->m_position));
+        fn_8040CE74(AsVec3f(toGoal));
+        fn_8040CE74(AsVec3f(direction));
+        float angle = fn_8040F8FC(AsVec3f(direction), AsVec3f(toGoal));
+        Vector3 axis = AsVector3(fn_8040CFB8(AsVec3f(direction), AsVec3f(toGoal)));
+        float step = dt * DegToRad(150.0f);
+        fn_8040C148(&turn, &(const Mtx34f &)fn_80049778(AsVec3f(axis), angle < step ? angle : step));
+        fn_800091D0(AsVec3f(m_direction), &(const Vec3f &)fn_8040B67C(&turn, AsVec3f(m_direction)));
+        AsVector3(m_chara->field_0x18) = m_direction * (s_shotSpeed * dt);
+        Vector3 flat = AsVector3(((VectorSubtractFn)fn_8040CD74)(AsVec3f(m_goal), &m_chara->m_position));
+        flat.y = 0.0f;
+        if (fn_8040CF50(AsVec3f(flat)) < s_shotNear) {
+            m_state = 1;
+        }
+        m_spin += dt * DegToRad(720.0f);
+        break;
     }
-}
-
-void EggCannonBullet::OnAttack(AttackCallbackParam &param) {
-    param.m_result = 3;
-    if (m_state != 2) {
-        m_state = 2;
+    case 1:
+        AsVector3(m_chara->field_0x18) = m_direction * (s_shotSpeed * dt);
+        m_spin += dt * DegToRad(720.0f);
+        break;
+    case 2:
+        fn_8016198C(m_model.get(), "CannonBulletColli");
+        fn_801DD0BC(m_chara.get(), 1, 3.0f, 7);
+        fn_80166F88(m_smoke.get());
+        m_flags |= 1;
+        return;
     }
-}
-
-void EggCannonBullet::OnColliDetect(ColliDetectArgs &args) {
-    if (m_state != 2) {
+    AddVector(m_chara->m_position, m_chara->field_0x18);
+    m_chara->m_rotation = fn_800576CC(fn_8040F760(reinterpret_cast<const Vec3f &>(m_direction)));
+    m_chara->m_rotation.z = m_spin;
+    m_distance += fn_8040CF50(&m_chara->field_0x18);
+    UpdateMatrix();
+    m_model->fn_80162FB0(dt);
+    if (m_smoke.get() != 0) {
+        fn_8016761C(m_smoke.get(), dt);
+    }
+    if (m_distance > s_shotRange) {
         m_state = 2;
+        return;
+    }
+    boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> colli =
+        fn_80161518(m_model.get(), "CannonBulletColli").lock();
+    if (colli.get() != 0) {
+        UnkSphere_80021C04 sphere;
+        fn_80021C04(&sphere, &m_chara.get()->m_position, s_shotRadius);
+        Vector3 velocity(AsVector3(m_chara.get()->field_0x18));
+        boost::shared_ptr<SonicteamUSA::System::Collision::CollisionResultList> hits(
+            fn_80021934(fn_80020D40(), &sphere, AsVec3f(velocity), 3, ColliType(colli.get()), 0, 0, 0, 0));
+        if (hits.get() != 0) {
+            for (UnkColliContactIter_8001EDFC it(fn_8001EE04(fn_800CFDE4(&hits))); it.m_node != fn_8001EDEC(fn_800CFDE4(&hits));
+                 fn_80027374(&it, 0)) {
+                if ((it.m_node->m_collider->m_attributes & 0x40018) == 0) {
+                    boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> other =
+                        fn_800587A0(it.m_node).lock();
+                    if (other.get() != 0 && other == colli) {
+                        continue;
+                    }
+                    m_state = 2;
+                    return;
+                }
+            }
+        }
     }
 }
 
@@ -502,6 +744,19 @@ void EggCannonBullet::UpdateMatrix() {
     }
 }
 
+void EggCannonBullet::OnColliDetect(ColliDetectArgs &args) {
+    if (m_state != 2) {
+        m_state = 2;
+    }
+}
+
+void EggCannonBullet::OnAttack(AttackCallbackParam &param) {
+    param.m_result = 3;
+    if (m_state != 2) {
+        m_state = 2;
+    }
+}
+
 EggCannon::EggCannon(u32 index, EggFleet *fleet) : m_index(index), m_fleet(fleet) {
     m_baseAngle = 0.0f;
     m_barrelAngle = 0.0f;
@@ -510,9 +765,27 @@ EggCannon::EggCannon(u32 index, EggFleet *fleet) : m_index(index), m_fleet(fleet
     m_barrelChara = fn_8015CD90(0x31, 4);
     m_barrelChara->field_0x30 = 1;
     m_base = fn_8015F800(1, "EGGFLEET.BIN");
+    fn_801629D8(m_base.get(), "CannonBase", 0);
     m_barrel = fn_8015F800(1, "EGGFLEET.BIN");
+    fn_801629D8(m_barrel.get(), "CannonBarrel", 0);
+    m_base->fn_80161F08("CannonBaseColli", m_baseChara);
+    m_barrel->fn_80161F08("CannonBarrelColli", m_barrelChara);
+    {
+    boost::shared_ptr<CharaColliAttack> baseAttack = fn_80161334(m_base.get(), "CannonBaseColli").lock();
+    boost::shared_ptr<CharaColliAttack> barrelAttack = fn_80161334(m_barrel.get(), "CannonBarrelColli").lock();
+    if (baseAttack.get() != 0) {
+        baseAttack->field_0x54 = 0;
+        baseAttack->field_0x55 = 1;
+        baseAttack->m_attackCallback = AttackCallback(boost::bind(&EggCannon::OnAttack, this, _1));
+    }
+    if (barrelAttack.get() != 0) {
+        barrelAttack->field_0x54 = 0;
+        barrelAttack->field_0x55 = 1;
+        barrelAttack->m_attackCallback = AttackCallback(boost::bind(&EggCannon::OnAttack, this, _1));
+    }
+    }
     m_target = fn_801E7128(m_baseChara, 0x2800);
-    m_target->m_flags |= 1;
+    m_target->SetFlags(1);
     FindBase();
     PlaceBase();
     FindBarrel();
@@ -535,6 +808,29 @@ void EggCannon::Update(float dt) {
     PlaceBarrel();
     m_base->fn_80162FB0(dt);
     m_barrel->fn_80162FB0(dt);
+    if (m_fleet->m_flags.Test(3)) {
+        if (lbl_8057D6A0.m_frame & 2) {
+            fn_80162790(m_base.get());
+            fn_80162790(m_barrel.get());
+        } else {
+            fn_8016271C(m_base.get());
+            fn_8016271C(m_barrel.get());
+        }
+    } else if (m_fleet->m_flags.Test(4)) {
+        fn_8016271C(m_base.get());
+        fn_8016271C(m_barrel.get());
+    }
+    if (m_flags.Test(0)) {
+        Vector3 direction(0.0f, 1.0f, 0.0f);
+        fn_800091D0(AsVec3f(direction), &(const Vec3f &)fn_8040B67C(&m_barrelMatrix, AsVec3f(direction)));
+        fn_800091D0(AsVec3f(direction),
+                    &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(AsVec3f(direction), &m_barrelChara->m_position));
+        fn_8040CE74(AsVec3f(direction));
+        Vector3 start = AsVector3(fn_8040CDD0(&m_barrelChara->m_position, &(const Vec3f &)(direction * s_shotOffset)));
+        new EggCannonBullet(fn_801EB304(fn_8001C4F8(), 11), *AsVec3f(start), *AsVec3f(direction), enemy->m_position);
+        fn_801D54F4(fn_80053164(), m_fleet->m_type->m_sounds[1], m_barrelChara.get(), 0, 1);
+        m_flags.Reset(0);
+    }
 }
 
 void EggCannon::Reload() {
@@ -555,18 +851,6 @@ void EggCannon::FindBase() {
     }
 }
 
-void EggCannon::PlaceBase() {
-    if (m_base.get() != 0) {
-        Mtx34f turn;
-        fn_8040C148(&turn, &lbl_805E0720);
-        fn_8040B848(&turn, m_baseAngle);
-        fn_8040C148(&m_baseMatrix, &(const Mtx34f &)fn_8001E044(&m_baseMatrix, &turn));
-        fn_80049690(m_baseChara.get(), &m_baseMatrix);
-        fn_800493C4(&m_baseChara->m_rotation, &m_baseMatrix);
-        m_base->fn_801633DC(&m_baseMatrix);
-    }
-}
-
 void EggCannon::AimBase(boost::shared_ptr<CharInfo> enemy, float dt) {
     Mtx34f matrix;
     fn_8040C148(&matrix, &(const Mtx34f &)fn_8040BEF8(&m_baseMatrix));
@@ -581,10 +865,34 @@ void EggCannon::AimBase(boost::shared_ptr<CharInfo> enemy, float dt) {
     }
 }
 
+void EggCannon::PlaceBase() {
+    if (m_base.get() != 0) {
+        Mtx34f turn;
+        fn_8040C148(&turn, &lbl_805E0720);
+        fn_8040B848(&turn, m_baseAngle);
+        fn_8040C148(&m_baseMatrix, &(const Mtx34f &)fn_8001E044(&m_baseMatrix, &turn));
+        fn_80049690(m_baseChara.get(), &m_baseMatrix);
+        fn_800493C4(&m_baseChara->m_rotation, &m_baseMatrix);
+        m_base->fn_801633DC(&m_baseMatrix);
+    }
+}
+
 void EggCannon::FindBarrel() {
     if (m_barrel.get() != 0) {
         fn_80169EF0(&m_barrelMatrix, m_base, 2, 0xFDF60);
     }
+}
+
+void EggCannon::AimBarrel(boost::shared_ptr<CharInfo> enemy, float dt) {
+    Mtx34f matrix;
+    fn_8040C148(&matrix, &(const Mtx34f &)fn_8040BEF8(&m_barrelMatrix));
+    Vector3 local(AsVector3(fn_8040B67C(&matrix, &enemy->m_position)));
+    Vector3 forward(0.0f, 1.0f, 0.0f);
+    local.x = 0.0f;
+    fn_8040CE74(AsVec3f(local));
+    Vector3 side(AsVector3(fn_8040CFB8(AsVec3f(forward), AsVec3f(local))));
+    m_barrelAngle = fn_8040F8FC(AsVec3f(forward), AsVec3f(local));
+    m_barrelAngle = fn_80070460(m_barrelAngle, DegToRad(0.0f), DegToRad(60.0f));
 }
 
 void EggCannon::PlaceBarrel() {
@@ -600,23 +908,6 @@ void EggCannon::PlaceBarrel() {
     if (m_target.get() != 0) {
         m_target->fn_800CCE38(&m_barrelChara->m_position);
     }
-}
-
-/* Degrees to radians. */
-inline float DegToRad(float degrees) {
-    return (lbl_805FAD38 / 180.0f) * degrees;
-}
-
-void EggCannon::AimBarrel(boost::shared_ptr<CharInfo> enemy, float dt) {
-    Mtx34f matrix;
-    fn_8040C148(&matrix, &(const Mtx34f &)fn_8040BEF8(&m_barrelMatrix));
-    Vector3 local(AsVector3(fn_8040B67C(&matrix, &enemy->m_position)));
-    Vector3 forward(0.0f, 1.0f, 0.0f);
-    local.x = 0.0f;
-    fn_8040CE74(AsVec3f(local));
-    Vector3 side(AsVector3(fn_8040CFB8(AsVec3f(forward), AsVec3f(local))));
-    m_barrelAngle = fn_8040F8FC(AsVec3f(forward), AsVec3f(local));
-    m_barrelAngle = fn_80070460(m_barrelAngle, DegToRad(0.0f), DegToRad(60.0f));
 }
 
 void EggCannon::Explode() {
@@ -660,9 +951,7 @@ void EggCannon::OnAttack(AttackCallbackParam &param) {
 }
 
 EggFleet::EggFleet(FleetHolder *holder, UnkPlacement_800C9CD0 *owner)
-    : m_holder(holder), m_owner(owner), m_state(0) {
-    m_travel = 0.0f;
-    m_hitTime = 0.0f;
+    : m_holder(holder), m_owner(owner), m_state(0), m_travel(0.0f), m_hitTime(0.0f) {
     m_type = &s_types[m_holder->m_params.type];
     m_chara = fn_8015CD90(0x30, 4);
     m_chara->field_0x30 = 1;
@@ -678,16 +967,18 @@ EggFleet::EggFleet(FleetHolder *holder, UnkPlacement_800C9CD0 *owner)
     m_model = fn_8015F800(1, "EGGFLEET.BIN");
     m_model->fn_80162A68(m_holder->m_params.type, 0);
     fn_80161FC8(m_model.get(), m_holder->m_params.type, m_chara);
-    boost::shared_ptr<CharaColliAttack> collision =
-        fn_80161428(m_model.get(), m_holder->m_params.type).lock();
-    if (collision.get() != 0) {
-        collision->field_0x54 = 0;
-        collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&EggFleet::OnAttack, this, _1));
+    {
+        boost::shared_ptr<CharaColliAttack> collision =
+            fn_80161428(m_model.get(), m_holder->m_params.type).lock();
+        if (collision.get() != 0) {
+            collision->field_0x54 = 0;
+            collision->field_0x55 = 1;
+            collision->m_attackCallback = AttackCallback(boost::bind(&EggFleet::OnAttack, this, _1));
+        }
     }
     m_target = fn_801E72DC(0x800);
-    m_target->m_flags |= 1;
-    m_missionTarget = fn_802B4254(0, 0, m_type->m_targetType);
+    m_target->SetFlags(1);
+    m_missionTarget = fn_802B4254(0, m_type->m_targetType);
     fn_802B4498(m_missionTarget.get(), m_type->m_targetRadius);
     fn_802B4510(m_missionTarget.get(), 1);
     UpdateMatrix();
@@ -775,7 +1066,7 @@ void EggFleet::Update(float dt) {
             m_fireTime -= dt;
             if (m_fireTime < 0.0f) {
                 u32 index = fn_8040EA90(m_cannons.size());
-                fn_80014E1C(&m_cannons.at(index)->m_flags.m_bits, 0);
+                m_cannons.at(index)->Fire();
                 m_fireTime = m_holder->m_params.fireTiming;
             }
         }
@@ -881,6 +1172,14 @@ bool EggFleet::IsEnemyInRange() {
     return true;
 }
 
+void EggFleet::OnAttack(AttackCallbackParam &param) {
+    param.m_result = 1;
+    Damage(fn_8015D570(param), param.m_damage);
+    if (m_flags.Test(1)) {
+        param.m_result = 3;
+    }
+}
+
 void EggFleet::Damage(const boost::shared_ptr<CharInfo> &attacker, float damage) {
     if (!m_flags.Test(1) && m_state != 2) {
         EggFleetData *data = dynamic_cast<EggFleetData *>(m_owner->m_adapterState);
@@ -895,14 +1194,6 @@ void EggFleet::Damage(const boost::shared_ptr<CharInfo> &attacker, float damage)
             m_flags.Set(3);
             m_hitTime = 0.5f;
         }
-    }
-}
-
-void EggFleet::OnAttack(AttackCallbackParam &param) {
-    param.m_result = 1;
-    Damage(fn_8015D570(param), param.m_damage);
-    if (m_flags.Test(1)) {
-        param.m_result = 3;
     }
 }
 
@@ -925,7 +1216,7 @@ void EggFleet::Sink() {
             target->AddCount(1, 0);
         }
     }
-    m_missionTarget.reset();
+    fn_800CC978(&m_missionTarget);
     m_state = 2;
 }
 
@@ -980,10 +1271,20 @@ void EggFleet::RemoveCannon(u32 index) {
 }
 
 void EggFleet::ShowDebug() {
+    UnkDebugLine_80020A20 segment;
     Vec3f position;
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_800C9F14(m_owner, &position);
     fn_800C9ED4(m_owner, &rotation);
+    fn_802E0C60(&position, Vec3f(0.5f * lbl_805FAD38, 0.0f, 0.0f), 0, m_holder->m_params.height,
+                m_holder->m_params.range);
+    Vec3f direction(0.0f, 0.0f, 1.0f);
+    fn_800091D0(&direction, &(const Vec3f &)fn_8040D044(&direction, rotation.z));
+    fn_800091D0(&direction, &(const Vec3f &)fn_8040D118(&direction, rotation.x));
+    fn_800091D0(&direction, &(const Vec3f &)fn_8040D0AC(&direction, rotation.y));
+    fn_8040CE38(&direction, m_holder->m_params.moveLength);
+    fn_80020A20(&segment, &position, &(const Vec3f &)fn_8040CDD0(&position, &direction));
+    fn_802E0AA0(&segment, &lbl_805F06D8, 5.0f);
 }
 
 FleetHolder::FleetHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
@@ -1053,3 +1354,5 @@ GadgetParamDesc lbl_80522D78[] = {
 GadgetClassDesc lbl_80522E90 = {
     "EggFleet", fn_800CC030, fn_800CC02C, FleetHolder::Instantiate, 0, 0, 0x1069, 1, 0, 0x1E, lbl_80522D78,
 };
+
+#include <vector_impl>

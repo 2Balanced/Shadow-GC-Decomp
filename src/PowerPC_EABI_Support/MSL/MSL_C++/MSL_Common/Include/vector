@@ -388,6 +388,14 @@ template <class T, class A = allocator<T> > class vector : public __MSL_VECTOR_P
     void reserve(size_type n) {
         __MSL_VEC_OPS<T, A>::reserve(n);
     }
+#ifdef MSL_VECTOR_AT_OUTLINE
+    /* Only where MSL_VECTOR_AT_OUTLINE is defined as well as MSL_VECTOR_AT (Game/FleetHolder.cpp):
+     * the vector's own at, a small out-of-line copy that calls the storage's (deferred inlining
+     * is one level deep). */
+    T &at(size_type n) {
+        return __vec_ref(base::at(n));
+    }
+#endif
 #ifdef MSL_VECTOR_INDEX
     T &operator[](size_type n) {
         return base::operator[](n);
