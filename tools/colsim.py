@@ -5,6 +5,10 @@ and asks which change to the graph would give retail's registers.
     python tools/colsim.py -u Game/Unit -s symbol [--src FILE] [--cls 4|3]
                            [--want 'v42=31,v41=30,...'] [--only] [--greedy N] [--costs]
 
+GC/1.2.5n units (the Dolphin SDK) are traced with tools/alloctrace125.py instead, chosen by the
+unit's compiler in build.ninja; the symbol is then the name the compiler sees after the unit's
+#defines (fn_80387898 for reverb_std's ReverbSTDCreate). Everything below applies to both.
+
 The function is traced once (alloctrace's compiler run), then everything else is computed here:
 - the simulated colours of the traced graph are checked against the compiler's ('selfcheck': the
   virtual registers whose simulated colour differs; it must be empty);
@@ -17,7 +21,7 @@ The function is traced once (alloctrace's compiler run), then everything else is
   coalesced neighbours taken away;
 - --greedy N then applies the best change of each kind (renumbering; with --costs also a node's
   spill cost changed by -3..+3) N times in a row and prints the path, for misses that need more
-  than one change.
+  than one change; --neighbours lets each step add one to three neighbours to a node as well.
 
 What a change means in the source (docs/research-notes.md, 'The register allocator (wave 44)' and
 'Levers measured in wave 46/47'): indices are parameters in order, declared locals in reverse
@@ -53,8 +57,12 @@ def get_graph(unit, sym, src=None, cls=4):
     """The last colouring round of sym's register class cls, as alloctrace dumps it."""
     cmd = pprobe.unit_cmd(unit)
     k = 2 if "sjiswrap" in cmd[0].lower() else 1
-    if os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1] != ["gc", "2.7"]:
-        sys.exit("%s is built with %s; the trace knows GC/2.7's mwcceppc.exe only" % (unit, cmd[k - 1]))
+    ver = os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1]
+    if ver == ["gc", "1.2.5n"]:
+        return get_graph125(unit, sym, src, cls)
+    if ver != ["gc", "2.7"]:
+        sys.exit("%s is built with %s; the trace knows GC/2.7's and GC/1.2.5n's mwcceppc.exe only"
+                 % (unit, cmd[k - 1]))
     if not src:
         for ext in (".cpp", ".c", ".cp"):
             src = os.path.join(ROOT, "src", unit + ext)
@@ -70,6 +78,24 @@ def get_graph(unit, sym, src=None, cls=4):
     if cls not in out[sym]:
         sys.exit("%s has no register class %d" % (sym, cls))
     g = out[sym][cls][-1]
+    g["cls"] = cls
+    return g
+
+
+def get_graph125(unit, sym, src=None, cls=4):
+    """The same for a GC/1.2.5n unit, through tools/alloctrace125.py. 1.2.5n numbers the classes
+    0 (general) and 1 (float); --cls keeps 2.7's numbers (4, 3) and is translated here. Its nodes
+    have the layout of 2.7's (degree = adjacency count, flag 4 = coalesced into 'col'), so the
+    replay and the simulation below are shared."""
+    import alloctrace125
+    c125 = {4: 0, 3: 1}.get(cls, cls)
+    code, out, seen = alloctrace125.trace(unit, sym, src)
+    if sym not in out:
+        sys.exit("no trace of %s (compiler exit %s); names the compiler coloured: %s"
+                 % (sym, code, ", ".join(seen[:20])))
+    if c125 not in out[sym]:
+        sys.exit("%s has no register class %d" % (sym, cls))
+    g = out[sym][c125][-1]
     g["cls"] = cls
     return g
 
@@ -153,6 +179,7 @@ def main():
     ap.add_argument("--only", action="store_true", help="score the wanted nodes only")
     ap.add_argument("--greedy", type=int, default=0, help="chain up to N best changes")
     ap.add_argument("--costs", action="store_true", help="let --greedy change spill costs too")
+    ap.add_argument("--neighbours", action="store_true", help="let --greedy add 1-3 neighbours to a node too")
     a = ap.parse_args()
 
     g = get_graph(a.unit, a.symbol, a.src or None, a.cls)
@@ -225,6 +252,12 @@ def main():
                     s = score(gg, r2)
                     if pick is None or s < pick[0]:
                         pick = (s, "v%d -> %.2f" % (x, r2[x]), gg, r2)
+                if a.neighbours:
+                    for k in (1, 2, 3):
+                        g2 = add_neighbours(gg, x, k)
+                        s = score(g2, rl)
+                        if s < pick[0]:
+                            pick = (s, "v%d +%d neighbours" % (x, k), g2, rl)
                 if a.costs:
                     for d in (-3, -2, -1, 1, 2, 3):
                         g2 = copy.deepcopy(gg)
@@ -239,6 +272,10 @@ def main():
             print("  greedy %d: %d wrong after %s" % (step + 1, cur, ", ".join(path)))
             if cur == 0:
                 break
+        if path and cur:
+            c = simulate(gg, rl)
+            print("  still wrong: " + ", ".join("v%d %s%s (want %s%d)" % (k, pre, c.get(k), pre, v)
+                                                for k, v in sorted(want.items()) if c.get(k) != v))
 
 
 if __name__ == "__main__":

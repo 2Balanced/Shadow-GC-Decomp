@@ -34,7 +34,17 @@
  * Wave 47 (GC/1.2.5n allocator trace): the work pointer is already coloured first (third pass);
  * the inner loops' lens and delay-line pointers are pushed in the second pass here and must be in
  * the first for retail's r18/r17, and no single or paired degree change in a replay of the graph
- * comes near retail's colouring (18 of 26 values still wrong at best): the graph itself differs. */
+ * comes near retail's colouring (18 of 26 values still wrong at best): the graph itself differs.
+ *
+ * Wave 49 (tools/colsim.py on the 1.2.5n trace, per-node want in probes/dolphin_axfx_reverb_hi_W49.py):
+ * 20 of 26 saved-register values wrong; colsim's greedy (renumbering plus 1-3 added neighbours per
+ * step) stalls at 11. Retail's colouring order is rv, 0x4330, the outer lens walk, the i*3 counter,
+ * the lens/rv copies, the lens base, k (r23) BEFORE i (r22), the two comb offsets, then the comb
+ * line's length r19, lens pointer r18, line pointer r17 and size r16; its pushes come in several
+ * short ascending sweeps (size | line, lens pointer | length, offsets | i | the rest | rv), where
+ * this source pushes everything in one sweep. The same length-before-size and counter-order
+ * findings as ReverbSTDCreate's wave 49 note apply. A counter of its own for the all-pass loop in
+ * every declaration order: 112 rows (pprobe; i before k) or 232 (k first), 20 or 23 values wrong. */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

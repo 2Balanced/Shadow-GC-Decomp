@@ -1772,6 +1772,32 @@ place and why, where several hundred shapes over earlier waves had not.
   replays correctly on OSFatal, reverb_std and reverb_hi. Findings: OSFatal's ScreenReport line
   pointer and reverb_std's work pointer (see the unit headers); reverb_hi's graph differs more.
 
+## SDK and runtime, wave 49 (agent s2)
+
+- **tools/colsim.py reads GC/1.2.5n traces.** The unit's compiler in build.ninja picks the tracer
+  (tools/alloctrace125.py for 1.2.5n); `--cls 4/3` keep their meaning (1.2.5n's classes are 0 =
+  GPR, 1 = FPR, translated). 1.2.5n's nodes have 2.7's layout for what the simulation needs
+  (degree = adjacency count, flag 4 = coalesced into the node or register in the colour field),
+  so the replay is shared; selfcheck is clean on both reverbs and on a GC/2.7 unit
+  (Game/VehicleArrow). New: `--greedy N --neighbours` lets each greedy step add 1-3 neighbours to a
+  node, and a greedy run that stops short prints the values still wrong.
+- **Building a per-node want.** Map each saved-register node to retail's register from
+  tools/fndiff.py's rows plus the trace's `--ir` (the node's first instruction says which value it
+  is: the same register in ours can be several values in disjoint ranges). To score variants whose
+  node numbers move, key each node by its first IR appearance (block, position, operand); that
+  transfers the want across shapes with the same code (build/t/h2.py in the s2 worktree), and
+  colsim's replay of each variant then says how many values are still wrong, also with a
+  hypothetical change applied on top. This separated ReverbSTDCreate into three independent
+  changes (unit header): two more neighbours for the work pointer, i coloured after k/j (a
+  declaration order does that), and each line's size numbered before its length.
+- **Frame size limits inline locals.** In 1.2.5n a second local in the inlined DLcreate (`s32
+  length = max_length;`) grew ReverbSTDCreate's frame by 16 bytes (two expansions), while an extra
+  unused or used local of the outer function did not; retail's frame (168) therefore rules out
+  extra DLcreate locals.
+- **Inline numbering in 1.2.5n (from the reverb traces).** An expansion's parameters are numbered
+  among the expansion's temporaries (in reverse, the later call first), and its declared local and
+  result in a later group; no spelling of the local moved it into the first group.
+
 ## RenderWare GameCube driver, sixth pass (wave 47, agent r2)
 
 Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 rows to 0).

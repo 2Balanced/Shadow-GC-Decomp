@@ -47,7 +47,27 @@
  * other register except two swaps that follow index order: the comb counter against i (k
  * declared first) and DLcreate's length against its size. Type changes of DLcreate's and
  * DLsetdelay's parameters, a result local, `== FALSE`, casts on memset/__AXFXAlloc/ReverbSTDFree
- * and a named delay-line pointer add no neighbour. */
+ * and a named delay-line pointer add no neighbour.
+ *
+ * Wave 49 (tools/colsim.py on the 1.2.5n trace; want: build/t/std_want.txt in the s2 worktree,
+ * probes/dolphin_axfx_reverb_std_W49.py): retail = this graph with THREE independent changes.
+ * (1) Two more neighbours for the work pointer (any two coalesced values; a pair in the pre-delay
+ * block alone is enough, so they need not touch the loops). (2) i colour after k and j: declaring
+ * i after k (`u8 k; u8 j; u8 i;`, also j-k-i, k-i-j, j-i-k) gives exactly that in the replay with
+ * (1) applied, so keep it in mind once (1) is found (alone it is 101 rows). (3) A line's length
+ * coloured before its size: push order must be pre-delay counter, size, then length and the
+ * pre-delay pointer, i.e. size numbered between the declared locals and the inline's parameters.
+ * Today the inline's parameters (dl, length) are numbered with the expansion's temporaries and its
+ * local `size` with its result, after them; every spelling of size tried (no local, `length << 2`,
+ * `* 4`, `sizeof(f32) *`, cast, u32, register, split declaration, assigned then scaled, size and
+ * length as parameters in either order) keeps that numbering, and a second inline local (`s32
+ * length = max_length`, the +2 moved inside) grows the frame by 16 bytes (retail's 168). Nothing
+ * found adds the two neighbours: a local for the allocation result (block or function scope,
+ * f32 * or void *, cast), DLsetdelay scaling or copying its parameters, a named copy of the line
+ * pointer, a result variable or cast on `return TRUE`, `(u32)` sizes, `int` DLsetdelay, and copy
+ * propagation off (297 instructions). Flags checked: -inline on/all/auto,level=8/deferred,
+ * -O4,s, -O3, -fp_contract off and no -align give nothing better (deferred: 305 instructions).
+ * Neither a coalesced copy of any one or two existing values nor a global K change fixes (2)/(3). */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

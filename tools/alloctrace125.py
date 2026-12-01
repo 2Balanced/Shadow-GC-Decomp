@@ -7,7 +7,9 @@
 
    simplifygraph(class, K, nused) 0x4CE400, assigncolors(class, stack) 0x4CE2D0 (ret 0x4CE3F4),
    node array *(IGNode***)0x587E3C; node: +0 next, +8 cost, +0xC index, +0xE degree, +0x10 colour,
-   +0x12 flags (1 spilled, 2 pushed, 4 coalesced?), +0x14 count, +0x16 s16 adj[]. class 1 = GPR, 0 = FPR."""
+   +0x12 flags (1 spilled, 2 pushed, 4 coalesced into the node or register in +0x10), +0x14 count,
+   +0x16 s16 adj[]. class 0 = GPR (K 29), 1 = FPR (measured in wave 49). tools/colsim.py reads these
+   traces too (by the unit's compiler)."""
 import sys, os, struct, ctypes
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(root); sys.path.insert(0, os.path.join(root, "tools"))
