@@ -4,26 +4,16 @@
  * that tells the library's loaders whether to use them. The library's file readers (0x804108F0
  * to 0x804139B4) are the callers. Definitions are in reverse address order (deferred inlining
  * emits functions last-defined first). */
-/* NonMatching: 11 of 12 functions match. fn_804210E4 is down to 4 rows of 42 since wave 43:
- * `#pragma opt_pointer_analysis on` around it gives retail's two addic. tests of r1+8 and r1+10
- * in r6, the count-down helper loop retail's unfolded bne/b, and the byte temporaries declared
- * high first and read low first retail's r0/r5. Left: retail hoists r1+10 into a preheader block
- * of its own placed after the loop (`bne` to it, `b` back to the loop guard), GC/2.7 into the
- * block after the null tests (outer loop as for, count-down for, while, reversed for, guarded
- * do-while, break and goto forms, the half-words or their addresses outside the loop, a nested
- * null test, and further pragmas on top give 4 to 16 rows). Before wave 43: its inlined byte
- * swaps tested the address of the first half-word twice (two addic.) and did not fold the
- * branches of the second test; GC/2.7 kept the address in a register and folded them (about
- * fifteen spellings of the temporary and the helper tried). Wave 40, about 60 more variants (probes/Game_MotionLib*.py): a
- * `for (; count > 0; count--)` loop in the helper gives retail's bne/b shape (40 instructions,
- * 11 to 16 rows); #pragma auto_inline, a real inline function and the compilers from 1.2.5 to
- * 3.0a5 at -O1 to -O4 do not. Retail tests r1+8 twice with addic. and hoists r1+10 into a
- * preheader at the end of the function. Wave 44 (probes/Game_MotionLib_W44.py, 19 shapes): a tail
- * block entered by the null test's bne and left by a b to the loop guard is a split loop-entry
- * edge, but no loop form puts it there: for without an initialiser, counting down, while,
- * top-tested loops with break, return or goto (12 rows, no bdnz), the null tests as gotos or
- * around the loop (39 instructions), and `#pragma optimize_for_size off` around the function or
- * the helper all leave the hoisted address in the block after the tests (4 rows at best). */
+/* Matching since wave 49 (agent g2, probes/Game_MotionLib_W49.py). fn_804210E4's body is the
+ * expanded inline SwapHalves (null tests, count-down loop, the two inlined byte swaps): expanding
+ * an inline that itself expands SwapBytes16 needs two levels of inlining (`#pragma
+ * inline_depth(2)`; an inlining setting is read when the deferred functions are compiled at the
+ * end of the file, so it applies file-wide, and no other function changes), and the inline's
+ * early return turns the loop's entry edge into the split edge whose block (the hoisted r1+10)
+ * retail places at the end of the function. Earlier waves (40 to 44, probes/Game_MotionLib*.py,
+ * about 100 shapes) had every loop and null-test form written directly in the function: the best
+ * was 4 rows with the hoisted address in the block after the tests. Pointer analysis on for the
+ * function gives the two addic. tests of r1+8 and keeps r1+10 in r6 (wave 43). */
 #include <dolphin/types.h>
 #include <string.h>
 
@@ -110,15 +100,17 @@ void fn_8042118C(u8 *dst, const u8 *src, int count) {
     }
 }
 
-/* Reverses the byte order of count 32-bit values. Pointer analysis is on for this function: it
- * is what makes GC/2.7 test the address of the first half-word with addic. twice, as retail does,
- * and keep the second's in r6 (wave 43, probes/Game_MotionLib_W43*.py). */
+/* Reverses the byte order of count 32-bit values (name inferred). Pointer analysis is on for this
+ * function: it makes GC/2.7 test the address of the first half-word with addic. twice, as retail
+ * does, and keep the second's in r6 (wave 43). The body is an expanded inline, two levels deep
+ * (see the note at the top of the file). */
+#pragma inline_depth(2)
 #pragma opt_pointer_analysis on
-void fn_804210E4(u16 *dst, const u16 *src, int count) {
+inline void SwapHalves(u16 *dst, const u16 *src, int count) {
     if (src == 0 || dst == 0) {
         return;
     }
-    for (int i = 0; i < count; i++) {
+    for (; count > 0; count--) {
         u16 half[2];
         half[0] = src[0];
         half[1] = src[1];
@@ -129,6 +121,10 @@ void fn_804210E4(u16 *dst, const u16 *src, int count) {
         src += 2;
         dst += 2;
     }
+}
+
+void fn_804210E4(u16 *dst, const u16 *src, int count) {
+    SwapHalves(dst, src, count);
 }
 #pragma opt_pointer_analysis reset
 

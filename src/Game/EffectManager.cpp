@@ -18,7 +18,20 @@
  * r3, so its lis temporary may take r3; the first argument as &m_magic[0], a cast of data, + 0,
  * reinterpret_cast, the comparison in an inline (bool or int, with or without the count), the
  * callee with C++ linkage, through a function pointer or as a static member keep GC/2.7's
- * mr r3 first (5 rows). tools/tailcode.py was not applied: Relocate still differs. */
+ * mr r3 first (5 rows).
+ * Wave 49 (agent g2): tools/tailcode.py now moves the nine local boost instances behind
+ * EffectElement's constructor in retail's order (configure.py's tail_code). With the unit flipped
+ * as a test, tools/doldiff.py showed only two differences: Relocate's five words, and two
+ * uninitialized bytes of the shared_count constructor's catch action (extab 0x800065D0: GC/2.7
+ * writes 0x0F01, retail 0x0255, as in __unexpected). `extab_padding=[0x02, 0x55]` fixes those
+ * (tested: the link then differs in Relocate only), but it rewrites the object, so it is left
+ * for the owner's decision. Relocate is an ORDER residue for the scheduler work: with scheduling
+ * off GC/2.7's order is mr r3; lis; addi; li r5, so retail's list had the data copy last (lis,
+ * li r5, addi r4,r3, mr r3). Matched units do this only when another argument is a load
+ * (Game/AdbManager's second RpClumpForAllAtomics call). The callee's parameter types (int, long,
+ * void and non-const pointers), `0 !=` and bool tests, the null test spelled other ways, inline
+ * identity wrappers for one, two or all three arguments, the magic in a local and an inline
+ * returning the string or the size all keep the 5 rows (probes/Game_EffectManager_W49.py). */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_MANAGER_FULL

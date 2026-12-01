@@ -17,6 +17,14 @@
  *   do not bring it closer; the declaration-order levers below have not been run over it yet.
  *   Wave 43 (probes/Game_EffectShimmerRW3_W43.py): `this` through a local pointer (merged back,
  *   578 rows as before), with lifetimes off too, and pointer analysis on change nothing.
+ *   Wave 49 (agent g2, probes/Game_EffectShimmerRW3_W49.py): retail reaches the RTTI records of
+ *   both dynamic_casts through one base register (r19 = EffectSystem's record, +20, +28, +48),
+ *   which `#pragma pool_data on` for Draw reproduces (578 to 562 rows; with the near and far
+ *   tests as two returns, retail's bgt to the exit, 560), but it renumbers the unit's pooled
+ *   constants: the other functions and .data drop below 100%, so it is not applied. The rest is
+ *   registers (this r28 in retail, the far plane below the near one, f18/f19) and the order of
+ *   the u/v set-up (retail reads parent->width into r20 and y first; GC/2.7 the height first).
+ *   The far plane declared first and a local copy of this change nothing.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function

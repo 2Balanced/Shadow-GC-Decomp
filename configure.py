@@ -631,6 +631,18 @@ tail_code = {
     "Game/EffectLocus": ["__dl__Q36Effect6System19EffectLocusExecUnitFPv"],
     "Game/EffectLensFlareRW3": ["__ct__Q36Effect3RW326UnkLensFlareParam_8043232CFUcUcUc"],
     "Game/EffectManagerRW3": ["__dl__Q36Effect6System13EffectElementFPv"],
+    # The local boost instances, in retail order behind the unit's own code.
+    "Game/EffectManager": [
+        "__dt__Q35boost6detail113sp_counted_base_impl<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>Fv",
+        "__ct<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>__Q35boost6detail12shared_countFPQ36Effect6System13EffectElementQ25boost48checked_deleter<Q36Effect6System13EffectElement>",
+        "__ct__Q35boost6detail113sp_counted_base_impl<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>FPQ36Effect6System13EffectElementQ25boost48checked_deleter<Q36Effect6System13EffectElement>",
+        "dispose__Q35boost6detail113sp_counted_base_impl<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>Fv",
+        "get_deleter__Q35boost6detail113sp_counted_base_impl<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>FRCQ23std9type_info",
+        "__eq<Q36Effect6System13EffectElement,Q36Effect6System13EffectElement>__5boostFRCQ25boost43shared_ptr<Q36Effect6System13EffectElement>RCQ25boost43shared_ptr<Q36Effect6System13EffectElement>",
+        "__ct<Q36Effect6System13EffectElement>__Q25boost43shared_ptr<Q36Effect6System13EffectElement>FPQ36Effect6System13EffectElement",
+        "__ct<Q36Effect6System13EffectElement>__Q25boost41weak_ptr<Q36Effect6System13EffectElement>FRCQ25boost43shared_ptr<Q36Effect6System13EffectElement>",
+        "__cl__Q25boost48checked_deleter<Q36Effect6System13EffectElement>CFPQ36Effect6System13EffectElement",
+    ],
 }
 for unit, funcs in tail_code.items():
     config.custom_build_steps["post-compile"].append(
@@ -1689,7 +1701,7 @@ config.libs = [
             Object(Matching, "Game/MotionFile.cpp"),
             Object(NonMatching, "Game/MotionHalfKeyTrack.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/MotionHeap.cpp"),
-            Object(NonMatching, "Game/MotionLib.cpp", cflags=cflags_sonicteam_eh),
+            Object(Matching, "Game/MotionLib.cpp", cflags=cflags_sonicteam_eh),
             Object(NonMatching, "Game/MotionPlayWork.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/MotionQuat.cpp", cflags=cflags_sonicteam_eh),
             Object(Matching, "Game/MotionTrack.cpp"),
