@@ -34,6 +34,13 @@
  *   pointers declared at the top in every order and assigned in retail's order leave Move's 76,
  *   and twelve placements of model, frame and the counter leave UpdateModel's 92: unlike the
  *   sweeps, these two have a parameter (this) between the locals in retail's order.
+ *   Wave 47 (tools/alloctrace.py, probes/Game_TVehicleCarMove_W47.py): retail's UpdateModel colours
+ *   state, body, model, this, the pool base; GC/2.7 pushes the model (28 neighbours) in an earlier
+ *   pass than this and the pool base, so it comes out below them (r25). The model declared after
+ *   the body is pushed first of the three (162 rows). Retail also moves the LTM through r0 in the
+ *   first loop (`mr r0,r3; mr r3,r26; mr r4,r0`) with r3 = frame set once ahead of the branches:
+ *   a void * local for the LTM gives that sequence but costs an extra `mr` (90 rows); the frame
+ *   written out at each call or declared in the loop does not (94 to 105).
  * Matched in wave 43: ReadInput. The 1.0f of the smoothing has a name since wave 41, which gives
  * retail's rate + 1.0f (16 rows to 10); the first call then had the rate in f2 and the stick in f3
  * where retail has them the other way round (a stick local, the rate in a local, the stick passed

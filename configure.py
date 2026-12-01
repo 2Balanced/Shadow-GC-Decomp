@@ -1487,7 +1487,7 @@ config.libs = [
             Object(Matching, "Game/EggBalloonController.cpp"),
             Object(Matching, "Game/EggLastMech.cpp"),
             Object(Matching, "Game/EggLastMechAIState.cpp"),
-            Object(NonMatching, "Game/EggLastMechArea.cpp"),
+            Object(Matching, "Game/EggLastMechArea.cpp"),
             Object(Matching, "Game/EggLastMechCamera.cpp"),
             Object(Matching, "Game/EggLastMechEffects.cpp"),
             Object(Matching, "Game/EggLastMechFeverRing.cpp"),

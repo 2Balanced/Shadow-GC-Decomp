@@ -5,29 +5,12 @@
  * inferred)" are not original. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching: 7 of 8 functions match. fn_803349A0 differs only in which volatile registers hold
- * the two areas and the constant 10 (retail r5, r6 and r4; GC/2.7 r6, r4 and r5) and in the order
- * of two independent instructions (retail forms 4 - bossRow before the boss's column). About 45
- * shapes in probes/Game_EggLastMechArea_R5.py to _R8.py all compile to the same 16 rows: the
- * declaration order of the locals, inline getters for the areas, inline row/column/opposite
- * helpers, every operand order of the opposite area, locals for its parts. Wave 40, 38 more
- * (probes/Game_EggLastMechArea_W40*.py): the 10 as a variable set in a loop of one pass after the
- * areas gives the player retail's r5 (12 rows), but the boss (r4) and the 10 (r6) stay exchanged;
- * locals for the opposite row and column change nothing. Wave 42: the part as a pointer to const
- * gives 18 rows (probes/Game_EggLastMechArea_W42.py). Wave 43 (probes/Game_EggLastMechArea_W43.py,
- * about 40 more): the opposite row and column in locals in every order, the opposite area
- * written out, the corner test's result in a local, Gap written out, a top-level const part,
- * scheduling off: 16 rows; a named ten with `#pragma opt_propagation off`, declared anywhere and set
- * early or late, gives the player r5 (12 rows) but keeps the boss in r4 and the ten in r6.
- * Wave 45 (agent t2, small test units with the game's flags): the three volatile values are
- * coloured boss, ten, player here (r4, r5, r6) and ten, player, boss in retail (r4, r5, r6), so the
- * boss's node is numbered above the hoisted 10 although it is a declared local. Unchanged by the
- * boss declared first, the boss read where first needed, no locals for the areas, `boss - row * 10`
- * for the column, the opposite area through an inline function or a local, the comparison turned
- * round, const locals, and by any of ten optimizer pragmas (opt_lifetimes, opt_propagation,
- * opt_common_subs, opt_dead_assignments, opt_loop_invariants, opt_strength_reduction, scheduling,
- * peephole, opt_dead_code off, opt_pointer_analysis on) scoped to the function: all give the same
- * 16 rows.
+ * fn_803349A0 matched in wave 47 (tools/alloctrace.py): retail colours the 10, the player and the
+ * boss (r4, r5, r6) before the opposite row and column (r7, r6), so those two must be numbered
+ * below them: declared locals, kept as locals of their own by `#pragma opt_propagation off`
+ * scoped to the function (probes/Game_EggLastMechArea_W47.py; with propagation on they are
+ * merged into the back end's temporaries and come first). Earlier waves' 120 shapes (probes
+ * _R5 to _W43t) never combined the two.
  *
  * fn_80334A70 matched in wave 39 through two levers: SetArea takes its index as a u32 (with an int
  * GC/2.7 keeps &part->m_area[i] in a saved register across the operator-> call, where retail
@@ -151,6 +134,7 @@ extern "C" void fn_80334A70(UnkPart_80334C78 *part) {
 /* How far the player's area is from the boss's: 0 the same, 2 the player in the middle, 4
  * opposite, 3 diagonal from a corner boss, else the grid distance (name and meanings inferred). */
 extern "C" bool fn_8033496C(UnkPart_80334C78 *part);
+#pragma opt_propagation off
 extern "C" int fn_803349A0(UnkPart_80334C78 *part) {
     int player = part->m_area[0];
     int boss = part->m_area[1];
@@ -162,7 +146,9 @@ extern "C" int fn_803349A0(UnkPart_80334C78 *part) {
     }
     int bossRow = boss / 10;
     int bossColumn = boss % 10;
-    if (player == (4 - bossRow) * 10 + (4 - bossColumn)) {
+    int oppRow = 4 - bossRow;
+    int oppColumn = 4 - bossColumn;
+    if (player == oppRow * 10 + oppColumn) {
         return 4;
     }
     int playerRow = player / 10;
@@ -173,6 +159,7 @@ extern "C" int fn_803349A0(UnkPart_80334C78 *part) {
     int rows = Gap(playerRow, bossRow);
     return rows + Gap(playerColumn, bossColumn);
 }
+#pragma opt_propagation reset
 
 /* Whether the boss stands in a corner area (name inferred). */
 extern "C" bool fn_8033496C(UnkPart_80334C78 *part) {

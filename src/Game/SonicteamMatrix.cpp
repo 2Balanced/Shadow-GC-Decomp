@@ -27,7 +27,17 @@
  * determinant (row 0 or the cofactors in locals, a reference parameter, written in place through
  * an alias of its own) or the alias (pointer, const pointer, reference, declared at four places);
  * probes/Game_SonicteamMatrix_W44*.py. Wave 43: the optimizer pragmas around the function do not
- * help (probes/Game_SonicteamMatrix_W43.py). */
+ * help (probes/Game_SonicteamMatrix_W43.py).
+ * Wave 47 (tools/alloctrace.py --cls 3, probes/Game_SonicteamMatrix_W47.py): the six cofactor
+ * entries are the optimizer's common subexpressions of the determinant (v65-v70, created third
+ * term first, then the first), and their colouring order already gives retail's f3-f8; the row-0
+ * loads are back-end temporaries created later (m02 v72, m00 v75, m01 v78), so they are coloured
+ * first and take f2/f3/f5. Retail needs them numbered below the cofactors, m00 > m01 > m02. Row 0
+ * in locals is copy-propagated away (or, with propagation off, changes the code); row 0 read
+ * through the results' alias c makes it a common subexpression of the results too (m01 v62, m02
+ * v63, m00 v51: 90 rows, m00 then lives in f31); the determinant evaluated twice, the twelve
+ * term orders of an inline DetY(row, cofactors) and the W44c spellings on the current source stay
+ * at 87 rows or more. */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720

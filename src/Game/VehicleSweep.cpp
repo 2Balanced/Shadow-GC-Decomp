@@ -33,7 +33,15 @@
  * and in every pair, the loop's node and object through references to the node, the iterator or
  * the object (with propagation on or off), and opt_pointer_analysis on (alone and with each pass
  * off), float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr keep 21 rows or
- * more. */
+ * more.
+ * Wave 47 (tools/alloctrace.py): every saved value here has 29 or more neighbours, so the order is
+ * the pass order, not the declaration order. At the decisive pass the object has 28 (2 coalesced
+ * call-result copies), the node 29 (3) and self 30 (4: the hits result v62, the normal's and the
+ * point's sources v65/v67, the hit point's base v73), so they go object, node, self and are
+ * coloured self r19, node r18, object r17. Retail's r19/r18/r17 = node, object, self needs self
+ * pushed first, which takes two coalesced copies fewer on self than on the node; with this
+ * structure the copies are inherent (self lives across the whole loop). Setting self inside the
+ * loop (three places) gives 62 rows (probes/Game_VehicleSweep_W47.py). */
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
 #include "Game/CharaColliBaseCharInfo.h"
