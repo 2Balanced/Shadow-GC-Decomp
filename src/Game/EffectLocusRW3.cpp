@@ -32,11 +32,15 @@
  * as a call of an inline function, and with the copies written member by member the body is still
  * too large (each half alone is expanded, the whole loop is not, with warn_notinlined on and under
  * inline_max_size).
+ * Wave 47: .rodata is retail's 200 bytes since <cmath> is no longer included (its inline sqrtf
+ * left the two static doubles 0.5 and 3.0 at the start of the section; std::acos is declared here).
+ * The float trace of BuildVertices: retail colours color[0] f31, the int-to-float constant f30,
+ * the twelve scales f29-f18 and color[1..3] f17-f15; GC/2.7 numbers color[1..3] (the section loop's
+ * hoisted loads) above the scales and colours the constant first. The colour as four scalars (six
+ * placements and orders) gives 338 rows (probes/Game_EffectLocusRW3_W47.py).
  */
 #include "Game/EffectRW3.h"
 #include "Game/Quaternion.h"
-
-#include <cmath>
 
 #pragma pool_data off
 

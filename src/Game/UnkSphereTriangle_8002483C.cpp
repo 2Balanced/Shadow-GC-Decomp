@@ -11,7 +11,14 @@
  * rows (registers and scheduling throughout). Wave 43
  * (probes/Game_UnkSphereTriangle_8002483C_W43scan.py): of the optimizer pragmas over the file only
  * common subexpressions off moves fn_80024AC8 (to 299 rows, with fn_80025E2C at 256); the others
- * leave both or make them worse. */
+ * leave both or make them worse.
+ * Wave 47 (probes/Game_UnkSphereTriangle_8002483C_W47.py): not a register-only difference (958/943
+ * and 385/377 instructions). In fn_80025E2C's three std::max blocks retail stores the absolute
+ * values to their stack slots, reloads the first two for the comparisons and forwards the last
+ * through `frsp` (store-to-load forwarding inside one block); GC/2.7 compares the registers and
+ * reloads nothing. Abs through a double (AbsD) gives the reloads but rounds all three (215 rows);
+ * a reference parameter, an if form, `x < 0 ? -x : x` and named locals in two orders give 206 to
+ * 233 rows (about 200 as written). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>

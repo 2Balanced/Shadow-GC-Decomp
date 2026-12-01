@@ -1837,7 +1837,7 @@ config.libs = [
             Object(Matching, "Game/SaveCycleCheck.cpp"),
             Object(Matching, "Game/SaveCycleCheckModule.cpp"),
             Object(Matching, "Game/SaveCycleLoad.cpp"),
-            Object(NonMatching, "Game/SaveCycleMessage.cpp"),
+            Object(Matching, "Game/SaveCycleMessage.cpp"),
             Object(Matching, "Game/SaveCycleSave.cpp"),
             Object(Matching, "Game/SavedataAnalyzer.cpp"),
             Object(Matching, "Game/SavePoint.cpp"),

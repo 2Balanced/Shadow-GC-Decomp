@@ -330,7 +330,14 @@ bool EffBelt::Impl::Update() {
  * statements with either setter, RenderWare-style macro setters (colour, position or both), the
  * position through the setter, the position components or the colour bytes read into locals
  * first (in four orders each), and the pointer-analysis, propagation, common-subexpression and
- * lifetime pragmas give 23 rows or more. */
+ * lifetime pragmas give 23 rows or more.
+ * Wave 47 (tools/alloctrace.py, probes/Game_EffBelt_W47.py): the setter's green and blue are its
+ * inline parameters (numbered g above b, so g is coloured first, r6, as in retail) and the red a
+ * back-end temporary; retail differs only in loading g before b (and y before z). All 24 orders of
+ * the setter's parameters with the matching call keep 23 or 24 rows (the g-before-b orders load in
+ * retail's order but swap the two registers), the bytes read into locals first in four orders
+ * with each setter order give 30 or more, and a byte read through an inline getter (by value,
+ * reference or pointer to the colour) adds four instructions per loop. */
 void EffBelt::Impl::Draw() {
     RwIm3DVertex vertices[22];
     u32 srcBlend;

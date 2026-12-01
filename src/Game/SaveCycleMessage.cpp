@@ -7,23 +7,25 @@
  * inferred; the functions other units call keep their fn_ names. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 18 of 19 functions match. DrawWindow (0x802E4C58) is a const member function
- * (retail loads m_alpha above the stmw, which GC/2.7 does for a const this); it still differs in
- * the registers of the frame rectangles (r6-r10 permuted; about 20 source forms tried, and in
- * wave 39 the rectangles' edges as named locals in several declaration orders, which moves the
- * instructions as well: probes/Game_SaveCycleMessage_R2.py). The .sdata2 constants and two
- * .rodata strings also come out in another order under GC/2.7, and the weak boost exception
- * classes add RTTI records to .sdata. Wave 43 (probes/Game_SaveCycleMessage_W43*.py): DrawWindow's
- * frame values as literals, const locals, through inline functions or an inline rectangle setter,
- * and under the optimizer pragmas keep the permutation (retail: the right frame's x r6, the height
- * r7, the top r8, the inner left r9, the inner width r10). The data: retail's first .sdata2
- * constant (named s_textPos in symbols.txt) is the 0.0f the functions share, pooled ahead of
- * DrawWindow's 299.0f, and it pools 0.5f and 0.3f (fn_802E56D4) ahead of 1.5f (fn_802E5570);
- * "Task" ends the section. MessageDrawTask's RTTI is made when the file is read (its destructor
- * is the only key function, so the last one defined): a never-called class whose key function is
- * defined at the end of the file takes that slot and moves "Task" to the end of .sdata2, but then
- * the class's name comes after the weak exception classes' names in .rodata, where retail has it
- * right after "SaveMessageDrawTask" and ahead of them. */
+ * Matching since wave 47 (probes/Game_SaveCycleMessage_W47.py). Earlier waves left DrawWindow
+ * (0x802E4C58) with the frame rectangles' registers permuted (r6-r10) and the data in another order.
+ * - DrawWindow is a const member function (retail loads m_alpha above the stmw, which GC/2.7 does
+ *   for a const this). tools/alloctrace.py showed the frame values coloured right edge, height,
+ *   top, inner left, inner width in retail, while GC/2.7 made the inner left (left + 4) its last
+ *   temporary and coloured it first. As the result of an inline function (Inset) assigned to a
+ *   local inside the initializer, it is numbered between the inner width and the constants and
+ *   scheduled after the template copy, as in retail.
+ * - .sdata2: retail pools the shared 0.0f first, 0.5f and 0.3f (fn_802E56D4) ahead of 1.5f
+ *   (fn_802E5570), and "Task" last. Two never-called functions (SaveCycleMessageZero at the end,
+ *   SaveCycleMessageFade ahead of Input) pool the constants in that order, and a never-called class
+ *   whose key function is the last one in the file (Late) moves MessageDrawTask's RTTI, and with
+ *   it "Task", behind the functions' data.
+ * - .rodata: retail has "SaveMessageDrawTask" ahead of the class name "SaveCycle::MessageDrawTask"
+ *   and both ahead of the weak exception classes' names. A never-called function defined ahead of
+ *   the constructor (SaveCycleMessageName) puts the class name there as a literal, which the late
+ *   RTTI record reuses.
+ * The linker drops the three functions, Late's vtable and RTTI, and the weak boost exception
+ * classes' records (another unit supplies them). */
 #include "Game/Task.h"
 #include "Game/UnkSingletons.h"
 #include "boost/shared_ptr.hpp"
@@ -362,6 +364,13 @@ UnkObject_802E5B2C::~UnkObject_802E5B2C() {
     }
 }
 
+
+/* Not original: never called (the linker drops it); puts the class name behind the task name, where
+ * the late RTTI record reuses it. */
+void SaveCycleMessageName(const char **name) {
+    *name = "SaveCycle::MessageDrawTask";
+}
+
 namespace SaveCycle {
 
 MessageDrawTask::MessageDrawTask(Task *parent) : Task(parent) {
@@ -512,6 +521,14 @@ extern "C" void fn_802E5570(UnkObject_802E5B2C *object) {
     STATE(object)->m_request = -1;
 }
 
+
+/* Not original: never called (the linker drops it); pools fn_802E56D4's constants ahead of
+ * fn_802E5570's. */
+void SaveCycleMessageFade(float *value) {
+    value[0] = 0.5f;
+    value[1] = 0.3f;
+}
+
 inline void PlaySound(int id) {
     fn_801D560C(fn_80053164(), id, 0, 0);
 }
@@ -618,6 +635,10 @@ void UnkSaveMessage_802E5B74::DrawText() {
     }
 }
 
+/* The inner edge of the window frame (name inferred). */
+inline s32 Inset(s32 x) {
+    return x + 4;
+}
 void UnkSaveMessage_802E5B74::DrawWindow() const {
     u32 width = 299.0f * m_alpha;
     s32 left = 0x140 - width;
@@ -629,11 +650,12 @@ void UnkSaveMessage_802E5B74::DrawWindow() const {
     s32 height = 0x14A;
     RwRect window = {left + 5, top + 5, width - 10, height - 10};
     fn_800396D0(&window, &s_windowColor, 0);
+    s32 inner;
     RwRect frame[4] = {
         {left, top, 4, height},
         {left + width - 4, top, 4, height},
-        {left + 4, top, width - 8, 4},
-        {left + 4, top + height - 4, width - 8, 4},
+        {inner = Inset(left), top, width - 8, 4},
+        {inner, top + height - 4, width - 8, 4},
     };
     fn_800396D0(&frame[0], &s_frameColor, 0);
     fn_800396D0(&frame[1], &s_frameColor, 0);
@@ -661,3 +683,16 @@ void UnkSaveMessage_802E5B74::DrawWindow() const {
     }
     lbl_805F15B4->im2DRenderPrimitive(2, &vertices[2], 3);
 }
+
+/* Not original: never called (the linker drops it); pools the 0.0f the functions share first. */
+void SaveCycleMessageZero(float *value) {
+    *value = 0.0f;
+}
+
+/* Not original: never used (the linker drops it with its vtable and RTTI). Its key function is
+ * the last one defined in the file, which keeps MessageDrawTask's RTTI behind the functions' data,
+ * as retail has it. */
+struct Late {
+    virtual ~Late();
+};
+Late::~Late() {}

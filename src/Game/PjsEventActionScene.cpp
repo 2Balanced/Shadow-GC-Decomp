@@ -29,7 +29,21 @@
  *   suggest the range holds several translation units (one per class), as Game/Mission.cpp did;
  *   not split yet.
  * Wave 43 (probes/Game_PjsEventActionScene_W43P.py): each optimizer pragma scoped to one of the
- * eight open functions changes at most two rows. */
+ * eight open functions changes at most two rows.
+ * Wave 47, the data blocker in bytes (retail .rodata 1576 B, ours 1451): retail's section is
+ * (1) the 0x4C-byte constant block, then seven status strings ("Loading One", "Load One Finish",
+ * "Loading Txd", "Load Txd Finish", "Loading Scene", "Load Scene Finish", "Error(File not found)",
+ * 0x4C-0xBF) that no code here references and this source does not have; (2) the class names
+ * TPjsEventActionScene and TPjsEventActionData, StartLoad's format and three "[%s]" messages,
+ * "boost::detail::sp_counted_base", the "[%s]..." message, @2268 (0x40); (3) the character names,
+ * the character table lbl_804C39E0 (0x2A0) and "!LOCATOR". GC/2.7 puts the file-scope character
+ * names and table right after the constant block, ahead of every function literal, and
+ * sp_counted_base's name last. .data likewise: retail ends with the part names lbl_8052BA58,
+ * ours starts with them. Everything in (3) belongs to the character list (UnkEventCharaList,
+ * 0x80172700 to the end of .text), which, with the duplicate .sdata2 constants, points to a second
+ * translation unit at the end of the range; the status strings to code of the first that the
+ * build dropped. The split was not attempted (StartLoad's offsets from the pooled .rodata base
+ * depend on all three). */
 #include <cstdio>
 #include <cstring>
 
