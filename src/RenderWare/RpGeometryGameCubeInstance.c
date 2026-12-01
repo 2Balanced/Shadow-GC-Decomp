@@ -24,7 +24,14 @@
  * the original's is taken by a later variable, which is retail's mr r26,r23 and mr r21,r25.
  * Left: retail adds lists and listsSize before the 31 and starts the mesh offset as a copy of
  * the counter (mr r27,r25); thirty spellings of the placement leave both as they are
- * (probes/RenderWare_RpGeometryGameCubeInstance_W44*.py; build/t/hill.py-style order search). */
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W44*.py; build/t/hill.py-style order search).
+ * Wave 47 (r2): fn_8046B79C's declarations reordered by shapesearch's climb (131 -> 110 rows).
+ * Retail copies the size before the allocation (mr r23,r24) and flushes the copy; an instSize
+ * local like fn_8046C0D4's (u32: folded away; s32: kept, one instruction more), an allocating
+ * inline taking the size, and the counter's zero copied into the mesh offset (`offset = k`,
+ * chained assignments) leave both functions as they are
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W47r2*.py). The world-sector twin's fn_8046CB94
+ * lacks the same copy (157 rows, no climb gain). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -262,24 +269,24 @@ static inline void FillIndices(RpGeometry *geom, u16 **idx, u16 **indices) {
  * arrays and index blocks of fn_8046B110), one list per mesh and, for triangle strips, one
  * strip per list record, in a resource entry of `owner`. Returns the entry. */
 RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
+    u32 listsSize;
     RwGameCubeArrays arrays;
-    u16 *indices[26];
     void *vertexData;
+    u32 i;
     void **meshData;
     s32 numLists;
-    s32 numVertices;
-    RwGameCubeVtxDesc *desc;
-    RwResEntry *entry;
-    RwGameCubeInstHeader *header;
-    u32 headerSize;
-    u32 listsSize;
-    u32 size;
-    u32 primitive;
     u32 listSize;
-    RwGameCubeDisplayList *lists;
+    RwGameCubeVtxDesc *desc;
+    RwGameCubeInstHeader *header;
+    RwResEntry *entry;
+    u16 *indices[26];
     u8 *instData;
     u8 *data;
-    u32 i;
+    u32 headerSize;
+    u32 primitive;
+    RwGameCubeDisplayList *lists;
+    u32 size;
+    s32 numVertices;
 
     fn_8046B110(geom, &vertexData, &meshData);
     desc = fn_8046B554(geom, (RwGameCubeVtxArray *)vertexData);

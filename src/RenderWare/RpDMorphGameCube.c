@@ -21,7 +21,16 @@
  * all register choices (retail keeps the atomic data's offset in r31 and the atomic in r30 ahead of
  * the geometry data, and numbers the loops' scratch registers differently; the code, stack frame
  * and constants are retail's). Writing the streams as inline functions of their own (GC/2.7 needs
- * #pragma inline_max_size to expand the colour one) is worse (773 rows). */
+ * #pragma inline_max_size to expand the colour one) is worse (773 rows).
+ * Wave 47 (r2, alloctrace): one GQR variable at function scope for both quantised streams gives
+ * retail's 686 instructions (as a second live range the normals' GQR value takes its lookup by
+ * coalescing, `rlwimi r4,r4,16,0,15` in place); with the declarations shapesearch's climb put at the
+ * top (scale and the lists' j included) 139 of 686 instructions differ. Left, read from the trace:
+ * retail colours the atomic data offset (r31) before the atomic (r30), then the geometry data,
+ * instance and vertex count (r29-r27) before the normals loop's strength-reduced pointers, and
+ * starts each stream loop's two induction pointers as copies of the counter's zero
+ * (li r20,0; mr r18,r20; mr r19,r20); 600 sampled orders of the top declarations do not move it
+ * (probes/RenderWare_RpDMorphGameCube_W47r2*.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -324,17 +333,19 @@ static inline u32 DMorphNormalsGQR(const R1VertexDesc *desc, u32 *componentSize,
  * the vertex format's quantization (GQR6, a special register C cannot reach, is set with a short
  * asm statement); the colours and texture coordinates are blended here. */
 R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
-    R1DMorphAtomicData *atomicData = DMORPH_ATOMIC(object);
+    u32 geometryFlags;
+    register u32 gqr;
+    u32 scale;
+    R1Geometry *geometry;
+    float weight;
+    u32 numVertices;
     u32 targetFlags;
-    R1Atomic *atomic = object;
-    u32 i;
+    u32 index;
     R1DMorphGeometryData *data;
     R1GxInstance *instance;
-    u32 numVertices;
-    u32 index;
-    float weight;
-    u32 geometryFlags;
-    R1Geometry *geometry;
+    R1DMorphAtomicData *atomicData = DMORPH_ATOMIC(object);
+    R1Atomic *atomic = object;
+    u32 i;
 
     geometry = atomic->m_geometry;
     data = DMORPH_OF(geometry);
@@ -355,12 +366,12 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
     index = 0;
     if (targetFlags & 2) {
         R1VertexDesc *desc = VERTEX_DESC(geometry);
-        register u32 gqr = 0;
         u32 componentSize;
         u8 *source;
         s32 first;
         u32 i;
 
+        gqr = 0;
         if (desc != NULL) {
             gqr = DMorphPositionsGQR(desc, &componentSize);
             gqr |= gqr << 16;
@@ -400,13 +411,12 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
 
     if (targetFlags & 0x10) {
         R1VertexDesc *desc = VERTEX_DESC(geometry);
-        register u32 gqr = 0;
         u32 componentSize;
-        u32 scale;
         u8 *source;
         s32 first;
         u32 i;
 
+        gqr = 0;
         if (desc != NULL) {
             gqr = DMorphNormalsGQR(desc, &componentSize, &scale);
             gqr |= gqr << 16;
@@ -524,9 +534,9 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
             R1DMorphTarget *target = &data->m_targets[i];
             if ((target->m_flags & 0x4) && atomicData->m_values[i] != 0.0f) {
                 R1TexCoords *delta;
+                u32 j;
                 R1TexCoords *dst;
                 u32 run;
-                u32 j;
 
                 weight = atomicData->m_values[i];
                 delta = (R1TexCoords *)target->m_texCoords;

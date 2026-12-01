@@ -21,7 +21,10 @@
  * offset takes retail's r26 and leaves r23 unused. Each function is now 2 rows from retail: the
  * 32-bit case's `li offset,0` scheduled behind the row set-up (not changed by any function-scope
  * subset of that case's 11 locals (4094 variants), lineOffset/rowBase spellings, offset types or
- * increment spellings: probes/RenderWare_RwGameCubeRaster_W47r2*.py).
+ * increment spellings: probes/RenderWare_RwGameCubeRaster_W47r2*.py). Round 2: the offset held in
+ * the function-scope tile counter or in `at` (a later live range), its zero in the inner loop's
+ * for-header, and the row as an inline function (whose zeros come out as copies) do not move it
+ * either.
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
