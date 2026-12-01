@@ -14,11 +14,12 @@
  * fn_8047E750 and fn_8047E7A8 (the error measures) match since wave 43 through inline vector
  * helpers (R5Dot, R5LengthSq): written out in place their products and sums take other float
  * registers (probes/RenderWare_RwMatrix_W43.py, _W43b.py).
+ * fn_8047E298 (the orthonormalise worker) matches since wave 47: each absolute dot product is
+ * written `if (x >= 0.0f) { x = x; } else { x = -x; }` under `#pragma opt_lifetimes off` (the
+ * self-copy keeps the empty arm's `b`, retail's `bne`/`b` pair; with lifetimes split the copies
+ * take other float registers).
  * NonMatching: fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine: float register allocation and the
  * spill of the axis), fn_8047F0B0 (RwMatrixInvert: the general case's schedule and frame),
- * fn_8047E298 (6 rows: the three absolute dot products are negated in place behind a `bne`/`b`
- * pair in retail; written as ternaries, through an inline absolute value or with R5Dot they get
- * that branch shape but other registers, probes/RenderWare_RwMatrix_W42.py, _W43c.py) and
  * fn_8047E990 (95 rows: it inlines the two error measures, and retail keeps the axes they loaded
  * for the identity test where GC/2.7 reloads them, probes/RenderWare_RwMatrix_W43d.py).
  *
@@ -91,6 +92,7 @@ RwMatrix *fn_8047E100(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b) {
 /* Orthonormalises a matrix (RwMatrixOrthoNormalize's worker): the three axes are normalised, the
  * pair closest to orthogonal is kept, and the other axes are rebuilt from cross products. */
 #pragma auto_inline off
+#pragma opt_lifetimes off
 RwMatrix *fn_8047E298(RwMatrix *dst, const RwMatrix *src) {
     RwV3d right;
     RwV3d up;
@@ -149,16 +151,19 @@ RwMatrix *fn_8047E298(RwMatrix *dst, const RwMatrix *src) {
 
                 upAt = up.x * at.x + up.y * at.y + up.z * at.z;
                 if (upAt >= 0.0f) {
+                    upAt = upAt;
                 } else {
                     upAt = -upAt;
                 }
                 atRight = at.x * right.x + at.y * right.y + at.z * right.z;
                 if (atRight >= 0.0f) {
+                    atRight = atRight;
                 } else {
                     atRight = -atRight;
                 }
                 rightUp = right.x * up.x + right.y * up.y + right.z * up.z;
                 if (rightUp >= 0.0f) {
+                    rightUp = rightUp;
                 } else {
                     rightUp = -rightUp;
                 }
@@ -223,6 +228,7 @@ RwMatrix *fn_8047E298(RwMatrix *dst, const RwMatrix *src) {
     dst->flags = (dst->flags | 3) & ~0x20000;
     return dst;
 }
+#pragma opt_lifetimes reset
 #pragma auto_inline reset
 
 /* The determinant of the rotation part. */

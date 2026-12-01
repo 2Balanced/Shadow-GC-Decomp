@@ -1803,3 +1803,41 @@ Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 
   first, `#pragma scheduling off` shows); `RpMultiTextureGameCube`'s strip lookups (the second
   INDEX() temporary is coloured first in every spelling); `RpGameCubeVertex`'s `fn_80465ED4` (the
   inline switch's result is coloured before the strength-reduced weld offset).
+
+## RenderWare, sixth pass (wave 47, agent r1)
+
+Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8BC` and
+`fn_8049B92C`, `RwMatrix`'s `fn_8047E298`, `RwPaletteQuantize`'s `fn_8048F1E4`); no unit flipped
+(`RwFreeList` is one register row from it). What closed them:
+
+- **Copy propagation is what reassociates.** `(block + heapSize) + (alignment + 7)`, which every
+  spelling turned into `(block + heapSize + alignment) + 7`, keeps its shape under `#pragma
+  opt_propagation off` once both halves are variables (`RwFreeList`). Under propagation off a
+  local copy inside one block is still folded; only copies whose target is used in another block
+  reach the allocator.
+- **A copy that the allocator coalesces away makes the block be scheduled again.** Retail's
+  `mr r18,r3; lwz; lwz; mr r19,r4; mr r20,r5` (loads ahead of the parameter copies) came from
+  `bytes = freeList->heapSize; heapSize = bytes;`: once the copy is gone the block is rescheduled
+  with the loads reading `r3` directly. A block whose order is right before colouring but wrong
+  after it, or the other way round, is worth one such copy.
+- **Read the error call's arguments.** `E_RW_NOMEM` (0x80000013) takes the size: with
+  `_rwerror(0x80000013, size)` the aligned size stays live in r4 as the variadic call's second
+  argument, which is the whole register difference of the temporary-memory allocators (five rows
+  each, open since wave 42).
+- **An empty arm that survives as `bne`/`b`:** `if (x >= 0.0f) { x = x; } else { x = -x; }` under
+  `#pragma opt_lifetimes off` (the self-copy keeps the arm; with lifetimes split it takes another
+  float register). `opt_lifetimes off` also makes a variable one node over all its definitions,
+  which put a restored value into the register of the value it restores (`fn_8049B8BC`'s
+  `top = ...` in the error path) before the error-call lever was found.
+- **Operand order numbers the temporaries.** `leaf->r * (1.0f / leaf->weight)` loads the channel
+  before the constant and the weight, so they are numbered (and coloured) in retail's order, where
+  a `recip` local computed first numbers them the other way. An expanded copy and the standalone
+  function can need different declaration orders (an expansion colours its locals in reverse);
+  `fn_8048F1E4` expands a static inline copy of `fn_8048DAC8` for that reason.
+- Seen and not closed: `fn_8047FDB0` (the sum `base + (alignment + 7)` takes r6 as a value of its
+  own and `add r7,r7,r9` in place, retail `add r7,r9,r7` in r7: the alignment load must still be
+  live when the sum is coloured, which no spelling tried does); `RwImage`'s `fn_804886CC` gets
+  retail's `length + (strlen + extra)` only with the second sum as an inline function's result,
+  and then 34 rows of registers (the segment length must be coloured before the scratch size);
+  `RwImageResample`'s `fn_8048A790` needs the row loop's locals pushed in an earlier pass than the
+  parameters (each one neighbour fewer, or the parameters seven more).
