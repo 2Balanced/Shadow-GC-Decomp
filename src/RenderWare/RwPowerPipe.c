@@ -41,7 +41,19 @@
  * offset as a variable of its own; left are the first copy loop's counter and cursor (r28/r27 in
  * retail, the other way round here) and the output walk's offsets, which propagation off
  * initialises from the counters (`mulli`/`slwi`) where retail starts them at zero.
- * NonMatching: fn_8049B350 (14 rows, above) and fn_8049C1E0 (43 rows, register numbers only); see
+ * Wave 49 (r1, probes/RenderWare_RwPowerPipe_W49*.py, tools/alloctrace.py + tools/colsim.py):
+ * fn_8049B350 14 rows to 3. A declaration climb put `i` after `src` (colsim: the first copy
+ * loop's counter numbered below its cursor), and the output walk is written plainly
+ * (`pipeline->nodes[k].outputs[j]`) with a counter `k` of its own declared just ahead of `j`
+ * (colsim: the walk's counter numbered just above `j`), which gives every register. Left: retail
+ * starts the walk's strength-reduced node offset with `mr r6,r8` (a copy of the zeroed counter)
+ * and the output offset with `li r5,0`; under propagation off GC/2.7 writes `mulli r6,r8,40` and
+ * `slwi r5,r9,2`, with it on `li`/`li` (and loses the index copy), and an explicit offset
+ * variable is constant-folded to `li` in every spelling, type and pragma tried (about 70).
+ * fn_8049C1E0: colsim wants the temporary size's second web numbered with the back end's
+ * temporaries (after the cluster products) plus three more renumberings; a variable of its own,
+ * the sums moved into the comparison or behind the block-size loop, and `+=` forms do not.
+ * NonMatching: fn_8049B350 (3 rows, above) and fn_8049C1E0 (43 rows, register numbers only); see
  * the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
@@ -829,9 +841,7 @@ void *fn_8049B66C(void) {
  * one the nodes, outputs and sort data behind it move down a place and the outputs that led to the
  * nodes behind it are renumbered (an output that led to it is cut).  The sort data moves from the
  * start of its table, as retail's does.
- * NonMatching (32 rows): retail computes the node's index into a scratch register, tests it and
- * only then copies it to r31 (the loops start from the scratch copy); here the index lives in r31
- * from the start and the registers of the loops behind it shift. */
+ * NonMatching (3 rows, wave 49): the output walk's two offset initialisations (file header). */
 #pragma opt_propagation off
 RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
     if (!pipeline->locked) {
@@ -855,16 +865,15 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
         }
         memset(node, 0, sizeof(RwDlPipelineNode));
     } else {
-        RwUInt32 out;
         RwUInt32 index;
-        RwUInt32 ioff;
-        RwUInt32 joff;
+        RwUInt32 out;
         RwInt32 diff;
-        RwUInt32 i;
         RwUInt32 *dst;
         RwUInt32 *src;
+        RwUInt32 i;
         RwDlTopSortData *sortDst;
         RwDlTopSortData *sortSrc;
+        RwUInt32 k;
         RwUInt32 j;
 
         if (node->initializationData != NULL) {
@@ -900,14 +909,14 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
                 pipeline->nodes[i].outputs -= 32;
                 pipeline->nodes[i].topSortData--;
             }
-            for (ioff = 0, i = ioff; i < pipeline->numNodes - 1; ioff += sizeof(RwDlPipelineNode), i++) {
-                for (j = 0; j < ((RwDlPipelineNode *)((RwUInt8 *)pipeline->nodes + ioff))->numOutputs; j++) {
-                    out = ((RwDlPipelineNode *)((RwUInt8 *)pipeline->nodes + ioff))->outputs[j];
+            for (k = 0; k < pipeline->numNodes - 1; k++) {
+                for (j = 0; j < pipeline->nodes[k].numOutputs; j++) {
+                    out = pipeline->nodes[k].outputs[j];
                     if (out >= index) {
                         if (index == out) {
-                            ((RwDlPipelineNode *)((RwUInt8 *)pipeline->nodes + ioff))->outputs[j] = (RwUInt32)-1;
+                            pipeline->nodes[k].outputs[j] = (RwUInt32)-1;
                         } else {
-                            ((RwDlPipelineNode *)((RwUInt8 *)pipeline->nodes + ioff))->outputs[j] = out - 1;
+                            pipeline->nodes[k].outputs[j] = out - 1;
                         }
                     }
                 }

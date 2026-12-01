@@ -44,10 +44,15 @@
  * (retail's `andc r0` / `mr r3,r0`). Left: the first entry's sum takes the `alignment + 7`
  * value's register in place, so GC/2.7 writes `add r7,r7,r9` for retail's `add r7,r9,r7` (as a
  * separate value it takes r6; in place, every spelling puts the destination operand first).
- * NonMatching: fn_8047FDB0 (above; wave 44: retail keeps the block search's block
+ * Wave 49 (r1, probes/RenderWare_RwFreeList_W49.py): fn_8047FDB0 matches, and the unit links.
+ * The sum written as pointer arithmetic, `a7 = (u32)((u8 *)base + a7)`, keeps the block's end as
+ * the first operand (retail's `add r7,r9,r7`; every integer spelling put the destination first),
+ * and `#pragma opt_lifetimes off` makes `a7` one node over both its definitions, so the sum
+ * lands back in the register of `alignment + 7` instead of a register of its own (r6). The
+ * module state is declared in reverse address order: GC/2.7 lays .sbss out last-declared first.
+ * Wave 44: retail keeps the block search's block
  * and end in the saved registers r28 and r29 that the new block and its bitmap take after the
- * allocation; one variable for each pair in either pairing and order leaves them in volatile
- * registers, W44e). Wave 43
+ * allocation (W44e). Wave 43
  * (probes/RenderWare_RwFreeList_W43*.py) took fn_8047FDB0 from 66 rows to 39 and fn_804800DC
  * from 30 to 29: retail keeps the bitmap's byte counter live (the bytes are indexed by it, which
  * also adds the saved register retail has), and MWCC's reassociation of the address sums
@@ -73,10 +78,10 @@ void *fn_803A2C40(u32 num, u32 size);       /* calloc */
 /* Whether free lists may preallocate blocks. */
 RwBool lbl_805EDEA0 = 1;
 
-/* The free list module's state. */
-s32 lbl_805F1568;            /* open */
-R5FreeList *lbl_805F156C;    /* the free list the free lists come from */
+/* The free list module's state (declared last first: GC/2.7 lays .sbss out in reverse order). */
 R5Link lbl_805F1570;         /* the list of all free lists */
+R5FreeList *lbl_805F156C;    /* the free list the free lists come from */
+s32 lbl_805F1568;            /* open */
 
 /* The free list of free lists. */
 R5FreeList lbl_805E2A80;
@@ -199,6 +204,7 @@ RwBool fn_8047FCDC(R5FreeList *freeList) {
 }
 
 #pragma opt_propagation off
+#pragma opt_lifetimes off
 /* RwFreeListAlloc: the first free entry of the blocks, else the first of a new block. */
 void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
     u32 idx;
@@ -230,7 +236,7 @@ void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
                         heap[i] = (u8)(0x80 >> bit) | bits;
                         {
                             a7 = freeList->alignment + 7;
-                            a7 = base + a7;
+                            a7 = (u32)((u8 *)base + a7);
                             entry = (void *)((a7 & ~(freeList->alignment - 1)) +
                                              freeList->entrySize * (idx + bit));
                         }
@@ -269,6 +275,7 @@ void *fn_8047FDB0(R5FreeList *freeList, u32 hint) {
 }
 
 #pragma opt_propagation reset
+#pragma opt_lifetimes reset
 /* RwFreeListFree: clears the entry's bit; a block left empty is freed when the list says so. */
 #pragma opt_strength_reduction off
 /* The sum of a block's bitmap bytes (zero: no entry in use). An inline helper: retail copies the
