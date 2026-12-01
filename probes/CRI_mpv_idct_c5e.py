@@ -25,3 +25,12 @@ REPL = {
     "i3": [(OLD, OLD.replace("(sC + hc)", "(mc->stride + hc)"))],
 }
 SCORE = ["fn_803DF3A0"]
+I2 = REPL["i2"]
+D0 = "    void *(*tY)[2] = lbl_805CA920[set];\n    void *(*tC)[2];\n"
+A0 = "    tC = lbl_805CA940[set];\n"
+REPL = {
+    "j1": I2 + [(D0, "    void *(*tY)[2] = lbl_805CA920[set];\n    void *(*tC)[2] = lbl_805CA940[set];\n"), (A0, "")],
+    "j2": I2 + [(D0, "    void *(*tY)[2];\n    void *(*tC)[2];\n"), (A0, "    tY = lbl_805CA920[set];\n    tC = lbl_805CA940[set];\n")],
+    "j3": I2 + [(A0, ""), ("    x = mv->x;\n", "    tC = lbl_805CA940[set];\n    x = mv->x;\n")],
+    "j4": I2 + [(D0, "    void *(*tY)[2];\n    void *(*tC)[2];\n"), (A0, "    tC = lbl_805CA940[set];\n"), ("    pos->offC = (col << 3)", "    tY = lbl_805CA920[set];\n    pos->offC = (col << 3)")],
+}

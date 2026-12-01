@@ -104,3 +104,28 @@ REPL.update({
     "in2": inl(PK, "work + 0x300", ""),
     "in3": inl(PK5.replace("p - 0x", "p + 0x").replace("0x100", "0x000"), "work + 0x200", F0),
 })
+PK5b = PK[PK.index("        lbl_805CA8EC"):]
+REPL = {
+    "x1": [(P300 + OLD, "        p = work + 0x300;\n        lbl_805CA8E0 = p;\n        fn_80402208(lbl_805CA8E0, lbl_80518480, 0x8);\n" + F0 + PK5b), DECL],
+    "x2": [(P300 + OLD, "        p = work + 0x300;\n        lbl_805CA8E0 = work + 0x300;\n        fn_80402208(p, lbl_80518480, 0x8);\n" + F0 + PK5b), DECL],
+    "x3": [(P300 + OLD, P300 + F0 + "        p = work + 0x300;\n" + PK5b.replace("p - 0x300", "p - 0x300")), DECL, PRAG("opt_propagation")],
+    "x4": [(P300 + OLD, "        p = work + 0x300;\n        lbl_805CA8E0 = p;\n        fn_80402208(p, lbl_80518480, 0x8);\n" + F0 + PK5b), DECL],
+    "x5": [(P300 + OLD, P300 + "        lbl_805CA8F0 = work + 0x280;\n        p = work + 0x300;\n        fn_80402208(lbl_805CA8F0, lbl_805C9D48, 0x20);\n" + PK5b), DECL],
+}
+PE = ("}\n\n/* The decoder's own check", "}\n#pragma opt_common_subs reset\n\n/* The decoder's own check")
+REPL = {
+    "y1": REPL["x2"] + [PRAG("opt_common_subs"), PE],
+    "y2": REPL["x1"] + [PRAG("opt_common_subs"), PE],
+    "y3": [(P300 + OLD, P300 + "        p = work + 0x300;\n" + F0 + PK5b), DECL, PRAG("opt_common_subs"), PE],
+    "y4": [(P300 + OLD, "        p = work + 0x300;\n" + P300 + F0 + PK5b), DECL, PRAG("opt_common_subs"), PE],
+}
+def z(pdef, e8):
+    return [(P300 + OLD, pdef + P300.replace("lbl_805CA8E0 = work + 0x300;", "lbl_805CA8E0 = %s;" % e8) + F0 + PK5b), DECL]
+REPL = {
+    "z1": z("        p = work + 0x300;\n", "(void *)((u32)work + 0x300)"),
+    "z2": z("        p = (u8 *)((u32 *)work + 0xC0);\n", "work + 0x300"),
+    "z3": z("        p = work + 0x300;\n", "&work[0x300]"),
+    "z4": z("        p = (u8 *)((u32)work + 0x300);\n", "work + 0x300"),
+    "z5": z("        p = &work[0x300];\n", "work + 0x300"),
+    "z6": z("        p = work + 0x300;\n", "(u8 *)((u32 *)work + 0xC0)"),
+}
