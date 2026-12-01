@@ -12,12 +12,15 @@
  * with MWSFCRE_DestroySfd's user MWSFCRE_DestroySfd.
  *
  * Status (wave 46): NonMatching, 18/19 functions and the whole .rodata pool match. Left:
- * fn_80403A68 (7 rows: the Y pitch and the halved height of the three-plane branch take r4/r5 the
+ * fn_80403A68 (wave 47: 2 rows, after the first plane's pitch is read into a named local before
+ * its inline call, which gives the halved height its register; was 7 rows: the Y pitch and the halved height of the three-plane branch take r4/r5 the
  * other way round; shapesearch and 20 spellings of the plane stores found nothing). Wave 47 trace:
  * the pitch is the first expansion's parameter (node 54) and the halved height the optimizer's
  * shared temporary (node 48), so the pitch is coloured first; every parameter and store order of
  * the plane inline, a nested three-plane inline (with the half as its local or parameter), a
- * halving inline, written-out planes and a named half local left it so.
+ * halving inline, written-out planes and a named half local left it so. Left: the second
+ * plane's two loads come pitch first where retail loads the address first (parameter and store
+ * orders of the inline, locals for the second plane, pragmas and declaration orders left it).
  * fn_804039C4 is MWSFSFX_SetOutBufSize (named from its message).
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
@@ -368,6 +371,7 @@ static void mwsfsfx_ConvBufFmt(void) {
 
 /* Fills the SFX conversion information from a frame. */
 void fn_80403A68(MwPly *ply, MwsfsfxFrm *frm, MwsfsfxCnv *cnv) {
+    Sint32 pitch;
     Sint32 v;
     Sint32 f0C;
     Sint32 f10;
@@ -401,7 +405,8 @@ void fn_80403A68(MwPly *ply, MwsfsfxFrm *frm, MwsfsfxCnv *cnv) {
         cnv->f0C = f10;
     } else {
         fn_80402A98(frm->f00, f0C, f10, pl);
-        mwsfsfx_SetPlane(&cnv->f04, pl[0], pl[3], f10);
+        pitch = pl[3];
+        mwsfsfx_SetPlane(&cnv->f04, pl[0], pitch, f10);
         mwsfsfx_SetPlane(&cnv->f14, pl[1], pl[4], f10 / 2);
         mwsfsfx_SetPlane(&cnv->f24, pl[2], pl[5], f10 / 2);
     }
