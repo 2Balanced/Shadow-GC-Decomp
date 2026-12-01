@@ -33,6 +33,9 @@
  * same way but folds the pointer's steps (6 rows); at level 1 it does not unroll and the rest of
  * the function changes, and a hand-written count of two folds everything at level 4 (W44c.py).
  * A compiler-version difference; the unit stays NonMatching for this one function.
+ * Wave 47 (probes/RenderWare_RpUVAnim_W47.py): the four copies written by hand under a count of
+ * two, and the plain loop with the pointer as a second induction variable, at levels 2-4 with every
+ * optimizer pragma alone and in pairs: level 2 already folds the steps; nothing below 16 rows.
  * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>

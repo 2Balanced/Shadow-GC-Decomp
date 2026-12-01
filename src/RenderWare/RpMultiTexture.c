@@ -16,6 +16,14 @@
  * dictionary as locals in every order, the effect read from the stream in a variable of its own:
  * none below 31 rows.  Retail: name r31, effect r30 (shared with the two effect cursors), the
  * first search's result r29, the second's r28, the effect read from the stream r31.
+ * Wave 47 (probes/RenderWare_RpMultiTexture_W47*.py, tools/alloctrace.py): 31 rows to 22 (shape
+ * search's row count), the instructions retail's. The all-dictionaries loop is an inline helper
+ * that writes the caller's effect through a pointer (its cursor is then coloured between the two
+ * searches' locals, as retail's r29), the effect read from the stream is a variable of its own,
+ * and the path is a function-scope local declared first. Left: retail colours the globals, the
+ * current dictionary and the effect ahead of the second search's dictionary (end r26) and the read
+ * effect and type entry first of all (r31, the name's register once it is dead); here the inline
+ * parameter is coloured before the function's locals and the read effect last.
  * Wave 43: fn_804A87D8 and fn_804A8B08 match with MTDataCreate's count and size as unsigned int
  * (RenderWare's RwUInt32, not dolphin's u32 = unsigned long) and fn_804A8B08's definition in a
  * local of its own; the search's loop variable is declared ahead of its link in
@@ -554,35 +562,41 @@ static inline MTEffect *MTEffectDictFindNamed(MTEffectDict *dict, const char *na
     return NULL;
 }
 
+static inline void MTEffectFindInAll(MTLink *head, const char *name, MTEffect **effect) {
+    MTLink *cur = head->next;
+    while (cur != head) {
+        *effect = MTEffectDictFindNamed(MTDICTFROMLINK(cur), name);
+        if (*effect != NULL) break;
+        cur = cur->next;
+    }
+}
+
 /* Finds an effect by name in the current dictionary (or in every one when there is none),
  * otherwise reads it from the file of that name in the effect path. */
 MTEffect *fn_804A9914(const char *name) {
+    char *path;
     u32 length;
     u32 version;
     u32 type;
     MTChunkHeader header;
     u8 *globals = MTGLOBALSBASE();
-    MTEffectDict *current = *(MTEffectDict **)(globals + 8);
+    MTEffect *loaded;
     MTEffect *effect = NULL;
+    MTEffectDict *current = *(MTEffectDict **)(globals + 8);
     RwStream *stream;
     MTEffectType *entry;
 
     if (current != NULL) {
         effect = MTEffectDictFindNamed(current, name);
     } else {
-        MTLink *cur = ((MTLink *)globals)->next;
-        while (cur != (MTLink *)globals) {
-            effect = MTEffectDictFindNamed(MTDICTFROMLINK(cur), name);
-            if (effect != NULL) break;
-            cur = cur->next;
-        }
+        MTEffectFindInAll((MTLink *)globals, name, &effect);
     }
     if (effect != NULL) {
         fn_804A9BE8(effect);
         return effect;
     }
     {
-        char *path = *(char **)(MTGLOBALSBASE() + 0x14);
+        path = *(char **)(MTGLOBALSBASE() + 0x14);
         RwEngineInstance->strcpy(path, *(char **)(MTGLOBALSBASE() + 0x10));
         RwEngineInstance->strncat(path, name, 31);
         stream = fn_80481368(2, 1, path);
@@ -593,27 +607,27 @@ MTEffect *fn_804A9914(const char *name) {
         return NULL;
     }
     if (!fn_8047CF50(stream, 1, NULL, NULL) || !fn_80480D4C(stream, &type, sizeof(type))) {
-        effect = NULL;
+        loaded = NULL;
     } else {
         fn_8047D254(&type, sizeof(type));
         entry = &MTEffectTypes[type];
         if (entry->read == NULL) {
-            effect = NULL;
+            loaded = NULL;
         } else if (!fn_80483060(&header, stream)) {
-            effect = NULL;
+            loaded = NULL;
         } else if (!fn_8047CF50(stream, 3, &length, &version)) {
-            effect = NULL;
+            loaded = NULL;
         } else {
-            effect = entry->read(stream, type, version, length);
-            if (effect == NULL) {
-                effect = NULL;
+            loaded = entry->read(stream, type, version, length);
+            if (loaded == NULL) {
+                loaded = NULL;
             } else {
-                fn_804A9BA4(effect, (const char *)&header);
+                fn_804A9BA4(loaded, (const char *)&header);
             }
         }
     }
     fn_8048124C(stream, NULL);
-    return effect;
+    return loaded;
 }
 
 /* Names an effect. */

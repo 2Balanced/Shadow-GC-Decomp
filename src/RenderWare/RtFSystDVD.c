@@ -6,7 +6,7 @@
  * and the two jump tables of the status function (0x8056DD80..0x8056DEE0, reached through one base
  * register), and its .sdata the last DVD error and the empty root path (0x805EDE90..0x805EDE98).
  *
- * NonMatching: fn_8047AC10 (the read), 98.4% (94.9% before wave 44): retail's instructions, with
+ * NonMatching: fn_8047AC10 (the read), 1 row (98.4% after wave 44, 94.9% before): retail's instructions, with
  * the volatile registers of the loop's position test and of the refill's bounds numbered
  * differently (29 rows). Retail keeps the position's high word in r0 from the test to the refill
  * (so the test's zero, the buffer test and the refill's constants take r3) and the length's words
@@ -20,6 +20,13 @@
  * the bounds (other instructions), the optimizer pragmas alone and in pairs, and
  * tools/shapesearch.py (pragma, flags, hoist, decl, split, depth 2 and climbing: nothing below
  * the start).
+ * Wave 47 (probes/RenderWare_RtFSystDVD_W47*.py, tools/alloctrace.py): 29 rows to 1. The position's
+ * high word (degree 30, pushed at 27) has to be coloured ahead of the test's zero to take r0; the
+ * refill's count read through an inline getter into the function-scope `bytes` gives it the
+ * neighbours (a getter into a local of its own adds a `mr`, an offset helper merges the offset with
+ * its argument register). Left: the dead `adde` of the rounded end takes r3 for retail's r4 (no
+ * spelling of the end, the bound test, the refill's order or the optimizer and scheduling pragmas
+ * moves it; retail's r3 must be held by a neighbour live across it, e.g. the -32 mask).
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the
@@ -227,6 +234,8 @@ typedef struct R5Int64 {
 
 /* Reads from a file on the DVD: whole aligned blocks straight into `buffer`, the rest through
  * the file's 32-byte aligned buffer. Returns the number of bytes read. */
+static inline s32 DVDFileBufferSize(RtFile *file) { return file->bufferSize; }
+
 u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
     s32 remaining;
     s32 bytes;
@@ -333,12 +342,12 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
         } else {
             s32 end = (file->length + 31) & ~31;
             s32 offset = file->position - fileMisalign;
-            s32 count = file->bufferSize;
 
-            if (end < count + offset) {
-                count = end - offset;
+            bytes = DVDFileBufferSize(file);
+            if (end < bytes + offset) {
+                bytes = end - offset;
             }
-            if (fn_8047A978(file, file->buffer, count, offset, file->field_0x18) > 0) {
+            if (fn_8047A978(file, file->buffer, bytes, offset, file->field_0x18) > 0) {
                 file->bufferPos = fileMisalign;
                 file->bufferValid = 1;
                 retries = 0;
