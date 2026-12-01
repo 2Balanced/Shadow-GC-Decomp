@@ -16,10 +16,16 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching. Not written yet: fn_80408F2C, and the two converters fn_804091B4 and fn_8040977C,
- * which are paired-single code (psq_l/psq_st with GQR4 set through mtspr, the saved GQR at
- * 0x805DEFA0) inside a compiled frame (stmw r15 and the psq_st saves of f18-f31 are the
- * compiler's); they need CodeWarrior's paired-single support or asm statements. */
+ * NonMatching. Not written yet: fn_80408F2C, and the two paired-single converters fn_804091B4
+ * and fn_8040977C. Those two are compiled C with asm statements, not hand-written routines:
+ * besides the ps_/psq_ body they hold the compiler's own code (signed /4 as srawi+addze, loop
+ * counters and products kept in stack slots, as GC/2.7 does for non-register locals of a function
+ * with asm statements), and fn_8040977C loads 255.0f from this file's literal pool (0x8051A20C,
+ * shared with fn_80408740's clamp), which only compiled code can name. GC/2.7 has no paired-single
+ * intrinsics (__psq_l compiles as a call; __dcbz exists), so the ps work must be asm statements
+ * on register variables. (An asm function with fralloc gives the same stfd/psq_st + stmw frame, so
+ * the prologue alone does not decide it.) fn_80409C84 is 10 rows off: retail keeps one more value
+ * live during the copy and spills the first plane pointer to r31. */
 #include "CRI/c8.h"
 
 /* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
@@ -212,17 +218,30 @@ void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
 void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode) {
     CftArg arg;
     CftDst dst;
-    dst.f00 = frm->f04;
-    dst.f04 = frm->f14;
-    dst.f08 = frm->f24;
-    dst.f0C = frm->f10;
-    dst.f10 = frm->f20;
-    dst.f14 = frm->f30;
-    arg.f00 = src->f04;
-    arg.f04 = src->f08;
-    arg.f08 = src->f0C;
-    arg.f0C = src->f10;
-    if (*mode == 0) {
+    Uint32 m;
+    void *b3, *b2, *b1, *b0, *a5, *a4, *a3, *a2, *a1, *a0;
+    m = *mode;
+    a0 = frm->f04;
+    a1 = frm->f14;
+    a2 = frm->f24;
+    a3 = frm->f10;
+    a4 = frm->f20;
+    a5 = frm->f30;
+    b0 = src->f04;
+    b1 = src->f08;
+    b2 = src->f0C;
+    b3 = src->f10;
+    dst.f00 = a0;
+    dst.f04 = a1;
+    dst.f08 = a2;
+    dst.f0C = a3;
+    dst.f10 = a4;
+    dst.f14 = a5;
+    arg.f00 = b0;
+    arg.f04 = b1;
+    arg.f08 = b2;
+    arg.f0C = b3;
+    if (m == 0) {
         fn_8040977C(&dst, &arg);
     } else {
         fn_804091B4(&dst, &arg);
