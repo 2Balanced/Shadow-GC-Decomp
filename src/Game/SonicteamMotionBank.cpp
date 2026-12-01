@@ -11,7 +11,18 @@
  * everything here is named from what the code does. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 16 of 18 functions match.
+ * NonMatching: 17 of 18 functions match (fn_80413318 is left, 4 rows; see below).
+ * Wave 47 (agent g2, tools/alloctrace.py, probes/Game_SonicteamMotionBank_W47g2.py): fn_80411DEC
+ * matches. The trace showed PassesPoint's hit (an inline's local, index above the loop's hoisted
+ * masks) coloured ahead of them, and the hoisted (u16)type numbered above type & 0x8000; a
+ * what-if replay of the colouring said the hit wants an index below the masks and (u16)type one
+ * between the two masks. PassesPoint's body written out in fn_80411DEC with `int hit` a local of
+ * the function (17 rows to 4), and the 0x4000 test spelled `(int)(u32)type & 0x4000` (the
+ * zero-extension common to it and the compare becomes a common subexpression, created before the
+ * loop-invariant masks; `(u32)type & 0x4000` alone gives the registers with an unsigned compare)
+ * give retail's registers. fn_80413318's third ARAM read was tried with the source address in a
+ * local before or after the cursor step, the cursor step inside the call, the length in a local
+ * and the subtraction respelled (probes/Game_SonicteamMotionBank_W47g2b.py): 4 rows each.
  * Wave 45 (probes/Game_SonicteamMotionBank_W45*.py): fn_80412BFC matches (see there).
  * fn_80413318 is at 4 rows of 136 (75 before): the second misalignment read through an inline
  * (`buffer += 0x20 - Misalign32(buffer);`, the test written out) gives entry retail's r31, the
@@ -21,7 +32,7 @@
  * argument set-up (retail subf r4, mr r3, mr r5; GC/2.7 mr r5, mr r3, subf r4), which inline
  * wrappers with the subtraction inside or outside, argument casts, the callee's parameter types,
  * the cursor's step written into the call and the pragmas (alone and in pairs) leave.
- * fn_80411DEC (17 rows) reads as retail colouring the hoisted address of lbl_805E12A0, then
+ * fn_80411DEC (before wave 47; 17 rows) reads as retail colouring the hoisted address of lbl_805E12A0, then
  * type & 0x8000, (u16)type, type & 0x4000 (in type's own register) and the inline's hit; GC/2.7
  * takes (u16)type before type & 0x8000, which leaves type live and pushes the rest down; the
  * compare's casts and the flag tests spelled `!= 0`, with u32 casts or unsigned masks do not
@@ -43,7 +54,7 @@
  *   above the parameters; r27 here, below them; declaring it first, `register`, a for loop and
  *   using it as the first strstr argument do not move it). The allocation size matched once the
  *   0x20 was added in its own statement: any single expression folds 4 + 0x20 into one subfic.
- * - fn_80411DEC (17 rows of 380): the three values hoisted out of the loop ((u16)type, type &
+ * - fn_80411DEC (before wave 47; 17 rows of 380): the three values hoisted out of the loop ((u16)type, type &
  *   0x8000, type & 0x4000) and PassesPoint's result take r24, r23, r22 and r26 where retail has
  *   r23, r24, r26 and r22. Comparing as `(u32)event->m_type == (u32)type` is what puts the
  *   hoisted type below the parameters (84 rows before); naming the three as locals in any order
@@ -965,11 +976,53 @@ int fn_80411DEC(u16 id, u16 type, MotionFrames *frames, void *params, int stoppe
                     s_cursor += event->m_size;
                     break;
                 }
-            } else if (type & 0x4000) {
+            } else if ((int)(u32)type & 0x4000) {
                 if (frames == 0) {
                     break;
                 }
-                if (PassesPoint(frames, event, stopped)) {
+                /* PassesPoint written out: its hit is a local of this function (see the header). */
+                int hit = 0;
+                if (std::fabs(frames->m_speed) <= 0.0f) {
+                    if (stopped && std::fabs(frames->m_frame - event->m_start) < 0.0001f) {
+                        hit = 1;
+                    }
+                } else if (frames->m_speed > 0.0f) {
+                    if (frames->m_speed >= frames->m_end - frames->m_start) {
+                        if (frames->m_start <= event->m_start && frames->m_end >= event->m_start) {
+                            hit = 1;
+                        }
+                    } else {
+                        if ((frames->m_frame - frames->m_speed) < frames->m_start) {
+                            if (frames->m_start <= event->m_start && frames->m_frame >= event->m_start) {
+                                hit = 1;
+                            } else if (frames->m_end - (frames->m_start - (frames->m_frame - frames->m_speed)) < event->m_start && frames->m_end >= event->m_start) {
+                                hit = 1;
+                            }
+                        } else if ((frames->m_frame - frames->m_speed) < event->m_start && frames->m_frame >= event->m_start) {
+                            hit = 1;
+                        }
+                    }
+                } else {
+                    if (frames->m_speed <= frames->m_start - frames->m_end) {
+                        if (frames->m_start <= event->m_start && frames->m_end >= event->m_start) {
+                            hit = 1;
+                        }
+                    } else {
+                        if ((frames->m_frame - frames->m_speed) > frames->m_end) {
+                            if (frames->m_frame <= event->m_start && frames->m_end >= event->m_start) {
+                                hit = 1;
+                            } else {
+                                float wrapped = frames->m_start + ((frames->m_frame - frames->m_speed) - frames->m_end);
+                                if (frames->m_start <= event->m_start && wrapped > event->m_start) {
+                                    hit = 1;
+                                }
+                            }
+                        } else if (frames->m_frame <= event->m_start && (frames->m_frame - frames->m_speed) > event->m_start) {
+                            hit = 1;
+                        }
+                    }
+                }
+                if (hit) {
                     if (event->m_size != 8 && params != 0) {
                         memcpy(params, s_cursor + 8, event->m_size - 8);
                     }

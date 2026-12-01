@@ -38,7 +38,11 @@
  * pragma or pair improves either, _W43p3). Measured with them: opt_strength_reduction is
  * accepted but changes no code (also not in a strided test loop GC/2.7 strength-reduces),
  * opt_lifetimes changes nothing here (it does in ClumpUpdater), and peephole off changes code
- * only for the whole file: wrapped around one function it is a no-op. */
+ * only for the whole file: wrapped around one function it is a no-op. Wave 47 (agent g2,
+ * tools/alloctrace.py and a replay of its colouring): in fn_8005B2F0 the contact list has 29
+ * neighbours and is set aside (r31); renumbering it above the hoisted addresses gives every
+ * register but object/list swapped, and no renumbering of two of the parameters and locals gives
+ * retail's set, so a neighbour count has to change as well. */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"

@@ -13,7 +13,12 @@
  * pointer template instances (operator==, the shared_ptr/weak_ptr/shared_count constructors,
  * checked_deleter) at the end of the unit, while GC/2.7 emits each after its first user (their
  * extab entries are in first-use order in retail too, so the original compiler only placed the
- * code differently). */
+ * code differently). Wave 47 (agent g2, probes/Game_EffectManager_W47g2.py): retail's order
+ * (lis r3; li r5; addi r4,r3; mr r3,r31) is the string's address formed before data is moved to
+ * r3, so its lis temporary may take r3; the first argument as &m_magic[0], a cast of data, + 0,
+ * reinterpret_cast, the comparison in an inline (bool or int, with or without the count), the
+ * callee with C++ linkage, through a function pointer or as a static member keep GC/2.7's
+ * mr r3 first (5 rows). tools/tailcode.py was not applied: Relocate still differs. */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_MANAGER_FULL

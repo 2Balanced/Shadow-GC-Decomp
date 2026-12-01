@@ -547,7 +547,13 @@ TPjsEventActionManager::~TPjsEventActionManager() {
 /* Wave 46 (agent g1, build/t's allocator trace): this has 29 neighbours (K = 29), the coalesced
  * copies among them the file system's call result and FileExists's local (both in r4) and the
  * letter's extsb; StageTitleTask's Load has the same FileExists and the same one-too-many, so a
- * FileExists with one copy fewer would probably close both (see Game/StageTitleTask.cpp). */
+ * FileExists with one copy fewer would probably close both (see Game/StageTitleTask.cpp).
+ * Wave 47 (agent g2, probes/Game_PjsEventActionManager_W47g2.py): this's 29 are 12 physical
+ * registers, three coalesced copies (the file system's call result, FileExists's local, the
+ * letter's extsb) and 14 values; the exists call as an inline member of the file system called
+ * on fn_800371D8()'s result, the file system as a parameter of an inner inline, a register or
+ * split-declared local, a static inline FileExists, a void pointer parameter and the letter as
+ * i + 'A' all keep both copies (15 rows). */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

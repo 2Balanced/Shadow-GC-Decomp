@@ -35,6 +35,11 @@
  *   named, the lowered z through a reference or the member, the store back to p first or last, k2
  *   first, py reduced with -= and p through a reference, and named copies of the lowered z, k, k2
  *   and the 1 with propagation or dead assignments off (24 rows) leave 18 and 58 rows or more.
+ * - HitRim, wave 47 (agent g2): tools/alloctrace.py --cls 3 reproduces GC/2.7's float colouring
+ *   exactly, and a replay of it with any one or two nodes renumbered, or any one interference
+ *   removed, does not give retail's six registers (3 wrong at best): retail's interference graph
+ *   differs, i.e. its instructions reached the colourer in another order (the store back to p
+ *   ahead of the fnmsubs is the visible part), so the lever is the schedule, not the numbering.
  * fn_80030E08, cylinder against cylinder, matches since wave 42 with its two shapes as pointers to
  * const (see there): retail loads the middle column's x before the other two columns and the
  * cylinders' sizes between the third column's stores, which GC/2.7 does only through pointers to

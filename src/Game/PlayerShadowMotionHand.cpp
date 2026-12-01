@@ -24,7 +24,19 @@
  * and with each pass off), float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr
  * (_W43c.py), leave Load at its 10 rows or more. UpdatePose matches since wave 40: the hand's
  * motion id is narrowed to u16 by a cast with the base, less one, added first (`m_motionBase - 1 +
- * motion`). */
+ * motion`). Wave 47 (agent g2, tools/alloctrace.py and a what-if replay of its colouring,
+ * probes/Game_PlayerShadowMotionHand_W47g2.py over variants in build/t): Load's loader, counter
+ * and the first loop's address (this + i * 4, a strength-reduced temporary) all live through the
+ * loop with 30 neighbours; retail's r29/r30/r23 is the colouring with the address pushed in the
+ * first pass (28 neighbours when it is reached) and the loader and counter in the second, loader
+ * declared first. The bone index in a local (`s32 bone = s_handModels[i].m_bone;`) takes one off
+ * (it is pushed ahead of the address); the second must come from a value numbered between the
+ * counter and the address, or the address numbered above m_files.m_set1[i]'s (the replay gives
+ * retail's registers for either). A pointer to m_files.m_set1[i] declared ahead of the loader
+ * does it (registers exact, 4 rows) but folds the 40 into the induction (addi r3,r21,40). Not
+ * enough: the player, its motion, the clump, the index, the zero and the bone id in locals, at the
+ * top or in the loop, const or cast; inline helpers for the id, the anim load or the clear; the
+ * hand model through a pointer or reference; casts of the index; each optimizer pragma. */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"

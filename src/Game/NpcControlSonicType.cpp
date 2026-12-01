@@ -669,7 +669,12 @@ void NpcSonicType::UpdateState(float dt) {
  * (v53 above v51), so it is coloured first and takes r0; under the pragma it keeps the declared
  * table's place (r3). Ten spellings of CharaParam's body (the kind in a local of every type, the
  * index or sum reversed, a byte offset, a const or void pointer, a default argument) keep 8 rows
- * without the pragma and 2 with it. */
+ * without the pragma and 2 with it.
+ * Wave 47 (agent g2, probes/Game_NpcControlSonicType_W47g2.py): CharaParam now gives retail's
+ * code without the pragma too (2 rows either way), so only the temporary is left: its address is
+ * the new expression's cleanup temporary (v34 in tools/alloctrace.py's --ir), formed at the top
+ * of the argument set-up with or without propagation. WatchJump's weak_ptr and delay as default
+ * arguments, the new expression in an inline function (46 rows) and an int literal delay leave it. */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;
