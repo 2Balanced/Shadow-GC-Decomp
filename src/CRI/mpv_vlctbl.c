@@ -7,12 +7,18 @@
  * although it would expand the small ones (fn_803DD55C), so the builders are a file of their own;
  * fn_803DB4D8, which resets a 16-byte state from a constant (.rodata, the file's only data), is
  * the first function of the file.
- * Built with cflags_cri_mpv.  Status: NonMatching: fn_803DD610, fn_803DD9CC and fn_803DDD90
- * (tables whose entries are computed in loops) are not written yet.  fn_803DD014 (wave 47) has
+ * Built with cflags_cri_mpv.  Status: NonMatching (fn_803DD014 only).  fn_803DD610, fn_803DD9CC
+ * and fn_803DDD90 (wave 49) are loops over the value as fn_803DD3F0's; fn_803DDD90 needs its
+ * value in an s16 c for every group (written inline in some groups, the unrolled sections take
+ * other registers), fn_803DD610/fn_803DD9CC the value written inline.  fn_803DD014 (wave 47) has
  * retail's structure (loops over the value, an s16 entry hoisted out of the guarded 16-entry
  * loops) but 8 instructions fewer: retail materialises each unrolled value twice (li for the
  * entry, li again for its negation) in every group, GC/2.7 only in the six-iteration group;
- * loop forms, entry types and expression spellings tried. */
+ * loop forms, entry types and expression spellings tried.  Wave 49: every mix of c and the value
+ * written inline over the nine groups (512 variants) leaves 227 rows or more; filling the 0x7F
+ * group through a second pointer (q = p; ...; p = q) is the only shape found that gives retail's
+ * guard (li r0,0; cmpwi r0,0x18) before it, with the first unrolled group's registers still off;
+ * an inline fill helper and other counters for that group do not. */
 #include "CRI/c4.h"
 
 extern u8 lbl_805C92C8[];
@@ -592,5 +598,288 @@ void fn_803DD55C(void) {
     }
     for (i = 0; i < 16; i++) {
         *p++ = 0xA01;
+    }
+}
+
+/* A pair of coefficient tables (lbl_805CA408, lbl_805CA3C8): 0x240 for the prefixes that are no
+ * code, then (value << 4) | flags | code length in runs of equal entries, by descending value. */
+void fn_803DD610(void) {
+    s32 i;
+    s32 j;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA408;
+    for (j = 0; j < 8; j++) {
+        *p++ = 0x240;
+    }
+    *p++ = 0x23B;
+    for (j = 0; j < 6; j++) {
+        *p++ = 0x240;
+    }
+    *p++ = 0x22B;
+    for (j = 0; j < 8; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 0x21; i > 0x15; i--) {
+        *p++ = (i << 4) | 0xB;
+    }
+    for (i = 0x15; i > 0xF; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xA;
+        }
+    }
+    for (i = 0xF; i > 0x9; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x8;
+        }
+        *p++ = (i << 4) | 0x900B;
+        *p++ = (i << 4) | 0x980B;
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xB00A;
+        }
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xB80A;
+        }
+    }
+    for (i = 9; i > 7; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x7;
+        }
+        *p++ = (i << 4) | 0xA00B;
+        *p++ = (i << 4) | 0xA80B;
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x900A;
+        }
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x980A;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0xB009;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0xB809;
+        }
+    }
+    p = (s16 *)lbl_805CA3C8;
+    for (j = 0; j < 2; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 7; i > 5; i--) {
+        *p++ = (i << 4) | 0x5;
+    }
+    for (i = 5; i > 3; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x4;
+        }
+    }
+    for (i = 3; i > 1; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x3;
+        }
+        *p++ = (i << 4) | 0xB005;
+        *p++ = (i << 4) | 0xB805;
+    }
+    for (i = 1; i > 0; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x1;
+        }
+        *p++ = (i << 4) | 0xA005;
+        *p++ = (i << 4) | 0xA805;
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x9004;
+        }
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x9804;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0xB003;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0xB803;
+        }
+    }
+}
+
+/* The same for a second pair of tables (lbl_805CA548, lbl_805CA508), with other flags. */
+void fn_803DD9CC(void) {
+    s32 i;
+    s32 j;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA548;
+    for (j = 0; j < 8; j++) {
+        *p++ = 0x240;
+    }
+    *p++ = 0x23B;
+    for (j = 0; j < 6; j++) {
+        *p++ = 0x240;
+    }
+    *p++ = 0x22B;
+    for (j = 0; j < 8; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 0x21; i > 0x15; i--) {
+        *p++ = (i << 4) | 0xB;
+    }
+    for (i = 0x15; i > 0xF; i--) {
+        *p++ = (i << 4) | 0xA;
+        *p++ = (i << 4) | 0xA80B;
+    }
+    for (i = 0xF; i > 0x9; i--) {
+        *p++ = (i << 4) | 0x8;
+        *p++ = (i << 4) | 0xA00B;
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x880A;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0xA809;
+        }
+    }
+    for (i = 9; i > 7; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x7;
+        }
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xA00A;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0x8809;
+        }
+        for (j = 0; j < 8; j++) {
+            *p++ = (i << 4) | 0xA808;
+        }
+    }
+    p = (s16 *)lbl_805CA508;
+    for (j = 0; j < 2; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 7; i > 5; i--) {
+        *p++ = (i << 4) | 0x5;
+    }
+    for (i = 5; i > 3; i--) {
+        *p++ = (i << 4) | 0x4;
+        *p++ = (i << 4) | 0xA805;
+    }
+    for (i = 3; i > 1; i--) {
+        *p++ = (i << 4) | 0x3;
+        *p++ = (i << 4) | 0x8805;
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xA804;
+        }
+    }
+    for (i = 1; i > 0; i--) {
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0x1;
+        }
+        for (j = 0; j < 2; j++) {
+            *p++ = (i << 4) | 0xA004;
+        }
+        for (j = 0; j < 4; j++) {
+            *p++ = (i << 4) | 0x8803;
+        }
+        for (j = 0; j < 8; j++) {
+            *p++ = (i << 4) | 0xA802;
+        }
+    }
+}
+
+/* A third pair (lbl_805CA6C8, lbl_805CA648), each run's entry held in an s16. */
+void fn_803DDD90(void) {
+    s32 i;
+    s32 j;
+    s16 c;
+    s16 *p;
+
+    p = (s16 *)lbl_805CA6C8;
+    for (j = 0; j < 16; j++) {
+        *p++ = 0x240;
+    }
+    for (j = 0; j < 2; j++) {
+        *p++ = 0x23B;
+    }
+    for (j = 0; j < 12; j++) {
+        *p++ = 0x240;
+    }
+    for (j = 0; j < 2; j++) {
+        *p++ = 0x22B;
+    }
+    for (j = 0; j < 16; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 0x21; i > 0x15; i--) {
+        c = (i << 4) | 0x440D;
+        *p++ = c;
+        c = (i << 4) | 0x40C;
+        *p++ = c;
+    }
+    for (i = 0x15; i > 0xF; i--) {
+        c = (i << 4) | 0x440C;
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x40B;
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 0xF; i > 0x9; i--) {
+        c = (i << 4) | 0x440A;
+        for (j = 0; j < 8; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x409;
+        for (j = 0; j < 8; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 9; i > 7; i--) {
+        c = (i << 4) | 0x4409;
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x408;
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+    }
+    p = (s16 *)lbl_805CA648;
+    for (j = 0; j < 4; j++) {
+        *p++ = 0x240;
+    }
+    for (i = 7; i > 5; i--) {
+        c = (i << 4) | 0x4407;
+        *p++ = c;
+        c = (i << 4) | 0x406;
+        *p++ = c;
+    }
+    for (i = 5; i > 3; i--) {
+        c = (i << 4) | 0x4406;
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x405;
+        for (j = 0; j < 2; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 3; i > 1; i--) {
+        c = (i << 4) | 0x4405;
+        for (j = 0; j < 4; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x404;
+        for (j = 0; j < 4; j++) {
+            *p++ = c;
+        }
+    }
+    for (i = 1; i > 0; i--) {
+        c = (i << 4) | 0x4403;
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
+        c = (i << 4) | 0x402;
+        for (j = 0; j < 16; j++) {
+            *p++ = c;
+        }
     }
 }
