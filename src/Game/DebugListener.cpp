@@ -30,7 +30,7 @@ template <class T, class Creator> class Singleton {
         return ms_instance;
     }
 
-    /* Defined by the first unit that uses it (0x805EDF80). */
+    /* Defined by the first unit of the link (0x805EDF80, Game/CameraModeMtnViewer.cpp). */
     static T *ms_instance;
 };
 

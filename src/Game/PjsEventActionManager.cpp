@@ -260,8 +260,9 @@ extern u8 lbl_805EF2B5;                      /* the game state's word at 0x10 is
 extern s32 lbl_805EF2B8;
 extern u8 lbl_805EF2BC; /* the event's number is below 950 */
 extern u8 lbl_805EF948;
-/* The event music's file name. */
-extern char lbl_80580240[0x20];
+/* The event music's file name (the unit's .bss, 0x80580240; wave 51). The names written to it
+ * are 17 bytes with their terminator, one more than retail gives it. */
+char lbl_80580240[0x10];
 
 /* The scene playing (name inferred). */
 inline TPjsEventActionScene *GetScene(TPjsEventActionManager *manager) {

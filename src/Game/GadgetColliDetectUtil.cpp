@@ -13,6 +13,13 @@
 
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 
+/* A constant the ELEVATOR gadget passes with its moving sound (Game/Elevator.cpp; meaning
+ * unknown). Nothing here reads it: it is the unit's only .sdata2 (0x805F4A80), between
+ * Game/Gadget.cpp's and Game/GadgetCharCollision.cpp's, where a section of its own fits (wave 51:
+ * at the end of Gadget.cpp it would precede that unit's RTTI names, at the start of
+ * GadgetCharCollision.cpp it would pull that unit's first float up by four bytes). */
+extern const s16 lbl_805F4A80 = 2;
+
 /* A node of a collider's contact list (layout unused here; see BlockChange.cpp). */
 struct UnkColliContactNode_800587A0;
 

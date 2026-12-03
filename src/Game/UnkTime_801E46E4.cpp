@@ -76,3 +76,10 @@ void UnkTime_801E46E4::Split(float time) {
 void UnusedClear(UnkTime_801E46E4 *time) {
     time->m_time = 0.0f;
 }
+
+/* The unit's .sbss (0x805EFA00): the instance pointer of the build date object, which
+ * Game/UnkSystemManager_801E2128.cpp makes on first use (fn_801E6014). It is a .sbss of its own
+ * (8-aligned, four bytes free behind it), so it is not that unit's nor Game/PickupCharInfo.cpp's;
+ * this unit, which has the build date's constructor, is the one between them it fits best
+ * (wave 51). Name unknown. */
+void *lbl_805EFA00;

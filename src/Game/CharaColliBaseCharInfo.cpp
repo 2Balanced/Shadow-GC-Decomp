@@ -43,3 +43,8 @@ CharaColliBaseCharInfo::~CharaColliBaseCharInfo() {
 } // namespace CharaColli
 } // namespace System
 } // namespace SonicteamUSA
+
+/* The end of the unit's .sbss (0x805EE6A8): the instance pointer of an object that
+ * Game/UnkSystemManager_801E2128.cpp creates on first use. The link keeps this unit's copy; here
+ * it is defined in its place (wave 51). Name unknown. */
+void *lbl_805EE6A8;

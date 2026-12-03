@@ -19,7 +19,7 @@ Game/CameraModeMtnViewer.cpp:
 	.data       start:0x8051C400 end:0x8051C430
 	.bss        start:0x8056ED40 end:0x8056EE08
 	.sdata      start:0x805E3440 end:0x805E3450
-	.sbss       start:0x805EDF90 end:0x805EDF94
+	.sbss       start:0x805EDF80 end:0x805EDFA0
 	.sdata2     start:0x805F16E0 end:0x805F1708
 
 Game/CameraModeStop.cpp:
@@ -67,7 +67,7 @@ Game/CameraManager.cpp:
 	.data       start:0x8051C530 end:0x8051C598
 	.bss        start:0x8056EE50 end:0x8056EEC8
 	.sdata      start:0x805E34A8 end:0x805E34E0
-	.sbss       start:0x805EDFB0 end:0x805EDFBC
+	.sbss       start:0x805EDFB0 end:0x805EDFD0
 
 Game/CameraMode.cpp:
 	.text       start:0x8000E88C end:0x8000EC28
@@ -380,7 +380,7 @@ Game/FadeTask.cpp:
 	.data       start:0x8051D150 end:0x8051D188
 	.bss        start:0x80572D88 end:0x805731E0
 	.sdata      start:0x805E3838 end:0x805E3850
-	.sbss       start:0x805EE128 end:0x805EE130
+	.sbss       start:0x805EE128 end:0x805EE138
 	.sdata2     start:0x805F1B58 end:0x805F1B98
 
 Game/UnkFileSystem_800371D8.cpp:
@@ -565,7 +565,7 @@ Game/BulletCannon.cpp:
 	.data       start:0x8051D850 end:0x8051DA28
 	.bss        start:0x80575E68 end:0x80575E78
 	.sdata      start:0x805E39D8 end:0x805E3A10
-	.sbss       start:0x805EE218 end:0x805EE238
+	.sbss       start:0x805EE218 end:0x805EE240
 	.sdata2     start:0x805F1D68 end:0x805F1D88
 
 Game/BulletCannonBomb.cpp:
@@ -801,7 +801,7 @@ Game/WeaponStickBase.cpp:
 	.rodata     start:0x804AE598 end:0x804AE6C0
 	.data       start:0x8051F7B0 end:0x8051F810
 	.sdata      start:0x805E3DC8 end:0x805E3DE0
-	.sbss       start:0x805EE2D0 end:0x805EE2E8
+	.sbss       start:0x805EE2D0 end:0x805EE2F0
 	.sdata2     start:0x805F2208 end:0x805F222C
 
 Game/WeaponSubMachineGun.cpp:
@@ -854,6 +854,7 @@ Game/NpcControlNoControl.cpp:
 	.rodata     start:0x804AEC10 end:0x804AEC70
 	.data       start:0x8051FC18 end:0x8051FC60
 	.sdata      start:0x805E3E78 end:0x805E3E90
+	.sbss       start:0x805EE2F0 end:0x805EE2F8
 
 Game/NpcControlRestartFollow.cpp:
 	.text       start:0x8006D268 end:0x8006DE34
@@ -1525,7 +1526,7 @@ Game/CharaColliBaseCharInfo.cpp:
 	.data       start:0x80522688 end:0x80522728
 	.bss        start:0x8057A850 end:0x8057A868
 	.sdata      start:0x805E4C70 end:0x805E4C80
-	.sbss       start:0x805EE698 end:0x805EE6A8
+	.sbss       start:0x805EE698 end:0x805EE6B0
 
 Game/CharaColliBody.cpp:
 	.text       start:0x800C07C8 end:0x800C162C
@@ -2322,9 +2323,9 @@ Game/ElecBar.cpp:
 Game/ElecSearchLight.cpp:
 	.text       start:0x80153478 end:0x80156314
 	.ctors      start:0x804A9D74 end:0x804A9D78
-	.rodata     start:0x804C1C30 end:0x804C1EEC
-	.data       start:0x8052A7A0 end:0x8052A98C
-	.sdata      start:0x805E6468 end:0x805E64C4
+	.rodata     start:0x804C1C30 end:0x804C1F10
+	.data       start:0x8052A7A0 end:0x8052A9E0
+	.sdata      start:0x805E6468 end:0x805E64D8
 	.sbss       start:0x805EF140 end:0x805EF180
 	.sdata2     start:0x805F48B0 end:0x805F4960
 
@@ -2371,6 +2372,7 @@ Game/Gadget.cpp:
 
 Game/GadgetColliDetectUtil.cpp:
 	.text       start:0x8015AA84 end:0x8015B8C4
+	.sdata2     start:0x805F4A80 end:0x805F4A88
 
 Game/GadgetCharCollision.cpp:
 	.text       start:0x8015B8C4 end:0x8015CB88
@@ -2527,13 +2529,14 @@ Game/PjsEventActionScene.cpp:
 	.data       start:0x8052BA10 end:0x8052BA68
 	.bss        start:0x805801A0 end:0x80580240
 	.sdata      start:0x805E6810 end:0x805E6840
-	.sbss       start:0x805EF280 end:0x805EF2C8
+	.sbss       start:0x805EF280 end:0x805EF2D0
 	.sdata2     start:0x805F4C10 end:0x805F4DA0
 
 Game/PjsEventActionManager.cpp:
 	.text       start:0x80172F48 end:0x801742E0
 	.rodata     start:0x804C3C90 end:0x804C3DC8
 	.data       start:0x8052BA68 end:0x8052BB28
+	.bss        start:0x80580240 end:0x80580250
 	.sdata      start:0x805E6840 end:0x805E6860
 	.sdata2     start:0x805F4DA0 end:0x805F4DC8
 
@@ -2571,7 +2574,7 @@ Game/StageManager.cpp:
 	.data       start:0x8052BDF8 end:0x8052BE60
 	.bss        start:0x80580260 end:0x805802F8
 	.sdata      start:0x805E69A0 end:0x805E69D8
-	.sbss       start:0x805EF310 end:0x805EF338
+	.sbss       start:0x805EF310 end:0x805EF340
 	.sdata2     start:0x805F4E60 end:0x805F4E80
 
 Game/PlayRecord.cpp:
@@ -3034,7 +3037,7 @@ Game/TVehicleCarMove.cpp:
 	.ctors      start:0x804A9DB8 end:0x804A9DBC
 	.rodata     start:0x804CE390 end:0x804CE840
 	.data       start:0x8053BAC0 end:0x8053BF10
-	.bss        start:0x80581068 end:0x80581110
+	.bss        start:0x80581068 end:0x805812D8
 	.sdata      start:0x805E8560 end:0x805E8610
 	.sbss       start:0x805EF848 end:0x805EF868
 	.sdata2     start:0x805F5A60 end:0x805F5B20
@@ -3431,6 +3434,7 @@ Game/PickupCharInfo.cpp:
 Game/UnkTime_801E46E4.cpp:
 	.text       start:0x801E45A4 end:0x801E4748
 	.rodata     start:0x804D1220 end:0x804D1238
+	.sbss       start:0x805EFA00 end:0x805EFA08
 	.sdata2     start:0x805F6060 end:0x805F6078
 
 Game/RenderStatic.cpp:
@@ -3448,7 +3452,7 @@ Game/UnkSaveData_800BB74C.cpp:
 
 Game/UnkSystemManager_801E2128.cpp:
 	.text       start:0x801E5840 end:0x801E7094
-	.bss        start:0x80583918 end:0x80583AF8
+	.bss        start:0x80583918 end:0x80583B68
 	.sbss       start:0x805EFA08 end:0x805EFA60
 
 Game/Target.cpp:
@@ -3560,6 +3564,11 @@ Game/EnemyMission.cpp:
 	.rodata     start:0x804D31B0 end:0x804D31F8
 	.data       start:0x8053E490 end:0x8053E530
 	.sdata      start:0x805E8F20 end:0x805E8F38
+
+Game/DiscFileList.cpp:
+	.rodata     start:0x804D31F8 end:0x804EB398
+	.data       start:0x8053E530 end:0x80541DA8
+	.sdata2     start:0x805F6268 end:0x805F64A0
 
 Game/WeaponEggBazooka.cpp:
 	.text       start:0x801F3C08 end:0x801F3E88
@@ -4743,7 +4752,7 @@ Game/ScreenViewport.cpp:
 	.text       start:0x80272BFC end:0x802733C4
 	.ctors      start:0x804A9F18 end:0x804A9F1C
 	.data       start:0x8054CCC0 end:0x8054CCD0
-	.bss        start:0x805840C8 end:0x805841F4
+	.bss        start:0x805840C8 end:0x80584268
 	.sbss       start:0x805F0180 end:0x805F0198
 	.sdata2     start:0x805F7EA8 end:0x805F7ED0
 
@@ -5332,7 +5341,7 @@ Game/DebugMissionClearCollision.cpp:
 	.ctors      start:0x804A9F84 end:0x804A9F88
 	.rodata     start:0x80500208 end:0x80500278
 	.data       start:0x80557BB0 end:0x80557D00
-	.bss        start:0x805845A0 end:0x8058460C
+	.bss        start:0x805845A0 end:0x80584950
 	.sdata      start:0x805EC050 end:0x805EC080
 	.sbss       start:0x805F05B0 end:0x805F05E0
 	.sdata2     start:0x805F8DA0 end:0x805F8DC8
@@ -5671,7 +5680,7 @@ Game/DebugDisp.cpp:
 	.ctors      start:0x804A9F9C end:0x804A9FA0
 	.rodata     start:0x805058E0 end:0x80505A00
 	.data       start:0x80559270 end:0x805592A0
-	.bss        start:0x80584968 end:0x80584A40
+	.bss        start:0x80584968 end:0x80584B18
 	.sdata      start:0x805EC5C8 end:0x805EC5E8
 	.sbss       start:0x805F06D8 end:0x805F06F0
 	.sdata2     start:0x805F90F0 end:0x805F9100
@@ -5970,7 +5979,7 @@ Game/Helicopter.cpp:
 	.ctors      start:0x804A9FC8 end:0x804A9FCC
 	.rodata     start:0x8050A3C8 end:0x8050A6E0
 	.data       start:0x8055A390 end:0x8055A5B0
-	.bss        start:0x80584B78 end:0x80584BCC
+	.bss        start:0x80584B78 end:0x80584CE0
 	.sdata      start:0x805ECB68 end:0x805ECBF8
 	.sbss       start:0x805F0850 end:0x805F0880
 	.sdata2     start:0x805F94C8 end:0x805F9540
@@ -8218,6 +8227,9 @@ CRI/sfd_mpv.c:
 	.text       start:0x803F3564 end:0x803F90A8
 	.rodata     start:0x805186D0 end:0x80518708
 	.bss        start:0x805CB5E8 end:0x805DD688
+
+CRI/sfd_mpvtbl.c:
+	.rodata     start:0x80518708 end:0x80518770
 
 CRI/sfd_hn.c:
 	.text       start:0x803F90A8 end:0x803FB488

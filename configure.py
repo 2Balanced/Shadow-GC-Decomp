@@ -1120,6 +1120,7 @@ config.libs = [
             Object(Matching, "CRI/sfd_m0a.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_mps.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_mpv.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_mpvtbl.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_sfh.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_sj.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             # Range c4 (wave 45): CRI MPV, 0x803D6FC0..0x803E0CB4.
@@ -1496,6 +1497,7 @@ config.libs = [
             Object(Matching, "Game/DiablonPartsShoulder.cpp"),
             Object(Matching, "Game/DiablonSetData.cpp"),
             Object(Matching, "Game/DiscErrorHandler.cpp"),
+            Object(Matching, "Game/DiscFileList.cpp"),
             Object(Matching, "Game/Door.cpp"),
             Object(Matching, "Game/EffBelt.cpp"),
             Object(Matching, "Game/EffectArranger.cpp", cflags=cflags_effect),

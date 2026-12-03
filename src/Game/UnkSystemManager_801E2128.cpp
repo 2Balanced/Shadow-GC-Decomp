@@ -741,3 +741,8 @@ int fn_801E5840(UnkSystemManager_801E2128 *manager) {
 #include <map_impl>
 #include <set_impl>
 #include <vector_impl>
+
+/* The end of the unit's .bss (0x80583AF8): the index of the disc's file list by first letter that
+ * Game/GameSystem.cpp fills (fn_801E2878) and reads. The link keeps it here; it is defined in its
+ * place (wave 51). Name unknown. */
+s32 lbl_80583AF8[0x70 / 4];

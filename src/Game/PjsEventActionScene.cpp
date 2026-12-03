@@ -2132,3 +2132,8 @@ RwFrame *UnkEventModel_80170A9C::FindFrame(const char *name) {
     }
     return frame;
 }
+
+/* The end of the unit's .sbss (0x805EF2C8): the instance pointer of the memory card object that
+ * Game/Advertise.cpp creates on first use. The link keeps this unit's copy; here it is defined in
+ * its place (wave 51). Name unknown. */
+void *lbl_805EF2C8;

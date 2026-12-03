@@ -925,3 +925,8 @@ void StageManager::ReleaseBlocks() {
     fn_800483FC(data);
     fn_800483B0(data);
 }
+
+/* The end of the unit's .sbss (0x805EF338): the instance pointer of the system manager that
+ * Game/GameSystem.cpp creates on first use. The link keeps this unit's copy; here it is defined in
+ * its place (wave 51). Name unknown. */
+void *lbl_805EF338;

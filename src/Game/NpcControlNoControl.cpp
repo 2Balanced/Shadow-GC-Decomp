@@ -64,3 +64,10 @@ void NpcNoControl::vf_0x14(float dt) {}
 extern "C" ControlBase *fn_8006D150(const shared_ptr<PlayerBase> &player) {
     return new NpcNoControl(player);
 }
+
+/* The unit's .sbss (0x805EE2F0): the instance pointer of the development defaults that
+ * Game/SetManagerTask.cpp makes on first use (fn_800CBAA4). It starts a .sbss of its own (8-aligned,
+ * with four bytes free on each side) somewhere between Game/WeaponStickBase.cpp and
+ * Game/NpcControlRestartFollow.cpp, whose units in between have no other .sbss; the place is
+ * chosen, not known (wave 51). Name unknown. */
+void *lbl_805EE2F0;

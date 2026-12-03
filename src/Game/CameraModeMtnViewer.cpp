@@ -90,10 +90,33 @@ SIZE_ASSERT(CameraModeMtnViewer, 0xAC);
 
 using SonicteamUSA::System::Camera::CameraModeMtnViewer;
 
-/* The pointer to the pad manager, placed with the other singletons' instance pointers at the start
- * of .sbss (see Game/GamePeripheralTask.cpp), and its function-local static. */
-extern void *lbl_805EDF8C;
+/* The unit's .sbss (0x805EDF80..0x805EDFA0), the first of the link: the instance pointers of
+ * game-wide objects that other units create on first use (the default debug listener of
+ * Game/DebugListener.cpp, the object of Game/StageManager.cpp's fn_80177D1C, the mouse of
+ * Game/GamePeripheralTask.cpp), then the pad manager's pointer and function-local static, then the
+ * camera manager's (Game/CameraModeStop.cpp's fn_80009548). The link keeps this unit's copies;
+ * here they are defined in its place (wave 51). Names other than the listener's are unknown. */
+namespace Sonicteam {
+namespace System {
+template <class T> class CreateStatic;
+template <class T, class Creator> class Singleton {
+  public:
+    static T *ms_instance;
+};
+namespace Diagnostics {
+class DefaultDebugListener;
+}
+template <>
+Diagnostics::DefaultDebugListener *
+    Singleton<Diagnostics::DefaultDebugListener, CreateStatic<Diagnostics::DefaultDebugListener> >::ms_instance = 0;
+} // namespace System
+} // namespace Sonicteam
+void *lbl_805EDF84;
+void *lbl_805EDF88;
+void *lbl_805EDF8C;
 static s8 s_padManagerInitialized;
+void *lbl_805EDF94;
+s8 lbl_805EDF98;
 static u32 s_padManagerRecord[3];
 static u32 s_padManagerObject[47];
 

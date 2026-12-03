@@ -53,9 +53,9 @@ SIZE_ASSERT(CameraModeStop, 0xAC);
 
 using SonicteamUSA::System::Camera::CameraModeStop;
 
-/* The pointer to the camera manager and the manager's function-local static. The unit's .sbss
- * (0x805EDF94..0x805EDFA0) is left outside its split: it starts on a 4-byte boundary, and the
- * compiler aligns a unit's .sbss to 8 bytes, so the pointer and the guard are declared extern. */
+/* The pointer to the camera manager and the manager's function-local static. They are not this
+ * unit's: they start on a 4-byte boundary (0x805EDF94), and the compiler aligns a unit's .sbss to
+ * 8 bytes; they end Game/CameraModeMtnViewer.cpp's .sbss, which defines them. */
 extern UnkCameraManager_80009548 *lbl_805EDF94;
 extern s8 lbl_805EDF98;
 static u32 s_cameraManagerRecord[3];

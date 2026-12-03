@@ -843,3 +843,9 @@ GadgetClassDesc lbl_8055A508 = {
     "Helicopter", fn_802F8594, fn_802F8590, Helicopter::Instantiate, 0, 0, 0xFA2, 1, 0, 10,
     lbl_8055A3F0,
 };
+
+/* Never used: retail's .bss ends with 0x114 bytes nothing references (0x80584BCC); kept so that the
+ * sections after it keep their places (wave 51). */
+#pragma force_active on
+static u8 s_unusedBss[0x114];
+#pragma force_active reset

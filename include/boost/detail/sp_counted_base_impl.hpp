@@ -50,7 +50,7 @@ public:
 #ifdef BOOST_SP_EXTERN_BASE_DESTRUCTOR
     // This project: a unit that defines BOOST_SP_EXTERN_BASE_DESTRUCTOR references the game's
     // shared copy of the destructor (0x80009500) and so emits no vtable of its own
-    // (Game/ElecSearchLight.cpp).
+    // (Game/CameraManager.cpp).
     virtual ~sp_counted_base(); // nothrow
 #else
     virtual ~sp_counted_base() // nothrow

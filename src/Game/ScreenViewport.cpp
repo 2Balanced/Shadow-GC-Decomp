@@ -189,3 +189,9 @@ void CameraScreen::Apply() {
     holder->m_screen->m_raster = m_raster;
     holder->m_screen->m_zRaster = m_zRaster;
 }
+
+/* Never used: retail's .bss ends with 0x74 bytes nothing references (0x805841F4); kept so that the
+ * sections after it keep their places (wave 51). */
+#pragma force_active on
+static u8 s_unusedBss[0x74];
+#pragma force_active reset

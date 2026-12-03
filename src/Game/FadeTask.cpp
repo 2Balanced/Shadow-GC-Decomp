@@ -434,3 +434,8 @@ extern "C" void fn_8004414C(Task *updateParent, Task *drawParent) {
 
 /* Does nothing (name inferred; the game system calls it when it stops). */
 extern "C" void fn_80044148(void) {}
+
+/* The end of the unit's .sbss (0x805EE130): the instance pointer of an object that
+ * Game/UnkSystemManager_801E2128.cpp creates on first use (its fn_801E6474). The link keeps this
+ * unit's copy; here it is defined in its place (wave 51). Name unknown. */
+void *lbl_805EE130;

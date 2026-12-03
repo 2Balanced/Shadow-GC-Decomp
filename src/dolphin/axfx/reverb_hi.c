@@ -44,7 +44,11 @@
  * short ascending sweeps (size | line, lens pointer | length, offsets | i | the rest | rv), where
  * this source pushes everything in one sweep. The same length-before-size and counter-order
  * findings as ReverbSTDCreate's wave 49 note apply. A counter of its own for the all-pass loop in
- * every declaration order: 112 rows (pprobe; i before k) or 232 (k first), 20 or 23 values wrong. */
+ * every declaration order: 112 rows (pprobe; i before k) or 232 (k first), 20 or 23 values wrong. *
+ * Wave 51: colsim --greedy 6 --neighbours on the 1.2.5n trace (wave 49's want) still stalls at 11
+ * of 26 wrong (v56, v45, v51 renumbered to ~33 and v39 to ~68); no further change of any kind
+ * helps, as in wave 49.
+ */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

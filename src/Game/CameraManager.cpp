@@ -95,8 +95,8 @@ void fn_8000A3F0(CameraState *state, float value);
 void fn_8000AF60(CameraState *state, const Vec2f *window);
 }
 
-/* The screen accessor's statics: the pointer is placed apart from the unit's .sbss (after the
- * .sbss of three later units), so it is declared extern and left unsplit. */
+/* The screen accessor's statics: the pointer ends the unit's .sbss, behind the instance pointers of
+ * three other units' accessors (defined at the end of the file). */
 extern UnkScreenHolder_8000DCC0 *lbl_805EDFC8;
 static s8 s_screenGuard;
 static u32 s_screenRecord[3];
@@ -250,3 +250,12 @@ void UnusedUpdate_8000D094(CameraManager *manager, float dt) {
 }
 
 #include <vector_impl>
+
+/* The end of the unit's .sbss (0x805EDFBC..0x805EDFD0): the instance pointers of the objects that
+ * Game/TBlockManage.cpp, Game/LandManager.cpp and Game/TMovieManager.cpp create on first use, then
+ * the screen accessor's (above). The link keeps this unit's copies; here they are defined in their
+ * place, after the guards (wave 51). Names unknown. */
+void *lbl_805EDFBC;
+void *lbl_805EDFC0;
+void *lbl_805EDFC4;
+UnkScreenHolder_8000DCC0 *lbl_805EDFC8;

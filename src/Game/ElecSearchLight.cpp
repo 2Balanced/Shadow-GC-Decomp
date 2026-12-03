@@ -10,10 +10,9 @@
  * Game/CharaColliBaseCharInfo.h supply the RTTI base lists it starts with. */
 /* Keeps the dead copy of bad_alloc's vtable in .data, as retail has it (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
-/* Retail's .data of this unit holds no copy of sp_counted_base's vtable (the other kept-whole units
- * end with one); declaring its destructor out of line keeps the vtable out (see
- * boost/detail/sp_counted_base_impl.hpp). */
-#define BOOST_SP_EXTERN_BASE_DESTRUCTOR
+/* Retail's .data ends with the RTTI base lists of EndExternalControlCommand's weak vtable and the
+ * zero-filled vtables, which an in-class constructor emits (see Game/GadgetCharCommands.h). */
+#define GADGETCHARCOMMANDS_INLINE_END_EXTERNAL_CONTROL
 
 #include <boost/bind.hpp>
 #include <boost/function.hpp>

@@ -361,3 +361,12 @@ void WeaponStickBase::fn_80067870(const Vec3f *tip, const Vec3f *root) {
 }
 
 } // namespace Weapon
+
+/* The end of the unit's .sbss (0x805EE2E8): the instance pointer of the character list Game/Npc.cpp
+ * makes on first use (fn_80074194). The link keeps this unit's copy; here it is defined in its
+ * place (wave 51). Instance is the name Npc.cpp gives the holder (invented). */
+struct UnkCharaList_80074194;
+template <class T> struct Instance {
+    static T *s_instance;
+};
+template <> UnkCharaList_80074194 *Instance<UnkCharaList_80074194>::s_instance = 0;

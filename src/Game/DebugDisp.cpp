@@ -476,3 +476,9 @@ extern "C" void fn_802E0AA0(const UnkDebugLine_80020A20 *line, const UnkColor_80
 extern "C" void DebugDisp_QueueOnce(DebugDispBase *shape) {
     s_onceOpaque.push_front(shape);
 }
+
+/* Never used: retail's .bss ends with 0xd8 bytes nothing references (0x80584A40); kept so that the
+ * sections after it keep their places (wave 51). */
+#pragma force_active on
+static u8 s_unusedBss[0xd8];
+#pragma force_active reset

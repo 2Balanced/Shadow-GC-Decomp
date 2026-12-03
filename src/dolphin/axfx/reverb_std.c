@@ -67,7 +67,16 @@
  * pointer, a result variable or cast on `return TRUE`, `(u32)` sizes, `int` DLsetdelay, and copy
  * propagation off (297 instructions). Flags checked: -inline on/all/auto,level=8/deferred,
  * -O4,s, -O3, -fp_contract off and no -align give nothing better (deferred: 305 instructions).
- * Neither a coalesced copy of any one or two existing values nor a global K change fixes (2)/(3). */
+ * Neither a coalesced copy of any one or two existing values nor a global K change fixes (2)/(3). *
+ * Wave 51 (colsim on the 1.2.5n trace with the wave 49 want, --greedy 6 --neighbours --costs):
+ * still 14 of 21 saved-register values wrong. The best chain renumbers the outer counter i (v35)
+ * past the temporaries (~94), a comb-loop value (v48) to ~64 and the pre-delay counter (v36) to ~49,
+ * and stops with rv and the outer i swapped (r23 for r31); neighbours and costs add nothing. Source
+ * forms for a late outer counter: a block-scoped counter for the comb section (105 rows), block
+ * counters for both sections (108) and one counter shared by the comb and all-pass loops (108);
+ * probes/dolphin_axfx_reverb_std_W51.py. tools/autowant.py stops on GC/1.2.5n units
+ * (alloctrace.ADDRS has no 1.2.5n entry), so the want map is still wave 49's.
+ */
 #include <dolphin/os.h>
 
 #pragma fp_contract off

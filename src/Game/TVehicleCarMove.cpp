@@ -2336,3 +2336,9 @@ template <class T> Sonicteam::Gindows::Utility::VariableEditor::Variable *NewTun
 Sonicteam::Gindows::Utility::VariableEditor::Variable *CreateTuningVariable(float *value) {
     return NewTuningVariable(value);
 }
+
+/* Never used: retail's .bss ends with 0x1c8 bytes nothing references (0x80581110); kept so that the
+ * sections after it keep their places (wave 51). */
+#pragma force_active on
+static u8 s_unusedBss[0x1c8];
+#pragma force_active reset

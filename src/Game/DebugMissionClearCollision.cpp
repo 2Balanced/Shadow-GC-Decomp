@@ -229,3 +229,16 @@ GadgetClassDesc lbl_80557C54 = {
     "DebugDebugMissionClearCollision", fn_802C8820, fn_802C881C,
     DebugMissionClearCollision::Instantiate, 0, 0, 0x2592, 1, 0, 10, lbl_80557C04,
 };
+
+/* Never used: retail's .bss ends with 0x114 bytes nothing references (0x8058460C); kept so that the
+ * sections after it keep their places (wave 51). */
+#pragma force_active on
+static u8 s_unusedBss[0x114];
+#pragma force_active reset
+
+/* Then the stage information the adventure modes fill and read (Game/AdvBattleMode.cpp,
+ * Game/AdvSelectMode.cpp, Game/AdvStoryLibrary.cpp, Game/AdvSynopsis.cpp, Game/AdvTitle.cpp,
+ * Game/FlashbackAction.cpp and the stage sequences). Nothing in this unit uses it; it is placed
+ * here because it follows the unused bytes, and could start a .bss of its own as well (wave 51).
+ * Name unknown. */
+s32 lbl_80584720[0x230 / 4];

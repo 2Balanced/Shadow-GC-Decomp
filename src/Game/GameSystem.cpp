@@ -170,8 +170,8 @@ class EffectSystemPJS : public SonicteamUSA::System::Effect::EffectSystemUSA {
 
 /* The disc's file list, sorted by name (a table of another unit), and the index into it by first
  * letter (name inferred). */
-extern const char *lbl_8053E530[];
-extern const s32 lbl_805F6498;
+extern const char *g_discFileList[];
+extern const s32 g_discFileCount;
 struct UnkFileTable_80583AF8 {
     /* 0x00 */ s32 m_first[26];
     /* 0x68 */ s32 m_count;
@@ -183,11 +183,11 @@ extern UnkFileTable_80583AF8 lbl_80583AF8;
 struct UnkFileIndex_801E2878 {
     UnkFileIndex_801E2878() {
         memset(&lbl_80583AF8, 0xFF, sizeof(lbl_80583AF8));
-        s32 count = lbl_805F6498;
+        s32 count = g_discFileCount;
         for (int i = count - 1; i >= 0; i--) {
             /* An int: as a char the second loop's start is scheduled ahead of the count's
              * store (see the header comment). */
-            int c = lbl_8053E530[i][0];
+            int c = g_discFileList[i][0];
             if (c >= 'A' && c <= 'Z') {
                 lbl_80583AF8.m_first[c - 'A'] = i;
             }
@@ -423,7 +423,7 @@ extern "C" inline bool fn_801E2718(const char *path) {
         return false;
     }
     for (int i = first; i < end; i++) {
-        if (strcmp(lbl_8053E530[i], name) == 0) {
+        if (strcmp(g_discFileList[i], name) == 0) {
             return true;
         }
     }

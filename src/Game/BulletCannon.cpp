@@ -488,3 +488,10 @@ UnkBulletType_80546018 lbl_8051D954 = {Initialize4, Finalize, Create4, HitTest4,
 UnkBulletType_80546018 lbl_8051D968 = {Initialize1, Finalize, Create5, HitTest5, Plain(300.0f)};
 UnkBulletType_80546018 lbl_8051D97C = {Initialize1, Finalize, Create7, HitTest1, Plain(300.0f)};
 UnkBulletType_80546018 lbl_8051D990 = {Initialize1, Finalize, Create8, HitTest1, Plain(300.0f)};
+
+/* The end of the unit's .sbss (0x805EE238..0x805EE240): the instance pointers of the objects that
+ * Game/PlayerEffect.cpp and Game/AudioLoopManagerTask.cpp create on first use (the PJS effect
+ * manager and the loop sounds). The link keeps this unit's copies; here they are defined in their
+ * place (wave 51). Names unknown. */
+void *lbl_805EE238;
+void *lbl_805EE23C;
