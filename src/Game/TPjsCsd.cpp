@@ -19,6 +19,13 @@
  *   propagation off the comparison is made before the destructor as in retail, and with the
  *   counter declared ahead of ok and `ok &= ...` 8 rows are left: the new expression's result
  *   then gets its own register and a copy into tour (wherever tour is declared).
+ *   Wave 51 (agent M3, probes/Game_TPjsCsd_W51M3*.py): ok and the return type are u8 (retail ands
+ *   without clrlwi on the operands and returns ok as it is; CsdSceneSet.h now declares u8), and
+ *   with the counter declared first and opt_dead_assignments off the scene test is a bool made
+ *   before the destructor: 11 rows, all the new expression's result against its constructed-flag
+ *   (r23/r24). colsim wants the result numbered among the declared locals (or the flag above it);
+ *   tour const (a separate copy, 8 rows but one instruction more), the test without a local, split
+ *   or hoisted declarations, opt_propagation off and an inline new do not do it.
  * - allocator<Motion>::destroy: retail calls Motion's destructor out of line, GC/2.7 inlines it.
  * - list<SReorder>::erase (and its operator-> helper): retail calls operator-> out of line for this
  *   trivially destructible list only; <list>'s MSL_LIST_TRIVIAL_VALUES fixes it but breaks the
@@ -504,14 +511,16 @@ extern "C" bool fn_8003D080(UnkCsdSceneSet_8003D5D8 *set, TPjsSceneTour *tour, c
     return true;
 }
 
+#pragma opt_dead_assignments off
 /* Adds the scenes of list named names (fn_8003CEF8); false when one is missing. */
-extern "C" bool fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 list, const char *const *names,
+extern "C" u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 list, const char *const *names,
                             int count) {
     if (list == lbl_805EE114) {
         return false;
     }
-    bool ok = true;
-    for (int i = 0; i < count; i++) {
+    int i;
+    u8 ok = true;
+    for (i = 0; i < count; i++) {
         TPjsSceneTour *tour = new TPjsSceneTour(fn_8036F470(list.Get(), names[i]));
         bool valid = tour->GetScene() != lbl_805EE118;
         if (valid) {
@@ -523,6 +532,7 @@ extern "C" bool fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 
     return ok;
 }
 
+#pragma opt_dead_assignments reset
 /* The scene named name, or 0 (fn_8003CEAC). */
 extern "C" TPjsSceneTour *fn_8003CEAC(UnkCsdSceneSet_8003D5D8 *set, const char *name) {
     UnkCsdSceneSetEntry *entry = fn_8003C79C(set, name);

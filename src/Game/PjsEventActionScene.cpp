@@ -11,7 +11,7 @@
  * address order (deferred inlining emits functions last-defined first). The unit's code reaches its
  * .rodata through a pooled base address, so the linker keeps that section whole.
  *
- * Not matching yet (83 of 90 functions match):
+ * Not matching yet (85 of 90 functions match):
  * - Retail's .sdata2 keeps separate copies of equal constants for each class (0.0f six times, 30.0f,
  *   1.0f and the extension strings twice) and pools them in source order, with the character table's
  *   strings after the constants of the code before it; GC/2.7 merges equal constants and pools
@@ -21,10 +21,21 @@
  * - IsSnbFile addresses the .SNB string as an array of unknown size (lis/addi), which the original
  *   compiler did by generating it before the string's definition; here it names the retail address
  *   (lbl_805F4C60, left undefined) and Camera::Load uses its own literal.
- * - Register or stack-slot allocation differs in UnkEventModel's Show, Update and destructor, the
- *   character list's Find and LinkParts, the camera's Update and fn_80170C58. Wave 41
- *   (probes/Game_PjsEventActionScene_W41.py): copy propagation off for each of them alone changes
- *   nothing in five and makes StartLoad and Find worse; fn_80170C58 goes from 24 rows to 22.
+ * - Register or stack-slot allocation differs in the character list's Find and LinkParts, the
+ *   camera's Update and fn_80170C58. Wave 41 (probes/Game_PjsEventActionScene_W41.py): copy
+ *   propagation off for each of them alone changes nothing in five and makes StartLoad and Find
+ *   worse; fn_80170C58 goes from 24 rows to 22. Wave 51 (agent M3,
+ *   probes/Game_PjsEventActionScene_W51M3.py, tools/alloctrace.py and colsim): UnkEventModel's
+ *   Show, Update and destructor match with inline helpers (GetClump, UpdatePartMotions,
+ *   RemovePartsFromWorld, ReleaseMotions), and Update's follow block belongs inside the morph test
+ *   (retail skips it when there is no morph). Still open: the camera's Update (stack slots only:
+ *   retail has the Vec2f temporary above the shared_ptr temporaries; a named Vec2f expands its
+ *   constructor, and a const reference, a direct call or a by-value SetAngles do not help; 15
+ *   rows), LinkParts (5 rows of volatile registers: colsim wants the strength-reduced inner offset
+ *   numbered below the m_chara load; the inner loop as an inline returning the owner gives 26) and
+ *   fn_80170C58 (retail colours start, name and scene first, so they had 19+ neighbours; the loop
+ *   bodies as inline helpers were not expanded). DegToRad is the C++ function DegToRad__Ff.
+
  * - The duplicate constants (and the @N numbering of the character table's strings in .sdata2)
  *   suggest the range holds several translation units (one per class), as Game/Mission.cpp did;
  *   not split yet.
@@ -341,7 +352,6 @@ UnkCameraData_80012510 *fn_80011CE8(void *resource, int arg1);
 void fn_80010010(UnkCameraData_80012510 *data, const Vec3f *position, float time);
 int fn_80011B7C(UnkCameraData_80012510 *data, float *time, const float *step);
 void fn_8000D968(CameraModeUser *mode, const Vec2f *angles);
-float DegToRad(float degrees);
 void fn_80009618(boost::shared_ptr<CameraModeUser> *mode);
 
 /* Effects: a matrix from a RenderWare matrix, and an effect at a matrix (see
@@ -350,6 +360,9 @@ Mtx34f fn_800635A4(const RwMatrix *matrix);
 boost::weak_ptr<Effect::System::EffectElement> fn_801D2B74(int arg0, const Mtx34f *matrix, int id,
                                                            int arg3);
 }
+
+/* Degrees to radians (0x8000AB90). */
+float DegToRad(float degrees);
 
 /* Passes a returned matrix on by address (as in ClumpFrameEffects.cpp). */
 inline const Mtx34f &RefM(const Mtx34f &matrix) {
@@ -422,6 +435,8 @@ class UnkEventModel_80170A9C;
 /* A part of an event model (name inferred): a clone of the model's clump with motions of its own.
  * Part 0's owner and index serve the main model's motion callbacks. */
 struct UnkEventModelPart {
+    /* The clump (name inferred; Show's registers need an inline getter, wave 51). */
+    RpClump *GetClump() const { return m_clump; }
     /* 0x00 */ UnkEventModel_80170A9C *m_owner;
     /* 0x04 */ s32 m_index;
     /* 0x08 */ RpClump *m_clump;
@@ -466,6 +481,11 @@ class UnkEventModel_80170A9C {
     void SetupMotions();
     bool IsLoading();
     void Update(float previous, float time);
+    void RemovePartsFromWorld();
+    void ReleaseMotions();
+    /* The clump (name inferred; Show's registers need an inline getter, wave 51). */
+    RpClump *GetClump() const { return m_clump; }
+    void UpdatePartMotions();
     void SetLayer(const char *name);
     bool Show();
     bool Hide();
@@ -1587,14 +1607,10 @@ UnkEventModel_80170A9C::UnkEventModel_80170A9C(const char *name, TPjsEventAction
     memset(m_pending, 0, sizeof(m_pending));
 }
 
-UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
-    m_visible = 0;
-    if (field_0x2C != 0) {
-        void *world = fn_8046256C(field_0x2C);
-        if (world != 0) {
-            fn_804623EC(world, field_0x2C);
-        }
-    }
+/* Takes the parts out of their worlds, and releases the motions (names inferred). Inline functions:
+ * the destructor's registers need their counters numbered as expanded inlines' locals, and the
+ * stored zero copied from the counter's (wave 51). */
+inline void UnkEventModel_80170A9C::RemovePartsFromWorld() {
     for (int i = 1; i < 20; i++) {
         if (m_parts[i].m_clump != 0) {
             void *world = fn_8046256C(m_parts[i].m_clump);
@@ -1603,10 +1619,9 @@ UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
             }
         }
     }
-    ReleaseParts();
-    if (m_updater != 0) {
-        delete m_updater;
-    }
+}
+
+inline void UnkEventModel_80170A9C::ReleaseMotions() {
     if (m_motionState == 2) {
         for (int i = 0; i < 12; i++) {
             if (m_motion != 0) {
@@ -1625,6 +1640,22 @@ UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
             m_motions[i] = 0;
         }
     }
+}
+
+UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
+    m_visible = 0;
+    if (field_0x2C != 0) {
+        void *world = fn_8046256C(field_0x2C);
+        if (world != 0) {
+            fn_804623EC(world, field_0x2C);
+        }
+    }
+    RemovePartsFromWorld();
+    ReleaseParts();
+    if (m_updater != 0) {
+        delete m_updater;
+    }
+    ReleaseMotions();
     memset(&m_motion, 0, 0x84);
     if (m_morph != 0) {
         fn_80442B98(m_morph);
@@ -1888,6 +1919,26 @@ bool UnkEventModel_80170A9C::IsLoading() {
     return false;
 }
 
+/* Starts the event's current motion on each part (name inferred). An inline function: Update's
+ * registers need its counter numbered as an expanded inline's local, above the part pointer (wave
+ * 51, tools/alloctrace.py and colsim). */
+inline void UnkEventModel_80170A9C::UpdatePartMotions() {
+    for (int i = 1; i < 20; i++) {
+        if (m_parts[i].m_clump != 0 && m_parts[i].m_motion != 0 && m_parts[i].m_currentMotion != lbl_805EF2B8) {
+            if ((s32)m_parts[i].m_motionId >= 0) {
+                fn_804129D4(m_parts[i].m_motionId);
+                m_parts[i].m_motionId = -1;
+            }
+            m_parts[i].m_motionId =
+                (u16)fn_80412BFC(m_parts[i].m_motions[lbl_805EF2B8], m_parts[i].m_name, fn_80049B34, 0);
+            m_parts[i].m_motions[lbl_805EF2B8] = 0;
+            m_parts[i].m_currentMotion = lbl_805EF2B8;
+            fn_804173A8(m_parts[i].m_motion, &lbl_80580230, 0, 0);
+            fn_80417568(m_parts[i].m_motion, m_parts[i].m_motionId);
+        }
+    }
+}
+
 void UnkEventModel_80170A9C::Update(float previous, float time) {
     if (IsLoading()) {
         for (int i = 0; i < 32; i++) {
@@ -1913,20 +1964,7 @@ void UnkEventModel_80170A9C::Update(float previous, float time) {
         fn_804173A8(m_motion, &lbl_80580230, 0, 0);
         fn_80417568(m_motion, m_motionId);
     }
-    for (int i = 1; i < 20; i++) {
-        if (m_parts[i].m_clump != 0 && m_parts[i].m_motion != 0 && m_parts[i].m_currentMotion != lbl_805EF2B8) {
-            if ((s32)m_parts[i].m_motionId >= 0) {
-                fn_804129D4(m_parts[i].m_motionId);
-                m_parts[i].m_motionId = -1;
-            }
-            m_parts[i].m_motionId =
-                (u16)fn_80412BFC(m_parts[i].m_motions[lbl_805EF2B8], m_parts[i].m_name, fn_80049B34, 0);
-            m_parts[i].m_motions[lbl_805EF2B8] = 0;
-            m_parts[i].m_currentMotion = lbl_805EF2B8;
-            fn_804173A8(m_parts[i].m_motion, &lbl_80580230, 0, 0);
-            fn_80417568(m_parts[i].m_motion, m_parts[i].m_motionId);
-        }
-    }
+    UpdatePartMotions();
     if (m_morph != 0) {
         if (!m_first) {
             float alpha = (time - previous) / 30.0f;
@@ -1936,22 +1974,22 @@ void UnkEventModel_80170A9C::Update(float previous, float time) {
         } else {
             ResetAtomics(m_clump, m_morph);
         }
-    }
-    if (IsEventChara(m_name)) {
-        if (m_motion != 0) {
-            void *node = GetFollowNode();
-            if (node != 0) {
-                fn_804172D8(m_motion, node);
+        if (IsEventChara(m_name)) {
+            if (m_motion != 0) {
+                void *node = GetFollowNode();
+                if (node != 0) {
+                    fn_804172D8(m_motion, node);
+                }
+            } else {
+                RwMatrix matrix;
+                if (GetFollowMatrix(&matrix)) {
+                    fn_8047F72C(&((RwFrame *)m_clump->object.parent)->modelling, &matrix, 0);
+                    fn_8048722C((RwFrame *)m_clump->object.parent);
+                }
             }
         } else {
-            RwMatrix matrix;
-            if (GetFollowMatrix(&matrix)) {
-                fn_8047F72C(&((RwFrame *)m_clump->object.parent)->modelling, &matrix, 0);
-                fn_8048722C((RwFrame *)m_clump->object.parent);
-            }
+            fn_804875B0((RwFrame *)m_clump->object.parent, &lbl_80580218, 0);
         }
-    } else {
-        fn_804875B0((RwFrame *)m_clump->object.parent, &lbl_80580218, 0);
     }
     if (m_motion != 0) {
         fn_80416E20(m_motion, 0, time);
@@ -2018,14 +2056,14 @@ inline void MoveClump(RpClump *clump, void *world) {
 bool UnkEventModel_80170A9C::Show() {
     bool shown = false;
     m_visible = 1;
-    RpClump *clump = m_clump;
+    RpClump *clump = GetClump();
     if (clump != 0) {
         MoveClump(clump, fn_8003A840()->GetWorld(m_layer));
         shown = true;
         fn_8016F990()->Attach(m_clump);
     }
     for (int i = 1; i < 20; i++) {
-        RpClump *partClump = m_parts[i].m_clump;
+        RpClump *partClump = m_parts[i].GetClump();
         if (partClump != 0) {
             MoveClump(partClump, fn_8003A840()->GetWorld(m_layer));
             shown = true;

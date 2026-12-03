@@ -44,8 +44,8 @@ SIZE_ASSERT(UnkCsdSceneSet_8003D5D8, 0xC);
 
 extern "C" {
 /* Adds count scenes of the project, named names, to the set (behaviour inferred). */
-bool fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 project, const char *const *names,
-                 int count);
+u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 project, const char *const *names,
+               int count);
 /* The scene named name, or 0 (behaviour inferred). */
 TPjsSceneTour *fn_8003CEAC(UnkCsdSceneSet_8003D5D8 *set, const char *name);
 /* Shows or hides the scene named name (behaviour inferred). */

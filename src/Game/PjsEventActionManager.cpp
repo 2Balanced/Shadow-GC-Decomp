@@ -559,6 +559,13 @@ TPjsEventActionManager::~TPjsEventActionManager() {
  * as shifts (17 rows: slwi/srawi, registers unchanged), (int)(char), (int)(signed char), (s8) and
  * the sprintf through an inline wrapper with a char or int letter parameter keep 15 rows. See
  * Game/StageTitleTask.cpp for the file system's copies. */
+/* Wave 51 (agent M3, probes/Game_PjsEventActionManager_W51M3.py): of this's 29 neighbours 12 are
+ * physical, and one of those is r1, which the stack array's address keeps live from the entry
+ * (with a global buffer this has 11 physical neighbours and 28 in all). The array addressed
+ * through &fileName[0], a struct member, a pointer local or declared in the loop keeps it (15
+ * rows; the pointer and a static buffer cost instructions). This is the unit's only open function:
+ * flipped, the DOL differs only inside FindScenes. */
+
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;
