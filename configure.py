@@ -1084,7 +1084,7 @@ config.libs = [
             Object(NonMatching, "CRI/mpv_pic.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/rnares.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_hdl.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfd_hn.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_hn.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_pts.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_strm6.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_strm8.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),

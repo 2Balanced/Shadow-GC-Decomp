@@ -10,8 +10,9 @@
  * parameters at 0x80518770, also read by SFD's init, and clears 0x805DD688).  .rodata: those
  * parameters (named, first) and the float literal of fn_803F9FC4 (code order).  The four words
  * at 0x805DD688..0x805DD698 are used by fn_803F9654/fn_803FB438, fn_803F9FC4, the video handler
- * file (0x805DD690, fn_803F202C) and fn_803F9808: defined here in that order.  Deferred inlining:
- * definitions in reverse address order.  Built with cflags_cri_sfd.
+ * file (0x805DD690, fn_803F202C) and fn_803F9808: defined here in reverse address order, as
+ * GC/2.7 writes .bss objects in reverse definition order.  Deferred inlining: definitions in
+ * reverse address order (functions and .bss alike).  Built with cflags_cri_sfd.
  *
  * Status (wave 46): written were the small functions and fn_803F90A8 .. fn_803F9D5C except
  * fn_803F9808.  fn_803F917C is retail's out-of-line copy of an inline that fn_803F92FC also
@@ -32,7 +33,20 @@
  * `bne`) and fn_803F9D5C to registers only (the handle has 27 neighbours where 29 would colour
  * it r31 ahead of the library base).  Open: fn_803F917C, fn_803F92FC (the pause helper's own
  * zero, `li r0,0 ... mr r3,r0`, unchanged), fn_803F9BF0, fn_803F9D5C, fn_803FB090 (case 0's
- * table entry goes through a `b` to the join where retail points at the join). */
+ * table entry goes through a `b` to the join where retail points at the join).
+ *
+ * Wave 50 (agent C4): Matching, links.  fn_803F9BF0/fn_803F9D5C: the restart is written inside
+ * SfdHnStop (its `if (r != 0) return r; return 0;` keeps retail's `beq; b` and `mr r3,r0`), and
+ * fn_803F9D5C returns fn_803FDD98's result (CRI/mwsfcre.c tests it; r3 stays live across the
+ * handle loop, which is why the loop uses r4/r5).  fn_803F917C is SfdHnSetPause written out as a
+ * function of its own (not a wrapper of the inline): its r is then the return register and the
+ * pause helper's result a value of its own (`li r0,0 ... mr r3,r0`); the helper keeps `return 0`
+ * for the state test and `res = 0; if (r != 0) res = r;` after the call (fn_803F92FC).  fn_803FB090:
+ * case 0 placed after case 4 (so its emptied block falls through into the join) and case 1 reading
+ * the state again (`SfdHnStepWait(hn, hn->f_0048)`); with case 1 passing n, the state copy of
+ * case 3 was coalesced first and n moved to a saved register.  The function order (fn_803F9FC4 /
+ * fn_803FA2C4 and fn_803FA700..fn_803FB2F0) and the .bss order were also corrected, which
+ * objdiff does not show. */
 #include "CRI/c7.h"
 
 extern s32 fn_803FD660(SfdHn *hn);
@@ -114,24 +128,26 @@ const s32 lbl_80518770[101] = {
     0, 0x5A5A5A5A, 0, 0, 0,
 };
 
-SfdFrmFn lbl_805DD688;
-s32 lbl_805DD68C;
-s32 lbl_805DD690;
 s32 lbl_805DD694;
+s32 lbl_805DD690;
+s32 lbl_805DD68C;
+SfdFrmFn lbl_805DD688;
 
 /* Pause or resume the streams (fn_803F917C's three cases). */
 static inline s32 SfdHnPause(SfdHn *hn, s32 k) {
     s32 r;
+    s32 res;
 
     if (hn->f_004C != 3 && hn->f_004C != 4) {
         return 0;
     }
     fn_803FCA38(hn, k);
     r = fn_803FDD44(hn, 7, 8, k, 0);
+    res = 0;
     if (r != 0) {
-        return r;
+        res = r;
     }
-    return 0;
+    return res;
 }
 
 /* The first frame request of a handle (fn_803F9588, fn_803F9654). */
@@ -183,22 +199,6 @@ static inline s32 SfdHnHalt(SfdHn *hn) {
     return 0;
 }
 
-static inline s32 SfdHnRestart(SfdHn *hn) {
-    s32 r;
-
-    hn->f_004C = 0;
-    hn->f_0048 = 0;
-    lbl_805CABA8.f_190[27] = 1;
-    r = fn_803F9808(hn);
-    lbl_805CABA8.f_190[27] = 0;
-    if (r != 0) {
-        goto end;
-    }
-    r = 0;
-end:
-    return r;
-}
-
 static inline s32 SfdHnStop(SfdHn *hn) {
     s32 r;
 
@@ -209,7 +209,15 @@ static inline s32 SfdHnStop(SfdHn *hn) {
     if (r != 0) {
         return r;
     }
-    return SfdHnRestart(hn);
+    hn->f_004C = 0;
+    hn->f_0048 = 0;
+    lbl_805CABA8.f_190[27] = 1;
+    r = fn_803F9808(hn);
+    lbl_805CABA8.f_190[27] = 0;
+    if (r != 0) {
+        return r;
+    }
+    return 0;
 }
 
 void fn_803FB438(void) {
@@ -463,50 +471,6 @@ static inline s32 SfdHnSkipDone(SfdHn *hn) {
     return 0;
 }
 
-/* State 4: playing. */
-s32 fn_803FA700(SfdHn *hn) {
-    s32 r;
-    s32 lock[2];
-    s32 st;
-
-    if (SfdHnEndReached(hn) || SfdHnStreamsReady(hn) || SfdHnLate(hn) || SfdHnTimeUp(hn)) {
-        r = SfdHnFinish(hn);
-    } else {
-        r = 0;
-    }
-    if (r != 0) {
-        return hn->f_0048;
-    }
-    fn_803F1358(lock);
-    r = 0;
-    if (hn->f_0970 == 0) {
-        if (fn_803FA444(hn) != 0) {
-            hn->f_0970 = 1;
-            hn->f_0974++;
-            r = fn_803F917C(hn, 1);
-        }
-    } else if (SfdHnSkipDone(hn)) {
-        hn->f_0970 = 0;
-        r = fn_803F917C(hn, 0);
-    }
-    fn_803F1338(lock);
-    if (r != 0) {
-        return hn->f_0048;
-    }
-    st = hn->f_0048;
-    switch (hn->f_004C) {
-    case 6:
-        st = 6;
-        break;
-    case 5:
-        st = hn->f_0048;
-        break;
-    case 4:
-        break;
-    }
-    return st;
-}
-
 /* Nonzero when stream slot s is done or its condition c is off. */
 static inline s32 SfdHnStmDone(SfdHn *hn, s32 c, s32 s) {
     s32 x;
@@ -533,6 +497,97 @@ static inline void SfdHnEntDone(SfdHn *hn, s32 *flag, s32 i) {
     if (*flag == 1 && fn_803EF3E4(hn, i) == 0 && fn_803EF478(hn, i) == 0) {
         *flag = 0;
     }
+}
+
+/* State 1: waiting for the streams to be prepared. */
+static inline s32 SfdHnStepWait(SfdHn *hn, s32 st) {
+    switch (hn->f_004C) {
+    case 2:
+    case 3:
+    case 4:
+    case 6:
+        return 2;
+    }
+    return st;
+}
+
+/* State 3: prepared, waiting for the start condition. */
+static inline s32 SfdHnStepReady(SfdHn *hn, s32 st) {
+    s32 n = st;
+
+    switch (hn->f_004C) {
+    case 2:
+        n = 2;
+        break;
+    case 3:
+        n = 3;
+        break;
+    case 4:
+    case 6:
+        if (SfdHnCanStart(hn)) {
+            fn_803FDD44(hn, 7, 6, 0, 0);
+            n = 4;
+        }
+        break;
+    }
+    return n;
+}
+
+s32 fn_803FB2F0(SfdHn *hn) {
+    if (fn_803F1378(hn) != 0) {
+        return fn_803F1478(NULL, 0xFF000138);
+    }
+    fn_803FB090(hn);
+    return 0;
+}
+
+/* The per-frame server of one handle: steps its state (+0x48) and times the step. */
+void fn_803FB090(SfdHn *hn) {
+    s32 st = hn->f_0048;
+    s64 t0;
+    s32 n;
+
+    if ((u32)(st - 1) > 3) {
+        return;
+    }
+    if (hn->f_0044 == 0) {
+        return;
+    }
+    hn->f_0044 = 0;
+    t0 = fn_803FEA5C();
+    if ((u32)(st - 2) <= 1 || st == 4) {
+        fn_803FDD98(hn, 2);
+        fn_803FBE08(hn);
+    }
+    n = hn->f_0048;
+    switch (n) {
+    case 1:
+        n = SfdHnStepWait(hn, hn->f_0048);
+        break;
+    case 2:
+        n = fn_803FACE0(hn);
+        break;
+    case 3:
+        n = SfdHnStepReady(hn, n);
+        break;
+    case 4:
+        n = fn_803FA700(hn);
+        break;
+    case 0:
+        n = hn->f_0048;
+        break;
+    case 5:
+        n = hn->f_0048;
+        break;
+    case 6:
+        n = hn->f_0048;
+        break;
+    default:
+        n = hn->f_0048;
+        break;
+    }
+    hn->f_0048 = n;
+    fn_803FE8A8(&hn->st5, fn_803FEA5C() - t0);
 }
 
 /* State 2: the streams are being prepared. */
@@ -602,95 +657,48 @@ s32 fn_803FACE0(SfdHn *hn) {
     return st;
 }
 
-/* State 1: waiting for the streams to be prepared. */
-static inline s32 SfdHnStepWait(SfdHn *hn, s32 st) {
-    switch (hn->f_004C) {
-    case 2:
-    case 3:
-    case 4:
-    case 6:
-        return 2;
+/* State 4: playing. */
+s32 fn_803FA700(SfdHn *hn) {
+    s32 r;
+    s32 lock[2];
+    s32 st;
+
+    if (SfdHnEndReached(hn) || SfdHnStreamsReady(hn) || SfdHnLate(hn) || SfdHnTimeUp(hn)) {
+        r = SfdHnFinish(hn);
+    } else {
+        r = 0;
     }
-    return st;
-}
-
-/* State 3: prepared, waiting for the start condition. */
-static inline s32 SfdHnStepReady(SfdHn *hn, s32 st) {
-    s32 n = st;
-
-    switch (hn->f_004C) {
-    case 2:
-        n = 2;
-        break;
-    case 3:
-        n = 3;
-        break;
-    case 4:
-    case 6:
-        if (SfdHnCanStart(hn)) {
-            fn_803FDD44(hn, 7, 6, 0, 0);
-            n = 4;
+    if (r != 0) {
+        return hn->f_0048;
+    }
+    fn_803F1358(lock);
+    r = 0;
+    if (hn->f_0970 == 0) {
+        if (fn_803FA444(hn) != 0) {
+            hn->f_0970 = 1;
+            hn->f_0974++;
+            r = fn_803F917C(hn, 1);
         }
-        break;
+    } else if (SfdHnSkipDone(hn)) {
+        hn->f_0970 = 0;
+        r = fn_803F917C(hn, 0);
     }
-    return n;
-}
-
-/* The per-frame server of one handle: steps its state (+0x48) and times the step. */
-void fn_803FB090(SfdHn *hn) {
-    s32 st = hn->f_0048;
-    s64 t0;
-    s32 n;
-
-    if ((u32)(st - 1) > 3) {
-        return;
+    fn_803F1338(lock);
+    if (r != 0) {
+        return hn->f_0048;
     }
-    if (hn->f_0044 == 0) {
-        return;
-    }
-    hn->f_0044 = 0;
-    t0 = fn_803FEA5C();
-    if ((u32)(st - 2) <= 1 || st == 4) {
-        fn_803FDD98(hn, 2);
-        fn_803FBE08(hn);
-    }
-    n = hn->f_0048;
-    switch (n) {
-    case 0:
-        n = hn->f_0048;
-        break;
-    case 1:
-        n = SfdHnStepWait(hn, n);
-        break;
-    case 2:
-        n = fn_803FACE0(hn);
-        break;
-    case 3:
-        n = SfdHnStepReady(hn, n);
-        break;
-    case 4:
-        n = fn_803FA700(hn);
+    st = hn->f_0048;
+    switch (hn->f_004C) {
+    case 6:
+        st = 6;
         break;
     case 5:
-        n = hn->f_0048;
+        st = hn->f_0048;
         break;
-    case 6:
-        n = hn->f_0048;
-        break;
-    default:
-        n = hn->f_0048;
+    case 4:
         break;
     }
-    hn->f_0048 = n;
-    fn_803FE8A8(&hn->st5, fn_803FEA5C() - t0);
-}
-
-s32 fn_803FB2F0(SfdHn *hn) {
-    if (fn_803F1378(hn) != 0) {
-        return fn_803F1478(NULL, 0xFF000138);
-    }
-    fn_803FB090(hn);
-    return 0;
+    return st;
 }
 
 /* Whether the playback may skip ahead (condition 0x43). */
@@ -745,6 +753,46 @@ typedef struct SfdHnCprm {
     u8 *work;               /* 0x3C: the handle's work area */
     u32 size;               /* 0x40: its size */
 } SfdHnCprm;
+
+SfdHn *fn_803F9FC4(SfdHnCprm *cprm, void *arg);
+
+/* Checks the creation parameters. */
+static inline s32 SfdHnCprmCheck(SfdHnCprm *cprm) {
+    if (cprm->buf == 0) {
+        return fn_803F1478(NULL, 0xFF000204);
+    }
+    if (cprm->size < 0x3660) {
+        return fn_803F1478(NULL, 0xFF000205);
+    }
+    return 0;
+}
+
+static inline s32 SfdHnFreeSlot(SfdHn **pp) {
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (pp[i] == NULL) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Creates a handle in a free slot of the library. */
+SfdHn *fn_803FA2C4(SfdHnCprm *cprm, void *arg) {
+    SfdHn **pp = lbl_805CABA8.hn;
+    s32 i;
+
+    if (SfdHnCprmCheck(cprm) != 0) {
+        return NULL;
+    }
+    i = SfdHnFreeSlot(pp);
+    if (i == -1) {
+        fn_803F1478(NULL, 0xFF000206);
+        return NULL;
+    }
+    return pp[i] = fn_803F9FC4(cprm, arg);
+}
 
 /* Sets up a handle in the work area of the parameters. */
 SfdHn *fn_803F9FC4(SfdHnCprm *cprm, void *arg) {
@@ -845,44 +893,6 @@ SfdHn *fn_803F9FC4(SfdHnCprm *cprm, void *arg) {
     return hn;
 }
 
-/* Checks the creation parameters. */
-static inline s32 SfdHnCprmCheck(SfdHnCprm *cprm) {
-    if (cprm->buf == 0) {
-        return fn_803F1478(NULL, 0xFF000204);
-    }
-    if (cprm->size < 0x3660) {
-        return fn_803F1478(NULL, 0xFF000205);
-    }
-    return 0;
-}
-
-static inline s32 SfdHnFreeSlot(SfdHn **pp) {
-    s32 i;
-
-    for (i = 0; i < 8; i++) {
-        if (pp[i] == NULL) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-/* Creates a handle in a free slot of the library. */
-SfdHn *fn_803FA2C4(SfdHnCprm *cprm, void *arg) {
-    SfdHn **pp = lbl_805CABA8.hn;
-    s32 i;
-
-    if (SfdHnCprmCheck(cprm) != 0) {
-        return NULL;
-    }
-    i = SfdHnFreeSlot(pp);
-    if (i == -1) {
-        fn_803F1478(NULL, 0xFF000206);
-        return NULL;
-    }
-    return pp[i] = fn_803F9FC4(cprm, arg);
-}
-
 void fn_803F9F50(SfdHn *hn, s32 n, s32 arg) {
     s32 *cnt = &hn->f_0950;
     SfdEvtFn fn;
@@ -905,26 +915,27 @@ void fn_803F9EDC(SfdHn *hn, s32 n, s32 arg) {
     }
 }
 
-void fn_803F9D5C(SfdHn *hn) {
+s32 fn_803F9D5C(SfdHn *hn) {
     s32 i;
     SfdHn **pp;
+    s32 r;
 
     if (fn_803F1378(hn) != 0) {
-        fn_803F1478(NULL, 0xFF000131);
-        return;
+        return fn_803F1478(NULL, 0xFF000131);
     }
     SfdHnStop(hn);
     fn_803F12BC(hn->f_0078);
     fn_803EFD90(hn);
     hn->f_0048 = 0;
     hn->f_004C = 0;
-    fn_803FDD98(hn, 4);
+    r = fn_803FDD98(hn, 4);
     pp = lbl_805CABA8.hn;
     for (i = 0; i < 8; i++, pp++) {
         if (*pp == hn) {
             *pp = NULL;
         }
     }
+    return r;
 }
 
 s32 fn_803F9CE0(SfdHn *hn) {
@@ -1216,7 +1227,26 @@ s32 fn_803F92FC(SfdHn *hn, s32 on) {
 }
 
 s32 fn_803F917C(SfdHn *hn, s32 mode) {
-    return SfdHnSetPause(hn, mode);
+    s32 r = 0;
+
+    switch (mode) {
+    case 2:
+        if (hn->f_0048 == 4) {
+            r = SfdHnPause(hn, 2);
+        }
+        break;
+    case 1:
+        if (hn->f_0054++ == 0) {
+            r = SfdHnPause(hn, 1);
+        }
+        break;
+    case 0:
+        if (--hn->f_0054 == 0) {
+            r = SfdHnPause(hn, 0);
+        }
+        break;
+    }
+    return r;
 }
 
 s32 fn_803F9128(SfdHn *hn) {

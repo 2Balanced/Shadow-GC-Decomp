@@ -25,7 +25,20 @@
  * srawi/clrlwi for its 16-bit swap where GC/2.7 folds them into one rlwinm. Wave 49: `#pragma
  * peephole off` for the whole file gives srwi/rlwinm/slwi/or (8 rows), not retail's rlwimi chain;
  * GC/1.3.2, 2.0, 2.5 and 2.6 also emit stwbrx; optimization_level 1-3, optimize_for_size and
- * scheduling off do not help. */
+ * scheduling off do not help.
+ *
+ * Wave 50 (agent C4): not an asm routine; a compiler-version difference.  (1) `#pragma
+ * defer_codegen off` at the top makes `#pragma peephole off/reset` act on one function (the
+ * function order would then have to be reversed), and the __rlwinm/__rlwimi chain then gives
+ * retail's four instructions with one register row left: the loaded word in r5 where retail has
+ * r6 (tools/colsim.py: no single renumbering or neighbour change reaches r6).  (2) Retail's r6
+ * fits an allocation made BEFORE the rlwimi merge: the shift/mask/or spelling compiled with the
+ * peephole off keeps temporaries in r5 and r0 beside the word, and a post-allocation merge of
+ * those into rlwimi leaves the word in r6 and the result in r0.  GC/2.7 merges before allocation
+ * (with the peephole on the word is in r5 even for a volatile store) and adds the stwbrx rule.
+ * (3) CodeWarrior optimises asm statements too: an `asm {}` block (register variables) is turned
+ * into stwbrx, `asm volatile` keeps the chain but the store still becomes stwbrx, and naming r0/r6
+ * in the block moves every other register of the function.  probes/CRI_sfh_info_C4a.py to C4i.py. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
