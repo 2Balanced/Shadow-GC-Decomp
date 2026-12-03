@@ -49,6 +49,24 @@
  * GC/2.7 folds it into hn; a pointer walked once (p = &hn->tm.tcC0; tc = p++;) is not propagated
  * and gives retail's addi (fn_803F4D04, fn_803F47F4, fn_803F6DB8). Open there: retail's switch
  * trees on w->x074 test 4 first (GC/2.7 drops a trailing case whose body is a plain break).
+ * Wave 52 (41 of 55): the x074 trees are cases 2, 3, 4 and 5 with case 4 kept apart while the
+ * switch is lowered by a store that is dropped afterwards (a dead store under opt_dead_assignments
+ * and opt_propagation off in fn_803F47F4; r = 0 in SfdMpvSkipState) and "case 5: default:"
+ * last. fn_803F47F4 then matched with its flag a local of the block; fn_803F4D04 with
+ * SfdMpvSkipLate's tm declared last and tested through tm, the state update in an inline of its
+ * own (SfdMpvSetState: its a/b sit above SfdMpvSkipLate's in the frame, as retail has them), and
+ * x074 read into an inline local under opt_propagation off. fn_803F4584 matched with retail's
+ * statement order (pitches before mbh, csize after the first plane's base) and the x04 load in a
+ * local of its own under opt_propagation off (the x00 load must be numbered above it). Closer:
+ * fn_803F770C (sj read before the stores, the non-NULL branch first, an early "return 0" that
+ * retail takes whatever *len is, the split search's code set inside its if; registers left),
+ * fn_803F5858 (the dead "b" from a return in both arms; SfdMpvTcNext's n as tref + 1, f + n, then
+ * + fld / 2 and the odd bit computed with the halving; one callee-saved register too many),
+ * fn_803F6A70 (tc and base walked once, which also gives retail's 96-byte frame). Open:
+ * fn_803F5134's loop (retail keeps n + 1 and adjusts it on each unrolled exit; no loop shape or
+ * unroll pragma tried gives it), fn_803F87EC (retail keeps &lib->prm, lib->wk and lib->bufs in
+ * registers and folds only their first uses), fn_803F3B80 (r = 0 must stay ahead of the compare;
+ * every form tried sinks it into the return block).
  */
 #include <CRI/c6.h>
 
@@ -667,7 +685,8 @@ static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
     lim = n1 + n2 - 3;                                                                           \
     p = tmp;                                                                                     \
     for (i = 0; i < lim; i++, p++) {                                                             \
-        if ((code = fn_803D7224(p)) & (mask)) {                                                  \
+        if ((t = fn_803D7224(p)) & (mask)) {                                                     \
+            code = t;                                                                            \
             pos = (si).c1.data + (si).c1.len - n1 + i;                                           \
             goto found;                                                                          \
         }                                                                                        \
@@ -710,12 +729,20 @@ found:
 static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
     s32 fld = tc->v.x1c + tc->v.x1e;
     s32 fps = lbl_80518708[tc->v.rate];
-    s32 n = tc->v.f + (tc->v.tref + 1) + fld / 2;
-    s32 sec = n / fps;
-    s32 s = tc->v.s + sec;
-    s32 m = tc->v.m + s / 60;
+    s32 n;
+    s32 odd;
+    s32 sec;
+    s32 s;
+    s32 m;
     s32 h;
     s32 f;
+    n = tc->v.tref + 1;
+    n = tc->v.f + n;
+    n += fld / 2;
+    odd = fld % 2;
+    sec = n / fps;
+    s = tc->v.s + sec;
+    m = tc->v.m + s / 60;
     s = s % 60;
     h = tc->v.h + m / 60;
     m = m % 60;
@@ -729,7 +756,7 @@ static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
     v->m = m;
     v->s = s;
     v->f = f;
-    v->x1e = fld % 2;
+    v->x1e = odd;
 }
 
 static inline SfdMpvFrmInfo *SfdMpvGetFrmInfo(SfdMpvHn *hn, SfdMpvWork *w) {
@@ -1309,8 +1336,8 @@ s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     u8 *p;
     s32 i;
     u8 *end;
-    *len = 0;
     sj = hn->x1FC8;
+    *len = 0;
     *pcode = 0;
     *more = 0;
     if ((err = fn_803EF8B8(hn, sj, &si)) != 0) {
@@ -1322,16 +1349,16 @@ s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     code = 0;
     SFD_MPV_FIND(si, 0xCE, tmp1, pos, code, t, n1, n2, lim, p, i, found1)
     if (pos != si.c1.data) {
-        if (pos == NULL) {
-            n1 = si.c1.len + (si.c2.len - 3);
-            *len = (n1 > 0) ? n1 : 0;
-        } else {
+        if (pos != NULL) {
             *len = SfdMpvOff(&si, pos);
+        } else {
+            n1 = si.c1.len + si.c2.len - 3;
+            *len = (n1 < 0) ? 0 : n1;
         }
         if (*len > 0) {
             *more = 1;
-            return 0;
         }
+        return 0;
     }
     *pcode = code;
     *len = 4;
@@ -1633,8 +1660,12 @@ s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
     s32 d;
     s32 r;
     if (fn_803FC0D8(hn, 6) == 0) {
-        tc = &hn->tm.tc68;
-        base = &hn->tm.tc3c;
+        {
+            SfdMpvTc *p = &hn->tm.tc68;
+            SfdMpvTc *q = &hn->tm.tc3c;
+            tc = p++;
+            base = q++;
+        }
         if (tc->valid == 0) {
             d = 0;
         } else {
@@ -1675,7 +1706,7 @@ check:
     }
     for (;;) {
         sj->vt->getchunk(sj, 1, 4, &ck);
-        if (ck.len == 4 && fn_803D7224(ck.data) == 0x80) {
+        if (ck.len == 4 && (s32)fn_803D7224(ck.data) == 0x80) {
             sj->vt->putchunk(sj, 0, &ck);
             fn_803EF370(hn, hn->x1FC8, 4);
             hn->x9A8 += 4;
@@ -2035,6 +2066,7 @@ void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on) {
             tm->tcv.m = 0;
             tm->tcv.s = 0;
             tm->tcv.f = 0;
+            return;
         }
         return;
     }
@@ -2255,8 +2287,9 @@ static inline s32 SfdMpvSkipPic(SfdMpvHn *hn, s32 type, SfdChunk *ck) {
 
 static inline s32 SfdMpvSkipState(SfdMpvHn *hn, s32 type) {
     SfdMpvWork *w = hn->work;
+    s32 st = w->x074;
     s32 r = 0;
-    switch (w->x074) {
+    switch (st) {
     case 2:
         if (type == 2 || type == 3) {
             r = 1;
@@ -2268,19 +2301,23 @@ static inline s32 SfdMpvSkipState(SfdMpvHn *hn, s32 type) {
         }
         break;
     case 4:
+        r = 0;
+        break;
+    case 5:
+    default:
         break;
     }
     return r;
 }
 
 static inline s32 SfdMpvSkipLate(SfdMpvHn *hn, s32 type) {
-    SfdMpvTm *tm = &hn->tm;
     SfdMpvWork *w = hn->work;
     s32 t;
     s32 arg;
     s32 a;
     s32 b;
-    if (hn->tm.tc118.valid == 0) {
+    SfdMpvTm *tm = &hn->tm;
+    if (tm->tc118.valid == 0) {
         t = 0;
     } else {
         t = tm->x164 + (tm->tcC0.x24 - tm->tc118.x24);
@@ -2310,41 +2347,12 @@ static inline s32 SfdMpvSkipLate(SfdMpvHn *hn, s32 type) {
     return 1;
 }
 
-s32 fn_803F4D04(SfdMpvHn *hn, SfdChunk *ck) {
-    SfdMpvWork *w = hn->work;
-    s32 type;
-    s32 skip;
-    SfdMpvWork *w2;
-    void *mpv;
-    s32 st;
+static inline void SfdMpvSetState(SfdMpvHn *hn, SfdMpvWork *w, s32 skip) {
+    SfdMpvWork *w2 = hn->work;
+    void *mpv = w2->mpv;
+    s32 st = w2->x074;
     s32 a;
     s32 b;
-    if (fn_803FC0D8(hn, 0x2F) == 1) {
-        return 1;
-    }
-    if (fn_803FC0D8(hn, 0x27) == 1) {
-        return 0;
-    }
-    if ((s8)w->pic.b[4] != 0) {
-        return w->x16C;
-    }
-    type = w->pic.x18;
-    if (SfdMpvSkipTime(hn) != 0) {
-        skip = 1;
-    } else if (SfdMpvSkipType(hn, type) != 0) {
-        skip = 1;
-    } else if (SfdMpvSkipPic(hn, type, ck) != 0) {
-        skip = 1;
-    } else if (SfdMpvSkipState(hn, type) != 0) {
-        skip = 1;
-    } else if (SfdMpvSkipLate(hn, type) != 0) {
-        skip = 1;
-    } else {
-        skip = 0;
-    }
-    w2 = hn->work;
-    mpv = w2->mpv;
-    st = w2->x074;
     if (w2->x110 != 0) {
         fn_803D7CAC(mpv, &a, &b);
         if (a == 1) {
@@ -2368,14 +2376,48 @@ s32 fn_803F4D04(SfdMpvHn *hn, SfdChunk *ck) {
         st = 5;
     }
     w2->x074 = st;
+}
+
+#pragma opt_propagation off
+s32 fn_803F4D04(SfdMpvHn *hn, SfdChunk *ck) {
+    SfdMpvWork *w = hn->work;
+    s32 type;
+    s32 skip;
+    if (fn_803FC0D8(hn, 0x2F) == 1) {
+        return 1;
+    }
+    if (fn_803FC0D8(hn, 0x27) == 1) {
+        return 0;
+    }
+    if ((s8)w->pic.b[4] != 0) {
+        return w->x16C;
+    }
+    type = w->pic.x18;
+    if (SfdMpvSkipTime(hn) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipType(hn, type) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipPic(hn, type, ck) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipState(hn, type) != 0) {
+        skip = 1;
+    } else if (SfdMpvSkipLate(hn, type) != 0) {
+        skip = 1;
+    } else {
+        skip = 0;
+    }
+    SfdMpvSetState(hn, w, skip);
     return skip;
 }
 
+#pragma opt_propagation reset
 static inline void SfdMpvFrmSet(SfdMpvHn *hn, SfdMpvFrm *fr) {
     fr->tc = hn->tm.tcC0;
     SfdMpvFrmTime(hn, fr);
 }
 
+#pragma opt_dead_assignments off
+#pragma opt_propagation off
 s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
     SfdMpvWork *w = hn->work;
     void *mpv = w->mpv;
@@ -2389,7 +2431,6 @@ s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
     SfdMpvTc *t3;
     SfdMpvTc *tc0;
     SfdMpvTcv tc;
-    s32 f;
     s32 tb;
     s32 ta;
     s64 t0;
@@ -2431,7 +2472,7 @@ s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
         tc0 = p2++;
     }
     if (ti->valid == 0) {
-        f = 0;
+        s32 f = 0;
         tc = tc0->v;
         switch (hn->work->x074) {
         case 2:
@@ -2441,6 +2482,10 @@ s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
             f = 1;
             break;
         case 4:
+            used = 0;
+            break;
+        case 5:
+        default:
             break;
         }
         if (f == 0 && hn->xA1C != 0) {
@@ -2516,13 +2561,17 @@ s32 fn_803F47F4(SfdMpvHn *hn, void *sj) {
     return 0;
 }
 
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
+#pragma opt_propagation off
 s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out) {
-    s32 cpitch;
     s32 ypitch;
+    s32 cpitch;
     s32 mbw;
-    s32 csize;
     s32 ysize;
+    s32 csize;
     s32 mbh;
+    s32 h;
     SfdMpvWork *w = hn->work;
     if (w->x168 != NULL) {
         *out = w->x168;
@@ -2541,16 +2590,17 @@ s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out)
             w->x160 = w->x164;
             w->x164 = *out;
         }
+        h = pic->x04;
         mbw = (pic->x00 + 15) / 16 * 16;
-        mbh = (pic->x04 + 15) / 16 * 16;
         ypitch = (mbw + 31) / 32 * 32;
         cpitch = (mbw / 2 + 31) / 32 * 32;
+        mbh = (h + 15) / 16 * 16;
         pl->p[0].x0e = ypitch;
         pl->p[0].x0c = cpitch;
         ysize = mbh * ypitch;
-        csize = mbh / 2 * cpitch;
         pl->p[0].x08 = w->x160->buf;
         pl->p[0].x00 = pl->p[0].x08 + ysize;
+        csize = mbh / 2 * cpitch;
         pl->p[0].x04 = pl->p[0].x00 + csize;
         pl->p[1].x0e = ypitch;
         pl->p[1].x0c = cpitch;
@@ -2577,6 +2627,7 @@ s32 fn_803F4584(SfdMpvHn *hn, SfdMpvPic *pic, SfdMpvPlanes *pl, SfdMpvFrm **out)
     return 0;
 }
 
+#pragma opt_propagation reset
 static inline u8 *SfdMpvAt(SfdSjInfo *si, s32 i, u8 *p) {
     if (i < si->c1.len) {
         return p;
