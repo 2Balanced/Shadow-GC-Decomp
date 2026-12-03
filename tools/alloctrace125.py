@@ -9,7 +9,30 @@
    node array *(IGNode***)0x587E3C; node: +0 next, +8 cost, +0xC index, +0xE degree, +0x10 colour,
    +0x12 flags (1 spilled, 2 pushed, 4 coalesced into the node or register in +0x10), +0x14 count,
    +0x16 s16 adj[]. class 0 = GPR (K 29), 1 = FPR (measured in wave 49). tools/colsim.py reads these
-   traces too (by the unit's compiler)."""
+   traces too (by the unit's compiler).
+
+   The IR (--ir; wave 52, agent T1; docs/research-notes.md 'GC 1.2.5n IR (wave 52)') is read at
+   buildinterferencegraph's entry for the general class (0x530A04, arg 2 == 0), i.e. before
+   coalescing, as alloctrace.py does for 2.7:
+     block list  *(PCodeBlock **)0x587C74, block +0 next, +0x14 first instruction, +0x1C the
+                 compiler's block number (with gaps; the dump numbers blocks 0, 1, 2... in list order)
+     instruction +0 next, +4 prev, +8 block, +0x14 s16 opcode, +0x16 u16 flags, +0x1A s16 argc,
+                 +0x1C args[argc], 12 bytes each
+     argument    +0 u8 kind, +1 u8 flags/sub-kind, +2 payload:
+                 kind 0 GPR, 1 FPR, 2 SPR, 3 CR field: +1 flags (1 use, 2 def, 4 set by liveness
+                   later), +2 s16 register (virtual >= 32, the interference graph's node index)
+                 kind 4 immediate: +2 s32 value
+                 kind 5 memory/symbol: +1 relocation (1 plain, 2 small-data, 4 call target, 6 lo,
+                   8 ha), +2 s32 offset, +6 Object * (its name read like a procedure's)
+                 kind 6 label: +2 PCodeLabel * (label +4 its block, +0xA the block's number)
+                 kind 9 and 10: placeholders without a register (10 follows MR/ADDI's operands)
+     opcode table 0x5654B0, 16-byte entries {char *name; char *format; ...}, 468 opcodes 'B'..'PEXIT'
+                 (the table at 0x569578 that wave 49 used is the inline ASSEMBLER's, 22-byte entries
+                 'abs'..'ps_madds1.' from 0x568028: wrong names, hence the garbage dump).
+   dump_ir returns 2.7's tuple form, (block, opname, [(kind, class, flags, value)]): registers as
+   kind 0 with 2.7's class numbers (4 GPR, 3 FPR, 1 CR field, 0 SPR), immediates kind 1, memory kind
+   2 ('name+offset'), labels kind 3 ('B<n>'), so tools/autowant.py reads both compilers alike.
+   trace(..., ir=True) asks for it from Python."""
 import sys, os, struct, ctypes
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(root); sys.path.insert(0, os.path.join(root, "tools"))
@@ -33,27 +56,59 @@ class T125(A.Tracer):
             adj = list(struct.unpack("<%dh" % asz, self.rd(p + 0x16, 2 * asz))) if asz > 0 else []
             nodes[i] = {"p": p, "cost": cost, "deg": deg, "flags": flags & 0xFF, "adj": adj, "col": col, "idx": idx}
         return {"cls": cls, "K": K, "nused": nused, "nreal": 32, "nodes": nodes}
+    OPS, BLOCKS = 0x5654B0, 0x587C74
+    CLS27 = {0: 4, 1: 3, 2: 0, 3: 1}     # 1.2.5n register kind -> 2.7 register class
+
     def opname(self, op):
         if op not in self.opnames:
-            p = self.u32(0x569578 + 22 * op)
+            p = self.u32(self.OPS + 16 * op) if 0 <= op < 468 else 0
             self.opnames[op] = self.rd(p, 16).split(bytes(1), 1)[0].decode("latin1") if 0x400000 < p < 0x600000 else "op%d" % op
         return self.opnames[op]
+
+    def objname(self, o):
+        if not o:
+            return "?"
+        if o not in self.objnames:
+            self.objnames[o] = self.procname(o)
+        return self.objnames[o]
+
     def dump_ir(self):
-        out = []; blk = self.u32(0x587C74); bi = 0
-        while blk and bi < 5000:
+        """[(block, opname, [(kind, class, flags, value)])] in alloctrace.py's (2.7's) form."""
+        self.objnames = getattr(self, "objnames", {})
+        blocks = []
+        blk = self.u32(self.BLOCKS)
+        while blk and len(blocks) < 5000:
+            blocks.append(blk)
+            blk = self.u32(blk)
+        bix = {b: i for i, b in enumerate(blocks)}
+        out = []
+        for bi, blk in enumerate(blocks):
             pc = self.u32(blk + 0x14)
-            while pc:
+            n = 0
+            while pc and n < 100000:
                 h = self.rd(pc, 0x1C)
-                op, argc = struct.unpack_from("<hh", h, 0x18)
+                op, iflags, _x, argc = struct.unpack_from("<hHhh", h, 0x14)
                 raw = self.rd(pc + 0x1C, 12 * argc) if 0 < argc < 64 else b""
                 args = []
                 for a in range(len(raw) // 12):
-                    kind, x1, v = struct.unpack_from("<BBh", raw, 12 * a)
-                    args.append((kind, x1, v, raw[12*a:12*a+12].hex()))
-                out.append((bi, self.opname(struct.unpack_from("<h", h, 0x14)[0]), args))
+                    kind, fl = raw[12 * a], raw[12 * a + 1]
+                    if kind in self.CLS27:
+                        args.append((0, self.CLS27[kind], fl, struct.unpack_from("<h", raw, 12 * a + 2)[0]))
+                    elif kind == 4:
+                        args.append((1, 0, fl, struct.unpack_from("<i", raw, 12 * a + 2)[0]))
+                    elif kind == 5:
+                        off, obj = struct.unpack_from("<iI", raw, 12 * a + 2)
+                        args.append((2, fl, 0, "%s%+d" % (self.objname(obj), off) if off else self.objname(obj)))
+                    elif kind == 6:
+                        lab = struct.unpack_from("<I", raw, 12 * a + 2)[0]
+                        args.append((3, 0, 0, "B%s" % bix.get(self.u32(lab + 4), "?")))
+                    else:
+                        args.append((10 + kind, fl, 0, struct.unpack_from("<h", raw, 12 * a + 2)[0]))
+                out.append((bi, self.opname(op), args))
                 pc = self.u32(pc)
-            blk = self.u32(blk); bi += 1
+                n += 1
         return out
+
     def run(self, cmd, cwd):
         si = A.STARTUPINFO(); si.cb = ctypes.sizeof(si); pi = A.PROCESS_INFORMATION()
         cl = ctypes.create_unicode_buffer(" ".join(A.quote(a) for a in cmd))
@@ -127,13 +182,13 @@ class T125(A.Tracer):
         k32.CloseHandle(pi.hProcess); k32.CloseHandle(pi.hThread)
         return code
 
-def trace(unit, sym, src=None, obj=None):
+def trace(unit, sym, src=None, obj=None, ir=None):
     cmd = pprobe.unit_cmd(unit); k = 2 if "sjiswrap" in cmd[0].lower() else 1
     if not src:
         src = [os.path.join("src", unit + e) for e in (".c", ".cpp") if os.path.exists(os.path.join("src", unit + e))][0]
     obj = obj or os.path.join("build", "alloctrace125_" + os.path.basename(unit) + ".o")
     t = T125(lambda n: n == sym if sym else True)
-    t.want_ir = "--ir" in sys.argv
+    t.want_ir = ("--ir" in sys.argv) if ir is None else ir
     code = t.run(cmd[k-1:k] + cmd[k:] + ["-i", "src/" + os.path.dirname(unit), "-w", "off", "-c", src, "-o", obj], root)
     return code, t.out, t.seen
 
@@ -166,6 +221,40 @@ def replay(g):
         rem = passes()
     return order
 
+def colour(N, v, depth=0):
+    """The register node v ended in: a coalesced node's +0x10 names the node or register it was
+    merged into, so follow it."""
+    n = N.get(v)
+    if n is None:
+        return v
+    if n["flags"] & 4 and depth < 16 and n["col"] != v:
+        return colour(N, n["col"], depth + 1) if n["col"] >= 32 else n["col"]
+    return n["col"]
+
+
+def format_ir(g):
+    """The general-class graph's IR as text: v59:r17 = node 59 coloured r17, v39>10 = node 39
+    coalesced (into r10), '=' marks a definition; f/cr/spr registers are physical or virtual
+    numbers of their own class."""
+    N = g["nodes"]
+    lines = []
+    for bi, op, args in g.get("ir") or []:
+        parts = []
+        for kind, c, fl, v in args:
+            if kind == 0:
+                if c == 4 and v >= 32 and v in N:
+                    t = ("v%d>%d" if N[v]["flags"] & 4 else "v%d:r%d") % (v, colour(N, v))
+                else:
+                    t = "%s%d" % ({4: "r", 3: "f", 1: "cr", 0: "spr"}[c], v)
+                parts.append(t + ("=" if fl & 2 else ""))
+            elif kind == 1:
+                parts.append("%d" % v)
+            elif kind in (2, 3):
+                parts.append("%s" % v)
+        lines.append("  B%-3d %-8s %s" % (bi, op, ", ".join(parts)))
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     unit, sym = sys.argv[1], sys.argv[2]
     src = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None
@@ -183,15 +272,4 @@ if __name__ == "__main__":
                 print("  #%-3d v%-4d %s%-2d cost %-4d degree %-3d pushed by %-4s at %-3d flags %x" % (n, i, "r" if cls == 0 else "f", N[i]["col"], N[i]["cost"], N[i]["deg"], h, d, N[i]["flags"]))
 
     if "--ir" in sys.argv:
-        g = out[sym][0][-1]; N = g["nodes"]
-        for bi, op, args in g["ir"]:
-            parts = []
-            for kind, x1, v, hx in args:
-                if kind == 0 and v >= 0:
-                    if v >= 32 and v in N:
-                        n = N[v]
-                        parts.append("v%d%s" % (v, (">%d" % n["col"]) if n["flags"] & 4 else (":r%d" % n["col"])))
-                    else: parts.append("r%d" % v)
-                elif kind == 1: parts.append("f%d" % v)
-                else: parts.append("k%d:%d" % (kind, v))
-            print("  B%-3d %-8s %s" % (bi, op, ", ".join(parts)))
+        print(format_ir(out[sym][0][-1]))

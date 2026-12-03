@@ -2540,3 +2540,49 @@ waves of blind shapes):
   result used as an argument (`StackTop()`) and a declared block local holding `TopMatrix()` both
   made the graph stick (80 -> 35 rows), while inline wrappers whose parameters are passed straight
   through change nothing.
+
+## GC 1.2.5n IR (wave 52)
+
+`tools/alloctrace125.py --ir` now prints the allocator's IR for GC/1.2.5n units, and
+`tools/autowant.py` runs on them (it picks tools/alloctrace125.py by the unit's compiler; GC/2.7 and
+GC/1.3.2 go through tools/alloctrace.py unchanged, checked byte for byte on Game/RangeCylinder
+HitRim). The wave 49 dump printed garbage (`stbux`, `rfi`, ...) because it named opcodes from
+0x569578, which is inside the inline ASSEMBLER's table (22-byte entries, 'abs' .. 'ps_madds1.' from
+0x568028, 1055 names). The structures of 1.2.5n's mwcceppc.exe:
+- **opcode table** 0x5654B0, 16-byte entries {char *name; char *format; ...}, 468 opcodes 'B', 'BL',
+  'BC', 'BCLR' ... 'PENTRY', 'PEXIT' (found from the strings "BCLR"/"BCCTR" and their one
+  reference each);
+- **block list** `*(PCodeBlock **)0x587C74`: +0 next, +0x14 first instruction, +0x1C the compiler's
+  block number (with gaps);
+- **instruction**: +0 next, +4 prev, +8 block, +0x14 s16 opcode, +0x16 u16 flags, +0x1A s16 argc,
+  +0x1C args, 12 bytes each;
+- **argument**: +0 kind, +1 flags or sub-kind, +2 payload. Kinds 0-3 are registers of class GPR,
+  FPR, SPR, CR field (+1: 1 use, 2 def, 4 added later by liveness; +2 s16 register, virtual from 32
+  = the interference graph's node index); 4 immediate (+2 s32); 5 memory (+1 relocation: 1 plain,
+  2 small data, 4 call target, 6 lo, 8 ha; +2 s32 offset; +6 Object *, named like a procedure);
+  6 label (+2 PCodeLabel *, label +4 its block); 9 and 10 operands without a register (10 trails
+  MR and ADDI).
+The IR is read at buildinterferencegraph's entry for class 0 (0x530A04), so it is before
+coalescing, as 2.7's. dump_ir returns alloctrace.py's tuple form (registers as kind 0 with 2.7's
+class numbers 4/3/1/0), so tools written for 2.7 read it as is.
+
+What autowant does differently on 1.2.5n (all of it inside `ver == "1.2.5n"` branches):
+- **Mnemonic families.** 1.2.5n writes MR as `addi rD,rS,0`, and objdump gives clrlwi/slwi for
+  RLWINM, cmpw for CMP, blt for BT: both sides go through one alias table before aligning.
+- **Pairing on registers.** 1.2.5n's post-allocation scheduler moves much more than 2.7's (the
+  unrolled clear loops of OSFatal), and a mnemonic-only alignment paired the wrong copies (54
+  colour mismatches on ScreenReport). The IR's colours are our object's registers, so IR and object
+  are paired on (family, registers): a sequence alignment of those signatures, then the leftovers
+  signature by signature. ScreenReport: 0 mismatches, 121 nodes.
+- **Coalesced nodes** vote for the node they were merged into (+0x10 holds a node or a register);
+  colsim colours only uncoalesced nodes, so without this every coalesced want counted as wrong.
+
+First runs (current sources; the wrong count includes volatile registers):
+- OSFatal ScreenReport: 35 of 119 wrong, no single change; closest v73 (the value retail keeps in
+  r5) renumbered above v143 (14 wrong).
+- reverb_std fn_80387898 (ReverbSTDCreate): 14 of 76; `--greedy 4` reaches 2 (v35 -> 94.3,
+  v48 -> 64.31, v36 -> 49.32; v32/v35 still swapped r23/r31).
+- reverb_hi fn_80386990 (ReverbHICreate): 20 of 100; closest v56 renumbered to 33.5 (17).
+Commands: `python tools/alloctrace125.py <unit> <fn> - --ir` (fn = the name after the unit's
+#defines), `python tools/autowant.py -u <unit> -s <fn> --colsim [--greedy N] [--cls 3]`, and colsim
+with the printed want (`build/autowant_<fn>.txt`) for `--neighbours`/`--costs`.
