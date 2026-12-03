@@ -35,6 +35,11 @@
  * Wave 50 (S1, tools/schedtrace.py): the 1 row is a register (the dead adde's r3 for retail's r4),
  * not an order: the refill blocks reach the scheduler in retail's order and the instruction
  * order in the object is retail's; an allocator question (tools/alloctrace.py, colsim).
+ * Wave 52 (R3, schedtrace): retail's r4 needs a neighbour in r3 when the dead adde is coloured,
+ * i.e. the -32 mask ahead of the adde in the first scheduling pass; the adde is urgent in cycle 2
+ * (its carry chain runs through the offset's subfc to the compare) and the li is not, so no
+ * pass-0 order of this block gives it. ReportError is `static inline` (a plain static left a
+ * 60-byte out-of-line copy in .text that retail does not have).
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the
@@ -411,7 +416,7 @@ s64 fn_8047B060(RtFile *file, s32 offset, s32 whence) {
 }
 
 /* Hands a DVD error to the file system's error callback. */
-static void ReportError(RtFileSystem *fs, s32 error) {
+static inline void ReportError(RtFileSystem *fs, s32 error) {
     if (fs->errorCallBack != 0) {
         fs->errorCallBack(error, fs->errorCallBackData);
     }

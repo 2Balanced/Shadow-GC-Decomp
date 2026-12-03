@@ -21,11 +21,16 @@
  * gives retail's slwi where `*src++` masks the byte with rlwinm, and the mask copy's locals are
  * declared and assigned in the orders an exhaustive search found (W46b, W46c); left is the stride
  * in r7 for retail's r3 and the loops' cursors one register off; wave 51: the column counter
- * declared in the outer case block is worse, W51R3g), fn_804886CC (the directory length and the
- * buffer size trade r27/r28; wave 51: a declared size local after the length gives retail's
- * length register but the sum then takes r3 where retail keeps both steps in r27,
- * probes/RenderWare_RwImage_W51R3e.py) and fn_8048915C (register numbering; retail's
- * palette-case temporaries take r0 because its source stride is coloured into r9).
+ * declared in the outer case block is worse, W51R3g; wave 52: the stride declared after the
+ * cases' cursors, inside the row loop, is worse, W52R3j) and fn_8048915C (register numbering;
+ * retail's palette-case temporaries take r0 because its source stride is coloured into r9; wave
+ * 52: no order of the six top declarations is below 74 rows, W52R3i).
+ * fn_804886CC (the path search) matches since wave 52 (probes/RenderWare_RwImage_W52R3*.py): the
+ * loop's scratch call goes through ImagePathScratch, a copy of ImageScratch that writes its
+ * parameter (the argument stays a variable of its own and takes retail's r27), the first branch's
+ * size is a function local declared ahead of `path` (numbered below the loop's size, as
+ * tools/autowant.py asked), and the loop's sum is written flat, `length + RWSTRLEN(name) +
+ * extraSize`, which GC/2.7 associates as retail does (strlen + extra first).
  * Wave 51 (R3): fn_804894B8 matches with `#pragma ppc_unroll_instructions_limit 128` (the back
  * end's counter-loop unroller, not the opt_unroll_* pragmas) and fn_80488B94 with the image read
  * one inline level deeper than the mask read and the read structs owned by the caller.
@@ -348,6 +353,29 @@ static inline char *ImageScratch(s32 size) {
     return IMAGEGLOBAL(scratchMem);
 }
 
+/* The same, for the path search's directory loop. It writes its parameter, which keeps the
+ * argument a variable of its own (wave 52: that gives the loop retail's registers). */
+static inline char *ImagePathScratch(s32 size) {
+    size = (s32)size;
+    if (size > IMAGEGLOBAL(scratchMemSize)) {
+        char *mem;
+
+        if (IMAGEGLOBAL(scratchMem)) {
+            mem = (char *)RwEngineInstance->memoryFuncs.rwrealloc(IMAGEGLOBAL(scratchMem), size,
+                                                                  0x1040018);
+        } else {
+            mem = (char *)RwEngineInstance->memoryFuncs.rwmalloc(size, 0x1040018);
+        }
+        if (!mem) {
+            RWERROR((0x80000013, size));
+            return NULL;
+        }
+        IMAGEGLOBAL(scratchMem) = mem;
+        IMAGEGLOBAL(scratchMemSize) = size;
+    }
+    return IMAGEGLOBAL(scratchMem);
+}
+
 /* RwImageSetPath. */
 const char *fn_804885DC(const char *path) {
     s32 size = RWSTRLEN(path) + 1;
@@ -373,10 +401,14 @@ const char *fn_804885DC(const char *path) {
  * once with the name alone when it is absolute or there is no path) until it returns NULL. */
 const char *fn_804886CC(const char *name, s32 extraSize, const char *(*callback)(char *, void *),
                         void *data) {
+    s32 size;
     char *path = IMAGEGLOBAL(imagePath);
 
     if (fn_80483444(name) || !path || !*path) {
-        char *buffer = ImageScratch(RWSTRLEN(name) + extraSize);
+        char *buffer;
+
+        size = RWSTRLEN(name) + extraSize;
+        buffer = ImageScratch(size);
 
         if (!buffer) {
             return NULL;
@@ -397,7 +429,7 @@ const char *fn_804886CC(const char *name, s32 extraSize, const char *(*callback)
             } else {
                 length = RWSTRLEN(path);
             }
-            buffer = ImageScratch(length + (RWSTRLEN(name) + extraSize));
+            buffer = ImagePathScratch(length + RWSTRLEN(name) + extraSize);
             if (!buffer) {
                 return NULL;
             }
