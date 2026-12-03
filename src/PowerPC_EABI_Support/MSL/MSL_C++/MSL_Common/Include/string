@@ -193,7 +193,10 @@ class basic_string {
     }
     size_type max_size() const;
     allocator_type get_allocator() const;
-    const charT *data() const;
+    const charT *data() const {
+        __string_nothing();
+        return data_;
+    }
     basic_string &assign(const basic_string &str, size_type pos, size_type n);
     basic_string &replace(size_type pos, size_type n1, size_type n2, charT c);
     int compare(size_type pos1, size_type n1, const charT *s, size_type n2) const;
@@ -369,10 +372,6 @@ const charT *basic_string<charT, traits, Allocator>::begin() const {
     return data_;
 }
 
-template <class charT, class traits, class Allocator>
-const charT *basic_string<charT, traits, Allocator>::data() const {
-    return data_;
-}
 
 template <class charT, class traits, class Allocator>
 template <class InputIterator>
@@ -473,8 +472,11 @@ int basic_string<charT, traits, Allocator>::compare(size_type pos1, size_type n1
     return result;
 }
 
+/* The game's copy that Game/AdvCsdCache.cpp calls (0x8003C83C, behind fn_8003C79C). GC/2.7 makes
+ * the out-of-line copy of an inline function template local to its unit; __declspec(weak) gives it
+ * the global (weak) symbol retail has, in the same place. */
 template <class charT, class traits, class Allocator>
-inline bool operator==(const basic_string<charT, traits, Allocator> &lhs, const charT *rhs) {
+inline __declspec(weak) bool operator==(const basic_string<charT, traits, Allocator> &lhs, const charT *rhs) {
     return lhs.compare(rhs) == 0;
 }
 #elif defined(MSL_STRING_COPY)

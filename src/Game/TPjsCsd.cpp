@@ -33,10 +33,25 @@
  *   Wave 45 (agent t2): ~basic_string defined as an inline function for this unit only (so that
  *   Motion's implicit destructor calls an inline function) leaves destroy expanding it; an explicit
  *   `~Motion() {}` in the class leaves destroy as it is and breaks fn_8003F8D4.
- * - basic_string's copy constructor: the allocator and tag temporaries swap stack slots.
- * - Order: CResourceBase<SProject>::CopyFrom, string::data() const and the template members at the
- *   end of the unit (vector, list, tree and string) come out in a different order; the RTTI name
- *   string of Chao::CSD::CBase follows RCObject<unsigned char>'s instead of preceding it. */
+ *   Wave 52 (agent X1): with ~basic_string inline and holding an expanded inline call (so not
+ *   expandable itself), destroy calls ~Motion out of line as retail does, but Play then calls ~Motion
+ *   too where retail expands it (and calls ~basic_string): retail expands ~Motion in Play and not in
+ *   destroy.
+ * - basic_string's copy constructor: the allocator and tag temporaries swap stack slots. Wave 52
+ *   (agent X1): GC/2.7 keeps three slots (get_allocator's result, a, tag) where retail has two (tag
+ *   at 0xC below a at 0x10, get_allocator constructing a in place); tag declared first gives a in
+ *   place at 0x10 but tag at 0x14 and an unused 0xC; a(get_allocator()), a const reference, the
+ *   allocator or the tag as call temporaries, no n, size_t n and nested blocks do not do it.
+ * - Order (wave 52, agent X1: fixed CopyFrom (boost/shared_ptr.hpp before Game/CsdProject.h), the
+ *   string's data() const (inline, kept out of line by an empty inline call), the scene-entry
+ *   vector's erase callees (DroppedEntryErase) and the two lists (sizeof typedef below)). Still
+ *   different: the scene-tour vector's destroy_all, destructor and data come before the scene-entry
+ *   vector's insert_n instead of after it; RCPtr<unsigned char>'s operator= and Assign after the
+ *   trees instead of before them; the string's copy constructor after replace instead of before it.
+ *   The RTTI name string of Chao::CSD::CBase follows RCObject<unsigned char>'s instead of preceding
+ *   it.
+ * - Linking needs the game's copy of operator==(const string &, const char *) (0x8003C83C, called
+ *   by Game/AdvCsdCache.cpp) global: <string> gives it __declspec(weak) under MSL_STRING_REPLACE. */
 #define CSD_OBJECT_LAYER
 #define CSD_MEMORY_ALLOC_INLINE
 #define CSD_FUNCTOR_DTOR_DECL_ONLY
@@ -57,11 +72,19 @@
 #include <string>
 #include <vector>
 
+/* (Before Game/CsdProject.h: the control block's virtuals then come out after
+ * CResourceBase<SProject>::CopyFrom, as in the game.) */
+#include "boost/shared_ptr.hpp"
+#include <functional>
+#include <string.h>
+#include "Game/CsdScene.h"
+/* (Makes list<RCPtr<CScene> > before CProject's declarations make list<SReorder>: the game emits
+ * the scene list's members first.) */
+typedef char UnkSceneListSize[sizeof(std::list<Chao::CSD::RCPtr<Chao::CSD::CScene> >)];
 #include "Game/CsdProject.h"
 #include "Game/CsdSceneCtrl.h"
 #include "Game/CsdSceneSet.h"
 #include "Game/PjsCsd.h"
-#include "boost/shared_ptr.hpp"
 
 using Chao::CSD::CMemoryAlloc;
 using Chao::CSD::CNode;
@@ -587,6 +610,13 @@ extern "C" UnkCsdSceneSetEntry *fn_8003C79C(UnkCsdSceneSet_8003D5D8 *set, const 
         }
     }
     return it;
+}
+
+/* (A use of the scene vector's erase, which the linker dropped: the game emits erase's callees
+ * that other functions still call (the allocator's destroy, the capacity pair's first and the
+ * entry's assignment) ahead of insert_n.) */
+void DroppedEntryErase(UnkCsdSceneSet_8003D5D8 *set, UnkCsdSceneSetEntry *entry) {
+    set->m_entries.erase(entry);
 }
 
 /* The template members the game emits after the unit's own code. */

@@ -48,6 +48,15 @@ class TPjsSceneTour {
     struct Motion {
         /* 0x0 */ std::string m_name;
         /* 0xC */ s32 m_mode;
+
+        /* (Written out: the game's copy calls assign, 0x80040384, where the implicit assignment
+         * would call the string's operator=, whose inline body holds an inline call and so is not
+         * expanded at inline level 1.) */
+        Motion &operator=(const Motion &o) {
+            m_name.assign(o.m_name);
+            m_mode = o.m_mode;
+            return *this;
+        }
     };
     typedef std::vector<Motion> MotionQueue;
 

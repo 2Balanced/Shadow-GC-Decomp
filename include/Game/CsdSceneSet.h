@@ -21,6 +21,14 @@ struct UnkCsdSceneSetEntry_8003D5D8 {
     /* 0x00 */ boost::shared_ptr<TPjsSceneTour> m_tour;
     /* 0x08 */ std::string m_name;
     /* 0x14 */ bool m_visible;
+
+    /* (Written out, as TPjsSceneTour::Motion's, Game/CsdSceneCtrl.h.) */
+    UnkCsdSceneSetEntry_8003D5D8 &operator=(const UnkCsdSceneSetEntry_8003D5D8 &o) {
+        m_tour = o.m_tour;
+        m_name.assign(o.m_name);
+        m_visible = o.m_visible;
+        return *this;
+    }
 };
 #endif
 
