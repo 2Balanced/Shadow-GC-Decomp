@@ -25,6 +25,19 @@
  * the function-scope tile counter or in `at` (a later live range), its zero in the inner loop's
  * for-header, and the row as an inline function (whose zeros come out as copies) do not move it
  * either.
+ * Wave 50 (S1, tools/schedtrace.py, probes/RenderWare_RwGameCubeRaster_W50s1.py): the row set-up
+ * block (srawi, mullw, dead `y & 3` rlwinm, rlwinm, add, three li, mtctr, cmpwi) is scheduled in
+ * the first pass with everything but the srawi/mullw chain at height 3 (all of it feeds the
+ * mtctr), so in cycles 0 and 1 the free slot goes to a class-2 rlwinm/add over the class-4 `li`;
+ * the dead rlwinm makes the second pass run, and it keeps that order. Retail's order is what the
+ * second pass gives from an input with `li offset` first and `line` before `lineOffset`, so the
+ * li has to win in the first pass: by freeing a successor (as the 4-bit case's derived counters
+ * do: `li v74,0; mr v73,v74`, the li frees the copy) or by a height above 3. Tried: zero chains
+ * (`tileOffset = offset = 0`, `offset = tileOffset = 0`, the zeros in the for-header: the frontend
+ * propagates the copies away, 2 to 12 rows), the offset as a derived counter of x (`x * 4`,
+ * `x << 2`: a walking pointer, 24 rows; `(RwUInt32)(x * 4)`: a counter whose `li` the loop
+ * optimizer appends last, 3 rows; `(x << 3) >> 1`: 10), and two derived counters with one zero
+ * (8 to 34 rows: merged into one address or kept apart, never a copy).
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,

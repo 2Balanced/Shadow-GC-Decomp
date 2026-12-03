@@ -22,6 +22,13 @@
  * plane's two loads come pitch first where retail loads the address first (parameter and store
  * orders of the inline, locals for the second plane, pragmas and declaration orders left it).
  * fn_804039C4 is MWSFSFX_SetOutBufSize (named from its message).
+ * Wave 50 (S1, tools/schedtrace.py, probes/CRI_mwsfsfx_W50s1.py): the plane block is scheduled once
+ * (first pass). The second plane's two loads both wait on the first plane's store chain, become
+ * ready in the same cycle with equal height (16) and free nothing, so the input order decides,
+ * and the input has the pitch first: the address is forwarded to its store (no store lies between
+ * its load and that store) while the pitch stays where the argument was evaluated (the address
+ * store lies between). So the parameter order does not decide it: a reversed-parameter inline
+ * for the second plane only and locals for both values stay at 2 rows, written out 3.
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 

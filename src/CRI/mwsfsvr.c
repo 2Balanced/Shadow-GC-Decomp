@@ -16,6 +16,11 @@
  * the 1-stores share one register in both. Not the loop pragmas (they do not move the back end's
  * hoisting), the field/parameter/counter types, a written-out expansion or other loop forms).
  * C, built with cflags_cri_sf (GC/2.7 -O4,p, no automatic inlining, no small data, read-only strings). */
+/* Wave 50 (S1, tools/schedtrace.py): not a scheduling residue. The loop's preheader reaches the
+ * scheduler as `li i,0; li one,1; li zero,0` (one hoisted zero); retail has two zero values made
+ * as copies of the counter's zero (`mr r30,r28; mr r31,r28`), which is the optimizer's hoisting
+ * and value numbering, before scheduling. The probes/CRI_mwsfsvr_c5w49.py shapes (ClrBusy with
+ * literal zeros, macros, written-out stores, typed zeros) all stay at 27 rows. */
 #include "CRI/c8.h"
 
 void fn_80403054(void);

@@ -15,6 +15,11 @@
  * adxt_ExecHndl matches since wave 47: the prepared state's check is the inline adxt_exec_prep
  * (its locals are coloured ahead of the function's), the limit is min(f48 * 2, 0x4000) through a
  * temporary, and adxt_ClearObuf declares its stream joint ahead of the counter. */
+/* Wave 50 (S1, tools/schedtrace.py, probes/CRI_adxt_exec_W50s1.py): fn_803C3694 is not an order
+ * residue: the block (lha ofs1, cmpwi, lha ofs2, add) is scheduled in retail's order; the re-read
+ * ofs1 (v56) is coloured r0 as the lowest free register. A length variable shared between the
+ * parse call's argument (r4) and the re-read, ofs1 added the other way round and n2 for the
+ * length leave it at 2 rows. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);

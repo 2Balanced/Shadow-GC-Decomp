@@ -156,6 +156,13 @@ void fn_803F12BC(SfdHdrInfo *info) {
     info->size = 0;
 }
 
+/* NonMatching (9 rows). Wave 50 (S1, tools/schedtrace.py): the first code's block reaches the
+ * scheduler with all four loads addressed from the incoming pointer (-6..-3(r5)) and `buf -= 6`
+ * (addi r28) sunk to the end of the block, so the loads go by height (buf[1] frees two, then
+ * buf[0]). Retail forms r28 first and loads buf[1..3] through it, only buf[0] from -6(r5): its
+ * input already differs (the address propagation), so this is not a scheduler choice; the
+ * probes/CRI_sfd_sfh*.py spellings (pointer locals, buf[-6], inline readers, casts) stay at 9 to
+ * 34 rows. */
 
 s32 fn_803F11A4(SfdHdrHn *hn, s32 type, u8 *buf, s32 len, s32 *out) {
     void *sfh;

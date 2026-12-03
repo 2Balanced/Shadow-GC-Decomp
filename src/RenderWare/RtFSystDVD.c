@@ -32,6 +32,9 @@
  * built); colsim finds no single renumbering or added neighbour that gives r4. Tried: `& -32`,
  * `& ~31LL`/`~31UL`/`~(s64)31`/`(s32)~31`, a mask local, an s64 sum local, operand orders (all
  * unchanged), and the (s32) cast before the mask (drops the adde, 24 rows).
+ * Wave 50 (S1, tools/schedtrace.py): the 1 row is a register (the dead adde's r3 for retail's r4),
+ * not an order: the refill blocks reach the scheduler in retail's order and the instruction
+ * order in the object is retail's; an allocator question (tools/alloctrace.py, colsim).
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the

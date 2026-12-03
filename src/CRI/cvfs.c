@@ -29,6 +29,10 @@
  * above the slot pointer: i in r3, pointer in r4). What is left there is one instruction: retail
  * branches around the free-slot search with 'beq; b' where GC/2.7 gives one bne (also at the start
  * of wave 47; 30 shapes of the test, the slot loop and the search's return tried). */
+/* Wave 50 (S1): cvFsAddDev's last instruction is not a scheduling residue: retail keeps the
+ * constant-false test as `li r0,0; cmplwi r0,0; beq +8; b far` where GC/2.7 here inverts it into
+ * one `bne far`; both orders of every block around it are retail's (fndiff). A branch-shape
+ * question for the code generator's branch optimisation, not for tools/schedtrace.py. */
 #include "CRI/c2.h"
 
 typedef void (*CvFsErrFunc)(void *obj, const char *msg, s32 x);

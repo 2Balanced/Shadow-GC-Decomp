@@ -26,6 +26,17 @@
  * output bits), and that pass, with our registers (the row in r21, retail r20, the mixed pointer's
  * register), places the loads and shifts differently; the pragmas tried with this shape
  * (propagation, dead assignments, lifetimes, common subexpressions off) are worse (27 to 160). */
+/* Wave 50 (S1, tools/schedtrace.py and tools/alloctrace.py, probes/Game_MemoryCardCrypt_W50s1.py):
+ * our loads already come in retail's final order (1, 2, 0, 5, 3, 4); the allocation differs and
+ * the second pass then orders the shifts and ors by our registers. Retail forms the row's shift
+ * in r21 and the row (the `or`) in r20: a value of its own, defined after the last load, so it
+ * can take the mixed pointer's r20. `row = x[0] << 1; row |= x[5];` is one value from the shift
+ * on (it interferes with the pointer and gets r21). Every one-statement row (plain, register, an
+ * init of 0, a dummy second use, `(void)row`, a temporary for the shift; an inline returning it
+ * stops SBox being inlined) is forwarded to its use behind the column's last bits (loads 1, 2, 3,
+ * 0, 5, 4: 25 rows); the row and the column's last bits in the index give the right input order
+ * but the column is forwarded too or x[4] is evaluated before x[3] (28 to 37 rows); a row
+ * pointer, a flat index and the pragmas with these shapes give 21 to 176. */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>
