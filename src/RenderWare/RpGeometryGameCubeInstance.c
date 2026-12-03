@@ -46,7 +46,16 @@
  * offset, three (instData and instSize swapped, and the counter): colsim's replay wants the
  * counter numbered just below instSize (between the caller's data and instSize) or instSize above
  * the counter, which no caller declaration order, second web of `i` or wider inline tried gives
- * (probes/RenderWare_RpGeometryGameCubeInstance_W51r5*.py). Not kept: the source below has 2 rows. */
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W51r5*.py).
+ * Wave 52 (R2): fn_8046C0D4 matches. The whole tail from the size copy on is one inline function
+ * (GeometryInstanceData) whose own locals are, in this order, the counter, the size copy, the mesh
+ * offset and the mesh's index pointer: GC 1.3.2 numbers an expansion's locals upwards in declaration
+ * order, so the copy sits between the counter and the offset as colsim asked, and the counter, an
+ * inline's own local, gives the copied zero; the caller's other values are reached through pointers
+ * (*&x folds back). fn_8046B79C is left: a tail inline of the same kind gives every instruction but
+ * a few copies and two scheduling runs, yet 26 of 183 nodes coloured otherwise (needs
+ * `#pragma inline_max_size` to be inlined at all, so retail's split is probably different;
+ * probes/RenderWare_RpGeometryGameCubeInstance_W52r2*.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -466,13 +475,51 @@ static inline void GeometryIndices(RpGeometry *geom, u16 **indices, u16 *meshInd
     }
 }
 
+/* Writes the instance data of a geometry into `entry`: the header, one display list per mesh
+ * after the list records, then the vertex arrays, and flushes it. The caller's working values
+ * are reached through pointers. */
+static inline void GeometryInstanceData(RpGeometry *geom, RwGameCubeVtxDesc *desc, RwGameCubeArrays *arrays,
+                                        u16 **indices, RwResEntry *entry, u8 **instData,
+                                        RwGameCubeInstHeader **header, RwGameCubeDisplayList **lists,
+                                        u8 **data, u32 *end, u32 *size, u32 headerSize, u32 listsSize,
+                                        u32 primitive, u32 *listSize) {
+    u32 k;
+    s32 instSize;
+    u32 offset;
+    u16 *meshIndices;
+
+    instSize = *size;
+    *instData = (u8 *)(entry + 1);
+    memset(*instData, 0, *size);
+    *header = (RwGameCubeInstHeader *)*instData;
+    (*header)->serial = lbl_805F1678;
+    (*header)->meshSerial = geom->mesh->serialNum;
+    (*header)->flags = 0;
+    SET_ALPHA_FLAG(*header, geom);
+
+    *lists = (RwGameCubeDisplayList *)(*instData + headerSize);
+    *end = (u32)*lists + listsSize;
+    *data = (u8 *)((*end + 31) & ~31);
+    for (k = 0, offset = 0; k < geom->mesh->numMeshes; k++) {
+        *listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices);
+        fn_8046B0E0((void **)*lists, k, *listSize, *data);
+        meshIndices = ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->indices;
+        GeometryIndices(geom, indices, meshIndices);
+        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, 0,
+                    fn_8046ACBC(desc), 1, primitive, NULL);
+        *data += *listSize;
+        offset += sizeof(RpMesh);
+        (*lists)++;
+    }
+    fn_8046F208(desc, *header, arrays, *data);
+    fn_8046F6CC(desc, *header, arrays, 0, 0);
+    DCFlushRange(*header, instSize);
+}
+
 #pragma opt_dead_assignments off
 RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     RwGameCubeArrays arrays;
     u16 *indices[26];
-    u32 offset;
-    s32 instSize;
-    u32 k;
     u8 *data;
     RwGameCubeDisplayList *lists;
     u32 size;
@@ -513,31 +560,8 @@ RwResEntry *fn_8046C0D4(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
         entry = fn_80480878(owner, ownerRef, size, fn_8046288C);
     }
 
-    instSize = size;
-    instData = (u8 *)(entry + 1);
-    memset(instData, 0, size);
-    header = (RwGameCubeInstHeader *)instData;
-    header->serial = lbl_805F1678;
-    header->meshSerial = geom->mesh->serialNum;
-    header->flags = 0;
-    SET_ALPHA_FLAG(header, geom);
-
-    lists = (RwGameCubeDisplayList *)(instData + headerSize);
-    end = (u32)lists + listsSize;
-    data = (u8 *)((end + 31) & ~31);
-    for (k = 0, offset = 0; k < geom->mesh->numMeshes; k++) {
-        listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices);
-        fn_8046B0E0((void **)lists, k, listSize, data);
-        GeometryIndices(geom, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->indices);
-        fn_8046E594(desc, lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, 0, fn_8046ACBC(desc), 1,
-                    primitive, NULL);
-        data += listSize;
-        offset += sizeof(RpMesh);
-        lists++;
-    }
-    fn_8046F208(desc, header, &arrays, data);
-    fn_8046F6CC(desc, header, &arrays, 0, 0);
-    DCFlushRange(header, instSize);
+    GeometryInstanceData(geom, desc, &arrays, indices, entry, &instData, &header, &lists, &data, &end, &size,
+                         headerSize, listsSize, primitive, &listSize);
     fn_80394F2C();
     return entry;
 }

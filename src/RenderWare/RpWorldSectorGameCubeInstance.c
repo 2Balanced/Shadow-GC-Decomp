@@ -28,6 +28,9 @@
  * Wave 51 (R5): the mesh loop as an inline function gives the copied zero and every instruction of
  * retail, with the same three-to-four register residue as the twin's fn_8046C0D4 (see
  * RpGeometryGameCubeInstance.c; probes/RenderWare_RpWorldSectorGameCubeInstance_W51r5.py).
+ * Wave 52 (R2): fn_8046D4C8 matches with its twin's tail inline (SectorInstanceData: counter, size
+ * copy, mesh offset, mesh indices as its own locals; probes/RenderWare_RpWorldSectorGameCubeInstance_W52r2.py).
+ * fn_8046CB94 is left, as its twin fn_8046B79C.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -445,15 +448,53 @@ static inline void SectorIndices(RpWorld *world, u16 **indices, u16 *meshIndices
     }
 }
 
+/* Writes the instance data of a world sector into `entry`: the header, one display list per mesh
+ * after the list records, then the vertex arrays, and flushes it. The caller's working values
+ * are reached through pointers. */
+static inline void SectorInstanceData(RpWorld *world, RpWorldSector *sector, RwGameCubeVtxDesc *desc,
+                                      RwGameCubeArrays *arrays, u16 **indices, RwResEntry *entry,
+                                      u8 **instData, RwGameCubeInstHeader **header,
+                                      RwGameCubeDisplayList **lists, u8 **data, u32 *end, u32 *size,
+                                      u32 headerSize, u32 listsSize, u32 primitive, u32 *listSize) {
+    u32 k;
+    s32 instSize;
+    u32 offset;
+    u16 *meshIndices;
+
+    instSize = *size;
+    *instData = (u8 *)(entry + 1);
+    memset(*instData, 0, *size);
+    *header = (RwGameCubeInstHeader *)*instData;
+    (*header)->serial = lbl_805F1678;
+    (*header)->meshSerial = sector->mesh->serialNum;
+    (*header)->flags = 0;
+    SET_ALPHA_FLAG(*header, world, sector);
+
+    *lists = (RwGameCubeDisplayList *)(*instData + headerSize);
+    *end = (u32)*lists + listsSize;
+    *data = (u8 *)((*end + 31) & ~31);
+    for (k = 0, offset = 0; k < sector->mesh->numMeshes; k++) {
+        *listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices);
+        fn_8046B0E0((void **)*lists, k, *listSize, *data);
+        meshIndices = ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->indices;
+        SectorIndices(world, indices, meshIndices);
+        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, 0,
+                    fn_8046ACBC(desc), 1, primitive, &sector->unk6C);
+        *data += *listSize;
+        offset += sizeof(RpMesh);
+        (*lists)++;
+    }
+    fn_8046F208(desc, *header, arrays, *data);
+    fn_8046F6CC(desc, *header, arrays, 1, &sector->unk6C);
+    DCFlushRange(*header, instSize);
+}
+
 #pragma opt_dead_assignments off
 RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwResEntry **ownerRef) {
     u32 end;
     RwGameCubeArrays arrays;
     u16 *indices[26];
-    u32 offset;
     u32 headerSize;
-    s32 instSize;
-    u32 k;
     u8 *instData;
     u8 *data;
     RwGameCubeDisplayList *lists;
@@ -492,31 +533,8 @@ RwResEntry *fn_8046D4C8(RpWorld *world, RpWorldSector *sector, void *owner, RwRe
         entry = fn_80480878(owner, ownerRef, size, fn_8046288C);
     }
 
-    instSize = size;
-    instData = (u8 *)(entry + 1);
-    memset(instData, 0, size);
-    header = (RwGameCubeInstHeader *)instData;
-    header->serial = lbl_805F1678;
-    header->meshSerial = sector->mesh->serialNum;
-    header->flags = 0;
-    SET_ALPHA_FLAG(header, world, sector);
-
-    lists = (RwGameCubeDisplayList *)(instData + headerSize);
-    end = (u32)lists + listsSize;
-    data = (u8 *)((end + 31) & ~31);
-    for (k = 0, offset = 0; k < sector->mesh->numMeshes; k++) {
-        listSize = fn_8046B094(desc, 1, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices);
-        fn_8046B0E0((void **)lists, k, listSize, data);
-        SectorIndices(world, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->indices);
-        fn_8046E594(desc, lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, 0, fn_8046ACBC(desc), 1,
-                    primitive, &sector->unk6C);
-        data += listSize;
-        offset += sizeof(RpMesh);
-        lists++;
-    }
-    fn_8046F208(desc, header, &arrays, data);
-    fn_8046F6CC(desc, header, &arrays, 1, &sector->unk6C);
-    DCFlushRange(header, instSize);
+    SectorInstanceData(world, sector, desc, &arrays, indices, entry, &instData, &header, &lists, &data, &end,
+                       &size, headerSize, listsSize, primitive, &listSize);
     fn_80394F2C();
     return entry;
 }

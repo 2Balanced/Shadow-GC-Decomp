@@ -61,6 +61,9 @@
  * the inlined index set-up and stream count, fn_8046E594's argument order and the first memcpy's
  * lwzx; declarations found by climbing, build/t-style). fn_8044DE74 (strength reduction off, locals
  * reordered) is down to the used-bone loop's id/flag pair and the inlined fn_8044DD1C's locals.
+ * Wave 52 (R2): fn_80450938 matches with its mesh loop as an inline (SkinMeshLists) taking the counter
+ * by value, the mesh offset explicit and the mesh's index pointer a local declared after it
+ * (probes/RenderWare_RpSkinGameCube_W52r2.py, variant om).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -1751,6 +1754,33 @@ static inline void SkinMeshIndexLists(R2Geometry *geometry, u16 **indices, u16 *
     }
 }
 
+/* The display lists of a skinned geometry's meshes, from mesh `k` on, through the caller's list
+ * cursor, data cursor and working values. A loop expanded from an inline with its counter a
+ * by-value parameter starts the mesh offset as a copy of the counter's zero (mr r24,r22), and the
+ * mesh offset stepped beside the counter comes before the list cursor, as in retail (wave 52). */
+static inline void SkinMeshLists(R2Geometry *geometry, R2Skin *skin, u32 desc, u16 **indices,
+                                 R2DisplayList **lists, u8 **data, u32 primitive, u32 *listSize, u16 **slots,
+                                 R2Mesh **mesh, u32 k) {
+    u32 offset;
+    u16 *meshIndices;
+
+    for (offset = 0; k < geometry->mesh->numMeshes; k++) {
+        *mesh = (R2Mesh *)((u8 *)(geometry->mesh + 1) + offset);
+        *listSize = fn_8046B094(desc, 1, (*mesh)->numIndices);
+        fn_8046B0E0((u8 *)*lists, k, *listSize, *data);
+        *slots = fn_8045066C(skin, *mesh, k);
+        meshIndices = (*mesh)->indices;
+        SkinMeshIndexLists(geometry, indices, *slots, meshIndices);
+        fn_8046E594(desc, (u8 *)*lists, (u32 *)indices,
+                    ((R2Mesh *)((u8 *)(geometry->mesh + 1) + offset))->numIndices, 0,
+                    fn_8046ACBC(desc), 1, primitive, 0);
+        lbl_805F15B4->memFree(*slots);
+        *data += *listSize;
+        offset += sizeof(R2Mesh);
+        (*lists)++;
+    }
+}
+
 /* fn_8046C0D4 for a skinned geometry of up to ten bones per mesh: each mesh's display list
  * carries a matrix index per vertex (its bone's slot, fn_8045066C). */
 #pragma opt_dead_assignments off
@@ -1833,19 +1863,8 @@ R2ResEntry *fn_80450938(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
     lists = (R2DisplayList *)(instData + headerSize);
     end = (u32)lists + listsSize;
     data = (u8 *)((end + 31) & ~31);
-    for (i = 0; i < geometry->mesh->numMeshes; i++) {
-        mesh = &((R2Mesh *)(geometry->mesh + 1))[i];
-        listSize = fn_8046B094(desc, 1, mesh->numIndices);
-        fn_8046B0E0((u8 *)lists, i, listSize, data);
-        slots = fn_8045066C(skin, mesh, i);
-        SkinMeshIndexLists(geometry, indices, slots, mesh->indices);
-        fn_8046E594(desc, (u8 *)lists, (u32 *)indices,
-                    ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, 0,
-                    fn_8046ACBC(desc), 1, primitive, 0);
-        lbl_805F15B4->memFree(slots);
-        data += listSize;
-        lists++;
-    }
+    i = 0;
+    SkinMeshLists(geometry, skin, desc, indices, &lists, &data, primitive, &listSize, &slots, &mesh, i);
     fn_8046F208(desc, (u8 *)header, (u32 *)&arrays, (u32)data);
     fn_8046F6CC(desc, (u8 *)header, (u32 *)&arrays, 0, 0);
     DCFlushRange(header, instSize);
