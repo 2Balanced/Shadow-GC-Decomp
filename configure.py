@@ -1328,7 +1328,7 @@ config.libs = [
             Object(Matching, "Game/CharaColliGeneralBone.cpp"),
             Object(Matching, "Game/CharaColliGeneralCharInfo.cpp"),
             Object(Matching, "Game/CharaColliManageTask.cpp"),
-            Object(NonMatching, "Game/CharaColliManager.cpp"),
+            Object(Matching, "Game/CharaColliManager.cpp"),
             Object(Matching, "Game/CharacterFiles.cpp"),
             Object(Matching, "Game/CircusBall.cpp"),
             Object(Matching, "Game/CircusPole.cpp"),

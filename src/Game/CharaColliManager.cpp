@@ -7,8 +7,8 @@
  * name, member and function names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * NonMatching (103 of 104 functions): fn_800C6C80 (104 rows) differs in the choice of
- * callee-saved registers only (fn_800C5938 matches since wave 47). Two unused functions (DrawColliders, PoolConstants)
+ * Matching (104 of 104 functions; fn_800C5938 since wave 47, fn_800C6C80 since wave 50). Two
+ * unused functions (DrawColliders, PoolConstants)
  * place the list's iterator functions and order the .sdata2 constants as retail has them; the
  * linker strips them.
  * Wave 44 (probes/Game_CharaColliManager_W44.py, _W44b.py; tools/alloctrace.py): fn_800C4DE0,
@@ -43,6 +43,13 @@
  *   then j or moved renumbered) stop at 3 wrong (other and j*16 one register off). found
  *   declared at the top, the collider/other assigned to declared locals, found as int or u8
  *   give 104 to 116 rows (probes/Game_CharaColliManager_W49.py).
+ * Wave 50 (agent L4, probes/Game_CharaColliManager_W50.py, _W50b.py): fn_800C6C80 matches. A beam
+ *   search over the traced graph (colsim.simulate, removing or duplicating whole coalesced
+ *   copies rather than single neighbours) found that one coalesced copy fewer at the found
+ *   loop's node (v41: rit.m_node loaded, copied into node and into r4) plus j numbered above
+ *   moved gives retail's ten registers. In the source: `CollisionResult *const node` (a const
+ *   local is the load itself, no copy) and `int j;` declared ahead of `moved`. Each alone stays
+ *   at 10 and 107 rows; kind as u32 drops the kind copy (475 instructions).
  * Wave 47 (agent g1, probes/Game_CharaColliManager_W47g1.py): fn_800C5938 matches with the first
  * hit as a real new expression, `new UnkColliHit_8002686C(nearestShape, &nearestContact)` (the
  * class's operator new and constructor are 0x8001FC88 and 0x8002686C, renamed to their mangled
@@ -737,6 +744,7 @@ void fn_800C6C80(Manager *manager) {
         s32 kind = i;
         while (it != manager->m_lists[i].End()) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
+            int j;
             bool moved = false;
             if (colliderRef.expired()) {
                 next = it;
@@ -752,7 +760,7 @@ void fn_800C6C80(Manager *manager) {
             }
             CollisionResultList *results = ResultsOf(collider);
             rit = fn_8001EDFC(fn_8001EE04(results));
-            int j = i;
+            j = i;
             if (it == manager->m_lists[i].End()) {
                 j = i + 1;
             }
@@ -788,7 +796,7 @@ void fn_800C6C80(Manager *manager) {
                     for (rit = fn_8001EDFC(fn_8001EE04(results)); rit.m_node != fn_8001EDEC(results); rit = rnext) {
                         rnext = rit;
                         fn_80027374(&rnext, 0);
-                        CollisionResult *node = rit.m_node;
+                        CollisionResult *const node = rit.m_node;
                         boost::shared_ptr<CharaColliBase> known = fn_800587A0(node).lock();
                         if (known.get() == 0) {
                             fn_80026AAC(results, &rit);
