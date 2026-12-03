@@ -7,6 +7,7 @@
 #include "Game/PjsCsd.h"
 #include "Game/Render.h"
 #include "Game/Task.h"
+#include "Game/TBGRead.h"
 #include <dolphin/types.h>
 #include <stdio.h>
 #include <string.h>
@@ -25,14 +26,7 @@ SIZE_ASSERT(UnkGameState_8057D6A0, 0x150);
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 extern const char *const lbl_8051D528[];
 
-/* The file system (see Game/GadgetStageData.cpp). */
-struct UnkFileSystem_800371D8 {
-    /* 0x0 */ u32 field_0x0;
-    /* 0x4 */ bool (*exists)(const char *path, UnkFileSystem_800371D8 *fileSystem);
-};
-
 extern "C" {
-UnkFileSystem_800371D8 *fn_800371D8(void);
 /* Unloads the project (behaviour inferred). */
 void fn_8003E490(TPjsCsd &csd);
 /* Loads the project from the files under dir (behaviour inferred). */
@@ -61,10 +55,13 @@ SIZE_ASSERT(UnkObject_801E67EC, 0x5C);
 
 extern "C" UnkObject_801E67EC *fn_801E67EC(void);
 
-/* Whether file path exists (name inferred; see Game/PjsEventActionManager.cpp). */
+/* Whether file path exists (name inferred; see Game/PjsEventActionManager.cpp). The check takes
+ * the path alone, as Game/TBGRead.h declares it: the unit's earlier copy of the file system passed
+ * the file system as a second argument, and that copy gave this one interference neighbour too
+ * many in Load (wave 52; the same fix closed PjsEventActionManager's FindScenes). */
 inline bool FileExists(const char *path) {
     UnkFileSystem_800371D8 *fileSystem = fn_800371D8();
-    return fileSystem->exists(path, fileSystem);
+    return fileSystem->m_exists(path);
 }
 
 class StageTitleTask : public Task {

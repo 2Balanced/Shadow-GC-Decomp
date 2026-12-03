@@ -1996,7 +1996,7 @@ config.libs = [
             Object(Matching, "Game/StageSequencePlayStory.cpp"),
             Object(Matching, "Game/StageStaffroll.cpp"),
             Object(Matching, "Game/StageTable.cpp"),
-            Object(NonMatching, "Game/StageTitleTask.cpp"),
+            Object(Matching, "Game/StageTitleTask.cpp"),
             Object(Matching, "Game/StageTimer.cpp"),
             Object(Matching, "Game/StageTriggerEventTask.cpp"),
             Object(Matching, "Game/Stick.cpp"),
