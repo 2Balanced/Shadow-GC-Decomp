@@ -1374,7 +1374,7 @@ config.libs = [
             Object(Matching, "Game/CityBombSmall.cpp"),
             Object(Matching, "Game/CityChaosEmerald.cpp"),
             Object(Matching, "Game/CityGadget.cpp"),
-            Object(NonMatching, "Game/CityLaser.cpp"),
+            Object(Matching, "Game/CityLaser.cpp"),
             Object(Matching, "Game/CloseWall.cpp"),
             Object(Matching, "Game/ClumpFrameEffects.cpp"),
             Object(Matching, "Game/ClumpUpdater.cpp"),

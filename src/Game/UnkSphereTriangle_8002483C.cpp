@@ -7,7 +7,7 @@
  * meanings are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching: 4 of 6 functions match; fn_80024AC8 and fn_80025E2C differ in about 400 and 200
+ * NonMatching: 4 of 6 functions match; fn_80024AC8 and fn_80025E2C differ in about 220 and 13 (wave 52)
  * rows (registers and scheduling throughout). Wave 43
  * (probes/Game_UnkSphereTriangle_8002483C_W43scan.py): of the optimizer pragmas over the file only
  * common subexpressions off moves fn_80024AC8 (to 299 rows, with fn_80025E2C at 256); the others
@@ -26,6 +26,14 @@
  * times, m declared at the top in z, y, x order, and `#pragma opt_propagation off` on the function
  * (shapesearch). Left: about 10 float registers (autowant/colsim: no single renumbering fixes
  * them) and the second eps product, which retail schedules after the cross product.
+ * Wave 52 (agent G6, probes/Game_UnkSphereTriangle_8002483C_W52G6*.py): fn_80025E2C 31 -> 13 rows.
+ * The nearest point's three factors are the absolute value written out as `?:` (not Abs()), so
+ * c->y and c->z are loaded ahead of each test as in retail; the second eps is a block local
+ * computed after the second cross product. Left: three float registers (a->z f31 for retail's
+ * f27, the later a->y and one of m's components; autowant/colsim: no single renumbering or chain)
+ * and the operand order of three products in t1 that follows them. Reordered or swapped cross
+ * product terms, named copies of a's components, the m declaration order and separate locals for
+ * the second m make it worse or leave it.
  * fn_80024AC8 397 -> 214 rows: Above(v, p, n) as in Game/UnkSphereSweep (its normal call is then
  * evaluated first), the contact's point and normal pointers as named locals before fn_8002483C
  * (retail moves them through r0), radius squared in place, the plane node taken in the loop
@@ -195,11 +203,11 @@ extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3
     n.z = c->x * b->y - c->y * b->x;
     float eps = 0.0001f * (mc * mb);
     if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
-        eps = 0.0001f * (mc * ma);
         n.x = c->y * a->z - c->z * a->y;
         n.y = c->z * a->x - c->x * a->z;
         n.z = c->x * a->y - c->y * a->x;
-        if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
+        float eps2 = 0.0001f * (mc * ma);
+        if (Abs(n.x) <= eps2 && Abs(n.y) <= eps2 && Abs(n.z) <= eps2) {
             float da = c->x * a->x + c->y * a->y + c->z * a->z;
             float dab = c->x * ab.x + c->y * ab.y + c->z * ab.z;
             float cc = c->x * c->x + c->y * c->y + c->z * c->z;
@@ -251,9 +259,9 @@ extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3
         return false;
     }
     if (nearest != 0) {
-        nearest->x = c->x * Abs(t0 / (t0 - t1));
-        nearest->y = c->y * Abs(t0 / (t0 - t1));
-        nearest->z = c->z * Abs(t0 / (t0 - t1));
+        nearest->x = c->x * (t0 / (t0 - t1) >= 0.0f ? t0 / (t0 - t1) : -(t0 / (t0 - t1)));
+        nearest->y = c->y * (t0 / (t0 - t1) >= 0.0f ? t0 / (t0 - t1) : -(t0 / (t0 - t1)));
+        nearest->z = c->z * (t0 / (t0 - t1) >= 0.0f ? t0 / (t0 - t1) : -(t0 / (t0 - t1)));
     }
     return true;
 }

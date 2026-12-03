@@ -5,7 +5,7 @@
  * names are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: 4 of 5 functions match. BuildVertices (0x80439B18) differs in 137 of 684 rows.
+ * NonMatching: 4 of 5 functions match. BuildVertices (0x80439B18) differs in 29 of 684 rows (wave 52).
  * Its frame was 0x30 bytes larger than retail's, which was recorded here as the shared conversion
  * slot of docs/research-notes.md; it was the inverse matrix instead, copied out of the call's
  * return slot into a local (a 48-byte struct copy) where retail passes the returned matrix on in
@@ -38,6 +38,21 @@
  * the twelve scales f29-f18 and color[1..3] f17-f15; GC/2.7 numbers color[1..3] (the section loop's
  * hoisted loads) above the scales and colours the constant first. The colour as four scalars (six
  * placements and orders) gives 338 rows (probes/Game_EffectLocusRW3_W47.py).
+ * Wave 52 (agent G6, probes/Game_EffectLocusRW3_W52G6.py): 142 rows to 29, same 684 instructions.
+ * The section loop steps on with `if (section->m_more) section++; else { ...; break; }` (retail's
+ * beq/addi/b; this also gave back the missing instruction); the moved position is read into
+ * three locals before the vertex stores, and the four colour bytes into u8 locals before the
+ * conversions (the loads come first, as in retail); the four byte results are computed g, b, a,
+ * r into locals and stored r, g, b, a, which gives retail's eight conversion stack slots; the
+ * colour is read into k0..k3 after `section = desc->m_sections` in the outer loop (block locals:
+ * numbered below the scales, so color[1..3] take f17-f15 as in retail); s is declared ahead of t;
+ * the copy's source index is (i + m_removedCount + j * m_maxPoints). Left: the transform flag and
+ * its hoisted u8 copy share r31 (retail: flag r22, copy r31; the flag's declaration place and
+ * int/u8/bool types, or a second variable converted before the loop, do not separate them) and
+ * the volatile register of index * 36 in the colour block (retail r3). autowant --colsim (class 4):
+ * index * 36 is v60, numbered just above the locals; renumbered below them (32.5) or as a fresh
+ * temporary (295.5) it leaves only the flag wrong. Its address spelt as a pointer sum or with a
+ * u32 index, in the stores or in the previous vertex's copy, changes nothing.
  */
 #include "Game/EffectRW3.h"
 #include "Game/Quaternion.h"
@@ -236,8 +251,9 @@ void EffectLocusRW3::BuildVertices() {
     const UnkLocusSection_80439B18 *section;
     for (int i = 0; point != 0; i++) {
         if (m_config & 0x100000) {
+            float s;
             float t = (float)i / (float)m_pointCount;
-            float s = 1.0f - t;
+            s = 1.0f - t;
             color[0] = s * lastR + t * topR;
             color[1] = s * lastG + t * topG;
             color[2] = s * lastB + t * topB;
@@ -277,6 +293,10 @@ void EffectLocusRW3::BuildVertices() {
             }
         }
         section = desc->m_sections;
+        float k0 = color[0];
+        float k1 = color[1];
+        float k2 = color[2];
+        float k3 = color[3];
         for (int j = 0; section != 0; j++) {
             if (section->m_type != 0x15) {
                 break;
@@ -303,26 +323,39 @@ void EffectLocusRW3::BuildVertices() {
                 position.y = section->m_position.y;
                 position.z = section->m_position.z;
                 AssignVector(position, fn_8040B67C(&matrix, &position));
-                m_vertices[index].x = position.x;
-                m_vertices[index].y = position.y;
-                m_vertices[index].z = position.z;
+                float x = position.x;
+                float y = position.y;
+                float z = position.z;
+                m_vertices[index].x = x;
+                m_vertices[index].y = y;
+                m_vertices[index].z = z;
             } else {
                 int source;
                 if (m_maxPoints <= m_sectionCount) {
                     source = (j + m_sectionCount * (i + m_removedCount)) * 2;
                 } else {
-                    source = (i + (m_removedCount + j * m_maxPoints)) * 2;
+                    source = (i + m_removedCount + j * m_maxPoints) * 2;
                 }
                 m_vertices[index] = m_vertices[source];
             }
-            m_vertices[index].r = color[0] * section->m_color[0];
-            m_vertices[index].g = color[1] * section->m_color[1];
-            m_vertices[index].b = color[2] * section->m_color[2];
-            m_vertices[index].a = color[3] * section->m_color[3];
+            u8 cr = section->m_color[0];
+            u8 cg = section->m_color[1];
+            u8 cb = section->m_color[2];
+            u8 ca = section->m_color[3];
+            u8 wg = k1 * cg;
+            u8 wb = k2 * cb;
+            u8 wa = k3 * ca;
+            u8 wr = k0 * cr;
+            m_vertices[index].r = wr;
+            m_vertices[index].g = wg;
+            m_vertices[index].b = wb;
+            m_vertices[index].a = wa;
             if (previous >= 0) {
                 m_vertices[previous] = m_vertices[index];
             }
-            if (!section->m_more) {
+            if (section->m_more) {
+                section++;
+            } else {
                 if (m_config & 0x2000) {
                     if (m_maxPoints <= m_sectionCount) {
                         m_vertices[(j + 1 + i * m_sectionCount) * 2] =
@@ -337,7 +370,6 @@ void EffectLocusRW3::BuildVertices() {
                 }
                 break;
             }
-            section++;
         }
         if (point->m_next == 0) {
             if (point != reinterpret_cast<UnkLocusPoint_80439B18 *>(m_last)) {
