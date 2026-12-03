@@ -6,9 +6,10 @@
  * the next file repeats 1.0f), the module open uses its own .sdata (the free list's block size
  * and preallocation, 0x805EDE50..0x805EDE58) and .bss (the free list itself, 0x805E26A8, padded to
  * 0x805E26D0), and retail inlines the sub-path free (fn_80474BEC) into the destroy function and
- * the lineto (fn_80474EA0) into the close function. The stream reader and the stroke renderer that
- * follow at 0x80476ABC belong to the next file (Rt2dStroke.c): the stroke's constant starts a new
- * pool, and the path's free list is followed by the link's padding before the brush's.
+ * a line (a private copy of the lineto fn_80474EA0, see CloseLineto) into the close function.
+ * The stream reader and the stroke renderer that follow at 0x80476ABC belong to the next file
+ * (Rt2dStroke.c): the stroke's constant starts a new pool, and the path's free list is followed
+ * by the link's padding before the brush's.
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C, built with cflags_rw_r5 (-O4,p, no stmw/lmw, automatic inlining in definition order); the
@@ -115,13 +116,53 @@ Rt2dPath *fn_80474EA0(Rt2dPath *path, f32 x, f32 y) {
 }
 
 /* Adds a line to `pos` to a sub-path and gives the corner before it the bisecting normal. */
-static void SubPathLineto(Rt2dPath *sub, const RwV2d *pos) {
+static inline void SubPathLineto(Rt2dPath *sub, const RwV2d *pos) {
     s32 count = fn_8047E03C(sub->segments);
     Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(sub->segments, 0x30190);
     f32 length;
     f32 squared;
     f32 dx;
     f32 dy;
+    f32 inverse;
+
+    node->type = 1;
+    node->pos.x = pos->x;
+    node->pos.y = pos->y;
+    dy = pos->y - node[-1].pos.y;
+    dx = node[-1].pos.x - pos->x;
+    squared = dy * dy + dx * dx;
+    length = fn_80482340(squared);
+    inverse = fn_80482394(squared);
+    node->normal.x = dy * inverse;
+    node->normal.y = dx * inverse;
+    node->dist = node[-1].dist + length;
+    if (count > 1) {
+        f32 scale;
+        f32 sumY;
+        f32 sumX;
+        f32 px = node[-1].normal.x;
+        f32 py = node[-1].normal.y;
+
+        sumY = py + node->normal.y;
+        sumX = px + node->normal.x;
+        scale = 1.0f / (px * sumX + py * sumY);
+        node[-1].normal.x = sumX * scale;
+        node[-1].normal.y = sumY * scale;
+    } else {
+        node[-1].normal = node->normal;
+    }
+}
+
+/* The same line for the flattener's flat case: its locals in another order, which gives retail's
+ * dx f30, dy f29 and squared length f28 in that second expansion (wave 51; the first expansion,
+ * the depth-limit case, needs the order above). */
+static inline void SubPathLinetoFlat(Rt2dPath *sub, const RwV2d *pos) {
+    s32 count = fn_8047E03C(sub->segments);
+    Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(sub->segments, 0x30190);
+    f32 dx;
+    f32 dy;
+    f32 length;
+    f32 squared;
     f32 inverse;
 
     node->type = 1;
@@ -232,11 +273,55 @@ Rt2dPath *fn_80474FF8(Rt2dPath *path, f32 x1, f32 y1, f32 x2, f32 y2, f32 x3, f3
     return path;
 }
 
+/* The line the close function adds back to the start: the lineto above as a private inline copy
+ * that reads the point through a pointer, keeps no squared-length local and declares dx and dy
+ * first. Inlining fn_80474EA0 itself numbers its locals so that the start's y and the squared
+ * length trade f30 and f28 (wave 51, alloctrace + colsim: the y needed an index between the
+ * squared length and dx, or the squared length one below the start's y). */
+static inline Rt2dPath *CloseLineto(Rt2dPath *path, const RwV2d *pos) {
+    s32 count = fn_8047E03C(path->curr->segments);
+    Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(path->curr->segments, 0x30190);
+    f32 dx;
+    f32 dy;
+    f32 inverse;
+    f32 length;
+
+    node->type = 1;
+    node->pos.x = pos->x;
+    node->pos.y = pos->y;
+    dy = pos->y - node[-1].pos.y;
+    dx = node[-1].pos.x - pos->x;
+    length = fn_80482340(dy * dy + dx * dx);
+    inverse = fn_80482394(dy * dy + dx * dx);
+    node->normal.x = dy * inverse;
+    node->normal.y = dx * inverse;
+    node->dist = node[-1].dist + length;
+    if (count > 1) {
+        f32 scale;
+        f32 sumY;
+        f32 sumX;
+        f32 px = node[-1].normal.x;
+        f32 py = node[-1].normal.y;
+
+        sumY = py + node->normal.y;
+        sumX = px + node->normal.x;
+        scale = 1.0f / (px * sumX + py * sumY);
+        node[-1].normal.x = sumX * scale;
+        node[-1].normal.y = sumY * scale;
+    } else {
+        node[-1].normal = node->normal;
+    }
+    return path;
+}
+
+/* A difference as an inline function's result: it keeps the close test's first difference a value
+ * of its own (retail f3) instead of a back-end temporary (wave 51). */
+static inline f32 Diff(f32 a, f32 b) {
+    return a - b;
+}
+
 /* Closes the current sub-path: a line back to its start if it does not end there, and one normal
- * for the shared corner.
- * NonMatching (8 rows): float register numbering of the two differences and of the start's y
- * (retail f30, coalesced with the inlined line's dy; here f28). 120 declaration orders of the
- * inlined line, 6 of this function and four spellings of the corner test were tried. */
+ * for the shared corner. Matches since wave 51 (CloseLineto and Diff above). */
 #pragma auto_inline off
 Rt2dPath *fn_80475260(Rt2dPath *path) {
     Rt2dPath *sub = path->curr;
@@ -248,10 +333,10 @@ Rt2dPath *fn_80475260(Rt2dPath *path) {
     f32 dy;
 
     start = first->pos;
-    dy = start.y - last->pos.y;
+    dy = Diff(start.y, last->pos.y);
     dx = last->pos.x - start.x;
     if (0.0f != dy || 0.0f != dx) {
-        fn_80474EA0(path, start.x, start.y);
+        CloseLineto(path, &start);
         first = (Rt2dPathNode *)fn_8047DFAC(sub->segments);
         last = (Rt2dPathNode *)fn_8047E0CC(sub->segments, count);
     }
@@ -287,17 +372,22 @@ Rt2dPath *fn_8047548C(void) {
 
 /* Flattens the cubic curve p[0..3] into lines in `sub`: halves it until it lies within the
  * flatness tolerance of its chord, or `depth` halvings have been made.
- * NonMatching (same instructions and stack layout; ~50 float registers differ): retail numbers the
- * chord test's values x0 f8, y0 f9, x1 f11, y1 f0 and the halving sums from f6 down, and gives the
- * second inlined line dx f30, dy f29. Declaration orders (2000 sampled) and three statement orders
- * of the halving were tried. */
+ * NonMatching (43 rows, 59 before wave 51): retail numbers the chord test's values x0 f8, y0 f9,
+ * x1 f11, y1 f0 and the halving sums from f6 down. Wave 51: the flat case's line through its own
+ * helper (SubPathLinetoFlat) fixed its f28..f30; x1 read after x0 gives retail's load order; the
+ * halving statement order below is the best of every order of the six first-level statements
+ * (probes/RenderWare_Rt2dPath_W51q.py) times every dependency-respecting order of the six
+ * second-level ones for the eight best (W51r). Left: in retail the r1y sum comes before the r1x sum
+ * while their products come r1x first, and l3x before l3y, which no statement order gives (pass 0
+ * of the scheduler; a copy the allocator deletes would reschedule the block after allocation, but
+ * none of the forms tried, W51s, made one), and colsim finds no renumbering for x0/x1/ax/cy. */
 void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
     RwBool stop = --depth < 0;
 
     if (stop) {
         SubPathLineto(sub, &p[3]);
     } else {
-        f32 x1 = p[1].x;
+        f32 x1;
         f32 bx;
         f32 by;
         f32 blen;
@@ -309,6 +399,7 @@ void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
         f32 tolerance = lbl_805E1950.flatDepth;
         f32 y1 = p[1].y;
         f32 x0 = p[0].x;
+        x1 = p[1].x;
         bx = p[3].x - x0;
         by = p[3].y - y0;
         blen = bx * bx + by * by;
@@ -325,15 +416,15 @@ void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
             flat = blen * ((cx * cx + cy * cy) - tolerance) < dot * dot;
         }
         if (flat) {
-            SubPathLineto(sub, &p[3]);
+            SubPathLinetoFlat(sub, &p[3]);
         } else {
             RwV2d left[4];
             RwV2d right[4];
             RwV2d mid;
 
             left[1].x = 0.5f * (x0 + x1);
-            left[1].y = 0.5f * (y0 + y1);
             mid.x = 0.5f * (x1 + p[2].x);
+            left[1].y = 0.5f * (y0 + y1);
             mid.y = 0.5f * (y1 + p[2].y);
             right[2].x = 0.5f * (p[3].x + p[2].x);
             right[2].y = 0.5f * (p[3].y + p[2].y);
@@ -464,7 +555,14 @@ Rt2dPath *fn_80476490(void) {
  * count < nodes, the first expansion highest. Retail's registers need the first level's count
  * numbered between the second level's nodes and count, and the third level's count above its
  * nodes (colsim --greedy: two renumberings, no single one); no declaration order can do that, so
- * the count is probably not a local of the expansion in retail. */
+ * the count is probably not a local of the expansion in retail.
+ * Wave 51 (probes/RenderWare_Rt2dPath_W51m.py and W51p.py; the other tables were generated and not
+ * kept): the node array and count read through inline helpers (any of six declaration orders,
+ * inline depth 3..6) lose instructions; a static inline recursion helper beside the function (both
+ * orders of definition, 36 declaration pairs) or the function as a wrapper round one is no better
+ * than 36 rows; declaring the count and nodes in the inner block does not move their numbers; the
+ * next sub-path in a local (24 orders, three placements) is worse; shapesearch --depth 2 --cross
+ * finds nothing. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;
