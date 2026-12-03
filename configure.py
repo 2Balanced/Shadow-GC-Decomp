@@ -1736,7 +1736,7 @@ config.libs = [
             Object(Matching, "Game/MonsterControl.cpp"),
             Object(Matching, "Game/MotionAram.cpp", cflags=cflags_sonicteam_eh),
             Object(Matching, "Game/MotionFile.cpp"),
-            Object(NonMatching, "Game/MotionHalfKeyTrack.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
+            Object(Matching, "Game/MotionHalfKeyTrack.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/MotionHeap.cpp"),
             Object(Matching, "Game/MotionLib.cpp", cflags=cflags_sonicteam_eh),
             Object(NonMatching, "Game/MotionPlayWork.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),

@@ -13,34 +13,35 @@
  * pointers to members of the bound callbacks, and dead copies of weak vtables, among them
  * Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h).
  *
- * NonMatching (two functions left). The functions that differ do so in register allocation,
- * scheduling or the order of commutative operands, which no source shape tried changed (see
- * docs/research-notes.md and Game/VehicleColliMove.cpp; wave 43,
- * probes/Game_TVehicleCarMove_W43*.py: the optimizer pragmas alone and in pairs,
- * opt_pointer_analysis on, float_constants, pool_strings, readonly_strings and ppc_opt_bclr_bcctr
- * close none of them; propagation or dead assignments off takes Move from 76 rows to 67):
+ * NonMatching (one function left, UpdateModel, and one link blocker in .data, both below).
+ * Matched in wave 50: Move. Its rear and front wheel positions are one local array (`Vec3f
+ * ends[2]`, front at +0 and rear at +12, as retail's stack has them): the address of ends[1] is an
+ * addition the back end keeps in a saved register (two webs in the branches, one after them),
+ * which is what earlier waves had imitated with a pointer assigned inside the expression
+ * (rearAddress, rearEnd; 152 rows to 60 with the handling record, the state and the previous state
+ * declared in that order). The rate is `1.0f / dt` written at each use (common subexpression,
+ * computed after the first subtraction as in retail), and the turn is wrapped by an inline
+ * function (WrapTurn), whose parameter is the variable (tools/colsim.py, wave 50).
  * - Sweep (0x801B9CA8) matches since wave 44 (probes/Game_TVehicleCarMove_W44.py to _W44f.py; see
  *   the comment in the function): its 246 rows were four source differences, none of them the
  *   compiler's.
- * - UpdateModel and Move: register allocation (retail ranks the handling-table pointer
- *   differently among the saved registers; the order of the declarations does not change it).
- *   Retail keeps the address of a local vector in a saved register where the source assigns it to
- *   a pointer inside the expression (Run's rearAddress, Move's rearAddress and rearEnd); Move
- *   still differs in the registers after that. Wave 44 (tools/shapesearch.py's hoists, then
- *   probes/Game_TVehicleCarMove_W44m.py, _W44m2.py, _W44u.py, _W44u2.py): with rearAddress
- *   declared at the top Move falls from 76 rows to 57, and with model and frame declared at the
- *   top UpdateModel from 152 to 92 (state r31 and body r30 are then retail's; model has r25 for
- *   retail's r29 and this r29 for r28). The state, the previous state and the handling record as
- *   pointers declared at the top in every order and assigned in retail's order leave Move's 76,
- *   and twelve placements of model, frame and the counter leave UpdateModel's 92: unlike the
- *   sweeps, these two have a parameter (this) between the locals in retail's order.
- *   Wave 47 (tools/alloctrace.py, probes/Game_TVehicleCarMove_W47.py): retail's UpdateModel colours
- *   state, body, model, this, the pool base; GC/2.7 pushes the model (28 neighbours) in an earlier
- *   pass than this and the pool base, so it comes out below them (r25). The model declared after
- *   the body is pushed first of the three (162 rows). Retail also moves the LTM through r0 in the
- *   first loop (`mr r0,r3; mr r3,r26; mr r4,r0`) with r3 = frame set once ahead of the branches:
- *   a void * local for the LTM gives that sequence but costs an extra `mr` (90 rows); the frame
- *   written out at each call or declared in the loop does not (94 to 105).
+ * - UpdateModel: register allocation (92 rows; retail colours state r31, body r30, model r29,
+ *   this r28, the pool base r27 and every loop counter r25). Wave 50 (tools/colsim.py on the traced
+ *   graph, probes/Game_TVehicleCarMove_W50u*.py): no declaration order of the register locals gives
+ *   retail's colours (6 values wrong at best); one does once the third loop's spin offset (the
+ *   strength-reduced i * 4 of m_spin[i], a back-end value numbered after every other) is numbered
+ *   with the front end's values, as a named local would be. Every register local declared at the
+ *   top (state, body, i, frame, ..., model last) leaves exactly that one difference. A byte offset
+ *   kept in a local of its own gives retail's instructions but other temporaries (106 rows), and
+ *   the spin read through a pointer, a reference or a value ahead of the switch, a second counter
+ *   of other types and separate loop counters change the code.
+ *   Earlier waves: with model and frame declared at the top UpdateModel fell from 152 rows to 92
+ *   (wave 44); wave 47 (tools/alloctrace.py, probes/Game_TVehicleCarMove_W47.py): GC/2.7 pushes
+ *   the model (28 neighbours) in an earlier pass than this and the pool base, so it comes out below
+ *   them (r25). Retail also moves the LTM through r0 in the first loop (`mr r0,r3; mr r3,r26;
+ *   mr r4,r0`) with r3 = frame set once ahead of the branches: a void * local for the LTM gives
+ *   that sequence but costs an extra `mr` (90 rows); the frame written out at each call or declared
+ *   in the loop does not (94 to 105).
  * Matched in wave 43: ReadInput. The 1.0f of the smoothing has a name since wave 41, which gives
  * retail's rate + 1.0f (16 rows to 10); the first call then had the rate in f2 and the stick in f3
  * where retail has them the other way round (a stick local, the rate in a local, the stick passed
@@ -53,16 +54,31 @@
  * members (GC/2.7 then loads above the prologue's stores, as retail does), UpdateSpring names the
  * spring's speed and force, and SetCamera, SetPlacement, UpdateBoost, UpdateMotion and Move read
  * the handling table as s_params[m_type] instead of through the inline Param().
- * .data, .bss, .sbss and .sdata2 match. .rodata differs only in the place of VariableBasic<float>'s
- * RTTI names (before, not after, the checked_deleter names); .sdata has the same order problem
- * and also holds RTTI records the linker drops. CreateTuningVariable and GetStep (at the end and
- * before AcceptHit) are unused functions that only reproduce data and a pooled constant; the
- * linker drops them. */
+ * Data (wave 50): .rodata, .data, .bss, .sbss and .sdata2 match and the functions come out in
+ * retail's order. VariableBasic<float> (Game/GindowsVariableEditor.h) is instantiated by an unused
+ * function template (NewTuningVariable), so its RTTI names and vtable are written with the other
+ * template instances at the end, after the checked_deleter names, as retail has them;
+ * boost/ref.hpp and boost/shared_ptr.hpp are included ahead of boost/bind.hpp so that
+ * static_pointer_cast is emitted between addressof and bind; MSL_RUNTIME_ERROR_IMPL leaves
+ * "_RefCountedPtr out of memory" at the end of .rodata; s_skin is defined just ahead of Sweep, so
+ * its .sbss word follows the shared_ptr constructors' guards. CreateTuningVariable and GetStep (at
+ * the end and before AcceptHit) are unused functions that only reproduce data and a pooled
+ * constant; the linker drops them.
+ * LINK BLOCKER: retail's copy of VariableBasic<float>'s vtable in this unit's .data (0x8053BEA4,
+ * kept whole) is zero-filled, which the linker does to a weak copy when another unit's copy of the
+ * same vtable is the one linked (as with the exception and bad_weak_ptr copies here). No other
+ * unit in the project has that vtable, so ours is the one linked: its slots are relocated, and
+ * VariableBasic's destructor then needs Variable::~Variable, which nothing defines (a link error
+ * with the unit flipped). The unit that held the linked copy has to be found first. */
 /* Keeps the dead copy of bad_alloc's vtable in .data, as retail has it (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
-/* boost::function's operator() puts a bad_function_call on the stack (see <stdexcept>). */
-#define MSL_RUNTIME_ERROR_STRING
+/* boost::function's operator() puts a bad_function_call on the stack, and the library's own
+ * runtime_error leaves "_RefCountedPtr out of memory" at the end of .rodata (see <stdexcept>). */
+#define MSL_RUNTIME_ERROR_IMPL
 #define BOOST_SP_STATIC_POINTER_CAST
+/* addressof, static_pointer_cast, then bind: the order of the function-template instances. */
+#include <boost/ref.hpp>
+#include "boost/shared_ptr.hpp"
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <string.h>
@@ -560,13 +576,10 @@ static float s_brakeRiseRate = 18.0f;
 static float s_brakeFallRate = 6.0f;
 
 /* A length (see Game/VehicleSweep.cpp): as a call it is not a constant expression, so the constant
- * below is stored by a static initializer, as in retail. */
+ * s_skin (defined ahead of Sweep) is stored by a static initializer, as in retail. */
 inline float Span(float length) {
     return length;
 }
-
-/* How far the sweep pushes away from what it touched (name inferred). */
-static float s_skin = Span(0.020000001f);
 
 
 /* boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out of line (boost
@@ -1598,11 +1611,21 @@ void TVehicleCarMove::PushWheel(UnkSphere_80021C04 &sphere, CarVector &delta, Un
     fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &V(delta));
 }
 
+/* Wraps an angle into [-pi, pi] (Game/AngleUtil.h's WrapAngle, which reads pi as a non-const
+ * float; name inferred). */
+inline float WrapTurn(float angle) {
+    if (angle < -lbl_805FAD38) {
+        angle += 2.0f * lbl_805FAD38;
+    } else if (angle > lbl_805FAD38) {
+        angle -= 2.0f * lbl_805FAD38;
+    }
+    return angle;
+}
+
 void TVehicleCarMove::Move(float dt) {
-    Vec3f *rearAddress;
-    State &previous = m_states[1];
-    State &state = m_states[0];
     const CarParam &param = s_params[m_type];
+    State &state = m_states[0];
+    State &previous = m_states[1];
     if (state.m_wait != 0) {
         state.m_wait--;
     }
@@ -1612,40 +1635,37 @@ void TVehicleCarMove::Move(float dt) {
     } else {
         radius = param.m_radius;
     }
-    Vec3f rear;
-    /* Retail keeps the rear position's address in a saved register (see the file comment). */
-    Vec3f front;
+    Vec3f ends[2];
     if (state.m_speed > 0.0f) {
-        AssignVector(front, V(previous.m_wheels[0].m_offset));
-        MoveWheel(dt, state.m_wheels[0], &front);
+        AssignVector(ends[0], V(previous.m_wheels[0].m_offset));
+        MoveWheel(dt, state.m_wheels[0], &ends[0]);
         UnkSphere_80021C04 frontSphere;
-        fn_80021C04(&frontSphere, &front, radius);
+        fn_80021C04(&frontSphere, &ends[0], radius);
         UnkSphere_80021C04 rearSphere;
         fn_80021C04(&rearSphere, &V(previous.m_wheels[1].m_offset), radius);
         CarVector delta;
         fn_800091EC(&V(delta), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_wheels[1].m_offset), &V(previous.m_wheels[1].m_offset)));
         PushWheel(rearSphere, delta, frontSphere);
         AssignVector(V(state.m_wheels[1].m_offset), *reinterpret_cast<Vec3f *>(rearSphere.center));
-        AssignVector(*(rearAddress = &rear), V(previous.m_wheels[1].m_offset));
-        MoveWheel(dt, state.m_wheels[1], rearAddress);
+        AssignVector(ends[1], V(previous.m_wheels[1].m_offset));
+        MoveWheel(dt, state.m_wheels[1], &ends[1]);
     } else {
-        AssignVector(*(rearAddress = &rear), V(previous.m_wheels[1].m_offset));
-        MoveWheel(dt, state.m_wheels[1], rearAddress);
+        AssignVector(ends[1], V(previous.m_wheels[1].m_offset));
+        MoveWheel(dt, state.m_wheels[1], &ends[1]);
         UnkSphere_80021C04 rearSphere;
-        fn_80021C04(&rearSphere, rearAddress, radius);
+        fn_80021C04(&rearSphere, &ends[1], radius);
         UnkSphere_80021C04 frontSphere;
         fn_80021C04(&frontSphere, &V(previous.m_wheels[0].m_offset), radius);
         CarVector delta;
         fn_800091EC(&V(delta), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_wheels[0].m_offset), &V(previous.m_wheels[0].m_offset)));
         PushWheel(frontSphere, delta, rearSphere);
         AssignVector(V(state.m_wheels[0].m_offset), *reinterpret_cast<Vec3f *>(frontSphere.center));
-        AssignVector(front, V(previous.m_wheels[0].m_offset));
-        MoveWheel(dt, state.m_wheels[0], &front);
+        AssignVector(ends[0], V(previous.m_wheels[0].m_offset));
+        MoveWheel(dt, state.m_wheels[0], &ends[0]);
     }
-    Vec3f *rearEnd = &rear;
     Vec3f angles(0.0f, 0.0f, 0.0f);
     Vec3f direction;
-    fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&front, rearEnd));
+    fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&ends[0], &ends[1]));
     fn_8003B9E8(&(const Vec3f &)fn_80016284(&direction), &angles.x, &angles.y);
     Vec3f up;
     CopyVector(up, lbl_805E07A0);
@@ -1674,12 +1694,11 @@ void TVehicleCarMove::Move(float dt) {
     fn_800091D0(&V(state.m_up), &(const Vec3f &)fn_8040B618(&M(matrix), &Vec3f(0.0f, 1.0f, 0.0f)));
     Vec3f back;
     fn_800091EC(&back, &(const Vec3f &)fn_8040B618(&M(matrix), &Vec3f(0.0f, 0.0f, -1.0f)));
-    fn_800091D0(&V(state.m_position), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&front, rearEnd), 0.5f));
+    fn_800091D0(&V(state.m_position), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&ends[0], &ends[1]), 0.5f));
     fn_8040CFF8(&V(state.m_position), &(const Vec3f &)fn_800091A4(&(const Vec3f &)fn_80016284(&V(state.m_up)), param.m_radius));
     UpdateWheelOffsets();
     if (0.0f != dt) {
-        float rate = 1.0f / dt;
-        fn_800091D0(&V(state.m_velocity), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_position), &V(previous.m_position)), rate));
+        fn_800091D0(&V(state.m_velocity), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_position), &V(previous.m_position)), 1.0f / dt));
         state.m_speed = fn_8040CF50(&V(state.m_velocity));
         if (fn_8040CF90(&V(state.m_velocity), &back) < 0.0f) {
             state.m_speed *= -1.0f;
@@ -1688,26 +1707,20 @@ void TVehicleCarMove::Move(float dt) {
                                                              &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                                                                              &V(state.m_wheels[0].m_offset),
                                                                                              &V(previous.m_wheels[0].m_offset)),
-                                                                                         rate)),
+                                                                                         1.0f / dt)),
                                  0.5f));
         fn_800091D0(&V(state.m_wheels[1].m_velocity), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&V(state.m_wheels[1].m_velocity),
                                                              &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                                                                              &V(state.m_wheels[1].m_offset),
                                                                                              &V(previous.m_wheels[1].m_offset)),
-                                                                                         rate)),
+                                                                                         1.0f / dt)),
                                  0.5f));
     }
     AssignVector(V(state.m_model.m_position), V(state.m_position));
     state.m_model.m_rotation.x = fn_8004924C(state.m_model.m_rotation.x, state.m_rotation.x, 2.0f, 1.0f);
     state.m_model.m_rotation.y = state.m_rotation.y;
     state.m_model.m_rotation.z = fn_8004924C(state.m_model.m_rotation.z, state.m_rotation.z, 2.0f, 1.0f);
-    float turn = state.m_rotation.y - previous.m_rotation.y;
-    if (turn < -lbl_805FAD38) {
-        turn += 2.0f * lbl_805FAD38;
-    } else if (turn > lbl_805FAD38) {
-        turn -= 2.0f * lbl_805FAD38;
-    }
-    float roll = param.field_0x98 * turn;
+    float roll = param.field_0x98 * WrapTurn(state.m_rotation.y - previous.m_rotation.y);
     if (previous.m_boost.m_time > 0.0f) {
         float push = state.m_boost.m_push.x * param.field_0x9C;
         roll += push;
@@ -2077,6 +2090,10 @@ static bool AcceptHit(UnkCarCandidate_80021934 *candidate) {
  * function of another unit, out of line). */
 boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider);
 
+/* How far the sweep pushes away from what it touched (name inferred). Defined here, ahead of the
+ * sweep, its .sbss word follows the guards of the shared_ptr constructors, as in retail. */
+static float s_skin = Span(0.020000001f);
+
 /* Sweeps a sphere of radius around position along velocity through the world, sliding along what
  * it touches (along the slope when slide is set) at most count times; chara gets the character
  * last touched, and normal and ground the ground the sphere lands on (bit 0 of flags; bit 2 when
@@ -2302,7 +2319,12 @@ bool TVehicleCarMove::LineTest(UnkDebugLine_80020A20 line, Vec3f *position, u32 
 
 /* A variable of the debug editor for one of the tuning values (name and use unknown). Nothing calls
  * it: the linker drops it, but it leaves VariableBasic<float>'s RTTI and vtable in .data, as retail
- * has them. */
+ * has them. As a function template it is instantiated with the other template instances at the end
+ * of the unit, which puts VariableBasic's RTTI names after the checked_deleter names. */
+template <class T> Sonicteam::Gindows::Utility::VariableEditor::Variable *NewTuningVariable(T *value) {
+    return new Sonicteam::Gindows::Utility::VariableEditor::VariableBasic<T>(value);
+}
+
 Sonicteam::Gindows::Utility::VariableEditor::Variable *CreateTuningVariable(float *value) {
-    return new Sonicteam::Gindows::Utility::VariableEditor::VariableBasic<float>(value);
+    return NewTuningVariable(value);
 }

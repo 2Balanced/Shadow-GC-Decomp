@@ -9,7 +9,16 @@
  * sign decides in which direction a track starts.
  * The unit was built with C++ exceptions on (its functions have extab entries). Definitions are
  * in reverse address order (deferred inlining emits functions last-defined first).
- * Open: the Hermite function fn_80415530 differs only in float register numbers.
+ * Matched in wave 50: the Hermite function fn_80415530 reads the four key values into named locals
+ * (p0, m0, m1, p1) declared after the basis values and ahead of the factors, in the order written
+ * there. tools/colsim.py on the traced graph showed why: retail colours next->m_in (f0) before
+ * every temporary, which a value only gets as a low-numbered local of high degree (skipped by the
+ * first simplification pass), and the other three loads late (f10 to f12); with the loads as
+ * temporaries no declaration order of the other locals could give that. A search over the
+ * declaration orders with the four loads named (build-free, on the simulator) found four orders,
+ * and each compiles to retail (probes/Game_MotionHalfKeyTrack_W50.py); the orders that read
+ * more naturally (p0, p1, m0, m1 first) do not (18 to 53 rows).
+ * The notes below record the earlier attempts.
  * fn_80414120 and fn_804142B0 match since wave 47 (see the Wave 47 note below and MoveBack_).
  * Matched in wave 39: fn_8041575C keeps its four copies in load-store order because its parameter
  * points to non-const (through a pointer to const GC/2.7 hoists the loads above the stores), and
@@ -172,23 +181,40 @@ extern "C" float fn_8041564C(const HalfKey *prev, const HalfKey *next, float tim
     return prev->m_value * h00 + next->m_value * h01 + prev->m_out * h10 + next->m_in * h11;
 }
 
-/* The Hermite value and slope between two keys. */
+/* The Hermite value and slope between two keys (the key values read into locals first; see the
+ * file comment for the declaration order). */
 extern "C" void fn_80415530(float *value, float *slope, const HalfKey *prev, const HalfKey *next,
                             float time) {
     float h00, h01, h10, h11;
     float dh00, dh01, dh10, dh11;
-    float s = time - prev->m_time;
-    float s2 = s * s;
-    float inv = 1.0f / (next->m_time - prev->m_time);
-    float inv2 = inv * inv;
-    float s3 = s2 * s;
-    float a = inv2 * s3;
-    float b = s2 * inv;
-    float d = 2.0f * a * inv;
-    float c = 3.0f * s2 * inv2;
-    float c6 = 6.0f * s2 * inv2 * inv;
-    float d6 = 6.0f * s * inv2;
-    float f = 2.0f * s * inv;
+    float p0 = prev->m_value;
+    float m0 = prev->m_out;
+    float m1 = next->m_in;
+    float p1 = next->m_value;
+    float s;
+    float a;
+    float d;
+    float c;
+    float b;
+    float s2;
+    float inv;
+    float inv2;
+    float c6;
+    float d6;
+    float f;
+    float s3;
+    s = time - prev->m_time;
+    s2 = s * s;
+    inv = 1.0f / (next->m_time - prev->m_time);
+    inv2 = inv * inv;
+    s3 = s2 * s;
+    a = inv2 * s3;
+    b = s2 * inv;
+    d = 2.0f * a * inv;
+    c = 3.0f * s2 * inv2;
+    c6 = 6.0f * s2 * inv2 * inv;
+    d6 = 6.0f * s * inv2;
+    f = 2.0f * s * inv;
     h11 = a - b;
     h10 = s + (h11 - b);
     h00 = 1.0f + (d - c);
@@ -197,8 +223,8 @@ extern "C" void fn_80415530(float *value, float *slope, const HalfKey *prev, con
     dh01 = -c6 + d6;
     dh11 = c - f;
     dh10 = 1.0f + (dh11 - f);
-    *value = prev->m_value * h00 + next->m_value * h01 + prev->m_out * h10 + next->m_in * h11;
-    *slope = prev->m_value * dh00 + next->m_value * dh01 + prev->m_out * dh10 + next->m_in * dh11;
+    *value = p0 * h00 + p1 * h01 + m0 * h10 + m1 * h11;
+    *slope = p0 * dh00 + p1 * dh01 + m0 * dh10 + m1 * dh11;
 }
 
 /* The value of a track at the time, moving forwards. */
