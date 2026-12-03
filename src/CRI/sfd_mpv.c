@@ -19,8 +19,14 @@
  * local in SfdMpvSetBuf (fn_803F4084 keeps its own copy, SfdMpvSetBufLib, until it matches),
  * declaration orders from tools/shapesearch.py). fn_803F3B80 keeps a compare whose branch retail
  * folded away; no source shape tried reproduces it. fn_803F8F74 matched with the work pointer
- * in a local and the frame cursor started from it in the for. fn_803F5AA8 is down to three
- * volatile registers: the history value must be coloured before the k * 4 offset temporary. Open, mostly register allocation: retail keeps an inline function's pointer
+ * in a local and the frame cursor started from it in the for. Wave 50 closed two more (37 of 55):
+ * fn_803F5AA8 once the history slot was written tbl[k] (no entry pointer, no history local; the
+ * allocator trace showed both had to be back-end temporaries), fn_803F567C with the plain time
+ * code split as s = n / fps; f = n % fps; ... and n >>= 1 after the field bit. GC/2.7 rewrites
+ * a + (b - 3) as (a + b) - 3 and a + b - 3 as a + (b - 3), so the split macro writes the latter
+ * to get retail's addi before add. fn_803F3B80: with opt_dead_assignments off a dead store in the
+ * branch leaves retail's compare without the branch, but li then follows the compare. Open,
+ * mostly register allocation: retail keeps an inline function's pointer
  * parameter (or a pointer local) in a register of its own and folds only its first use into the
  * base (fn_803F3CF4's parameter checks, fn_803F6A70's time code, also CRI/sfd_sfh.c's
  * fn_803F11A4 and CRI/sfd_mps.c's fn_803F1890, which matched once the pointer was a local
@@ -641,7 +647,7 @@ static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
     n2 = ((si).c2.len < 3) ? (si).c2.len : 3;                                                    \
     memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                             \
     memcpy(tmp + n1, (si).c2.data, n2);                                                          \
-    lim = n1 + (n2 - 3);                                                                         \
+    lim = n1 + n2 - 3;                                                                           \
     p = tmp;                                                                                     \
     for (i = 0; i < lim; i++, p++) {                                                             \
         if ((code = fn_803D7224(p)) & (mask)) {                                                  \
@@ -1938,25 +1944,23 @@ void fn_803F5AA8(SfdMpvHn *hn, SfdMpvPic *pic, s32 reset) {
         }
     }
     k = pic->x14 % 64;
-    e = &tbl[k];
-    e->a = hn->tm.tcv.x1c;
+    tbl[k].a = hn->tm.tcv.x1c;
     if (reset != 0) {
-        e->b = 0;
+        tbl[k].b = 0;
     } else if (pic->x14 == 0 && tbl[0].b == -1) {
         tbl[0].b = 0;
     } else {
         for (i = 0; i < 64; i++) {
             j = (k - i + 63) % 64;
-            v = tbl[j].a;
-            if (v != -1) {
-                tbl[k].b = v + tbl[j].b;
+            if (tbl[j].a != -1) {
+                tbl[k].b = tbl[j].a + tbl[j].b;
                 break;
             }
         }
     }
     hn->tm.tcv.x1e = tbl[k].b;
-    if (pic->x18 == 3 && e->a != 0) {
-        v = e->a + tbl[k].b;
+    if (pic->x18 == 3 && tbl[k].a != 0) {
+        v = tbl[k].a + tbl[k].b;
         (e = &tbl[w->x164->pic.x14 % 64])->b = v;
         w->x164->tc.v.x1e = e->b;
         fr = w->x164;
@@ -2026,7 +2030,8 @@ void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
     s32 rt = lbl_80518908[rate];
     n = fn_804023A0(t, rt * 2, 90000000);
     tc->x1e = n & 1;
-    n = (n >> 1) - bias;
+    n >>= 1;
+    n -= bias;
     n = (n > 0) ? n : 0;
     tc->rate = rate;
     tc->drop = drop;
@@ -2055,10 +2060,12 @@ void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
         }
         m += df->ten * m10;
     } else {
-        h = n / fps / 60 / 60;
-        m = n / fps / 60 % 60;
-        s = n / fps % 60;
+        s = n / fps;
         f = n % fps;
+        m = s / 60;
+        s = s % 60;
+        h = m / 60;
+        m = m % 60;
     }
     tc->h = h;
     tc->m = m;
@@ -2548,7 +2555,7 @@ s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
         n2 = (si.c2.len < 3) ? si.c2.len : 3;
         memcpy(tmp, si.c1.data + si.c1.len - n1, n1);
         memcpy(tmp + n1, si.c2.data, n2);
-        lim = n1 + (n2 - 3);
+        lim = n1 + n2 - 3;
         p = tmp;
         for (i = 0; i < lim; i++, p++) {
             if (fn_803D7224(p) & mask) {
@@ -2872,12 +2879,13 @@ end:
 }
 
 s32 fn_803F3564(SfdMpvHn *hn) {
-    s32 ok = 0;
     SfdMpvWork *w = hn->work;
+    s32 ok = 0;
     SfdMpvFrmInfo *info;
     SfdMpvRec rec;
     s32 out;
     s32 err;
+    void *mpv;
     info = SfdMpvGetFrmInfo(hn, w);
     if (info == NULL) {
         return 0;
@@ -2885,10 +2893,11 @@ s32 fn_803F3564(SfdMpvHn *hn) {
     if (info->valid == 0) {
         return 0;
     }
+    mpv = w->mpv;
     hn->tm.tc3c = info->tc;
     rec.data = info->data;
     rec.len = info->len;
-    if (fn_803D94D0(w->mpv, &rec, &out) != 0) {
+    if (fn_803D94D0(mpv, &rec, &out) != 0) {
         err = fn_803F1478(hn, 0xFF000F1B);
     } else {
         ok = 1;
