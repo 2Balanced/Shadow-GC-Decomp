@@ -42,6 +42,9 @@
  * row 0 f9-f11, the third cofactor f2) finds no single change and its greedy renumbering gets 2
  * of 10 right; the residue needs the row-0 loads created before the cofactors, which no spelling
  * tried gives. */
+/* Wave 51 (agent M8, probes/Game_SonicteamMatrix_W51M8.py): row 0 passed to an inline determinant
+ * as float parameters (first or last) adds three instructions (102 rows); through a second
+ * alias it leaves the 87 rows. */
 /* Wave 50 (S1): not an order residue: fn_8040BCD4 has retail's 137 instructions in retail's order
  * (fndiff); the 87 rows are float register numbers only (see above). */
 #define lbl_805E0720 lbl_805E0720_declared

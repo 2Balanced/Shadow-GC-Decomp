@@ -5,8 +5,9 @@
  * message (0x8051BC08, padded to 8 bytes) and its .data the volume, pan and envelope tables. The
  * pool after it (0x805FAF28) repeats 0.0f, 1.0f and 5.0f: Game/gcaxSndPlayer.c starts there.
  * C with the game's flags: definitions in reverse address order.
- * Function and member names are inferred from behavior. NonMatching: fn_8043C2A4, fn_8043C89C,
- * fn_8043CA7C (drafts); fn_8043C9D0 matches since wave 42 (see there). Wave 42: fn_8043C89C with
+ * Function and member names are inferred from behavior. NonMatching: fn_8043C89C and fn_8043CA7C
+ * (register residues, see below and at fn_8043CA7C); fn_8043C9D0 matches since wave 42 (see there),
+ * fn_8043C2A4 since wave 51 (see there). Wave 42: fn_8043C89C with
  * copy propagation off and its locals declared at the top in orders after retail's saved
  * registers stays at 54 rows or more (probes/Game_gcaxSndVoice_W42b.py); fn_8043C2A4's volume
  * block with one variable for the intermediate values or under the pragma stays at 35
@@ -25,7 +26,8 @@
  * top and copy propagation is off, as for its sibling fn_8043C9D0. The saved registers left are a
  * permutation over the fifteen locals' declaration order (the order kept is the best of 900
  * sampled orders and an 8-round climb of tools/shapesearch.py). fn_8043CA7C still works over
- * word offsets inside; fn_8043C2A4 and it were not reached this wave. */
+ * word offsets inside; fn_8043C2A4 and it were not reached this wave. Wave 51 (agent M8): see
+ * fn_8043C2A4 and fn_8043CA7C. */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -33,7 +35,7 @@
 double fn_803B1C9C(double);
 double pow(double, double);
 void fn_803894BC(u32, int, int, int, int, int, int, int);
-void fn_803865F8(u32);
+void fn_803865F8(u32, void *);
 void fn_80386284(u32, int);
 void fn_803867AC(u32, void *);
 void fn_80386708(u32, void *);
@@ -54,8 +56,8 @@ void *fn_8043B560(u32, GcaxListNode **, void (*)(void *));
 GcaxListNode *fn_8043B3DC(GcaxListNode **, GcaxListNode *);
 void fn_8043BB54(GcaxGroup *group);
 void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player);
-void fn_8043CA7C(int bank, GcaxVoice *object, GcaxLayer *groupEntry, GcaxProgramBank *table,
-                 GcaxRegion *entry, int value, u8 *firstBase, u32 data);
+void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *table,
+                 GcaxRegion *region, int key, u8 *first, int velocity);
 GcaxListNode *fn_8043C12C(GcaxListNode **list, void *item);
 GcaxGroup *fn_8043BCDC(int priority);
 GcaxGroup *fn_8043BBC8(int priority, int count);
@@ -393,228 +395,269 @@ u32 fn_8043D20C(int value, float factor) {
     return result;
 }
 
-/* Starts a voice: the region's sample, its pitch, envelope and mix. NonMatching draft. */
-void fn_8043CA7C(int bank, GcaxVoice *object, GcaxLayer *layerArg, GcaxProgramBank *tableArg,
-                 GcaxRegion *regionArg, int value, u8 *firstArg, u32 data) {
-    u32 groupEntry = (u32)layerArg;
-    u32 table = (u32)tableArg;
-    u32 entry = (u32)regionArg;
-    u32 firstBase = (u32)firstArg;
-    u32 *params = (u32 *)object;
-    u8 *entryPtr = (u8 *)entry;
-    u8 *tablePtr = (u8 *)table;
-    u8 *groupPtr = (u8 *)groupEntry;
-    u8 *firstPtr = (u8 *)firstBase;
-    u8 *slot;
-    u8 *owner;
-    u32 base;
-    u32 selector;
-    int pan;
-    u32 *pitchEntry;
+/* A sample of a program bank: what a region plays (0x50 bytes, the 'MPBP' sample table; struct
+ * and field names inferred). */
+typedef struct GcaxSample {
+    /* 0x00 */ u32 m_loop; /* 3 and above: the AX voice loops */
+    /* 0x04 */ u8 field_0x4[8];
+    /* 0x0C */ u16 m_format;
+    /* 0x0E */ u16 field_0xE;
+    /* 0x10 */ u32 m_loopStart;
+    /* 0x14 */ u32 m_end;
+    /* 0x18 */ u32 m_current;
+    /* 0x1C */ u16 m_adpcm[0x10];
+    /* 0x3C */ u16 m_adpcmState[7];
+    /* 0x4A */ u8 m_type; /* 0 ADPCM, 10 16-bit PCM, 25 8-bit PCM (dolphin/ax.h formats) */
+    /* 0x4C */ u32 m_offset;
+} GcaxSample;
+SIZE_ASSERT(GcaxSample, 0x50);
+
+/* Starts voice on region of program bank table for key at velocity: copies the region's
+ * envelope, pan and pitch into the voice and sets up its AX voice for the sample.
+ * Wave 51 (agent M8, probes/Game_gcaxSndVoice_W51M8b..k.py): rewritten from the retail code (the
+ * earlier draft read the sample table through the layer instead of the program bank, clamped the
+ * key instead of the velocity, passed the group instead of its player to fn_8043C2A4 and called
+ * the AX address setter without its block). Retail recomputes every sum it repeats (index + bit
+ * four times, the ARAM sums three times each) while sharing loads and shifts: the code
+ * generator's value numbering without the optimizer's common subexpressions, so the function is
+ * compiled under opt_common_subs off (484 instructions, retail's count). The sums' operand orders
+ * were found by searching every association and order (probes ...W51M8e/f). NonMatching: 31
+ * rows left, registers and one scheduling choice: the set-up block (retail loads the group through
+ * r25 and the region's bytes 6 and 5 through r7/r27, ours the other way, and adds the sample
+ * table's offset to the bank before the index), case 0's two doubled offsets (r8/r9 against our
+ * r7/r9) and case 25's sums (r5/r6). */
+#pragma opt_common_subs off
+void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *table,
+                 GcaxRegion *region, int key, u8 *first, int velocity) {
+    u8 *r = (u8 *)region;
+    u16 *mix = (u16 *)voice;
+    GcaxPlayer *player;
+    u8 *sample;
+    int channel;
+    u8 *curve;
     int pitch;
     u32 pitchScale;
-    double f31;
-    float pitchTerm;
+    double ln2;
     int scaled;
-    double curve;
-    int key;
+    int octave;
     int index;
-    double inverse;
-    int curved;
-    int curveBase;
+    double period;
+    int fine;
+    int bit;
     int curveIndex;
 
-    params[0x39] = bank;
-    params[0x3A] = groupEntry;
-    params[0x3B] = table;
-    params[0x3C] = entry;
-    params[0x3D] = value;
-    params[0x3E] = firstBase;
-    params[0x3F] = data;
+    voice->field_0xE4 = bank;
+    voice->field_0xE8 = (u32)layer;
+    voice->field_0xEC = (u32)table;
+    voice->field_0xF0 = (u32)region;
+    voice->field_0xF4 = key;
+    voice->field_0xF8 = (u32)first;
+    voice->field_0xFC = velocity;
 
-    slot = tablePtr + (*(u32 *)groupPtr & 0xFFFFFF);
-    slot += entryPtr[0] * 0x50;
-    owner = (u8 *)params[0x42];
-    base = *(u32 *)(owner + 0xC);
-    selector = owner[2];
+    curve = first + r[5] * 0x80;
+    player = voice->m_group->m_owner;
+    sample = (u8 *)table + GCAX_REF_OFFSET(table->field_0x0) + *(u32 *)region * sizeof(GcaxSample);
+    channel = voice->m_group->m_channel;
 
-    pan = value;
-    if (pan > entryPtr[6]) pan = entryPtr[6];
-    if (pan > entryPtr[7]) pan = entryPtr[7];
-    if (pan < 0) pan = 0;
-    if (pan > 0x7F) pan = 0x7F;
-    pan = firstPtr[entryPtr[5] * 0x80 + pan];
-    if (pan < 0) pan = 0;
-    if (pan > 0x7F) pan = 0x7F;
-    params[0x40] = pan;
+    if (velocity < r[6]) {
+        velocity = r[6];
+    }
+    if (velocity > r[7]) {
+        velocity = r[7];
+    }
+    if (velocity < 0) {
+        velocity = 0;
+    }
+    if (velocity > 0x7F) {
+        velocity = 0x7F;
+    }
+    velocity = curve[velocity];
+    if (velocity < 0) {
+        velocity = 0;
+    }
+    if (velocity > 0x7F) {
+        velocity = 0x7F;
+    }
+    voice->m_velocity = velocity;
 
-    params[0x08] = entryPtr[0xA];
-    params[0x09] = s_regionPans[entryPtr[0xB] & 0x1F];
-    params[0x0A] = entryPtr[0x16];
-    *(float *)(params + 4) = 1.0f;
-    *(float *)(params + 5) = fn_8043D3BC(entryPtr[0xC], entryPtr[0xD], value);
-    params[0x06] = groupPtr[4];
-    params[0x07] = groupPtr[5];
-
-    pitchEntry = (u32 *)(base + selector * 0x48);
-    pitch = (int)pitchEntry[0x34];
+    voice->field_0x20 = r[0xA];
+    voice->m_pan = s_regionPans[r[0xB] & 0x1F];
+    voice->field_0x28 = r[0x16];
+    voice->field_0x10 = 1.0f;
+    voice->m_baseRatio = fn_8043D3BC(r[0xC], r[0xD], key);
+    voice->m_bendRangeUp = ((u8 *)layer)[4];
+    voice->m_bendRangeDown = ((u8 *)layer)[5];
+    pitch = player->m_channels[channel].m_bend;
     if (pitch >= 0) {
-        pitch *= (int)params[0x06];
+        pitch *= voice->m_bendRangeUp;
     } else {
-        pitch *= (int)params[0x07];
+        pitch *= voice->m_bendRangeDown;
     }
-    pitchScale = fn_8043D20C(pitch, *(float *)(params + 5));
-    params[0x37] = entryPtr[0xE];
-    params[0x38] = entryPtr[0xF];
-    ((short *)params)[0x24] = (short)(pitchScale >> 0x10);
-    ((short *)params)[0x25] = (short)pitchScale;
-    ((short *)params)[0x26] = 0;
-    ((short *)params)[0x27] = 0;
-    ((short *)params)[0x28] = 0;
-    ((short *)params)[0x29] = 0;
-    ((short *)params)[0x2A] = 0;
+    pitchScale = fn_8043D20C(pitch, voice->m_baseRatio);
+    voice->field_0xDC = r[0xE];
+    voice->field_0xE0 = r[0xF];
+    mix[0x24] = pitchScale >> 0x10;
+    mix[0x25] = pitchScale;
+    mix[0x26] = 0;
+    mix[0x27] = 0;
+    mix[0x28] = 0;
+    mix[0x29] = 0;
+    mix[0x2A] = 0;
 
-    f31 = fn_803B1C9C(2.0);
-    pitchTerm = (float)pitchScale / 65536.0f;
-    scaled = (int)(0.5f + 32000.0f * pitchTerm);
-    curve = fn_803B1C9C((double)scaled / 172.265625);
-    key = (int)(curve / f31);
-    index = (key - 8) & 0xF;
-    inverse = 172.265625 / pow((double)-key, 2.0);
-    if (index > 8) index = -(0x10 - index);
-    curved = (int)(1024.0 * ((double)scaled - inverse) / inverse);
-    curveBase = index + ((curved >> 9) & 1);
-    curveIndex = curveBase + entryPtr[0x10] * 2 + entryPtr[0x15];
-    if (curveIndex < 0) curveIndex = 0;
-    if (curveIndex > 0x3F) curveIndex = 0x3F;
-    *(float *)(params + 0x2D) = s_attackTimes[curveIndex];
-    curveIndex = curveBase + entryPtr[0x11] * 2 + entryPtr[0x15];
-    if (curveIndex < 0) curveIndex = 0;
-    if (curveIndex > 0x3F) curveIndex = 0x3F;
-    *(float *)(params + 0x2E) = s_decayTimes[curveIndex];
-    curveIndex = curveBase + entryPtr[0x12] * 2 + entryPtr[0x15];
-    if (curveIndex < 0) curveIndex = 0;
-    if (curveIndex > 0x3F) curveIndex = 0x3F;
-    *(float *)(params + 0x2F) = s_decayTimes[curveIndex];
-    curveIndex = curveBase + entryPtr[0x14] * 2 + entryPtr[0x15];
-    if (curveIndex < 0) curveIndex = 0;
-    if (curveIndex > 0x3F) curveIndex = 0x3F;
-    *(float *)(params + 0x30) = s_decayTimes[curveIndex];
+    ln2 = fn_803B1C9C(2.0);
+    scaled = (int)(0.5f + 32000.0f * ((float)pitchScale / 65536.0f));
+    octave = (int)(fn_803B1C9C((double)scaled / 172.265625) / ln2);
+    index = (octave - 8) & 0xF;
+    period = 172.265625 / pow(2.0, (double)-octave);
+    fine = (int)(1024.0 * ((double)scaled - period) / period);
+    if (index > 8) {
+        index = -(0x10 - index);
+    }
+    bit = (fine >> 9) & 1;
+    curveIndex = r[0x15] + index + bit + r[0x10] * 2;
+    if (curveIndex < 0) {
+        curveIndex = 0;
+    }
+    if (curveIndex > 0x3F) {
+        curveIndex = 0x3F;
+    }
+    ((float *)voice)[0x2D] = s_attackTimes[curveIndex];
+    curveIndex = r[0x15] + index + bit + r[0x11] * 2;
+    if (curveIndex < 0) {
+        curveIndex = 0;
+    }
+    if (curveIndex > 0x3F) {
+        curveIndex = 0x3F;
+    }
+    ((float *)voice)[0x2E] = s_decayTimes[curveIndex];
+    curveIndex = r[0x15] + index + bit + r[0x12] * 2;
+    if (curveIndex < 0) {
+        curveIndex = 0;
+    }
+    if (curveIndex > 0x3F) {
+        curveIndex = 0x3F;
+    }
+    ((float *)voice)[0x2F] = s_decayTimes[curveIndex];
+    curveIndex = r[0x15] + index + bit + r[0x14] * 2;
+    if (curveIndex < 0) {
+        curveIndex = 0;
+    }
+    if (curveIndex > 0x3F) {
+        curveIndex = 0x3F;
+    }
+    ((float *)voice)[0x30] = s_decayTimes[curveIndex];
 
-    if (*(float *)(params + 0x2D) < 5.0f) {
-        *(float *)(params + 0x32) = 1.0f;
+    if (((float *)voice)[0x2D] < 5.0f) {
+        voice->m_attackRate = 1.0f;
     } else {
-        *(float *)(params + 0x32) = 5.0f / *(float *)(params + 0x2D);
+        voice->m_attackRate = 5.0f / ((float *)voice)[0x2D];
     }
-    params[0x36] = 0;
-    if (*(float *)(params + 0x32) >= 1.0f) {
-        *(float *)(params + 0x32) = 1.0f;
-        *(float *)(params + 0x2B) = 1.0f;
-        *(float *)(params + 0x2C) = 0.0f;
-        params[0x36] = 1;
+    voice->m_state = 0;
+    if (voice->m_attackRate >= 1.0f) {
+        voice->m_attackRate = 1.0f;
+        voice->m_level = 1.0f;
+        voice->m_decibels = 0.0f;
+        voice->m_state = 1;
     } else {
-        *(float *)(params + 0x2B) = 0.0f;
-        *(float *)(params + 0x2C) = -96.0f;
+        voice->m_level = 0.0f;
+        voice->m_decibels = -96.0f;
     }
-    *(float *)(params + 0x33) = 5.0f / *(float *)(params + 0x2E);
-    *(float *)(params + 0x34) = 5.0f / *(float *)(params + 0x2F);
-    *(float *)(params + 0x35) = 5.0f / *(float *)(params + 0x30);
-    if (entryPtr[0x13] == 0) {
-        *(float *)(params + 0x31) = 0.0f;
+    voice->m_decayRate = 5.0f / ((float *)voice)[0x2E];
+    voice->m_sustainRate = 5.0f / ((float *)voice)[0x2F];
+    voice->m_releaseRate = 5.0f / ((float *)voice)[0x30];
+    if (r[0x13] == 0) {
+        voice->m_sustainDecibels = 0.0f;
     } else {
-        float delta = -(float)(0x1F - entryPtr[0x13]);
-        *(float *)(params + 0x31) = fn_8043B3A0(1.5f * delta);
+        voice->m_sustainDecibels = fn_8043B3A0(1.5f * -(float)(0x1F - r[0x13]));
     }
-    *(float *)(params + 0x2A) = 0.0f;
-    fn_803894BC(params[0xD], 0, 0, -0x3C, -0x3C, 0x40, 0, 0);
+    voice->m_time = 0.0f;
+    fn_803894BC((u32)voice->m_axVoice, 0, 0, -0x3C, -0x3C, 0x40, 0, 0);
 
-    switch (slot[0x4A]) {
+    switch (((GcaxSample *)sample)->m_type) {
     case 0: {
-        u32 bankValue = lbl_805F1404->m_aramBanks[bank].m_address;
-        u32 sum = *(u32 *)(slot + 0x4C) + bankValue;
-        u32 sum1 = sum * 2 + *(u32 *)(slot + 0x10);
-        u32 sum2 = sum * 2 + *(u32 *)(slot + 0x14);
-        u32 sum3 = sum * 2 + *(u32 *)(slot + 0x18);
-        ((short *)params)[0x1C] = *(u16 *)(slot + 0xC);
-        ((short *)params)[0x1D] = 0;
-        ((short *)params)[0x1E] = (short)(sum1 >> 0x10);
-        ((short *)params)[0x1F] = (short)sum1;
-        ((short *)params)[0x20] = (short)(sum2 >> 0x10);
-        ((short *)params)[0x21] = (short)sum2;
-        ((short *)params)[0x22] = (short)(sum3 >> 0x10);
-        ((short *)params)[0x23] = (short)sum3;
-        memcpy(params + 0x16, slot + 0x1C, 0x20);
-        ((short *)params)[0x3B] = *(u16 *)(slot + 0x3C);
-        ((short *)params)[0x3C] = *(u16 *)(slot + 0x3E);
-        ((short *)params)[0x3D] = *(u16 *)(slot + 0x40);
-        ((short *)params)[0x3E] = *(u16 *)(slot + 0x42);
-        ((short *)params)[0x3F] = *(u16 *)(slot + 0x44);
-        ((short *)params)[0x40] = *(u16 *)(slot + 0x46);
-        ((short *)params)[0x41] = *(u16 *)(slot + 0x48);
-        fn_803865F8(params[0xD]);
-        fn_80386284(params[0xD], 1);
-        fn_803867AC(params[0xD], params + 0x12);
-        fn_80386708(params[0xD], params + 0x16);
-        fn_803868DC(params[0xD], params + 0x1F);
-        fn_8043C2A4((GcaxVoice *)params, (GcaxPlayer *)owner);
-        if (*(u32 *)slot >= 3) {
-            fn_80386348((GcaxAxVoice *)params[0xD], 1);
+        u32 start = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_loopStart);
+        u32 end = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_end);
+        u32 current = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_current);
+        mix[0x1C] = ((GcaxSample *)sample)->m_format;
+        mix[0x1D] = 0;
+        mix[0x1E] = start >> 0x10;
+        mix[0x1F] = start;
+        mix[0x20] = end >> 0x10;
+        mix[0x21] = end;
+        mix[0x22] = current >> 0x10;
+        mix[0x23] = current;
+        memcpy(mix + 0x2B, ((GcaxSample *)sample)->m_adpcm, 0x20);
+        mix[0x3B] = ((GcaxSample *)sample)->m_adpcmState[0];
+        mix[0x3C] = ((GcaxSample *)sample)->m_adpcmState[1];
+        mix[0x3D] = ((GcaxSample *)sample)->m_adpcmState[2];
+        mix[0x3E] = ((GcaxSample *)sample)->m_adpcmState[3];
+        mix[0x3F] = ((GcaxSample *)sample)->m_adpcmState[4];
+        mix[0x40] = ((GcaxSample *)sample)->m_adpcmState[5];
+        mix[0x41] = ((GcaxSample *)sample)->m_adpcmState[6];
+        fn_803865F8((u32)voice->m_axVoice, mix + 0x1C);
+        fn_80386284((u32)voice->m_axVoice, 1);
+        fn_803867AC((u32)voice->m_axVoice, mix + 0x24);
+        fn_80386708((u32)voice->m_axVoice, mix + 0x2B);
+        fn_803868DC((u32)voice->m_axVoice, mix + 0x3F);
+        fn_8043C2A4(voice, player);
+        if (((GcaxSample *)sample)->m_loop >= 3) {
+            fn_80386348(voice->m_axVoice, 1);
         }
-        *params |= 2;
+        voice->m_flags |= 2;
         break;
     }
-    case 0xA: {
-        u32 bankValue = lbl_805F1404->m_aramBanks[bank].m_address;
-        u32 sum1 = *(u32 *)(slot + 0x4C) + *(u32 *)(slot + 0x10) * 2 + bankValue;
-        u32 sum2 = *(u32 *)(slot + 0x4C) + *(u32 *)(slot + 0x14) * 2 + bankValue;
-        u32 sum3 = *(u32 *)(slot + 0x4C) + *(u32 *)(slot + 0x18) * 2 + bankValue;
-        if (*(u16 *)(slot + 0xC) == 0) {
-            sum1 = lbl_805F1404->m_aramZero;
+    case 10: {
+        u16 format;
+        u32 start = ((GcaxSample *)sample)->m_offset + ((GcaxSample *)sample)->m_loopStart * 2 + lbl_805F1404->m_aramBanks[bank].m_address;
+        u32 end = ((GcaxSample *)sample)->m_offset + ((GcaxSample *)sample)->m_end * 2 + lbl_805F1404->m_aramBanks[bank].m_address;
+        u32 current = ((GcaxSample *)sample)->m_offset + ((GcaxSample *)sample)->m_current * 2 + lbl_805F1404->m_aramBanks[bank].m_address;
+        format = ((GcaxSample *)sample)->m_format;
+        if (format == 0) {
+            start = lbl_805F1404->m_aramZero;
         }
-        ((short *)params)[0x1C] = *(u16 *)(slot + 0xC);
-        ((short *)params)[0x1D] = 0xA;
-        ((short *)params)[0x1E] = (short)(sum1 >> 0x11);
-        ((short *)params)[0x1F] = (short)(sum1 >> 1);
-        ((short *)params)[0x20] = (short)(sum2 >> 0x11);
-        ((short *)params)[0x21] = (short)(sum2 >> 1);
-        ((short *)params)[0x22] = (short)(sum3 >> 0x11);
-        ((short *)params)[0x23] = (short)(sum3 >> 1);
-        fn_803865F8(params[0xD]);
-        fn_80386284(params[0xD], 1);
-        fn_803867AC(params[0xD], params + 0x12);
-        fn_8043C2A4((GcaxVoice *)params, (GcaxPlayer *)owner);
-        fn_80386348((GcaxAxVoice *)params[0xD], 1);
-        *params |= 2;
+        mix[0x1C] = format;
+        mix[0x1D] = 10;
+        mix[0x1E] = start >> 0x11;
+        mix[0x1F] = start >> 1;
+        mix[0x20] = end >> 0x11;
+        mix[0x21] = end >> 1;
+        mix[0x22] = current >> 0x11;
+        mix[0x23] = current >> 1;
+        fn_803865F8((u32)voice->m_axVoice, mix + 0x1C);
+        fn_80386284((u32)voice->m_axVoice, 1);
+        fn_803867AC((u32)voice->m_axVoice, mix + 0x24);
+        fn_8043C2A4(voice, player);
+        fn_80386348(voice->m_axVoice, 1);
+        voice->m_flags |= 2;
         break;
     }
-    case 0x19: {
-        u32 bankValue = lbl_805F1404->m_aramBanks[bank].m_address;
-        u32 sum1 = *(u32 *)(slot + 0x4C) + bankValue + *(u32 *)(slot + 0x10);
-        u32 sum2 = *(u32 *)(slot + 0x4C) + bankValue + *(u32 *)(slot + 0x14);
-        u32 sum3 = *(u32 *)(slot + 0x4C) + bankValue + *(u32 *)(slot + 0x18);
-        if (*(u16 *)(slot + 0xC) == 0) {
-            sum1 = lbl_805F1404->m_aramZero;
+    case 25: {
+        u16 format = ((GcaxSample *)sample)->m_format;
+        u32 start = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_loopStart + ((GcaxSample *)sample)->m_offset);
+        u32 end = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_end + ((GcaxSample *)sample)->m_offset);
+        u32 current = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_current + ((GcaxSample *)sample)->m_offset);
+        if (format == 0) {
+            start = lbl_805F1404->m_aramZero;
         }
-        ((short *)params)[0x1C] = *(u16 *)(slot + 0xC);
-        ((short *)params)[0x1D] = 0x19;
-        ((short *)params)[0x1E] = (short)(sum1 >> 0x10);
-        ((short *)params)[0x1F] = (short)sum1;
-        ((short *)params)[0x20] = (short)(sum2 >> 0x10);
-        ((short *)params)[0x21] = (short)sum2;
-        ((short *)params)[0x22] = (short)(sum3 >> 0x10);
-        ((short *)params)[0x23] = (short)sum3;
-        fn_803865F8(params[0xD]);
-        fn_80386284(params[0xD], 1);
-        fn_803867AC(params[0xD], params + 0x12);
-        fn_8043C2A4((GcaxVoice *)params, (GcaxPlayer *)owner);
-        fn_80386348((GcaxAxVoice *)params[0xD], 1);
-        *params |= 2;
+        mix[0x1C] = format;
+        mix[0x1D] = 25;
+        mix[0x1E] = start >> 0x10;
+        mix[0x1F] = start;
+        mix[0x20] = end >> 0x10;
+        mix[0x21] = end;
+        mix[0x22] = current >> 0x10;
+        mix[0x23] = current;
+        fn_803865F8((u32)voice->m_axVoice, mix + 0x1C);
+        fn_80386284((u32)voice->m_axVoice, 1);
+        fn_803867AC((u32)voice->m_axVoice, mix + 0x24);
+        fn_8043C2A4(voice, player);
+        fn_80386348(voice->m_axVoice, 1);
+        voice->m_flags |= 2;
         break;
     }
-    default:
-        break;
     }
 }
+#pragma opt_common_subs reset
 
 /* Counts the regions of a program that cover the key. Matches since wave 42
  * (probes/Game_gcaxSndVoice_W42.py): with copy propagation off the program table's pointer is
@@ -700,6 +743,14 @@ void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, u32 data) 
 }
 #pragma opt_propagation reset
 
+/* Wave 51 (agent M8, probes/Game_gcaxSndVoice_W51M8.py): matches. The four levers, in the order
+ * found: the product written as `scaled = volume * velocity; scaled *= 0x100 - x;` (one
+ * expression is reordered by the front end, sub * prod), the volume block on one variable, the
+ * mix index started from the float conversion and the shifted bits added with `+=`, the span
+ * gains multiplied as table * gain (the gain written out, not in a local), and the AX mix values
+ * assigned from the float without an (int) cast: the int to u16 conversion leaves a dead clrlwi
+ * that the allocator deletes, which makes the block scheduled a second time and puts each lwz
+ * between the two stfd (see 'The instruction scheduler (wave 49)'). */
 /* Works out a voice's AX mix (main, aux A, aux B / surround) from the channel's volume,
  * expression and pan, the voice's velocity and envelope, and the player's volume. */
 void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
@@ -747,19 +798,19 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
 
     product = (player->m_channels[channel].m_volume + 1) *
               (player->m_channels[channel].m_expression + 1);
-    {
-        int reduced = product - 1;
-        int clamped = reduced / 128;
-        if (clamped < 0) {
-            clamped = 0;
-        }
-        if (clamped > 0x7F) {
-            clamped = 0x7F;
-        }
-        volume = clamped + 1;
+    volume = product - 1;
+    volume /= 128;
+    if (volume < 0) {
+        volume = 0;
     }
-    scaled = volume * voice->m_velocity * (0x100 - voice->field_0x28);
-    index = (int)(255.0f * player->m_volume) + (((scaled - 1) >> 14) & 0xFF);
+    if (volume > 0x7F) {
+        volume = 0x7F;
+    }
+    volume += 1;
+    scaled = volume * voice->m_velocity;
+    scaled *= 0x100 - voice->field_0x28;
+    index = (int)(255.0f * player->m_volume);
+    index += ((scaled - 1) >> 14) & 0xFF;
     if (index < 0) {
         index = 0;
     }
@@ -828,8 +879,8 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
     player->m_channels[channel].m_gainRight = right;
 
     if (lbl_805F1404->m_surround == 0) {
-        voice->m_mix.vL = (int)(32768.0f * (voice->field_0x10 * player->m_channels[channel].m_gainLeft));
-        voice->m_mix.vR = (int)(32768.0f * (voice->field_0x10 * player->m_channels[channel].m_gainRight));
+        voice->m_mix.vL = (32768.0f * (voice->field_0x10 * player->m_channels[channel].m_gainLeft));
+        voice->m_mix.vR = (32768.0f * (voice->field_0x10 * player->m_channels[channel].m_gainRight));
         voice->m_mix.vAuxBL = 0;
         voice->m_mix.vAuxBR = 0;
     } else {
@@ -840,20 +891,19 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
             mainLeft = voice->field_0x10 * player->m_channels[channel].m_gainLeft;
             mainRight = voice->field_0x10 * player->m_channels[channel].m_gainRight;
         } else {
-            float scaledGain = voice->field_0x10 * gain;
-            mainLeft = scaledGain * s_spanGains[0x7F - span];
-            mainRight = scaledGain * s_spanGains[span];
+            mainLeft = s_spanGains[0x7F - span] * (voice->field_0x10 * gain);
+            mainRight = s_spanGains[span] * (voice->field_0x10 * gain);
         }
         if (player->m_channels[channel].m_depth <= 0x40) {
-            voice->m_mix.vL = (int)(32768.0f * mainLeft);
-            voice->m_mix.vR = (int)(32768.0f * mainRight);
+            voice->m_mix.vL = (32768.0f * mainLeft);
+            voice->m_mix.vR = (32768.0f * mainRight);
             voice->m_mix.vAuxBL = 0;
             voice->m_mix.vAuxBR = 0;
         } else {
             voice->m_mix.vL = 0;
             voice->m_mix.vR = 0;
-            voice->m_mix.vAuxBL = (int)(32768.0f * mainLeft);
-            voice->m_mix.vAuxBR = (int)(32768.0f * mainRight);
+            voice->m_mix.vAuxBL = (32768.0f * mainLeft);
+            voice->m_mix.vAuxBR = (32768.0f * mainRight);
         }
     }
 
@@ -874,22 +924,22 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
     sendRight = right * send;
     auxLeft = 32768.0f * sendLeft;
     auxRight = 32768.0f * sendRight;
-    voice->m_mix.vAuxAL = (int)auxLeft;
-    voice->m_mix.vAuxAR = (int)auxRight;
+    voice->m_mix.vAuxAL = auxLeft;
+    voice->m_mix.vAuxAR = auxRight;
     if (lbl_805F1404->m_surround == 0) {
-        voice->m_mix.vAuxAL = (int)(32768.0f * sendLeft);
-        voice->m_mix.vAuxAR = (int)(32768.0f * sendRight);
+        voice->m_mix.vAuxAL = (32768.0f * sendLeft);
+        voice->m_mix.vAuxAR = (32768.0f * sendRight);
         voice->m_mix.vAuxAS = 0;
         voice->m_mix.vAuxBS = 0;
     } else {
         float front = (127.0f - (float)player->m_channels[channel].m_depth) / 127.0f;
         float frontLeft = 32768.0f * (front * sendLeft);
         float frontRight = 32768.0f * (front * sendRight);
-        voice->m_mix.vAuxAL = (int)frontLeft;
-        voice->m_mix.vAuxAR = (int)frontRight;
+        voice->m_mix.vAuxAL = frontLeft;
+        voice->m_mix.vAuxAR = frontRight;
         /* Retail stores both to vAuxAS. */
-        voice->m_mix.vAuxAS = (int)(32768.0f * (front * sendLeft));
-        voice->m_mix.vAuxAS = (int)(32768.0f * (front * sendRight));
+        voice->m_mix.vAuxAS = (32768.0f * (front * sendLeft));
+        voice->m_mix.vAuxAS = (32768.0f * (front * sendRight));
     }
     fn_803863A4(voice->m_axVoice, &voice->m_mix);
 }

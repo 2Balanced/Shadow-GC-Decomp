@@ -202,6 +202,12 @@ static inline u8 ParseHex(const char *text) {
  * written (i & 0) + 1, i * 0 + 1, i - i + 1 and (text + i)[1 - i] is folded and hoisted the same
  * (98 rows). The load leaves the loop before scheduling, so tools/schedtrace.py does not bear on it:
  * the scheduler only orders instructions inside one block. */
+/* Wave 51 (agent M8, probes/Game_AdvStaffRollFont_W51M8.py): the digit stored through a pointer
+ * that might alias the text (&digits[i], digits + i, a moving pointer, a char-pointer cast) does
+ * not keep the load in the loop (153 to 258 rows); optimization_level 3, opt_unroll_loops,
+ * opt_vectorize_loops, optimize_for_size, opt_dead_code and opt_strength_reduction around
+ * ParseEscape or ParseHex leave the 98 rows; optimization_level 2 keeps the load in the loop but
+ * gives up the counted loop (118 rows). */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {
