@@ -48,6 +48,13 @@
  * Wave 51: colsim --greedy 6 --neighbours on the 1.2.5n trace (wave 49's want) still stalls at 11
  * of 26 wrong (v56, v45, v51 renumbered to ~33 and v39 to ~68); no further change of any kind
  * helps, as in wave 49.
+ * Wave 52 (agent S1, autowant's full want map on 1.2.5n; probes/dolphin_axfx_reverb_hi_W52S1.py):
+ * 20 of 100 colours wrong; greedy 3 stalls at 13 (v56 and v45 to ~33, v51 to ~32). reverb_std's
+ * wave 52 levers do not carry over: PreDelaySize() for the pre-delay sizes (112 rows, 20 wrong),
+ * DLcreate adding the 2 itself (115), AXFXAlloc/Clear/Fail inline wrappers in DLcreate, the
+ * pre-delay block or both (110 to 159), and k declared first with any of them (143 to 232). Note
+ * retail's own lines are not uniform here: the comb line has length r19 above size r16, the
+ * all-pass loop's line length r20 BELOW size r21, the third all-pass r16 below r17.
  */
 #include <dolphin/os.h>
 

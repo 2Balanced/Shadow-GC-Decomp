@@ -76,6 +76,23 @@
  * counters for both sections (108) and one counter shared by the comb and all-pass loops (108);
  * probes/dolphin_axfx_reverb_std_W51.py. tools/autowant.py stops on GC/1.2.5n units
  * (alloctrace.ADDRS has no 1.2.5n entry), so the want map is still wave 49's.
+ *
+ * Wave 52 (agent S1, probes/dolphin_axfx_reverb_std_W52S1*.py; tools/autowant.py now runs on
+ * 1.2.5n): 108 -> 3 rows, 1 of 76 colours wrong. (1) The two neighbours of the work pointer are
+ * PreDelaySize(rv), an inline whose result is passed to __AXFXAlloc and memset in the pre-delay
+ * block (each expanded result is a coalesced copy live with rv): rv takes r31 (21 rows; an inline
+ * wrapper of __AXFXAlloc or memset there does the same for one of them, a Fail() wrapper nothing).
+ * (2) k-j-i declaration order then gives the counters (12 rows). (3) DLcreate takes the table
+ * length and adds the 2 itself, `(length + 2)` written at each use (no size local), so the +2
+ * value is a back-end temporary numbered after the size (`length += 2;` gives the same graph):
+ * the comb line's length and size now match. Left: the all-pass line's length takes r21 for r20.
+ * colsim: the all-pass +2 web (v103) must be numbered below the comb's (v71) or the comb's above
+ * 103; no neighbour or cost change does it. Without effect (3 rows): every u8 declaration order
+ * with this DLcreate, the comb counter shared by the all-pass loop, `2 + length`, u32/int
+ * length, AXFXAlloc/Clear wrappers inside DLcreate, `!dl->inputs`, an int return, a cast in
+ * powf's argument or DLsetdelay's; worse: the +2 in a declared local of the caller (18), an
+ * inline Add2() (24), a second DLcreate local (42), and opt_lifetimes/propagation/common_subs/
+ * loop_invariants/dead_assignments/strength_reduction off (27 to 146).
  */
 #include <dolphin/os.h>
 
@@ -141,6 +158,10 @@ void ReverbSTDFree(AXFX_REVSTD_WORK *rv);
 /* Line lengths in samples: the two combs, then the two all-passes. */
 static s32 lens[4] = { 1789, 1999, 433, 149 };
 
+static inline s32 PreDelaySize(AXFX_REVSTD_WORK *rv) {
+    return rv->preDelayTime * sizeof(f32);
+}
+
 static inline void DLsetdelay(AXFX_REVSTD_DELAYLINE *dl, s32 lag) {
     dl->outPoint = dl->inPoint - lag * sizeof(f32);
     while (dl->outPoint < 0) {
@@ -149,16 +170,15 @@ static inline void DLsetdelay(AXFX_REVSTD_DELAYLINE *dl, s32 lag) {
 }
 
 static inline BOOL DLcreate(AXFX_REVSTD_DELAYLINE *dl, s32 length) {
-    s32 size = length * sizeof(f32);
 
-    dl->length = size;
-    dl->inputs = __AXFXAlloc(size);
+    dl->length = (length + 2) * sizeof(f32);
+    dl->inputs = __AXFXAlloc((length + 2) * sizeof(f32));
     if (dl->inputs == NULL) {
         return FALSE;
     }
-    memset(dl->inputs, 0, size);
+    memset(dl->inputs, 0, (length + 2) * sizeof(f32));
     dl->lastOutput = 0.0f;
-    DLsetdelay(dl, length >> 1);
+    DLsetdelay(dl, (length + 2) >> 1);
     dl->inPoint = 0;
     dl->outPoint = 0;
     return TRUE;
@@ -166,9 +186,9 @@ static inline BOOL DLcreate(AXFX_REVSTD_DELAYLINE *dl, s32 length) {
 
 int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32 damping,
                     f32 preDelay) {
-    u8 i;
     u8 k;
     u8 j;
+    u8 i;
 
     if (coloration < 0.0f || coloration > 1.0f || time < 0.01f || time > 10.0f || mix < 0.0f ||
         mix > 1.0f || damping < 0.0f || damping > 1.0f || preDelay < 0.0f || preDelay > 0.1f) {
@@ -179,7 +199,7 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
 
     for (i = 0; i < 3; i++) {
         for (k = 0; k < 2; k++) {
-            if (!DLcreate(&rv->C[k + i * 2], lens[k] + 2)) {
+            if (!DLcreate(&rv->C[k + i * 2], lens[k])) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }
@@ -187,7 +207,7 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
             rv->combCoef[k + i * 2] = powf(10.0f, (lens[k] * -3) / (32000.0f * time));
         }
         for (j = 0; j < 2; j++) {
-            if (!DLcreate(&rv->AP[j + i * 2], lens[j + 2] + 2)) {
+            if (!DLcreate(&rv->AP[j + i * 2], lens[j + 2])) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }
@@ -207,12 +227,12 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
     if (preDelay != 0.0f) {
         rv->preDelayTime = 32000.0f * preDelay;
         for (i = 0; i < 3; i++) {
-            rv->preDelayLine[i] = __AXFXAlloc(rv->preDelayTime * sizeof(f32));
+            rv->preDelayLine[i] = __AXFXAlloc(PreDelaySize(rv));
             if (rv->preDelayLine[i] == NULL) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }
-            memset(rv->preDelayLine[i], 0, rv->preDelayTime * sizeof(f32));
+            memset(rv->preDelayLine[i], 0, PreDelaySize(rv));
             rv->preDelayPtr[i] = rv->preDelayLine[i];
         }
     } else {

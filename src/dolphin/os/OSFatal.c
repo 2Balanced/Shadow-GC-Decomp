@@ -70,7 +70,18 @@
  * returning a row pointer, a u16 cast and the shift/add forms that change the code are 151 to 293
  * rows. The line restart written as for(;;), do-while or while loops instead of the label gives
  * identical code or more rows (92-117), so xfb's spill cost is not a loop-weighting matter of the
- * restart. Probes: probes/dolphin_os_OSFatal_W49e.py to W49g.py. */
+ * restart. Probes: probes/dolphin_os_OSFatal_W49e.py to W49g.py.
+ *
+ * Wave 52 (agent S1; tools/autowant.py now builds the full want map on 1.2.5n,
+ * build/autowant_ScreenReport.txt): 35 of 119 colours wrong. colsim --greedy 5 --neighbours
+ * --costs gives the same path as wave 49 and stops at 4 wrong: the induction value v73 (LI 0,
+ * with the counter-loop copy v191 coalesced into it) to ~143, the sixth clear-loop address v62 to
+ * ~130, the line pointer v44 to 32.3 (between xfb and xfbW: no source form) and v112 to ~115;
+ * xfb, the pointer, v112 and v116 stay wrong. Inline-result shapes (reverb_std's wave 52 lever)
+ * change nothing that matters: the line start, the texel, the luma value, the row index (clear,
+ * glyph or both), the font call, the width step and the line offset as inline functions keep xfb
+ * cost-pushed (r17) and the pointer r30 (35-37 wrong, 86-103 rows;
+ * probes/dolphin_os_OSFatal_W52S1*.py). */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
