@@ -60,9 +60,10 @@ def get_graph(unit, sym, src=None, cls=4):
     ver = os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1]
     if ver == ["gc", "1.2.5n"]:
         return get_graph125(unit, sym, src, cls)
-    if ver != ["gc", "2.7"]:
-        sys.exit("%s is built with %s; the trace knows GC/2.7's and GC/1.2.5n's mwcceppc.exe only"
+    if ver[0] != "gc" or ver[1] not in alloctrace.ADDRS:
+        sys.exit("%s is built with %s; the trace knows GC/2.7's, GC/1.3.2's and GC/1.2.5n's mwcceppc.exe only"
                  % (unit, cmd[k - 1]))
+    alloctrace.use_version(ver[1])
     if not src:
         for ext in (".cpp", ".c", ".cp"):
             src = os.path.join(ROOT, "src", unit + ext)

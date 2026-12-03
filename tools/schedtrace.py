@@ -108,6 +108,23 @@ BP_BLOCK, BP_DAG, BP_FB, BP_FB_RET = 0x507CA0, 0x507D54, 0x507E70, 0x507DB9
 BP_CI1, BP_CI2 = 0x507E9F, 0x507EE4
 BP_COLOR = 0x508530
 INNER = (BP_BLOCK, BP_DAG, BP_FB, BP_FB_RET, BP_CI1, BP_CI2, BP_SCHED_EXIT)
+# Globals read by the trace, per compiler.  GC/1.3.2 (wave 50, agent R2): its Scheduler.c is 2.7's
+# code 0xD80 lower (2218 of 2464 bytes equal, the rest addresses), the globals found from the
+# places 2.7 references them (tools/alloctrace.py ADDRS has the allocator's).
+G = {"crit": 0x5E185C, "model": 0x5E1858, "flag638": 0x5EA638}
+
+
+def use_version(ver):
+    global BP_SCHED, BP_SCHED_EXIT, BP_BLOCK, BP_DAG, BP_FB, BP_FB_RET, BP_CI1, BP_CI2, BP_COLOR, INNER
+    A.use_version(ver)
+    if ver == "1.3.2":
+        d = -0xD80
+        BP_SCHED, BP_SCHED_EXIT = 0x507B90 + d, 0x507C8F + d
+        BP_BLOCK, BP_DAG, BP_FB, BP_FB_RET = 0x507CA0 + d, 0x507D54 + d, 0x507E70 + d, 0x507DB9 + d
+        BP_CI1, BP_CI2 = 0x507E9F + d, 0x507EE4 + d
+        BP_COLOR = 0x5077B0
+        G.update(crit=0x5DF8FC, model=0x5DF8F8, flag638=0x5E86A0)
+    INNER = (BP_BLOCK, BP_DAG, BP_FB, BP_FB_RET, BP_CI1, BP_CI2, BP_SCHED_EXIT)
 CTX_EDI, CTX_ESI, CTX_EBX, CTX_EDX, CTX_ECX, CTX_EAX, CTX_EBP, CTX_EIP, CTX_EFL, CTX_ESP = \
     156, 160, 164, 168, 172, 176, 180, 184, 192, 196
 
@@ -147,7 +164,7 @@ class Tracer(A.Tracer):
         return {"op": self.opname(op), "opn": op, "flags": flags, "args": args}
 
     def opclass(self, op):
-        return self.rd(0x5C0FA8 + 18 * op + 9, 1)[0]
+        return self.rd(A.ADDRS[A.VERSION]["ops"] + 18 * op + 9, 1)[0]
 
     def symname(self, obj):
         if not 0x10000 < obj < 0x7FFFFFFF:
@@ -220,7 +237,7 @@ class Tracer(A.Tracer):
         elif addr == BP_SCHED_EXIT:
             if self.passno:
                 live = set()
-                b = self.u32(0x5EA748)
+                b = self.u32(A.ADDRS[A.VERSION]["blocks"])
                 while b:
                     pc = self.u32(b + 0x14)
                     while pc and pc not in live:
@@ -229,7 +246,7 @@ class Tracer(A.Tracer):
                     b = self.u32(b)
                 for pc in list(self.pcodes):
                     self.pcodes[pc] = self.pcode(pc) if pc in live else None
-                self.nreal = [self.u32(0x5EA710 + 4 * c) for c in range(5)]
+                self.nreal = [self.u32(A.ADDRS[A.VERSION]["nreal"] + 4 * c) for c in range(5)]
                 self.inside = False
                 for a in INNER:
                     self.disarm(a)
@@ -250,10 +267,10 @@ class Tracer(A.Tracer):
             nodes = self.walk(head)
             self.blk["nodes"] = {n: self.node(n) for n in nodes}
             self.blk["order"] = nodes
-            self.blk["crit"] = self.u16(0x5E185C)
-            mi = self.u32(0x5E1858)
+            self.blk["crit"] = self.u16(G["crit"])
+            mi = self.u32(G["model"])
             self.blk["width"] = self.u32(mi)
-            self.blk["flag638"] = self.u32(0x5EA638)
+            self.blk["flag638"] = self.u32(G["flag638"])
             for n in nodes:
                 op = struct.unpack("<h", self.rd(self.blk["nodes"][n]["pc"] + 0x20, 2))[0]
                 self.blk["nodes"][n]["cls"] = self.opclass(op)
@@ -278,7 +295,7 @@ class Tracer(A.Tracer):
     def blockindex(self, b):
         """Index of the block in the function's block list (0x5EA748), as alloctrace --ir counts."""
         i = 0
-        p = self.u32(0x5EA748)
+        p = self.u32(A.ADDRS[A.VERSION]["blocks"])
         while p and i < 100000:
             if p == b:
                 return i
@@ -464,8 +481,10 @@ def main():
     a = ap.parse_args()
     cmd = pprobe.unit_cmd(a.unit)
     k = 2 if "sjiswrap" in cmd[0].lower() else 1
-    if os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1] != ["gc", "2.7"]:
-        sys.exit("%s is built with %s; the trace knows GC/2.7's mwcceppc.exe only" % (a.unit, cmd[k - 1]))
+    ver = A.compiler_version(cmd[k - 1])
+    if ver not in ("2.7", "1.3.2"):
+        sys.exit("%s is built with %s; the trace knows GC/2.7's and GC/1.3.2's mwcceppc.exe only" % (a.unit, cmd[k - 1]))
+    use_version(ver)
     src = a.src
     for ext in ("" if src else ".cpp", ".c", ".cp"):
         if not src or not os.path.exists(src):

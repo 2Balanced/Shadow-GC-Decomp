@@ -33,6 +33,7 @@ def main():
     pre = "r" if a.cls == 4 else "f"
     cmd = pprobe.unit_cmd(a.u)
     k = 2 if "sjiswrap" in cmd[0].lower() else 1
+    alloctrace.use_version(alloctrace.compiler_version(cmd[k - 1]) or "2.7")
     src = a.src
     if not src:
         for ext in (".c", ".cpp"):

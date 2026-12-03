@@ -3,7 +3,7 @@
 
     python tools/alloctrace.py -u Game/Unit -s symbol [--src FILE] [--all] [--ir] [--node N]
 
-Runs the unit's own compiler command (mwcceppc GC/2.7 only) under the Windows debug API, reads the
+Runs the unit's own compiler command (mwcceppc GC/2.7 or GC/1.3.2; see ADDRS) under the Windows debug API, reads the
 interference graph, spill costs, simplification stack and colours out of the compiler, and replays
 simplifygraph on them (the replay must reproduce the compiler's stack: 'replay_ok').  Prints the
 callee-saved nodes in colouring order (--all: every node); --ir prints the instructions as the
@@ -78,6 +78,35 @@ k32.CloseHandle.argtypes = [wt.HANDLE]
 
 BP_COLOR, BP_ASSIGN, BP_ASSIGN_RET, BP_BUILD = 0x508530, 0x5087B0, 0x5088C9, 0x57BFB0
 
+# The same routines and globals in each mwcceppc.exe the trace knows.  GC/1.3.2's were found in
+# wave 50 (agent R2) by matching 2.7's colorinstructions, assigncolors and buildinterferencegraph
+# byte for byte (absolute addresses and call targets masked; 90% of the bytes equal, one hit each)
+# and reading the globals at the same offsets; reg_state and the opcode table from the 26 and 5
+# other places 2.7 references them.  The node and instruction layouts are 2.7's.
+ADDRS = {
+    "2.7": dict(color=0x508530, assign=0x5087B0, ret=0x5088C9, build=0x57BFB0, cls=0x5EF2CF,
+                nreal=0x5EA710, nused=0x5EAA2C, state=0x5E6B80, ig=0x5EA768, ops=0x5C0FA8,
+                blocks=0x5EA748),
+    "1.3.2": dict(color=0x5077B0, assign=0x507A30, ret=0x507B49, build=0x579CF0, cls=0x5E931F,
+                  nreal=0x5E8778, nused=0x5E8A7C, state=0x5E4BF0, ig=0x5E87D0, ops=0x5BEE78,
+                  blocks=0x5E87B0),
+}
+VERSION = "2.7"
+
+
+def use_version(ver):
+    """Select the compiler whose addresses the trace uses ("2.7" or "1.3.2")."""
+    global VERSION, BP_COLOR, BP_ASSIGN, BP_ASSIGN_RET, BP_BUILD
+    VERSION = ver
+    a = ADDRS[ver]
+    BP_COLOR, BP_ASSIGN, BP_ASSIGN_RET, BP_BUILD = a["color"], a["assign"], a["ret"], a["build"]
+
+
+def compiler_version(path):
+    """'2.7', '1.3.2', ... from a compiler path ending in GC/<version>/mwcceppc.exe."""
+    parts = os.path.normpath(path).lower().split(os.sep)[-3:-1]
+    return parts[1] if len(parts) == 2 and parts[0] == "gc" else None
+
 
 def quote(a):
     if not a or re.search(r'[\s"]', a):
@@ -119,12 +148,13 @@ class Tracer:
         return s.split(bytes(1), 1)[0].decode("latin1") or "?%d" % self.seq
 
     def dump_graph(self, head):
-        cls = self.rd(0x5EF2CF, 1)[0]
-        nreal = self.u32(0x5EA710 + cls * 4)
-        nused = self.u32(0x5EAA2C + cls * 4)
-        state = self.rd(0x5E6B80 + cls * 32, nreal)
+        a = ADDRS[VERSION]
+        cls = self.rd(a["cls"], 1)[0]
+        nreal = self.u32(a["nreal"] + cls * 4)
+        nused = self.u32(a["nused"] + cls * 4)
+        state = self.rd(a["state"] + cls * 32, nreal)
         K = sum(1 for b in state if b == 0)
-        ig = self.u32(0x5EA768)
+        ig = self.u32(a["ig"])
         ptrs = struct.unpack("<%dI" % nused, self.rd(ig, 4 * nused))
         nodes = {}
         for i, p in enumerate(ptrs):
@@ -147,14 +177,14 @@ class Tracer:
 
     def opname(self, op):
         if op not in self.opnames:
-            p = self.u32(0x5C0FA8 + 18 * op)
+            p = self.u32(ADDRS[VERSION]["ops"] + 18 * op)
             self.opnames[op] = self.rd(p, 16).split(bytes(1), 1)[0].decode("latin1") if 0x400000 < p < 0x600000 else "op%d" % op
         return self.opnames[op]
 
     def dump_ir(self):
         """[(block, opname, [(kind, class, flags, value)])] of the function as the allocator sees it."""
         out = []
-        blk = self.u32(0x5EA748)
+        blk = self.u32(ADDRS[VERSION]["blocks"])
         bi = 0
         while blk:
             pc = self.u32(blk + 0x14)
@@ -335,8 +365,10 @@ def main():
     a = ap.parse_args()
     cmd = pprobe.unit_cmd(a.unit)
     k = 2 if "sjiswrap" in cmd[0].lower() else 1
-    if os.path.normpath(cmd[k - 1]).lower().split(os.sep)[-3:-1] != ["gc", "2.7"]:
-        sys.exit("%s is built with %s; the trace knows GC/2.7's mwcceppc.exe only (GC/1.2.5n: tools/alloctrace125.py)" % (a.unit, cmd[k - 1]))
+    ver = compiler_version(cmd[k - 1])
+    if ver not in ADDRS:
+        sys.exit("%s is built with %s; the trace knows GC/2.7's and GC/1.3.2's mwcceppc.exe only (GC/1.2.5n: tools/alloctrace125.py)" % (a.unit, cmd[k - 1]))
+    use_version(ver)
     src = a.src
     for ext in ("" if src else ".cpp", ".c", ".cp"):
         if not src or not os.path.exists(src):

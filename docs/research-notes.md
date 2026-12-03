@@ -2022,3 +2022,32 @@ Findings on the known scheduling residues:
 - **A plain local initialised from an inline's result is a copy** that the allocator deletes;
   the block is then scheduled a second time after allocation. A `const` block-scope local is
   the result itself (fn_8040543C's SetFrmBufs frame size, schedule fixed).
+
+## GC 1.3.2 traced: alloctrace, colsim/autowant and schedtrace (wave 50, agent R2)
+
+GC 1.3.2 (the RenderWare 2D toolkit and world/instancing files) is no longer a blind compiler. Its
+mwcceppc.exe carries 2.7's Coloring.c and Scheduler.c almost byte for byte at other addresses:
+colorinstructions 0x5077B0, assigncolors 0x507A30 (ret 0x507B49), buildinterferencegraph 0x579CF0,
+scheduleinstructions 0x506E10 (the whole scheduler is 2.7's minus 0xD80), and the globals
+(interference graph 0x5E87D0, block list 0x5E87B0, register counts 0x5E8778/0x5E8A7C, class
+0x5E931F, reg_state 0x5E4BF0, opcode table 0x5BEE78, critical path 0x5DF8FC, model 0x5DF8F8).
+They were found by matching 2.7's three routines with absolute addresses and call targets masked
+(one hit each, about 90% of the bytes equal) and reading the globals at the same offsets.
+`tools/alloctrace.py` keeps them in `ADDRS` and picks the table from the unit's compiler
+(`use_version`); colsim, autowant and schedtrace follow it. The node and instruction layouts are
+2.7's and the replays agree (`replay_ok=True` on every function tried).
+
+What the traces showed in `RenderWare/Rt2dFont` (two functions closed in a few probes after three
+waves of blind shapes):
+- **Locals are numbered as in 2.7**: function locals in reverse declaration order, block locals
+  below them. A declaration move that changes nothing is a move that leaves the numbering of the
+  nodes that decide the colours unchanged; trace before concluding that order does not matter.
+- **A block local that shares a register with a function local by accident of colouring order**
+  (the new glyph-code list of the font readers): retail's colours needed the block locals at
+  function level, in the slot the trace names (fn_804724AC: ahead of the glyph array; fn_8047149C:
+  where the texture and the result were, those two moved to the end).
+- **A plain `static` helper is emitted out of line by GC 1.3.2 even when every call is inlined**;
+  `static inline` drops the copy.
+- **A loop bound written out, not kept in a variable** (fn_80471300): `i < highest - lowest + 1`
+  makes the unroller form `range - 7` from the expression while CSE still gives the count one
+  register for the allocation and the stored width; with `num = range + 1` it forms `num - 8`.

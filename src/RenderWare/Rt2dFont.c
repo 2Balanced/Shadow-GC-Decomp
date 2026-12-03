@@ -42,7 +42,26 @@
  * from the font (`slot[0x14 / 4]`, declared ahead of the counter; probes/RenderWare_Rt2dFont_W46.py):
  * GC 1.3.2's own strength-reduced pointer for `font->texture[i]` is coloured ahead of the counter. The scoped optimizer pragmas
  * (opt_common_subs, opt_loop_invariants, opt_lifetimes, ...; probes/RenderWare_W43_pragmas.py)
- * change none of these for the better. */
+ * change none of these for the better.
+ * Wave 50 (R2): tools/alloctrace.py, colsim/autowant and tools/schedtrace.py now read GC 1.3.2
+ * too (its Coloring.c and Scheduler.c are 2.7's code at other addresses). The four helpers are
+ * `static inline`: GC 1.3.2 emitted a plain static function out of line as well as inlining it
+ * (1068 bytes of .text retail does not have). fn_804724AC and fn_8047149C match: locals are
+ * numbered in reverse declaration order, block locals below the function's, and the new code
+ * list (and its size) had to be function-level locals declared where retail's colouring order
+ * puts them (fn_804724AC: ahead of the glyph array; fn_8047149C: in the places of the texture and
+ * the result, which move to the end of the list). fn_80471300 is at 2 rows with no range or
+ * count variable at all (`highest - lowest + 1` written out in the allocation, the fill loop's
+ * bound and the wide count: the unroller then forms `range - 7` and the CSE keeps the count):
+ * left, the globals' lis takes r3 where retail's takes r4 (retail's lis must interfere with the
+ * incoming r3, i.e. be scheduled ahead of the parameter copy in pass 0; probes/
+ * RenderWare_Rt2dFont_W50d.py, W50f.py). Still open: fn_80470C54 (3 loads one slot late: in pass 1
+ * the alpha delta load ties with the blue product and wins on source order; in the second
+ * vertex retail colours the shading factor before the four products, f4, which needs that web
+ * numbered above the colour's product webs; declaration places, block-local factors and the
+ * macro's own factor change no index, probes/RenderWare_Rt2dFont_W50e.py), fn_804737E4 (retail
+ * starts the path loop with `li r4,0; lwz p; mr r28,r4`, the file's zero a copy of the counter's,
+ * which no spelling of the two zeroes tried gives, W50c.py) and fn_80471A54. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -200,7 +219,7 @@ Rt2dFont *fn_80470AC4(Rt2dFont *font, const RwChar *text, const RwV2d *anchor, R
         (out).blue = (u8)(RwInt32)col.blue;        \
         (out).alpha = (u8)(RwInt32)col.alpha;      \
     } while (0)
-static void FontCopyRGBA(RwRGBA *out, const RwRGBA *in) {
+static inline void FontCopyRGBA(RwRGBA *out, const RwRGBA *in) {
     RwUInt8 r = in->red;
     RwUInt8 g = in->green;
     RwUInt8 b = in->blue;
@@ -368,11 +387,9 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
 /* Builds a font's table of glyphs for the character codes from 0x80 on (the codes are in the
  * toolkit's glyph code list while the font is read). */
 Rt2dFont *fn_80471300(Rt2dFont *font) {
-    s32 num;
     Rt2dGlobals *globals;
     s32 highest;
     s32 found;
-    s32 range;
     s32 lowest;
     s16 *table;
     s32 *codes;
@@ -396,13 +413,11 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
         }
     }
     if (found > 0) {
-        range = highest - lowest;
-        num = range + 1;
-        table = (s16 *)RwMalloc(num * 2, 0x30190);
+        table = (s16 *)RwMalloc((highest - lowest + 1) * 2, 0x30190);
         if (table == NULL) {
             return NULL;
         }
-        for (i = 0; i < num; i++) {
+        for (i = 0; i < highest - lowest + 1; i++) {
             table[i] = -1;
         }
         for (i = 0; i < font->glyphCount; i++) {
@@ -411,7 +426,7 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
                 table[code - lowest] = i;
             }
         }
-        font->wideCount = range + 1;
+        font->wideCount = highest - lowest + 1;
         font->wideBase = lowest;
         font->wideMap = table;
     }
@@ -427,9 +442,9 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
     s32 lineHeight;
     s32 capacity;
     s32 numGlyphs;
-    RwTexture *texture;
+    s32 newCount;
     s32 *codes;
-    Rt2dFont *result;
+    s32 *newCodes;
     s16 *map;
     Rt2dFontGlyph *glyphs;
     s32 height;
@@ -442,6 +457,8 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
     s32 bottom;
     f32 invWidth;
     f32 invHeight;
+    Rt2dFont *result;
+    RwTexture *texture;
 
     current = fn_8048D0D8();
     fn_8048D0C4(lbl_805E1950.currentTexDict);
@@ -491,9 +508,10 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                         continue;
                     }
                     if (numGlyphs >= lbl_805E1950.numGlyphCodes) {
-                        s32 newCount = lbl_805E1950.numGlyphCodes + 32;
-                        s32 *newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
                         s32 k;
+
+                        newCount = lbl_805E1950.numGlyphCodes + 32;
+                        newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
 
                         memcpy(newCodes, codes, lbl_805E1950.numGlyphCodes * sizeof(s32));
                         for (k = lbl_805E1950.numGlyphCodes; k < newCount; k++) {
@@ -547,7 +565,7 @@ Rt2dFont *fn_8047149C(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
 }
 
 /* Decodes the UTF-8 character at `s` into `code`; returns its length in bytes, or -1. */
-static s32 FontDecodeUTF8(const RwChar *s, s32 *code) {
+static inline s32 FontDecodeUTF8(const RwChar *s, s32 *code) {
     s32 c = s[0];
 
     if ((c & 0x80) == 0) {
@@ -813,6 +831,7 @@ Rt2dFont *fn_804724AC(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
     s32 newCount;
     s32 *codes;
     Rt2dPath *path;
+    s32 *newCodes;
     Rt2dFontGlyph *glyphs;
     s16 *map;
 
@@ -849,7 +868,6 @@ Rt2dFont *fn_804724AC(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
 
                 fn_80476830(outline);
                 if (numGlyphs >= lbl_805E1950.numGlyphCodes) {
-                    s32 *newCodes;
                     s32 k;
 
                     newCount = lbl_805E1950.numGlyphCodes + 32;
@@ -908,7 +926,7 @@ Rt2dFont *fn_804724AC(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
 }
 
 /* A new, empty font. */
-static Rt2dFont *FontCreate(void) {
+static inline Rt2dFont *FontCreate(void) {
     Rt2dFont *font = (Rt2dFont *)RwFreeListAlloc(lbl_805E1950.fontFreeList, 0x30199);
     u32 i;
 
@@ -993,7 +1011,7 @@ Rt2dFont *fn_80472A60(Rt2dFont *font, RwStream *stream) {
 
 /* Reads the paths of an outline font's glyphs from `stream`: each glyph's width, and its path
  * when the stream holds one (marked by 5, in a path chunk). */
-static Rt2dFont *FontStreamReadOutline(Rt2dFont *font, RwStream *stream) {
+static inline Rt2dFont *FontStreamReadOutline(Rt2dFont *font, RwStream *stream) {
     Rt2dFontGlyph *glyph = (Rt2dFontGlyph *)fn_8047DFAC(font->glyphs);
     s32 i;
 
