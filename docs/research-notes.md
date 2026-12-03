@@ -1992,3 +1992,12 @@ Findings on the known scheduling residues:
   longer, or the multiply ready one cycle earlier) or the `lbzx` with another predecessor still
   open. The level and qscale loads wait on the stores of `pos`/`first` (same base, may alias), which
   is what sets the cycle.
+  **Closed in wave 50 (agent L1): `(((blk->level & 0x7FFFFFFF) << 1) + 1)`.** The mask is a no-op
+  (slwi 1 drops bit 31), but GC/2.7 folds the clrlwi into the shift and leaves the clrlwi dead; the
+  allocator deletes it, so the block is scheduled again after allocation. That pass sees real
+  registers: the sign load/compare and the `lbzx` all use r0, so the `lbzx` has an anti edge from
+  the `cmpwi`, which is still unplaced in cycle 15; the reload frees nothing, and the multiply wins
+  on height (13 vs 12), giving retail's order. Lever worth trying on any first-pass-only order
+  residue: a no-op mask/shift that the peephole folds away (a dead rlwinm) forces the second pass
+  on exactly that block (the variants are in probes/CRI_mpv_coef_w50L1.py; a copy into another
+  variable, `s8 *s0`, was NOT coalesced and did not trigger it).

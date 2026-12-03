@@ -62,7 +62,17 @@ first:
     MPV_SKIP(blk->len)
     scan = ctx->scan + blk->run;
     blk->pos = blk->first = *scan;
-    MPV_DEQUANT_P()
+    /* The mask changes nothing (the shift drops bit 31 anyway), but GC/2.7 folds the clrlwi into
+     * the shift and the register allocator then deletes the dead clrlwi, so this block is
+     * scheduled a second time, after allocation.  That pass sees the sign test and the lbzx share
+     * r0, so the lbzx still waits on the compare when the multiply and the reload of blk->pos are
+     * both urgent, and the multiply goes first on height, as in retail (wave 50, schedtrace). */
+    v = ((((blk->level & 0x7FFFFFFF) << 1) + 1) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (blk->sign) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
 
     for (;;) {
         MPV_PEEK()

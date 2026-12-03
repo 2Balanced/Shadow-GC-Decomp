@@ -25,12 +25,12 @@
  * macros below are the case bodies.  Built with cflags_cri_mpv (C, -O4,p, no small data).
  * Functions keep their fn_ names: no string in the binary names them.
  *
- * Status (wave 45): NonMatching, 2/3.  fn_803E51A0 and fn_803E93D0 match; fn_803E0D08 is two rows
- * off (4388/4390): in the first coefficient's dequantisation retail issues the multiply
- * (2 * level + 1) * qscale before the reload of the position, GC/2.7 the other way round.  The
- * loop's five copies of the same macro come out as retail has them; about 25 spellings of the
- * first one (statement order, chained stores, casts, field types, operand order, pragmas,
- * declaration orders, GC 1.3.2-2.7, -O4,s) leave it as it is.
+ * Status (wave 50): Matching, 3/3.  fn_803E0D08's last two rows (retail issues the multiply
+ * (2 * level + 1) * qscale before the reload of the position in the first coefficient's
+ * dequantisation) closed by masking the level, (level & 0x7FFFFFFF) << 1: the dead clrlwi the
+ * allocator deletes makes GC/2.7 schedule that block again after allocation (see the comment
+ * there).  About 25 spellings tried in wave 45 (statement order, chained stores, casts, field
+ * types, operand order, pragmas, declaration orders, GC 1.3.2-2.7, -O4,s) had left it as it was.
  * Source levers found here: the shifted look-ahead must be the same variable (w <<= 1; a copy
  * lets GC/2.7 fold the shift into later masks), and in the table-9 case the shift sits inside
  * the index expression; the DC predictor is read and written through blk->dcpred (a local
@@ -240,7 +240,17 @@ first:
     MPV_SKIP(blk->len)
     scan = ctx->scan + blk->run;
     blk->pos = blk->first = *scan;
-    MPV_DEQUANT_P()
+    /* The mask changes nothing (the shift drops bit 31 anyway), but GC/2.7 folds the clrlwi into
+     * the shift and the register allocator then deletes the dead clrlwi, so this block is
+     * scheduled a second time, after allocation.  That pass sees the sign test and the lbzx share
+     * r0, so the lbzx still waits on the compare when the multiply and the reload of blk->pos are
+     * both urgent, and the multiply goes first on height, as in retail (wave 50, schedtrace). */
+    v = ((((blk->level & 0x7FFFFFFF) << 1) + 1) * blk->qscale * blk->qmat[blk->pos]) >> 4;
+    v = (v - 1) | 1;
+    if (blk->sign) {
+        v = -v;
+    }
+    blk->out[blk->pos] = (float)v * ctx->scale[blk->pos];
 
     for (;;) {
         MPV_PEEK()
