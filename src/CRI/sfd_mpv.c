@@ -32,6 +32,15 @@
  * fn_803F11A4 and CRI/sfd_mps.c's fn_803F1890, which matched once the pointer was a local
  * assigned after a call); no pragma, flag set or compiler version reproduces it here. The search
  * macros SFD_MPV_FIND/FINDB stand for code retail repeats with the caller's variables.
+ * Wave 51: fn_803F3564 takes retail's path for a missing frame (err = 0, then the err check and
+ * the state stores; it returned early before). Allocator traces (tools/autowant.py --colsim)
+ * of the register-only rows: fn_803F3564 needs the info->data address numbered between the
+ * frame pointer and the last copy temporaries; fn_803F4084 needs the work pointer numbered
+ * above the pool base; fn_803F3BA0 (work pointer declared before mpv) needs the handle to have
+ * one more neighbour; in the search loops (fn_803F7368, fn_803F42F4) retail increments the
+ * cursor before the counter, which tmp[i] indexing reproduces, but the counter must then be
+ * numbered above the n1/n2 temporaries. No source shape tried gives any of these numberings
+ * (probes/CRI_sfd_mpv_w51c1*.py).
  */
 #include <CRI/c6.h>
 
@@ -2888,20 +2897,20 @@ s32 fn_803F3564(SfdMpvHn *hn) {
     void *mpv;
     info = SfdMpvGetFrmInfo(hn, w);
     if (info == NULL) {
-        return 0;
-    }
-    if (info->valid == 0) {
-        return 0;
-    }
-    mpv = w->mpv;
-    hn->tm.tc3c = info->tc;
-    rec.data = info->data;
-    rec.len = info->len;
-    if (fn_803D94D0(mpv, &rec, &out) != 0) {
-        err = fn_803F1478(hn, 0xFF000F1B);
-    } else {
-        ok = 1;
         err = 0;
+    } else if (info->valid == 0) {
+        err = 0;
+    } else {
+        mpv = w->mpv;
+        hn->tm.tc3c = info->tc;
+        rec.data = info->data;
+        rec.len = info->len;
+        if (fn_803D94D0(mpv, &rec, &out) != 0) {
+            err = fn_803F1478(hn, 0xFF000F1B);
+        } else {
+            ok = 1;
+            err = 0;
+        }
     }
     if (err != 0) {
         return err;
