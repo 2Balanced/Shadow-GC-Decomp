@@ -53,8 +53,13 @@
  * fn_8049C1E0: colsim wants the temporary size's second web numbered with the back end's
  * temporaries (after the cluster products) plus three more renumberings; a variable of its own,
  * the sums moved into the comparison or behind the block-size loop, and `+=` forms do not.
- * NonMatching: fn_8049B350 (3 rows, above) and fn_8049C1E0 (43 rows, register numbers only); see
- * the notes there. */
+ * Wave 50 (R1, probes/RenderWare_RwPowerPipe_W50*.py): fn_8049B350 matches with propagation on:
+ * a test unit showed a REUSED counter's zero copied into the strength-reduced offset (mr) where a
+ * counter of its own gives li, so the output walk counts with `i`; the index copy survives
+ * propagation when it is made before a test that reads the difference; the output is read
+ * without a local. fn_8049C1E0: autowant lists 11 nodes (the temporary size's second web r22 for
+ * retail's r7, the block size r7 for r11, the *36 product r12 for r22, the final size r25 for r24).
+ * NonMatching: fn_8049C1E0 (43 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -840,9 +845,10 @@ void *fn_8049B66C(void) {
 /* Destroys a node of a pipeline.  In an unlocked pipeline its definition's terms run; in a locked
  * one the nodes, outputs and sort data behind it move down a place and the outputs that led to the
  * nodes behind it are renumbered (an output that led to it is cut).  The sort data moves from the
- * start of its table, as retail's does.
- * NonMatching (3 rows, wave 49): the output walk's two offset initialisations (file header). */
-#pragma opt_propagation off
+ * start of its table, as retail's does.  Wave 50: the index is copied before the test (the copy
+ * stays, mr r31,r6), the output walk reuses `i` (its zero is then copied into the walk's offset,
+ * retail's mr r6,r8, where a counter of its own gives li) and reads the output without a local
+ * (the read is a temporary numbered after the counter's web: r7/r8). */
 RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
     if (!pipeline->locked) {
         if ((RwDlPipelineNodeTerm)node->nodeDef->nodeMethods[4] != NULL) {
@@ -866,14 +872,12 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
         memset(node, 0, sizeof(RwDlPipelineNode));
     } else {
         RwUInt32 index;
-        RwUInt32 out;
         RwInt32 diff;
         RwUInt32 *dst;
         RwUInt32 *src;
         RwUInt32 i;
         RwDlTopSortData *sortDst;
         RwDlTopSortData *sortSrc;
-        RwUInt32 k;
         RwUInt32 j;
 
         if (node->initializationData != NULL) {
@@ -887,7 +891,7 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
         }
         diff = node - pipeline->nodes;
         index = diff;
-        if (index < pipeline->numNodes - 1) {
+        if ((RwUInt32)diff < pipeline->numNodes - 1) {
             dst = (RwUInt32 *)(pipeline->nodes + RW_PIPE_GLOBAL(RwUInt32, 0x38));
             dst += index * 32;
             src = dst + 32;
@@ -909,14 +913,13 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
                 pipeline->nodes[i].outputs -= 32;
                 pipeline->nodes[i].topSortData--;
             }
-            for (k = 0; k < pipeline->numNodes - 1; k++) {
-                for (j = 0; j < pipeline->nodes[k].numOutputs; j++) {
-                    out = pipeline->nodes[k].outputs[j];
-                    if (out >= index) {
-                        if (index == out) {
-                            pipeline->nodes[k].outputs[j] = (RwUInt32)-1;
+            for (i = 0; i < pipeline->numNodes - 1; i++) {
+                for (j = 0; j < pipeline->nodes[i].numOutputs; j++) {
+                    if (pipeline->nodes[i].outputs[j] >= index) {
+                        if (index == pipeline->nodes[i].outputs[j]) {
+                            pipeline->nodes[i].outputs[j] = (RwUInt32)-1;
                         } else {
-                            pipeline->nodes[k].outputs[j] = out - 1;
+                            pipeline->nodes[i].outputs[j]--;
                         }
                     }
                 }
@@ -926,7 +929,6 @@ RwDlPipelineNode *fn_8049B350(RwDlPipelineNode *node, RwDlPipeline *pipeline) {
     pipeline->numNodes--;
     return node;
 }
-#pragma opt_propagation reset
 
 
 /* Starts PowerPipe: the global heap and the pipeline free list. */

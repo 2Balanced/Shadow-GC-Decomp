@@ -33,6 +33,15 @@
  * of TriStripNodeEdge gives one (pushed at 28 of 29); a second was not found among about 20 locals,
  * copies and helpers. fn_8045CA38: whichever ternary of a pair is written first gets the low
  * index (writing right before left reschedules the block, 23 to 48 rows).
+ * Wave 50 (probes/RenderWare_RpTriStrip_W50*.py, colsim): fn_8045CA38 matches with the first
+ * pair's right term through the inline TriStripKeyLess (its result is numbered after the left
+ * term's). fn_8045D3A8 is down to the saved registers (79 rows): the vertex is chosen with an
+ * if/else (the ternary's temporary was numbered above the locals: retail's r7 for the vertex);
+ * what-if replays show that two more coalesced neighbours of the strip (on it alone, or on every
+ * long-lived value) give every retail register. Not found: inline helpers with several
+ * returns (they change the code), the free tests as inline functions, TriStripNodeEdge's
+ * parameter types, getters, block copies of the edge, strip and previous edge (folded), the
+ * walk as an inline function (not expanded); a `last` local gives one and changes r8/r10.
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
@@ -55,8 +64,7 @@
  *     the serial number read before the index pointer is formed, the mesh stepped before its
  *     source is freed and the header declared after `next`; the header declared in the final
  *     block at each place does not move it (W46b).
- *   fn_8045CA38 (15 rows): the comparator's index fields take r26-r30 where retail has r27-r31
- *     (W42, W43j: every statement order of the eight comparisons). */
+ *   fn_8045CA38 (matched in wave 50). */
 #include <dolphin/types.h>
 #include "Game/rw/r3.h"
 
@@ -166,6 +174,13 @@ static inline u32 *TriStripLinkEdge(u32 **head, u32 **slot, u32 *allocator, u16 
     return record;
 }
 
+/* The key bit of the right triangle's first key (wave 50: the inline helper numbers its result
+ * after the left term's, which gives retail's r12/r31 for the pair; the other terms are written
+ * out). */
+static inline s32 TriStripKeyLess(u32 a, u32 b, s32 bit) {
+    return (a < b) ? bit : 0;
+}
+
 s32 fn_8045CA38(u32 **left_argument, u32 **right_argument) {
     s32 left_value = 0;
     s32 right_value = 0;
@@ -199,7 +214,7 @@ s32 fn_8045CA38(u32 **left_argument, u32 **right_argument) {
         }
     }
     left_value |= (*(u16 *)((u8 *)*left_argument + 16) > *(u16 *)((u8 *)*right_argument + 16)) ? 8 : 0;
-    right_value |= (*(u16 *)((u8 *)*left_argument + 16) < *(u16 *)((u8 *)*right_argument + 16)) ? 8 : 0;
+    right_value |= TriStripKeyLess(*(u16 *)((u8 *)*left_argument + 16), *(u16 *)((u8 *)*right_argument + 16), 8);
     left_value |= (*(u16 *)((u8 *)*left_argument + 18) > *(u16 *)((u8 *)*right_argument + 18)) ? 4 : 0;
     right_value |= (*(u16 *)((u8 *)*left_argument + 18) < *(u16 *)((u8 *)*right_argument + 18)) ? 4 : 0;
     left_value |= (*(u16 *)((u8 *)*left_argument + 14) > *(u16 *)((u8 *)*right_argument + 14)) ? 2 : 0;
@@ -484,7 +499,11 @@ u32 fn_8045D3A8(TriStripList *strip, TriStripEdge *edge, TriStripNode **buckets,
             index = 2;
         }
         nextEdge = node->edges[(index + 1) % 3];
-        vertex = (nextEdge->node[0] == node) ? nextEdge->vertIndex[1] : nextEdge->vertIndex[0];
+        if (nextEdge->node[0] == node) {
+            vertex = nextEdge->vertIndex[1];
+        } else {
+            vertex = nextEdge->vertIndex[0];
+        }
         previous = edge;
         edge = TriStripNodeEdge(node, strip->indices[strip->numIndices - 1], vertex);
         if (trial < 4) {
