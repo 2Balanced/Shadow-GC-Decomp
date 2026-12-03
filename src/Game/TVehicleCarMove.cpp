@@ -13,7 +13,7 @@
  * pointers to members of the bound callbacks, and dead copies of weak vtables, among them
  * Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h).
  *
- * NonMatching (one function left, UpdateModel, and one link blocker in .data, both below).
+ * NonMatching (one function left, UpdateModel, below; the .data link blocker was resolved in wave 51).
  * Matched in wave 50: Move. Its rear and front wheel positions are one local array (`Vec3f
  * ends[2]`, front at +0 and rear at +12, as retail's stack has them): the address of ends[1] is an
  * addition the back end keeps in a saved register (two webs in the branches, one after them),
@@ -64,12 +64,20 @@
  * its .sbss word follows the shared_ptr constructors' guards. CreateTuningVariable and GetStep (at
  * the end and before AcceptHit) are unused functions that only reproduce data and a pooled
  * constant; the linker drops them.
- * LINK BLOCKER: retail's copy of VariableBasic<float>'s vtable in this unit's .data (0x8053BEA4,
- * kept whole) is zero-filled, which the linker does to a weak copy when another unit's copy of the
- * same vtable is the one linked (as with the exception and bad_weak_ptr copies here). No other
- * unit in the project has that vtable, so ours is the one linked: its slots are relocated, and
- * VariableBasic's destructor then needs Variable::~Variable, which nothing defines (a link error
- * with the unit flipped). The unit that held the linked copy has to be found first. */
+ * Link blocker resolved in wave 51 (agent M2): retail's copy of VariableBasic<float>'s vtable in this
+ * unit's .data (0x8053BEA4, kept whole) is zero-filled because Game/TVehicleCar.cpp, linked ahead of
+ * this unit, holds the weak copy the linker keeps (an unused NewCarTuningVariable there); that copy
+ * is unreferenced and dropped with its RTTI, so retail has no live VariableBasic<float> anywhere
+ * (the RTTI name string here is referenced by no record). With the unit flipped as a test the link
+ * now succeeds and the DOL differs only in UpdateModel. Also wave 51: s_bounceScale is 0.006667f
+ * (retail's 0x3BDA76D9), not 1/150.
+ * UpdateModel, wave 51: a named byte offset is always reassociated to (state + offset) + 140
+ * (`add`, `lfs 140`), never retail's (offset + 140) indexed from state (`addi`, `lfsx`), in every
+ * spelling tried (u8 * and u32 arithmetic, offset + 0x8C grouped, >> 2 index); the strength
+ * reduction's offset stays numbered after every other value with the third loop as do-while,
+ * i <= 3, the loop body in an inline (SpinWheel), ToDegrees by const reference and the
+ * opt_strength_reduction(_strict), opt_loop_invariants and opt_common_subs pragmas (probes in
+ * build/t only). */
 /* Keeps the dead copy of bad_alloc's vtable in .data, as retail has it (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
 /* boost::function's operator() puts a bad_function_call on the stack, and the library's own
@@ -558,7 +566,7 @@ static CarParam s_params[4] = {
 };
 
 /* Tuning values (names inferred). */
-static float s_bounceScale = 0.0066666668f;
+static float s_bounceScale = 0.006667f;
 static float s_bounceLimit = 1.5f;
 static float s_springDamp = 0.8f;
 static float s_springPull = 0.1f;

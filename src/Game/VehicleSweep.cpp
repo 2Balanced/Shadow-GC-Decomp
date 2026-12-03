@@ -7,7 +7,11 @@
  * behaviour is inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching: every function but the sweep (fn_801BFFD8) matches, and all data matches. The sweep
+ * Matching since wave 51 (agent M2, tools/autowant.py + colsim): the sweep's call of fn_80021934
+ * goes through an inline (SweepHits) taking the filter, and the world comes from an inline
+ * (SweepWorld) assigned to the declared local: the first gives the node, the object and &filter
+ * retail's r19/r18/r17, the second the world and the hits retail's r21/r20.
+ * Before wave 51 (NonMatching): every function but the sweep (fn_801BFFD8) matched. The sweep
  * has retail's instructions and stack layout; it differs only in register allocation: 11 rows
  * since wave 44 (21 before). The loop's node and object are declared at the top with the other
  * scalars and the node is assigned in the loop's test, as in Game/TVehicleCarMove.cpp's and
@@ -244,6 +248,16 @@ static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
 /* Sweeps a sphere of radius around position along velocity through the world, sliding along what
  * it touches (along the slope when slide is set) at most count times; chara gets the character
  * last touched. Whether it touched anything. */
+/* The sweep's query and the world it runs in (names inferred). */
+static inline CollisionResultList *SweepHits(void *world, const UnkSphere_80021C04 *sphere, const Vec3f *move,
+                                             CollisionResultList *previous, const UnkSweepFilter_801BFF9C *filter) {
+    return fn_80021934(world, sphere, move, 3, 1, previous, AcceptHit, filter, 0);
+}
+
+static inline void *SweepWorld() {
+    return fn_80020D40();
+}
+
 extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *velocity, bool slide,
                             boost::weak_ptr<CharInfo> *chara, int count, float radius) {
     void *world;
@@ -254,7 +268,7 @@ extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Ve
     CollisionResultList *previous;
     bool hit;
     bool again;
-    world = fn_80020D40();
+    world = SweepWorld();
     previous = 0;
     UnkSphere_80021C04 sphere;
     fn_80021C04(&sphere, position, radius);
@@ -272,7 +286,7 @@ extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Ve
         again = false;
         Vec3f start;
         fn_800091EC(&start, &move);
-        hits = fn_80021934(world, &sphere, &move, 3, 1, previous, AcceptHit, self, 0);
+        hits = SweepHits(world, &sphere, &move, previous, self);
         if (previous != 0) {
             fn_80026FB4(previous, 1);
             previous = 0;

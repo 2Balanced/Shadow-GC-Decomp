@@ -2321,6 +2321,7 @@ waves of blind shapes):
   appears with `#pragma opt_propagation off` (the wait loops then match), which costs the `i = 0`
   folding of three induction pointers (13 rows).
 
+
 ## The copied zero and inline loops (wave 51, agent R5)
 
 - **`li i,0; mr off,i; mr val,i` means the loop was expanded from an inline function.** GC/2.7

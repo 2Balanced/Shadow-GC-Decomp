@@ -44,7 +44,14 @@
  *   it (the unit has no extab, so no out-of-line copy is emitted; registers unchanged, 13 rows).
  *   Traced again (v40 &filter, v53 AcceptHit, v41 counter, v39 object): colsim --want finds no
  *   single change and --greedy stops at 3 wrong; the counter as an up-counting loop, a local
- *   counter, while and do-while forms give 14 to 20 rows (probes/Game_VehicleColliMove_W49.py). */
+ *   counter, while and do-while forms give 14 to 20 rows (probes/Game_VehicleColliMove_W49.py).
+ * Wave 51 (agent M2, tools/autowant.py + colsim): &filter now comes from an inline that writes to its
+ *   own parameter (SettleFilter, the lever of Game/NpcControlSonicType): 13 rows to 10, AcceptHit's
+ *   address r28 and &filter r27 as in retail. Left: the hidden return pointer r30 and the counter
+ *   r25 where retail has r29 and r30, and the object r29 for r25; colsim's only single change is
+ *   the return pointer numbered above the locals (53.5 and up), then 3 wrong. Inline wrappers
+ *   round fn_80021CA4/fn_80021E24 (with self or &filter), the world through an inline, the object
+ *   through an inline, and the counter declared at every position or in the for give 10 to 29. */
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
@@ -644,6 +651,12 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
 
 /* Moves position out of the world objects within distance below it (name inferred; direction is
  * unused). */
+/* The filter Settle passes to the tests (name inferred). */
+static inline const UnkColliMoveFilter_80333AE4 *SettleFilter(const UnkColliMoveFilter_80333AE4 *filter) {
+    filter = static_cast<const UnkColliMoveFilter_80333AE4 *>(filter);
+    return filter;
+}
+
 static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direction,
                                       float distance) {
     void *world;
@@ -663,7 +676,7 @@ static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direct
     float one = 1.0f;
     float reach = distance + one;
     float lift = distance + s_skin;
-    self = &filter;
+    self = SettleFilter(&filter);
     for (i = 3; i > 0; i--) {
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;

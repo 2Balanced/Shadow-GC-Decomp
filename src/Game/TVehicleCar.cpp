@@ -482,3 +482,15 @@ static TVehicleBase *CreateCar(int kind) {
 bool TVehicleCar::vf_0x5C() {
     return true;
 }
+
+/* Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h): this unit, linked ahead of
+ * Game/TVehicleCarMove, holds the copy of its weak vtable that the linker keeps (and then drops as
+ * unreferenced, with its RTTI). That is why retail's copy in TVehicleCarMove's .data (kept whole,
+ * 0x8053BEA4) is zero-filled: without this copy TVehicleCarMove's would be the one linked and its
+ * destructor would need Variable::~Variable, which nothing defines. The function is unused and is
+ * dropped by the linker (wave 51). */
+#include "Game/GindowsVariableEditor.h"
+
+Sonicteam::Gindows::Utility::VariableEditor::Variable *NewCarTuningVariable(float *value) {
+    return new Sonicteam::Gindows::Utility::VariableEditor::VariableBasic<float>(value);
+}

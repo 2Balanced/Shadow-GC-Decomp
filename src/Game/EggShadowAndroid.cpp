@@ -6,9 +6,7 @@
  * homes in (EggShadowAndroid::Belt) and fires lock-on missiles from eight launchers; its AI is
  * EggShadowAndroidAI (Game/EggShadowAndroidAI.cpp). File name inferred from the class. Names
  * marked "(name inferred)" are not original. Definitions are in reverse address order (deferred
- * inlining emits functions last-defined first). NonMatching (85 of 86 functions; every data section
- * matches, and with the unit linked only vfDisp_0x64 differs from retail): vfDisp_0x64's register
- * allocation (see there). */
+ * inlining emits functions last-defined first). Matching since wave 51 (vfDisp_0x64, see there). */
 /* See EnemyReferer (Game/Enemy.h): keeps EnemyTemplate's destructor out of line, as in EggPawn.cpp. */
 #define ENEMY_REFERER_DTOR
 /* See CharacterFileManager (Game/CharacterFiles.h). */
@@ -325,11 +323,23 @@ void EggShadowAndroid::vfStat_0x38() {
  * name inline). */
 /* Wave 49 (agent g2): colsim --want 'this=31, loader=30, model=29' confirms the two single
  * changes (this, v32, numbered above the loader, 35.5 to 50.5, or two more neighbours). */
+/* The enemy's motion slot (name inferred). */
+inline s32 MotionSlotOf(EggShadowAndroid *self) {
+    self = static_cast<EggShadowAndroid *>(self);
+    return self->m_enemy->m_motionBase;
+}
+
+/* Wave 51 (agent M2, tools/autowant.py + colsim, the lever of Game/NpcControlSonicType): matched.
+ * The motion slot is read through an inline that writes to its own parameter (MotionSlotOf), which
+ * keeps each inlined copy of this a variable of its own, and the file handle is a local: together
+ * they give this the two neighbours (29) that colour it first, as retail has it (this r31, loader
+ * r30, model r29). Either one alone leaves the 9 rows. */
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
-    void *model = fn_80012684(loader, m_enemy->m_motionBase, 5);
-    void *motion = fn_8001258C(loader, fn_80078C88()->GetHandle(0xC), "SHADOW.MTP");
-    m_render = fn_802CDB08(m_enemy->m_motionBase, MotionTable(lbl_805F8670, 1), model, motion);
+    void *model = fn_80012684(loader, MotionSlotOf(this), 5);
+    s32 handle = fn_80078C88()->GetHandle(0xC);
+    void *motion = fn_8001258C(loader, handle, "SHADOW.MTP");
+    m_render = fn_802CDB08(MotionSlotOf(this), MotionTable(lbl_805F8670, 1), model, motion);
 }
 
 void EggShadowAndroid::vfDisp_0x08() {
