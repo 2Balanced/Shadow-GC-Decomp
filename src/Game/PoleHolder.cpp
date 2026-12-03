@@ -8,12 +8,17 @@
  * "(name inferred)" are not original; member names are inferred. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (wave 48): every function matches except StonePole::CreateStones and
- * StonePole::Update, whose five-step loops (`for (u32 i = 0; i < 5; i++)`) retail enters with a
- * `b` to the loop test (CreateStones also copies the index into r6 in the test block); GC/2.7
- * drops that branch for every spelling tried (u32/int, while, a namespace const bound, scoped
- * pragmas, shapesearch). The .sdata2 pool also differs: retail places 0.0001f (FallingStoneHard's
- * health floor) between 0.0f and 1.0f. */
+ * Matching (wave 50). The five-step loops of StonePole::CreateStones and Update count with an int
+ * against the array's element count (an unsigned long): the test is then on the counter converted
+ * to unsigned, which GC/2.7 does not treat as a counted loop, so it keeps retail's `b` to the test
+ * (and CreateStones' index argument comes from that conversion, hence `mr r6,r30` in the test block);
+ * a u32 counter, or an int counter tested as unsigned int, drop the branch (`(u32)i < 5` and
+ * `i < 5ul` keep it too; probes/Game_PoleHolder_W50f.py, W50g.py). The subclasses of
+ * StonePole, their node tables and directions are defined just ahead of their members, after
+ * StonePole's own code: the tables then follow the boost::bind type names in .rodata, as in retail.
+ * FallingStone::OnRollEnd is inline in the class (it comes out among StonePoleFlat::OnLanded's
+ * instances, before list::begin). An unused out-of-line test pools 0.0001f where retail has it
+ * (see IsDestroyedOutOfLine). */
 #define MSL_LIST_ACCESSORS
 #define MSL_NEW_INLINE_BAD_ALLOC
 #define PTRVECTOR_ULONG
@@ -196,7 +201,7 @@ class FallingStone {
     /* The pole started to fall, landed, and the stone stops being dangerous. */
     virtual void OnFallStart();
     virtual void OnLanded();
-    virtual void OnRollEnd();
+    virtual void OnRollEnd() {}
     /* Breaks the stone into debris. */
     virtual void Break() = 0;
     /* Moves what is attached to the stone along with it. */
@@ -243,6 +248,8 @@ class FallingStoneHard : public FallingStone {
     void OnHit(AttackCallbackParam &param);
     void OnHitEnd(AttackCallbackParam &param);
     void OnAttack(AttackCallbackParam &param);
+    /* An unused out-of-line test of the health floor (name inferred; see its definition). */
+    bool IsDestroyedOutOfLine();
 
     /* 0x2C */ boost::shared_ptr<Target> m_target;
     /* 0x34 */ float m_health;
@@ -299,72 +306,6 @@ class StonePole {
 };
 SIZE_ASSERT(StonePole, 0x58);
 
-/* The motion node each stone follows, and the direction the stones roll off in, for each kind of
- * pole (names inferred). */
-static const int s_flatNodes[5] = {0xF90C5, 0xF90C6, 0xF90C7, 0xF90C8, 0xF90C9};
-static const int s_slopeNodes[5] = {0xF90D1, 0xF90D2, 0xF90D3, 0xF90D4, 0xF90D5};
-static const int s_airNodes[5] = {0xFDF49, 0xFDF4A, 0xFDF4B, 0xFDF4C, 0xFDF4D};
-
-/* StonePoleFlat (class name from RTTI). */
-class StonePoleFlat : public StonePole {
-  public:
-    StonePoleFlat(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {}
-    virtual ~StonePoleFlat();
-    virtual int GetNodeId(u32 index) {
-        return s_flatNodes[index];
-    }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
-    }
-    virtual void OnUpdate(float dt);
-    virtual void OnReload();
-    virtual void OnPlaced();
-    virtual void OnReset();
-    virtual void OnFall();
-    virtual void OnLanded();
-
-    static Vector3 s_direction;
-};
-
-/* StonePoleSlope (class name from RTTI). */
-class StonePoleSlope : public StonePole {
-  public:
-    StonePoleSlope(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
-        OnPlaced();
-    }
-    virtual ~StonePoleSlope();
-    virtual int GetNodeId(u32 index) {
-        return s_slopeNodes[index];
-    }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
-    }
-    virtual void OnUpdate(float dt);
-    virtual void OnPlaced();
-    virtual void OnLanded();
-
-    static Vector3 s_direction;
-};
-
-/* StonePoleAir (class name from RTTI). */
-class StonePoleAir : public StonePole {
-  public:
-    StonePoleAir(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
-        OnPlaced();
-    }
-    virtual ~StonePoleAir();
-    virtual int GetNodeId(u32 index) {
-        return s_airNodes[index];
-    }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
-    }
-    virtual void OnPlaced();
-    virtual void OnLanded();
-
-    static Vector3 s_direction;
-};
-
 class PoleHolder : public Gadget {
   public:
     PoleHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
@@ -398,13 +339,6 @@ inline float DynamicFloat(float value) {
 static const float s_stoneRadius = DynamicFloat(30.0f);
 static const float s_poleHeight = DynamicFloat(30.0f);
 
-/* Never used; it starts the unit's .bss (see Game/BlackBull0210.cpp). */
-static u8 s_unused[0x3C];
-Vector3 StonePoleFlat::s_direction = Vector3(0.0f, 0.0f, 0.0f);
-Vector3 StonePoleSlope::s_direction = Vector3(0.0f, -14.101201f, 68.6502f);
-Vector3 StonePoleAir::s_direction = Vector3(0.0f, -707.59344f, 0.0f);
-/* Never used; it ends the unit's .bss. */
-static u8 s_unused2[0xC8];
 
 FallingStone::FallingStone(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 index)
     : m_index(index), m_pole(pole), m_owner(owner), m_distance(0.0f) {
@@ -719,7 +653,7 @@ void StonePole::Update(float dt) {
             UnkMotionFrames frames;
             fn_80415D40(m_motion.lock().get(), 0, &frames);
             if (frames.m_frame > 70.0f) {
-                for (u32 i = 0; i < 5; i++) {
+                for (int i = 0; i < sizeof(m_holder->GetParams()->steps) / sizeof(m_holder->GetParams()->steps[0]); i++) {
                     if (m_holder->GetParams()->steps[i] == 0) {
                         FallingStone *stone = GetStone(i);
                         if (stone != 0) {
@@ -816,7 +750,7 @@ void StonePole::UpdateMatrix() {
 
 void StonePole::CreateStones() {
     m_stones.clear();
-    for (u32 i = 0; i < 5; i++) {
+    for (int i = 0; i < sizeof(m_holder->GetParams()->steps) / sizeof(m_holder->GetParams()->steps[0]); i++) {
         m_stones.push_back(CreateFallingStone(m_owner, this, i, m_holder->GetParams()->steps[i]));
     }
 }
@@ -862,6 +796,14 @@ void StonePole::Fall() {
         fn_80167448(m_particle.get(), -1);
     }
     m_state = 1;
+}
+
+/* Not called anywhere: the linker strips it from the game. The original pools FallingStoneHard's
+ * health floor (0.0001f, OnAttack) between 0.0f and Fall's 1.0f, which is what compiling an
+ * out-of-line test of it at this point of the file does (inferred from the order of the literals;
+ * see docs/research-notes.md and ElecSmallCube.cpp). */
+bool FallingStoneHard::IsDestroyedOutOfLine() {
+    return m_health < 0.0001f;
 }
 
 void StonePole::SetupCollision() {
@@ -913,6 +855,80 @@ void StonePole::DrawRange() {
                 m_holder->m_params.rangeR);
 }
 
+/* The motion node each stone follows, and the direction the stones roll off in, for each kind of
+ * pole (names inferred). */
+static const int s_flatNodes[5] = {0xF90C5, 0xF90C6, 0xF90C7, 0xF90C8, 0xF90C9};
+static const int s_slopeNodes[5] = {0xF90D1, 0xF90D2, 0xF90D3, 0xF90D4, 0xF90D5};
+static const int s_airNodes[5] = {0xFDF49, 0xFDF4A, 0xFDF4B, 0xFDF4C, 0xFDF4D};
+
+/* StonePoleFlat (class name from RTTI). */
+class StonePoleFlat : public StonePole {
+  public:
+    StonePoleFlat(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {}
+    virtual ~StonePoleFlat();
+    virtual int GetNodeId(u32 index) {
+        return s_flatNodes[index];
+    }
+    virtual const Vec3f *GetDirection() {
+        return reinterpret_cast<const Vec3f *>(&s_direction);
+    }
+    virtual void OnUpdate(float dt);
+    virtual void OnReload();
+    virtual void OnPlaced();
+    virtual void OnReset();
+    virtual void OnFall();
+    virtual void OnLanded();
+
+    static Vector3 s_direction;
+};
+
+/* StonePoleSlope (class name from RTTI). */
+class StonePoleSlope : public StonePole {
+  public:
+    StonePoleSlope(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
+        OnPlaced();
+    }
+    virtual ~StonePoleSlope();
+    virtual int GetNodeId(u32 index) {
+        return s_slopeNodes[index];
+    }
+    virtual const Vec3f *GetDirection() {
+        return reinterpret_cast<const Vec3f *>(&s_direction);
+    }
+    virtual void OnUpdate(float dt);
+    virtual void OnPlaced();
+    virtual void OnLanded();
+
+    static Vector3 s_direction;
+};
+
+/* StonePoleAir (class name from RTTI). */
+class StonePoleAir : public StonePole {
+  public:
+    StonePoleAir(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
+        OnPlaced();
+    }
+    virtual ~StonePoleAir();
+    virtual int GetNodeId(u32 index) {
+        return s_airNodes[index];
+    }
+    virtual const Vec3f *GetDirection() {
+        return reinterpret_cast<const Vec3f *>(&s_direction);
+    }
+    virtual void OnPlaced();
+    virtual void OnLanded();
+
+    static Vector3 s_direction;
+};
+
+/* Never used; it starts the unit's .bss (see Game/BlackBull0210.cpp). */
+static u8 s_unused[0x3C];
+Vector3 StonePoleFlat::s_direction = Vector3(0.0f, 0.0f, 0.0f);
+Vector3 StonePoleSlope::s_direction = Vector3(0.0f, -14.101201f, 68.6502f);
+Vector3 StonePoleAir::s_direction = Vector3(0.0f, -707.59344f, 0.0f);
+/* Never used; it ends the unit's .bss. */
+static u8 s_unused2[0xC8];
+
 StonePoleFlat::~StonePoleFlat() {}
 
 void StonePoleFlat::OnUpdate(float dt) {
@@ -933,8 +949,6 @@ void StonePoleFlat::OnPlaced() {}
 void StonePoleFlat::OnReset() {}
 
 void StonePoleFlat::OnFall() {}
-
-void FallingStone::OnRollEnd() {}
 
 void StonePoleFlat::OnLanded() {
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();

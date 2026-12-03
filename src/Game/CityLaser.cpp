@@ -8,18 +8,18 @@
  * from the type name. Names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (77/78 functions; wave 48): SetState is 3 rows off, all in the scheduling of the
- * firing collider's call (retail moves the height into f1 before the manager into r4); the
- * parameter orders of fn_800C7A84, a named or inline manager, and the scoped pragmas did not move
- * it. Everything else, the vector of weak collider pointers included (MSL_VECTOR_MIDDLE,
- * MSL_VECTOR_ERASE, MSL_ALGORITHM_REMOVE_IF), matches. */
-/* Wave 49 (agent g2, probes/Game_CityLaser_W49.py): an instruction ORDER residue for the
- * scheduler work (retail: li r0,0; fmr f1,f31; stw r0,8(r1); mr r4,r3; lfs f2,s_beamRadius;
- * GC/2.7 puts mr r4 and the stw first and the lfs after the two addi). The height written as the
- * expression, a const or cast height, the radius in a local (before or after the vectors) and the
- * manager in a local give 6 to 62 rows. */
+ * Matching (wave 50). SetState's last scheduling residue was closed in wave 49 by the const
+ * s_beamRadius (docs/research-notes.md, 'The instruction scheduler'). The link needed three more
+ * things, all about where the weak instances come out: ~CityLaser defined out of line between the
+ * constructor and Update, with the checked_delete specialization below (as in EnergyCore.cpp);
+ * MSL_VECTOR_DESTROY_ALL_LATE + MSL_VECTOR_DESTROY_ALL_FIRST with <vector_impl> at the end, which
+ * puts destroy_all after reserve (as in BasicMessage.cpp); and the end iterator of the erase bound
+ * first (const reference, which keeps retail's registers), so vector::end is referenced before
+ * vector::begin and comes out after it (as in StageCameraPostProcess.cpp). */
 #define MSL_ALGORITHM_COPY
 #define MSL_ALGORITHM_REMOVE_IF
+#define MSL_VECTOR_DESTROY_ALL_LATE
+#define MSL_VECTOR_DESTROY_ALL_FIRST
 #define MSL_VECTOR_ERASE
 #define MSL_VECTOR_MIDDLE
 #include <algorithm>
@@ -181,6 +181,7 @@ static bool IsExpired(boost::weak_ptr<CharaColliBase> collider) {
 class CityLaser {
   public:
     CityLaser(CityLaserHolder *holder, UnkPlacement_800C9CD0 *owner);
+    ~CityLaser();
 
     /* Method names are inferred. */
     /* Waits, counts down and fires. */
@@ -211,6 +212,20 @@ class CityLaser {
     /* 0x3C */ u8 m_switchId;
 };
 SIZE_ASSERT(CityLaser, 0x40);
+
+/* Deletes a laser (name inferred; see checked_delete below). */
+inline void DeleteCityLaser(CityLaser *laser) {
+    delete laser;
+}
+
+/* Retail keeps boost::checked_delete<CityLaser> out of line and ~CityLaser at its own place, behind
+ * Update's instances; this specialization calls an inline helper, which gives retail's code and
+ * order (as in EnergyCore.cpp and Rocket.cpp; see docs/research-notes.md). */
+namespace boost {
+template<> inline void checked_delete<CityLaser>(CityLaser *x) {
+    DeleteCityLaser(x);
+}
+} // namespace boost
 
 class CityLaserHolder : public Gadget {
   public:
@@ -250,6 +265,8 @@ CityLaser::CityLaser(CityLaserHolder *holder, UnkPlacement_800C9CD0 *owner)
     fn_800C9E60(owner, &m_switchId);
     m_model = fn_8015F800(1, "CITYLASER.BIN");
 }
+
+CityLaser::~CityLaser() {}
 
 void CityLaser::Update(float dt) {
     switch (m_state) {
@@ -291,7 +308,8 @@ void CityLaser::Update(float dt) {
                     contacts = reinterpret_cast<UnkColliContacts_8001EE04 *>(
                         reinterpret_cast<u8 *>(m_collider.get()) + 0xC);
                     if (contacts != 0) {
-                        m_hits.erase(std::remove_if(m_hits.begin(), m_hits.end(), IsExpired), m_hits.end());
+                        boost::weak_ptr<CharaColliBase> *const &last = m_hits.end();
+                        m_hits.erase(std::remove_if(m_hits.begin(), m_hits.end(), IsExpired), last);
                         UnkDebugLine_80020A20 beam;
                         ((void *(*)(void *, const Vec3f &, const Vec3f *))fn_80020A20)(
                             &beam,
@@ -511,3 +529,5 @@ GadgetClassDesc lbl_805240A0 = {
     "CityLaser", fn_800E0984, fn_800E0980, CityLaserHolder::Instantiate, 0, 0, 0x3EA, 1, 0, 10,
     lbl_80524000,
 };
+
+#include <vector_impl>

@@ -1856,7 +1856,7 @@ config.libs = [
             Object(Matching, "Game/PlayerWeaponBase.cpp"),
             Object(Matching, "Game/PlayRecord.cpp"),
             Object(Matching, "Game/PoisonGas.cpp"),
-            Object(NonMatching, "Game/PoleHolder.cpp"),
+            Object(Matching, "Game/PoleHolder.cpp"),
             Object(Matching, "Game/PooledListPool.cpp"),
             Object(Matching, "Game/PopFooting.cpp"),
             Object(Matching, "Game/PowerDeviceCage.cpp"),
