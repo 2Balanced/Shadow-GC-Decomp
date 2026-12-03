@@ -1754,7 +1754,7 @@ config.libs = [
             Object(Matching, "Game/NpcControlFlyType.cpp"),
             Object(Matching, "Game/NpcControlNoControl.cpp"),
             Object(Matching, "Game/NpcControlRestartFollow.cpp"),
-            Object(NonMatching, "Game/NpcControlSonicType.cpp"),
+            Object(Matching, "Game/NpcControlSonicType.cpp"),
             Object(Matching, "Game/NpcDoomsEye.cpp"),
             Object(Matching, "Game/NpcDoomsEyeMotion.cpp"),
             Object(Matching, "Game/NpcEggMonitor.cpp"),

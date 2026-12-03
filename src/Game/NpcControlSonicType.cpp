@@ -7,8 +7,7 @@
  * holds the NPC managers' accessor (fn_8006F754) and the clamp, min and max of floats that other
  * units call by their addresses. File name from the RTTI name; function and member names are
  * inferred. Definitions are in reverse address order (deferred inlining emits functions
- * last-defined first). NonMatching: 86 of 87 functions match (UpdateAttack differs in the place of
- * one instruction; see there); the rest of the unit links byte for byte (checked as Matching). */
+ * last-defined first). Matching (wave 51: UpdateAttack was the last function; see there). */
 #define CHARCOMMAND_IMPLEMENTATION
 #define CHARCOMMAND_PLAYER_COMMANDS
 #define CHARCOMMAND_INLINE_BASE
@@ -159,10 +158,16 @@ inline Vec3f Scaled(const Vec3f *v, float scale) {
     return fn_8040CDA8(v, scale);
 }
 
-/* The parameters of a player's character (the table through a local: see UpdateAttack). */
+/* The parameters of a player's character. The table is a local moved on by the kind, and the
+ * player parameter is written to, so that GC/2.7 keeps the inlined argument in a variable: the
+ * player is then loaded first, the table's address formed next and the kind's offset last, which
+ * gives retail's registers (player r4, table r3, offset r0) with copy propagation on (wave 51; see
+ * UpdateAttack). */
 inline const UnkCharaParam_804F1834 &CharaParam(PlayerBase *player) {
+    player = static_cast<PlayerBase *>(player);
     const UnkCharaParam_804F1834 *table = lbl_804F1834;
-    return table[Fields(player)->m_kind];
+    table += Fields(player)->m_kind;
+    return *table;
 }
 
 /* Returns x (an inline call, so that the accessors below are not inlined themselves; deferred
@@ -638,61 +643,16 @@ void NpcSonicType::UpdateState(float dt) {
     }
 }
 
-/* NonMatching (2 instructions): retail computes the character table's address in r3 and the
- * offset in r0 (both homing-attack checks), which GC/2.7 does only with the table in a local of
- * CharaParam and copy propagation off for the function (about 15 earlier shapes, and some 30 in
- * wave 41, probes/Game_NpcControlSonicType_W41.py, swap them: 8 instructions). With propagation
- * off, the address of the empty weak_ptr passed to WatchJump is set before the other arguments
- * (addi r5 two rows early), where retail sets it last. Wave 42 (probes/Game_NpcControlSonicType_W42.py):
- * with scheduling off the two orders show where it comes from: with propagation on GC/2.7
- * evaluates the kind and its offset first and builds the table's address last, right before the
- * add (so the sum takes the offset's register), and with it off the table's copy comes first, as
- * retail has it, but so does the temporary's address. Other optimiser pragmas in its place
- * (dead assignments off gives the same 2 rows; common subexpressions, lifetimes, strength
- * reduction, loop invariants and unrolling off give 2 or 8), the pragma reset inside the body,
- * the WatchJump statement in braces, a comma expression, a cast to void, a typedef of the
- * weak_ptr, 0.0 or 0 for the delay, and the table through ParamTable()/ParamEntry() inline
- * helpers, a comma expression or a byte offset with propagation on (8 to 12 rows) leave it.
- * EggShadowAndroid::vfDisp_0x64 (Game/EggShadowAndroid.cpp) is left with the same residual: a
- * temporary passed by reference whose address GC/2.7 copies at its construction when propagation
- * is off.
- * Wave 43 (probes/Game_NpcControlSonicType_W43*.py): with propagation on, the kind read in a one-
- * pass loop (the Game/PlayerBehaviorJumpDash shape), the checks as nested ifs, the table written
- * out at both sites (player r3, table r4), and CharaParam defined under its own propagation-off
- * region give 8 to 14 rows; with it off, the temporary through a cast, a reference helper or
- * parentheses, and the WatchJump constructor's parameters by value, float first, float in the
- * middle, the leader first or a double delay keep the address first (2 to 5 rows); each optimizer
- * pragma (common subexpressions, loop invariants, lifetimes, pointer analysis on, strength
- * reduction, dead assignments, dead code, scheduling) alone and in pairs gives 2 rows or more. */
-/* Wave 46 (agent g1, build/t's allocator trace, probes/Game_NpcControlSonicType_W46g1.py): with
- * propagation on, the table's address is a back-end temporary created after the kind's offset
- * (v53 above v51), so it is coloured first and takes r0; under the pragma it keeps the declared
- * table's place (r3). Ten spellings of CharaParam's body (the kind in a local of every type, the
- * index or sum reversed, a byte offset, a const or void pointer, a default argument) keep 8 rows
- * without the pragma and 2 with it.
- * Wave 47 (agent g2, probes/Game_NpcControlSonicType_W47g2.py): CharaParam now gives retail's
- * code without the pragma too (2 rows either way), so only the temporary is left: its address is
- * the new expression's cleanup temporary (v34 in tools/alloctrace.py's --ir), formed at the top
- * of the argument set-up with or without propagation. WatchJump's weak_ptr and delay as default
- * arguments, the new expression in an inline function (46 rows) and an int literal delay leave it. */
-/* Wave 49 (agent g3, tools/schedtrace.py, probes/Game_NpcControlSonicType_W49g3.py): under the
- * pragma the temporary's address is a value of its own copied to r5, so in the first pass it has
- * height 2 and is urgent in cycle 0; the allocator then deletes the copy and the block is scheduled
- * again from that order, addi r5 first. Without the pragma that block is retail's, but CharaParam's
- * table address is then a back-end temporary numbered above the kind's load (colsim: the kind
- * must be numbered after the table at both sites; 8 rows). Default argument, split or two-step
- * definitions, the kind first or last, pointer arithmetic, kind[table], a u32 index, a byte
- * offset, register, a reference to the first entry, a row pointer and a static table keep 8 (20
- * for the static); opt_dead_assignments off in place of the pragma gives the same 2 rows, the
- * other optimizer pragmas 8 or more. */
-/* Wave 50 (agent L6, probes/Game_NpcControlSonicType_W50L6.py): under the pragma the temporary's
- * ADDI frees the copy to r5, so it takes cycle 0 even when not urgent (a float local for the delay
- * makes the critical path 3: 4 rows). Without the pragma the order of the table's lis/addi
- * against the index decides the registers (wanted: player, table, kind): an index through a
- * player variable (CharaParam's parameter, any spelling or cast of the index) is generated before
- * the table, and the direct lbl_804F1834[Fields(m_npc.get())->m_kind] puts the table before the
- * player as well (player r3, table r4; 9 or 10 rows, at both sites and in every mix of 4 forms). */
-#pragma opt_propagation off
+/* Matches since wave 51 (agent M4, probes/Game_NpcControlSonicType_W51M4.py). Two things were
+ * in conflict: retail forms the character table's address in r3 with the player in r4 and the
+ * kind's offset in r0 (both homing-attack checks), which GC/2.7 gave only with copy propagation
+ * off for the function; but with it off the address of the empty weak_ptr passed to WatchJump is a
+ * value of its own copied to r5, which the first scheduling pass puts first (addi r5 two rows
+ * early; waves 41 to 50 tried some 150 shapes on either side). With propagation on, CharaParam now
+ * moves a table local on by the kind (an inline local, numbered ahead of the back end's
+ * temporaries) and writes to its player parameter, which keeps the inlined argument in a
+ * variable loaded first: tools/colsim.py on the traced graph wanted exactly that numbering
+ * (player, table, kind). The temporary's address then goes straight to r5 as in retail. */
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)Sub(&m_destination, &m_npc->m_position));
@@ -763,8 +723,6 @@ void NpcSonicType::UpdateAttack(float dt) {
         break;
     }
 }
-
-#pragma opt_propagation reset
 
 void NpcSonicType::UpdateFollow(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();

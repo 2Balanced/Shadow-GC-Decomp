@@ -2092,3 +2092,21 @@ waves of blind shapes):
   CRI/cftcnv.c's 8-byte-aligned tables): a separate `#pragma force_active` array was still dropped
   by our link in this C unit; one 0x18-byte object (dtk's size for the symbol) holding the handle
   and the unused words links.
+## Inline parameters written to (wave 51, agent M4)
+
+- **A pragma conflict resolved by an inline instead.** Game/NpcControlSonicType UpdateAttack needed
+  `opt_propagation off` for the character table's registers (player r4, table r3, offset r0) and
+  propagation on for the WatchJump temporary (off, its address is a copy to r5 that the first
+  scheduling pass puts first). colsim on the propagation-on graph wanted the creation order
+  player, table, kind (the table's lis numbered between the player load and the kind load). The
+  inline accessor now writes to its pointer parameter (`player = static_cast<PlayerBase *>(player);`,
+  which keeps the inlined argument a variable loaded first) and moves a table local on by the kind
+  (`table += kind; return *table;`, an inline local numbered ahead of the back end's temporaries):
+  0 rows with propagation on, unit Matching (probes/Game_NpcControlSonicType_W51M4.py). The same
+  lever may fit Game/EggShadowAndroid vfDisp_0x64 (the same temporary-address residue).
+- **What did not carry over:** a declared pointer local holding a constant address (Game/
+  DevilDoomCtrlUnitPsychoObject's group table) is removed whatever is written to it, propagation
+  off included; and a float local initialised from an inline's result is coalesced before
+  scheduling (no extra fmr in the first pass, unlike the integer copies of wave 50).
+- **autowant needs the mangled name for the objects** when the compiler's name differs (C++
+  methods): wrap it so fnside reads the mangled symbol, else it aligns 0 nodes.

@@ -52,6 +52,13 @@
  * the sums written in the loops reload in the loop, an inline FirstType(), *s_groupTypes, a
  * non-const table and the groups as an inline function (152 rows) do not do it; neither does any
  * single added or removed neighbour (build/t/cs2.py search).
+ * Wave 51 (agent M4, probes/Game_DevilDoomCtrlUnitPsychoObject_W51M4.py): colsim's two single fixes
+ * are the group-1 table address numbered between first2 and first (a declared local there) or
+ * first numbered after the address (a back-end temporary). A `types` local declared between them
+ * stays propagated away however it is written (self-assigned, through an inline function that
+ * writes its parameter, moved on by `first - first`, with propagation and common subexpressions
+ * off: 6 to 57 rows); first as a const or late-declared local is still a declared local (110);
+ * with no first variable the loop reloads s_groupTypes[0] (31).
  */
 #include <boost/function.hpp>
 

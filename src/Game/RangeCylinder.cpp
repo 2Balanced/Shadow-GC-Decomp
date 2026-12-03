@@ -50,6 +50,10 @@
  *   ahead of the store (inline setter, named copy, under propagation or dead assignments off) is
  *   coalesced before scheduling; scheduling once/off 66/122 rows. Retail's first-pass DAG must
  *   differ from ours in a way the final code does not show.
+ * - HitRim, wave 51 (agent M4, probes/Game_RangeCylinder_W51M4.py): with this DAG the first pass
+ *   cannot put py first (store 2+2+3 above r2 + q, py 3+3: 31 against 30, both urgent, each frees
+ *   one). py from an inline function into a plain local (a copy the allocator deletes would add
+ *   an fmr's latency to py's chain) is coalesced before scheduling here: 28 rows.
  * fn_80030E08, cylinder against cylinder, matches since wave 42 with its two shapes as pointers to
  * const (see there): retail loads the middle column's x before the other two columns and the
  * cylinders' sizes between the third column's stores, which GC/2.7 does only through pointers to
