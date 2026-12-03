@@ -14,7 +14,16 @@
  * store forms, strength-reduced spellings or inlined row helpers tried in wave 42 does
  * (probes/RenderWare_RwImageResample_W42b.py); fn_8048A96C (RwImageCreateResample, 108 rows)
  * inlines RwImageResample twice and differs where that does (retail also reorders the flag update
- * in its inlined copies). C, cflags_rw_core (configure.py). */
+ * in its inlined copies).
+ * Wave 51 (R3, alloctrace/colsim): retail's order needs the four row locals pushed in the first
+ * colouring pass, before the parameters. Writing the body as a static inline function that
+ * fn_8048A790 returns turns the parameters and locals into expansion locals, numbered in
+ * declaration order: with the outer locals declared destHeight, destWidth, yStep, srcY, xStep, y
+ * and the row locals pixel, x, srcYEnd, srcX the parameters and outer locals take retail's
+ * registers and only the row locals are left (19 rows): pixel's degree (27) is the only one under
+ * 29, so it is pushed first and coloured last (r20) where retail has r23; srcX would need two
+ * neighbours fewer (probes/RenderWare_RwImageResample_W51R3*.py). Not applied: it takes
+ * fn_8048A96C from 108 rows to 151. C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);

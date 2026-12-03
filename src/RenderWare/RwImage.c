@@ -20,9 +20,15 @@
  * `#pragma opt_propagation off` around it: the palette indexed by the column, `maskPalette[src[x]]`,
  * gives retail's slwi where `*src++` masks the byte with rlwinm, and the mask copy's locals are
  * declared and assigned in the orders an exhaustive search found (W46b, W46c); left is the stride
- * in r7 for retail's r3 and the loops' cursors one register off), fn_804886CC (the directory length and the buffer size trade
- * r27/r28), fn_80488B94 (the image and the mask name trade r30/r31), fn_8048915C (register
- * numbering) and fn_804894B8 (retail unrolls the gamma loop by four, GC/2.7 by two).
+ * in r7 for retail's r3 and the loops' cursors one register off; wave 51: the column counter
+ * declared in the outer case block is worse, W51R3g), fn_804886CC (the directory length and the
+ * buffer size trade r27/r28; wave 51: a declared size local after the length gives retail's
+ * length register but the sum then takes r3 where retail keeps both steps in r27,
+ * probes/RenderWare_RwImage_W51R3e.py) and fn_8048915C (register numbering; retail's
+ * palette-case temporaries take r0 because its source stride is coloured into r9).
+ * Wave 51 (R3): fn_804894B8 matches with `#pragma ppc_unroll_instructions_limit 128` (the back
+ * end's counter-loop unroller, not the opt_unroll_* pragmas) and fn_80488B94 with the image read
+ * one inline level deeper than the mask read and the read structs owned by the caller.
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -454,11 +460,11 @@ const char *fn_80488B58(const char *name) {
 
 /* RwImageRead without the plugin step: the format from the name's extension, the file from the
  * image path. */
-static inline RwImage *ImageReadFile(const char *name) {
+static inline RwImage *ImageReadFile(const char *name, rwImageReadData *data) {
     const char *start;
     const char *found;
-    const char *extension;
     rwImageFormat *format;
+    const char *extension;
 
     found = RWSTRRCHR(name, ':');
     if (found) {
@@ -477,12 +483,10 @@ static inline RwImage *ImageReadFile(const char *name) {
             if (!RWSTRCMP(format->lowerExtension, extension) ||
                 !RWSTRCMP(format->upperExtension, extension)) {
                 if (format->imageRead) {
-                    rwImageReadData data;
-
-                    data.imageRead = format->imageRead;
-                    data.image = NULL;
-                    fn_804886CC(name, 5, (const char *(*)(char *, void *))fn_80488A04, &data);
-                    return data.image;
+                    data->imageRead = format->imageRead;
+                    data->image = NULL;
+                    fn_804886CC(name, 5, (const char *(*)(char *, void *))fn_80488A04, data);
+                    return data->image;
                 }
                 return NULL;
             }
@@ -492,13 +496,24 @@ static inline RwImage *ImageReadFile(const char *name) {
     return NULL;
 }
 
+/* RwImageRead's entry, a second level of inlining over the path read. RwImageReadMaskedImage reads
+ * the image through it and the mask directly: with both reads expanded at the same depth the
+ * image's result is numbered above the mask's (retail colours the mask first); the read structs
+ * are the caller's, declared image first, which keeps retail's stack slots (wave 51, colsim,
+ * probes/RenderWare_RwImage_W51R3b.py .. W51R3d.py). */
+static inline RwImage *ImageReadFileW(const char *name, rwImageReadData *data) {
+    return ImageReadFile(name, data);
+}
+
 /* RwImageReadMaskedImage. */
 RwImage *fn_80488B94(const char *imageName, const char *maskName) {
-    RwImage *image = ImageReadFile(imageName);
+    rwImageReadData imageData;
+    rwImageReadData maskData;
+    RwImage *image = ImageReadFileW(imageName, &imageData);
 
     if (image) {
         if (maskName && *maskName) {
-            RwImage *mask = ImageReadFile(maskName);
+            RwImage *mask = ImageReadFile(maskName, &maskData);
 
             if (!mask) {
                 fn_80487DB0(image);
@@ -629,7 +644,12 @@ static inline void ImageGammaCorrectColors(RwRGBA *dst, const RwRGBA *src, s32 c
     }
 }
 
-/* RwImageGammaCorrect. */
+/* RwImageGammaCorrect. Retail's colour loops are unrolled by four by the back end's counter-loop
+ * unroller: GC/2.7's default instruction limit (70) allows two copies, 72 and above four, 200 eight
+ * (wave 51, probes/RenderWare_RwImage_W51R3.py; the opt_unroll_* pragmas are the IR unroller's and
+ * do not touch these loops). The pragma stays in force for the rest of the file, which it does
+ * not change. */
+#pragma ppc_unroll_instructions_limit 128
 RwImage *fn_804894B8(RwImage *image) {
     switch (image->depth) {
     case 4:

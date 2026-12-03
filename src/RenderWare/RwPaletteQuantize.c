@@ -30,6 +30,16 @@
  * `#pragma opt_strength_reduction off` around it, 160 without; wave 43's pragma sweep,
  * probes/RenderWare_W43_pragmas_b.py),
  * fn_8048F5D0 (registers, 148 rows), fn_8048FAB0 (99 rows).
+ * Wave 51 (R3), link blockers outside the rows: PalQuantLeafAddPixel is `static inline` (as a plain
+ * static GC/2.7 also emitted it out of line, 0x128 bytes retail does not have) and fn_804900D4 is
+ * global (as a static inline its out-of-line copy went to the end of .text; retail has it ahead of
+ * fn_804903F8). Still open: fn_8048F1E4's depth-limited call goes to the out-of-line
+ * PalQuantLeafColour (0xDC bytes retail lacks) where retail calls fn_8048DAC8. Calling fn_8048DAC8
+ * from fn_8048F1E4 with one body for both: every channel declaration order, scope and type, the
+ * reciprocal inline or in a variable, CSE'd conversions and a pragma scoped to the standalone
+ * definition leave either fn_8048DAC8 6 rows (g and a trade r4/r6) or fn_8048F1E4 17 or more
+ * (probes/RenderWare_RwPaletteQuantize_W51R3*.py); a separate inline walk copy that calls
+ * fn_8048DAC8 changes the inlining nesting.
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
@@ -235,7 +245,7 @@ rwPalQuantNode *fn_8048DBEC(rwPalQuant *pq, rwPalQuantNode *node, u32 address, s
 
 /* _rwPalQuantAddImage: every pixel's colour goes to its leaf with the given weight. */
 /* A pixel's weighted colour (the bits below the leaf's address) added to its leaf. */
-static void PalQuantLeafAddPixel(rwPalQuantLeaf *leaf, RwRGBA *color, f32 weight) {
+static inline void PalQuantLeafAddPixel(rwPalQuantLeaf *leaf, RwRGBA *color, f32 weight) {
     u8 mask = (1 << (8 - palQuantDepth)) - 1;
     RwRGBAReal c;
 
@@ -809,7 +819,7 @@ RwBool fn_8048FED8(rwPalQuant *pq) {
 
 /* Frees a subtree (retail inlines it into itself eight levels deep). */
 #pragma inline_depth(8)
-static inline void fn_804900D4(rwPalQuant *pq, rwPalQuantNode *node, int level) {
+void fn_804900D4(rwPalQuant *pq, rwPalQuantNode *node, int level) {
     if (node != NULL) {
         if (level > 0) {
             int i;
