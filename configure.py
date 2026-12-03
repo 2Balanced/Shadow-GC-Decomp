@@ -1906,7 +1906,7 @@ config.libs = [
             Object(Matching, "Game/RangeBase.cpp"),
             Object(Matching, "Game/RangeBox.cpp"),
             Object(Matching, "Game/RangeCapsule.cpp"),
-            Object(NonMatching, "Game/RangeCylinder.cpp"),
+            Object(Matching, "Game/RangeCylinder.cpp"),
             Object(Matching, "Game/RangePlane.cpp"),
             Object(Matching, "Game/RangeSphere.cpp"),
             Object(Matching, "Game/RangeTriangle.cpp"),

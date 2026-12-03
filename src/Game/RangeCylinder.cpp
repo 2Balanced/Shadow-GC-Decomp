@@ -6,8 +6,9 @@
  * inferred. Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
  *
- * Not matching yet (unit NonMatching, 42/43; the functions are in retail's order):
- * - HitRim (18 of 190 rows): the same instructions in the same order, but the float registers of
+ * Matching since wave 52 (agent G2): HitRim closed with reused scratch variables under
+ * `#pragma opt_lifetimes off` (see the comment at the function). History of the earlier attempts:
+ * - HitRim (18 of 190 rows until wave 52): the same instructions in the same order, but the float registers of
  *   the quartic's coefficients differ (the box's lowered z sits in f8 here and f5 in retail, which
  *   moves five others). What got it this far: the scale of the rim goes through the inline product
  *   `Scaled` (its by-value scale is read before the vector is built), the coefficients are
@@ -611,6 +612,12 @@ float DistanceSq2D(const Vec2f *point, const Vec2f *direction) {
     return fn_8040CCD4(point);
 }
 
+/* The rim test reuses its scratch variables (pz takes the cylinder's radius, r4 first holds k2 squared,
+ * inv first holds the sphere's radius) and is compiled with the lifetime pass off, so that each name is
+ * one value: the radius load then waits on py's fnmsubs as well as on the store back to p.z, which puts
+ * py first in the first scheduling pass, and the declaration order (inv first, py and r4 early) gives
+ * retail's float registers (wave 52, agent G2, probes/Game_RangeCylinder_W52G2.py). */
+#pragma opt_lifetimes off
 bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *direction,
                            UnkColliContact_8001FF00 *result, float height) {
     float angleA;
@@ -618,17 +625,24 @@ bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
     fn_8003B8F4(direction, &angleA, &angleB);
     Fn8040CopyVector3 d(fn_8040D044(direction, -angleB));
     Fn8040CopyVector3 p(fn_8040D044(start, -angleB));
+    float inv;
     float k = d.y / d.z;
     float pz = p.z;
+    float py;
     pz -= height;
     float k2 = k * k + 1.0f;
-    float py = p.y - k * pz;
+    float r4;
+    py = p.y - k * pz;
     p.z = pz;
-    float inv = 1.0f / (k2 * k2);
+    r4 = k2 * k2;
     float q = py * py + p.x * p.x;
-    float r2 = m_cylinder.m_radius * m_cylinder.m_radius;
-    float e = r2 + q - sphere->m_radius * sphere->m_radius;
-    float r4 = 4.0f * r2;
+    pz = m_cylinder.m_radius;
+    float r2 = pz * pz;
+    inv = sphere->m_radius;
+    float s2 = inv * inv;
+    float e = r2 + q - s2;
+    inv = 1.0f / r4;
+    r4 = 4.0f * r2;
     float b = 2.0f * k * py;
     float c3 = 2.0f * k2 * b;
     float c2 = b * b + 2.0f * e * k2 - k * (r4 * k);
@@ -670,6 +684,8 @@ bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
     }
     return false;
 }
+
+#pragma opt_lifetimes reset
 
 bool RangeCylinder::HitTop(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                            const Vec3f *direction, UnkColliContact_8001FF00 *result) {
