@@ -9,7 +9,7 @@
  * survives the gadget. Also here: Gadget's empty slot 0x14 (0x800CBC1C, which the gadget vtables
  * share) and the label function most parameter tables use (fn_800CBC20).
  *
- * Status: NonMatching (wave 49): 253/255 functions match. The unit was cut in wave 48 (text
+ * Status: Matching (wave 50): 255/255 functions, links. The unit was cut in wave 48 (text
  * 0x800CBC1C-0x800D216C, see config/GUPE8P/splits.txt). Member and method names are inferred.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined first).
  *
@@ -23,30 +23,24 @@
  * PTRVECTOR_RESERVE), and the shared std::swap of boost::function's any_pointer. fn_800D0B64 (the
  * collision callback's assignment), fn_800CC978 (shared_ptr<GiMissionTarget>::reset) and
  * fn_800CFDE4 (the result list's operator->) are extern "C" inline functions: other units call
- * them by those names. The forward declaration of std::vector before every include puts
- * vector<void *>::reserve ahead of the storage's members at the end of the unit, as in retail.
+ * them by those names.
  *
- * Open:
- * - EggCannon::AimBarrel: 6 rows, registers only. Retail keeps the angle from fn_8040F8FC in f1
- *   until after pi/180 is computed (pi in f2, 60 in f3, the ratio back in f2); GC/2.7 stores it
- *   first. Tried: DegToRad as (pi / 180) * d and d * (pi / 180); the bounds as named locals; the
- *   ratio as a local; the products written out; `float angle = ...; m_barrelAngle = angle;`;
- *   the assignment as the clamp's first argument (`fn_80070460(m_barrelAngle = angle, ...)`, the
- *   closest: pi f2, 180 f0, 60 f3, but the ratio in f4 and the store last); shapesearch's pragma
- *   sweep (opt_common_subs off: 6 rows).
- * - __sinit_FleetHolder_cpp: retail reaches s_typeTemplates and s_types through one pooled base of
- *   .data (r30 = section start, offsets 0x30/0x64/0x94/0x98); GC/2.7 addresses each by name here.
- * - Function order (link only): __vec_base::at comes out among the weak vtables' functions (after
- *   the control blocks' destructors) where retail has it after their dispose/get_deleter;
- *   copy<void **, void **> comes out behind vector<void *>::reserve where retail has it ahead of
- *   it, with the bind instances.
- * - Data: .rodata matches up to the control blocks' names (0x804B6D5C): retail then has
- *   bad_weak_ptr's and std::exception's names after EggCannon's, the bad_alloc names, and the
- *   vector error strings last (at, insert, reserve); .data's weak vtables of exception,
- *   bad_weak_ptr and sp_counted_base come out in another order and size (retail has their
- *   zero-filled copies, 32 bytes more); .sdata keeps the TNumEdit-derived RTTI records (dropped by
- *   the link) and has one RTTI record more than retail between EggCannon's and EggFleet's control
- *   blocks. .sdata2 matches. */
+ * Wave 50 closed the rest: pi is read as a const object (EggCannon::AimBarrel's loads no longer wait
+ * behind the angle's store); the two type templates are separate objects, so the static initializer
+ * references three objects of .data and pools them through one base, as retail does;
+ * MSL_NEW_INLINE_BAD_ALLOC gives the weak std::bad_alloc vtable, RTTI and names retail's .data and
+ * .rodata hold; an unused function pools 100.0f where retail has it (.sdata2). The forward
+ * declarations of __vec_base and then vector before every include order the template members at the
+ * end of the unit: __vec_base::at behind the control blocks' virtuals and the vector strings in
+ * retail's order (at, insert, reserve). Retail's code then has copy<void **, void **> and
+ * vector<void *>::reserve ahead of the storage's members, where GC/2.7 emits them behind those
+ * members (reserve, which creates the reserve string, cannot come first without the strings
+ * changing order), so
+ * configure.py's tail_code step moves reserve and every function after it, the static initializer
+ * included, behind copy (the shape of out-of-line copies in sections of their own).
+ */
+/* The weak copies of std::bad_alloc's vtable and RTTI are in retail's .data (as in Game/Bomb.cpp). */
+#define MSL_NEW_INLINE_BAD_ALLOC
 #define MSL_VECTOR_MIDDLE
 #define MSL_VECTOR_BACK
 #define MSL_VECTOR_AT
@@ -61,6 +55,9 @@
 /* GadgetCollision.h declares fn_800D0B64 as returning nothing; this unit has the game's copy,
  * which returns its first argument, and declares it below. */
 #define fn_800D0B64 fn_800D0B64_GadgetCollision
+/* GadgetUtil.h declares pi without const; this unit reads it as the const object of
+ * Game/MathConstants.h, so its loads are not held behind stores (EggCannon::AimBarrel). */
+#define lbl_805FAD38 lbl_805FAD38_GadgetUtil
 
 /* This unit's .data and .rodata are kept whole (its code reaches them through pooled base
  * addresses), with an unreferenced constant block of the original headers in .rodata (as in
@@ -71,7 +68,9 @@ static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 #include "Game/CharaColliBaseCharInfo.h"
 #include "Game/TNumEdit.h"
 static const float s_zeroVector[3] = {0.0f, 0.0f, 0.0f};
+/* Declared first, in this order: the order of the template members at the end of the unit. */
 namespace std {
+template <class T, class A> class __vec_base;
 template <class T, class A> class vector;
 }
 #include <algorithm>
@@ -111,6 +110,8 @@ void swap(boost::detail::function::any_pointer &a, boost::detail::function::any_
 #include <vector>
 #include "Game/PtrVector.h"
 #undef fn_800D0B64
+#undef lbl_805FAD38
+extern const float lbl_805FAD38; /* pi */
 
 namespace boost {
 /* boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out of line (boost
@@ -434,13 +435,11 @@ static const float s_shotRange = DynamicFloat(10000.0f);
 /* The health of each fleet type's cannons (the type records refer to them). */
 static const float s_health[2] = {80.0f, 120.0f};
 
-static EggFleetType s_typeTemplates[2] = {
-    {s_health[0], s_battleHeight, 3, s_battleNodes, s_battleSmoke, 1, 5, 0x43, {0x7346, 0x7347, 0x7348},
-     &s_battleTarget, s_battleRadius, 0},
-    {s_health[1], s_motherHeight, 8, s_motherNodes, s_motherSmoke, 0, -2, 0x44, {0x7346, 0x7347, 0x7348},
-     &s_motherTarget, s_motherRadius, 1},
-};
-static EggFleetType s_types[2] = {s_typeTemplates[0], s_typeTemplates[1]};
+static EggFleetType s_battleType = {s_health[0], s_battleHeight, 3, s_battleNodes, s_battleSmoke, 1, 5, 0x43,
+                                    {0x7346, 0x7347, 0x7348}, &s_battleTarget, s_battleRadius, 0};
+static EggFleetType s_motherType = {s_health[1], s_motherHeight, 8, s_motherNodes, s_motherSmoke, 0, -2, 0x44,
+                                    {0x7346, 0x7347, 0x7348}, &s_motherTarget, s_motherRadius, 1};
+static EggFleetType s_types[2] = {s_battleType, s_motherType};
 
 /* The parameters of the owner record. */
 struct FleetHolderParams {
@@ -755,6 +754,12 @@ void EggCannonBullet::OnAttack(AttackCallbackParam &param) {
     if (m_state != 2) {
         m_state = 2;
     }
+}
+
+/* Unused (the linker drops it): retail pools the shot offset's 100.0f between the constants of
+ * EggCannon::AimBarrel and EggCannonBullet::Tick, where this function puts it (name invented). */
+float EggCannonShotOffsetOutOfLine() {
+    return DynamicFloat(100.0f);
 }
 
 EggCannon::EggCannon(u32 index, EggFleet *fleet) : m_index(index), m_fleet(fleet) {
