@@ -26,7 +26,13 @@
  * callback's argument; fn_803FC728 also colours the inline's unit parameter ahead of the rate and
  * base).  The handle fields +0xFE0..+0xFF8 they use are spelled out in CRI/c7.h.  A stand-in that
  * the linker drops (SfdTimeStandInToFloat) puts the int-to-float constant ahead of 10000.0f in
- * .rodata, as retail has it. */
+ * .rodata, as retail has it.
+ *
+ * Wave 52 (agent C4): fn_803FD660 38 -> 2 rows: i declared ahead of hn (colsim: hn numbered
+ * below i) and the three stack words declared unit, t, st (retail's frame has st lowest). Left:
+ * the default time source's address is built in r0 and copied into r12 where retail builds it in
+ * r12 (casts, a conditional, a block local, void * and s32 spellings of the pointer leave it;
+ * probes/CRI_sfd_time_W52C4.py). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -351,12 +357,12 @@ static inline s32 HnFrameCount(SfdHn *hn) {
 
 void fn_803FD660(void) {
     SfdHn **pp = lbl_805CABA8.hn;
-    SfdHn *hn;
     s32 i;
+    SfdHn *hn;
     SfdTimeSrc src;
-    s32 st;
-    s32 t;
     s32 unit;
+    s32 t;
+    s32 st;
 
     lbl_805CABA8.f_190[8]++;
     for (i = 0; i < 8; i++, pp++) {

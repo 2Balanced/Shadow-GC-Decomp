@@ -16,9 +16,16 @@
  * registers across fn_803F0864 (a 0x20 frame with r29-r31) where every shape tried (inline
  * parameters, one-expression getters, a local assigned after fn_803FBB88, a pointer with a second
  * web, `#pragma opt_propagation off`: none keeps the pointer, wave 47) lets GC/2.7 fold them into
- * hn.  fn_803FB4C0 (wave 47): with SFD_PTS the address hn + idx * 0x74 is formed once, as
- * retail does; left are the queue pointer and the inline search's counter in each other's
- * volatile register (the counter, an inline local, is numbered above the pointer). */
+ * hn.  fn_803FB4C0 (wave 47): the address hn + idx * 0x74 is formed once, as retail does.
+ * Wave 52 (agent C4): fn_803FB4C0 matches: colsim wanted the queue pointer numbered above the
+ * inline search's counter; the pointer now comes from an inline (PtsQ) whose local holds it,
+ * assigned to a declared local q after the first store (probes/CRI_sfd_pts_W52C4.py, q4; the
+ * same assignment ahead of the store, or the getter without its local, leave 6-22 rows).
+ * fn_803FBE08 is still open: an inline parameter written to keeps retail's stream base
+ * (TimeInfoUpdate taking hn->stm as a parameter it assigns: 53 -> 28 rows, but in a saved
+ * register where retail forms it late in r6), and nothing tried keeps hn + 0x3554
+ * (probes/CRI_sfd_pts_W52C4b.py: getter inlines, parameter orders and writes, casts, array
+ * views, scoped pragmas). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */
@@ -342,8 +349,12 @@ static inline s32 PtsFind(SfdPtsRec *recs, s32 k, s32 n, s32 cap, u32 pos, u32 b
 }
 
 /* One time-stamp queue: retail forms hn + idx * 0x74 once and reaches the queue's fields at
- * their offsets in the handle (an element pointer &hn->pts[idx] folds 0x1328 into it). */
-#define SFD_PTS(hn, idx) ((SfdHn *)((u8 *)(hn) + (idx) * sizeof(SfdPts)))->pts[0]
+ * their offsets in the handle (an element pointer &hn->pts[idx] folds 0x1328 into it). The
+ * pointer is an inline's local, returned into a declared local of the caller. */
+static inline SfdHn *PtsQ(SfdHn *hn, s32 idx) {
+    SfdHn *q = (SfdHn *)((u8 *)hn + idx * sizeof(SfdPts));
+    return q;
+}
 
 s32 fn_803FB4C0(SfdHn *hn, s32 idx, u32 pos, SfdPtsRec *out) {
     u32 end;
@@ -354,11 +365,13 @@ s32 fn_803FB4C0(SfdHn *hn, s32 idx, u32 pos, SfdPtsRec *out) {
     s32 cap;
     u32 base;
     u32 size;
+    SfdHn *q;
 
     out->t = -1;
-    recs = SFD_PTS(hn, idx).buf;
-    base = SFD_PTS(hn, idx).f_00;
-    size = SFD_PTS(hn, idx).f_04;
+    q = PtsQ(hn, idx);
+    recs = q->pts[0].buf;
+    base = q->pts[0].f_00;
+    size = q->pts[0].f_04;
     if (recs == NULL) {
         return 0;
     }
@@ -366,15 +379,15 @@ s32 fn_803FB4C0(SfdHn *hn, s32 idx, u32 pos, SfdPtsRec *out) {
     if (pos >= end) {
         pos -= size;
     }
-    if (SFD_PTS(hn, idx).f_28 != 0) {
-        rd = SFD_PTS(hn, idx).f_30;
-        cap = SFD_PTS(hn, idx).f_24;
-        found = PtsFind(recs, rd, SFD_PTS(hn, idx).f_28, cap, pos, base, size, end);
+    if (q->pts[0].f_28 != 0) {
+        rd = q->pts[0].f_30;
+        cap = q->pts[0].f_24;
+        found = PtsFind(recs, rd, q->pts[0].f_28, cap, pos, base, size, end);
         if (found != -1) {
             k = (rd + found < cap) ? rd + found : rd + found - cap;
-            SFD_PTS(hn, idx).f_28 -= found;
-            SFD_PTS(hn, idx).f_30 = k;
-            *out = SFD_PTS(hn, idx).buf[k];
+            q->pts[0].f_28 -= found;
+            q->pts[0].f_30 = k;
+            *out = q->pts[0].buf[k];
         }
     }
     return 0;

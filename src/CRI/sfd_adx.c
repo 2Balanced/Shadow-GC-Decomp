@@ -31,6 +31,15 @@
  * difference a temporary of its own); fn_803EDD18 sets the work pointer through an inline
  * (SfdAdxWorkSet) and the player through SfdAdxSetup, which puts work in r30 and the player in r29
  * (11 rows left: the SJ pointer, which retail copies out of r3 with `mr.`).
+ * Wave 52 (agent C4): fn_803EDED0 matches: the zero-padding loop is an inline (SfdAdxSkipPad)
+ * whose counter is the caller's i reached through a pointer (colsim wanted the length parameter
+ * numbered above the locals; the inline's own counter or a by-value length left 4-23 rows), and
+ * the work pointer is read after `*out = 0` (retail's load waits for that store).
+ * fn_803EE000 (28 -> 21 rows): the same work-after-store order, and the header search is an
+ * inline (SfdAdxFindHdr) with its locals declared last-first, which gives retail's copied zeros
+ * (`li r26,0; mr r25,r26; mr r24,r26`); left: hn, buf and the walking pointer's registers
+ * (colsim: no single change; parameter orders of the inline change nothing).
+ * probes/CRI_sfd_adx_W52C4*.py.
  */
 #include <CRI/c6.h>
 
@@ -600,18 +609,51 @@ void fn_803EE174(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     hn->total += n;
 }
 
-void fn_803EE000(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
-    u8 *p;
-    s32 n;
-    s32 found;
-    u8 *best;
-    u8 *bestp;
-    u8 *end;
-    u8 *q;
-    s32 pos;
+static inline u8 *SfdAdxFindHdr(SfdAdxHn *hn, u8 *buf, s32 len) {
     s32 pos2;
-    SfdAdxWork *work = hn->work;
+    u8 *q;
+    u8 *end;
+    u8 *bestp;
+    u8 *best;
+    s32 found;
+    u8 *p;
+    found = 0;
+    best = NULL;
+    end = buf + len;
+    bestp = NULL;
+    for (p = buf; p < buf + 0x24; p += 2) {
+        found = 0;
+        for (q = p; q < end; q += 18) {
+            if ((s8)*q < 0) {
+                found = 1;
+                if (fn_803C0E10(q, 18, &pos2) != 0 && best < q) {
+                    best = q;
+                    bestp = p;
+                }
+                break;
+            }
+        }
+        if (found == 0) {
+            break;
+        }
+    }
+    if (found != 0) {
+        if (bestp == NULL) {
+            fn_803F1478(hn, 0xFF000C0A);
+            p = buf;
+        } else {
+            p = bestp;
+        }
+    }
+    return p;
+}
+
+void fn_803EE000(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
+    s32 n;
+    s32 pos;
+    SfdAdxWork *work;
     *out = 0;
+    work = hn->work;
     if (len < 0x120) {
         return;
     }
@@ -620,61 +662,38 @@ void fn_803EE000(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     } else if (fn_803F0924(hn) >= 108) {
         n = 0;
     } else {
-        found = 0;
-        best = NULL;
-        end = buf + len;
-        bestp = NULL;
-        for (p = buf; p < buf + 0x24; p += 2) {
-            found = 0;
-            for (q = p; q < end; q += 18) {
-                if ((s8)*q < 0) {
-                    found = 1;
-                    if (fn_803C0E10(q, 18, &pos2) != 0 && best < q) {
-                        best = q;
-                        bestp = p;
-                    }
-                    break;
-                }
-            }
-            if (found == 0) {
-                break;
-            }
-        }
-        if (found != 0) {
-            if (bestp == NULL) {
-                fn_803F1478(hn, 0xFF000C0A);
-                p = buf;
-            } else {
-                p = bestp;
-            }
-        }
-        n = p - buf;
+        n = SfdAdxFindHdr(hn, buf, len) - buf;
     }
     work->read = fn_803EE174;
     *out = n;
     hn->total += n;
 }
 
-void fn_803EDED0(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
-    SfdAdxWork *work = hn->work;
-    SfdAdxInfo *ai;
-    s32 i;
-    s32 nch;
-    s32 err;
-    u8 *p = buf;
-    *out = 0;
-    if (fn_803F0924(hn) >= 108) {
-        work->read = fn_803EE000;
-        return;
-    }
+static inline void SfdAdxSkipPad(SfdAdxWork *work, u8 *p, s32 len, s32 *pi) {
     len -= 18;
-    for (i = 0; i < len; i += 18) {
+    for (*pi = 0; *pi < len; *pi += 18) {
         if (fn_803A8DA8(p, lbl_80518598, 18) != 0) {
             work->read = fn_803EE000;
             break;
         }
         p += 18;
     }
+}
+
+void fn_803EDED0(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
+    SfdAdxWork *work;
+    SfdAdxInfo *ai;
+    s32 i;
+    s32 nch;
+    s32 err;
+    u8 *p = buf;
+    *out = 0;
+    work = hn->work;
+    if (fn_803F0924(hn) >= 108) {
+        work->read = fn_803EE000;
+        return;
+    }
+    SfdAdxSkipPad(work, p, len, &i);
     *out = i;
     hn->total += i;
     ai = SfdAdxGetInfo(hn);

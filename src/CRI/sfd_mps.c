@@ -29,10 +29,12 @@
  * byte before `== 0xB8` (u8/s32/u16 locals, casts, masks, a byte getter and a u8-parameter
  * inline all lose it: probes/CRI_sfd_mps_C4.py). fn_803F1CB0 (72 -> 26 rows) expands
  * SfdMpsUpdNum and SfdMpsRate (inline locals sit lowest in the frame, the loop's record above
- * the rate's), declares mps ahead of w, reads w again through SfdMpsWorkOf, and forms the input
- * entry's address before the length test (n then takes r4); left: the tail's info and w in each
- * other's volatile register (colsim: w's getter would have to be numbered above info's result,
- * probes/CRI_sfd_mps_C4b..g.py).
+ * the rate's), declares mps ahead of w and forms the input entry's address before the length
+ * test (n then takes r4).
+ * Wave 52 (agent C4): fn_803F1CB0 matches. Its tail (the frame information copy) is an inline
+ * function of its own, SfdMpsSetInfo, with w read there as hn->work: colsim wanted the work
+ * pointer numbered above info's getter result, which the inline's own locals give
+ * (probes/CRI_sfd_mps_W52C4.py, i3).
  */
 #include <CRI/c6.h>
 
@@ -892,15 +894,33 @@ s32 fn_803F202C(SfdMpsHn *hn, s32 sj, u8 *buf, s32 len, s64 pts) {
     return 1;
 }
 
-static inline SfdMpsWork *SfdMpsWorkOf(SfdMpsHn *hn) {
-    return hn->work;
-}
-
 static inline void SfdMpsRate(SfdMpsHn *hn, void *mps) {
     SfdMpsStm stm;
     fn_803D4A08(mps, &stm, 1);
     if (stm.x10 != -1) {
         hn->x928 = stm.x10;
+    }
+}
+
+static inline void SfdMpsSetInfo(SfdMpsHn *hn) {
+    SfdMpsWork *w;
+    SfdMpsInfo *info;
+    info = SfdMpsFrmInfo(hn);
+    if (info != NULL) {
+        w = hn->work;
+        if (w->x18 != 0x7FFFFFFFFFFFFFFFLL) {
+            hn->xe88 = w->x18 - info->x20;
+            if (info->valid == 0) {
+                info->x04 = hn->x924 * 50;
+                info->x08 = hn->x928;
+                info->x0c = w->x04;
+                info->x10 = w->x08;
+                info->x18 = hn->xe80;
+                info->x20 = w->x10;
+                info->x28 = w->x2c;
+                info->x2c = w->x30;
+            }
+        }
     }
 }
 
@@ -960,23 +980,7 @@ void fn_803F1CB0(SfdMpsHn *hn) {
         w->x04 == 0 && fn_803FDD24(hn, 7) != 0) {
         fn_803FC178(hn, 5, 0);
     }
-    info = SfdMpsFrmInfo(hn);
-    if (info != NULL) {
-        w = SfdMpsWorkOf(hn);
-        if (w->x18 != 0x7FFFFFFFFFFFFFFFLL) {
-            hn->xe88 = w->x18 - info->x20;
-            if (info->valid == 0) {
-                info->x04 = hn->x924 * 50;
-                info->x08 = hn->x928;
-                info->x0c = w->x04;
-                info->x10 = w->x08;
-                info->x18 = hn->xe80;
-                info->x20 = w->x10;
-                info->x28 = w->x2c;
-                info->x2c = w->x30;
-            }
-        }
-    }
+    SfdMpsSetInfo(hn);
 }
 
 static inline void SfdMpsClearStm(SfdMpsWork *w, s32 n) {
