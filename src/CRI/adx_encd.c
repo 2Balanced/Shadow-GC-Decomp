@@ -13,7 +13,13 @@
  * adxenc_Decode: first open-loop to find the block's scale ((maxerr - 1) / 7 + 1, kept in
  * 1..lbl_80568C40) and the reciprocal 32767.0 / maxerr, then from the decoder's state, quantizing
  * each error to 4 bits and decoding it into the second predictor. Note for a flip: fn_803BED14 is
- * defined after fn_803BEF54 here, which is the reverse of retail's order. */
+ * defined after fn_803BEF54 here, which is the reverse of retail's order.
+ * Wave 52 (C3): fn_803BED14 now comes before fn_803BEF54 as in retail (no code change) and the
+ * output/predictor helpers are `static inline` (plain statics were also emitted out of line);
+ * function order and sizes now follow retail's. fn_803BE848: schedtrace shows the first put16
+ * block scheduled once (LHA and LWZ tie, source order puts the LHA first) while the second is
+ * rescheduled after allocation (its LHA becomes an extsh of pad); casts, masks and a pointer
+ * local for the store left it at 4 rows. */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -234,7 +240,7 @@ err:
 }
 
 /* Copies n bytes into the output joint when there is room for them. */
-static void adxenc_put(SJ sj, void *src, s32 n) {
+static inline void adxenc_put(SJ sj, void *src, s32 n) {
     SjChunk ck;
 
     sj->vtbl->f18(sj, 0, n, &ck);
@@ -247,7 +253,7 @@ static void adxenc_put(SJ sj, void *src, s32 n) {
 }
 
 /* Stores one 16-bit word into the output joint when there is room for it. */
-static void adxenc_put16(SJ sj, void *v) {
+static inline void adxenc_put16(SJ sj, void *v) {
     SjChunk ck;
 
     sj->vtbl->f18(sj, 0, 2, &ck);
@@ -290,7 +296,7 @@ s32 fn_803BE848(AdxEncObj *enc) {
 }
 
 /* Reads n samples of every channel into the block buffers; 0 if a channel has fewer. */
-static s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
+static inline s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
     SjChunk ck;
     s32 m = 0;
     s32 i;
@@ -361,7 +367,7 @@ s32 fn_803BEA78(AdxEncObj *enc) {
 #define ADXENC_CLAMP(v, lo, hi) ((((v) < (lo)) ? (lo) : (v)) > (hi) ? (hi) : (((v) < (lo)) ? (lo) : (v)))
 
 /* The prediction error of sample i, 0 without a predictor. */
-static s16 adxenc_GetErr(AdxEncPred *pred, s32 i) {
+static inline s16 adxenc_GetErr(AdxEncPred *pred, s32 i) {
     if (pred == NULL) {
         return 0;
     }
@@ -372,6 +378,33 @@ static s16 adxenc_GetErr(AdxEncPred *pred, s32 i) {
 #define ADXENC_CLAMP4(v) (((((v) < -8) ? -8 : (v)) < 7) ? (((v) < -8) ? -8 : (v)) : 7)
 
 /* Quantizes one channel's block to 4-bit codes and packs them into its output block. */
+s32 fn_803BED14(AdxEncObj *enc) {
+    s32 i;
+    s32 n;
+    SJ sjo = enc->sjo;
+    s32 t;
+    s16 x;
+    u8 b;
+
+    for (i = 0, n = 0; i < enc->nch; i++) {
+        t = (s16)(enc->f290[i] - 1) ^ enc->key;
+        enc->key = enc->keyadd + enc->key * enc->keymul;
+        enc->key &= 0x7FFF;
+        if (((s32 *)enc->f2a8[i])[0] == 0 && ((s32 *)enc->f2a8[i])[1] == 0 && ((s32 *)enc->f2a8[i])[2] == 0 &&
+            ((s32 *)enc->f2a8[i])[3] == 0) {
+            t = 0;
+        }
+        x = t;
+        b = x >> 8;
+        adxenc_put(sjo, &b, 1);
+        b = x;
+        adxenc_put(sjo, &b, 1);
+        adxenc_put(sjo, enc->f2a8[i], 0x10);
+        n += 0x12;
+    }
+    return n;
+}
+
 void fn_803BEF54(AdxEncObj *enc, s32 ch) {
     s16 *err = enc->f110[ch];
     s16 *qerr = enc->f190[ch];
@@ -406,35 +439,8 @@ void fn_803BEF54(AdxEncObj *enc, s32 ch) {
     }
 }
 
-s32 fn_803BED14(AdxEncObj *enc) {
-    s32 i;
-    s32 n;
-    SJ sjo = enc->sjo;
-    s32 t;
-    s16 x;
-    u8 b;
-
-    for (i = 0, n = 0; i < enc->nch; i++) {
-        t = (s16)(enc->f290[i] - 1) ^ enc->key;
-        enc->key = enc->keyadd + enc->key * enc->keymul;
-        enc->key &= 0x7FFF;
-        if (((s32 *)enc->f2a8[i])[0] == 0 && ((s32 *)enc->f2a8[i])[1] == 0 && ((s32 *)enc->f2a8[i])[2] == 0 &&
-            ((s32 *)enc->f2a8[i])[3] == 0) {
-            t = 0;
-        }
-        x = t;
-        b = x >> 8;
-        adxenc_put(sjo, &b, 1);
-        b = x;
-        adxenc_put(sjo, &b, 1);
-        adxenc_put(sjo, enc->f2a8[i], 0x10);
-        n += 0x12;
-    }
-    return n;
-}
-
 /* Sets a predictor's two previous samples. */
-static void adxenc_SetHist(AdxEncPred *pred, s16 h1, s16 h2) {
+static inline void adxenc_SetHist(AdxEncPred *pred, s16 h1, s16 h2) {
     pred->f08 = h1;
     pred->f0a = h2;
 }
@@ -442,7 +448,7 @@ static void adxenc_SetHist(AdxEncPred *pred, s16 h1, s16 h2) {
 /* Runs one sample through a predictor: the error against the prediction from the two previous
  * samples is stored (clamped to 16 bits) and its largest magnitude kept; the first sample of a
  * block clears the errors. */
-static void adxenc_Predict(AdxEncPred *pred, s32 i, s16 s) {
+static inline void adxenc_Predict(AdxEncPred *pred, s32 i, s16 s) {
     s32 j;
     s32 v;
     s16 e;
@@ -466,7 +472,7 @@ static void adxenc_Predict(AdxEncPred *pred, s32 i, s16 s) {
 }
 
 /* Feeds a decoded sample to the decoder-side predictor. */
-static void adxenc_Decode(AdxEncPred *pred, s16 d) {
+static inline void adxenc_Decode(AdxEncPred *pred, s16 d) {
     s32 v;
 
     if (pred != NULL) {

@@ -11,6 +11,13 @@
  * retail computes blk - 1 once and copies it before forming f70 + (blk - 1), keeps
  * (total - pos) - 1 as an inner sum, and reloads f68 for the calls while reusing f70; no spelling
  * or single pragma tried gives all three) are near misses.
+ * Wave 52 (C3): fn_803BA638 83 -> 50 rows with '#pragma opt_common_subs off' (retail reloads f68
+ * for the calls), f70 in a local, `pad = t = blk - 1; t += f70` (retail's copy of blk - 1),
+ * nrest * blk formed ahead of the test and the output pointer in a local; left: blk, pos and nrest
+ * in r29-r31 and the nrest sum's association. adxb_cpy is `static inline` (a plain static helper
+ * was also emitted out of line). The .rodata and .bss symbols are split in symbols.txt to this
+ * file's objects (skg_banner, skg_prime, skg_fmt, @476, @477, skg_name; the .bss words), so the
+ * data compares 100%.
  * ADXB_DecodeHeaderAdx (named by its own message) matches. Its key generator (adxb_GetKey) is an
  * inline function expanded twice, which GC/2.7 only expands under '#pragma inline_max_size'; it
  * writes the sample count with "%08X" (a file-scope format array, which puts the string ahead of
@@ -174,7 +181,7 @@ static const s16 skg_prime[1024] = {
 void fn_803BA2C8(ADXB adxb);
 void fn_803BA638(ADXB adxb);
 
-static void adxb_cpy(s16 *dst, s16 *src, s32 n) {
+static inline void adxb_cpy(s16 *dst, s16 *src, s32 n) {
     while (n-- > 0) {
         *dst++ = *src++;
     }
@@ -275,27 +282,33 @@ void fn_803BA2C8(ADXB adxb) {
     }
 }
 
+#pragma opt_common_subs off
 void fn_803BA638(ADXB adxb) {
     s32 blk = adxb->f58;
     s32 pos = adxb->f68;
     s32 total = adxb->f60;
     s32 nfree = adxb->f6c;
+    s32 f70 = adxb->f70;
     s32 t;
     s32 nfill;
     s32 nrest;
     s32 pad;
     s32 n;
     void *pd;
+    s16 *dst;
+    s32 m;
 
-    t = adxb->f70 + (blk - 1);
+    pad = t = blk - 1;
+    t += f70;
     nfill = t / blk;
-    pad = (blk - 1) - t % blk;
+    pad -= t % blk;
     nrest = (total - pos - 1 + blk) / blk;
     n = adxb->f4c / adxb->f50;
-    if (nfill < nrest && pos + nrest * blk - pad < total) {
+    m = nrest * blk;
+    if (nfill < nrest && pos + m - pad < total) {
         nrest++;
     }
-    if (adxb->f70 < nfree) {
+    if (f70 < nfree) {
         nfree += pad;
     }
     if (n > nfree / blk) {
@@ -309,11 +322,13 @@ void fn_803BA638(ADXB adxb) {
     }
     if (adxb->f50 == 2) {
         pd = adxb->adxpd;
-        fn_803C3DF4(pd, adxb->f48, n * 2, adxb->f5c + adxb->f68, adxb->f5c + adxb->f68 + adxb->f64);
+        dst = adxb->f5c + adxb->f68;
+        fn_803C3DF4(pd, adxb->f48, n * 2, dst, dst + adxb->f64);
         fn_803C3DA0(pd);
     } else if (adxb->fdc != NULL) {
         pd = adxb->adxpd;
-        fn_803C3DC0(pd, adxb->f48, n, adxb->f5c + adxb->f68, adxb->f5c + adxb->f68 + adxb->f64);
+        dst = adxb->f5c + adxb->f68;
+        fn_803C3DC0(pd, adxb->f48, n, dst, dst + adxb->f64);
         fn_803C3DA0(pd);
     } else {
         pd = adxb->adxpd;
@@ -321,6 +336,7 @@ void fn_803BA638(ADXB adxb) {
         fn_803C3DA0(pd);
     }
 }
+#pragma opt_common_subs reset
 
 s32 fn_803BA7C4(ADXB adxb) {
     return adxb->f90;

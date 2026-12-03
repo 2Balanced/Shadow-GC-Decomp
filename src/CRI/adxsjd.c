@@ -9,7 +9,12 @@
  * give retail's frame, but the loop counters and the decoded-sample counts take other saved
  * registers, ~57 rows; '#pragma opt_lifetimes off' brings it to 32 and was not kept) and
  * fn_803B6C6C (6 rows: the hoisted 0x7FFFFFFF of the zero-skip loop takes r28 where retail has
- * r31). */
+ * r31).
+ * Wave 52 (C3): adxsjd_decode_end and adxsjd_count are `static inline` (plain statics were also
+ * emitted out of line, .text +568). fn_803B6C6C: autowant says len (a declared local) must be
+ * numbered after the hoisted 0x80000000 (65.5..76.5) or n before it; len as a block local, an
+ * inline's local or result, a const block local, the loop as a void inline and the constant as
+ * an inline parameter all leave it a frontend-numbered local (probes/CRI_adxsjd_w52C3.py). */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -209,7 +214,7 @@ void fn_803B6764(void) {
 }
 
 /* Hands the decoded samples on: the consumed input back to lane 0, the samples to lane 1. */
-static void adxsjd_decode_end(AdxsjdObj *sjd) {
+static inline void adxsjd_decode_end(AdxsjdObj *sjd) {
     ADXB adxb = sjd->adxb;
     SJ sji = sjd->sji;
     SjChunk ck;
@@ -246,7 +251,7 @@ static void adxsjd_decode_end(AdxsjdObj *sjd) {
 }
 
 /* Counts what a format without a decode step went through. */
-static void adxsjd_count(AdxsjdObj *sjd) {
+static inline void adxsjd_count(AdxsjdObj *sjd) {
     ADXB adxb = sjd->adxb;
     s32 n;
     s32 nbyte;
