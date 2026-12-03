@@ -23,7 +23,8 @@
  * retail's registers and frame. .bss: the zero-initialised counters come first, then a stand-in
  * that the linker drops puts the three arrays in retail's order.
  *
- * NonMatching (20/23 functions match):
+ * NonMatching (20/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
+ * through a volatile lvalue, so the loop branches back to the load as retail's does):
  * - fn_803CEA60 (create): the three expanded pan setters (fn_803CDBA0 with -15/15/0). Retail
  *   folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register (for the
  *   0 pan even a branch-free select of two constants); GC/2.7 folds the whole setter. About 30
@@ -356,7 +357,7 @@ static void axrna_trans_data(AxrnaHn *hn) {
         hn->dma_data[i] = 1;
         fn_803836F4(&hn->arq[i], hn->owner[i], 0, 1, (unsigned long)ck_in.data,
                     (unsigned long)ck_out.data, n, fn_803CE2DC);
-        while (hn->dma_data[i] != 0) {
+        while (*(volatile int *)&hn->dma_data[i] != 0) {
         }
     }
 }
@@ -383,7 +384,7 @@ static void axrna_trans_flash(AxrnaHn *hn) {
         hn->dma_flash[i] = 1;
         fn_803836F4(&hn->arq[i], hn->owner[i], 0, 1, (unsigned long)axrna_zero,
                     (unsigned long)ck.data, n, fn_803CE210);
-        while (hn->dma_flash[i] != 0) {
+        while (*(volatile int *)&hn->dma_flash[i] != 0) {
         }
     }
 }

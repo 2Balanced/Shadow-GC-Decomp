@@ -16,8 +16,11 @@
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
  * ~116 rows) has the same table write-back but its parameters and histories still take other
  * registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
- * fn_803C4D3C (the mixing stereo decoder) is 20 instructions short of retail, so its shape
- * differs. */
+ * fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to 16 bits as well (wave 51:
+ * that was the 20 instructions it lacked; 223 rows to 200, one instruction off): what is left is
+ * the same register question as the stereo decoder (k0/k1 in r9/r10, the constants and mul in
+ * saved registers) plus retail's copy of v1R into s2R where GC/2.7 copies both new histories at
+ * the end of the loop; moving the history updates does not change the code. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -169,6 +172,7 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
             CLIP16(v1R);
             mix = (v1L + v1R) * 7 / 10;
+            CLIP16(mix);
             dstR[0] = mix;
             dstL[0] = mix;
             v2L = lbl_80515A00[dL & 0xF] * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
@@ -176,6 +180,7 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             v2R = lbl_80515A00[dR & 0xF] * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
             CLIP16(v2R);
             mix = (v2L + v2R) * 7 / 10;
+            CLIP16(mix);
             dstR[1] = mix;
             dstL[1] = mix;
             s2L = v1L;

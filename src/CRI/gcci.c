@@ -15,11 +15,12 @@
  * retail's order. Retail expands Stop (fn_803CCC94) into Close; GC/2.7 does not expand a function
  * of that size by itself, so its body is also kept as the inline gcci_stop.
  *
- * NonMatching: everything links byte for byte except two instructions in the per-handle server
- * step (gcci_exec_hn, expanded in gcCiReqRd and fn_803CD8D4): retail loads hn->buf before it
- * subtracts the overflow, GC/2.7 the other way round. About 25 spellings of the overflow block
- * (statement order, types, nested blocks, helper inlines, pragmas, the other flag sets and
- * GC/1.3.2-2.5) all keep GC/2.7's order. */
+ * Matching (wave 51). The per-handle server step (gcci_exec_hn, expanded in gcCiReqRd and
+ * fn_803CD8D4) declares its overflow as a size_t ahead of the length: with a long, passing it to
+ * memset's size_t parameter left a conversion copy that the allocator deleted, so the overflow
+ * block was scheduled a second time after allocation and the subtraction moved ahead of the
+ * hn->buf load (tools/schedtrace.py); declared first, the overflow is numbered below the length
+ * and the length takes retail's r28 (tools/autowant.py --colsim). */
 #include "CRI/c3.h"
 #include <dolphin/dvd.h>
 
@@ -247,8 +248,8 @@ static inline int gcci_is_reading(void) {
 
 /* One step of the server for one handle: polls its command block. */
 static inline void gcci_exec_hn(GcciHn *hn) {
+    size_t over;
     long len;
-    long over;
     char *p;
     if (hn->used == 1 && hn->stat == 2) {
         hn->dstat = fn_8037C548(&hn->finfo.cb);
