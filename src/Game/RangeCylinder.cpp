@@ -40,6 +40,16 @@
  *   removed, does not give retail's six registers (3 wrong at best): retail's interference graph
  *   differs, i.e. its instructions reached the colourer in another order (the store back to p
  *   ahead of the fnmsubs is the visible part), so the lever is the schedule, not the numbering.
+ * - HitRim, wave 50 (agent L6, tools/schedtrace.py, probes/Game_RangeCylinder_W50L6.py): in the
+ *   first pass the store back to p.z (height 31) beats py's fnmsubs (30) in the same cycle; its
+ *   height comes from a memory edge to the later load of m_cylinder.m_radius (p escapes through
+ *   the vector copy, `this` is a pointer to non-const). Retail has that edge too: with HitRim
+ *   const the edge goes (only parameters declared pointer-to-const lose it; a const local, cast,
+ *   reference or inline const accessor does not) and the radius load moves to the top. Reading the
+ *   radius above the store gives fnmsubs first but also moves the load up (32 rows); a copy of pz
+ *   ahead of the store (inline setter, named copy, under propagation or dead assignments off) is
+ *   coalesced before scheduling; scheduling once/off 66/122 rows. Retail's first-pass DAG must
+ *   differ from ours in a way the final code does not show.
  * fn_80030E08, cylinder against cylinder, matches since wave 42 with its two shapes as pointers to
  * const (see there): retail loads the middle column's x before the other two columns and the
  * cylinders' sizes between the third column's stores, which GC/2.7 does only through pointers to

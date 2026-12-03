@@ -685,6 +685,13 @@ void NpcSonicType::UpdateState(float dt) {
  * offset, register, a reference to the first entry, a row pointer and a static table keep 8 (20
  * for the static); opt_dead_assignments off in place of the pragma gives the same 2 rows, the
  * other optimizer pragmas 8 or more. */
+/* Wave 50 (agent L6, probes/Game_NpcControlSonicType_W50L6.py): under the pragma the temporary's
+ * ADDI frees the copy to r5, so it takes cycle 0 even when not urgent (a float local for the delay
+ * makes the critical path 3: 4 rows). Without the pragma the order of the table's lis/addi
+ * against the index decides the registers (wanted: player, table, kind): an index through a
+ * player variable (CharaParam's parameter, any spelling or cast of the index) is generated before
+ * the table, and the direct lbl_804F1834[Fields(m_npc.get())->m_kind] puts the table before the
+ * player as well (player r3, table r4; 9 or 10 rows, at both sites and in every mix of 4 forms). */
 #pragma opt_propagation off
 void NpcSonicType::UpdateAttack(float dt) {
     Vec3f offset;
