@@ -1,39 +1,40 @@
-/* Sofdec MPV's block and quantiser-matrix layer (split off mps.c in wave 46; the name is this
- * project's), 0x803D50D4..0x803D6FC0, .rodata 0x805182C8..0x80518390 (the zig-zag scan, the
- * default intra quantiser matrix and a conversion constant), .bss 0x805C8CA8..0x805C8D48 (the two
- * quantiser matrices mpv_dec.c reads and the function table fn_803D59D8 fills).
+/* Sofdec MPV's block and slice layer (split off mps.c in wave 46; the name is this project's),
+ * 0x803D50D4..0x803D6FC0, .rodata 0x805182C8..0x80518390 (the bit masks, the zig-zag scan, the
+ * default intra quantiser matrix, a 32-byte table and the 0.0 of the block clear), .bss
+ * 0x805C8CA8..0x805C8D48 (the two quantiser matrices mpv_dec.c reads and the function table
+ * fn_803D59D8 fills).
  *
  * Why a file of its own: everything from 0x803D50D4 on is called from MPV (mpv_api.c, mpv_dec.c,
  * mpv_lib.c), works on MPV's decoder object and uses none of MPS's variables, while MPS
  * (mps.c) ends with its init fn_803D4F90 and its finish; the .rodata (0x805182C8) and .bss
  * (0x805C8CA8) of these functions start on 8-byte boundaries right after MPS's own.
  *
- * Built with cflags_cri_adx.  Status: NonMatching.  Written: fn_803D50D4 (the scan and matrix in
- * the IDCT's order and the work area's tables; matches but for the pooled base's name, which only
- * the unwritten functions' second .rodata object (0.0 at 0x80518388) gives its real name),
- * fn_803D53D8, fn_803D58E8..fn_803D59D8, fn_803D642C (a motion vector component), fn_803D65C8,
- * fn_803D65DC, the four constant tables and the .bss (its order kept by a stand-in the linker
- * drops, MpvPicBssOrder).  Near misses: fn_803D53D8 (mr r30,r25
- * scheduled before the work pointer's addi); fn_803D590C and fn_803D594C (retail stores the
- * blocks' strides through a pointer of its own, addi r5,h,0x124 / 0x158, where GC/2.7 folds the
- * offsets into the handle under explicit stores, loops and an inline helper); fn_803D642C (the
- * code length in r30 where retail has r31, and mv->f loaded straight into r11; the bit pattern
- * and the code share a variable, the f-1-r term reuses r_size's).  Not written yet:
- * fn_803D548C, fn_803D5A20, fn_803D5DF0, fn_803D65F4, fn_803D6BC8 (the coefficient and macroblock
- * decoders).  Read of fn_803D5DF0 (wave 47 round 3, for whoever writes it): the P-picture
- * slice loop.  It keeps the handle's bit reader (MpvBits at h+0, the SJ chunk at h+0x1328) in
- * locals cur/next/pos/ptr (r30/r29/r31/r28) and uses three bit-reader macros that the other four
- * functions share: PEEK(n) (cur >> (32-n), or'd with next >> (64-n-pos) when pos > 32-n), SKIP(n)
- * (pos += n; on pos >= 32 refill from *ptr++) and GET(n) (fn_803D642C's r_size read).  Per
- * macroblock: the address increment (VLC lbl_805CA90C/lbl_805CA908; codes 0x22 stuffing, 0x23
- * escape +33, 0x24 end), mb_type (lbl_805CA900, 6 bits, unless intra), quantiser (5 bits, into
- * quantScale), forward and backward motion vectors (fn_803D642C twice each on unk2F0/unk314),
- * cbp (lbl_805CA8F4, 9 bits), then the block callbacks (0x2C8/0x2D0 for intra, else the
- * motion-compensation routine picked by mb_type from 0x2D4 and 0x2CC for coded blocks), the
- * per-macroblock callback countdown at 0x1344 (params[7], 0x1B0/0x1B4), and every 0x800 bytes
- * the SJ chunk is returned and re-fetched (fn_803CAEE4, vtable slots 0x18/0x1C/0x20).  The
- * handle's fields at 0x44..0x78 and 0x120..0x188 are reached through offsets
- * here (MpvHandle in CRI/c4.h does not name them yet). */
+ * Contents: the table set-up fn_803D50D4; the macroblock block decoders fn_803D53D8 (coded
+ * blocks, non-intra) and fn_803D548C (intra: clears the six blocks first); the IDCT output
+ * set-ups fn_803D58E8..fn_803D594C; the motion-compensation table fn_803D59D8; the slice
+ * decoders mpv_dec.c's lbl_80518398 lists by picture type, fn_803D6BC8 (I), fn_803D65F4 (P),
+ * fn_803D5DF0 (B) and fn_803D5A20 (D); the motion vector component fn_803D642C and the predictor
+ * resets fn_803D65C8/fn_803D65DC (which P's decoder, defined after them, expands; B's writes them
+ * out).  The slice decoders keep the handle's bit reader (MpvBits at h+0, the SJ chunk at h+0x1328)
+ * in locals and share the macros BR_* (open, peek, skip, get, get one bit, park in the handle for
+ * a callee and take back), MB_ADDR (the macroblock address increment with its stuffing, escape and
+ * end codes), MB_CALLBACK (the per-macroblock callback at 0x1344) and SJ_REFILL (every 0x800 bytes
+ * the chunk is handed back to the stream joint and fetched anew).
+ *
+ * Built with cflags_cri_adx.  Status: NonMatching, 14 of 15 functions and all data match (wave 50).
+ * Levers found: the four tables are static (the pool's first object is local, as symbols.txt now
+ * says); the IDCT output descriptions come from an inline accessor (MpvGetIdctOut: its result is
+ * not propagated, so the stores of fn_803D590C/fn_803D594C keep their own base); the block
+ * argument's fields are written through blk (fn_803D53D8's schedule); the slice loops of B and P
+ * have opt_loop_invariants off (retail recomputes the vector addresses at each call) and
+ * fn_803D642C opt_common_subs off (the code length is a back-end temporary, r31), as has
+ * fn_803D594C (retail computes h + 0xCC again for its second call).
+ * fn_803D548C, 5 rows off: the clear is written with pointer increments, which split its stores
+ * into basic blocks where retail's do (83 stores folded into the handle, the rest on the pointer
+ * at h + 0x740); what is left is the sixth block's call: retail sets r4 (the block argument)
+ * before r3 and keeps 0x358 in r3, the pass-0 schedule here puts mr r3,h first (a tie on source
+ * order).  Tried there: the stores' order and base (h or blk), int or pointer stores, the call
+ * through other pointer types, an inline wrapper, comma forms; probes/CRI_mpv_pic_c2*.py. */
 #include "CRI/c4.h"
 
 #define PIC_AT(h, type, off) (*(type *)((u8 *)(h) + (off)))
@@ -51,24 +52,24 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 /* The layer's constant tables: the bit masks of the bit reader (0xFFFF >> n), the zig-zag scan,
  * MPEG-1's default intra quantiser matrix and a table of 32 bytes the decoder copies into its work
  * area.  Four objects addressed from one pooled base in fn_803D50D4 (which is why the binary's
- * symbols name only the first). */
-const u16 lbl_805182C8[16] = {
+ * symbols name only the first); static, as the pool's first object is local. */
+static const u16 lbl_805182C8[16] = {
     0xFFFF, 0x7FFF, 0x3FFF, 0x1FFF, 0x0FFF, 0x07FF, 0x03FF, 0x01FF,
     0x00FF, 0x007F, 0x003F, 0x001F, 0x000F, 0x0007, 0x0003, 0x0001,
 };
-const s8 lbl_805182E8[64] = {
+static const s8 lbl_805182E8[64] = {
     0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
     12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
     35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
     58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
 };
-const u8 lbl_80518328[64] = {
+static const u8 lbl_80518328[64] = {
     8, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
     19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
     22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
     26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83,
 };
-const u8 lbl_80518368[32] = {5, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1};
+static const u8 lbl_80518368[32] = {5, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1};
 
 u8 lbl_805C8CA8[64];            /* the default intra matrix in the IDCT's order */
 s8 lbl_805C8CE8[64];            /* the zig-zag scan in the IDCT's order */
@@ -139,11 +140,11 @@ s32 fn_803D53D8(MpvHandle *h) {
     blk = (u8 *)h + 0x44;
     coef = (u8 *)h;
 
-    PIC_AT(h, s32, 0x68) = h->quantScale;
-    PIC_AT(h, u8 *, 0x64) = h->qNonIntra;
-    PIC_AT(h, s32, 0x74) = 1;
+    PIC_AT(blk, s32, 0x24) = h->quantScale;
+    PIC_AT(blk, u8 *, 0x20) = h->qNonIntra;
+    PIC_AT(blk, s32, 0x30) = 1;
     cbp = h->unk34C << 2;
-    PIC_AT(h, s32, 0xA0) = cbp;
+    PIC_AT(blk, s32, 0x5C) = cbp;
     for (i = 0; i < 6; i++) {
         if (cbp < 0) {
             PIC_AT(blk, u8 *, 0x1C) = coef + 0x6A0;
@@ -154,6 +155,53 @@ s32 fn_803D53D8(MpvHandle *h) {
         flag++;
     }
     ((MpvIdctFunc)h->unk2E8)(sub);
+    return 0;
+}
+
+/* Clears sixteen doubles, 8 bytes at a time, moving the pointer on (written with the
+ * increments: the stores of the clear split into basic blocks where retail's do, and the stores
+ * after the first block's 83 stay on the pointer, h + 0x740 at that point). */
+#define CLR16(p)                                                                                   \
+    *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0;                                        \
+    *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0;                                        \
+    *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0;                                        \
+    *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0; *(p)++ = 0.0
+
+/* Decodes an intra macroblock: clears the six blocks' coefficients, decodes each block with the
+ * handle's intra block routine (the DC predictors at 0x350..0x358, the intra matrix) and hands
+ * the six blocks to the IDCT. */
+s32 fn_803D548C(MpvHandle *h) {
+    double *clr;
+    u8 *blk;
+    u8 *flag;
+
+    clr = (double *)((u8 *)h + 0x6A0);
+    CLR16(clr); CLR16(clr); CLR16(clr); CLR16(clr);
+    CLR16(clr); CLR16(clr); CLR16(clr); CLR16(clr);
+    CLR16(clr); CLR16(clr); CLR16(clr); CLR16(clr);
+    blk = (u8 *)h + 0x44;
+    flag = (u8 *)&h->sub078;
+    PIC_AT(blk, s32, 0x24) = h->quantScale;
+    PIC_AT(blk, u8 *, 0x20) = h->qIntra;
+    PIC_AT(blk, s32, 0x30) = 0;
+    PIC_AT(blk, void *, 0x2C) = h->unk1348;
+    PIC_AT(blk, u8 *, 0x28) = (u8 *)h + 0x350;
+    PIC_AT(blk, u8 *, 0x1C) = &h->unk384[0x6A0 - 0x384];
+    flag[0] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    PIC_AT(blk, u8 *, 0x1C) = (u8 *)h + 0x7A0;
+    flag[1] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    PIC_AT(blk, u8 *, 0x1C) = (u8 *)h + 0x8A0;
+    flag[2] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    PIC_AT(blk, u8 *, 0x1C) = (u8 *)h + 0x9A0;
+    flag[3] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    PIC_AT(blk, void *, 0x2C) = h->unk134C;
+    PIC_AT(blk, u8 *, 0x28) = (u8 *)h + 0x354;
+    PIC_AT(blk, u8 *, 0x1C) = (u8 *)h + 0xAA0;
+    flag[4] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    PIC_AT(blk, u8 *, 0x28) = (u8 *)h + 0x358;
+    PIC_AT(blk, u8 *, 0x1C) = (u8 *)h + 0xBA0;
+    flag[5] = ((MpvBlockFunc)h->idctFunc)(h, blk);
+    ((MpvIdctFunc)h->unk2E4)((MpvSub078 *)flag);
     return 0;
 }
 
@@ -170,31 +218,59 @@ void fn_803D58EC(MpvHandle *h) {
     h->blocks[0].unk00 = n;
 }
 
-/* The strides the IDCT writes the six blocks with: the luma blocks' and the chroma blocks'. */
-static void MpvSetStrides(MpvBlkOut *out, s32 strideY, s32 strideC) {
-    out[0].stride = strideY;
-    out[1].stride = strideY;
-    out[2].stride = strideC;
-    out[3].stride = strideC;
-    out[4].stride = strideC;
-    out[5].stride = strideC;
+/* The IDCT's two output descriptions (0x120, 0x154): the block count and the six blocks. */
+typedef struct MpvIdctOut {
+    s32 n;                      /* 0x00 */
+    MpvBlkOut blk[6];           /* 0x04 */
+} MpvIdctOut;
+
+static inline MpvIdctOut *MpvGetIdctOut(MpvHandle *h, s32 i) {
+    return (MpvIdctOut *)((u8 *)h + 0x120) + i;
 }
 
 void fn_803D590C(MpvHandle *h) {
-    s32 n = 4;
+    MpvIdctOut *o;
+    s32 n;
+    MpvBlkOut *out;
+    s32 s;
 
+    o = MpvGetIdctOut(h, 0);
+    out = o->blk;
+    n = 4;
     if (h->params[5] == 0) {
         n = -1;
     }
-    h->blocks[0].unk00 = n;
-    MpvSetStrides((MpvBlkOut *)((u8 *)h + 0x124), h->frame.bwd.strideC, h->frame.bwd.strideY);
+    o->n = n;
+    s = h->frame.bwd.strideC;
+    out[0].stride = s;
+    out[1].stride = s;
+    s = h->frame.bwd.strideY;
+    out[2].stride = s;
+    out[3].stride = s;
+    out[4].stride = s;
+    out[5].stride = s;
 }
 
 void fn_803DB4D8(void *state);
 void fn_803E0CB4(void *state);
 
-/* Points all six blocks at one buffer, 8 bytes a row. */
-static void MpvSetBlocks(MpvBlkOut *out, u8 *buf) {
+#pragma opt_common_subs off
+void fn_803D594C(MpvHandle *h) {
+    MpvIdctOut *o;
+    s32 n;
+    u8 *buf;
+    MpvBlkOut *out;
+
+    fn_803DB4D8((u8 *)h + 0xCC);
+    fn_803E0CB4((u8 *)h + 0xCC);
+    o = MpvGetIdctOut(h, 1);
+    out = o->blk;
+    buf = (u8 *)h + 0xD20;
+    n = 4;
+    if (h->params[5] == 0) {
+        n = -1;
+    }
+    o->n = n;
     out[0].dst = buf;
     out[1].dst = buf;
     out[2].dst = buf;
@@ -208,19 +284,7 @@ static void MpvSetBlocks(MpvBlkOut *out, u8 *buf) {
     out[4].stride = 8;
     out[5].stride = 8;
 }
-
-void fn_803D594C(MpvHandle *h) {
-    s32 n;
-
-    fn_803DB4D8((u8 *)h + 0xCC);
-    fn_803E0CB4((u8 *)h + 0xCC);
-    n = 4;
-    if (h->params[5] == 0) {
-        n = -1;
-    }
-    PIC_AT(h, s32, 0x154) = n;
-    MpvSetBlocks((MpvBlkOut *)((u8 *)h + 0x158), (u8 *)h + 0xD20);
-}
+#pragma opt_common_subs reset
 
 void fn_803DB088(void);
 void fn_803DA96C(void);
@@ -242,7 +306,8 @@ void fn_803D59D8(void) {
 }
 
 /* The decoder's bit reader: the current word (bits at the top), the next word, the number of
- * bits of the current word consumed and the words still to read. */
+ * bits of the current word consumed and the words still to read.  The slice decoders keep it in
+ * locals and park it at the handle's start (MpvBits) while a callee reads the stream. */
 typedef struct MpvBits {
     u32 cur;                    /* 0x00 */
     u32 next;                   /* 0x04 */
@@ -250,12 +315,324 @@ typedef struct MpvBits {
     u32 *ptr;                   /* 0x0C */
 } MpvBits;
 
+/* The bit reader's macros, on the locals cur, next, pos and ptr. */
+/* Starts reading at the chunk's first byte. */
+#define BR_OPEN(p)                                                                              \
+    ptr = (u32 *)((u32)(p) & ~3);                                                               \
+    pos = ((u32)(p) - (u32)ptr) << 3;                                                           \
+    cur = ptr[0];                                                                               \
+    next = ptr[1];                                                                              \
+    cur <<= pos;                                                                                \
+    ptr += 2
+
+/* The next n bits, not consumed. */
+#define BR_PEEK(v, n)                                                                           \
+    v = cur >> (32 - (n));                                                                      \
+    if (pos > 32 - (n)) {                                                                       \
+        v |= next >> (64 - (n) - pos);                                                          \
+    }
+
+/* Consumes n bits. */
+#define BR_SKIP(n)                                                                              \
+    pos += (n);                                                                                 \
+    if (pos >= 32) {                                                                            \
+        pos -= 32;                                                                              \
+        cur = next << pos;                                                                      \
+        next = *ptr++;                                                                          \
+    } else {                                                                                    \
+        cur <<= (n);                                                                            \
+    }
+
+/* Reads n bits. */
+#define BR_GET(v, n)                                                                            \
+    if (pos >= 32 - (n)) {                                                                      \
+        pos -= 32 - (n);                                                                        \
+        if (pos != 0) {                                                                         \
+            cur |= next >> ((n) - pos);                                                         \
+            v = cur >> (32 - (n));                                                              \
+            cur = next << pos;                                                                  \
+        } else {                                                                                \
+            v = cur >> (32 - (n));                                                              \
+            cur = next;                                                                         \
+        }                                                                                       \
+        next = *ptr++;                                                                          \
+    } else {                                                                                    \
+        v = cur >> (32 - (n));                                                                  \
+        cur <<= (n);                                                                            \
+        pos += (n);                                                                             \
+    }
+
+/* Reads one bit. */
+#define BR_GET1(v)                                                                              \
+    v = cur >> 31;                                                                              \
+    if (pos == 31) {                                                                            \
+        cur = next;                                                                             \
+        next = *ptr++;                                                                          \
+        pos = 0;                                                                                \
+    } else {                                                                                    \
+        cur <<= 1;                                                                              \
+        pos++;                                                                                  \
+    }
+
+/* Parks the reader in the handle for a callee, and takes it back. */
+#define BR_SAVE(h)                                                                              \
+    ((MpvBits *)(h))->cur = cur;                                                                \
+    ((MpvBits *)(h))->next = next;                                                              \
+    ((MpvBits *)(h))->pos = pos;                                                                \
+    ((MpvBits *)(h))->ptr = ptr
+
+#define BR_LOAD(h)                                                                              \
+    cur = ((MpvBits *)(h))->cur;                                                                \
+    next = ((MpvBits *)(h))->next;                                                              \
+    pos = ((MpvBits *)(h))->pos;                                                                \
+    ptr = ((MpvBits *)(h))->ptr
+
+/* The bytes of the chunk read so far. */
+#define BR_USED(h, pos) ((u8 *)(ptr - 2) + (((pos) + 7) >> 3) - (h)->ck.data)
+
+/* The macroblock address increment: the VLC (tables a for codes with a leading 1 in their first
+ * bits, b for the others; each entry is the length, the increment and, for I and D pictures, the
+ * macroblock type), the stuffing (0x22) and escape (0x23, 33 more) codes and the end of the
+ * slice (0x24).  inc is the increment, -2 for the end or an address past the picture. */
+#define MB_ADDR(n, a, b)                                                                        \
+    old = h->mbNext;                                                                            \
+    for (;;) {                                                                                  \
+        BR_PEEK(v, n);                                                                          \
+        if ((v >> ((n) - 4)) == 0) {                                                            \
+            t = ((s16 *)a)[v];                                                                  \
+        } else {                                                                                \
+            t = ((s16 *)b)[v >> 6];                                                             \
+        }                                                                                       \
+        BR_SKIP(t & 0xF);                                                                       \
+        code = (s32)((t >> 2) & 0xFF) >> 2;                                                     \
+        if (code == 0x22) {                                                                     \
+            continue;                                                                           \
+        }                                                                                       \
+        if (code != 0x23) {                                                                     \
+            break;                                                                              \
+        }                                                                                       \
+        h->mbNext += 33;                                                                        \
+    }                                                                                           \
+    if (code == 0x24) {                                                                         \
+        inc = -2;                                                                               \
+    } else {                                                                                    \
+        h->mbNext += code;                                                                      \
+        h->unk348 = t >> 10;                                                                    \
+        if (h->mbNext > h->mbCount) {                                                           \
+            inc = -2;                                                                           \
+        } else {                                                                                \
+            inc = h->mbNext - old;                                                              \
+            h->mbCol += inc;                                                                    \
+            while (h->mbCol >= h->picInfo.mbWidth) {                                            \
+                h->mbCol -= h->picInfo.mbWidth;                                                 \
+                h->mbRow++;                                                                     \
+            }                                                                                   \
+        }                                                                                       \
+    }
+
+/* The per-macroblock callback (params[7] macroblocks apart, params[8] called with params[9]). */
+#define MB_CALLBACK(h)                                                                          \
+    if (--h->unk1344 <= 0) {                                                                    \
+        h->unk1344 = h->params[7];                                                              \
+        ((void (*)(s32))h->params[8])(h->params[9]);                                            \
+    }
+
+/* Every 0x800 bytes: hands the bytes read back to the stream joint and fetches the rest anew. */
+#define SJ_REFILL(sj, h)                                                                        \
+    fn_803CAEE4(&h->ck, used, &h->ck, &rest);                                                   \
+    sj->vtbl->unget(sj, 0, &h->ck);                                                             \
+    sj->vtbl->put(sj, 1, &rest);                                                                \
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);                                                   \
+    BR_OPEN(h->ck.data);                                                                        \
+    BR_SKIP(rem)
+
+void fn_803CAEE4(SjChunk *ck, s32 len, SjChunk *a, SjChunk *b);
+s32 fn_803D841C(SjObj *sj);
+s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred);
+typedef void (*MpvMbFunc)(MpvHandle *h);
+
+/* The slice decoder of D pictures: DC-only intra macroblocks, each followed by its end bit. */
+void fn_803D5A20(MpvHandle *h, SjObj *sj) {
+    u32 cur;
+    s32 pos;
+    u32 next;
+    u32 *ptr;
+    u32 v;
+    u32 t;
+    s32 code;
+    u32 inc;
+    s32 old;
+    s32 rem;
+    s32 used;
+    SjChunk rest;
+    SjChunk last;
+
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
+    BR_OPEN(h->ck.data);
+    BR_SKIP(h->bitPos);
+    for (;;) {
+        BR_PEEK(v, 23);
+        if (v == 0) {
+            break;
+        }
+        MB_ADDR(12, lbl_805CA91C, lbl_805CA918);
+        if (inc == -2) {
+            break;
+        }
+        BR_SAVE(h);
+        ((MpvMbFunc)h->unk2C8)(h);
+        ((MpvMbFunc)h->unk2D0)(h);
+        MB_CALLBACK(h);
+        BR_LOAD(h);
+        BR_GET1(v);
+        if (v != 1) {
+            break;
+        }
+        rem = pos & 7;
+        used = BR_USED(h, pos - rem);
+        if (h->ck.len - used <= 0x800) {
+            SJ_REFILL(sj, h);
+        }
+    }
+    used = BR_USED(h, pos);
+    fn_803CAEE4(&h->ck, used, &h->ck, &last);
+    sj->vtbl->unget(sj, 0, &h->ck);
+    sj->vtbl->put(sj, 1, &last);
+    fn_803D841C(sj);
+}
+
+/* The slice decoder of B pictures: skipped macroblocks (the previous macroblock's prediction, the
+ * DC predictors reset), the macroblock type, the quantiser, the forward and backward vectors, the
+ * coded block pattern, then an intra macroblock (the vector predictors cleared) or the
+ * motion-compensation routine of the macroblock's directions (0x2D4 + 4 * (type >> 2 & 3); with
+ * neither direction the previous one, which 0x2D4 keeps). */
+#pragma opt_loop_invariants off
+void fn_803D5DF0(MpvHandle *h, SjObj *sj) {
+    s32 pos;
+    u32 cur;
+    u32 next;
+    u32 *ptr;
+    u32 v;
+    u32 t;
+    s32 code;
+    u32 inc;
+    s32 old;
+    s32 rem;
+    s32 used;
+    s32 first;
+    s32 err;
+    s32 err2;
+    u32 flags;
+    MpvMbFunc mc;
+    SjChunk rest;
+    SjChunk last;
+
+    first = 1;
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
+    BR_OPEN(h->ck.data);
+    BR_SKIP(h->bitPos);
+    for (;;) {
+        BR_PEEK(v, 23);
+        if (v == 0) {
+            break;
+        }
+        MB_ADDR(11, lbl_805CA90C, lbl_805CA908);
+        if (inc == -2) {
+            break;
+        }
+        if (!first && inc > 1) {
+            ((MpvMbFunc)h->unk2C4)(h);
+            PIC_AT(h, s32, 0x350) = 0x400;
+            PIC_AT(h, s32, 0x358) = 0x400;
+            PIC_AT(h, s32, 0x354) = 0x400;
+        }
+        if (!(h->unk348 & 0x20)) {
+            BR_PEEK(v, 6);
+            t = ((s16 *)lbl_805CA900)[v];
+            h->unk348 = t >> 8;
+            BR_SKIP((u8)t);
+        }
+        if (h->unk348 & 0x10) {
+            BR_GET(v, 5);
+            h->quantScale = v;
+        }
+        if (h->unk348 & 0x8) {
+            BR_SAVE(h);
+            err = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk2F0, &((MpvMotion *)h->unk2F0)->x,
+                              &((MpvMotion *)h->unk2F0)->unk10);
+            err2 = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk2F0, &((MpvMotion *)h->unk2F0)->y,
+                               &((MpvMotion *)h->unk2F0)->unk14);
+            BR_LOAD(h);
+            if (err | err2) {
+                break;
+            }
+        }
+        if (h->unk348 & 0x4) {
+            BR_SAVE(h);
+            err = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk314, &((MpvMotion *)h->unk314)->x,
+                              &((MpvMotion *)h->unk314)->unk10);
+            err2 = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk314, &((MpvMotion *)h->unk314)->y,
+                               &((MpvMotion *)h->unk314)->unk14);
+            BR_LOAD(h);
+            if (err | err2) {
+                break;
+            }
+        }
+        if (h->unk348 & 0x2) {
+            BR_PEEK(v, 9);
+            t = ((s16 *)lbl_805CA8F4)[v];
+            h->unk34C = (t >> 4) << 20;
+            BR_SKIP((u8)t);
+        } else {
+            h->unk34C = 0;
+        }
+        BR_SAVE(h);
+        flags = h->unk348;
+        if (flags & 0x1) {
+            ((MpvMbFunc)h->unk2C8)(h);
+            ((MpvMbFunc)h->unk2D0)(h);
+            ((MpvMotion *)h->unk2F0)->unk10 = 0;
+            ((MpvMotion *)h->unk2F0)->unk14 = 0;
+            ((MpvMotion *)h->unk2F0)->x = 0;
+            ((MpvMotion *)h->unk2F0)->y = 0;
+            ((MpvMotion *)h->unk314)->unk10 = 0;
+            ((MpvMotion *)h->unk314)->unk14 = 0;
+            ((MpvMotion *)h->unk314)->x = 0;
+            ((MpvMotion *)h->unk314)->y = 0;
+        } else {
+            mc = ((MpvMbFunc *)h)[0xB5 + ((flags >> 2) & 3)];
+            h->skipFunc = (void (*)(struct MpvHandle *))mc;
+            if (h->unk34C != 0) {
+                ((MpvMbFunc)h->unk2CC)(h);
+            }
+            mc(h);
+            PIC_AT(h, s32, 0x350) = 0x400;
+            PIC_AT(h, s32, 0x358) = 0x400;
+            PIC_AT(h, s32, 0x354) = 0x400;
+        }
+        MB_CALLBACK(h);
+        BR_LOAD(h);
+        rem = pos & 7;
+        used = BR_USED(h, pos - rem);
+        if (h->ck.len - used <= 0x800) {
+            SJ_REFILL(sj, h);
+        }
+        first = 0;
+    }
+    used = BR_USED(h, pos);
+    fn_803CAEE4(&h->ck, used, &h->ck, &last);
+    sj->vtbl->unget(sj, 0, &h->ck);
+    sj->vtbl->put(sj, 1, &last);
+    fn_803D841C(sj);
+}
+#pragma opt_loop_invariants reset
+
 /* Decodes one motion vector component: the motion code (VLC tables lbl_805CA8FC for codes of
  * more than four leading zeros, lbl_805CA8F8 for the others; 0x7F marks no code), the residual of
  * r_size bits, the prediction and the wrap to the range; -1 for a bad code. */
+#pragma opt_common_subs off
 s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred) {
     s32 code;
-    s32 n;
     s32 t;
     s32 pos = br->pos;
     u32 cur = br->cur;
@@ -278,15 +655,7 @@ s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred) {
     if (code == 0x7F) {
         ret = -1;
     } else {
-        n = (t >> 8) & 0xFF;
-        pos += n;
-        if (pos >= 32) {
-            pos -= 32;
-            cur = next << pos;
-            next = *ptr++;
-        } else {
-            cur <<= n;
-        }
+        BR_SKIP((t >> 8) & 0xFF);
         if (code == 0) {
             *out = *pred;
         } else {
@@ -308,12 +677,12 @@ s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred) {
                     pos += rsize;
                     cur <<= rsize;
                 }
+                t = mv->f - 1 - t;
                 code <<= rsize;
-                rsize = mv->f - 1 - t;
                 if (code > 0) {
-                    code -= rsize;
+                    code -= t;
                 } else {
-                    code += rsize;
+                    code += t;
                 }
             }
             code += *pred;
@@ -330,6 +699,7 @@ s32 fn_803D642C(MpvBits *br, MpvMotion *mv, s32 *out, s32 *pred) {
     br->ptr = ptr;
     return ret;
 }
+#pragma opt_common_subs reset
 
 void fn_803D65C8(MpvHandle *h) {
     PIC_AT(h, s32, 0x350) = 0x400;
@@ -343,4 +713,154 @@ void fn_803D65DC(MpvMotion *m) {
     m->unk14 = 0;
     m->x = 0;
     m->y = 0;
+}
+
+/* The slice decoder of P pictures: skipped macroblocks (no vector, the DC predictors reset), the
+ * macroblock type, the quantiser, the forward vector, the coded block pattern and the
+ * macroblock's intra or motion-compensated decoding. */
+#pragma opt_loop_invariants off
+void fn_803D65F4(MpvHandle *h, SjObj *sj) {
+    s32 pos;
+    u32 cur;
+    u32 next;
+    u32 *ptr;
+    u32 v;
+    u32 t;
+    s32 code;
+    u32 inc;
+    s32 old;
+    s32 rem;
+    s32 used;
+    s32 first;
+    s32 err;
+    s32 err2;
+    SjChunk rest;
+    SjChunk last;
+
+    first = 1;
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
+    BR_OPEN(h->ck.data);
+    BR_SKIP(h->bitPos);
+    for (;;) {
+        BR_PEEK(v, 23);
+        if (v == 0) {
+            break;
+        }
+        MB_ADDR(11, lbl_805CA914, lbl_805CA910);
+        if (inc == -2) {
+            break;
+        }
+        if (!first && inc > 1) {
+            ((MpvMbFunc)h->unk2C4)(h);
+            fn_803D65DC((MpvMotion *)h->unk2F0);
+            fn_803D65C8(h);
+        }
+        if (!(h->unk348 & 0x20)) {
+            BR_PEEK(v, 5);
+            t = ((s16 *)lbl_805CA904)[v];
+            h->unk348 = t >> 8;
+            BR_SKIP((u8)t);
+        }
+        if (h->unk348 & 0x10) {
+            BR_GET(v, 5);
+            h->quantScale = v;
+        }
+        if (h->unk348 & 0x8) {
+            BR_SAVE(h);
+            err = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk2F0, &((MpvMotion *)h->unk2F0)->x,
+                              &((MpvMotion *)h->unk2F0)->unk10);
+            err2 = fn_803D642C((MpvBits *)h, (MpvMotion *)h->unk2F0, &((MpvMotion *)h->unk2F0)->y,
+                               &((MpvMotion *)h->unk2F0)->unk14);
+            BR_LOAD(h);
+            if (err | err2) {
+                break;
+            }
+        } else {
+            fn_803D65DC((MpvMotion *)h->unk2F0);
+        }
+        if (h->unk348 & 0x2) {
+            BR_PEEK(v, 9);
+            t = ((s16 *)lbl_805CA8F4)[v];
+            h->unk34C = (t >> 4) << 20;
+            BR_SKIP((u8)t);
+        } else {
+            h->unk34C = 0;
+        }
+        BR_SAVE(h);
+        if (h->unk348 & 0x1) {
+            ((MpvMbFunc)h->unk2C8)(h);
+            ((MpvMbFunc)h->unk2D0)(h);
+        } else {
+            if (h->unk34C != 0) {
+                ((MpvMbFunc)h->unk2CC)(h);
+            }
+            ((MpvMbFunc)h->unk2DC)(h);
+            fn_803D65C8(h);
+        }
+        MB_CALLBACK(h);
+        BR_LOAD(h);
+        rem = pos & 7;
+        used = BR_USED(h, pos - rem);
+        if (h->ck.len - used <= 0x800) {
+            SJ_REFILL(sj, h);
+        }
+        first = 0;
+    }
+    used = BR_USED(h, pos);
+    fn_803CAEE4(&h->ck, used, &h->ck, &last);
+    sj->vtbl->unget(sj, 0, &h->ck);
+    sj->vtbl->put(sj, 1, &last);
+    fn_803D841C(sj);
+}
+#pragma opt_loop_invariants reset
+
+/* The slice decoder of I pictures: intra macroblocks, with the quantiser when the macroblock type
+ * carries one. */
+void fn_803D6BC8(MpvHandle *h, SjObj *sj) {
+    u32 cur;
+    s32 pos;
+    u32 next;
+    u32 *ptr;
+    u32 v;
+    u32 t;
+    s32 code;
+    u32 inc;
+    s32 old;
+    s32 rem;
+    s32 used;
+    SjChunk rest;
+    SjChunk last;
+
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
+    BR_OPEN(h->ck.data);
+    BR_SKIP(h->bitPos);
+    for (;;) {
+        BR_PEEK(v, 23);
+        if (v == 0) {
+            break;
+        }
+        MB_ADDR(12, lbl_805CA91C, lbl_805CA918);
+        if (inc == -2) {
+            break;
+        }
+        if (h->unk348 & 0x10) {
+            BR_GET(v, 5);
+            h->quantScale = v;
+        }
+        BR_SAVE(h);
+        ((MpvMbFunc)h->unk2C8)(h);
+        ((MpvMbFunc)h->unk2D0)(h);
+        MB_CALLBACK(h);
+        BR_LOAD(h);
+        rem = pos & 7;
+        used = BR_USED(h, pos - rem);
+        if (h->ck.len - used <= 0x800) {
+            SJ_REFILL(sj, h);
+        }
+    }
+    used = BR_USED(h, pos);
+    fn_803CAEE4(&h->ck, used, &h->ck, &last);
+    sj->vtbl->unget(sj, 0, &h->ck);
+    sj->vtbl->put(sj, 1, &last);
+    fn_803D841C(sj);
 }

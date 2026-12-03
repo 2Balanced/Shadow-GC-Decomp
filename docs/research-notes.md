@@ -2051,3 +2051,27 @@ waves of blind shapes):
 - **A loop bound written out, not kept in a variable** (fn_80471300): `i < highest - lowest + 1`
   makes the unroller form `range - 7` from the expression while CSE still gives the count one
   register for the allocation and the stored width; with `num = range + 1` it forms `num - 8`.
+
+## Levers measured in wave 50 (CRI/mpv_pic, agent C2)
+
+- **Long runs of stores are split into basic blocks, and a base pointer folds only inside the block
+  that defines it.** `p[i] = 0.0` for 192 doubles off `p = h + 0x6A0` becomes blocks of about 80
+  instructions (schedtrace lists them); inside the first block the stores fold into the handle
+  (`stfd f0,0x6A0(r3)`...), after it they stay on `p` if `p` is still live (or keep `p`'s register
+  when the base is defined in an earlier block). Where the split falls depends on the statement
+  form: single statements split after 77 stores, `*p++ = 0.0` after 83 (CRI/mpv_pic fn_803D548C,
+  retail's), chained assignments anywhere from 51 to 96. A pointer moved on by `++` leaves the
+  later blocks on the value it has at the split (h + 0x740 there).
+- **An inline function's result is not propagated into later blocks.** `o = MpvGetIdctOut(h, 1);
+  out = o->blk;` before an `if` keeps `addi r5,h,0x158` as the base of the stores after the `if`
+  (fn_803D590C, fn_803D594C); the same address written out, in a local, a loop or an inline
+  helper's parameter folds into the handle.
+- **A store through a pointer defined in the block gives its `addi` a height in the first pass.**
+  fn_803D53D8's `mr r30,h` (a loop pointer) beat the block pointer's `addi` on the opcode class;
+  writing the block argument's fields through `blk` instead of `h` (the code is the same, folded)
+  put the `addi` first.
+- **`opt_common_subs off` makes a shared subexpression a back-end temporary**, numbered after the
+  table loads: fn_803D642C's code length moved from r30 to retail's r31 (alloctrace/colsim gave the
+  renumbering; `autowant --greedy` found it).
+- **Slice loops with calls: `opt_loop_invariants off`** keeps the motion vectors' addresses
+  (`addi r5,h,0x308`) at each call, as retail has them, instead of hoisted into saved registers.
