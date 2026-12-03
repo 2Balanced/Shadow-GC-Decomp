@@ -13,6 +13,12 @@
  * unsigned char parameters): best 10 rows. Retail's pre-colouring order has the 0xFF constant
  * after the 100 store (so 100 takes r0) and the pool's lis ahead of the 0x1F store; GC/2.7 here
  * puts the lis first in the block. */
+/* Wave 50 (S1, tools/schedtrace.py): in the first pass, cycle 0's second slot goes to the pool's
+ * lis because it frees its addi ("frees 1 vs 0") while `li 31` frees nothing (its store waits on
+ * the store chain). The block is already scheduled again after allocation (the copy into r3 is
+ * deleted), so CRI/mpv_coef's dead-instruction lever adds nothing; what would change the first
+ * pass is a successor of `li 31` whose only predecessor it is (e.g. a dead conversion), and the
+ * handle's values are constants the frontend folds. */
 #include "CRI/c3.h"
 
 typedef struct SfxAPool {

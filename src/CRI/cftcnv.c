@@ -33,6 +33,15 @@
  * set up the Cb/Cr pointers; ours puts the addi first. Tried: the pointers as statements, in the for
  * init, &tbl[0x100], (tbl + 0x100)[i], tbl[i + 0x100], a 2-D or struct view (those three collapse
  * into one pointer with displacements), declaration orders, each opt_ pragma.
+ * Wave 50 (S1, tools/schedtrace.py, probes/CRI_cftcnv_W50s1.py): the block is the ENTRY block, so it
+ * is scheduled once, after allocation, without the opcode-class rule; every candidate has height
+ * 2 and frees nothing, so the input order decides, and the input has the two addi ahead of the
+ * hoisted float loads (lis/addi of the pool and `li 128` first, then addi r10, addi r11, lfs f9,
+ * li r12, lfd, lis 0x4330, the other lfs). Retail's schedule fits an input with the loads ahead
+ * of the addi. The dead-instruction lever of CRI/mpv_coef does not apply (the block is already
+ * scheduled after allocation only). Tried: i = 0 / v = 0 ahead of the pointers (6 rows, no
+ * change), the pointers formed inside the loop (const, unsigned casts: folded into displacements,
+ * 35 to 49), set on the first pass of the loop (125), a no-op mask on the index (52).
  * fn_804091B4/fn_8040977C (68%): the asm body is retail's, transcribed with the C register variables
  * by name; the C part's register assignment is still far off (GC/2.7 puts the register variables in
  * other registers, saves r14 and folds zero into the asm as li). fn_80409C84 passes the mode word on

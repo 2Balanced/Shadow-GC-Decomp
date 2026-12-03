@@ -38,6 +38,10 @@
  * `x << 2`: a walking pointer, 24 rows; `(RwUInt32)(x * 4)`: a counter whose `li` the loop
  * optimizer appends last, 3 rows; `(x << 3) >> 1`: 10), and two derived counters with one zero
  * (8 to 34 rows: merged into one address or kept apart, never a copy).
+ * Round 2: the zero written from a value (`y & 0`, `y - y`, `srcRow & 0`, `(y & 0x7FFFFFFF) * 0`,
+ * `(y >> 31) & 0`) is folded by the frontend and leaves the li with no dead successor (2 rows, 6
+ * with line first); `(u8)` conversions add code. CRI/mpv_coef's lever cannot help directly: this
+ * block is already scheduled again after allocation, and the first pass is what demotes the li.
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,

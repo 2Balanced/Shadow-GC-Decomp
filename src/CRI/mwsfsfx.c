@@ -29,6 +29,11 @@
  * its load and that store) while the pitch stays where the argument was evaluated (the address
  * store lies between). So the parameter order does not decide it: a reversed-parameter inline
  * for the second plane only and locals for both values stay at 2 rows, written out 3.
+ * Round 2 (CRI/mpv_coef's lever): forcing the block through the second pass with a folded no-op
+ * (`(f10 + (Sint32)((Uint32)(f10 & 0x80000000) >> 31)) >> 1` leaves a dead rlwinm) does run it
+ * again, but with real registers the two loads (pitch r3, address r0, as in retail) still tie
+ * (height 16, no anti edge left open) and keep the input order: 3 rows (the add's operands swap).
+ * Since retail has the same registers, its first-pass input already had the address first.
  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 

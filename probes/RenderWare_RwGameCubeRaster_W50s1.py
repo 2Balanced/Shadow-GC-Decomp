@@ -43,3 +43,10 @@ for mk, m in (("ln", RLN), ("nl", RNL)):
         (U2, "                *(u16 *)(dst + at) = from[0];\n                *(u16 *)(dst + (at + 0x20)) = ((u16 *)(line + (RwUInt32)(x << 2)))[1];\n")]
     REPL["two_c_" + mk] = [(A, v("", m, "            tileOffset = 0;\n")), (B0, "                from = (u16 *)(line + offset);\n"),
         (U2, "                *(u16 *)(dst + at) = from[0];\n                *(u16 *)(dst + (at + 0x20)) = *(u16 *)(line + (RwUInt32)(x * 4) + 2);\n")]
+
+# round 2: the zero formed from a value, so that a folded leftover gives the li a dead successor in
+# the first pass ("frees 1"), deleted by the allocator
+for mk, m in (("ln", RLN), ("nl", RNL)):
+    for k, e in (("ya0", "y & 0"), ("ymy", "y - y"), ("sa0", "srcRow & 0"), ("ym0", "(y & 0x7FFFFFFF) * 0"),
+                 ("u8", "(RwInt32)(u8)(y & 0x100)"), ("sh", "(y >> 31) & 0")):
+        REPL["z%s_%s" % (k, mk)] = [(A, v("            offset = %s;\n" % e, m, "            tileOffset = 0;\n"))]
