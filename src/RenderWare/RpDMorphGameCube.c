@@ -30,7 +30,13 @@
  * instance and vertex count (r29-r27) before the normals loop's strength-reduced pointers, and
  * starts each stream loop's two induction pointers as copies of the counter's zero
  * (li r20,0; mr r18,r20; mr r19,r20); 600 sampled orders of the top declarations do not move it
- * (probes/RenderWare_RpDMorphGameCube_W47r2*.py). */
+ * (probes/RenderWare_RpDMorphGameCube_W47r2*.py).
+ * Wave 51 (R5): the quantised streams' target loops are inline functions (DMorphBlendPositions,
+ * DMorphBlendNormals): GC/2.7 starts a loop's strength-reduced offsets as copies of the counter's
+ * zero (li i,0; mr off,i; mr val,i, retail's shape) only for a loop expanded from an inline
+ * function. That removes autowant's conflicts (one node holding two retail registers) and takes
+ * the function from 97.8% to 98.7%; colsim then finds no single change (36 of 245 nodes), and the
+ * inlines' parameter and local orders change nothing (probes/RenderWare_RpDMorphGameCube_W51r5.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -326,6 +332,66 @@ static inline u32 DMorphNormalsGQR(const R1VertexDesc *desc, u32 *componentSize,
     return types[desc->type[1]] | (fracs[desc->type[1]] << 8);
 }
 
+/* A quantised stream's targets blended into it by the paired-single helpers; returns whether no
+ * target applied (the source is then copied). As inline functions the loops start their two
+ * strength-reduced offsets as copies of the counter's zero (li i,0; mr off,i; mr val,i), as retail
+ * does; written in place GC/2.7 gives each its own li. */
+static inline s32 DMorphBlendPositions(R1DMorphGeometryData *data, R1DMorphAtomicData *atomicData,
+                                 R1GxInstance *instance, u32 index, u8 *source, u32 componentSize,
+                                 float *weight) {
+    s32 first = 1;
+    u32 i;
+
+    for (i = 0; i < data->m_numTargets; i++) {
+        R1DMorphTarget *target = &data->m_targets[i];
+        if ((target->m_flags & 2) && atomicData->m_values[i] != 0.0f) {
+            u32 *runs;
+            float *deltas;
+            void *dst;
+
+            *weight = atomicData->m_values[i];
+            runs = (u32 *)&target->m_runs;
+            deltas = (float *)target->m_vertices;
+            dst = instance->streams[index].data;
+            if (first) {
+                fn_804459C0(dst, source, deltas, weight, runs, componentSize, 0);
+                first = 0;
+            } else {
+                fn_80445AE8(dst, dst, deltas, weight, runs, componentSize, 0);
+            }
+        }
+    }
+    return first;
+}
+
+static inline s32 DMorphBlendNormals(R1DMorphGeometryData *data, R1DMorphAtomicData *atomicData,
+                                 R1GxInstance *instance, u32 index, u8 *source, u32 componentSize,
+                                 u32 scale, float *weight) {
+    s32 first = 1;
+    u32 i;
+
+    for (i = 0; i < data->m_numTargets; i++) {
+        R1DMorphTarget *target = &data->m_targets[i];
+        if ((target->m_flags & 0x10) && atomicData->m_values[i] != 0.0f) {
+            u32 *runs;
+            float *deltas;
+            void *dst;
+
+            *weight = atomicData->m_values[i];
+            runs = (u32 *)&target->m_runs;
+            deltas = (float *)target->m_normals;
+            dst = instance->streams[index].data;
+            if (first) {
+                fn_804459C0(dst, source, deltas, weight, runs, componentSize, scale);
+                first = 0;
+            } else {
+                fn_80445AE8(dst, dst, deltas, weight, runs, componentSize, scale);
+            }
+        }
+    }
+    return first;
+}
+
 /* The pipeline's instance callback: reserves the streams (fn_80444A2C), then writes each stream a
  * target changes as its source plus every target's deltas scaled by the target's weight (a
  * target's runs byte: bit 7 set, the next count points carry deltas; clear, skip count points).
@@ -369,7 +435,6 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
         u32 componentSize;
         u8 *source;
         s32 first;
-        u32 i;
 
         gqr = 0;
         if (desc != NULL) {
@@ -383,26 +448,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
             mtspr GQR6, gqr
         }
         source = data->m_sources[index];
-        first = 1;
-        for (i = 0; i < data->m_numTargets; i++) {
-            R1DMorphTarget *target = &data->m_targets[i];
-            if ((target->m_flags & 2) && atomicData->m_values[i] != 0.0f) {
-                u32 *runs;
-                float *deltas;
-                void *dst;
-
-                weight = atomicData->m_values[i];
-                runs = (u32 *)&target->m_runs;
-                deltas = (float *)target->m_vertices;
-                dst = instance->streams[index].data;
-                if (first) {
-                    fn_804459C0(dst, source, deltas, &weight, runs, componentSize, 0);
-                    first = 0;
-                } else {
-                    fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, 0);
-                }
-            }
-        }
+        first = DMorphBlendPositions(data, atomicData, instance, index, source, componentSize, &weight);
         if (first) {
             fn_80445C00(instance->streams[index].data, source, componentSize, 0, numVertices);
         }
@@ -414,7 +460,6 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
         u32 componentSize;
         u8 *source;
         s32 first;
-        u32 i;
 
         gqr = 0;
         if (desc != NULL) {
@@ -429,26 +474,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
             mtspr GQR6, gqr
         }
         source = data->m_sources[index];
-        first = 1;
-        for (i = 0; i < data->m_numTargets; i++) {
-            R1DMorphTarget *target = &data->m_targets[i];
-            if ((target->m_flags & 0x10) && atomicData->m_values[i] != 0.0f) {
-                u32 *runs;
-                float *deltas;
-                void *dst;
-
-                weight = atomicData->m_values[i];
-                runs = (u32 *)&target->m_runs;
-                deltas = (float *)target->m_normals;
-                dst = instance->streams[index].data;
-                if (first) {
-                    fn_804459C0(dst, source, deltas, &weight, runs, componentSize, scale);
-                    first = 0;
-                } else {
-                    fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, scale);
-                }
-            }
-        }
+        first = DMorphBlendNormals(data, atomicData, instance, index, source, componentSize, scale, &weight);
         if (first) {
             fn_80445C00(instance->streams[index].data, source, componentSize, scale, numVertices);
         }

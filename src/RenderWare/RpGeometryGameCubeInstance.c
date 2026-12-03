@@ -36,7 +36,17 @@
  * (`end`) under `#pragma opt_dead_assignments off` (wave 47's RwFreeList lever; opt_propagation
  * off breaks the rest). One row left: the mesh offset's zero, li r27,0 for retail's mr r27,r25,
  * under copies from the counter, chained and split zeroings, k/offset type mixes, the indexed
- * mesh and pragma pairs (probes/RenderWare_RpGeometryGameCubeInstance_W49r2*.py). */
+ * mesh and pragma pairs (probes/RenderWare_RpGeometryGameCubeInstance_W49r2*.py).
+ * Wave 51 (R5): the copied zero needs the mesh loop in an inline function: GC 1.3.2 (and 2.7)
+ * starts a loop's second induction variable as `mr` of the counter's zero only when the loop is
+ * expanded from an inline (test units; a counter reached through a pointer gives two li again, a
+ * counter passed by value as the inline's parameter keeps the copy). With the loop in an inline
+ * (lists, data and listSize by pointer, *&x folds back) every instruction is retail's and four
+ * registers differ; with the mesh's index pointer a local of the inline declared after the
+ * offset, three (instData and instSize swapped, and the counter): colsim's replay wants the
+ * counter numbered just below instSize (between the caller's data and instSize) or instSize above
+ * the counter, which no caller declaration order, second web of `i` or wider inline tried gives
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W51r5*.py). Not kept: the source below has 2 rows. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 

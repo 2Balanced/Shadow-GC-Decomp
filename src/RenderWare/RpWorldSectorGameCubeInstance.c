@@ -25,6 +25,9 @@
  * Wave 49 (r2): fn_8046D4C8 takes its twin's `end` variable and `#pragma opt_dead_assignments off`
  * (end declared first): the sum is retail's; left are the mesh offset's copied zero and the
  * hoisted &sector->unk6C scheduled ahead of the sum (probes/RenderWare_RpWorldSectorGameCubeInstance_W49r2.py).
+ * Wave 51 (R5): the mesh loop as an inline function gives the copied zero and every instruction of
+ * retail, with the same three-to-four register residue as the twin's fn_8046C0D4 (see
+ * RpGeometryGameCubeInstance.c; probes/RenderWare_RpWorldSectorGameCubeInstance_W51r5.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"

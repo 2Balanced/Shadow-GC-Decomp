@@ -32,6 +32,11 @@
  * (r11), so v1, which copies the first, ends in r12. Swapping the loads, the declarations, the
  * scoped optimizer pragmas, register/u8 spellings, v1/v2 as later webs of a variable and
  * shapesearch (--depth 2 --cross) do not change it (probes/RenderWare_RpMultiTextureGameCube_W47r2*.py).
+ * Wave 51 (R5): v1 declared u32 (v2 u8/u16) gives retail's registers everywhere (16 -> 7 rows):
+ * the second strip load then goes straight into v1 with no copy. But v1 = v2 and the odd-triangle
+ * swap then gain clrlwi and the final one is lost, so retail's v1 has the narrow type; INDEX
+ * spellings, compare operand orders, `next` as u32 and moving `i++` do not move the u8 form
+ * (probes/RenderWare_RpMultiTextureGameCube_W51r5.py). Not kept.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
