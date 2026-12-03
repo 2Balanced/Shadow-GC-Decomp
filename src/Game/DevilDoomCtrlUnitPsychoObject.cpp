@@ -59,6 +59,9 @@
  * writes its parameter, moved on by `first - first`, with propagation and common subexpressions
  * off: 6 to 57 rows); first as a const or late-declared local is still a declared local (110);
  * with no first variable the loop reloads s_groupTypes[0] (31).
+ * Wave 52 (agent G4, probes/Game_DevilDoomCtrlUnitPsychoObject_W52G4.py): first, first2 and first3
+ * as webs of one variable (`first = s_groupTypes[1] + first`, in place or not) or first as a
+ * second web of count, left, row, first2 or first3 give 10 to 143 rows.
  */
 #include <boost/function.hpp>
 

@@ -208,6 +208,9 @@ static inline u8 ParseHex(const char *text) {
  * opt_vectorize_loops, optimize_for_size, opt_dead_code and opt_strength_reduction around
  * ParseEscape or ParseHex leave the 98 rows; optimization_level 2 keeps the load in the loop but
  * gives up the counted loop (118 rows). */
+/* Wave 52 (agent G4, probes/Game_AdvStaffRollFont_W52G4.py): ParseHex writing to its parameter
+ * (`text = text`, `text += 0`, a cast, at the top, in the loop or in its step) or reading through a
+ * copy made in the loop leaves the hoist and the 98 rows. */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {

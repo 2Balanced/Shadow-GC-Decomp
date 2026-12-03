@@ -8,35 +8,17 @@
  * digests differ from the standard ones. The unit was built with automatic inlining: MD5Final
  * carries an inlined copy of Update, which `#pragma auto_inline on` reproduces.
  *
- * NonMatching: 9 of 10 functions match, and the data. CardDes::Crypt (0x80297AB0) differs in the
- * S-box step only (22 instructions): retail loads the six bits in the order 1, 2, 0, 5, 3, 4 and
- * keeps the row in r20; about 40 source forms of that step were tried under GC/2.7. Wave 43
- * (probes/Game_MemoryCardCrypt_W43*.py): the nine optimizer pragmas alone and in every pair,
- * opt_pointer_analysis on (alone and with each pass off), float_constants, pool_strings,
- * readonly_strings and ppc_opt_bclr_bcctr, and the column or'd one bit at a time,
- * in one expression or from six named bits do not change it. Wave 47
- * (probes/Game_MemoryCardCrypt_W47g1.py): the S-box step written in the loop instead of
- * through SBox (with x and the output pointer, or indexing mixed[j * 6 + k]) gives 54 to 64 rows. */
-/* Wave 49 (agent g3, tools/schedtrace.py, probes/Game_MemoryCardCrypt_W49g3.py; 25 rows to 21):
- * the S-box block reached the scheduler with the row built after the column's second half (the
- * row, defined once and used once, was forwarded to its use), so the loads came 1, 2, 3, 4, 0, 5.
- * The row built in two statements keeps its place (retail's source order 1, 2, 0, 5, 3, 4), and
- * the column's last two bits or'd one at a time give retail's three separate ors. Left: the block
- * is scheduled again after allocation (the allocator deletes the char conversions of the four
- * output bits), and that pass, with our registers (the row in r21, retail r20, the mixed pointer's
- * register), places the loads and shifts differently; the pragmas tried with this shape
- * (propagation, dead assignments, lifetimes, common subexpressions off) are worse (27 to 160). */
-/* Wave 50 (S1, tools/schedtrace.py and tools/alloctrace.py, probes/Game_MemoryCardCrypt_W50s1.py):
- * our loads already come in retail's final order (1, 2, 0, 5, 3, 4); the allocation differs and
- * the second pass then orders the shifts and ors by our registers. Retail forms the row's shift
- * in r21 and the row (the `or`) in r20: a value of its own, defined after the last load, so it
- * can take the mixed pointer's r20. `row = x[0] << 1; row |= x[5];` is one value from the shift
- * on (it interferes with the pointer and gets r21). Every one-statement row (plain, register, an
- * init of 0, a dummy second use, `(void)row`, a temporary for the shift; an inline returning it
- * stops SBox being inlined) is forwarded to its use behind the column's last bits (loads 1, 2, 3,
- * 0, 5, 4: 25 rows); the row and the column's last bits in the index give the right input order
- * but the column is forwarded too or x[4] is evaluated before x[3] (28 to 37 rows); a row
- * pointer, a flat index and the pragmas with these shapes give 21 to 176. */
+ * Matching since wave 52 (agent G4, probes/Game_MemoryCardCrypt_W52G4.py). CardDes::Crypt's S-box
+ * step was the last residue for nine waves (about 150 spellings, probes/Game_MemoryCardCrypt_W43*.py to
+ * _W50s1.py): retail keeps the row's high bit and the column in one register (r21) and the row in
+ * the mixed pointer's (r20). Two things give that. (1) The column variable first holds the row's
+ * high bit (`col = x[0] << 1; row = col | x[5]; col = ...`), so the two values are one variable's
+ * webs and the first scheduling pass keeps the row's `or` ahead of the column's (with separate
+ * values the column's `or` is urgent first and the two interfere; a copy `col = row` instead makes
+ * the row's `or` an in-place update of the bit, or with `x[5] | col` the operands swap).
+ * (2) The row is a variable of Crypt's that its first loop also uses as counter, passed to the
+ * inline by reference: its S-box web is then a split web numbered above the column's, which is the
+ * colouring tools/colsim.py asked for (row declared in SBox or as a plain Crypt local: 21 rows). */
 #include "Game/MemoryCardCrypt.h"
 #include <cstring>
 #include <dolphin/types.h>
@@ -342,10 +324,12 @@ void CardDes::SetKey(const char *key) {
     }
 }
 
-static inline void SBox(int n, const char *x, char *out) {
-    int col = (x[1] << 3) | (x[2] << 2);
-    int row = x[0] << 1;
-    row |= x[5];
+/* One S-box: six bits of x in, four bits to out. The row is the caller's scratch variable (Crypt's
+ * k), and the column first holds the row's high bit (see the file comment). */
+static inline void SBox(int n, const char *x, char *out, int &row) {
+    int col = x[0] << 1;
+    row = col | x[5];
+    col = (x[1] << 3) | (x[2] << 2);
     col |= x[3] << 1;
     col |= x[4];
     char v = s_sbox[n][row][col];
@@ -356,6 +340,7 @@ static inline void SBox(int n, const char *x, char *out) {
 }
 
 void CardDes::Crypt(const char *in, char *out, int encrypt) {
+    int k;
     char mixed[48];
     char lr[64];
     char *left = lr;
@@ -366,9 +351,9 @@ void CardDes::Crypt(const char *in, char *out, int encrypt) {
     int i;
     int j;
 
-    for (j = 0; j < 32; j++) {
-        left[j] = GETBIT(in, s_initialPermL[j]);
-        right[j] = GETBIT(in, s_initialPermR[j]);
+    for (k = 0; k < 32; k++) {
+        left[k] = GETBIT(in, s_initialPermL[k]);
+        right[k] = GETBIT(in, s_initialPermR[k]);
     }
     for (i = 0; i < 16; i++) {
         const char *key = m_keys[encrypt ? i : 15 - i];
@@ -379,7 +364,7 @@ void CardDes::Crypt(const char *in, char *out, int encrypt) {
             mixed[j] = expanded[j] ^ key[j];
         }
         for (j = 0; j < 8; j++) {
-            SBox(j, &mixed[j * 6], &sboxOut[j * 4]);
+            SBox(j, &mixed[j * 6], &sboxOut[j * 4], k);
         }
         for (j = 0; j < 32; j++) {
             f[j] = sboxOut[s_perm[j]];

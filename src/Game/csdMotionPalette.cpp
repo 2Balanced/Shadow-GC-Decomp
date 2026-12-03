@@ -43,6 +43,8 @@
  *   (GC/2.7 the pairs the other way round; an index variable, a vertex counter stepped by hand,
  *   q and k declared at the top do not turn them). tools/shapesearch.py (pragmas, declaration
  *   moves, hoists, climb 4) finds nothing below 41.
+ * - InitTextCast, wave 52 (agent G4, probes/Game_csdMotionPalette_W52G4.py): dy, sy, scale and pw
+ *   as webs of reused float variables (eight spellings) leave the 8 rows.
  * Earlier notes: waves 41 and 43 (probes/Game_csdMotionPalette_W41.py, _W43.py, _W43p.py) worked
  * under `#pragma pool_data off`, where InitScene could have either the constants or the pooled
  * statics.

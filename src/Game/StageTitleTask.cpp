@@ -117,6 +117,9 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * a statement keep 14 rows (16 for the last two: the call result is then a node of its own in r0,
  * still a neighbour). Test functions (build/t) show every spelling that keeps one bl gives the
  * call result's copy plus the local's or the inline parameter's.
+ * Wave 52 (agent G4, probes/Game_StageTitleTask_W52G4.py): colsim's other single fix, the pool base
+ * with two more neighbours, is not reached by passing one to three of the strings through an
+ * inline identity function (14 rows, or 19 with its parameter written to).
  */
 bool UnkObject_801E67EC::Load(int stage) {
     char path[0x80];

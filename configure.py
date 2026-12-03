@@ -1723,7 +1723,7 @@ config.libs = [
             Object(Matching, "Game/Magma.cpp"),
             Object(Matching, "Game/MagmaGuard.cpp"),
             Object(Matching, "Game/ManagerImpGc.cpp"),
-            Object(NonMatching, "Game/MemoryCardCrypt.cpp"),
+            Object(Matching, "Game/MemoryCardCrypt.cpp"),
             Object(Matching, "Game/MemoryCardCtrl.cpp"),
             Object(Matching, "Game/MaterialBlink.cpp"),
             Object(Matching, "Game/MessageTask.cpp"),

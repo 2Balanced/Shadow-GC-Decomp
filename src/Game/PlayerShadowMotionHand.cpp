@@ -46,6 +46,10 @@
  * its fade, the clump and the file index in locals, int/s32/u16 counters, the array slots through
  * pointers or a reference, and each optimizer pragma give 13 rows or more; a pointer to the file
  * entry (plus, reference, array base, whole m_files) gives 14 with the 40 folded in. */
+/* Wave 52 (agent G4, probes/Game_PlayerShadowMotionHand_W52G4.py): the outer counter reused by the
+ * second loop nest (a split web) gives 11 to 19 rows; the optimizer pragmas with the loader first,
+ * 13 or more. `m_player.get()` costs one @N number (retail's "lte.bon" is @794, ours @795), but
+ * written without it the rows stay at 10. */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"
