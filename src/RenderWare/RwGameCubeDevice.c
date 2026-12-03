@@ -20,7 +20,11 @@
  * retail's registers is `used` numbered between the structure copy's last load temporary and the
  * 0x2A constant, i.e. a back-end temporary made after the copy and before that store; a const or
  * plain local holding the 2, (1 << 1), casts of the format arm and the mode read through the
- * parameter or the copy leave the ternary's constant arm first (probes/RenderWare_RwGameCubeDevice_W49r2.py). */
+ * parameter or the copy leave the ternary's constant arm first (probes/RenderWare_RwGameCubeDevice_W49r2.py).
+ * Wave 51 (R4, probes/RenderWare_RwGameCubeDevice_W51R4.py): `used` as a later web of a variable
+ * that first held the 0x2A (so the copy is a split web, numbered above the declared locals), with
+ * the if and the ternary, with and without opt_common_subs off: the if forms stay at 39 rows, the
+ * ternary at 3. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

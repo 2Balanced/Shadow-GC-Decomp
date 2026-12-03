@@ -9,6 +9,10 @@
  * The depth range helper is a static function defined first: the setters inline it, and its own
  * copy (dead-stripped in retail) puts its constants at the head of the pool, as in retail.
  * NonMatching: fn_804842C8 (the perspective frustum), float registers of its head only (35 rows).
+ * Wave 51 (R4, probes/RenderWare_RwCamera_W51R4.py): retail keeps right.x and right.y in saved
+ * registers (f28/f27) and right.z volatile (f2); the two as declared locals at the top give them
+ * saved registers (f30/f29, 39 rows) but the up products then stay volatile where retail has
+ * upY/upZ in f31/f30. autowant reports 8 conflicting nodes (not a pure renumbering).
  * Wave 44 (probes/RenderWare_RwCamera_W44b.py .. W44f.py): with the right, up and offset vectors
  * as scalars GC/2.7 keeps retail's seven float values in saved registers (eight with RwV3d
  * locals, 77 rows) and the corner loop matches; sampled and hill-climbed declaration orders, the

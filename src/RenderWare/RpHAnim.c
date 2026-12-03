@@ -27,6 +27,14 @@
  * registers of the angle's sine polynomial and of the 1.0 of its reciprocal (retail f3-f9 and
  * f2, ours one lower and f9): statement order, the polynomial's spelling, a reciprocal helper
  * and const locals do not move them (W45e-W45k).
+ * Wave 51 (R4, probes/RenderWare_RpHAnim_W51R4*.py, alloctrace/schedtrace): not only registers.
+ * In retail the beta and alpha sines form their cube x2*x ahead of the polynomial's outermost
+ * multiply-add (fmuls before fdivs); here the two are tied at equal height and keep the input
+ * order, multiply-add first. The 1.0 of the reciprocal is temporary v177, numbered below the
+ * polynomial's constants however it is written (in the sine, a cosecant inline, split from the
+ * division). Tried: sine bodies with and without locals, the inner polynomial or the cube in
+ * locals in every order, operand orders of the cube product, and the reciprocal formed before,
+ * after or split around the other sines (about 45 variants; best still 19 rows each).
  * Wave 44: fn_804472AC matches with the free list's allocation in an inline function that returns
  * `void *`: the cast to the hierarchy keeps the result in a temporary (r0) until the interpolator
  * call's arguments are loaded, so the hierarchy takes the key frame size's r31.
