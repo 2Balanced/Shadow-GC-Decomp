@@ -24,12 +24,19 @@
  *   expression, GC/2.7 counts coalesced copies in their neighbours' degrees for good, and with
  *   15 of them `intersection` stood at exactly 29 neighbours (the number of registers) in the
  *   pass that pushes `triangle` and `shape`, so it was pushed a pass later and coloured first.
- * - fn_8001EE0C (268 rows, 821 instructions for 820): not only registers. Retail has the sector
- *   walk 4 bytes higher (708, here 704) with a 4-byte local below the tree walk instead of above
- *   the three at 996-1004, other slots for the temporaries of the contact (76/88/124/132/340),
- *   and in SweepBox's else arms the sum's value created before the difference's (f0/f1 swapped),
- *   which a plain inline SweepBox does not give. Not worked further in wave 44; the earlier
- *   notes (copy propagation off 178/268 rows, a pool operator new, file-wide pragmas) stand.
+ * - fn_8001EE0C: 820 instructions as retail, 32 rows left (268 before wave 50, agent L7;
+ *   tools/alloctrace.py, tools/colsim.py via tools/autowant.py, tools/schedtrace.py). Wave 50 found:
+ *   the tree walk has a 4-byte member at 0x38 that nothing reads (the frame offsets above it);
+ *   the box flags are written x before y; the triangle index is cast to u16 as a whole (else a
+ *   clrlwi is left at the store to ct.index); SweepBox's else arms compute the sum into a local
+ *   first (f0/f1); the contact's direction goes through an inline SubtractVec (evaluated before
+ *   the statement, so ahead of the normal's copy) with `distance` read in the call; the triangle
+ *   comes from an inline NewTriangle (which gave every saved register but three their retail
+ *   value); the triangle loop compares with start + count instead of a local; and its counter is
+ *   declared ahead of `found`. Left: the float registers of the triangle's normal (retail ax f3,
+ *   ay f4, az f5, bx f6, by f7, bz f8; declaration orders, named results and an inline Cross
+ *   tried, colsim finds no single renumbering) and the order of the x loads of `to` (center
+ *   first, then the z store after the x sum; written field by field it is worse).
  * - Data: the function-local statics are written out here (their constructors and destructors have C names); the game's are real
  *   ones, which puts the pools' storage after AttackIgnorePoolObject's in .bss, and without
  *   that object's destructor record (this unit sees no destructor for it). */
@@ -1342,28 +1349,45 @@ extern "C" void *fn_8001FADC(u32 size) {
     return list;
 }
 
+/* A difference by value (inline, so that it is evaluated before the statement that uses it). */
+inline Vec3f SubtractVec(const Vec3f *a, const Vec3f *b) {
+    return ret::fn_8040CD74(a, b);
+}
+
+/* A world triangle's allocation (an inline result, as the colouring of fn_8001EE0C shows). */
+inline RangeTriangle *NewTriangle(RpCollisionTriangle *triangle, void *material) {
+    RangeTriangle *p = static_cast<RangeTriangle *>(fn_8001FFA4(0x6C));
+    if (p != 0) {
+        p = __ct__Q412SonicteamUSA6System5Range13RangeTriangleFPC24UnkColliPolygon_80036038Ul(p, triangle, material);
+    }
+    return p;
+}
+
 /* The bounding box of a sphere moving by move. */
 inline void SweepBox(RwBBox *box, const Vec3f *center, const Vec3f *move, float radius) {
     if (move->x < 0.0f) {
         box->sup.x = center->x + radius;
         box->inf.x = move->x + (center->x - radius);
     } else {
+        float sup = move->x + (center->x + radius);
         box->inf.x = center->x - radius;
-        box->sup.x = move->x + (center->x + radius);
+        box->sup.x = sup;
     }
     if (move->y < 0.0f) {
         box->sup.y = center->y + radius;
         box->inf.y = move->y + (center->y - radius);
     } else {
+        float sup = move->y + (center->y + radius);
         box->inf.y = center->y - radius;
-        box->sup.y = move->y + (center->y + radius);
+        box->sup.y = sup;
     }
     if (move->z < 0.0f) {
         box->sup.z = center->z + radius;
         box->inf.z = move->z + (center->z - radius);
     } else {
+        float sup = move->z + (center->z + radius);
         box->inf.z = center->z - radius;
-        box->sup.z = move->z + (center->z + radius);
+        box->sup.z = sup;
     }
 }
 
@@ -1395,8 +1419,9 @@ struct UnkCollTreeWalk {
     /* 0x004 */ RwBBox box;
     /* 0x01C */ RwBBox outer;
     /* 0x034 */ RpCollTreeNode root;
-    /* 0x038 */ UnkCollTreeEntry stack[33];
-    /* 0x140 */ UnkCollTreeEntry *top;
+    /* 0x038 */ u32 field_0x38; /* not read (retail's frame offsets) */
+    /* 0x03C */ UnkCollTreeEntry stack[33];
+    /* 0x144 */ UnkCollTreeEntry *top;
 };
 
 /* A sphere moving through a world: its walk of the world's sectors and of their collision trees,
@@ -1449,7 +1474,7 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
             walk.box = box;
             walk.outer = box;
             walk.stack[0].node = &walk.root;
-            walk.stack[0].flags = (tree->bbox.inf.y < box.inf.y ? 4 : 0) | (tree->bbox.inf.x < box.inf.x ? 1 : 0) |
+            walk.stack[0].flags = (tree->bbox.inf.x < box.inf.x ? 1 : 0) | (tree->bbox.inf.y < box.inf.y ? 4 : 0) |
                                   (tree->bbox.inf.z < box.inf.z ? 0x10 : 0) |
                                   (tree->bbox.sup.x > box.sup.x ? 2 : 0) |
                                   (tree->bbox.sup.y > box.sup.y ? 8 : 0) |
@@ -1460,6 +1485,7 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
         }
         while (walk.top > walk.stack) {
             walk.top--;
+            u16 i;
             bool found = false;
             u16 start;
             u16 count;
@@ -1504,9 +1530,8 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
                     }
                 }
             }
-            int end = start + count;
-            for (u16 i = start; i < end; i++) {
-                u16 triangleIndex = tree->map != 0 ? tree->map[i] : i;
+            for (i = start; i < start + count; i++) {
+                u16 triangleIndex = (u16)(tree->map != 0 ? tree->map[i] : i);
                 RpTriangle *t = &triangles[triangleIndex];
                 RwV3d *v[3];
                 v[0] = &vertices[t->vertIndex[0]];
@@ -1572,17 +1597,14 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
                 } else {
                     inside = 1;
                 }
-                RangeTriangle *shape;
-                NEW_TRIANGLE(shape, &ct, material)
+                RangeTriangle *shape = NewTriangle(&ct, material);
                 UnkColliHit *contactHit;
                 if (type == 1 || type == 2) {
                     ColliVector at(ret::fn_800169F8(&point));
                     Vec3f to(center->x + move->x, center->y + move->y, center->z + move->z);
-                    float dist = distance;
                     UnkColliContact_8001FF00 contact;
-                    fn_8001FF1C(&contact, (Vec3f *)&at, dist, dist - radius,
-                                &(const Vec3f &)ret::fn_8040CEE8(
-                                    &(const Vec3f &)ret::fn_8040CD74(&to, (Vec3f *)&at)),
+                    fn_8001FF1C(&contact, (Vec3f *)&at, distance, distance - radius,
+                                &(const Vec3f &)ret::fn_8040CEE8(&(const Vec3f &)SubtractVec(&to, (Vec3f *)&at)),
                                 type, index, inside,
                                 &(const Vec3f &)ret::fn_800169F8(reinterpret_cast<Vec3f *>(&ct.normal)));
                     NEW_MOVING_HIT(contactHit, shape, &contact,

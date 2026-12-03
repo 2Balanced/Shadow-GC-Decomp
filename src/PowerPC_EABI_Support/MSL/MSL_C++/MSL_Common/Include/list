@@ -410,16 +410,26 @@ template <class T> class __list_base : public __list_imp<T> {
     template <class InputIterator>
     __list_base(InputIterator first, InputIterator last, const typename __list_imp<T>::value_allocator &a)
         : __list_imp<T>(a) {
-        InputIterator i = first;
-        init(i, last);
+        choose_init(first, last);
     }
 
-    template <class InputIterator> void init(InputIterator first, InputIterator last) {
-        for (; first != last; ++first) {
-            static_cast<list<T> *>(this)->push_back(*first);
-        }
+    /* The range is copied through an inline step, whose parameters are the copies init receives:
+     * they are made first-to-last, as in retail (a direct call copies its arguments last first). */
+    template <class InputIterator> void choose_init(InputIterator first, InputIterator last) {
+        init(first, last);
     }
+
+    template <class InputIterator> void init(InputIterator first, InputIterator last);
 };
+
+/* Out of line, so that choose_init is expanded. */
+template <class T>
+template <class InputIterator>
+void __list_base<T>::init(InputIterator first, InputIterator last) {
+    for (; first != last; ++first) {
+        static_cast<list<T> *>(this)->push_back(*first);
+    }
+}
 #else
 template <class T> class __list_base : public __list_imp<T> {};
 #endif

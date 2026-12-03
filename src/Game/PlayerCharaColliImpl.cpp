@@ -7,7 +7,7 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function and every section but .sbss match except three functions, all of
+ * NonMatching: every function and every section but .sbss match except two functions, both of
  * them register allocation or instruction order that no source shape tried changed under GC/2.7.
  * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
  * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
@@ -51,14 +51,21 @@
  *   back end's &line temporary, which no local, const local or inline result (FilterOf) gives;
  *   passing &filter without the local is worse (44); shapesearch decl/hoist/split/pragma at
  *   depth 2 finds nothing below 13.
- * - the range constructor of the list's storage (0x800993CC): its two argument copies are in the
- *   other order (init(i, last), init(first, last), copies of last and of i in several orders were
- *   tried; wave 41 also explicit temporaries, a copy of last declared first, this->init and an
- *   inline forwarder, probes/Game_PlayerCharaColliImpl_W41.py with temporary <list> guards).
- *   Wave 49 (probes/Game_PlayerCharaColliImpl_W49b.py, temporary <list> paths again): init with
- *   explicit InputIterator(first) and/or InputIterator(last) temporaries, two named copies,
- *   this->init, and an inline user copy constructor for the const iterator: 4 to 12 rows.
- * .sbss: retail places the compiler's iterator-tag object before the bound callbacks' temporaries.
+ * - the range constructor of the list's storage (0x800993CC) matches since wave 50 (agent L7): it
+ *   copies the range through an inline choose_init, whose parameters are init's copies made first
+ *   to last, with init itself out of line (see the MSL stand-in <list>); earlier waves' direct
+ *   calls copy last first (probes/Game_PlayerCharaColliImpl_W41.py, _W49b.py).
+ * .sbss: retail places the compiler's iterator-tag object (the temporary of the range insert) before
+ *   the bound callbacks' temporaries. The temporaries are numbered, and written, when the template
+ *   body that makes them is instantiated: the callbacks' at the bind in the constructor, the insert's
+ *   at the end of the file. Wave 50 (L7): an explicit instantiation of the range insert placed
+ *   after s_standTime gives retail's .sbss with every function unchanged (not applied, as the unit
+ *   cannot link while the sweep and fn_80098224 differ); moving the bind, the include order, an
+ *   explicit template argument or an unused inline user do not move it.
+ * - the sweep, wave 50: `PlayerBase *self = player->px;` after the iterator, used for the velocity
+ *   test and the event callback, with `#pragma opt_loop_invariants off` gives retail's 551
+ *   instructions and order but 21 of 49 saved registers differ (parameters coloured first);
+ *   colsim finds no single change. fn_80098224: colsim's best two changes leave 3 registers.
  * The player is read through boost::shared_ptr::px where the game loads it at each use: get() or
  * operator-> are inline calls, which the compiler evaluates before the statement. */
 /* The const iterator and the range insertion of std::list (see the MSL stand-in). */
