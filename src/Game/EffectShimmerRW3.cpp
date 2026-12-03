@@ -9,7 +9,7 @@
  * with pool_data off; the functions that address the unit's RTTI records through one base
  * register are compiled with it on.
  *
- * NonMatching: 20 of 21 functions match.
+ * NonMatching: 20 of 21 functions match (Draw open).
  * - EffectShimmerRW3::Draw (914 instructions, 471 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
@@ -33,6 +33,13 @@
  *   loads of the aggregate templates) and both strip loops are scheduled differently, so this is
  *   not a register-only residue; reading parent->width/height in other orders or directly gives
  *   560-561 rows.
+ *   Wave 51 (agent M7): the unit's data was 0% because <cmath> (whose inline sqrtf now carries two
+ *   static doubles) put 16 bytes ahead of retail's .rodata; std::sin is declared here instead (as
+ *   Game/EffectLocusRW3.cpp does for acos), which makes every function but Draw and .rodata
+ *   retail's. Without those statics .rodata's first object is no longer weak, so Draw (pool_data
+ *   on) pooled .rodata as well; kShimmerWeakRodataHead restores the .data-only base (the CSD
+ *   library's weak-head rule, research-notes wave 44). objdiff counts the 4-byte weak head as a
+ *   .rodata shift; the linker drops it. Draw is the unit's only blocker (912 of 914 instructions).
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -51,7 +58,16 @@
 #include "Game/EffectFilterRW3.h"
 #include "Game/MathConstants.h"
 
-#include <cmath>
+/* The float overload of <cmath>'s sin, out of line elsewhere in the game (sin__3stdFf); <cmath>
+ * itself is not included: its inline sqrtf leaves two static doubles at the start of .rodata. */
+namespace std {
+float sin(float x);
+} // namespace std
+
+/* A weak first .rodata object (as Game/csdAccess.cpp's kCsdWeakRodataHead): with it GC/2.7 gives
+ * .rodata no pooled base, so Draw, compiled with pool_data on for its RTTI records, still reads
+ * each float constant through its own address. The linker drops it (nothing refers to it). */
+__declspec(weak) extern const s32 kShimmerWeakRodataHead = 0;
 
 #pragma pool_data off
 

@@ -8,7 +8,19 @@
  * reaches the statics through one base register where a function uses three of them; #pragma
  * dont_inline marks the callers the library's compiler did not inline into.
  *
- * NonMatching (24/25): InitTextCast, 41 of 345 rows (143 before wave 44).
+ * NonMatching (24/25): InitTextCast, 8 of 345 rows (41 before wave 51, 143 before wave 44).
+ * - InitTextCast, wave 51 (agent M7; tools/alloctrace.py + colsim through autowant, probes
+ *   Game_csdMotionPalette_W51a.py to _W51k.py): the final loop matches with no vertex pointer
+ *   local (the pointer and the vertex offset are then the compiler's own values, numbered above
+ *   the locals: vt as a declared local took the offset's register) and the quad's first vertex
+ *   index as a hand-stepped counter j declared after q and ahead of k (colsim: the strength-
+ *   reduced q * 4 wanted an index between q and k; a q4 = q * 4 local is eliminated). The
+ *   textured branch's order matches with x0 and x1 written out (pw and scale kept as variables:
+ *   all 16 variable/written-out combinations in _W51h) and the size_y * dy product a variable of
+ *   its own declared first (sy, scale, pw). Left: 8 rows of float registers in that branch
+ *   (retail dy f0, size_y f8, uv0x f4, pw f7; colsim wants the dy subtraction numbered after
+ *   the uv0x load, which leaves size_y and pw wrong; pw computed first, the product operands
+ *   swapped and the declarations split from their values give 8 to 13 rows).
  * - InitScene matches since wave 44. With the weak object in place of the `#pragma pool_data`
  *   pairs of waves 41 to 43 the constants and the pooled statics come out together (SetMatrixPool
  *   and ResetMatrixPool are simply called). Two source shapes were left: the layer's cast count is
@@ -235,7 +247,6 @@ inline int IsLeadByte(u8 c) {
 
 /* Builds the quads of a text cast from its string and font. */
 void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *fontList) {
-    SVertexT *vt;
     SFontList *fonts = (SFontList *)fontList;
     if (fonts == 0) {
         return;
@@ -343,26 +354,25 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
             SPattern *pat = &scene->m_patterns[pattern];
             cast->m_textures[n] = pat->m_texture;
             SVec2 *size = &scene->m_textureSizes[pat->m_texture];
-            float x0 = info->m_corners[0].m_x + x;
+            float sy = size->m_y * (pat->m_uv[1].m_y - pat->m_uv[0].m_y);
+            float scale = sy / height;
             float pw = size->m_x * (pat->m_uv[1].m_x - pat->m_uv[0].m_x);
-            float x1 = pw + x0;
-            float scale = size->m_y * (pat->m_uv[1].m_y - pat->m_uv[0].m_y) / height;
-            q[0].m_pos.m_x = x0;
+            q[0].m_pos.m_x = (info->m_corners[0].m_x + x);
             q[0].m_pos.m_y = info->m_corners[0].m_y * scale;
             q[0].m_color = cast->m_cornerColors[0];
             q[0].m_uv.m_x = pat->m_uv[0].m_x;
             q[0].m_uv.m_y = pat->m_uv[0].m_y;
-            q[1].m_pos.m_x = x0;
+            q[1].m_pos.m_x = (info->m_corners[0].m_x + x);
             q[1].m_pos.m_y = info->m_corners[1].m_y * scale;
             q[1].m_color = cast->m_cornerColors[1];
             q[1].m_uv.m_x = pat->m_uv[0].m_x;
             q[1].m_uv.m_y = pat->m_uv[1].m_y;
-            q[2].m_pos.m_x = x1;
+            q[2].m_pos.m_x = pw + (info->m_corners[0].m_x + x);
             q[2].m_pos.m_y = info->m_corners[2].m_y * scale;
             q[2].m_color = cast->m_cornerColors[2];
             q[2].m_uv.m_x = pat->m_uv[1].m_x;
             q[2].m_uv.m_y = pat->m_uv[0].m_y;
-            q[3].m_pos.m_x = x1;
+            q[3].m_pos.m_x = pw + (info->m_corners[0].m_x + x);
             q[3].m_pos.m_y = info->m_corners[3].m_y * scale;
             q[3].m_color = cast->m_cornerColors[3];
             q[3].m_uv.m_x = pat->m_uv[1].m_x;
@@ -375,15 +385,17 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     cast->m_quadCount = n;
     float width = v[(n - 1) * 4 + 2].m_pos.m_x - v[0].m_pos.m_x;
     float offset = info->m_corners[0].m_x * (width / (info->m_corners[2].m_x - info->m_corners[0].m_x)) - v[0].m_pos.m_x;
-    for (s32 q = 0; q < n; q++) {
+    s32 q;
+    s32 j = 0;
+    for (q = 0; q < n; q++) {
         for (s32 k = 0; k < 4; k++) {
-            vt = &v[q * 4 + k];
-            vt->m_pos.m_x += offset;
-            ScaleCorner(&vt->m_pos.m_x, &vt->m_pos.m_y);
-            ((SVertexT *)cast->m_transformed)[q * 4 + k].m_uv.m_x = vt->m_uv.m_x;
-            ((SVertexT *)cast->m_transformed)[q * 4 + k].m_uv.m_y = vt->m_uv.m_y;
-            ((SVertexT *)cast->m_transformed)[q * 4 + k].m_color = -1;
+            v[j + k].m_pos.m_x += offset;
+            ScaleCorner(&v[j + k].m_pos.m_x, &v[j + k].m_pos.m_y);
+            ((SVertexT *)cast->m_transformed)[j + k].m_uv.m_x = v[j + k].m_uv.m_x;
+            ((SVertexT *)cast->m_transformed)[j + k].m_uv.m_y = v[j + k].m_uv.m_y;
+            ((SVertexT *)cast->m_transformed)[j + k].m_color = -1;
         }
+        j += 4;
     }
     cast->field_0x6C = width;
     cast->m_updated = 0;
