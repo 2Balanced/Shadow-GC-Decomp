@@ -2065,7 +2065,7 @@ config.libs = [
             Object(Matching, "Game/UnkClumpFade_80038120.cpp"),
             Object(Matching, "Game/UnkClumpLight_80039B94.cpp"),
             Object(Matching, "Game/UnkClumpManager_800144C8.cpp"),
-            Object(NonMatching, "Game/UnkCollisionQuery_80020D40.cpp"),
+            Object(Matching, "Game/UnkCollisionQuery_80020D40.cpp"),
             Object(Matching, "Game/UnkEulerAngles_80049290.cpp"),
             Object(Matching, "Game/UnkFileSystem_800371D8.cpp"),
             Object(Matching, "Game/UnkFrameMatrix_802C8068.cpp"),

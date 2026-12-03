@@ -13,7 +13,7 @@
  * other units call them by those names. The const structs in .rodata (@N) are the constant parts
  * of the filter queries' initializers.
  *
- * NonMatching (52 of 53 functions match; the two pool getters since wave 40, see LinkPool):
+ * Matching since wave 51 (agent M5; the two pool getters since wave 40, see LinkPool):
  * - fn_800201D4 matches since wave 44 (probes/Game_UnkCollisionQuery_80020D40_W44.py, _W44b.py;
  *   tools/alloctrace.py shows GC/2.7's colouring). Three things were wrong, none of them the
  *   register choice itself: `point` is declared before `center` and the zero vector is a
@@ -24,22 +24,25 @@
  *   expression, GC/2.7 counts coalesced copies in their neighbours' degrees for good, and with
  *   15 of them `intersection` stood at exactly 29 neighbours (the number of registers) in the
  *   pass that pushes `triangle` and `shape`, so it was pushed a pass later and coloured first.
- * - fn_8001EE0C: 820 instructions as retail, 32 rows left (268 before wave 50, agent L7;
- *   tools/alloctrace.py, tools/colsim.py via tools/autowant.py, tools/schedtrace.py). Wave 50 found:
- *   the tree walk has a 4-byte member at 0x38 that nothing reads (the frame offsets above it);
- *   the box flags are written x before y; the triangle index is cast to u16 as a whole (else a
- *   clrlwi is left at the store to ct.index); SweepBox's else arms compute the sum into a local
- *   first (f0/f1); the contact's direction goes through an inline SubtractVec (evaluated before
- *   the statement, so ahead of the normal's copy) with `distance` read in the call; the triangle
- *   comes from an inline NewTriangle (which gave every saved register but three their retail
- *   value); the triangle loop compares with start + count instead of a local; and its counter is
- *   declared ahead of `found`. Left: the float registers of the triangle's normal (retail ax f3,
- *   ay f4, az f5, bx f6, by f7, bz f8; declaration orders, named results and an inline Cross
- *   tried, colsim finds no single renumbering) and the order of the x loads of `to` (center
- *   first, then the z store after the x sum; written field by field it is worse).
- * - Data: the function-local statics are written out here (their constructors and destructors have C names); the game's are real
- *   ones, which puts the pools' storage after AttackIgnorePoolObject's in .bss, and without
- *   that object's destructor record (this unit sees no destructor for it). */
+ * - fn_8001EE0C matches since wave 51 (tools/schedtrace.py, tools/colsim.py with a relabelling
+ *   search over its graph). Three things were left: `center` is a plain Vec3f pointer (a load
+ *   through a pointer to const has no edge to the stores of `to`, so the x load of `move` freed the
+ *   z store and went first); the normal is computed x, y, z (the products' temporaries are numbered
+ *   in statement order); and the edges are declared ahead of the first vertex's coordinates, which
+ *   are named where they are read (`ax = v[1]->x - (x0 = v[0]->x)`), so that they rank below the
+ *   edges (the float colours f3 to f8 of retail). Earlier (wave 50, agent L7): the tree walk has a
+ *   4-byte member at 0x38 that nothing reads; the box flags are written x before y; the triangle
+ *   index is cast to u16 as a whole; SweepBox's else arms compute the sum into a local first; the
+ *   contact's direction goes through an inline SubtractVec; the triangle comes from an inline
+ *   NewTriangle; the triangle loop compares with start + count; its counter is declared ahead of
+ *   `found`.
+ * - Data (wave 51): the storage of the four pools and the collider manager are statics of inline
+ *   functions (ListPoolObject and the others), which GC/2.7 writes at the end of .bss behind
+ *   AttackIgnorePoolObject's static (emitted here because Game/AttackIgnoreList.h declares it, as
+ *   retail has it); their guards and destructor records stay written out. The unused destructor
+ *   record of AttackIgnorePoolObject's static (@78) is dropped by the linker, as retail's was.
+ * - fn_80021B08 is an inline function (it calls ColliderManagerObject, so it stays out of line):
+ *   it is then emitted where fn_80021934 first calls it, ahead of the weak_ptr instances. */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #include "Game/AttackIgnoreList.h"
 #include "Game/CharaColli.h"
@@ -375,7 +378,8 @@ template <class T> struct UnkPool {
     /* 0xC */ s32 m_used;
 };
 
-/* The function-local statics (written out; the constructors and destructors have C names). */
+/* The function-local statics' guards and destructor records (written out; the constructors and
+ * destructors have C names). */
 static s8 lbl_805EE058;
 static s8 lbl_805EE059;
 static s8 lbl_805EE05A;
@@ -390,10 +394,29 @@ static u32 lbl_80570C40[3];
 static u32 lbl_80570C4C[3];
 static u32 lbl_80570C58[3];
 static u32 lbl_80570C64[3];
-static u32 lbl_80570C80[4];
-static u32 lbl_80570C90[7];
-static UnkPool<RangeTriangle> lbl_80570CAC;
-static UnkPool<UnkColliHit> lbl_80570CBC;
+
+/* The storage of the four objects in .bss: statics of inline functions, which GC/2.7 writes at the
+ * end of .bss behind AttackIgnorePoolObject's (as retail has them), where plain statics would come
+ * ahead of it. */
+inline u32 *ListPoolObject() {
+    static u32 s_pool[4];
+    return s_pool;
+}
+
+inline u32 *ColliderManagerObject() {
+    static u32 s_manager[7];
+    return s_manager;
+}
+
+inline UnkPool<RangeTriangle> &TrianglePoolObject() {
+    static UnkPool<RangeTriangle> s_pool;
+    return s_pool;
+}
+
+inline UnkPool<UnkColliHit> &HitPoolObject() {
+    static UnkPool<UnkColliHit> s_pool;
+    return s_pool;
+}
 
 /* The instances. */
 UnkColliderManager_80021B08 *lbl_805EE068;
@@ -532,7 +555,7 @@ s32 fn_8001E9F0(UnkColliHit *hit);
 float fn_8001E9E8(UnkColliContact_8001FF00 *contact);
 const Vec3f *fn_8001E9C4(UnkColliHit *hit);
 const Vec3f *fn_8001E9BC(UnkColliHit *hit);
-CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, const Vec3f *center, Vec3f *move,
+CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, Vec3f *center, Vec3f *move,
                                  s32 arg4, s32 arg5, CharaColliBase::Filter filter, u32 arg,
                                  CollisionResultList *list, bool arg9, float radius);
 void *fn_8001FADC(u32 size);
@@ -721,14 +744,16 @@ extern "C" UnkSphere_80021C04 *fn_80021C04(UnkSphere_80021C04 *sphere, const Vec
     return sphere;
 }
 
-/* The collider manager (a function-local static). */
-extern "C" UnkColliderManager_80021B08 *fn_80021B08(void) {
+/* The collider manager (a function-local static). An inline function: it calls
+ * ColliderManagerObject, so it is emitted out of line where fn_80021934 first calls it, ahead of
+ * the weak_ptr instances that function uses (retail's order). */
+extern "C" inline UnkColliderManager_80021B08 *fn_80021B08(void) {
     if (lbl_805EE068 == 0) {
         if (!lbl_805EE059) {
-            __register_global_object(__ct__27UnkColliderManager_80021B08Fv(lbl_80570C90), (void *)__dt__27UnkColliderManager_80021B08Fv, lbl_80570C40);
+            __register_global_object(__ct__27UnkColliderManager_80021B08Fv(ColliderManagerObject()), (void *)__dt__27UnkColliderManager_80021B08Fv, lbl_80570C40);
             lbl_805EE059 = 1;
         }
-        lbl_805EE068 = reinterpret_cast<UnkColliderManager_80021B08 *>(lbl_80570C90);
+        lbl_805EE068 = reinterpret_cast<UnkColliderManager_80021B08 *>(ColliderManagerObject());
     }
     return lbl_805EE068;
 }
@@ -851,7 +876,7 @@ extern "C" CollisionResultList *fn_80021480(CollisionQuery *query, RpWorld *worl
     s.center = ret::fn_8001DFE8(reinterpret_cast<const Vec3f *>(&sphere->m_center));
     s.radius = sphere->m_radius;
     Vec3f m = (const Vec3f &)ret::fn_8001DFE8(move);
-    list = fn_8001EE0C(query, world, reinterpret_cast<const Vec3f *>(&s.center),
+    list = fn_8001EE0C(query, world, reinterpret_cast<Vec3f *>(&s.center),
                                               &m, 0, arg4, filter, arg, list, arg8,
                                               s.radius);
     reinterpret_cast<ColliVector &>(*move) = ret::fn_800169F8(&m);
@@ -1189,20 +1214,21 @@ template <class T> inline void LinkPool(T *node) {
 /* The triangle pool (a function-local static). */
 extern "C" UnkPool<RangeTriangle> *fn_80020088(void) {
     if (!lbl_805EE060) {
-        lbl_80570CAC.m_array = static_cast<RangeTriangle *>(
+        RangeTriangle *array = static_cast<RangeTriangle *>(
             __construct_new_array(__nwa__FUl(0xD90), (void *)__ct__Q412SonicteamUSA6System5Range13RangeTriangleFv, (void *)__dt__Q412SonicteamUSA6System5Range13RangeTriangleFv, 0x6C, 0x20));
-        if (lbl_80570CAC.m_array == 0) {
+        TrianglePoolObject().m_array = array;
+        if (array == 0) {
             for (;;) {
             }
         }
-        lbl_80570CAC.m_used = 0;
-        lbl_80570CAC.m_capacity = 0x20;
-        lbl_80570CAC.m_free = lbl_80570CAC.m_array;
-        LinkPool(lbl_80570CAC.m_array);
-        __register_global_object(&lbl_80570CAC, (void *)fn_80020170, lbl_80570C4C);
+        TrianglePoolObject().m_used = 0;
+        TrianglePoolObject().m_capacity = 0x20;
+        TrianglePoolObject().m_free = array;
+        LinkPool(array);
+        __register_global_object(&TrianglePoolObject(), (void *)fn_80020170, lbl_80570C4C);
         lbl_805EE060 = 1;
     }
-    return &lbl_80570CAC;
+    return &TrianglePoolObject();
 }
 
 extern "C" UnkPool<RangeTriangle> *fn_80020054(void) {
@@ -1289,20 +1315,21 @@ extern "C" void *fn_8001FE54(UnkPool<UnkColliHit> *pool, short flags) {
 /* The contact pool (a function-local static). */
 extern "C" UnkPool<UnkColliHit> *fn_8001FD6C(void) {
     if (!lbl_805EE061) {
-        lbl_80570CBC.m_array = static_cast<UnkColliHit *>(
+        UnkColliHit *array = static_cast<UnkColliHit *>(
             __construct_new_array(__nwa__FUl(0x910), (void *)fn_8001FEB8, (void *)fn_800266DC, 0x48, 0x20));
-        if (lbl_80570CBC.m_array == 0) {
+        HitPoolObject().m_array = array;
+        if (array == 0) {
             for (;;) {
             }
         }
-        lbl_80570CBC.m_used = 0;
-        lbl_80570CBC.m_capacity = 0x20;
-        lbl_80570CBC.m_free = lbl_80570CBC.m_array;
-        LinkPool(lbl_80570CBC.m_array);
-        __register_global_object(&lbl_80570CBC, (void *)fn_8001FE54, lbl_80570C58);
+        HitPoolObject().m_used = 0;
+        HitPoolObject().m_capacity = 0x20;
+        HitPoolObject().m_free = array;
+        LinkPool(array);
+        __register_global_object(&HitPoolObject(), (void *)fn_8001FE54, lbl_80570C58);
         lbl_805EE061 = 1;
     }
-    return &lbl_80570CBC;
+    return &HitPoolObject();
 }
 
 extern "C" UnkPool<UnkColliHit> *fn_8001FD38(void) {
@@ -1324,10 +1351,10 @@ CollisionResult::CollisionResult(RangeBase *shape, UnkColliHit *hit, s32 arg)
 extern "C" void *fn_8001FB68(void) {
     if (lbl_805EE074 == 0) {
         if (!lbl_805EE058) {
-            __register_global_object(fn_80026964(lbl_80570C80, 0x20), (void *)fn_80026900, lbl_80570C34);
+            __register_global_object(fn_80026964(ListPoolObject(), 0x20), (void *)fn_80026900, lbl_80570C34);
             lbl_805EE058 = 1;
         }
-        lbl_805EE074 = lbl_80570C80;
+        lbl_805EE074 = ListPoolObject();
     }
     return lbl_805EE074;
 }
@@ -1426,7 +1453,7 @@ struct UnkCollTreeWalk {
 
 /* A sphere moving through a world: its walk of the world's sectors and of their collision trees,
  * testing each triangle (fn_800221A8 or, once the sphere has stopped, fn_80024AC8). */
-extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, const Vec3f *center, Vec3f *move,
+extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, Vec3f *center, Vec3f *move,
                                             s32 arg4, s32 arg5, CharaColliBase::Filter filter, u32 arg,
                                             CollisionResultList *list, bool arg9, float radius) {
     RwV3d m = *reinterpret_cast<RwV3d *>(move);
@@ -1577,15 +1604,19 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
                 ct.vertices[0] = v[0];
                 ct.vertices[1] = v[1];
                 ct.vertices[2] = v[2];
-                float ax = v[1]->x - v[0]->x;
-                float bx = v[2]->x - v[0]->x;
-                float ay = v[1]->y - v[0]->y;
-                float by = v[2]->y - v[0]->y;
-                float az = v[1]->z - v[0]->z;
-                float bz = v[2]->z - v[0]->z;
-                ct.normal.z = ax * by - ay * bx;
+                /* The edges from the first vertex, declared ahead of its coordinates, which are kept
+                 * as they are read (the float colouring of the normal: tools/colsim.py). */
+                float ax, ay, az, bx, by, bz;
+                float x0, y0, z0;
+                ax = v[1]->x - (x0 = v[0]->x);
+                bx = v[2]->x - x0;
+                ay = v[1]->y - (y0 = v[0]->y);
+                by = v[2]->y - y0;
+                az = v[1]->z - (z0 = v[0]->z);
+                bz = v[2]->z - z0;
                 ct.normal.x = ay * bz - az * by;
                 ct.normal.y = az * bx - ax * bz;
+                ct.normal.z = ax * by - ay * bx;
                 float scale = fn_80482394(ct.normal.x * ct.normal.x + ct.normal.y * ct.normal.y +
                                           ct.normal.z * ct.normal.z);
                 ct.normal.x *= scale;

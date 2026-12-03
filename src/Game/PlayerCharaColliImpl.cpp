@@ -7,8 +7,8 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function and every section but .sbss match except two functions, both of
- * them register allocation or instruction order that no source shape tried changed under GC/2.7.
+ * NonMatching: every function and every section match except fn_80098224 (registers; see below).
+ * Wave 51 (agent M5): the sweep (fn_800986F0) matches and .sbss is retail's (both below).
  * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
  * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
  * evaluated ahead of the other argument; see there).
@@ -19,7 +19,16 @@
  * collider's load above the iterator's store as retail does (2 rows to 0; the callback type is
  * this unit's own typedef and says so too, as in Game/VehicleColliMove.cpp;
  * probes/Game_PlayerCharaColliImpl_W44a.py to _W44c.py).
- * - fn_800986F0 (the sweep): retail gives the
+ * - fn_800986F0 (the sweep) matches since wave 51 (agent M5; tools/autowant.py, then
+ *   tools/colsim.py's simulation run over every declaration order of the eight locals it named):
+ *   the contact loop's player (`self`, used for the velocity test and IsSet only), object and node
+ *   are declared at the top of the function, ahead of world, hits, previous, onGround and again,
+ *   in that order (84 rows to 4); the filter's address is a local set ahead of the do loop, so
+ *   that the call's argument is a copy scheduled with the other copies (to 2); and the player
+ *   parameter points to const, so that GC/2.7 hoists `self = player->px` (assigned in the loop
+ *   right ahead of the velocity test) out of the loop behind the hoisted float constants without
+ *   hoisting the two additions made from it (to 0). The earlier history follows.
+ *   Retail gives the
  *   locals the high saved registers and the parameters lower ones; GC/2.7 does the reverse (the
  *   parameter-colouring difference of Game/VehicleColliMove.cpp's Sweep, which the declarations
  *   at the top closed there. Here retail also keeps the player, loaded once ahead of the contact
@@ -57,15 +66,20 @@
  *   calls copy last first (probes/Game_PlayerCharaColliImpl_W41.py, _W49b.py).
  * .sbss: retail places the compiler's iterator-tag object (the temporary of the range insert) before
  *   the bound callbacks' temporaries. The temporaries are numbered, and written, when the template
- *   body that makes them is instantiated: the callbacks' at the bind in the constructor, the insert's
- *   at the end of the file. Wave 50 (L7): an explicit instantiation of the range insert placed
- *   after s_standTime gives retail's .sbss with every function unchanged (not applied, as the unit
- *   cannot link while the sweep and fn_80098224 differ); moving the bind, the include order, an
- *   explicit template argument or an unused inline user do not move it.
+ *   body that makes them is instantiated. Since wave 51 the range insert (the three-argument
+ *   member, whose body makes the tag) is explicitly instantiated behind s_standTime, which gives
+ *   retail's .sbss with every function unchanged (found by L7 in wave 50).
  * - the sweep, wave 50: `PlayerBase *self = player->px;` after the iterator, used for the velocity
  *   test and the event callback, with `#pragma opt_loop_invariants off` gives retail's 551
  *   instructions and order but 21 of 49 saved registers differ (parameters coloured first);
  *   colsim finds no single change. fn_80098224: colsim's best two changes leave 3 registers.
+ * - fn_80098224, wave 51 (M5): a simulation over every order of the nine declared locals finds
+ *   none that gives retail's registers; every solution of up to three renumberings moves the inner
+ *   loop's hoisted AcceptHit address (a back-end temporary) among the declared locals and the
+ *   filter pointer above the hoisted &line.m_end. A local `accept = AcceptHit;` set after the
+ *   inner iterator gives the object, the inner address and the hits their registers (9 rows) but
+ *   adds a copy (175 instructions); inline HitFilter() results, a const player, accept declared
+ *   elsewhere and the scoped optimizer pragmas on top of it do not help. Left at 13 rows.
  * The player is read through boost::shared_ptr::px where the game loads it at each use: get() or
  * operator-> are inline calls, which the compiler evaluates before the statement. */
 /* The const iterator and the range insertion of std::list (see the MSL stand-in). */
@@ -287,7 +301,7 @@ bool fn_80097EB0(Vec3f *position, Vec3f *normal, boost::weak_ptr<CharInfo> *char
                  boost::shared_ptr<PlayerBase> *player, const UnkEdgeRange_80097EB0 *range);
 UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *player, const Vec3f *position);
 void fn_800984DC(boost::shared_ptr<PlayerBase> *player, const Vec3f *position);
-bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude, boost::shared_ptr<PlayerBase> *player,
+bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude, const boost::shared_ptr<PlayerBase> *player,
                  Vec3f *position, Vec3f *velocity, const std::list<boost::shared_ptr<CharaColliBase> > *ignore,
                  Vec3f *lastMove, UnkColliMoveContact_803334A4 *contact, int count);
 }
@@ -306,6 +320,12 @@ inline float Span(float length) {
  * stand on the ground again (names and meaning of the second inferred). */
 static float s_skin = Span(0.020000001f);
 static float s_standTime = Span(60.0f);
+
+/* The range insert (fn_800979E8), instantiated here so that its iterator-tag temporary comes
+ * behind s_standTime in .sbss, as in retail. */
+template void std::__list_imp<boost::shared_ptr<CharaColliBase> >::insert(
+    std::__list_imp<boost::shared_ptr<CharaColliBase> >::iterator, ColliderList::const_iterator,
+    ColliderList::const_iterator);
 
 /* The constants of the attribute mask (namespace scope, so that they are loaded from .sdata2). */
 const u32 kNotWater = 0xFFFBFFFF;
@@ -643,11 +663,19 @@ static bool AcceptHit(const UnkPlayerColliCandidate_80099088 *candidate) {
  * it touches; normal receives the average ground normal and contact what the player stands on
  * (name inferred). Returns whether the player stands on the ground. */
 extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude,
-                            boost::shared_ptr<PlayerBase> *player, Vec3f *position, Vec3f *velocity,
+                            const boost::shared_ptr<PlayerBase> *player, Vec3f *position, Vec3f *velocity,
                             const ColliderList *ignore, Vec3f *lastMove,
                             UnkColliMoveContact_803334A4 *contact, int count) {
+    /* The contact loop's player, object and node are declared first: they take r31 to r29, as
+     * in retail (tools/colsim.py, a search over declaration orders). */
+    PlayerBase *self;
+    void *object;
+    UnkColliContactNode_800587A0 *node;
     void *world = fn_80020D40();
+    CollisionResultList *hits;
     CollisionResultList *previous = 0;
+    bool onGround;
+    bool again;
     UnkSphere_80021C04 sphere;
     fn_80021C04(&sphere, position, World(player->px)->m_radius);
     Vec3f move;
@@ -669,9 +697,8 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
     if (contact != 0) {
         contact->Reset();
     }
-    CollisionResultList *hits;
-    bool again;
-    bool onGround;
+    /* The filter's address as a local: the call's argument is then set up with the copies. */
+    const UnkPlayerColliFilter_80097E74 *pf = &filter;
     do {
         again = false;
         onGround = false;
@@ -680,7 +707,7 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
         }
         Vec3f start;
         CopyVector(start, move);
-        hits = fn_80021934(world, &sphere, &move, 3, 2, previous, AcceptHit, &filter, 0);
+        hits = fn_80021934(world, &sphere, &move, 3, 2, previous, AcceptHit, pf, 0);
         if (previous != 0) {
             fn_80026FB4(previous, 1);
             previous = 0;
@@ -695,10 +722,9 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
             CopyVector(remain, left);
             Vec3f push(0.0f, 0.0f, 0.0f);
             float pushes = 0.0f;
-            UnkColliContactNode_800587A0 *node;
             for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); (node = it.m_node) != fn_8001EDEC(hits);
                  fn_80027374(&it, 0)) {
-                void *object = node->m_object;
+                object = node->m_object;
                 bool stopped = false;
                 Vec3f hitNormal;
                 CopyVector(hitNormal, *fn_800266D4(object));
@@ -712,7 +738,10 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
                     fn_8040CE60(&remain);
                     stopped = true;
                 }
-                if (fn_8040CF90(&hitNormal, &World(player->px)->m_velocity) <= 0.0f) {
+                /* Read through the const player: loop-invariant, so GC/2.7 loads it once ahead of
+                 * the loop, behind the hoisted constants. */
+                self = player->px;
+                if (fn_8040CF90(&hitNormal, &World(self)->m_velocity) <= 0.0f) {
                     if (!fn_8006CD78(World(player->px)->m_stateBits, 2) &&
                         fn_8040CF90(&World(player->px)->m_velocity, &World(player->px)->m_up) < 0.0f) {
                         float speed = fn_8040CF50(&World(player->px)->m_velocity);
@@ -769,7 +798,7 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
                 if (contact != 0 && !owner.expired()) {
                     contact->Set(owner, fn_800587A0(node), node->m_collider);
                 }
-                if (PlayerCollisionEventCallback(player->px).IsSet()) {
+                if (PlayerCollisionEventCallback(self).IsSet()) {
                     Player::CollisionEventArgs args;
                     args.m_player = *player;
                     args.m_contact = node;
