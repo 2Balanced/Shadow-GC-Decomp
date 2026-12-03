@@ -1,0 +1,281 @@
+/* The characters of an event scene (UnkEventCharaList_80172D4C, class name unknown) and the table
+ * of the event characters' models. Split from Game/PjsEventActionScene.cpp (wave 52; see
+ * Game/PjsEventActionScene.h). Definitions are in reverse address order. */
+#include "Game/PjsEventActionScene.h"
+
+static const UnkEventChara lbl_804C39E0[56] = {
+    {"BKBOSS!2C", 6, 1.0f},
+    {"BKBOSS!4C", 6, 1.0f},
+    {"BKGIANT", 6, 1.0f},
+    {"BKSOLDIER", 6, 1.0f},
+    {"BKWINGL", 6, 1.0f},
+    {"BKWINGS", 6, 1.0f},
+    {"SHADOW!ROBOT", 6, 1.0f},
+    {"SOLDIERS!GRIP", 6, 1.0f},
+    {"SOLDIERS", 6, 1.0f},
+    {"SOLDIER!ARMED", 6, 1.0f},
+    {"SOLDIER!GRIP", 6, 1.0f},
+    {"SOLDIERO", 6, 1.0f},
+    {"SOLDIER", 6, 1.0f},
+    {"AMYL", 6, 1.0f},
+    {"AMY", 6, 1.0f},
+    {"BEE", 6, 1.0f},
+    {"BKLARVA", 6, 1.0f},
+    {"BLACKDOOMG", 13, 1.0f},
+    {"BLACKDOOMN", 6, 1.0f},
+    {"DOOMSEYE", 6, 1.0f},
+    {"EFFSUPERSHADOW", 13, 1.0f},
+    {"EGGMANGC", 6, 1.0f},
+    {"EGGMANL", 6, 1.0f},
+    {"EGGMAN", 6, 1.0f},
+    {"ESPIOGC", 6, 1.0f},
+    {"ESPIO", 6, 1.0f},
+    {"EV!DAITORYO", 6, 1.0f},
+    {"EV!GERALD", 6, 1.0f},
+    {"EV!MARIA", 6, 1.0f},
+    {"EV!OPERATOR!A", 6, 1.0f},
+    {"EV!OPERATOR!B", 6, 1.0f},
+    {"EV!OPERATOR!C", 6, 1.0f},
+    {"EV!OPERATOR!D", 6, 1.0f},
+    {"EV!OPERATOR!E", 6, 1.0f},
+    {"EV!OPERATOR!F", 6, 1.0f},
+    {"EV!OPERATOR!G", 6, 1.0f},
+    {"EV!OPERATOR!H", 6, 1.0f},
+    {"EV!OPERATOR!O", 6, 1.0f},
+    {"EV!SIREIKAN1", 6, 1.0f},
+    {"EV!SIREIKAN2", 6, 1.0f},
+    {"KNUCKLESL", 6, 1.0f},
+    {"KNUCKLES", 6, 1.0f},
+    {"OMEGA", 6, 1.0f},
+    {"ROUGEL2", 6, 1.0f},
+    {"ROUGEL", 6, 1.0f},
+    {"ROUGE", 6, 1.0f},
+    {"SUPERSHADOW", 6, 1.0f},
+    {"SUPERSHABE", 6, 1.0f},
+    {"SHADOWL", 6, 1.0f},
+    {"SHADOW", 6, 1.0f},
+    {"SONICL", 6, 1.0f},
+    {"SONIC", 6, 1.0f},
+    {"TAILSGC", 6, 1.0f},
+    {"TAILSL", 6, 1.0f},
+    {"TAILS", 6, 1.0f},
+    {"VECTOR", 6, 1.0f},
+};
+
+
+/* The parts of the characters' models (name inferred). */
+static const char *lbl_8052BA58[4] = {"", "CHEEK", "EYEL", "HEAD"};
+
+/* The tag of the cloned parts (name inferred). */
+const char *lbl_805E6830 = "CLONE";
+
+int GetEventChara(const char *name);
+
+/* Whether name is an event character's model (name inferred). */
+bool IsEventChara(const char *name) {
+    if (GetEventChara(name) != -1) {
+        return true;
+    }
+    return false;
+}
+
+/* The index of the event character whose model name is in name, or -1 (name inferred). */
+int GetEventChara(const char *name) {
+    int i;
+    const char *base = fn_802DFAB4(fn_801702E4(), name);
+    for (i = 0; i < 56; i++) {
+        if (fn_803AC6C0(name, lbl_804C39E0[i].m_name) != 0) {
+            return i;
+        }
+        if (fn_803AC6C0(base, lbl_804C39E0[i].m_name) != 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int UnkEventCharaList_80172D4C::GetPart(const char *name) {
+    int i;
+    const char *base = fn_802DFAB4(fn_801702E4(), name);
+    for (i = 1; i < 4; i++) {
+        if (fn_803AC6C0(name, lbl_8052BA58[i]) != 0) {
+            return i;
+        }
+        if (fn_803AC6C0(base, lbl_8052BA58[i]) != 0) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+UnkEventCharaList_80172D4C::UnkEventCharaList_80172D4C() {
+    memset(m_models, 0, sizeof(m_models));
+    m_previousTime = 0.0f;
+    m_time = 0.0f;
+}
+
+UnkEventCharaList_80172D4C::~UnkEventCharaList_80172D4C() {
+    Clear();
+}
+
+void UnkEventCharaList_80172D4C::Clear() {
+    UnkEventCharaModel *model;
+    for (int i = 0; i < 64; i++) {
+        model = &m_models[i];
+        if (model->m_name[0] != 0) {
+            delete model->m_model;
+            model->m_model = 0;
+            model->m_name[0] = 0;
+        }
+    }
+}
+
+bool UnkEventCharaList_80172D4C::IsLoading() {
+    for (int i = 0; i < 64; i++) {
+        if (m_models[i].m_model != 0 && m_models[i].m_model->IsLoading()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool UnkEventCharaList_80172D4C::Load(UnkOneFile_8004CFB0 *archive, int index) {
+    const char *name = fn_8004CA28(archive, index);
+    if (IsExtension(name, ".DFF")) {
+        UnkEventCharaModel *model = Find(name);
+        model->m_model->LoadClump(archive, index);
+        model->m_model->m_layer = lbl_804C39E0[GetEventChara(name)].m_kind;
+        model->m_model->m_brightness = lbl_804C39E0[GetEventChara(name)].m_brightness;
+    } else if (IsExtension(fn_8004CA28(archive, index), ".MTN")) {
+        UnkEventCharaModel *model = Find(name);
+        model->m_model->LoadMotion(archive, index, GetCloneNumber(name), fn_80329524(name));
+    } else if (IsExtension(fn_8004CA28(archive, index), ".BON")) {
+        Find(name)->m_model->LoadBones(archive, index);
+    } else if (IsExtension(fn_8004CA28(archive, index), ".DMA")) {
+        Find(name)->m_model->LoadMorph(archive, index);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+void UnkEventCharaList_80172D4C::LinkParts() {
+    for (int i = 0; i < 64; i++) {
+        UnkEventCharaModel *model = &m_models[i];
+        if (model->m_name[0] != 0 && model != 0) {
+            UnkEventModel_80170A9C *target;
+            /* The walk as a byte offset of its own: retail numbers the offset below the m_chara load
+             * (r4 against r3), which the strength-reduced index does not give (wave 52). */
+            u32 offset = 0;
+            for (int j = 0; j < 64; j++, offset += sizeof(UnkEventCharaModel)) {
+                UnkEventCharaModel *other = (UnkEventCharaModel *)((u8 *)m_models + offset);
+                if (other->m_name[0] != 0 && other != model && model->m_chara == other->m_chara &&
+                    other->m_part == 0) {
+                    target = other->m_model;
+                    goto found;
+                }
+            }
+            target = 0;
+        found:
+            if (target != 0) {
+                model->m_model->Follow(target, 30);
+            }
+        }
+    }
+}
+
+int UnkEventCharaList_80172D4C::GetCloneNumber(const char *name) {
+    int number = 0;
+    char *copy = CopyBaseName(name);
+    char *tag = fn_803AC6C0(copy, lbl_805E6830);
+    if (tag != 0) {
+        number = (tag[5] - '0') * 10 + tag[6] - '0';
+    }
+    fn_80049B34(copy);
+    return number;
+}
+
+/* NonMatching (instruction order only, 6 rows; wave 52 took it from 42): the model declared first
+ * and the loop written on m_models[i] give retail's registers. Left: retail sets the second
+ * argument first twice, "!LOCATOR" (lis r4 / mr r3 / addi r4) and GetPart (mr r4 / mr r3).
+ * tools/schedtrace.py: the first block holds the coalesced copy of CopyBaseName's result that the
+ * loop's strcmp keeps (MR v48, v45), so it is scheduled again after allocation; the GetPart block
+ * gets this ahead of the name from the front end. Tried: the tag cuts as an inline helper, a
+ * named or extern "!LOCATOR" array, CopyBaseName written out (registers move) or as an
+ * out-parameter, each optimizer pragma, other declaration orders, this->GetPart, an inline
+ * wrapper round GetPart (probes in build/t, wave 52). */
+UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
+    UnkEventCharaModel *model;
+    int i;
+    int free;
+    const char *base;
+    char *copy;
+    char *tag;
+    free = -1;
+    base = fn_802DFAB4(fn_801702E4(), name);
+    copy = CopyBaseName(base);
+    tag = fn_803AC6C0(copy, "!LOCATOR");
+    if (tag != 0) {
+        *tag = 0;
+    }
+    tag = fn_803AC6C0(copy, lbl_805E6830);
+    if (tag != 0) {
+        *tag = 0;
+    }
+    tag = fn_803AC6C0(copy, lbl_805ED3D0);
+    if (tag != 0) {
+        *tag = 0;
+    }
+    for (i = 0; i < 64; i++) {
+        if (m_models[i].m_name[0] == 0) {
+            if (free < 0) {
+                free = i;
+            }
+        } else if (strcmp(m_models[i].m_name, copy) == 0) {
+            fn_80049B34(copy);
+            return &m_models[i];
+        }
+    }
+    if (free < 0) {
+        fn_80049B34(copy);
+        return 0;
+    }
+    model = &m_models[free];
+    strcpy(model->m_name, copy);
+    model->m_chara = GetEventChara(copy);
+    model->m_part = GetPart(copy);
+    fn_80049B34(copy);
+    m_models[free].m_model = new UnkEventModel_80170A9C(model->m_name, m_scene);
+    return model;
+}
+
+void UnkEventCharaList_80172D4C::SetVisible(bool visible) {
+    for (int i = 0; i < 64; i++) {
+        UnkEventCharaModel *model = &m_models[i];
+        if (model->m_name[0] != 0 && model->m_model != 0) {
+            if (visible) {
+                model->m_model->Show();
+            } else {
+                model->m_model->Hide();
+            }
+        }
+    }
+}
+
+void UnkEventCharaList_80172D4C::Update(float time) {
+    m_previousTime = m_time;
+    m_time = time;
+    for (int i = 0; i < 64; i++) {
+        UnkEventCharaModel *model = &m_models[i];
+        if (model->m_name[0] != 0 && model->m_model != 0 && model->m_part == 0) {
+            model->m_model->Update(m_previousTime, m_time);
+        }
+    }
+    for (int i = 0; i < 64; i++) {
+        UnkEventCharaModel *model = &m_models[i];
+        if (model->m_name[0] != 0 && model->m_model != 0 && model->m_part != 0) {
+            model->m_model->Update(m_previousTime, m_time);
+        }
+    }
+}
+

@@ -9,6 +9,7 @@
  * first). */
 #include "Game/FogTable.h"
 #include "Game/PjsEventAction.h"
+#include "Game/TBGRead.h"
 #include "Game/Task.h"
 #include <cstdio>
 #include <dolphin/types.h>
@@ -80,20 +81,10 @@ struct UnkScreenHolder_8000DCC0 {
     /* 0x0 */ UnkCamera_8000DCC0 *m_camera;
 };
 
-/* The file system fn_800371D8 returns (class name unknown; see Game/GadgetStageData.cpp): the
- * function at 0x4 tells whether a file exists. */
-struct UnkFileSystem_800371D8 {
-    /* 0x0 */ u32 field_0x0;
-    /* 0x4 */ bool (*exists)(const char *path, UnkFileSystem_800371D8 *fileSystem);
-};
-
-/* The file system (behaviour inferred). */
-extern "C" UnkFileSystem_800371D8 *fn_800371D8(void);
-
 /* Whether file path exists (name inferred; see Game/GadgetStageData.cpp). */
 inline bool FileExists(const char *path) {
     UnkFileSystem_800371D8 *fileSystem = fn_800371D8();
-    return fileSystem->exists(path, fileSystem);
+    return fileSystem->m_exists(path);
 }
 
 /* The hint manager (class name unknown; see HintRing.cpp). Only the member used here is laid
@@ -513,60 +504,9 @@ TPjsEventActionManager::~TPjsEventActionManager() {
     }
 }
 
-/* NonMatching (register allocation only): retail keeps this in r29, the scene number in r30 and
- * the format string in r31; GC/2.7 assigns them the other way round. Writing the letter as
- * (char)i + 'A' gives retail's registers but sign-extends before the add; about 25 shapes tried.
- * Wave 39 (probes/Game_PjsEventActionManager_R*.py, 35 more): the format string as a local
- * declared anywhere, the letter through a local, a cast, a constructor-style cast or an inline
- * function, the argument made an int after the add, and a long, unsigned or short counter all keep
- * GC/2.7's registers; only a conversion applied to the counter itself flips them. Wave 40
- * (Game_PjsEventActionManager_R7.py, 14 more): the event number, the format or the counter's start
- * through inline functions, the counter declared first, a while loop, the scene stored through an
- * inline function and casts of the counter that make no code change nothing either. Wave 41
- * (probes/Game_PjsEventActionManager_W41.py, 16 more): copy propagation off with a named copy of
- * this, the format and the counter in every declaration order do not move them. A test file shows
- * the cause: the same loop in a function of its own gets retail's registers (format r31, counter
- * r30, this r29) under GC/2.7, and any call ahead of the loop that this stays live across (here
- * fn_802DFC78) gives this r31 instead, however the calls and stores are written (inline helpers,
- * a static function over the manager, a do/while). Wave 42: the counter declared register keeps
- * them (probes/Game_PjsEventActionManager_W42.py).
- * Wave 43: measured in test files, GC/2.7 gives this r31 here only when the inline FileExists
- * keeps the file system in a value of its own (a local, a parameter, a member function's this) and
- * the function has two or more integer stores outside the loop (before or after the call); with
- * FileExists out of line, without the local (other code) or with one such store it gives retail's
- * r29/r30/r31. FileExists through a reference, a comma expression, a struct, a default argument,
- * other parameter orders, a function-pointer local, and each optimizer pragma scoped to FindScenes
- * (probes/Game_PjsEventActionManager_W43P.py) keep this in r31.
- * Wave 44 (probes/Game_PjsEventActionManager_W44g5.py): the wave 43 measurement is the colouring
- * rule of docs/research-notes.md ("How GC/2.7 colours saved registers"): this has exactly 19
- * interference neighbours here and is set aside and coloured first; retail's order (the format,
- * the counter, this) is the order with nothing set aside, so retail had one value fewer. The one
- * spelling found that takes a value out without changing the rest, m_scenes[m_sceneCount++] = i,
- * gives retail's registers but drops the count's reload (7 rows); FileExists written out moves
- * the file system through r0 (17 rows), and chained stores, the result in a local, the file
- * system const, cast or as a reference, and the counter declared outside the loop keep 15. */
-/* Wave 46 (agent g1, build/t's allocator trace): this has 29 neighbours (K = 29), the coalesced
- * copies among them the file system's call result and FileExists's local (both in r4) and the
- * letter's extsb; StageTitleTask's Load has the same FileExists and the same one-too-many, so a
- * FileExists with one copy fewer would probably close both (see Game/StageTitleTask.cpp).
- * Wave 47 (agent g2, probes/Game_PjsEventActionManager_W47g2.py): this's 29 are 12 physical
- * registers, three coalesced copies (the file system's call result, FileExists's local, the
- * letter's extsb) and 14 values; the exists call as an inline member of the file system called
- * on fn_800371D8()'s result, the file system as a parameter of an inner inline, a register or
- * split-declared local, a static inline FileExists, a void pointer parameter and the letter as
- * i + 'A' all keep both copies (15 rows). */
-/* Wave 49 (agent g3, probes/Game_PjsEventActionManager_W49g3.py): colsim --want v32=29,v41=31,
- * v33=30 gives only 'this with one or two coalesced neighbours fewer'. The letter's sign extension
- * as shifts (17 rows: slwi/srawi, registers unchanged), (int)(char), (int)(signed char), (s8) and
- * the sprintf through an inline wrapper with a char or int letter parameter keep 15 rows. See
- * Game/StageTitleTask.cpp for the file system's copies. */
-/* Wave 51 (agent M3, probes/Game_PjsEventActionManager_W51M3.py): of this's 29 neighbours 12 are
- * physical, and one of those is r1, which the stack array's address keeps live from the entry
- * (with a global buffer this has 11 physical neighbours and 28 in all). The array addressed
- * through &fileName[0], a struct member, a pointer local or declared in the loop keeps it (15
- * rows; the pointer and a static buffer cost instructions). This is the unit's only open function:
- * flipped, the DOL differs only inside FindScenes. */
-
+/* Waves 38 to 51 had this in r31 instead of r29 (this had 29 interference neighbours, one too
+ * many). The file system's check takes the path alone (as Game/TBGRead.h has it): passing the file
+ * system as a second argument added the copy into r4 that kept this at 29 (wave 52). */
 void TPjsEventActionManager::FindScenes() {
     char fileName[0x40];
     m_sceneIndex = 0;

@@ -19,6 +19,7 @@ comments in `configure.py`.
 
 
 
+
 ## Retail DOL provenance
 
 `orig/GUPE8P/sys/main.dol` (SHA-1 `118ef49ebd45b371b6f514e0e1b6d1ba7cf12904`) can also be
@@ -26,6 +27,7 @@ recovered from a Ghidra program imported with a GameCube loader extension (langu
 `PowerPC:BE:32:Gekko_Broadway`). The loader keeps no original file bytes, so the DOL is rebuilt
 from the 2 text and 8 data blocks placed back to back after a 0x100 header, with the entry point
 at 0x80003154 and BSS from 0x8056ED40 to 0x805FB564. Check the SHA-1 afterwards.
+
 
 
 
@@ -53,6 +55,7 @@ at 0x80003154 and BSS from 0x8056ED40 to 0x805FB564. Check the SHA-1 afterwards.
   (`r.x = 0; r.y = 0;`), and `r.w`/`r.h` are read back from `RsGlobal`.
 - **RenderWare is 3.7.0.2.** `RwEngineGetVersion` at 0x80485D6C returns `0x37002`. RenderWare
   source that circulates online is leaked material; never use it as a reference.
+
 
 
 
@@ -180,6 +183,7 @@ probably let many otherwise-finished units link.
 
 
 
+
 ## Symbol map caveat
 
 The community `GUPE8P.map` and older Ghidra databases name about 13k functions by signature
@@ -188,6 +192,7 @@ matching against unrelated games. Examples are `cPlayer::PostPhysicsUpdate`,
 `_J3DGraphBase::*`, `_TRK_Hollywood_Revolution::*` and `_os::OSGetStackPointer` on tiny getters.
 These names are wrong for this game. Names backed by RTTI strings (`Player::Behavior::*`,
 `Weapon::*`, `SonicteamUSA::*`) or by hand analysis are reliable.
+
 
 
 
@@ -215,6 +220,7 @@ These names are wrong for this game. Names backed by RTTI strings (`Player::Beha
 
 REA needs Node 24 (it rejects Node 25) and a JDK 21 in `JAVA_HOME`, and it refuses Ghidra install
 paths containing `&`; a wrapper script can pin those and pass the install's 8.3 short path.
+
 
 
 
@@ -283,6 +289,7 @@ paths containing `&`; a wrapper script can pin those and pass the install's 8.3 
   `pair_symbols.py` cannot pair them).
 - `tools/ghidra/ImportDtkSymbols.java`: applies the non-placeholder names in `symbols.txt` to a
   Ghidra program, in headless or GUI mode.
+
 
 
 
@@ -420,6 +427,7 @@ it shrinks the DOL's own header by 32 bytes - the first differing words are in `
 
 
 
+
 ## Code-generation floors found by probing
 
 Spelled-out in `probes/`; each floor was confirmed by compiling many source spellings, not by
@@ -454,6 +462,7 @@ instructions at the call site.
 `Game/EffectScreenBlurRW3`'s `GetParam` instruction-identical, while regressing the prologue and
 call setup of `Game/RwCpp16`'s `fn_804535C8` and the axis rotation in
 `Game/UnkAxisRotation_80049778`. Keep it scoped to one function and measure each use.
+
 
 
 
@@ -607,6 +616,7 @@ build described above):
 
 
 
+
 ## Source levers measured in wave 40
 
 - **Two "floors" were the const lever.** `Game/EnemyArea.cpp`'s `Contains` and `fn_801A69A0` (26
@@ -642,6 +652,7 @@ build described above):
   function is defined (out of line) or both behind the caller (inline); no shape tried splits
   them, and it is all that keeps the two units from linking. (Wave 42: the records are in
   GC/2.7's own generation order; see "Exception records out of step with the code".)
+
 
 
 
@@ -705,6 +716,7 @@ Try these before recording a floor:
   the linker is not bound by it; see "Exception records out of step with the code".)
 - **`fnside.py` rows that differ only in a branch's printed target are not differences**: the
   target is printed as an offset in the object, and it moves when the function order differs.
+
 
 
 
@@ -800,6 +812,7 @@ Try these before recording a floor:
 
 
 
+
 ## Levers measured in wave 42 (link blockers)
 
 Five units whose functions all matched now link: `Game/NpcControlNoControl`,
@@ -866,6 +879,7 @@ Five units whose functions all matched now link: `Game/NpcControlNoControl`,
   sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
   names it behind the control block). See the unit's header comment. (Wave 43: it links with weak
   mode vtables and the plain boost control block; see "Levers measured in wave 43".)
+
 
 
 
@@ -967,6 +981,7 @@ Two data-order rules came out of the same units:
 
 
 
+
 ## Levers measured in wave 42
 
 Four of six link blockers flipped (`Game/ResourceManagerTask`, `Game/AdvFolder` with the new
@@ -1024,6 +1039,7 @@ test units compiled with the game's flags, then confirmed in the units.
 - **Units whose functions all match can still have a stale stand-in name**: two units defining the same
   global stand-in (`UnusedAllocationFailure` in `SavedataAnalyzer` and `TextureUVAnimManagerTask`)
   link only while one of them is NonMatching; give stand-ins unit-specific names.
+
 
 
 
@@ -1117,6 +1133,7 @@ Six units whose functions all matched but whose relink was not byte-identical no
   under Python 3.14 on Windows, cannot start `objdump` through its forward-slash relative path;
   a walk that drops the duplicates retail keeps elsewhere and the never-referenced functions is
   what predicted these flips.
+
 
 
 
@@ -1263,6 +1280,7 @@ read back, weak copies that fold elsewhere left out) and each winner confirmed b
 
 
 
+
 ## Source levers measured in wave 43 (long tail and RenderWare)
 
 The long-tail and RenderWare passes of wave 43 flipped 22 units (with the link blockers above and
@@ -1369,6 +1387,7 @@ MetroTRK's vector table, 28 this wave). What closed them, by kind:
 
 
 
+
 ## Levers measured in wave 44 (g4: CSD library, pooled bases, register rank)
 
 Found with small test units compiled with the unit's flags (`build/t` scripts of the wave, not
@@ -1420,6 +1439,7 @@ test it are the pooled-object predicate and the reference counter of `TOC.c`).
 - **Locals of their own in each branch** instead of one pointer and size shared by the branches
   give `LoadFile` (`Game/csdLoader.cpp`) retail's registers: each branch's variables are coloured
   after the parameters and take the registers of parameters that are dead in that branch.
+
 
 
 
@@ -1517,6 +1537,7 @@ Seven functions closed and three units flipped (`RenderWare/RpDMorphGeometry`,
 
 
 
+
 ## The register allocator (wave 44)
 
 Register-order residues ("same instructions, other callee-saved registers", "f0 and f1 swapped")
@@ -1561,6 +1582,7 @@ registers, `--node N` a node's neighbours). What it showed, checked against smal
   (5) Before recording a register floor, diff the stack offsets too: `fn_800201D4` and
   `fn_8001EE0C` were listed as register-only for three waves while two locals stood in the other
   order and a vector was a named local instead of a temporary.
+
 
 
 
@@ -1647,6 +1669,7 @@ tables had not in three waves.
   no loop form reproduced; the SDK's `DoMount` shows the same tail blocks behind unrolled loops)
   and the float register numbering of `fn_8040BCD4` and `Game/MotionHalfKeyTrack`'s `fn_80415530`,
   which the declaration order of the named locals does not steer.
+
 
 
 
@@ -1863,6 +1886,7 @@ tried do not put it there.
 
 
 
+
 ## How GC/2.7 colours saved registers (wave 44)
 
 Measured with small test units compiled with the game's flags (one family of functions per
@@ -1967,6 +1991,7 @@ late: the local of an expanded inline function (`CopyPosition`).
 
 
 
+
 ## Source levers measured in wave 44 (RenderWare, third pass, agent w4)
 
 Four units flipped (`RenderWare/RwString`, `Rt2dStroke`, `RwStreamChunk`, `RtIntersection`) and
@@ -2030,6 +2055,7 @@ six more functions closed in units that stay open. What closed them:
 
 
 
+
 ## RenderWare, fourth pass (wave 45, agent w2)
 
 - **`li rD,0 -> symbol` is an address, not a dead zero.** A small-data address formed for a later
@@ -2052,6 +2078,7 @@ six more functions closed in units that stay open. What closed them:
   by two where retail unrolls it by four (no loop spelling or unroll pragma changes the factor);
   `RwMatrix`'s optimiser reloads the axes the inlined error measures loaded (helpers through
   vector pointers and an inline identity measure do not make them common subexpressions).
+
 
 
 
@@ -2116,6 +2143,7 @@ functions stand in reverse definition order, and every one with a frame has an `
 
 
 
+
 ## Levers measured in wave 46 (game long tail, agent g1)
 
 Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
@@ -2151,6 +2179,7 @@ place and why, where several hundred shapes over earlier waves had not.
   29 neighbours because the inline `FileExists` keeps two coalesced copies of the file system
   (call result and local); one fewer would very probably close both. `Game/EggShadowAndroid`'s
   `vfDisp_0x64` has `this` at 27 (28 with the handle in a local) and needs 29.
+
 
 
 
@@ -2224,6 +2253,7 @@ place and why, where several hundred shapes over earlier waves had not.
 
 
 
+
 ## SDK and runtime, wave 47 (agent s1)
 
 - **`MSL_Common/Src/strtold` linked** with tools/alloctrace.py. Retail colours the parameters
@@ -2251,6 +2281,7 @@ place and why, where several hundred shapes over earlier waves had not.
   on these (tools/alloctrace125.py, a subclass of tools/alloctrace.py's Tracer)
   replays correctly on OSFatal, reverb_std and reverb_hi. Findings: OSFatal's ScreenReport line
   pointer and reverb_std's work pointer (see the unit headers); reverb_hi's graph differs more.
+
 
 
 
@@ -2310,6 +2341,7 @@ place and why, where several hundred shapes over earlier waves had not.
 
 
 
+
 ## RenderWare GameCube driver, sixth pass (wave 47, agent r2)
 
 Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 rows to 0).
@@ -2341,6 +2373,7 @@ Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 
   first, `#pragma scheduling off` shows); `RpMultiTextureGameCube`'s strip lookups (the second
   INDEX() temporary is coloured first in every spelling); `RpGameCubeVertex`'s `fn_80465ED4` (the
   inline switch's result is coloured before the strength-reduced weld offset).
+
 
 
 
@@ -2412,6 +2445,7 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
 
 
 
+
 ## SDK and runtime, wave 49 (agent s1)
 
 - **The global allocation operators are `Runtime.PPCEABI.H/New.cp`** (0x803A0208-0x803A03BC, linked).
@@ -2441,6 +2475,7 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
   compiles to identical code: GC/1.2.5n canonicalises these index expressions before the loop
   passes, so the induction value's creation time is not steered by the spelling. Loop forms of the
   line restart (for(;;), do, while) are identical or worse. Details in the unit header.
+
 
 
 
@@ -2578,6 +2613,7 @@ Findings on the known scheduling residues:
 
 
 
+
 ## Pooled-base order and leftover branches (wave 50, agent C3)
 
 - **Two pooled bases: the section the unit pooled first gets the higher register.** When a
@@ -2598,6 +2634,7 @@ Findings on the known scheduling residues:
 - **A plain local initialised from an inline's result is a copy** that the allocator deletes;
   the block is then scheduled a second time after allocation. A `const` block-scope local is
   the result itself (fn_8040543C's SetFrmBufs frame size, schedule fixed).
+
 
 
 
@@ -2660,6 +2697,7 @@ waves of blind shapes):
 
 
 
+
 ## Levers measured in wave 50 (CRI/mpv_pic, agent C2)
 
 - **Long runs of stores are split into basic blocks, and a base pointer folds only inside the block
@@ -2683,6 +2721,7 @@ waves of blind shapes):
   renumbering; `autowant --greedy` found it).
 - **Slice loops with calls: `opt_loop_invariants off`** keeps the motion vectors' addresses
   (`addi r5,h,0x308`) at each call, as retail has them, instead of hoisted into saved registers.
+
 
 
 
@@ -2732,6 +2771,7 @@ waves of blind shapes):
 
 
 
+
 ## Inline parameters written to (wave 51, agent M4)
 
 - **A pragma conflict resolved by an inline instead.** Game/NpcControlSonicType UpdateAttack needed
@@ -2750,6 +2790,7 @@ waves of blind shapes):
   scheduling (no extra fmr in the first pass, unlike the integer copies of wave 50).
 - **autowant needs the mangled name for the objects** when the compiler's name differs (C++
   methods): wrap it so fnside reads the mangled symbol, else it aligns 0 nodes.
+
 
 
 
@@ -2801,6 +2842,7 @@ waves of blind shapes):
 
 
 
+
 ## Levers measured in wave 51 (CRI ADX, agent C5)
 
 - **A conversion copy into a call's parameter forces the second scheduling pass.** CRI/gcci's
@@ -2824,6 +2866,7 @@ waves of blind shapes):
   extra code), but no code-free spelling does. CRI/axrna fn_803CE78C's kept entry test `k < 100000`
   appears with `#pragma opt_propagation off` (the wait loops then match), which costs the `i = 0`
   folding of three induction pointers (13 rows).
+
 
 
 
@@ -2864,6 +2907,7 @@ waves of blind shapes):
 
 
 
+
 ## Address folding and switch trees (wave 51, CRI SFD remainder, agent C4)
 
 - **Two kinds of base folding.** A pointer moved in place (`buf -= 6`) has its uses rewritten
@@ -2886,6 +2930,7 @@ waves of blind shapes):
   `m*K1 + (((h*K2 + s*K3) + f*1000) + half*500)`; a flat sum of the five terms gives that
   association under GC/2.7 too, but not retail's registers), sfd_pts fn_803FBE08 (its hn + 0x3554
   is folded into hn whatever the spelling, including the double assignment above).
+
 
 
 
@@ -2932,6 +2977,7 @@ waves of blind shapes):
 
 
 
+
 ## @N names count temporaries; stuck graphs (wave 51, agent M1)
 
 - **A unit's `@N` constant names are a budget of compiler temporaries.** Measured in
@@ -2954,6 +3000,7 @@ waves of blind shapes):
   result used as an argument (`StackTop()`) and a declared block local holding `TopMatrix()` both
   made the graph stick (80 -> 35 rows), while inline wrappers whose parameters are passed straight
   through change nothing.
+
 
 
 
@@ -3018,6 +3065,7 @@ with the printed want (`build/autowant_<fn>.txt`) for `--neighbours`/`--costs`.
 
 
 
+
 ## One value per name: reused scratch variables under opt_lifetimes off (wave 52, agent G2)
 
 - **`#pragma opt_lifetimes off` makes every named local ONE virtual register for the whole
@@ -3041,6 +3089,7 @@ with the printed want (`build/autowant_<fn>.txt`) for `--neighbours`/`--costs`.
   to chain) and PlayerCharaColliImpl fn_80098224 (13 rows; lifetimes off alone 13, the outer object
   and touched as one name 16, touched hoisted out of the loop 17; colsim --greedy --neighbours
   --costs leaves the counter, the outer object and the inner AcceptHit address wrong).
+
 
 
 
@@ -3082,6 +3131,7 @@ whose index lies where colsim asked, without changing the code:
 
 
 
+
 ## Block-local counters and deeper inlines (wave 52, CRI MPV, agent C1)
 
 - **A variable reused by several loops is one set of webs; block-local copies are not.**
@@ -3104,6 +3154,7 @@ whose index lies where colsim asked, without changing the code:
 - **Not closed:** CRI/mps fn_803D4F90 (the dead `b; b` after the unrolled loop reads as a
   post-loop check folded after layout; no source check reproduces it), CRI/mpv_vlc fn_803DE34C
   (work + 0x300 base, every spelling folded), CRI/mpv_idct fn_803DF3A0 (75 rows, schedule).
+
 
 
 
@@ -3134,6 +3185,7 @@ whose index lies where colsim asked, without changing the code:
 
 
 
+
 ## Two locals for one value, and an uncoalesced constant (wave 52, agent G1)
 
 - **Game/TVehicleCarMove UpdateModel (linked):** retail's `lwz r26,4(r3); mr r3,r26` ahead of a
@@ -3151,6 +3203,7 @@ whose index lies where colsim asked, without changing the code:
   inner loop's AcceptHit address as a local declared between the world and the counter. That local
   gives every register retail's, but GC/2.7 never coalesces the `lis/addi` address into it
   (`addi r0; mr r25,r0`), in every spelling tried (see the unit's comment).
+
 
 
 
@@ -3187,6 +3240,7 @@ whose index lies where colsim asked, without changing the code:
 
 
 
+
 ## A reused variable's webs (wave 52, agent G4)
 
 - **One variable, two values: the later value is a split web numbered just above the declared
@@ -3212,6 +3266,7 @@ whose index lies where colsim asked, without changing the code:
   reused by the second loop nest (11 to 19 rows).
 
 
+
 ## Where an expansion's locals are numbered (wave 52, agent R2)
 
 - **An inline's own locals are numbered upwards in declaration order, above the caller's locals and
@@ -3233,6 +3288,7 @@ whose index lies where colsim asked, without changing the code:
 - **GC 1.3.2 and GC/2.7 refuse to inline a large static inline** (fn_8046B79C's tail, fn_80450938's
   whole tail) and emit it out of line; `#pragma inline_max_size(4096)` inlines it. The size limit is a
   hint that retail's inline was smaller than the shape tried.
+
 
 ## Constant reuse and the loop-latch pass (wave 52, CRI SFX, agent C5)
 
@@ -3271,3 +3327,41 @@ live across; inline getters for call arguments added none (probes/CRI_sfxcnv_W52
 CRI/cvfs cvFsAddDev: a `switch ((s32)found) { case 0: ... }` gives retail's `beq +8; b far` branch
 pair (the if form is inverted into one bne) but compares with cmpwi where retail has cmplwi; unsigned
 selectors still give cmpwi (probes/CRI_cvfs_W52c5a.py).
+
+## The event scene range split in six; FileExists takes the path alone (wave 52, agent G3)
+
+- **`Game/PjsEventActionManager` links: the file system's check takes one argument.** FindScenes
+  had `this` one interference neighbour too many for nine waves. `Game/TBGRead.h` declares the
+  check as `bool (*m_exists)(const char *path)`; the unit's local copy passed the file system as a
+  second argument, and that argument's copy into r4 was the extra neighbour. With the path alone
+  the allocator still puts the file system in r4 (r3 holds the path, r0 cannot be a base) and
+  retail's registers follow. `Game/StageTitleTask` has the same inline FileExists with two
+  arguments and the same one-too-many `this` (not tried; another agent's range).
+- **Six translation units in 0x8016F67C..0x80172F48** (`Game/PjsEventActionScene.h` lists them).
+  Evidence: `.sdata2` holds equal constants once per unit (0.0f six times) and every data section
+  breaks at 8-aligned addresses between them; the `.SNB` string is addressed small-data relative
+  by the camera's Load and lis/addi by the scene's IsSnbFile, as `.CEN` and `.SNN` are from their
+  own units: a `const char[]` defined in the camera unit. The accessors' cached pointers at
+  0x805EF290..0x805EF29C sit with the event state in the last unit's `.sbss`, ahead of
+  0x805EF2A0, so they are that unit's globals; the scene's extensions and "ASOBI" are file-scope
+  `const char[]` (they precede the RTTI name "Task" in `.sdata2`); seven unreferenced status
+  strings follow the constant block in `.rodata` (a static table of their names, which the link
+  drops). The scene class's bases are TPjsEventActionData then Task (the RTTI base list and the
+  order of the RTTI records in `.sdata` show it), as for the manager.
+- **Function-local statics: retail's `.bss` is not GC/2.7's order.** Retail has the name table's
+  destructor record, the motion heap's record, then the name table (16 bytes); GC/2.7 emits a
+  function-local static object right after its record. The name table is written out like the
+  motion heap (guard, record, storage defined after fn_80170234, the constructor and destructor
+  named by their symbols, the destructor defined out of line where the implicit one was emitted).
+  Every `.bss`/`.sbss` run of function-local statics seen in this range is in ascending size
+  order, as if the original compiler sorted them; the frame effects' cache comes out last when
+  it is a global defined after the accessor.
+- **A strength-reduced inner offset numbered too high** (`UnkEventCharaList::LinkParts`): colsim
+  wanted the inner loop's offset numbered below the m_chara load; walking the inner loop with a
+  named byte offset (`u32 offset; ... offset += sizeof(...)`) makes it a declared local and
+  matches.
+- **Open, each the last function of its unit:** `fn_80170C58` (registers; retail's entry block
+  copies the parameters in the order r3, r6, r4, r5), the camera's Update (stack slots: the Vec2f
+  temporary above the pointer temporaries) and the character list's Find (two scheduling rows
+  left, both "second argument set first"). Flipped together, the DOL differed only inside these
+  three functions.
