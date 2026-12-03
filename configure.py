@@ -1097,7 +1097,7 @@ config.libs = [
             Object(NonMatching, "CRI/sfxcnv.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxtag.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxsud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfxz.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfxz.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             # 0x80401744-0x8040ABC8 (share c8): the end of SFH, Sofdec's timer/arithmetic file, the MWSFD player
             # library (MWSFD/GC Ver.3.50) and CFT (CRI CFT/GC Ver.1.72).

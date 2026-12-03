@@ -7,25 +7,29 @@
  * Written from the retail code; the messages name functions that are expanded into others, so
  * the functions keep their fn_ names. C, built with cflags_cri_adx (functions in definition order).
  *
- * NonMatching (wave 47): all nine functions written; the handle pool, fn_803D163C (the depth
- * conversion), fn_803D1ACC (the frame's Z range from ZMFSIZE/ZMFDATA) and fn_803D2614 (the Z
- * header) match, and so do .rodata and .bss. The pool's order: uncalled stand-ins first (the
- * messages of sfxcnv_CnvZbitToCft, SFX_CnvFrmZcmn and SFXZ_SetZclip with the 0.0f and -14.0f they
- * pool), then the 32-bit and 16-bit depth conversions as separate uncalled functions: GC/2.7 pools a
- * function's literals when it parses it and the unsigned-to-double constant when it generates its
- * code, so retail's 1.0, 16777215.0, 2147483647.0, 0x4330 constant, 65535.0 is the order of two
- * functions compiled one after the other. fn_803D163C does the same work with its own locals (the
- * 16-bit and 32-bit blocks have separate variables; one set shared between them colours the 32-bit
- * block's floats differently). The Z table builder is an inline expanded into fn_803D1C04 and
- * fn_803D22F4; the ramp's step `(hi - lo) / 207` is written inside the loop (hoisted behind the
- * loop's entry test, as retail has it) and the lo stretch 9..16 uses an int counter (no entry test).
- * Left: fn_803D22F4 (1 row) and the same spot in fn_803D1C04: retail loads the zero of the first
- * fill loop again after the entry test (`li r0,0` twice) where GC/2.7 here stores the counter's
- * register (counter types, casts of the zero, separate counters, loop forms and pragmas on the
- * inline left it so); fn_803D1C04 also schedules the unrolled luminance loop ((i - 16) * 1.164f,
- * 8 per pass) differently: retail stores the low word of each int-to-float conversion first and
- * the bytes earlier (75 rows; expression spellings, counter and pointer types, a luminance inline,
- * pointer derivations, pragmas and optimisation levels did not move it).
+ * Matching (wave 52). The pool's order: uncalled stand-ins first (the messages of
+ * sfxcnv_CnvZbitToCft, SFX_CnvFrmZcmn and SFXZ_SetZclip with the 0.0f and -14.0f they pool), then
+ * the 32-bit and 16-bit depth conversions as separate uncalled functions: GC/2.7 pools a function's
+ * literals when it parses it and the unsigned-to-double constant when it generates its code, so
+ * retail's 1.0, 16777215.0, 2147483647.0, 0x4330 constant, 65535.0 is the order of two functions
+ * compiled one after the other. fn_803D163C does the same work with its own locals (the 16-bit and
+ * 32-bit blocks have separate variables; one set shared between them colours the 32-bit block's
+ * floats differently). The ramp's step `(hi - lo) / 207` is written inside the loop (hoisted behind
+ * the loop's entry test, as retail has it) and the lo stretch 9..16 uses an int counter (no entry
+ * test).
+ *
+ * Wave 52: the Z table is written out in fn_803D1C04 and fn_803D22F4 with each function's own
+ * counters, not expanded from an inline. Retail loads the zero of the first fill loop again after
+ * the entry test (`li r0,0` twice): GC/2.7's pcode CSE (0x509260..0x509300 in mwcceppc) replaces a
+ * hoisted `li` by a copy of an equal earlier `li` only when that one defines a compiler temporary
+ * (0x509B00 checks the register number against the temporaries' range), and an expanded inline's
+ * locals are numbered as temporaries while a function's own locals are not. In fn_803D1C04 the
+ * luminance loops and the final lookup use a counter of their own (k): the unrolled luminance loop
+ * is then not rescheduled after allocation. The loop-latch pass (0x502500 in mwcceppc) sinks a
+ * loop's increment to the bdnz, which marks the block for the second scheduling pass, but stops at
+ * the first store whose first operand has the increment's register NUMBER (it compares the number
+ * and not the class, so an unrelated float value can block it); with one shared counter the numbers
+ * did not meet, the increment was sunk and the block rescheduled (75 rows).
  */
 #include "CRI/c3.h"
 
@@ -245,9 +249,61 @@ void fn_803D1ACC(SfxZHn *hn, int no, void *tbl) {
     fn_803D163C(hn, lo, hi, tbl);
 }
 
+/* The Z table through the luminance table (behind the Z table): out[k] = ztbl[ytbl[k]]. The Z
+ * table is built as in fn_803D22F4, written out with this function's own counters (see the
+ * header comment). */
+void fn_803D1C04(SfxZHn *hn, unsigned long lo, unsigned long hi, unsigned long *out) {
+    unsigned char *ytbl;
+    unsigned long *ztbl;
+    long i;
+    int j;
+    long k;
+    ztbl = out + 0x100;
+    ytbl = (unsigned char *)(ztbl + 0x100);
+    for (k = 0; k <= 15; k++) {
+        ytbl[k] = 0;
+    }
+    for (k = 16; k <= 235; k++) {
+        ytbl[k] = (k - 16) * 1.164f;
+    }
+    for (k = 236; k <= 255; k++) {
+        ytbl[k] = 0xFF;
+    }
+    if (hi == 0x80000000) {
+        hi = 0x7FFFFFFF;
+    }
+    if (lo == 0x80000000) {
+        lo = 0x7FFFFFFF;
+    }
+    for (i = 0; i < 9; i++) {
+        ztbl[i] = 0;
+    }
+    for (j = 9; j < 17; j++) {
+        ztbl[j] = lo;
+    }
+    if (lo == hi) {
+        for (i = 17; i < 224; i++) {
+            ztbl[i] = lo;
+        }
+    } else {
+        for (i = 17; i < 224; i++) {
+            ztbl[i] = lo + (i - 17) * ((hi - lo) / 207);
+        }
+    }
+    for (i = 224; i < 240; i++) {
+        ztbl[i] = hi;
+    }
+    for (i = 240; i < 256; i++) {
+        ztbl[i] = 0x7FFFFFFF;
+    }
+    for (k = 0; k <= 255; k++) {
+        out[k] = ztbl[ytbl[k]];
+    }
+}
+
 /* The Z table: 0 below index 9, lo up to 16, a ramp from lo to hi over 17..223, hi to 239 and
  * the far plane from 240. */
-static inline void sfxz_MakeZtbl(unsigned long *tbl, unsigned long lo, unsigned long hi) {
+void fn_803D22F4(SfxZHn *hn, unsigned long lo, unsigned long hi, unsigned long *tbl) {
     long i;
     int j;
     if (hi == 0x80000000) {
@@ -277,32 +333,6 @@ static inline void sfxz_MakeZtbl(unsigned long *tbl, unsigned long lo, unsigned 
     for (i = 240; i < 256; i++) {
         tbl[i] = 0x7FFFFFFF;
     }
-}
-
-/* The Z table through the luminance table (behind the Z table): out[i] = ztbl[ytbl[i]]. */
-void fn_803D1C04(SfxZHn *hn, unsigned long lo, unsigned long hi, unsigned long *out) {
-    unsigned char *ytbl;
-    unsigned long *ztbl;
-    long i;
-    ztbl = out + 0x100;
-    ytbl = (unsigned char *)(ztbl + 0x100);
-    for (i = 0; i <= 15; i++) {
-        ytbl[i] = 0;
-    }
-    for (i = 16; i <= 235; i++) {
-        ytbl[i] = (i - 16) * 1.164f;
-    }
-    for (i = 236; i <= 255; i++) {
-        ytbl[i] = 0xFF;
-    }
-    sfxz_MakeZtbl(ztbl, lo, hi);
-    for (i = 0; i <= 255; i++) {
-        out[i] = ztbl[ytbl[i]];
-    }
-}
-
-void fn_803D22F4(SfxZHn *hn, unsigned long lo, unsigned long hi, unsigned long *tbl) {
-    sfxz_MakeZtbl(tbl, lo, hi);
 }
 
 /* Sets the Z header of the stream (ZMHDR, ZMVFRM in the additional information). */
