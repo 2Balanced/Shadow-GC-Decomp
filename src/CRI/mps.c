@@ -25,7 +25,12 @@
  * `li r3,0`, i.e. a value-less return jump).  About 45 shapes tried (the loop and the calls in
  * inline functions returning void or int, `return;` statements, if/do/while/break forms, dead
  * conditions after the loop, auto-inlined static helpers, pragmas, GC 1.3.2-2.6): none leaves an
- * unreachable block there; probes/CRI_mps_c5*.py. */
+ * unreachable block there; probes/CRI_mps_c5*.py.
+ * Wave 52 (probes/CRI_mps_w52c1*.py): the pair reads as `if (cond) return;` after the loop with
+ * its conditional branch turned into `b` after the blocks were laid out (a check after the
+ * loop gives `cmpw; bge calls; li r3,..; b epilogue` in that place).  Checks of i or of an inline's
+ * returned count against n, `n <= 0`, the stored count, `goto` over a dead return, and a long or
+ * unsigned copy of n (which leaves `cmpw r31,r31; beq` unfolded) do not give retail's form. */
 #include "CRI/c3.h"
 
 typedef long long Sint64;

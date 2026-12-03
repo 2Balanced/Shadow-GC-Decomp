@@ -7,18 +7,16 @@
  * although it would expand the small ones (fn_803DD55C), so the builders are a file of their own;
  * fn_803DB4D8, which resets a 16-byte state from a constant (.rodata, the file's only data), is
  * the first function of the file.
- * Built with cflags_cri_mpv.  Status: NonMatching (fn_803DD014 only).  fn_803DD610, fn_803DD9CC
- * and fn_803DDD90 (wave 49) are loops over the value as fn_803DD3F0's; fn_803DDD90 needs its
- * value in an s16 c for every group (written inline in some groups, the unrolled sections take
- * other registers), fn_803DD610/fn_803DD9CC the value written inline.  fn_803DD014 (wave 47) has
- * retail's structure (loops over the value, an s16 entry hoisted out of the guarded 16-entry
- * loops) but 8 instructions fewer: retail materialises each unrolled value twice (li for the
- * entry, li again for its negation) in every group, GC/2.7 only in the six-iteration group;
- * loop forms, entry types and expression spellings tried.  Wave 49: every mix of c and the value
- * written inline over the nine groups (512 variants) leaves 227 rows or more; filling the 0x7F
- * group through a second pointer (q = p; ...; p = q) is the only shape found that gives retail's
- * guard (li r0,0; cmpwi r0,0x18) before it, with the first unrolled group's registers still off;
- * an inline fill helper and other counters for that group do not. */
+ * Built with cflags_cri_mpv.  Status: Matching (wave 52).  fn_803DD610, fn_803DD9CC and
+ * fn_803DDD90 (wave 49) are loops over the value as fn_803DD3F0's; fn_803DDD90 needs its value in
+ * an s16 c for every group (written inline in some groups, the unrolled sections take other
+ * registers), fn_803DD610/fn_803DD9CC the value written inline.  fn_803DD014 (wave 52,
+ * probes/CRI_mpv_vlctbl_w52c1*.py) has each group in a block of its own with its own i, j and c
+ * (as a macro would give): with one i for the whole function GC/2.7 materialised each unrolled
+ * value once, where retail loads it twice (li for the entry, li again for its negation) in every
+ * group (8 instructions short for three waves); with block-local counters every instruction and
+ * register is retail's.  `#pragma opt_lifetimes off` also gives retail's 247 instructions (not its
+ * registers), which is how the variable's webs were found to be the cause. */
 #include "CRI/c4.h"
 
 extern u8 lbl_805C92C8[];
@@ -456,92 +454,132 @@ s16 *fn_803DCE6C(s16 *p) {
 /* Motion codes: 0x7F for the prefixes that are no code, then (length << 8) | the value as a
  * byte, the value and its negative, for |value| 16 down to 4 and 3 down to 0 in two tables. */
 void fn_803DD014(void) {
-    s32 i;
-    s32 j;
-    s16 c;
     s16 *p;
 
     p = (s16 *)lbl_805CA208;
-    for (j = 0; j < 24; j++) {
-        *p++ = 0x7F;
-    }
-    for (i = 16; i > 10; i--) {
-        c = (11 << 8) | (i & 0xFF);
-        for (j = 0; j < 1; j++) {
-            *p++ = c;
-        }
-        c = (11 << 8) | (-i & 0xFF);
-        for (j = 0; j < 1; j++) {
-            *p++ = c;
+    {
+        s32 j;
+        for (j = 0; j < 24; j++) {
+            *p++ = 0x7F;
         }
     }
-    for (i = 10; i > 7; i--) {
-        c = (10 << 8) | (i & 0xFF);
-        for (j = 0; j < 2; j++) {
-            *p++ = c;
-        }
-        c = (10 << 8) | (-i & 0xFF);
-        for (j = 0; j < 2; j++) {
-            *p++ = c;
-        }
-    }
-    for (i = 7; i > 4; i--) {
-        c = (8 << 8) | (i & 0xFF);
-        for (j = 0; j < 8; j++) {
-            *p++ = c;
-        }
-        c = (8 << 8) | (-i & 0xFF);
-        for (j = 0; j < 8; j++) {
-            *p++ = c;
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 16; i > 10; i--) {
+            c = (11 << 8) | (i & 0xFF);
+            for (j = 0; j < 1; j++) {
+                *p++ = c;
+            }
+            c = (11 << 8) | (-i & 0xFF);
+            for (j = 0; j < 1; j++) {
+                *p++ = c;
+            }
         }
     }
-    for (i = 4; i > 3; i--) {
-        c = (7 << 8) | (i & 0xFF);
-        for (j = 0; j < 16; j++) {
-            *p++ = c;
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 10; i > 7; i--) {
+            c = (10 << 8) | (i & 0xFF);
+            for (j = 0; j < 2; j++) {
+                *p++ = c;
+            }
+            c = (10 << 8) | (-i & 0xFF);
+            for (j = 0; j < 2; j++) {
+                *p++ = c;
+            }
         }
-        c = (7 << 8) | (-i & 0xFF);
-        for (j = 0; j < 16; j++) {
-            *p++ = c;
+    }
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 7; i > 4; i--) {
+            c = (8 << 8) | (i & 0xFF);
+            for (j = 0; j < 8; j++) {
+                *p++ = c;
+            }
+            c = (8 << 8) | (-i & 0xFF);
+            for (j = 0; j < 8; j++) {
+                *p++ = c;
+            }
+        }
+    }
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 4; i > 3; i--) {
+            c = (7 << 8) | (i & 0xFF);
+            for (j = 0; j < 16; j++) {
+                *p++ = c;
+            }
+            c = (7 << 8) | (-i & 0xFF);
+            for (j = 0; j < 16; j++) {
+                *p++ = c;
+            }
         }
     }
     p = (s16 *)lbl_805CA1C8;
     *p++ = 0x7F;
     *p++ = 0x7F;
-    for (i = 3; i > 2; i--) {
-        c = (5 << 8) | (i & 0xFF);
-        for (j = 0; j < 1; j++) {
-            *p++ = c;
-        }
-        c = (5 << 8) | (-i & 0xFF);
-        for (j = 0; j < 1; j++) {
-            *p++ = c;
-        }
-    }
-    for (i = 2; i > 1; i--) {
-        c = (4 << 8) | (i & 0xFF);
-        for (j = 0; j < 2; j++) {
-            *p++ = c;
-        }
-        c = (4 << 8) | (-i & 0xFF);
-        for (j = 0; j < 2; j++) {
-            *p++ = c;
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 3; i > 2; i--) {
+            c = (5 << 8) | (i & 0xFF);
+            for (j = 0; j < 1; j++) {
+                *p++ = c;
+            }
+            c = (5 << 8) | (-i & 0xFF);
+            for (j = 0; j < 1; j++) {
+                *p++ = c;
+            }
         }
     }
-    for (i = 1; i > 0; i--) {
-        c = (3 << 8) | (i & 0xFF);
-        for (j = 0; j < 4; j++) {
-            *p++ = c;
-        }
-        c = (3 << 8) | (-i & 0xFF);
-        for (j = 0; j < 4; j++) {
-            *p++ = c;
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 2; i > 1; i--) {
+            c = (4 << 8) | (i & 0xFF);
+            for (j = 0; j < 2; j++) {
+                *p++ = c;
+            }
+            c = (4 << 8) | (-i & 0xFF);
+            for (j = 0; j < 2; j++) {
+                *p++ = c;
+            }
         }
     }
-    for (i = 0; i > -1; i--) {
-        c = (1 << 8) | (i & 0xFF);
-        for (j = 0; j < 16; j++) {
-            *p++ = c;
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 1; i > 0; i--) {
+            c = (3 << 8) | (i & 0xFF);
+            for (j = 0; j < 4; j++) {
+                *p++ = c;
+            }
+            c = (3 << 8) | (-i & 0xFF);
+            for (j = 0; j < 4; j++) {
+                *p++ = c;
+            }
+        }
+    }
+    {
+        s32 i;
+        s32 j;
+        s16 c;
+        for (i = 0; i > -1; i--) {
+            c = (1 << 8) | (i & 0xFF);
+            for (j = 0; j < 16; j++) {
+                *p++ = c;
+            }
         }
     }
 }

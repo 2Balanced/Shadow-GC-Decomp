@@ -18,7 +18,11 @@
  * fn_803DEC08 the row * 8 a local too and the backward planes as dst + 1.  Open: fn_803DF3A0,
  * about 90 rows off in its schedule and registers (retail saves 11 registers, GC/2.7 10: retail
  * keeps the chroma stride and the half-pel flag apart and adds them before each chroma call;
- * `hc + sC` in the second call gives the 11 registers and 82 rows, probes/CRI_mpv_idct_c5e.py). */
+ * `hc + sC` in the second call gives the 11 registers and 82 rows, probes/CRI_mpv_idct_c5e.py).
+ * Wave 52 (probes/CRI_mpv_idct_w52c1*.py): with `hc + sC`, the saved values declared in retail's
+ * register order (sC, sY, offC, offY, mc, funcC, funcY, hy, hc, the scratch locals first or last)
+ * give 75 rows, the first-pass schedule of the offset and motion-vector arithmetic still differing;
+ * block-scope source pointers per call do not help. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};

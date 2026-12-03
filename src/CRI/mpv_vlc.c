@@ -16,7 +16,10 @@
  * the 0x280 copy uses it too.  Wave 51 (probes/CRI_mpv_vlc_w51c2a.py): an inline result
  * p = work + 0x300 defined in the 0x300 copy's block next to the store of work + 0x300 is not
  * propagated into the later blocks (p - 0x100 ...: 6 rows, retail forms p one block later); defined
- * in the 0x280 block it is folded again. */
+ * in the 0x280 block it is folded again.  Wave 52 (probes/CRI_mpv_vlc_w52c1*.py): block-scope
+ * pointers per copy (const or not, with and without a base), a base made from work + 0x280 and a
+ * typed u32 step are folded the same way; a base kept as a stored value (q = work + 0x280 stored
+ * to lbl_805CA8F0) is not folded but then is that copy's address (10 rows). */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);

@@ -7,20 +7,18 @@
  * (the picture header's table of slice decoders, then the user-data keywords); its end is the
  * handle check fn_803D9E30, which mpv_lib.c expands into the functions after it.
  * .bss: the decoder table.
- * Built with cflags_cri_mpv.  Status: NonMatching, 10/11 (the 4-byte .rodata gap is the padding
+ * Built with cflags_cri_mpv.  Status: Matching (wave 52; the 4-byte .rodata gap is the padding
  * to mpv_lib.c's 8-aligned .rodata).  Wave 47: fn_803D8570 matches with the keyword pointer
  * written (data + 4) + i; fn_803D88B4 with params[4] read into a local (set) next to sel and
  * opt_common_subs off for the function; in fn_803D9580 the extension case (0x10) matches with the
- * chunk's data in a local (d) declared after ptr and bits, and ptr declared ahead of bits.  Open:
- * fn_803D9580, 2 rows: in the user-data case (0x20) the bit position takes r25 where retail has
- * r29 (tools/alloctrace.py: it is coloured with r27/r28/r31 as its only saved neighbours, so it
- * takes r25, handed out earlier by the expanded start-code search; retail's r29 means r25 and r26
- * were taken by values live there.  Block or function scope, declaration orders, a local for the
- * data, the case as an inline function and shapesearch's pragma/declaration sweep leave it).
- * Wave 51 (probes/CRI_mpv_dec_w51c2*.py): retail's r29/r26 for bits/ptr need both coloured after
- * the loop-top start-code search's p (r26) and before its type (r25), ptr first; with that search
- * written out in the loop (not the inline) and ptr declared ahead of bits the case matches, but
- * the written-out search then copies the type through r4 and moves data/len (8-13 rows).
+ * chunk's data in a local (d) declared after ptr and bits, and ptr declared ahead of bits.
+ * Wave 52 (tools/alloctrace.py, probes/CRI_mpv_dec_w52c1*.py): fn_803D9580's user-data case needs
+ * its bit position and pointer coloured after the loop-top search's p and before its type (r29 and
+ * r26).  That case is an inline function (MpvUserData) and the loop-top search is one inline level
+ * deeper (SearchStartCodeTop), so it is expanded later and its locals are numbered below the
+ * case's; its two chunks then live in the caller's frame (tck/trest, declared last, trest first)
+ * to keep retail's stack layout.  fn_803D94D0 is defined ahead of fn_803D9580 as retail orders
+ * them, and the helpers are static inline so that no out-of-line copy is emitted.
  * fn_803D86FC needs opt_propagation off (size is a copy of i that retail keeps).
  * The decoder table's five arrays are laid out in address order by a stand-in that the linker
  * drops (MpvDecTableOrder). */
@@ -449,9 +447,24 @@ s32 fn_803D8F08(MpvHandle *h, SjObj *sj) {
     return 0;
 }
 
+/* Decodes a picture held in memory; *used receives the number of bytes consumed. */
+s32 fn_803D94D0(MpvHn hn, SjChunk *ck, s32 *used) {
+    s32 ret;
+    SjObj *sj;
+
+    sj = fn_803C97D4(ck->data, ck->len);
+    if (sj == NULL) {
+        return -1;
+    }
+    ret = fn_803D9580(hn, sj);
+    *used = ck->len - sj->vtbl->count(sj, 1);
+    sj->vtbl->destroy(sj);
+    return ret;
+}
+
 /* The start-code search of mpv_api.c's fn_803D841C (the same code; expanded here): passes over
  * the stream up to the next start code and returns its class, or 0 at the end of the data. */
-static s32 SearchStartCode(SjObj *sj) {
+static inline s32 SearchStartCode(SjObj *sj) {
     SjChunk ck;
     SjChunk rest;
     char *p;
@@ -481,7 +494,7 @@ end:
 }
 
 /* mpv_api.c's fn_803D80D8 (moves len bytes from one lane to the other), expanded here. */
-static s32 MoveBytes(SjObj *sj, s32 lane, s32 len) {
+static inline s32 MoveBytes(SjObj *sj, s32 lane, s32 len) {
     SjChunk ck;
     s32 other = (lane == 0) ? 1 : 0;
 
@@ -492,7 +505,7 @@ static s32 MoveBytes(SjObj *sj, s32 lane, s32 len) {
 
 /* The kind of stream, found from the first sequence header the first time: 2 when the start
  * code after it is of class 0x10, else 1. */
-static s32 StreamMode(MpvHandle *h, char *data, s32 len) {
+static inline s32 StreamMode(MpvHandle *h, char *data, s32 len) {
     char *p;
     s32 type;
 
@@ -517,6 +530,60 @@ static s32 StreamMode(MpvHandle *h, char *data, s32 len) {
     return h->mode;
 }
 
+/* The user-data case of fn_803D9580: hands the user data to fn_803D86FC and passes over it
+ * (an inline function: its bit position and pointer are then coloured as retail has them). */
+static inline void MpvUserData(MpvHandle *h, SjObj *sj, SjChunk *rest2) {
+    u32 cur;
+    u32 nxt;
+    s32 bits;
+    u32 *ptr;
+    u32 top;
+    u32 w0;
+    u32 w1;
+
+    sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
+    BS_OPEN(h->ck.data);
+    fn_803D86FC(h, h->ck.data, h->ck.len);
+    fn_803CAEE4(&h->ck, (u8 *)(ptr - 2) + ((bits + 7) >> 3) - h->ck.data, &h->ck, rest2);
+    sj->vtbl->unget(sj, 0, &h->ck);
+    sj->vtbl->put(sj, 1, rest2);
+    SearchStartCode(sj);
+}
+
+/* SearchStartCode with the chunks in the caller's frame (where retail has them). */
+static inline s32 SearchStartCodeIn(SjObj *sj, SjChunk *ck, SjChunk *rest) {
+    char *p;
+    s32 type;
+
+    for (;;) {
+        sj->vtbl->get(sj, 1, 0x7FFFFFFF, ck);
+        if (ck->len < 4) {
+            sj->vtbl->put(sj, 1, ck);
+            type = 0;
+            goto end;
+        }
+        p = fn_803D7038((char *)ck->data, ck->len, 0xFFFFFFFF);
+        if (p != NULL) {
+            break;
+        }
+        fn_803CAEE4(ck, ck->len - 3, ck, rest);
+        sj->vtbl->unget(sj, 0, ck);
+        sj->vtbl->put(sj, 1, rest);
+    }
+    type = fn_803D7224((u8 *)p);
+    fn_803CAEE4(ck, p - (char *)ck->data, ck, rest);
+    sj->vtbl->unget(sj, 0, ck);
+    sj->vtbl->put(sj, 1, rest);
+end:
+    return type;
+}
+
+/* The loop-top search, one inline level deeper: expanded after MpvUserData, so its locals are
+ * numbered below that expansion's (retail's registers in the user-data case). */
+static inline s32 SearchStartCodeTop(SjObj *sj, SjChunk *ck, SjChunk *rest) {
+    return SearchStartCodeIn(sj, ck, rest);
+}
+
 /* Decodes the next picture of the stream: reads the headers before it (sequence, group,
  * picture, user data) until its first slice, which the slice decoders take from there. */
 s32 fn_803D9580(MpvHn hn, SjObj *sj) {
@@ -524,6 +591,8 @@ s32 fn_803D9580(MpvHn hn, SjObj *sj) {
     SjChunk ck2;
     SjChunk rest;
     SjChunk rest2;
+    SjChunk trest;
+    SjChunk tck;
     char *data;
     s32 len;
     s32 type;
@@ -558,7 +627,7 @@ s32 fn_803D9580(MpvHn hn, SjObj *sj) {
         }
         if (cb == 0) { err = -2; } else { err = -3; }
         do {
-            type = SearchStartCode(sj);
+            type = SearchStartCodeTop(sj, &tck, &trest);
             if (type == 0) {
                 break;
             }
@@ -615,41 +684,11 @@ s32 fn_803D9580(MpvHn hn, SjObj *sj) {
             SearchStartCode(sj);
             break;
         }
-        case 0x20: {
-            u32 cur;
-            u32 nxt;
-            s32 bits;
-            u32 *ptr;
-            u32 top;
-            u32 w0;
-            u32 w1;
-
-            sj->vtbl->get(sj, 1, 0x7FFFFFFF, &h->ck);
-            BS_OPEN(h->ck.data);
-            fn_803D86FC(h, h->ck.data, h->ck.len);
-            fn_803CAEE4(&h->ck, (u8 *)(ptr - 2) + ((bits + 7) >> 3) - h->ck.data, &h->ck, &rest2);
-            sj->vtbl->unget(sj, 0, &h->ck);
-            sj->vtbl->put(sj, 1, &rest2);
-            SearchStartCode(sj);
+        case 0x20:
+            MpvUserData(h, sj, &rest2);
             break;
         }
-        }
     }
-    return ret;
-}
-
-/* Decodes a picture held in memory; *used receives the number of bytes consumed. */
-s32 fn_803D94D0(MpvHn hn, SjChunk *ck, s32 *used) {
-    s32 ret;
-    SjObj *sj;
-
-    sj = fn_803C97D4(ck->data, ck->len);
-    if (sj == NULL) {
-        return -1;
-    }
-    ret = fn_803D9580(hn, sj);
-    *used = ck->len - sj->vtbl->count(sj, 1);
-    sj->vtbl->destroy(sj);
     return ret;
 }
 
