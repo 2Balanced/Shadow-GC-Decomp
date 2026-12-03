@@ -52,6 +52,14 @@
  *   diff (30 as written): t2 and t3 as `t * t2`, `t * t * t` or inline in the sum, all products
  *   reversed, the sum flattened or reordered and the hermite weights in locals give 30 to 57;
  *   t2, d, t3, dv declared in that order 28 (scheduling only, not kept).
+ * Wave 52 (agent G5, NonMatching, 51 of 53 functions): DrawLayer, DrawSprite, DrawQuads and
+ * LoadFile match. Three of them were the scheduler's memory edges (tools/schedtrace.py): a load
+ * through a pointer to const has no edge to the stmw, so DrawLayer, DrawSprite and DrawQuads take
+ * their layer or cast as a pointer to const (retail reads it before or right after the parameter
+ * copies) and LoadFile its file as a pointer to non-const (retail reads the id after them); their
+ * symbols were renamed for the new parameter types. Open: Interpolate (the by-value CValue shape of
+ * wave 39, which reaches EvaluateTrack and Game/csdAccess.cpp's GetAttribute) and
+ * InterpolateHermite (scheduling, as above).
  */
 #include <string.h>
 
@@ -1005,18 +1013,24 @@ struct SRenderState {
 SRenderState *GetRenderState();
 
 
-void DrawQuads(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, void *unused, SCast *cast) {
+/* Wave 52 (agent G5, probes/Game_csdLoader_W52G5g.py): matches. The cast is a pointer to const
+ * (its texture list is read ahead of the stmw, as in DrawSprite); the untextured quad copies each
+ * position as an SVec2 read through the vertex's address (`*(SVec2 *)&v[n + k]`: retail forms
+ * (n + k) * 20 with a mulli for k > 0) and each colour as a plain field of the transformed vertex
+ * (n * 20 + 20k + 8 off the loop's offset, read with lwzx); the quad count is read in the loop
+ * test (hoisted by the optimizer, so it ranks below the named locals), the texture list is
+ * declared first and n is stepped before q. */
+void DrawQuads(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, void *unused, const SCast *cast) {
+    s32 *textures;
     if (cast->m_textures == 0) {
         return;
     }
-    s32 *params = cast->m_params;
+    const s32 *params = cast->m_params;
     GetRenderState()->SetParams(params);
     if (cast->m_textures != 0) {
         s32 filter = GetFilter(info);
         GetRenderState()->SetFilter(filter);
-        s32 s = GetWrapS(info);
-        s32 t = GetWrapT(info);
-        GetRenderState()->SetWrap(t, s);
+        GetRenderState()->SetWrap(GetWrapS(info), GetWrapT(info));
     }
     switch (GetBlendMode(info)) {
     case 0:
@@ -1043,10 +1057,9 @@ void DrawQuads(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texLis
         break;
     }
     GetRenderState()->SetAlpha(alpha);
-    s32 *textures = cast->m_textures;
-    s32 count = cast->m_quadCount;
+    textures = cast->m_textures;
     s32 n = 0;
-    for (s32 q = 0; q < count; q++, n += 4) {
+    for (s32 q = 0; q < cast->m_quadCount; n += 4, q++) {
         if (textures[q] >= 0) {
             GetRenderState()->SetTextured(1);
             GetRenderState()->SetTexture(texList, cast->m_textures[q]);
@@ -1054,15 +1067,14 @@ void DrawQuads(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texLis
             GetPlatform()->DrawTextured(&((SVertexT *)cast->m_transformed)[n], 4, params, 3);
         } else {
             SVertex vertices[4];
-            SVertexT *v = (SVertexT *)cast->m_transformed;
-            vertices[0].m_pos = v[n].m_pos;
-            vertices[0].m_color = v[n].m_color;
-            vertices[1].m_pos = v[n + 1].m_pos;
-            vertices[1].m_color = v[n + 1].m_color;
-            vertices[2].m_pos = v[n + 2].m_pos;
-            vertices[2].m_color = v[n + 2].m_color;
-            vertices[3].m_pos = v[n + 3].m_pos;
-            vertices[3].m_color = v[n + 3].m_color;
+            vertices[0].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n];
+            vertices[0].m_color = ((const SVertexT *)cast->m_transformed)[n].m_color;
+            vertices[1].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 1];
+            vertices[1].m_color = ((const SVertexT *)cast->m_transformed)[n + 1].m_color;
+            vertices[2].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 2];
+            vertices[2].m_color = ((const SVertexT *)cast->m_transformed)[n + 2].m_color;
+            vertices[3].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 3];
+            vertices[3].m_color = ((const SVertexT *)cast->m_transformed)[n + 3].m_color;
             GetRenderState()->SetTextured(0);
             GetRenderState()->Apply();
             GetPlatform()->Draw(vertices, 4, params, 3);
@@ -1070,8 +1082,14 @@ void DrawQuads(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texLis
     }
 }
 
-void DrawSprite(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, SCast *cast) {
+/* Wave 52 (agent G5, probes/Game_csdLoader_W52G5d..f.py): matches with the cast taken as a pointer
+ * to const (its texture list is then read before the parameter copies: no memory edge to the
+ * stmw), the parameter block kept in a local for the platform calls (the render state's copy reads
+ * the cast again) and the wrap modes read in SetWrap's argument list (evaluated right to left: T,
+ * then S). */
+void DrawSprite(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, const SCast *cast) {
     s32 *textures = cast->m_textures;
+    const s32 *params = cast->m_params;
     if (textures != 0) {
         GetRenderState()->SetTexture(texList, *textures);
     }
@@ -1079,9 +1097,7 @@ void DrawSprite(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texLi
     if (cast->m_textures != 0) {
         s32 filter = GetFilter(info);
         GetRenderState()->SetFilter(filter);
-        s32 s = GetWrapS(info);
-        s32 t = GetWrapT(info);
-        GetRenderState()->SetWrap(t, s);
+        GetRenderState()->SetWrap(GetWrapS(info), GetWrapT(info));
     }
     switch (GetBlendMode(info)) {
     case 0:
@@ -1111,11 +1127,11 @@ void DrawSprite(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texLi
     if (cast->m_textures != 0) {
         GetRenderState()->SetTextured(1);
         GetRenderState()->Apply();
-        GetPlatform()->DrawTextured(cast->m_transformed, 4, cast->m_params, 3);
+        GetPlatform()->DrawTextured(cast->m_transformed, 4, params, 3);
     } else {
         GetRenderState()->SetTextured(0);
         GetRenderState()->Apply();
-        GetPlatform()->Draw(cast->m_transformed, 4, cast->m_params, 3);
+        GetPlatform()->Draw(cast->m_transformed, 4, params, 3);
     }
 }
 
@@ -1146,12 +1162,14 @@ void DrawCast(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList
 }
 
 
-/* NonMatching (3 rows): retail loads the layer's casts right after the info's casts, GC/2.7 after
- * the loop's three zeros. The assignments in any order, the casts read in the call, and
- * propagation, loop invariants, strength reduction, lifetimes, common subexpressions or dead
- * assignments off keep it (wave 42, probes/Game_csdLoader_W42.py). */
+/* Wave 52 (agent G5, probes/Game_csdLoader_W52G5.py, _W52G5b.py): matches with the layer taken as
+ * a pointer to const. The entry block is scheduled after allocation only, and a load through a
+ * pointer to non-const has a memory edge to the stmw (latency 11), so the layer's casts were read
+ * after the loop's three zeros; through a const parameter the load has no edge and goes right
+ * after the info's casts, as in retail. Casts, a const local, opt_propagation off and
+ * opt_pointer_analysis on do not drop the edge (the alias object is the parameter's). */
 #pragma dont_inline on
-void DrawLayer(void *scene, const SLayerInfo *info, const RCPtr<CTexList> &texList, void *unused, SLayer *layer) {
+void DrawLayer(void *scene, const SLayerInfo *info, const RCPtr<CTexList> &texList, void *unused, const SLayer *layer) {
     s32 count;
     SCast *states;
     SCastInfo **casts;
@@ -1329,9 +1347,13 @@ void Initialize() {
 }
 
 /* Copies a loaded project file: the project part, and the texture part when the file has one (a
- * "CPAF" file, in either byte order). */
+ * "CPAF" file, in either byte order).
+ * Wave 52 (agent G5, probes/Game_csdLoader_W52G5c.py): matches. The file is a pointer to non-const:
+ * through a const parameter the id load has no memory edge to the stmw and is scheduled before the
+ * parameter copies (retail reads it after them); the swapped branch steps one byte pointer from the
+ * file (`p = data; n = p[1]; p += 8;`), which puts its addi after the call's &n as in retail. */
 #pragma dont_inline on
-void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, const void *data, u32 size) {
+void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size) {
     u32 texturesLen;
     if (*(const u32 *)data == 'CPAF') {
         const u8 *p = (const u8 *)data + 8;
@@ -1345,8 +1367,9 @@ void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSi
         *texturesSize = texturesLen;
         memcpy(*textures, p + 4, texturesLen);
     } else if (*(const u32 *)data == 'FAPC') {
-        u32 n = ((const u32 *)data)[1];
-        const u8 *p = (const u8 *)data + 8;
+        const u8 *p = (const u8 *)data;
+        u32 n = ((const u32 *)p)[1];
+        p += 8;
         SwapEndian(&n, 4);
         *project = fn_80360564(n, "csdLoader.cpp", 0x1EE);
         *projectSize = n;

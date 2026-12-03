@@ -111,7 +111,7 @@ SSceneInfo *GetScene(const char *path, const SProject *project, const char **nam
 SSceneInfo *SearchScene(const char *name, const SProject *project, const char **outName);
 
 /* Game/csdLoader.cpp */
-void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, const void *data, u32 size);
+void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size);
 void LoadProject(SProjectRoot **project, void *data);
 void PrepareProject(SProjectRoot *project);
 SRenderState *GetRenderState();

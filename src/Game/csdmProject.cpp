@@ -161,7 +161,7 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
     void *textures;
     u32 dataSize;
     u32 texturesSize;
-    LoadFile(&data, &dataSize, &textures, &texturesSize, file, size);
+    LoadFile(&data, &dataSize, &textures, &texturesSize, (void *)file, size);
     SProjectRoot *root;
     LoadProject(&root, data);
     project->Init(root, (unsigned char *)data, RCFreeTag());

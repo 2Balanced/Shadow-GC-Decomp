@@ -27,7 +27,16 @@
  * permutation over the fifteen locals' declaration order (the order kept is the best of 900
  * sampled orders and an 8-round climb of tools/shapesearch.py). fn_8043CA7C still works over
  * word offsets inside; fn_8043C2A4 and it were not reached this wave. Wave 51 (agent M8): see
- * fn_8043C2A4 and fn_8043CA7C. */
+ * fn_8043C2A4 and fn_8043CA7C. Wave 52 (agent G5): fn_8043CA7C's velocity became an int in wave 51,
+ * so fn_8043C89C's data is an int again (as u32 it was a conversion the loop hoisted: the late
+ * `mr r16,r7`); that restores wave 44's 77 instructions in retail's order with 13 of 17 saved
+ * registers off. tools/alloctrace.py: the graph gets stuck (every inner-loop value has 27
+ * neighbours plus the three coalesced copies of the list call's result and item); retail's
+ * colours need layers, regions, node, layer and the two offsets pushed before everything else,
+ * which colsim's greedy (renumbering, costs, neighbours) does not reach; retail's declaration
+ * order (region, table, first, layerCount, i, regionCount, j first) gives 43 rows against 38
+ * (probes/Game_gcaxSndVoice_W52G5.py). fn_8043CA7C's sample address spelt five ways stays at 31
+ * (probes/Game_gcaxSndVoice_W52G5b.py). */
 #include <dolphin/types.h>
 #include "size_assert.h"
 #include "Game/rw/r1.h"
@@ -62,7 +71,7 @@ GcaxListNode *fn_8043C12C(GcaxListNode **list, void *item);
 GcaxGroup *fn_8043BCDC(int priority);
 GcaxGroup *fn_8043BBC8(int priority, int count);
 int fn_8043C9D0(int bank, u32 program, int key);
-void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, u32 data);
+void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data);
 u32 fn_8043D20C(int value, float factor);
 float fn_8043D3BC(int first, int second, int third);
 int fn_8043D49C(void);
@@ -698,7 +707,7 @@ int fn_8043C9D0(int bank, u32 program, int key) {
 
 /* Starts one voice of the list for every region of the program that covers the key. */
 #pragma opt_propagation off
-void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, u32 data) {
+void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) {
     GcaxListNode *node;
     int layerCount;
     u8 *first;
