@@ -12,9 +12,8 @@
  * intrinsic for either (__dcbi compiles to a call), so they are asm statements on register
  * variables, which the compiler still unrolls as retail does; MPV_Init reads HID2 with an asm
  * statement that stores it to its local (mfspr r0 / stw r0), which is also what keeps r0 out of
- * the rest of the function as in retail.  fn_803DA0A4 needs opt_common_subs off.  10 of 11 match:
- * MPV_Init (fn_803DA4D8) has retail's instructions but its two pooled bases (.rodata, .bss) in
- * each other's registers (18 rows); no statement or definition order tried moves them.  The
+ * the rest of the function as in retail.  fn_803DA0A4 needs opt_common_subs off.  11 of 11 match
+ * (wave 51: MPV_Init's pooled bases by the .rodata stand-in MpvLibRodataOrder).  The
  * banner pointer is a global of its own after the library state (lbl_805C92C0: retail stores it
  * through the .bss base directly, the state's fields through the state's address).  The .bss is
  * laid out in declaration order by a stand-in the linker drops (MpvLibBssOrder). */
@@ -42,6 +41,16 @@ const s32 lbl_80518414[17] = {
 };
 const u32 lbl_80518458[3] = { 0x5C, 0x13A4, 0x1C60 };
 const u32 lbl_80518464 = 0x01020304;
+
+/* Stand-in, not in the game: an uncalled function that the linker drops.  It reaches three
+ * .rodata objects ahead of the .bss stand-in below, so the unit pools .rodata first and MPV_Init's
+ * two pooled bases come out as retail has them (.rodata in r31, .bss in r30: the section a unit
+ * pools first gets the higher register, research-notes wave 50, agent C3). */
+void MpvLibRodataOrder(s32 *out) {
+    out[0] = (s32)lbl_805183C0;
+    out[1] = lbl_80518414[0];
+    out[2] = lbl_80518458[0];
+}
 
 /* Stand-in, not in the game: an uncalled function that the linker drops.  GC/2.7 lays the
  * file's .bss out in the order of first use, and retail has it in declaration order although

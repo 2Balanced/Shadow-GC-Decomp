@@ -17,6 +17,10 @@
  * takes r25, handed out earlier by the expanded start-code search; retail's r29 means r25 and r26
  * were taken by values live there.  Block or function scope, declaration orders, a local for the
  * data, the case as an inline function and shapesearch's pragma/declaration sweep leave it).
+ * Wave 51 (probes/CRI_mpv_dec_w51c2*.py): retail's r29/r26 for bits/ptr need both coloured after
+ * the loop-top start-code search's p (r26) and before its type (r25), ptr first; with that search
+ * written out in the loop (not the inline) and ptr declared ahead of bits the case matches, but
+ * the written-out search then copies the type through r4 and moves data/len (8-13 rows).
  * fn_803D86FC needs opt_propagation off (size is a copy of i that retail keeps).
  * The decoder table's five arrays are laid out in address order by a stand-in that the linker
  * drops (MpvDecTableOrder). */

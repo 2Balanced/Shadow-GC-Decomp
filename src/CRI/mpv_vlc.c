@@ -13,7 +13,10 @@
  * p = work + 0x300 (with opt_propagation off too), integer arithmetic, u32 casts, an inline
  * helper taking the base and a constant held in a variable are all folded back to work + k; only
  * a base GC/2.7 cannot see through (the stored pointer read back) keeps a base register, and then
- * the 0x280 copy uses it too. */
+ * the 0x280 copy uses it too.  Wave 51 (probes/CRI_mpv_vlc_w51c2a.py): an inline result
+ * p = work + 0x300 defined in the 0x300 copy's block next to the store of work + 0x300 is not
+ * propagated into the later blocks (p - 0x100 ...: 6 rows, retail forms p one block later); defined
+ * in the 0x280 block it is folded again. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);

@@ -21,7 +21,7 @@
  * end codes), MB_CALLBACK (the per-macroblock callback at 0x1344) and SJ_REFILL (every 0x800 bytes
  * the chunk is handed back to the stream joint and fetched anew).
  *
- * Built with cflags_cri_adx.  Status: NonMatching, 14 of 15 functions and all data match (wave 50).
+ * Built with cflags_cri_adx.  Status: Matching (wave 51).
  * Levers found: the four tables are static (the pool's first object is local, as symbols.txt now
  * says); the IDCT output descriptions come from an inline accessor (MpvGetIdctOut: its result is
  * not propagated, so the stores of fn_803D590C/fn_803D594C keep their own base); the block
@@ -29,12 +29,10 @@
  * have opt_loop_invariants off (retail recomputes the vector addresses at each call) and
  * fn_803D642C opt_common_subs off (the code length is a back-end temporary, r31), as has
  * fn_803D594C (retail computes h + 0xCC again for its second call).
- * fn_803D548C, 5 rows off: the clear is written with pointer increments, which split its stores
- * into basic blocks where retail's do (83 stores folded into the handle, the rest on the pointer
- * at h + 0x740); what is left is the sixth block's call: retail sets r4 (the block argument)
- * before r3 and keeps 0x358 in r3, the pass-0 schedule here puts mr r3,h first (a tie on source
- * order).  Tried there: the stores' order and base (h or blk), int or pointer stores, the call
- * through other pointer types, an inline wrapper, comma forms; probes/CRI_mpv_pic_c2*.py. */
+ * fn_803D548C: the clear is written with pointer increments, which split its stores into basic
+ * blocks where retail's do (83 stores folded into the handle, the rest on the pointer at
+ * h + 0x740); the block routine returns an int (see MpvBlockFunc), which gives the sixth call
+ * retail's argument order (probes/CRI_mpv_pic_w51c2c.py). */
 #include "CRI/c4.h"
 
 #define PIC_AT(h, type, off) (*(type *)((u8 *)(h) + (off)))
@@ -121,7 +119,11 @@ void fn_803D50D4(u8 *wb) {
     PIC_AT(wb, s32, 0x12AC) = 15;
 }
 
-typedef u8 (*MpvBlockFunc)(MpvHandle *h, void *blk);
+/* The block routines return an int that the callers store into a byte flag: the conversion leaves
+ * a clrlwi that the stb does not use, which the allocator deletes, so the block of each call is
+ * scheduled a second time after allocation (fn_803D548C's sixth call takes retail's order and
+ * registers only so). */
+typedef s32 (*MpvBlockFunc)(MpvHandle *h, void *blk);
 typedef void (*MpvIdctFunc)(MpvSub078 *sub);
 
 /* Decodes the coefficients of a macroblock's coded blocks (cbp from its top bit) with the
