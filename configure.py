@@ -2057,7 +2057,7 @@ config.libs = [
             Object(Matching, "Game/TVehicleBase.cpp"),
             Object(Matching, "Game/TVehicleCamera.cpp"),
             Object(Matching, "Game/TVehicleCar.cpp"),
-            Object(NonMatching, "Game/TVehicleCarMove.cpp"),
+            Object(Matching, "Game/TVehicleCarMove.cpp"),
             Object(Matching, "Game/UnkAtomicColor_800379DC.cpp"),
             Object(Matching, "Game/UnkAttackHitList_803555CC.cpp"),
             Object(Matching, "Game/UnkAxisRotation_80049778.cpp"),

@@ -51,7 +51,21 @@
  *   r25 where retail has r29 and r30, and the object r29 for r25; colsim's only single change is
  *   the return pointer numbered above the locals (53.5 and up), then 3 wrong. Inline wrappers
  *   round fn_80021CA4/fn_80021E24 (with self or &filter), the world through an inline, the object
- *   through an inline, and the counter declared at every position or in the for give 10 to 29. */
+ *   through an inline, and the counter declared at every position or in the for give 10 to 29.
+ * Wave 52 (agent G1, autowant + colsim; whole-file variants through
+ *   probes/Game_VehicleColliMove_W52G1files.py): colsim on the traced graph wants the counter given one neighbour more (degree 28 to
+ *   29, so it is no longer pushed in the first pass) together with the inner loop's AcceptHit address
+ *   numbered between the world and the counter, i.e. a local declared there. With
+ *   `UnkCollisionFilter_80021934 accept;` declared after world, the iterator constructed ahead of
+ *   the inner loop, `accept = AcceptHit;` between the two and accept passed to fn_80021E24, every
+ *   register is retail's (10 rows to 2),
+ *   but GC/2.7 does not coalesce the address into the local (`addi r0; mr r25,r0` where retail has
+ *   `addi r25`; 168 instructions to 167): the copy is that extra neighbour. Not coalesced either
+ *   with the address through an inline result, &AcceptHit, a cast, a function-pointer or void *
+ *   local, the local declared where it is set (17 rows), or lifetimes, common subexpressions or
+ *   dead assignments off; propagation off 15 rows; the inner loop as an inline function taking the
+ *   filter by value is not expanded (131 rows). That shape is not kept: objdiff scores the
+ *   extra instruction lower than the ten register rows. */
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"

@@ -13,7 +13,15 @@
  * pointers to members of the bound callbacks, and dead copies of weak vtables, among them
  * Sonicteam::Gindows' VariableBasic<float> (Game/GindowsVariableEditor.h).
  *
- * NonMatching (one function left, UpdateModel, below; the .data link blocker was resolved in wave 51).
+ * Matching (wave 52, agent G1): every function, section and the link. UpdateModel was the last
+ * function: register allocation only (92 rows). tools/autowant.py and tools/colsim.py on the traced
+ * graph (probes/Game_TVehicleCarMove_W52G1.py, _W52G1files.py) closed it in three steps, none of
+ * which needs the spin offset renumbered (the wave 50/51 diagnosis): every register local declared
+ * at the top with the third loop on a counter of its own (wheel) declared first, ahead of state;
+ * then the first loop's part frame as a const local (partFrame) copied into frame, the copy used by
+ * the body and model calls and the const local by the LTM call, which gives retail's single
+ * `mr r3,r26` ahead of the branches; and the LTM in a local of its own (parent), which gives
+ * retail's `mr r0,r3; mr r3,r26; mr r4,r0`. With those the graph colours as retail's (0 rows).
  * Matched in wave 50: Move. Its rear and front wheel positions are one local array (`Vec3f
  * ends[2]`, front at +0 and rear at +12, as retail's stack has them): the address of ends[1] is an
  * addition the back end keeps in a saved register (two webs in the branches, one after them),
@@ -25,7 +33,7 @@
  * - Sweep (0x801B9CA8) matches since wave 44 (probes/Game_TVehicleCarMove_W44.py to _W44f.py; see
  *   the comment in the function): its 246 rows were four source differences, none of them the
  *   compiler's.
- * - UpdateModel: register allocation (92 rows; retail colours state r31, body r30, model r29,
+ * - UpdateModel before wave 52: register allocation (92 rows; retail colours state r31, body r30, model r29,
  *   this r28, the pool base r27 and every loop counter r25). Wave 50 (tools/colsim.py on the traced
  *   graph, probes/Game_TVehicleCarMove_W50u*.py): no declaration order of the register locals gives
  *   retail's colours (6 values wrong at best); one does once the third loop's spin offset (the
@@ -72,12 +80,8 @@
  * now succeeds and the DOL differs only in UpdateModel. Also wave 51: s_bounceScale is 0.006667f
  * (retail's 0x3BDA76D9), not 1/150.
  * UpdateModel, wave 51: a named byte offset is always reassociated to (state + offset) + 140
- * (`add`, `lfs 140`), never retail's (offset + 140) indexed from state (`addi`, `lfsx`), in every
- * spelling tried (u8 * and u32 arithmetic, offset + 0x8C grouped, >> 2 index); the strength
- * reduction's offset stays numbered after every other value with the third loop as do-while,
- * i <= 3, the loop body in an inline (SpinWheel), ToDegrees by const reference and the
- * opt_strength_reduction(_strict), opt_loop_invariants and opt_common_subs pragmas (probes in
- * build/t only). */
+ * (`add`, `lfs 140`), never retail's (offset + 140) indexed from state; the offset is not needed
+ * (see wave 52 above). */
 /* Keeps the dead copy of bad_alloc's vtable in .data, as retail has it (see <new>). */
 #define MSL_NEW_INLINE_BAD_ALLOC
 /* boost::function's operator() puts a bad_function_call on the stack, and the library's own
@@ -952,10 +956,16 @@ inline float ToDegrees(float radians) {
 }
 
 void TVehicleCarMove::UpdateModel() {
-    void *frame;
-    RwFrame *model;
+    int wheel;
     State &state = m_states[0];
     RwFrame *body = fn_8047F994();
+    int i;
+    void *frame;
+    Mtx34f *ltm;
+    int row;
+    void *seat;
+    void *node;
+    RwFrame *model;
     CarV3d position = ToV3d(V(state.m_position));
     fn_8047F59C(body, &position, 0);
     RotateZ(body, state.m_rotation.z, 1);
@@ -975,15 +985,16 @@ void TVehicleCarMove::UpdateModel() {
     RotateX(model, state.m_model.m_rotation.x, 2);
     RotateZ(model, state.m_model.m_rotation.z, 2);
     fn_8047F59C(model, &modelPosition, 2);
-    int i;
     for (i = 0; i < 3; i++) {
         if (m_car->m_parts[i].m_clump != 0) {
             UpdatePart(m_car->m_parts[i].m_clump);
-            frame = *reinterpret_cast<void **>(reinterpret_cast<u8 *>(m_car->m_parts[i].m_clump) + 4);
+            void *const partFrame = *reinterpret_cast<void **>(reinterpret_cast<u8 *>(m_car->m_parts[i].m_clump) + 4);
+            frame = partFrame;
             if (i == 1) {
                 fn_804876E8(frame, body, 0);
             } else if (i == 2 && m_type == 3) {
-                fn_804876E8(frame, RwFrameGetLTM(GetNode(11)), 0);
+                void *parent = RwFrameGetLTM(GetNode(11));
+                fn_804876E8(partFrame, parent, 0);
             } else {
                 fn_804876E8(frame, model, 0);
             }
@@ -1000,7 +1011,7 @@ void TVehicleCarMove::UpdateModel() {
         }
     }
     for (i = 0; i < 3; i++) {
-        int row = state.m_row;
+        row = state.m_row;
         if (m_car->m_rows[row][i].m_clump != 0) {
             UpdatePart(m_car->m_rows[row][i].m_clump);
             if (m_car->m_rows[row][i].m_motion != 0) {
@@ -1029,14 +1040,13 @@ void TVehicleCarMove::UpdateModel() {
     if (state.m_input.m_boost != m_states[1].m_input.m_boost) {
         SetLamp(state.m_input.m_boost);
     }
-    for (i = 0; i < 4; i++) {
-        void *node;
-        switch (i) {
+    for (wheel = 0; wheel < 4; wheel++) {
+        switch (wheel) {
         case 0:
             node = GetNode(1);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[i]), 0);
+                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_80487784(node, &s_axisY, ToDegrees(m_drive.m_steer), 2);
                 fn_804875B0(node, &nodePosition, 2);
             }
@@ -1045,7 +1055,7 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(0);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[i]), 0);
+                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_80487784(node, &s_axisY, ToDegrees(m_drive.m_steer), 2);
                 fn_804875B0(node, &nodePosition, 2);
             }
@@ -1054,7 +1064,7 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(3);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[i]), 0);
+                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1062,7 +1072,7 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(2);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[i]), 0);
+                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1070,9 +1080,9 @@ void TVehicleCarMove::UpdateModel() {
     }
     fn_8047F958(body);
     fn_8047F958(model);
-    void *seat = GetNode(8);
+    seat = GetNode(8);
     if (seat != 0) {
-        Mtx34f *ltm = reinterpret_cast<Mtx34f *>(RwFrameGetLTM(seat));
+        ltm = reinterpret_cast<Mtx34f *>(RwFrameGetLTM(seat));
         m_body.m_position.x = ltm->values[3][0];
         m_body.m_position.y = ltm->values[3][1];
         m_body.m_position.z = ltm->values[3][2];
