@@ -1516,7 +1516,7 @@ config.libs = [
             Object(NonMatching, "Game/EffectLocusRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectLocusUSA.cpp"),
             Object(Matching, "Game/RwObjectUtil.cpp"),
-            Object(NonMatching, "Game/EffectManager.cpp", cflags=cflags_effect, extab_padding=[0x02, 0x55]),
+            Object(Matching, "Game/EffectManager.cpp", cflags=cflags_effect, extab_padding=[0x02, 0x55]),
             Object(Matching, "Game/EffectManagerPJS.cpp"),
             Object(Matching, "Game/EffectManagerRW3.cpp", cflags=cflags_effect_lib),
             Object(Matching, "Game/EffectManagerUSA.cpp"),

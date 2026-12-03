@@ -42,6 +42,16 @@
  * register instead of reloaded. Separate count and first locals per group (46 to 54 words) and
  * `first` declared after the first count (55: the total moves to r30, `this` stays r31) do not put
  * the total ahead of `this`.
+ * Wave 50 (agent L9, tools/colsim.py on alloctrace graphs, probes/Game_DevilDoomCtrlUnitPsychoObject_W50L9.py):
+ * 130 -> 6 rows. The total needs a lower index than the locals still unpushed in the last
+ * colouring passes, so first, count, left and row are declared ahead of it (locals are numbered in
+ * reverse declaration order); retail keeps `first` in r29 for group 1 and r28 for groups 2 and 3,
+ * so each group has its own first. Left: group 1's first and table address swapped (r28/r29):
+ * colsim's only fix is first's node above the address temporary (a back-end temporary), which no
+ * declared local reaches; a `types` pointer local is propagated away (also with propagation off),
+ * the sums written in the loops reload in the loop, an inline FirstType(), *s_groupTypes, a
+ * non-const table and the groups as an inline function (152 rows) do not do it; neither does any
+ * single added or removed neighbour (build/t/cs2.py search).
  */
 #include <boost/function.hpp>
 
@@ -454,6 +464,12 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     }
     fn_801D53C4(fn_80053164(), 0x8136, 0, this, 2, 0, 3);
     if (!field_0xC[0]) {
+        int first;
+        int first2;
+        int first3;
+        int count;
+        int left;
+        int row;
         PsychoObjectNode *list = 0;
         int total = 0;
         if (m_owner->m_timeRatio > 0.0f) {
@@ -463,29 +479,29 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
                 fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(m_owner, &list, 0));
             }
         }
-        int first = s_groupTypes[0];
-        int count = s_groupCounts[m_owner->m_healthLevel][1];
+        first = s_groupTypes[0];
+        count = s_groupCounts[m_owner->m_healthLevel][1];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
                                      m_owner, &list, first + (int)(s_groupTypes[1] * fn_8040EE90())));
         }
-        first += s_groupTypes[1];
+        first2 = first + s_groupTypes[1];
         count = s_groupCounts[m_owner->m_healthLevel][2];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
-                                     m_owner, &list, first + (int)(s_groupTypes[2] * fn_8040EE90())));
+                                     m_owner, &list, first2 + (int)(s_groupTypes[2] * fn_8040EE90())));
         }
-        first += s_groupTypes[2];
+        first3 = first2 + s_groupTypes[2];
         count = s_groupCounts[m_owner->m_healthLevel][3];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
-                                     m_owner, &list, first + (int)(s_groupTypes[3] * fn_8040EE90())));
+                                     m_owner, &list, first3 + (int)(s_groupTypes[3] * fn_8040EE90())));
         }
-        int left = total;
-        int row = 0;
+        left = total;
+        row = 0;
         for (; left != 0; left--) {
             int index = (int)(left * fn_8040EE90());
             PsychoObjectNode *node = list;

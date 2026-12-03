@@ -6,32 +6,16 @@
  * name from the class; member and function names are inferred. Definitions are in reverse address order
  * (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 24 of 25 functions match. Relocate (98%) loads the "EFFD" address into another
- * register (scheduling; wave 43, probes/Game_EffectManager_W43.py: the string named or in a local,
- * the count in a local, the result in a local, a cast, scheduling or peephole off keep it). The
- * unit cannot link as written either: retail has the local shared
- * pointer template instances (operator==, the shared_ptr/weak_ptr/shared_count constructors,
- * checked_deleter) at the end of the unit, while GC/2.7 emits each after its first user (their
- * extab entries are in first-use order in retail too, so the original compiler only placed the
- * code differently). Wave 47 (agent g2, probes/Game_EffectManager_W47g2.py): retail's order
- * (lis r3; li r5; addi r4,r3; mr r3,r31) is the string's address formed before data is moved to
- * r3, so its lis temporary may take r3; the first argument as &m_magic[0], a cast of data, + 0,
- * reinterpret_cast, the comparison in an inline (bool or int, with or without the count), the
- * callee with C++ linkage, through a function pointer or as a static member keep GC/2.7's
- * mr r3 first (5 rows).
- * Wave 49 (agent g2): tools/tailcode.py now moves the nine local boost instances behind
- * EffectElement's constructor in retail's order (configure.py's tail_code). With the unit flipped
- * as a test, tools/doldiff.py showed only two differences: Relocate's five words, and two
- * uninitialized bytes of the shared_count constructor's catch action (extab 0x800065D0: GC/2.7
- * writes 0x0F01, retail 0x0255, as in __unexpected). `extab_padding=[0x02, 0x55]` fixes those
- * (tested: the link then differs in Relocate only), but it rewrites the object, so it is left
- * for the owner's decision. Relocate is an ORDER residue for the scheduler work: with scheduling
- * off GC/2.7's order is mr r3; lis; addi; li r5, so retail's list had the data copy last (lis,
- * li r5, addi r4,r3, mr r3). Matched units do this only when another argument is a load
- * (Game/AdbManager's second RpClumpForAllAtomics call). The callee's parameter types (int, long,
- * void and non-const pointers), `0 !=` and bool tests, the null test spelled other ways, inline
- * identity wrappers for one, two or all three arguments, the magic in a local and an inline
- * returning the string or the size all keep the 5 rows (probes/Game_EffectManager_W49.py). */
+ * Matching. Relocate's "EFFD" test was the last residue (wave 50, agent L9): retail forms the
+ * string's address in r3 before moving data there (lis r3; li r5; addi r4,r3; mr r3,r31), so in
+ * the pre-allocation schedule the move into r3 came after the addi. A `char *base` copy of the
+ * file's start, used for the compare and as every relocation's base, under
+ * '#pragma opt_propagation off' gives exactly that: the copy is coalesced into r31 and deleted,
+ * the move into r3 waits behind it, and the block is rescheduled after allocation
+ * (tools/schedtrace.py; probes/Game_EffectManager_W50L9.py records the shapes without the copy).
+ * The local shared pointer template instances that retail has at the end of the unit are moved
+ * there by configure.py's tail_code, and extab_padding sets two uninitialised bytes of the
+ * shared_count constructor's catch action (GC/2.7 0x0F01, retail 0x0255). */
 #define EFFECT_ELEMENT_POLYMORPHIC
 #define EFFECT_ELEMENT_FULL
 #define EFFECT_MANAGER_FULL
@@ -221,11 +205,13 @@ EffectManager::EffectManager() : m_drawHidden(false), m_paused(false), m_error(0
 
 EffectManager::~EffectManager() {}
 
+#pragma opt_propagation off
 bool EffectManager::Relocate(UnkEffectData_80425860 *data) {
     if (data == 0) {
         return false;
     }
-    if (fn_803AC8DC(data->m_magic, "EFFD", 4) != 0) {
+    char *base = data->m_magic;
+    if (fn_803AC8DC(base, "EFFD", 4) != 0) {
         m_error = 2;
         return false;
     }
@@ -236,56 +222,57 @@ bool EffectManager::Relocate(UnkEffectData_80425860 *data) {
     if (data->m_relocated != 0) {
         return true;
     }
-    RelocateWord(data, 0x2C, data);
+    RelocateWord(data, 0x2C, base);
     for (UnkEffectDesc_801D0AFC *desc = data->m_descs; desc != 0; desc = desc->m_next) {
         switch (desc->m_type) {
         case 2:
-            RelocateWord(desc, 0x48, data);
-            RelocateWord(desc, 0x58, data);
-            RelocateWord(desc, 0x70, data);
-            RelocateWord(desc, 0x68, data);
+            RelocateWord(desc, 0x48, base);
+            RelocateWord(desc, 0x58, base);
+            RelocateWord(desc, 0x70, base);
+            RelocateWord(desc, 0x68, base);
             break;
         case 3:
-            RelocateWord(desc, 0x38, data);
+            RelocateWord(desc, 0x38, base);
             break;
         case 4:
-            RelocateWord(desc, 0x3C, data);
-            RelocateWord(desc, 0x40, data);
+            RelocateWord(desc, 0x3C, base);
+            RelocateWord(desc, 0x40, base);
             break;
         case 5:
-            RelocateWord(desc, 0x48, data);
-            RelocateWord(desc, 0x58, data);
-            RelocateWord(desc, 0x5C, data);
-            RelocateWord(desc, 0x74, data);
-            RelocateWord(desc, 0x6C, data);
+            RelocateWord(desc, 0x48, base);
+            RelocateWord(desc, 0x58, base);
+            RelocateWord(desc, 0x5C, base);
+            RelocateWord(desc, 0x74, base);
+            RelocateWord(desc, 0x6C, base);
             break;
         case 6:
-            RelocateWord(desc, 0x54, data);
-            RelocateWord(desc, 0x6C, data);
-            RelocateWord(desc, 0x64, data);
+            RelocateWord(desc, 0x54, base);
+            RelocateWord(desc, 0x6C, base);
+            RelocateWord(desc, 0x64, base);
             break;
         case 7:
-            RelocateWord(desc, 0x50, data);
-            RelocateWord(desc, 0x54, data);
+            RelocateWord(desc, 0x50, base);
+            RelocateWord(desc, 0x54, base);
             break;
         case 8:
-            RelocateWord(desc, 0x34, data);
+            RelocateWord(desc, 0x34, base);
             break;
         case 9:
-            RelocateWord(desc, 0x44, data);
-            RelocateWord(desc, 0x48, data);
-            RelocateWord(desc, 0x4C, data);
+            RelocateWord(desc, 0x44, base);
+            RelocateWord(desc, 0x48, base);
+            RelocateWord(desc, 0x4C, base);
             break;
         case 10:
-            RelocateWord(desc, 0x38, data);
-            RelocateWord(desc, 0x3C, data);
+            RelocateWord(desc, 0x38, base);
+            RelocateWord(desc, 0x3C, base);
             break;
         }
-        RelocateWord(desc, 0x28, data);
+        RelocateWord(desc, 0x28, base);
     }
     data->m_relocated = 1;
     return true;
 }
+#pragma opt_propagation reset
 
 } // namespace System
 } // namespace Effect

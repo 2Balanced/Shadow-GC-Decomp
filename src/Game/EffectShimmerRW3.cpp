@@ -25,6 +25,14 @@
  *   registers (this r28 in retail, the far plane below the near one, f18/f19) and the order of
  *   the u/v set-up (retail reads parent->width into r20 and y first; GC/2.7 the height first).
  *   The far plane declared first and a local copy of this change nothing.
+ *   Wave 50 (agent L9, probes/Game_EffectShimmerRW3_W50L9.py): in this source `#pragma pool_data
+ *   on` for Draw renumbers nothing (the object's symbols and the other functions are as with it
+ *   off; checked with nm and tools/fnstatus.py), so it is applied, with the two returns (560
+ *   rows). Register-blind the function still differs in 135-148 rows: the u/v/z set-up block
+ *   (one block of about 150 instructions: conversion stack slots, width in a saved register,
+ *   loads of the aggregate templates) and both strip loops are scheduled differently, so this is
+ *   not a register-only residue; reading parent->width/height in other orders or directly gives
+ *   560-561 rows.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -709,7 +717,7 @@ void EffectShimmerRW3::Update(float dt) {
     }
 }
 
-#pragma pool_data off
+#pragma pool_data on
 void EffectShimmerRW3::Draw() {
     if (!(m_flags & 1) || (m_flags & 8) || m_points == 0 || m_vertices == 0) {
         return;
@@ -735,7 +743,10 @@ void EffectShimmerRW3::Draw() {
     fn_80482458(&position, &position, &camera->viewMatrix);
     float nearPlane = camera->nearPlane;
     float farPlane = camera->farPlane;
-    if (position.z < nearPlane || position.z > farPlane) {
+    if (position.z < nearPlane) {
+        return;
+    }
+    if (position.z > farPlane) {
         return;
     }
     s16 x;
