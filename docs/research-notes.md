@@ -2001,3 +2001,24 @@ Findings on the known scheduling residues:
   residue: a no-op mask/shift that the peephole folds away (a dead rlwinm) forces the second pass
   on exactly that block (the variants are in probes/CRI_mpv_coef_w50L1.py; a copy into another
   variable, `s8 *s0`, was NOT coalesced and did not trigger it).
+
+## Pooled-base order and leftover branches (wave 50, agent C3)
+
+- **Two pooled bases: the section the unit pooled first gets the higher register.** When a
+  function uses two pooled bases (`.rodata` and `.bss`, both with many neighbours, coloured by
+  index), the base of the section that the *unit* pooled first, in any earlier function
+  (uncalled stand-ins included), comes out in the higher saved register. A function pools a
+  section once it reaches three of its objects. Small test units: a stand-in that touches three
+  `.bss` globals ahead of the first function that pools `.rodata` flips every later function to
+  `.bss` r31; moving it behind that function gives `.rodata` r31. This closed `CRI/adxt`
+  (adxt_GetTime): its `.bss` layout stand-in `adxt_order` now stands behind fn_803C0A90. The
+  same order question is open in MPV_Init (`CRI/mpv_lib`).
+- **GC/2.7 leaves redundant tests as branches.** `if (a < b) goto fail; if (a >= b) goto ok;
+  fail: ...` compiles to `blt fail; bge ok; fail:` (closed `CRI/mwsfcre` fn_8040629C); a switch
+  case whose only store is redundant (`case 4: ret = 1; break;` with `ret` already 1 on that
+  path, or with `default: break;` and `return ret`) leaves a dead `b` behind the tree
+  (fn_8040543C's mwsfcre_HasAudio: `case 4: ret = 1; break; case 2: case 3: ret = 0; return
+  ret; default: break;`). The DOL has the `blt X; bge Y; X:` pattern on one compare only there.
+- **A plain local initialised from an inline's result is a copy** that the allocator deletes;
+  the block is then scheduled a second time after allocation. A `const` block-scope local is
+  the result itself (fn_8040543C's SetFrmBufs frame size, schedule fixed).

@@ -19,21 +19,25 @@
  * which the uncalled stand-ins mwsfcre_BssOrderN fix (two per function: three references in one
  * function pool the base there and renumber fn_8040543C's pool bases).
  *
- * Status (wave 49): every function is written; NonMatching, 5/9 match (MWSFCRE_DestroySfd,
- * MWSFCRE_ResetSfdHn, MWSFCRE_SetSupplySj, mwPlyCalcWorkCprmSfd, fn_804066B8). Left:
+ * Status (wave 50): every function is written; NonMatching, 7/9 match (MWSFCRE_DestroySfd,
+ * MWSFCRE_ResetSfdHn, MWSFCRE_SetSupplySj, mwPlyCalcWorkCprmSfd, fn_804066B8, fn_8040629C,
+ * fn_8040543C). Closed in wave 50, both by redundant tests GC/2.7 leaves behind as branches:
+ * - fn_8040629C's 'blt fail; bge ok' is the size test written twice with gotos (the second test,
+ *   'usrBufSize >= size', reuses the compare and stays as a branch to the label after 'fail').
+ * - fn_8040543C: mwsfcre_HasAudio's dead 'b' is case 4's block emptied late: case 4 stores 1 and
+ *   breaks, cases 2/3 store 0 and return, default leaves ret unset (retail's 1 comes from the
+ *   switch's join: GC/2.7 gives default the case-4 value). SetFrmBufs' frame size is a const
+ *   block local: a plain local is a copy of mwsfcre_FrmSize's result that the allocator deletes,
+ *   so the block was scheduled a second time after allocation (tools/schedtrace.py).
+ * Left:
  * - fn_80404038 (69 rows, registers only: retail colours the handle first, ahead of the pool
- *   base; wave 47 trace: the handle is pushed at 25 neighbours, retail needs 29; inline
- *   parameters taken as void * handles (the lever that fixed mwPlyCreateSofdec's destroy
- *   expansions) do not add copies here).
- * - fn_8040629C (1 row): retail tests the size twice, 'blt fail; bge ok' with fail the next block;
- *   no spelling of the condition (|| split, else-if, negations, ?:) gives that branch pair.
- * - fn_8040543C (6 rows plus 2 instructions): mwsfcre_HasAudio's switch keeps a dead 'b' to the
- *   default block after the tree in retail (twice), which no case/default/return arrangement
- *   reproduces (about 150 shapes, generated), and SetFrmBufs' frame-size block is scheduled with
- *   the second addi one slot later (the pre-RA order equals retail's; the post-RA pass moves it).
- *   Levers that worked: size locals in an array (sizes[1], sizes[2]: GC/2.7 folds index 0 and
- *   literals, retail keeps the 0x4000/0x700 compares), branch statements in w64/w5C-first order,
- *   locals declared ftype, adxWk0, adxWk1, nfrm, w, h, a walking pointer in the malloc loop.
+ *   base; the handle is pushed in the second pass at 25 neighbours and must still have 29 there
+ *   to be pushed after the base; colsim: only renumbering it above the base works). Wave 50
+ *   (build/t sweeps with tools/alloctrace.py): only a call result kept in a block variable of
+ *   its own adds a neighbour ('void *q = w->malloc(...); p = q;' in mwsfcre_Malloc: +2, 27);
+ *   copies of single-assigned results (fn_80406EB0, fn_80403E44, fn_804039A0), loads, NULL
+ *   stores and inline wrappers add none. Inline parameters taken as void * handles (the lever
+ *   that fixed mwPlyCreateSofdec's destroy expansions) do not add copies here either.
  * - mwPlyCreateSofdec (241 rows, registers only, same instructions): retail colours the video work
  *   (r27) ahead of cprm (r26); ours has it the other way round, and the destroy/free expansions
  *   take one register higher. colsim: no single renumbering or neighbour change gives both. The
@@ -672,47 +676,52 @@ static inline Sint32 mwsfcre_SetFrmBufs(MwPly *ply, MwsfdCrePrm *cprm, void **bu
     Sint32 nfrm = cprm->nfrm;
     Sint32 w = cprm->f08;
     Sint32 h = cprm->f0C;
-    Sint32 size;
     Sint32 i;
     if (fmt >= 4 || fmt < 0) {
         fn_804030F8("E206011: MwsfdCrePrm: illigal buffmt.");
     }
-    size = mwsfcre_FrmSize(w, h);
-    if (mwsfcre_nUsrBuf != 0) {
-        if (mwsfcre_nUsrBuf < nfrm + 2 || mwsfcre_usrBufSize < size) {
-            ret = -1;
-        } else {
-            for (i = 0; i < nfrm; i++) {
-                bufs[i] = mwsfcre_usrBuf[i + 2];
-                if (bufs[i] == NULL) {
-                    ret = -1;
+    {
+        /* const: the size is the inline's own result (a plain local is a copy that the allocator
+         * deletes, and the block is then scheduled again, with the second addi a slot late). */
+        const Sint32 size = mwsfcre_FrmSize(w, h);
+        if (mwsfcre_nUsrBuf != 0) {
+            if (mwsfcre_nUsrBuf < nfrm + 2 || mwsfcre_usrBufSize < size) {
+                ret = -1;
+            } else {
+                for (i = 0; i < nfrm; i++) {
+                    bufs[i] = mwsfcre_usrBuf[i + 2];
+                    if (bufs[i] == NULL) {
+                        ret = -1;
+                    }
                 }
             }
-        }
-    } else {
-        p = bufs;
-        for (i = 0; i < nfrm; i++) {
-            *p = mwsfcre_Malloc(ply, size);
-            if (*p == NULL) {
-                ret = -1;
+        } else {
+            p = bufs;
+            for (i = 0; i < nfrm; i++) {
+                *p = mwsfcre_Malloc(ply, size);
+                if (*p == NULL) {
+                    ret = -1;
+                }
+                p++;
             }
-            p++;
         }
     }
     return ret;
 }
 
+/* Whether the file type carries audio. default leaves ret unset, as retail's code reads: the
+ * switch's join holds the 1 of case 4 (see the file comment). */
 static inline Sint32 mwsfcre_HasAudio(Sint32 ftype) {
     Sint32 ret;
     switch (ftype) {
+    case 4:
+        ret = 1;
+        break;
     case 2:
     case 3:
         ret = 0;
-        break;
-    case 4:
-        ret = 1;
+        return ret;
     default:
-        ret = 1;
         break;
     }
     return ret;
@@ -941,14 +950,25 @@ Sint32 fn_8040629C(MwPly *ply, MwsfdCrePrm *cprm, MwsfcrePics *out) {
     Sint32 ret = 0;
     Sint32 size = mwsfcre_FrmSize(cprm->f08, cprm->f0C);
     if (mwsfcre_nUsrBuf != 0) {
-        if (mwsfcre_nUsrBuf < 2 || mwsfcre_usrBufSize < size) {
-            ret = -1;
-            out->a = NULL;
-            out->b = NULL;
-        } else {
-            out->a = mwsfcre_usrBuf[0];
-            out->b = mwsfcre_usrBuf[1];
+        if (mwsfcre_nUsrBuf < 2) {
+            goto fail;
         }
+        if (mwsfcre_usrBufSize < size) {
+            goto fail;
+        }
+        /* tested again: retail keeps this as 'bge ok' behind the 'blt fail' */
+        if (mwsfcre_usrBufSize >= size) {
+            goto ok;
+        }
+    fail:
+        ret = -1;
+        out->a = NULL;
+        out->b = NULL;
+        goto done;
+    ok:
+        out->a = mwsfcre_usrBuf[0];
+        out->b = mwsfcre_usrBuf[1];
+    done:;
     } else {
         out->a = mwsfcre_Malloc(ply, size);
         out->b = mwsfcre_Malloc(ply, size);

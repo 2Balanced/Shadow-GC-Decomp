@@ -1152,7 +1152,7 @@ config.libs = [
             Object(Matching, "CRI/adx_enc.c", cflags=cflags_cri_adx),
             Object(NonMatching, "CRI/adx_encd.c", cflags=cflags_cri_adx),
             Object(Matching, "CRI/adx_stmf.c", cflags=cflags_cri_adx),
-            Object(NonMatching, "CRI/adxt.c", cflags=cflags_cri_sf),
+            Object(Matching, "CRI/adxt.c", cflags=cflags_cri_sf),
             Object(NonMatching, "CRI/adxt_exec.c", cflags=cflags_cri_sf),
             Object(Matching, "CRI/mpv_optstub.c", cflags=cflags_cri_mpv, mw_version="GC/2.7"),
             Object(Matching, "CRI/mpv_coef.c", cflags=cflags_cri_mpv, mw_version="GC/2.7"),

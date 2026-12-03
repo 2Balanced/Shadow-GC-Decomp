@@ -12,17 +12,12 @@
  * never called; the linker drops them) that give the messages their places; .rodata, .data and
  * .bss come out identical to retail's. Functions whose own message names them carry that name
  * (adxt_GetTime, adxt_Destroy, adxt_Create); the entry points keep their fn_ symbols.
- * NonMatching (38/39): adxt_GetTime (0x803C1978) has retail's code with its two pooled bases in
- * each other's saved registers (rodata r31 and bss r30 in retail; GC/2.7 hands the .bss base the
- * higher register in every function shape tried, also in small test units). Wave 47 (c2) traced
- * it with tools/alloctrace.py: both bases have 90+ neighbours and are pushed in the same pass, so
- * they are coloured by index, and GC/2.7 always numbers the .rodata base below the .bss base
- * (measured in test units: whichever section reaches its third object first, which section is
- * used first in the unit, statics, zero-initialised or extern-then-defined objects, a struct of
- * the statics, a local pointer to them: the order never changes). Retail's opposite order shows
- * in three CRI functions (this one, MPV_Init in mpv_lib.c, fn_8040543C in mwsfcre.c) and
- * nowhere else in CRI; no GC/2.7 source shape found reproduces it. The tail of the stat-5 branch
- * is *ntime + (f9c + 1), which retail adds in that order. */
+ * Matching (wave 50). adxt_GetTime (0x803C1978) uses two pooled bases, .rodata in r31 and .bss
+ * in r30. Both have 90+ neighbours and are coloured by index, and the base of the section that
+ * the unit pooled FIRST (in any function, uncalled stand-ins included) comes out higher: a
+ * function pools a section once it reaches three of its objects. adxt_order pools .bss, so it
+ * stands behind fn_803C0A90 (which pools .rodata) and ahead of the first user of .bss. The tail
+ * of the stat-5 branch is *ntime + (f9c + 1), which retail adds in that order. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -152,21 +147,6 @@ s32 lbl_805AB538;
 s32 lbl_805AB53C[10];
 float lbl_805AB564;
 s32 lbl_805AB568[4];
-
-/* Never called, so the linker drops it. With small data off GC/2.7 lays out uninitialised globals
- * in the order the code first uses them; this gives retail's order. */
-static void adxt_order(void) {
-    lbl_805AB520 = 0;
-    lbl_805AB524 = 0;
-    lbl_805AB528 = 0;
-    lbl_805AB52C = 0;
-    lbl_805AB530 = NULL;
-    lbl_805AB534 = NULL;
-    lbl_805AB538 = 0;
-    lbl_805AB53C[0] = 0;
-    *(s32 *)&lbl_805AB564 = 0;
-    lbl_805AB568[0] = 0;
-}
 
 /* The internal functions behind the ADXT_ entry points. Each one checks its handle and reports
  * "adxt_<Name>: parameter error"; they are expanded into the locked entry points below, and the
@@ -400,6 +380,22 @@ void fn_803C0F84(ADXT adxt, s32 v) {
 
 /* The server loop over the handles, a helper of its own: written in place, GC/2.7 swaps the
  * counter's and the table pointer's saved registers. */
+/* Never called, so the linker drops it. With small data off GC/2.7 lays out uninitialised globals
+ * in the order the code first uses them; this gives retail's order. It stands here, behind the
+ * first function that pools .rodata, so that .rodata is the section pooled first (adxt_GetTime). */
+static void adxt_order(void) {
+    lbl_805AB520 = 0;
+    lbl_805AB524 = 0;
+    lbl_805AB528 = 0;
+    lbl_805AB52C = 0;
+    lbl_805AB530 = NULL;
+    lbl_805AB534 = NULL;
+    lbl_805AB538 = 0;
+    lbl_805AB53C[0] = 0;
+    *(s32 *)&lbl_805AB564 = 0;
+    lbl_805AB568[0] = 0;
+}
+
 inline void adxt_ExecAll(void) {
     s32 i;
 
