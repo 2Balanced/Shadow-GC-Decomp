@@ -40,9 +40,9 @@ void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 co
 /* Counts the strips and strip vertices a triangle strip's index list becomes once it is cut
  * at its degenerate triangles. With `swap` set a strip may only start on an even triangle, so
  * that its winding stays: an odd start takes one index more.
- * NonMatching in its first six instructions only: retail zeroes the two results through r9
- * and loads the counter's zero after them, GC 1.3.2 keeps the counter in r9 from the start
- * and takes r10 for the stores (ten source orders tried). */
+ * The indices are read by position (indices[i + k]), not through a moved pointer: the moved
+ * pointer's copy, deleted after allocation, took the slot that retail gives the run's zero
+ * (wave 52). */
 void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices, s32 swap) {
     u32 run;
     u32 i;
@@ -51,7 +51,7 @@ void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices,
     *numVertices = 0;
     run = 0;
     for (i = 0; i < numIndices - 2; i++) {
-        if (indices[0] != indices[1] && indices[0] != indices[2] && indices[1] != indices[2]) {
+        if (indices[i] != indices[i + 1] && indices[i] != indices[i + 2] && indices[i + 1] != indices[i + 2]) {
             if (run == 0 && (i & 1) && swap) {
                 run = 2;
             } else {
@@ -59,8 +59,8 @@ void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices,
             }
         } else if (run != 0) {
             if (swap && i < numIndices - 3) {
-                if (indices[1] != indices[2] && indices[1] != indices[3] &&
-                    indices[2] != indices[3]) {
+                if (indices[i + 1] != indices[i + 2] && indices[i + 1] != indices[i + 3] &&
+                    indices[i + 2] != indices[i + 3]) {
                     if (((i + 1) & 1) == 0) {
                         CLOSE_STRIP();
                     } else {
@@ -73,7 +73,6 @@ void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices,
                 CLOSE_STRIP();
             }
         }
-        indices++;
     }
     if (run != 0) {
         CLOSE_STRIP();
@@ -166,7 +165,7 @@ void fn_8046DA24(u16 *stripIndices, u16 *attrIndices, u32 numIndices, s32 split,
 
 #define WRITE_STRIP()                                              \
     do {                                                           \
-        u8 *head = &out[numStrips * 3 + numVertices * vertexSize]; \
+        u8 *head = out + numStrips * 3 + numVertices * vertexSize;  \
         head[0] = command;                                         \
         *(u16 *)(head + 1) = run + 2;                              \
     } while (0)
@@ -181,19 +180,21 @@ void fn_8046DA24(u16 *stripIndices, u16 *attrIndices, u32 numIndices, s32 split,
 /* Writes the primitive headers (GX command byte and 16-bit vertex count) of the strips
  * fn_8046D8C8 counts into the display list at `out`, leaving `vertexSize` bytes for each
  * vertex after them. Without `split` the whole list is one primitive.
- * NonMatching by registers only: retail keeps the run and the vertex count in r11 and r10 and
- * the loaded indices in r30 and r31, GC 1.3.2 gives this source the opposite. */
+ * Wave 52: the indices read by position, the counter declared between the strip and vertex
+ * counts (autowant) and the header address summed left to right give retail's registers; left
+ * is the order of `numStrips++` and the vertex count's `+ 2` (both addi, retail has the `+ 2`
+ * first; every statement order and store spelling gives ours). */
 void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 command, s32 swap,
                  u8 *out) {
     u32 numStrips = 0;
+    u32 i;
     u32 numVertices = 0;
     u32 run = 0;
-    u32 i;
 
     if (split) {
         for (i = 0; i < numIndices - 2; i++) {
-            if (indices[0] != indices[1] && indices[0] != indices[2] &&
-                indices[1] != indices[2]) {
+            if (indices[i] != indices[i + 1] && indices[i] != indices[i + 2] &&
+                indices[i + 1] != indices[i + 2]) {
                 if (run == 0 && (i & 1) && swap) {
                     run = 2;
                 } else {
@@ -201,8 +202,8 @@ void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 co
                 }
             } else if (run != 0) {
                 if (swap && i < numIndices - 3) {
-                    if (indices[1] != indices[2] && indices[1] != indices[3] &&
-                        indices[2] != indices[3]) {
+                    if (indices[i + 1] != indices[i + 2] && indices[i + 1] != indices[i + 3] &&
+                        indices[i + 2] != indices[i + 3]) {
                         if (((i + 1) & 1) == 0) {
                             EMIT_STRIP();
                         } else {
@@ -215,7 +216,6 @@ void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 co
                     EMIT_STRIP();
                 }
             }
-            indices++;
         }
         if (run != 0) {
             WRITE_STRIP();

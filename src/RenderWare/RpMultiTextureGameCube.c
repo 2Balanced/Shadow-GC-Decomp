@@ -37,6 +37,10 @@
  * swap then gain clrlwi and the final one is lost, so retail's v1 has the narrow type; INDEX
  * spellings, compare operand orders, `next` as u32 and moving `i++` do not move the u8 form
  * (probes/RenderWare_RpMultiTextureGameCube_W51r5.py). Not kept.
+ * Wave 52 (R5): GcnListTriangle8/16 are `static inline`: as plain `static` functions GC/2.7 also
+ * emitted unused out-of-line copies (.text +640 -> +16). fn_804A6CDC with v1/v2 wide and narrowed
+ * at the final uses (u32/s32 x u8 swap and `next`, casts or byte locals) is worse (8 to 59 rows,
+ * probes/RenderWare_RpMultiTextureGameCube_W52R5.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
@@ -176,7 +180,7 @@ void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
 
 /* Triangle `i` of a list of 8-bit indexed triangles `stride` bytes apart: the other two vertices
  * of the triangle vertex `i` belongs to, in the same winding. */
-static void GcnListTriangle8(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
+static inline void GcnListTriangle8(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
                              u8 *uv, s32 i) {
 #define INDEX(k) (indices[stride * (k)])
     u32 v0 = INDEX(i);
@@ -210,7 +214,7 @@ static void GcnListTriangle8(GcnStripTriangle *tri, const u8 *indices, u32 strid
 }
 
 /* The same for 16-bit indices. */
-static void GcnListTriangle16(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
+static inline void GcnListTriangle16(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt,
                               u8 *uv, s32 i) {
 #define INDEX(k) (*(const u16 *)(indices + stride * (k)))
     u32 v0 = INDEX(i);

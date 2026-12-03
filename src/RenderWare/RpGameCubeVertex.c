@@ -16,7 +16,24 @@
  * Wave 49 (r2, colsim): in fn_80465ED4 the copy loop's element size (the inline switch's result,
  * v57) must be numbered below the weld map's strength-reduced offset (v50), or that offset above
  * it; a walking map pointer (declared first or last, indexed or incremented), an explicit offset
- * and the size assigned after source/dest are worse (probes/RenderWare_RpGameCubeVertex_W49r2.py). */
+ * and the size assigned after source/dest are worse (probes/RenderWare_RpGameCubeVertex_W49r2.py).
+ * Wave 52 (R5): fn_80465CDC matches. The remapped index is a 32-bit value narrowed at every use
+ * (retail keeps the clrlslwi on the loaded index and subtracts from the unnarrowed value), held in
+ * the caller's `offset` (dead by then) and reached through a pointer, so it is numbered as a second
+ * web of a declared local, between the row counter and the size temporaries (autowant); the
+ * indices are read and written by position (dst[j], src[j]); the remap row pointer is the
+ * inline's third argument; `(numIndices & 0x7FFFFFFF) * sizeof(u16)` leaves a dead clrlwi that
+ * makes the entry block be scheduled again after allocation, which puts the copy of numIndices
+ * behind the allocation size as retail has it (probes/RenderWare_RpGameCubeVertex_W52R5*.py).
+ * fn_80466194 rewritten from the draft: the index fill through (result + streams * 2)[i] with the
+ * header size spelled `streams << 3` (retail recomputes streams * 8 in the remainder loop), the
+ * header pointers as result + offset from offset = headerBytes, the stream loop written in place
+ * (its map offset's zero copied, `li r5,0; mr r6,r5`, as retail) and the link check as an inline
+ * (rwLinksEqual): 487 of retail's 490 instructions in retail's order. Left: retail keeps a per-vertex
+ * copy of the descriptor (`mr r4,r7`, the data pointer and the link walk's start), makes the link
+ * walk's copy after the first link size (`mr r24,r4`), copies each link size out of the switch
+ * (`mr r27,r21`) and loads 1 for size 1 with li (ours reuses `equal`'s 1); then the registers.
+ * A per-vertex inline needs `#pragma inline_max_size(4096)` to be expanded and changes nothing. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -148,23 +165,24 @@ static inline u32 *rwAlloc(u32 size) {
 }
 
 /* Renumbers one index list after a weld. */
-static inline void RenumberIndices(u16 *dst, const u16 *src, const s32 *remap, u32 numIndices) {
+/* `index` is the caller's (dead) row offset: retail numbers the remapped index as a later web of
+ * a declared local, and narrows it at every use. */
+static inline void RenumberIndices(u16 *dst, const u16 *src, const s32 *remap, u32 numIndices,
+                                   u32 *index) {
     u32 j;
     for (j = 0; j < numIndices; j++) {
-        u16 index = *src;
         u32 below = 0;
         u16 k;
-        if (remap[index] != -1) {
-            index = remap[index];
+        *index = src[j];
+        if (remap[(u16)*index] != -1) {
+            *index = (u16)remap[(u16)*index];
         }
-        for (k = 0; k < index; k++) {
+        for (k = 0; k < (u16)*index; k++) {
             if (remap[k] != -1) {
                 below++;
             }
         }
-        src++;
-        *dst = index - below;
-        dst++;
+        dst[j] = *index - below;
     }
 }
 
@@ -174,7 +192,7 @@ u16 **fn_80465CDC(RpGCIndexRemap *remaps, u16 **indexLists, u32 count, u32 numIn
     u32 offset;
     u32 i;
 
-    rowSize = numIndices * sizeof(u16);
+    rowSize = (numIndices & 0x7FFFFFFF) * sizeof(u16);
     rows = (u16 **)RwMalloc(count * sizeof(u16 *) + count * rowSize, 0x3050D);
     if (rows == NULL) {
         return NULL;
@@ -186,7 +204,7 @@ u16 **fn_80465CDC(RpGCIndexRemap *remaps, u16 **indexLists, u32 count, u32 numIn
         offset += rowSize;
     }
     for (i = 0; i < count; i++) {
-        RenumberIndices(rows[i], indexLists[i], remaps[i].remap, numIndices);
+        RenumberIndices(rows[i], indexLists[i], remaps[i].remap, numIndices, &offset);
     }
     return rows;
 }
@@ -223,6 +241,26 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
 }
 
 
+/* Whether every link stream of a descriptor (the signed stream indices at +8, ended by the first
+ * negative one) holds equal elements at vertices i and j. */
+static inline s32 rwLinksEqual(u8 *descriptors, u8 *descriptor, u32 i, u32 j) {
+    s32 equal = 1;
+    s8 link = descriptor[8];
+    u32 linkSize = rwElementSize(*(u32 *)(descriptors + link * 0x18 + 4));
+    while (link >= 0) {
+        u8 *other = descriptors + link * 0x18;
+        u8 *data = *(u8 **)other;
+        if (!rwElementEqual(*(u32 *)(other + 4), data + i * linkSize, data + j * linkSize)) {
+            equal = 0;
+            break;
+        }
+        link = descriptor[9];
+        descriptor++;
+        linkSize = rwElementSize(*(u32 *)(descriptors + link * 0x18 + 4));
+    }
+    return equal;
+}
+
 /* descriptors is an array of 0x18-byte stream descriptors: +0x0 element data
  * pointer, +0x4 element type, +0x8 onward signed stream indices whose elements
  * must match as well, terminated by the first negative index.  The returned
@@ -232,61 +270,47 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
  * stream count. */
 u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
     u32 total = streams * vertices;
-    u32 headerBytes = streams * 8;
+    u32 headerBytes = streams << 3;
     u32 *result = rwAlloc(headerBytes + total * 4);
+    u32 offset;
+    u32 i;
     if (result == NULL) return NULL;
     memset(result, 0, headerBytes);
-    {
-    u32 *indices = (u32 *)((u8 *)result + headerBytes);
-    { u32 i; for (i = 0; i < total; i++) indices[i] = 0xFFFFFFFF; }
-    {
-    u32 *header = result;
-    u32 offset = 0;
-    { u32 i; for (i = 0; i < streams; i++) {
-        header[i * 2] = (u32)((u8 *)indices + offset);
-        header[i * 2 + 1] = vertices;
+    offset = headerBytes;
+    for (i = 0; i < total; i++) {
+        (result + streams * 2)[i] = 0xFFFFFFFF;
+    }
+    for (i = 0; i < streams; i++) {
+        result[i * 2] = (u32)result + offset;
+        result[i * 2 + 1] = vertices;
         offset += vertices * 4;
-    }}
+    }
     {
-    u8 *descriptor = (u8 *)descriptors;
-    { u32 stream; for (stream = 0; stream < streams; stream++) {
-        u32 size = rwElementSize(*(u32 *)(descriptor + 4));
-        { u32 i; for (i = 0; i < vertices; i++) {
-            if (((s32 *)header[0])[i] != -1) continue;
-            { u32 j; for (j = i; j < vertices; j++) {
-                if (i == j) continue;
-                if (!rwElementEqual(*(u32 *)(descriptor + 4),
-                                    *(u8 **)descriptor + i * size,
-                                    *(u8 **)descriptor + j * size))
-                    continue;
-                {
-                s32 equal = 1;
-                const s8 *link = (const s8 *)(descriptor + 8);
-                u32 linkSize =
-                    rwElementSize(*(u32 *)((u8 *)descriptors + (s32)*link * 0x18 + 4));
-                while ((s32)*link >= 0) {
-                    u8 *other = (u8 *)descriptors + (s32)*link * 0x18;
-                    u8 *otherData = *(u8 **)other;
-                    if (!rwElementEqual(*(u32 *)(other + 4), otherData + i * linkSize,
-                                        otherData + j * linkSize)) {
-                        equal = 0;
-                        break;
+        u8 *descriptor = (u8 *)descriptors;
+        u32 *header = result;
+        for (i = 0; i < streams; i++) {
+            u32 size = rwElementSize(*(u32 *)(descriptor + 4));
+            u32 v;
+            for (v = 0; v < vertices; v++) {
+                u32 j;
+                if (((s32 *)header[0])[v] != -1) continue;
+                for (j = v; j < vertices; j++) {
+                    if (v == j) continue;
+                    if (!rwElementEqual(*(u32 *)(descriptor + 4), *(u8 **)descriptor + v * size,
+                                        *(u8 **)descriptor + j * size))
+                        continue;
+                    if (rwLinksEqual((u8 *)descriptors, descriptor, v, j)) {
+                        ((u32 *)header[0])[j] = v;
+                        header[1]--;
                     }
-                    link++;
-                    linkSize =
-                        rwElementSize(*(u32 *)((u8 *)descriptors + (s32)*link * 0x18 + 4));
                 }
-                if (equal) {
-                    ((u32 *)header[0])[j] = i;
-                    header[1]--;
-                }
-            }}}
-        }}
-        descriptor += 0x18;
-        header += 2;
-    }}
+            }
+            descriptor += 0x18;
+            header += 2;
+        }
+    }
     return result;
-}}}}
+}
 
 u32 fn_8046693C(u32 *format) {
     u32 base = format[1] & 1;
