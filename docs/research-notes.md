@@ -2075,3 +2075,20 @@ waves of blind shapes):
   renumbering; `autowant --greedy` found it).
 - **Slice loops with calls: `opt_loop_invariants off`** keeps the motion vectors' addresses
   (`addi r5,h,0x308`) at each call, as retail has them, instead of hoisted into saved registers.
+
+## A loop in its own inline, and .bss kept whole (wave 51, agent C3)
+
+- **Hoisted constants become copies of the counter only when the loop's counter belongs to an
+  inline expansion.** CRI/mwsfsvr fn_8040780C: retail's preheader is `li i,0; li one,1; mr z1,i;
+  mr z2,i` (the two zero stores of the second busy-flag expansion hoisted as copies of the counter's
+  zero); with the loop written in the function body GC/2.7 gives `li i,0; li one,1; li zero,0`
+  whatever the pragmas or store spellings. The same loop moved into a `static inline` with its own
+  counter (`mwsfsvr_ServeLoop`, called inside the `if`) gives retail's code exactly; CRI/mwsfcre's
+  FreeAll inline already showed the pattern (`li r30,0; mr r28,r30`). Worth trying wherever retail
+  has `mr rX,<counter>` copies of a loop counter's initial value. It did not help CRI/sfxz's
+  re-materialised fill zero (fn_803D22F4, its loops are already in an inline), and wrapping a whole
+  function body in an inline moved registers the wrong way (CRI/sfxcnv, CRI/mwsffrm, CRI/mwsfcre).
+- **A unit's .bss tail that nothing reads** (CRI/mwsfsvr: 0x14 bytes after the served handle, before
+  CRI/cftcnv.c's 8-byte-aligned tables): a separate `#pragma force_active` array was still dropped
+  by our link in this C unit; one 0x18-byte object (dtk's size for the symbol) holding the handle
+  and the unused words links.

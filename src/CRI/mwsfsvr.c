@@ -9,7 +9,9 @@
  * pool). The first functions (the busy flags) have no data; they set the fields the server
  * functions test. .bss: the handle being served (0x805DEF88).
  *
- * Status (wave 47): NonMatching, 12/13 functions. fn_80407D30 matched with `case 0: case 3:
+ * Status (wave 51): Matching. fn_8040780C closed by moving its server loop into an inline
+ * (mwsfsvr_ServeLoop) with its own counter; the .bss is one 0x18-byte object (see there).
+ * Earlier notes (wave 47, 12/13 functions): fn_80407D30 matched with `case 0: case 3:
  * break;` ahead of case 1 (the extra label gives retail's compare tree: 2, then 0, and the dead
  * branch). Left: fn_8040780C (the busy-flag loop: retail hoists the two zero stores of the second
  * expansion as two copies of the loop counter's zero, r30/r31, where GC/2.7 here hoists one `li 0`;
@@ -58,8 +60,17 @@ extern Sint32 lbl_805DD87C; /* the library is initialised */
 extern Sint32 lbl_805DEF80;
 extern Sint32 lbl_805DEF84;
 
-/* The handle being served. */
-MwPly *lbl_805DEF88;
+/* The server's state: the handle being served, and 0x14 bytes (to 0x805DEFA0, where CRI/cftcnv.c's
+ * 8-byte-aligned tables start) that nothing in the linked code reads, presumably used by the
+ * functions the game's link dropped. One 0x18-byte object, as dtk sizes it: our link strips
+ * unreferenced data (a separate force_active array was dropped here), so the rest is kept as part
+ * of the handle's object. */
+typedef struct MwsfsvrState {
+    MwPly *ply;             /* 0x00 */
+    Sint32 unused[5];       /* 0x04 */
+} MwsfsvrState;
+
+MwsfsvrState lbl_805DEF88;
 
 static inline void mwsfsvr_SetBusy(MwPly *ply, Sint32 busy) {
     MwsfdWork *work = fn_80406EB0();
@@ -67,6 +78,22 @@ static inline void mwsfsvr_SetBusy(MwPly *ply, Sint32 busy) {
         ply->busy = busy;
     }
     work->busy = busy;
+}
+
+/* The server loop: up to ten SFD server passes while the handle stays in the server. Its own
+ * inline: with the counter local to the expansion, the two zero stores of the second busy flag are
+ * hoisted as copies of the counter's zero (retail's mr r30/r31), which a function-level counter
+ * does not give. */
+static inline void mwsfsvr_ServeLoop(MwPly *ply) {
+    Sint32 i;
+    for (i = 0; i < 10; i++) {
+        mwsfsvr_SetBusy(ply, 1);
+        fn_803C46E0();
+        mwsfsvr_SetBusy(ply, 0);
+        if (ply->inSvr != 1) {
+            break;
+        }
+    }
 }
 
 void fn_8040780C(MwPly *ply) {
@@ -77,14 +104,7 @@ void fn_8040780C(MwPly *ply) {
     mwsfsvr_SetBusy(ply, 0);
     fn_80403054();
     if (ply->inSvr == 1) {
-        for (i = 0; i < 10; i++) {
-            mwsfsvr_SetBusy(ply, 1);
-            fn_803C46E0();
-            mwsfsvr_SetBusy(ply, 0);
-            if (ply->inSvr != 1) {
-                break;
-            }
-        }
+        mwsfsvr_ServeLoop(ply);
     }
 }
 
@@ -113,7 +133,7 @@ Sint32 fn_80407960(MwPly *hn) {
         ply->inSvr = 0;
         return 0;
     }
-    lbl_805DEF88 = ply;
+    lbl_805DEF88.ply = ply;
     ply->inDec = 1;
     fn_803FB2F0(sfd);
     ply->inDec = 0;
