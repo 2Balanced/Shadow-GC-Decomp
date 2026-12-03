@@ -36,6 +36,8 @@
  * Wave 47 (probes/RenderWare_RpUVAnim_W47.py): the four copies written by hand under a count of
  * two, and the plain loop with the pointer as a second induction variable, at levels 2-4 with every
  * optimizer pragma alone and in pairs: level 2 already folds the steps; nothing below 16 rows.
+ * Wave 52 (probes/RenderWare_RpUVAnim_W52R1.py): walked pointers (`tc = p++`, `p[2]; p++`, a
+ * const pointer) and the loop in an inline with its own counter: still folded (19 rows).
  * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>

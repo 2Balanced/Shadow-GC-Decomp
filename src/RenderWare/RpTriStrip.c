@@ -42,6 +42,11 @@
  * returns (they change the code), the free tests as inline functions, TriStripNodeEdge's
  * parameter types, getters, block copies of the edge, strip and previous edge (folded), the
  * walk as an inline function (not expanded); a `last` local gives one and changes r8/r10.
+ * Wave 52 (R1, probes/RenderWare_RpTriStrip_W52R1*.py, colsim): every retail register follows from
+ * the strip numbered anywhere after the hoisted /3 constant (v87, a temporary of the `% 3` in the
+ * loop), i.e. as a back-end temporary rather than a parameter. Not found: append helpers taking
+ * the strip, the parameter renamed and copied into `strip` (top, loop, propagation off), the walk
+ * as an inline expanded under inline_max_size (the code changes, 312 instructions).
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).

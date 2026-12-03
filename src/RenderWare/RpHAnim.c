@@ -35,6 +35,10 @@
  * division). Tried: sine bodies with and without locals, the inner polynomial or the cube in
  * locals in every order, operand orders of the cube product, and the reciprocal formed before,
  * after or split around the other sines (about 45 variants; best still 19 rows each).
+ * Wave 52 (R1, probes/RenderWare_RpHAnim_W52R1*.py, schedtrace + colsim): both match. The cube
+ * in a local ahead of the polynomial gives retail's order (schedtrace); colsim then wanted
+ * theta's sine numbered as a named value and the 1.0 after theta's polynomial: the reciprocal is
+ * a cosecant inline that adds the odd term into its own parameter and divides 1.0 by it.
  * Wave 44: fn_804472AC matches with the free list's allocation in an inline function that returns
  * `void *`: the cast to the hierarchy keeps the result in a temporary (r0) until the interpolator
  * call's arguments are loaded, so the hierarchy takes the key frame size's r31.
@@ -199,8 +203,17 @@ static inline float HAnimACos(float x) {
 /* The sine (odd polynomial). */
 static inline float HAnimSin(float x) {
     float x2 = x * x;
+    float x3 = x2 * x;
     float p = (-0.16666667f + x2 * (0.008333334f + x2 * (-0.0001984127f + x2 * (2.7557314e-06f + x2 * (-2.505076e-08f + x2 * 1.589691e-10f)))));
-    return x + x2 * x * p;
+    return x + x3 * p;
+}
+
+static inline float HAnimCosec(float x) {
+    float x2 = x * x;
+    float x3 = x2 * x;
+    float p = (-0.16666667f + x2 * (0.008333334f + x2 * (-0.0001984127f + x2 * (2.7557314e-06f + x2 * (-2.505076e-08f + x2 * 1.589691e-10f)))));
+    x += x3 * p;
+    return 1.0f / x;
 }
 
 /* Keyframe interpolate: a spherical blend of the rotations, a linear one of the translations,
@@ -231,7 +244,7 @@ void fn_80445E08(void *pOut, void *pIn1, void *pIn2, float time) {
         float recip;
         beta *= theta;
         alpha *= theta;
-        recip = 1.0f / HAnimSin(theta);
+        recip = HAnimCosec(theta);
         beta = HAnimSin(beta);
         alpha = HAnimSin(alpha);
         beta *= recip;
@@ -269,7 +282,7 @@ void fn_8044621C(void *pOut, void *pIn1, void *pIn2, float alpha) {
         float recip;
         beta *= theta;
         alpha *= theta;
-        recip = 1.0f / HAnimSin(theta);
+        recip = HAnimCosec(theta);
         beta = HAnimSin(beta);
         alpha = HAnimSin(alpha);
         beta *= recip;

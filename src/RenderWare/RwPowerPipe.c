@@ -59,6 +59,9 @@
  * propagation when it is made before a test that reads the difference; the output is read
  * without a local. fn_8049C1E0: autowant lists 11 nodes (the temporary size's second web r22 for
  * retail's r7, the block size r7 for r11, the *36 product r12 for r22, the final size r25 for r24).
+ * Wave 52 (R1): a colsim pair search (the wrong nodes and their neighbours renumbered two at a
+ * time) gets no closer than 6 wrong nodes (v63 after v184 plus v141 first); it needs several
+ * renumberings at once.
  * NonMatching: fn_8049C1E0 (43 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
