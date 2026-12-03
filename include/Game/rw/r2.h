@@ -186,7 +186,10 @@ struct R2Geometry {
     s32 numTriangles;        // 0x10
     s32 numVertices;         // 0x14
     s32 numMorphTargets;     // 0x18
-    u8 pad1C[0x38];
+    s32 numTexCoordSets;     // 0x1C
+    u8 pad20[0x10];
+    u8 *preLitLum;           // 0x30: RwRGBA per vertex
+    void *texCoords[8];      // 0x34
     R2MeshHeader *mesh;      // 0x54
     struct R2ResEntry *repEntry; // 0x58: the instance data when there is one morph target
     void *morphTarget;       // 0x5C

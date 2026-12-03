@@ -46,6 +46,21 @@
  * `#pragma opt_strength_reduction off` keeps retail's dead bone counter and goes from 41 rows to
  * 21 (not kept: the run address is then reassociated as in fn_8044F740, (i + start) before the
  * list, under every spelling and pragma pair tried, probes/RenderWare_RpSkinGameCube_W49r2*.py).
+ * Wave 51 (R1, probes/RenderWare_RpSkinGameCube_W51R1*.py): the run list is read as bytes indexed
+ * `k * 2 + first` with the first run pre-doubled (retail's (list + k * 2) + first): fn_8044F740
+ * and fn_8044DD1C match (the latter under strength reduction and propagation off, its locals at
+ * function scope in retail's colouring order); the index type of a vertex array is a conditional
+ * of GX enum constants among the arguments (SKIN_INDEX_TYPE; with plain 2 and 3 GC/2.7 makes it
+ * branch-free): fn_80450448 matches, and fn_8044F4D0 with its stream index started at 0 and
+ * incremented (kept out of constant propagation). The display-list instancing is rewritten after
+ * the world plugin's RpGeometryGameCubeInstance.c (fn_8046B110, fn_8046B79C, fn_8046C0D4):
+ * fn_8044EEAC (two skin streams linked to positions and normals) and fn_8045066C (fn_8044F740
+ * for a mesh record; its counter a later web of the run loop's, which copies the zero into the
+ * strength-reduced offset) match; fn_80450938 is two rows off (retail steps the list cursor
+ * after the strength-reduced mesh offset), fn_8044F9E4 is 42 rows off (volatile registers of
+ * the inlined index set-up and stream count, fn_8046E594's argument order and the first memcpy's
+ * lwzx; declarations found by climbing, build/t-style). fn_8044DE74 (strength reduction off, locals
+ * reordered) is down to the used-bone loop's id/flag pair and the inlined fn_8044DD1C's locals.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -92,7 +107,7 @@ R2ResEntry *fn_80450938(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
 void fn_80463840(R2Atomic *atomic, R2ResEntry **repEntry);
 void fn_8046288C(R2ResEntry *entry);
 void fn_80462C30(R2VertexDesc *desc, void *node);
-void *fn_80462E1C(void *geometry);
+void *fn_80462E1C();
 void fn_804950AC(R2Matrix *ltm, s32 normals);
 void fn_80394500(u32 a, u32 b);
 void *fn_804655D4(u32 flags, u32 a, u32 b, u32 c);
@@ -657,19 +672,31 @@ void fn_8044DC4C(R2Matrix *matrix, s32 id, s32 normals) {
     }
 }
 
-/* Loads the bone matrices one mesh of a split skin uses, run by run. */
+/* Loads the bone matrices one mesh of a split skin uses, run by run. Wave 51: matches with the
+ * run list read as bytes indexed (u32)i * 2 + start (start pre-doubled), the locals at function
+ * scope in retail's colouring order and the first byte through a block-local u8, under
+ * strength reduction and propagation off (probes/RenderWare_RpSkinGameCube_W51R1b-g.py). */
+#pragma opt_strength_reduction off
+#pragma opt_propagation off
 void fn_8044DD1C(R2Skin *skin, u32 meshIndex, s32 normals) {
-    const u8 *counts = (const u8 *)skin->split.meshRLECount;
-    u32 start = counts[meshIndex * 2] & 0x7F;
-    u32 numRuns = counts[meshIndex * 2 + 1];
-    u32 id = 0;
+    u32 bone;
+    u32 count;
     u8 i;
+    u32 start;
+    u32 numRuns;
+    u32 id;
+    u32 j;
+    const u8 *counts;
+
+    counts = (const u8 *)skin->split.meshRLECount;
+    start = (counts[meshIndex * 2] & 0x7F) * 2;
+    numRuns = counts[meshIndex * 2 + 1];
+    id = 0;
 
     for (i = 0; i < numRuns; i++) {
-        const R2SkinRLE *run = (const R2SkinRLE *)skin->split.meshRLE + i + start;
-        u32 bone = run->start;
-        u32 count = run->length;
-        u32 j;
+        u8 b8 = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start];
+        count = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start + 1];
+        bone = b8;
 
         for (j = 0; j < count; j++) {
             fn_8044DC4C((R2Matrix *)lbl_8056D708.matrixCache + bone, id, normals);
@@ -678,20 +705,24 @@ void fn_8044DD1C(R2Skin *skin, u32 meshIndex, s32 normals) {
         }
     }
 }
+#pragma opt_strength_reduction reset
+#pragma opt_propagation reset
 
 #pragma auto_inline reset
 
 /* Render callback: sets up the vertex format and the lighting, then draws the display list of
  * every mesh, loading the bone matrices of split skins mesh by mesh. */
+#pragma opt_strength_reduction off
 R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
-    R2SkinInstance *instance = &node->resEntry->instance;
-    R2DisplayList *list;
     R2Matrix *ltm;
-    R2Skin *skin;
-    R2GxLightCallback callback;
+    R2SkinInstance *instance;
     u32 remaining;
+    R2DisplayList *list;
     R2Mesh *mesh;
+    R2GxLightCallback callback;
+    R2Skin *skin;
 
+    instance = &node->resEntry->instance;
     list = (R2DisplayList *)&instance->normals + (instance->numArrays - 1);
     node->resEntry->instance.token = lbl_805EDF40;
     ltm = RwFrameGetLTM(atomic->object.parent);
@@ -710,10 +741,10 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
     remaining = node->meshHeader->numMeshes;
     mesh = (R2Mesh *)(node->meshHeader + 1);
     if (skin->maxWeights == 1 && skin->split.numMeshes == 0) {
-        u32 id = 0;
         u32 i;
+        u32 id;
 
-        for (i = 0; i < skin->numUsedBones; i++) {
+        for (i = 0, id = 0; i < skin->numUsedBones; i++) {
             fn_8044DC4C((R2Matrix *)lbl_8056D708.matrixCache + skin->usedBones[i], id,
                         (node->flags >> 4) & 1);
             id += 3;
@@ -759,6 +790,7 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
     }
     return atomic;
 }
+#pragma opt_strength_reduction reset
 
 /* Sorts every vertex's weights in decreasing order (with its bone indices) and, for more than one
  * weight per vertex, packs them for the CPU skinning: the weights scaled to 128 so that they sum
@@ -1041,143 +1073,206 @@ struct RwCpp14Descriptor {
     s8 links[16];
 };
 
-static inline u32 RwCpp14ValueType(u32 value) {
-    u32 type = 2;
-    if (value >= 0xFF) {
-        type = 3;
-    }
-    return type;
-}
+/* GX's attribute index types. The index type of a vertex array is a conditional of these among
+ * the arguments (wave 51): with the enum constants GC/2.7 keeps the branch after the format and
+ * attribute arguments, as retail; with plain 2 and 3 it computes the type branch-free. */
+typedef enum SkinIndexType {
+    SKIN_INDEX_NONE = 0,
+    SKIN_INDEX_DIRECT = 1,
+    SKIN_INDEX8 = 2,
+    SKIN_INDEX16 = 3
+} SkinIndexType;
 
-u32 fn_8044EEAC(u32 *object, u32 *outObject, u32 *outValues) {
-    if (*(u32 *)((u8 *)object + lbl_805F1520) == 0) fn_80462E1C(object);
+#define SKIN_INDEX_TYPE(num) (((num) >= 0xFF) ? SKIN_INDEX16 : SKIN_INDEX8)
 
-    { struct RwCpp14Descriptor entries[16];
-    u32 *context = (u32 *)object[0x17];
-    u32 streams = 1;
-    entries[0].data = context[5];
-    entries[0].type = 8;
-    entries[0].links[0] = -1;
-    if ((object[2] & 0x10) != 0) {
-        entries[1].data = context[6];
-        entries[1].type = 8;
-        entries[1].links[0] = -1;
-        streams = 2;
-    }
-    if ((object[2] & 0x8) != 0) {
-        entries[streams].data = object[0x0C];
-        entries[streams].type = 4;
-        entries[streams].links[0] = -1;
-        streams++;
-    }
-    if ((object[2] & 0x84) != 0) {
-        { u32 i; for (i = 0; (s32)i < (s32)object[7]; i++) {
-            entries[streams + i].data = object[0x0D + i];
-            entries[streams + i].type = 7;
-            entries[streams + i].links[0] = -1;
-        } }
-        streams += object[7];
+/* The attribute arrays and the instance header of the display-list instancing (the world
+ * plugin's own layouts, RpGeometryGameCubeInstance.c). */
+typedef struct SkinArrays {
+    u32 num[26];
+    void *data[26];
+} SkinArrays;
+
+typedef struct SkinInstHeader {
+    u16 serial;
+    u16 meshSerial;
+    u32 flags;
+} SkinInstHeader;
+
+typedef struct SkinMorphTarget {
+    u8 pad00[0x14];
+    void *verts;
+    void *normals;
+} SkinMorphTarget;
+
+/* A vertex stream handed to the index optimiser (fn_80466194, fn_80465ED4): the array, its
+ * element type and the streams it is linked with (-1 ends the list). */
+typedef struct SkinVtxStream {
+    void *data;
+    u32 type;
+    s8 link[16];
+} SkinVtxStream;
+
+/* fn_8046B110 for a skinned geometry: the geometry's attribute arrays and the skin's weights and
+ * bone indices as two more streams (linked to the positions, normals and each other), merged by
+ * the index optimiser into `*vertexData`, and one index block per mesh in `*meshData` for the
+ * geometry's own streams. Returns 0 when out of memory; the failure path of the last loop leaks
+ * as the world plugin's does. */
+s32 fn_8044EEAC(R2Geometry *geometry, void **vertexData, void ***meshData) {
+    SkinVtxStream streams[16];
+    s32 i;
+    u32 size;
+    void *table;
+    u16 **indices;
+    u32 numStreams;
+    s32 numMeshes;
+    SkinMorphTarget *morph;
+    R2Skin *skin;
+
+    if (VERTEX_DESC(geometry) == NULL) {
+        fn_80462E1C(geometry);
     }
 
-    { u32 *record = (u32 *)fn_8044CCAC((const R2Geometry *)object);
-    u32 base = streams;
-    if (record[4] > 1) {
-        entries[base].data = record[10];
-        switch (record[4]) {
-        case 1: entries[base].type = 1; break;
-        case 2: entries[base].type = 2; break;
-        case 3: entries[base].type = 3; break;
-        case 4: entries[base].type = 4; break;
-        default: entries[base].type = 0; break;
+    numStreams = 0;
+    morph = geometry->morphTarget;
+    streams[numStreams].data = morph->verts;
+    streams[numStreams].type = 8;
+    streams[numStreams].link[0] = -1;
+    numStreams++;
+    if (geometry->flags & 0x10) {
+        streams[numStreams].data = morph->normals;
+        streams[numStreams].type = 8;
+        streams[numStreams].link[0] = -1;
+        numStreams++;
+    }
+    if (geometry->flags & 8) {
+        streams[numStreams].data = geometry->preLitLum;
+        streams[numStreams].type = 4;
+        streams[numStreams].link[0] = -1;
+        numStreams++;
+    }
+    if (geometry->flags & 0x84) {
+        for (i = 0; i < geometry->numTexCoordSets; i++) {
+            streams[numStreams].data = geometry->texCoords[i];
+            streams[numStreams].type = 7;
+            streams[numStreams].link[0] = -1;
+            numStreams++;
         }
-        entries[base + 1].data = record[9];
-        entries[base + 1].type = entries[base].type;
-        entries[base].links[0] = -1;
-        entries[base + 1].links[0] = -1;
+    }
+
+    skin = fn_8044CCAC(geometry);
+    if (skin->maxWeights > 1) {
+        streams[numStreams].data = skin->packedIndices;
+        switch (skin->maxWeights) {
+        case 1:
+            streams[numStreams].type = 1;
+            break;
+        case 2:
+            streams[numStreams].type = 2;
+            break;
+        case 3:
+            streams[numStreams].type = 3;
+            break;
+        case 4:
+            streams[numStreams].type = 4;
+            break;
+        }
     } else {
-        entries[base].data = record[5];
-        entries[base].type = 4;
-        entries[base + 1].data = record[6];
-        entries[base + 1].type = 9;
-        entries[base].links[0] = -1;
-        entries[base + 1].links[0] = -1;
+        streams[numStreams].data = skin->indices;
+        streams[numStreams].type = 4;
     }
-    streams += 2;
-
-    if ((object[2] & 0x10) != 0) {
-        entries[streams - 2].links[0] = 0;
-        entries[streams - 2].links[1] = 1;
-        entries[streams - 2].links[2] = (s8)(streams - 1);
-        entries[streams - 2].links[3] = -1;
-        entries[streams - 1].links[0] = 0;
-        entries[streams - 1].links[1] = 1;
-        entries[streams - 1].links[2] = (s8)(streams - 2);
-        entries[streams - 1].links[3] = -1;
+    streams[numStreams].link[0] = -1;
+    numStreams++;
+    if (skin->maxWeights > 1) {
+        streams[numStreams].data = skin->packedWeights;
+        streams[numStreams].type = streams[numStreams - 1].type;
+        streams[numStreams].link[0] = -1;
+        numStreams++;
     } else {
-        entries[streams - 2].links[0] = 0;
-        entries[streams - 2].links[1] = (s8)(streams - 1);
-        entries[streams - 2].links[2] = -1;
-        entries[streams - 1].links[0] = 0;
-        entries[streams - 1].links[1] = (s8)(streams - 2);
-        entries[streams - 1].links[2] = -1;
+        streams[numStreams].data = skin->weights;
+        streams[numStreams].type = 9;
+        streams[numStreams].link[0] = -1;
+        numStreams++;
     }
 
-    { u32 *indices = fn_80466194((u32 *)entries, streams, object[5]);
-    if (indices == NULL) return 0;
-    { u32 *packed = fn_80465ED4(indices, (u8 *)entries, streams, object[5]);
-    *outObject = (u32)packed;
-    if (packed == NULL) {
-        lbl_805F15B4->memFree(indices);
-        return 0;
+    if (geometry->flags & 0x10) {
+        streams[0].link[0] = 1;
+        streams[0].link[1] = numStreams - 2;
+        streams[0].link[2] = numStreams - 1;
+        streams[0].link[3] = -1;
+        streams[1].link[0] = 0;
+        streams[1].link[1] = numStreams - 2;
+        streams[1].link[2] = numStreams - 1;
+        streams[1].link[3] = -1;
+        streams[numStreams - 2].link[0] = 0;
+        streams[numStreams - 2].link[1] = 1;
+        streams[numStreams - 2].link[2] = numStreams - 1;
+        streams[numStreams - 2].link[3] = -1;
+        streams[numStreams - 1].link[0] = 0;
+        streams[numStreams - 1].link[1] = 1;
+        streams[numStreams - 1].link[2] = numStreams - 2;
+        streams[numStreams - 1].link[3] = -1;
+    } else {
+        streams[0].link[0] = numStreams - 2;
+        streams[0].link[1] = numStreams - 1;
+        streams[0].link[2] = -1;
+        streams[numStreams - 2].link[0] = 0;
+        streams[numStreams - 2].link[1] = numStreams - 1;
+        streams[numStreams - 2].link[2] = -1;
+        streams[numStreams - 1].link[0] = 0;
+        streams[numStreams - 1].link[1] = numStreams - 2;
+        streams[numStreams - 1].link[2] = -1;
     }
 
-    { u32 vertices = *(u16 *)((u8 *)object[0x15] + 4);
-    u32 customStreams = streams - 2;
-    u32 rowBytes = vertices * 4;
-    u32 tableBytes = customStreams * rowBytes;
-    u32 *table = (u32 *)lbl_805F15B4->memAlloc(tableBytes, 0x30116);
+    table = fn_80466194((u32 *)streams, numStreams, geometry->numVertices);
     if (table == NULL) {
-        lbl_805F15B4->memFree(packed);
-        lbl_805F15B4->memFree(indices);
         return 0;
     }
-    memset(table, 0, tableBytes);
-    { u32 vertex; for (vertex = 0; vertex < vertices; vertex++) {
-        u32 *source = (u32 *)((u8 *)object[0x15] + vertex * 0xC);
-        { u32 stream; for (stream = 0; stream < customStreams; stream++) {
-            table[vertex * customStreams + stream] = source[4];
-        } }
-    } }
-
-    { u32 *result = (u32 *)lbl_805F15B4->memAlloc(rowBytes, 0x30116);
-    *outValues = (u32)result;
-    if (result == NULL) {
+    *vertexData = fn_80465ED4(table, (u8 *)streams, numStreams, geometry->numVertices);
+    if (*vertexData == NULL) {
         lbl_805F15B4->memFree(table);
-        lbl_805F15B4->memFree(packed);
-        lbl_805F15B4->memFree(indices);
         return 0;
     }
 
-    { u32 vertex; for (vertex = 0; vertex < vertices; vertex++) {
-        u32 *source = (u32 *)((u8 *)object[0x15] + vertex * 0xC);
-        u32 value = fn_80465CDC(indices, table + vertex * customStreams, customStreams, source[5]);
-        result[vertex] = value;
-        if (value == 0) {
-            { s32 i; for (i = (s32)vertex; i >= 0; i--) {
-                lbl_805F15B4->memFree((void *)result[i]);
-            } }
-            lbl_805F15B4->memFree(table);
-            lbl_805F15B4->memFree(packed);
-            lbl_805F15B4->memFree(indices);
+    numMeshes = geometry->mesh->numMeshes;
+    size = numMeshes * 4;
+    indices = lbl_805F15B4->memAlloc((numStreams - 2) * size, 0x10116);
+    if (indices == NULL) {
+        lbl_805F15B4->memFree(*vertexData);
+        lbl_805F15B4->memFree(table);
+        return 0;
+    }
+    memset(indices, 0, (numStreams - 2) * size);
+    for (i = 0; i < numMeshes; i++) {
+        R2Mesh *mesh = &((R2Mesh *)(geometry->mesh + 1))[i];
+        u32 j;
+
+        for (j = 0; j < numStreams - 2; j++) {
+            indices[i * (numStreams - 2) + j] = mesh->indices;
+        }
+    }
+
+    *meshData = lbl_805F15B4->memAlloc(size, SKIN_HINT);
+    if (*meshData == NULL) {
+        lbl_805F15B4->memFree(indices);
+        lbl_805F15B4->memFree(*vertexData);
+        lbl_805F15B4->memFree(table);
+        return 0;
+    }
+    for (i = 0; i < numMeshes; i++) {
+        (*meshData)[i] = (void *)fn_80465CDC(table, (u32 *)&indices[i * (numStreams - 2)],
+                                             numStreams - 2,
+                                             ((R2Mesh *)(geometry->mesh + 1))[i].numIndices);
+        if ((*meshData)[i] == NULL) {
+            while (--i > 0) {
+                lbl_805F15B4->memFree((*meshData)[i]);
+            }
             return 0;
         }
-    } }
-    lbl_805F15B4->memFree(table);
+    }
     lbl_805F15B4->memFree(indices);
+    lbl_805F15B4->memFree(table);
     return 1;
- } } } } } }}
-
-
+}
 
 u32 fn_8044F4D0(u32 *object, u32 *table) {
     u32 *record = (u32 *)fn_8044CCAC((const R2Geometry *)object);
@@ -1190,17 +1285,18 @@ u32 fn_8044F4D0(u32 *object, u32 *table) {
     fn_8046FC50(skinVertexFormat, 9, 1, format[0], format[0xC]);
 
     { u32 value = table[1];
-    fn_8046FF34(skinVertexFormat, 9, RwCpp14ValueType(value));
-    { u32 index = 1;
+    fn_8046FF34(skinVertexFormat, 9, SKIN_INDEX_TYPE(value));
+    { u32 index = 0;
+    index++;
     if ((object[2] & 0x10) != 0) {
         if (format[0xD] != 0) {
             fn_8046FC50(skinVertexFormat, 0x19, 1, format[1], 0);
             value = table[index * 2 + 1];
-            fn_8046FF34(skinVertexFormat, 0x19, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, 0x19, SKIN_INDEX_TYPE(value));
         } else {
             fn_8046FC50(skinVertexFormat, 0xA, 0, format[1], 0);
             value = table[index * 2 + 1];
-            fn_8046FF34(skinVertexFormat, 0xA, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, 0xA, SKIN_INDEX_TYPE(value));
         }
         index = 2;
     }
@@ -1209,7 +1305,7 @@ u32 fn_8044F4D0(u32 *object, u32 *table) {
         u32 byte = format[0xA];
         fn_8046FC50(skinVertexFormat, 0xB, (2 - byte) >> 31, byte, 0);
         value = table[index * 2 + 1];
-        fn_8046FF34(skinVertexFormat, 0xB, RwCpp14ValueType(value));
+        fn_8046FF34(skinVertexFormat, 0xB, SKIN_INDEX_TYPE(value));
         index++;
     }
 
@@ -1218,7 +1314,7 @@ u32 fn_8044F4D0(u32 *object, u32 *table) {
         { u32 i; for (i = 0; (s32)i < (s32)object[7]; i++) {
             fn_8046FC50(skinVertexFormat, i + 0xD, 1, format[i + 2], format[i + 0xE]);
             value = entry[1];
-            fn_8046FF34(skinVertexFormat, i + 0xD, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, i + 0xD, SKIN_INDEX_TYPE(value));
             entry += 2;
             index++;
         } }
@@ -1244,9 +1340,8 @@ u16 *fn_8044F740(R2Skin *skin, const u16 *indices, const u32 *vertexBones, s32 n
         s32 k;
 
         for (k = 0; k < numRuns; k++) {
-            R2SkinRLE *run = (R2SkinRLE *)((u8 *)(skin->split.meshRLE + k) + first);
-            u8 start = run->start;
-            u8 length = run->length;
+            u8 start = ((u8 *)skin->split.meshRLE)[k * 2 + first];
+            u8 length = ((u8 *)skin->split.meshRLE)[k * 2 + first + 1];
             u8 j;
 
             for (j = 0; j < length; j++) {
@@ -1280,196 +1375,245 @@ u16 *fn_8044F740(R2Skin *skin, const u16 *indices, const u32 *vertexBones, s32 n
     return result;
 }
 
+#pragma opt_dead_assignments off
+/* One array of the index optimiser's output (fn_80465ED4): its data and element count. */
+typedef struct SkinVtxArray {
+    void *data;
+    u32 num;
+} SkinVtxArray;
+
+/* The attribute arrays of an indexed instance, by GX attribute (the optimiser's arrays in the
+ * order fn_8044EEAC gave them). */
+static inline void SkinFillArrays(R2Geometry *geometry, SkinVtxArray *vtx, SkinArrays *arrays) {
+    u32 flags = geometry->flags;
+    u8 numTexCoords = geometry->numTexCoordSets;
+    R2VertexDesc *format = VERTEX_DESC(geometry);
+    u32 n;
+    u32 i;
+
+    if (format == NULL) {
+        format = fn_80462E1C();
+    }
+    n = 0;
+    arrays->num[9] = vtx[n].num;
+    arrays->data[9] = vtx[n].data;
+    n++;
+    if (flags & 0x10) {
+        arrays->num[10] = vtx[n].num;
+        arrays->data[10] = vtx[n].data;
+        n++;
+    }
+    if (flags & 8) {
+        arrays->num[11] = vtx[n].num;
+        arrays->data[11] = vtx[n].data;
+        n++;
+    }
+    if (flags & 0x84) {
+        for (i = 0; i < numTexCoords; i++) {
+            arrays->num[13 + i] = vtx[n].num;
+            arrays->data[13 + i] = vtx[n].data;
+            n++;
+        }
+    }
+}
+
+/* The index arrays of one mesh of an indexed instance (one per attribute array), and the bone
+ * slots as the matrix index when there are any. */
+static inline void SkinFillIndices(R2Geometry *geometry, u16 **idx, u16 **indices, u16 *slots) {
+    R2VertexDesc *format = VERTEX_DESC(geometry);
+    u8 numTexCoords = geometry->numTexCoordSets;
+    u32 n;
+    u32 flags = geometry->flags;
+    u32 i;
+
+    if (format == NULL) {
+        format = fn_80462E1C();
+    }
+    if (slots != NULL) {
+        indices[0] = slots;
+    }
+    n = 0;
+    indices[9] = idx[n];
+    n++;
+    if (flags & 0x10) {
+        indices[10] = idx[n];
+        n++;
+    }
+    if (flags & 8) {
+        indices[11] = idx[n];
+        n++;
+    }
+    if (flags & 0x84) {
+        for (i = 0; i < numTexCoords; i++) {
+            indices[13 + i] = idx[n];
+            n++;
+        }
+    }
+}
+
+/* The number of the geometry's own arrays among the optimiser's (the skin's follow them). */
+static inline u32 SkinNumGeometryArrays(R2Geometry *geometry) {
+    u32 flags = geometry->flags;
+    u32 n = 1;
+
+    if (flags & 0x10) {
+        n++;
+    }
+    if (flags & 8) {
+        n++;
+    }
+    if (flags & 0x84) {
+        s32 count = geometry->numTexCoordSets;
+        s32 i;
+
+        for (i = 0; i < count; i++) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* fn_8046B79C for a skinned geometry drawn with its own arrays (lbl_805EDDD8 == 1): the
+ * geometry's arrays and the skin's weights and indices through the index optimiser
+ * (fn_8044EEAC), a list per mesh and, for one weight per vertex, the bone slots of the mesh's
+ * vertices as their matrix index (fn_8044F740). The skin takes the optimised weights and
+ * indices back, and the geometry the optimised vertex count. Returns the entry. */
 R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef) {
-    u32 *object = (u32 *)geometry;
-    u32 arg2 = (u32)owner;
-    u32 *out = (u32 *)ownerRef;
-{
-    u32 packedStorage;
-    u32 valuesStorage;
-    fn_8044EEAC(object, &packedStorage, &valuesStorage);
-    { u32 *packed = (u32 *)packedStorage;
-    u32 *values = (u32 *)valuesStorage;
-    u32 context = fn_8044F4D0(object, packed);
+    SkinArrays arrays;
+    void *vertexData;
+    u32 i;
+    u32 listsSize;
+    void **meshData;
+    u8 *data;
+    R2ResEntry *entry;
+    SkinInstHeader *header;
+    R2Skin *skin;
+    s32 instSize;
+    u16 *indices[26];
+    u8 *instData;
+    u32 listSize;
+    u32 headerSize;
+    u32 desc;
+    R2DisplayList *lists;
+    u32 size;
+    u32 primitive;
+    u32 end;
+    u32 n;
+    u16 *slots;
 
-    u32 second[52];
-    u32 streams = 1;
-    u32 optional = 1;
-    second[9] = packed[1];
-    second[35] = packed[0];
-    if ((object[2] & 0x10) != 0) {
-        second[9 + optional] = packed[optional * 2 + 1];
-        second[35 + optional] = packed[optional * 2];
-        optional++;
-        streams++;
-    }
-    if ((object[2] & 0x8) != 0) {
-        second[9 + optional] = packed[optional * 2 + 1];
-        second[35 + optional] = packed[optional * 2];
-        optional++;
-        streams++;
-    }
-    if ((object[2] & 0x84) != 0) {
-        u32 i = 0;
-        u32 *packedPair = packed + 8;
-        u32 *secondA = second + 13;
-        u32 *secondB = second + 39;
-        for (; i + 8 <= object[7]; i += 8) {
-            { u32 j; for (j = 0; j < 8; j++) {
-                secondA[j] = packedPair[j * 2 + 1];
-                secondB[j] = packedPair[j * 2];
-            } }
-            secondA += 8;
-            secondB += 8;
-            packedPair += 16;
-            streams += 8;
-        }
-        for (; i < object[7]; i++) {
-            *secondA++ = packedPair[1];
-            *secondB++ = packedPair[0];
-            packedPair += 2;
-            streams++;
-        }
-    }
+    instSize = 0;
+    fn_8044EEAC(geometry, &vertexData, &meshData);
+    desc = fn_8044F4D0((u32 *)geometry, vertexData);
+    SkinFillArrays(geometry, (SkinVtxArray *)vertexData, &arrays);
 
-    { u32 base = fn_8046EE8C(context);
-    u32 vertices = *(u16 *)((u8 *)object[0x15] + 4);
-    u32 stride = (object[2] & 1) != 0 ? 0x98 : 0x90;
-    u32 size = base + vertices * 8 + 0x1F;
-    { u32 i; for (i = 0; i < vertices; i++) {
-        u32 *descriptor = (u32 *)((u8 *)object[0x15] + i * 0xC);
-        if ((object[2] & 1) != 0) {
-            u32 tempA;
-            u32 tempB;
-            fn_8046D8C8(*(u32 *)values[i], descriptor[5], &tempA, &tempB, 1);
-            size += fn_8046B094(context, tempA, tempB);
+    headerSize = fn_8046EE8C(desc);
+    listsSize = geometry->mesh->numMeshes * 8;
+    size = headerSize + listsSize;
+    size += 31;
+    primitive = (geometry->flags & 1) ? 0x98 : 0x90;
+    for (i = 0; i < geometry->mesh->numMeshes; i++) {
+        if (geometry->flags & 1) {
+            s32 numLists;
+            s32 numVertices;
+
+            fn_8046D8C8(*(u32 *)meshData[i], ((R2Mesh *)(geometry->mesh + 1))[i].numIndices,
+                        (u32 *)&numLists, (u32 *)&numVertices, 1);
+            size += fn_8046B094(desc, numLists, numVertices);
         } else {
-            size += fn_8046B094(context, 1, descriptor[5]);
+            size += fn_8046B094(desc, 1, ((R2Mesh *)(geometry->mesh + 1))[i].numIndices);
         }
-    } }
-    size += fn_8046EEA0(context, second);
+    }
+    size += fn_8046EEA0(desc, (u32 *)&arrays);
 
-    { u32 *block = (u32 *)lbl_805F15B4->memAlloc(size + 0x18, 0x30116);
-    block[0] = 0;
-    block[1] = 0;
-    block[2] = size;
-    block[3] = arg2;
-    block[4] = (u32)out;
-    block[5] = (u32)fn_8046288C;
-    *out = (u32)block;
-    { u8 *payload = (u8 *)(block + 6);
-    memset(payload, 0, size);
-    *(u16 *)(payload + 0) = lbl_805F1678;
-    *(u16 *)(payload + 2) = *(u16 *)((u8 *)object[0x15] + 6);
-    *(u32 *)(payload + 4) = 0;
+    instSize = size;
+    entry = lbl_805F15B4->memAlloc(size + sizeof(R2ResEntry), SKIN_HINT);
+    entry->link.next = NULL;
+    entry->link.prev = NULL;
+    entry->owner = owner;
+    entry->size = size;
+    entry->ownerRef = ownerRef;
+    entry->destroyNotify = fn_8046288C;
+    *ownerRef = entry;
 
-    if ((object[2] & 0x8) != 0) {
-        u8 *format = *(u8 **)((u8 *)object + lbl_805F1520);
+    instData = (u8 *)(entry + 1);
+    memset(instData, 0, size);
+    header = (SkinInstHeader *)instData;
+    header->serial = lbl_805F1678;
+    header->meshSerial = geometry->mesh->serialNum;
+    header->flags = 0;
+    if (geometry->flags & 8) {
+        R2VertexDesc *format = VERTEX_DESC(geometry);
         if (format == NULL) {
-            *(u32 *)(payload + 4) &= ~1;
-            { u8 *bytes = (u8 *)object[0x0C];
-            { s32 i; for (i = 0; i < (s32)object[5]; i++) {
-                if (bytes[i * 4 + 3] < 0xFF) {
-                    *(u32 *)(payload + 4) |= 1;
+            s32 v;
+            header->flags &= ~1;
+            for (v = 0; v < geometry->numVertices; v++) {
+                if (geometry->preLitLum[v * 4 + 3] < 0xFF) {
+                    header->flags |= 1;
                     break;
                 }
-            } }
-         }} else if (format[0xA] > 2) {
-            *(u32 *)(payload + 4) |= 1;
+            }
+        } else if (format->type[0xA] > 2) {
+            header->flags |= 1;
         } else {
-            *(u32 *)(payload + 4) &= ~1;
+            header->flags &= ~1;
         }
     }
 
-    { u8 *data = payload + base;
-    u8 *end = (u8 *)(((u32)data + vertices * 8 + 0x1F) & ~0x1F);
-    u32 *record = (u32 *)fn_8044CCAC((const R2Geometry *)object);
-    u32 descriptorOffset = 0;
-    u32 valuesIndex = 0;
-    u8 *currentData = data;
-    { u32 vertex; for (vertex = 0; vertex < vertices; vertex++) {
-        u32 *descriptor = (u32 *)((u8 *)object[0x15] + descriptorOffset);
-        u32 tempA;
-        u32 tempB;
-        if ((object[2] & 1) != 0) {
-            fn_8046D8C8(*(u32 *)values[valuesIndex / 4], descriptor[5], &tempA, &tempB, 1);
+    lists = (R2DisplayList *)(instData + headerSize);
+    end = (u32)(instData + headerSize) + listsSize;
+    data = (u8 *)((end + 31) & ~31);
+    skin = fn_8044CCAC(geometry);
+    for (i = 0; i < geometry->mesh->numMeshes; i++) {
+        s32 numLists;
+        s32 numVertices;
+
+        slots = NULL;
+        if (geometry->flags & 1) {
+            fn_8046D8C8(*(u32 *)meshData[i], ((R2Mesh *)(geometry->mesh + 1))[i].numIndices,
+                        (u32 *)&numLists, (u32 *)&numVertices, 1);
         } else {
-            tempA = descriptor[5];
-            tempB = 1;
+            numVertices = ((R2Mesh *)(geometry->mesh + 1))[i].numIndices;
+            numLists = 1;
         }
-        { u32 part = fn_8046B094(context, tempA, tempB);
-        fn_8046B0E0(currentData, vertex, part, end);
-
-        { u32 *vertexValues = (u32 *)values[valuesIndex / 4];
-        u32 *lookup = NULL;
-        if (record[4] <= 1) {
-            u32 streamIndex = 1;
-            if ((object[2] & 0x10) != 0) streamIndex++;
-            if ((object[2] & 0x8) != 0) streamIndex++;
-            if ((object[2] & 0x84) != 0) streamIndex += object[7];
-            lookup = (u32 *)fn_8044F740((R2Skin *)record, (u16 *)vertexValues[0],
-                                        (u32 *)packed[streamIndex], descriptor[5], vertex);
+        listSize = fn_8046B094(desc, numLists, numVertices);
+        fn_8046B0E0((u8 *)&lists[i], i, listSize, data);
+        if (skin->maxWeights > 1) {
+            SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
+        } else {
+            slots = fn_8044F740(skin, *(u16 **)meshData[i],
+                                ((SkinVtxArray *)vertexData)[SkinNumGeometryArrays(geometry)].data,
+                                ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, i);
+            SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
         }
-        if (*(u32 *)((u8 *)object + lbl_805F1520) == 0) {
-            fn_80462E1C(lookup);
+        fn_8046E594(desc, (u8 *)&lists[i], (u32 *)indices,
+                    ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, geometry->flags & 1,
+                    fn_8046ACBC(desc), 1, primitive, 0);
+        if (slots != NULL) {
+            lbl_805F15B4->memFree(slots);
         }
-        if (lookup != NULL) {
-            second[0] = (u32)lookup;
-        }
-        second[9] = vertexValues[0];
-        if ((object[2] & 0x10) != 0) {
-            second[10] = vertexValues[1];
-        }
-        if ((object[2] & 0x8) != 0) {
-            second[11] = vertexValues[2];
-        }
-        if ((object[2] & 0x84) != 0) {
-            u32 i = 0;
-            u32 *valuesPair = vertexValues + 4;
-            u32 *secondValues = second + 13;
-            for (; i + 8 <= (u8)object[7]; i += 8) {
-                { u32 j; for (j = 0; j < 8; j++) {
-                    secondValues[j] = valuesPair[j];
-                } }
-                secondValues += 8;
-                valuesPair += 8;
-            }
-            for (; i < (u8)object[7]; i++) {
-                *secondValues++ = *valuesPair++;
-            }
-        }
-        { void *acbc = fn_8046ACBC(context);
-        fn_8046E594(context, currentData, second, descriptor[5], object[2] & 1, acbc, 1, stride, 0);
-        if (lookup != NULL) {
-            lbl_805F15B4->memFree(lookup);
-        }
-        end += part;
-        currentData += 8;
-        descriptorOffset += 0xC;
-        valuesIndex += 4;
-     } } }} }
-
-    fn_8046F208(context, payload, second, (u32)end);
-    fn_8046F6CC(context, payload, second, 0, 0);
-    if (record[4] > 1) {
-        u32 streamIndex = 1;
-        if ((object[2] & 0x10) != 0) streamIndex++;
-        if ((object[2] & 0x8) != 0) streamIndex++;
-        if ((object[2] & 0x84) != 0) streamIndex += object[7];
-        memcpy((void *)record[10], (void *)packed[streamIndex], record[4] * packed[streamIndex + 1]);
-        memcpy((void *)record[9], (void *)packed[streamIndex + 2], record[4] * packed[streamIndex + 3]);
+        data += listSize;
     }
-    object[5] = packed[1];
-    DCFlushRange(payload, size);
+    fn_8046F208(desc, (u8 *)header, (u32 *)&arrays, (u32)data);
+    fn_8046F6CC(desc, (u8 *)header, (u32 *)&arrays, 0, 0);
+    if (skin->maxWeights > 1) {
+        n = SkinNumGeometryArrays(geometry);
+        memcpy(skin->packedIndices, ((SkinVtxArray *)vertexData)[n].data,
+               skin->maxWeights * ((SkinVtxArray *)vertexData)[n].num);
+        memcpy(skin->packedWeights, ((SkinVtxArray *)vertexData)[n + 1].data,
+               skin->maxWeights * ((SkinVtxArray *)vertexData)[n + 1].num);
+    }
+    geometry->numVertices = ((SkinVtxArray *)vertexData)[0].num;
+    DCFlushRange(header, instSize);
     fn_80394F2C();
-    { u32 i; for (i = 0; i < vertices; i++) {
-        lbl_805F15B4->memFree((void *)values[i]);
-    } }
-    lbl_805F15B4->memFree(values);
-    lbl_805F15B4->memFree(packed);
-    return (R2ResEntry *)block;
- } } } } }}
+
+    for (i = 0; i < geometry->mesh->numMeshes; i++) {
+        lbl_805F15B4->memFree(meshData[i]);
+    }
+    lbl_805F15B4->memFree(meshData);
+    lbl_805F15B4->memFree(vertexData);
+    return entry;
 }
+#pragma opt_dead_assignments reset
 
 u32 fn_80450448(u32 *object) {
     u32 value = object[5];
@@ -1480,29 +1624,29 @@ u32 fn_80450448(u32 *object) {
     fn_8046FC48(skinVertexFormat, 0);
     fn_8046FF34(skinVertexFormat, 0, 1);
     fn_8046FC50(skinVertexFormat, 9, 1, format[0], format[0xC]);
-    fn_8046FF34(skinVertexFormat, 9, RwCpp14ValueType(value));
+    fn_8046FF34(skinVertexFormat, 9, SKIN_INDEX_TYPE(value));
 
     { u32 index = 1;
     if ((object[2] & 0x10) != 0) {
         if (format[0xD] != 0) {
             fn_8046FC50(skinVertexFormat, 0x19, 1, format[1], 0);
-            fn_8046FF34(skinVertexFormat, 0x19, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, 0x19, SKIN_INDEX_TYPE(value));
         } else {
             fn_8046FC50(skinVertexFormat, 0xA, 0, format[1], 0);
-            fn_8046FF34(skinVertexFormat, 0xA, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, 0xA, SKIN_INDEX_TYPE(value));
         }
         index = 2;
     }
     if ((object[2] & 0x8) != 0) {
         u32 byte = format[0xA];
         fn_8046FC50(skinVertexFormat, 0xB, (2 - byte) >> 31, byte, 0);
-        fn_8046FF34(skinVertexFormat, 0xB, RwCpp14ValueType(value));
+        fn_8046FF34(skinVertexFormat, 0xB, SKIN_INDEX_TYPE(value));
         index++;
     }
     if ((object[2] & 0x84) != 0) {
         { u32 i; for (i = 0; (s32)i < (s32)object[7]; i++) {
             fn_8046FC50(skinVertexFormat, i + 0xD, 1, format[i + 2], format[i + 0xE]);
-            fn_8046FF34(skinVertexFormat, i + 0xD, RwCpp14ValueType(value));
+            fn_8046FF34(skinVertexFormat, i + 0xD, SKIN_INDEX_TYPE(value));
             index++;
         } }
     }
@@ -1510,185 +1654,205 @@ u32 fn_80450448(u32 *object) {
     return (u32)skinVertexFormat;
  }}
 
-u32 fn_8045066C(u32 *object, u32 *descriptor, u32 index) {
-    u32 count = descriptor[1];
-    u16 *output;
-    u16 *entries = (u16 *)descriptor[0];
-    u32 *table = (u32 *)object[5];
-    if (object[13] != 0) {
-        u8 local[0x28];
-        u32 written = 0;
-        u8 *source = (u8 *)object[16];
-        u32 pair = index * 2;
-        u32 first = source[pair];
-        u32 outerCount = source[pair + 1];
-        u32 tableOffset = (first & 0x7F) * 2;
-        { u32 outer; for (outer = 0; outer < outerCount; outer++) {
-            u8 *entry = (u8 *)object[17] + outer * 2 + tableOffset;
-            u32 base = entry[0];
-            u32 innerCount = entry[1];
-            u8 *cursor = local + written;
-            { u32 i; for (i = 0; i < innerCount; i++) {
-                *cursor++ = (u8)(base + i);
-            } }
-            written += innerCount;
-        } }
+/* fn_8044F740 for a mesh of the display-list instancing: the mesh's vertex indices and their count
+ * come in a record, the vertices' bone indices from the skin. */
+u16 *fn_8045066C(R2Skin *skin, R2Mesh *mesh, u32 meshIndex) {
+    u16 *result;
+    u32 i;
 
-        output = (u16 *)lbl_805F15B4->memAlloc(count * 2, 0x30116);
-        { u32 i; for (i = 0; i < count; i++) {
-            u32 expected = table[entries[i]] & 0xFF;
-            u32 candidate = 0;
-            int found = 0;
-            { u32 round; for (round = 0; round < 2 && !found; round++) {
-                { u32 j; for (j = 0; j < 5; j++) {
-                    if (local[round * 5 + j] == expected) {
-                        output[i] = (u16)(candidate * 3);
-                        found = 1;
-                        break;
-                    }
-                    candidate++;
-                } }
-            } }
-        } }
-    } else {
-        u8 *candidates = (u8 *)object[2];
-        output = (u16 *)lbl_805F15B4->memAlloc(count * 2, 0x30116);
-        { u32 i; for (i = 0; i < count; i++) {
-            u32 expected = table[entries[i]] & 0xFF;
-            { u32 j; for (j = 0; j < object[1]; j++) {
-                if (candidates[j] == expected) {
-                    output[i] = (u16)(j * 3);
+    if (skin->split.numMeshes != 0) {
+        u8 bones[10];
+        u8 *cursor = bones;
+        u8 *meshes = (u8 *)skin->split.meshRLECount;
+        u32 first = (meshes[meshIndex * 2] & 0x7F) * 2;
+        u32 numRuns = meshes[meshIndex * 2 + 1];
+
+        for (i = 0; i < numRuns; i++) {
+            u8 start = ((u8 *)skin->split.meshRLE)[i * 2 + first];
+            u8 length = ((u8 *)skin->split.meshRLE)[i * 2 + first + 1];
+            u8 j;
+
+            for (j = 0; j < length; j++) {
+                *cursor++ = start + j;
+            }
+        }
+        result = lbl_805F15B4->memAlloc(mesh->numIndices * 2, SKIN_HINT);
+        for (i = 0; i < mesh->numIndices; i++) {
+            u32 b;
+
+            for (b = 0; b < 10; b++) {
+                if (bones[b] == (u8)skin->indices[mesh->indices[i]]) {
+                    result[i] = b * 3;
                     break;
                 }
-            } }
-        } }
+            }
+        }
+    } else {
+        result = lbl_805F15B4->memAlloc(mesh->numIndices * 2, SKIN_HINT);
+        for (i = 0; i < mesh->numIndices; i++) {
+            u32 b;
+
+            for (b = 0; b < skin->numUsedBones; b++) {
+                if (skin->usedBones[b] == (u8)skin->indices[mesh->indices[i]]) {
+                    result[i] = b * 3;
+                    break;
+                }
+            }
+        }
     }
-    return (u32)output;
+    return result;
 }
 
+/* The attribute arrays of a skinned geometry, by GX attribute. */
+static inline void SkinGeometryArrays(R2Geometry *geometry, SkinArrays *arrays) {
+    SkinMorphTarget *morph;
+    s32 j;
+
+    morph = geometry->morphTarget;
+    arrays->num[9] = geometry->numVertices;
+    arrays->data[9] = morph->verts;
+    if (geometry->flags & 0x10) {
+        arrays->num[10] = geometry->numVertices;
+        arrays->data[10] = morph->normals;
+    }
+    if (geometry->flags & 8) {
+        arrays->num[11] = geometry->numVertices;
+        arrays->data[11] = geometry->preLitLum;
+    }
+    if (geometry->flags & 0x84) {
+        for (j = 0; j < geometry->numTexCoordSets; j++) {
+            arrays->num[13 + j] = geometry->numVertices;
+            arrays->data[13 + j] = geometry->texCoords[j];
+        }
+    }
+}
+
+/* The index lists of a mesh: the bone slots for the matrix index, the mesh's own indices for
+ * every attribute array. */
+static inline void SkinMeshIndexLists(R2Geometry *geometry, u16 **indices, u16 *slots,
+                                      u16 *meshIndices) {
+    s32 j;
+
+    if (VERTEX_DESC(geometry) == NULL) {
+        fn_80462E1C(slots);
+    }
+    indices[0] = slots;
+    indices[9] = meshIndices;
+    if (geometry->flags & 0x10) {
+        indices[10] = meshIndices;
+    }
+    if (geometry->flags & 8) {
+        indices[11] = meshIndices;
+    }
+    if (geometry->flags & 0x84) {
+        for (j = 0; j < geometry->numTexCoordSets; j++) {
+            indices[13 + j] = meshIndices;
+        }
+    }
+}
+
+/* fn_8046C0D4 for a skinned geometry of up to ten bones per mesh: each mesh's display list
+ * carries a matrix index per vertex (its bone's slot, fn_8045066C). */
+#pragma opt_dead_assignments off
 R2ResEntry *fn_80450938(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef) {
-    u32 *object = (u32 *)geometry;
-    u32 arg2 = (u32)owner;
-    u32 *out = (u32 *)ownerRef;
-{
-    u32 record = (u32)fn_8044CCAC((R2Geometry *)arg2);
-    u32 context = fn_80450448(object);
-    if (*(u32 *)((u8 *)object + lbl_805F1520) == 0) {
-        fn_80462E1C((void *)context);
-    }
+    SkinArrays arrays;
+    u16 *indices[26];
+    u8 *data;
+    R2DisplayList *lists;
+    s32 instSize;
+    u32 size;
+    u32 listsSize;
+    u8 *instData;
+    R2ResEntry *entry;
+    u32 listSize;
+    u32 headerSize;
+    SkinInstHeader *header;
+    u32 desc;
+    u32 i;
+    u32 primitive;
+    u32 end;
+    R2Skin *skin;
+    u16 *slots;
+    R2Mesh *mesh;
 
-    { u32 second[52];
-    second[9] = object[5];
-    second[35] = ((u32 *)object[0x17])[5];
-    if ((object[2] & 0x10) != 0) {
-        second[10] = object[5];
-        second[36] = ((u32 *)object[0x17])[6];
+    skin = fn_8044CCAC(geometry);
+    desc = fn_80450448((u32 *)geometry);
+    if (VERTEX_DESC(geometry) == NULL) {
+        fn_80462E1C((void *)desc);
     }
-    if ((object[2] & 0x8) != 0) {
-        second[11] = object[5];
-        second[37] = object[0x0C];
-    }
-    if ((object[2] & 0x84) != 0) {
-        { s32 i; for (i = 0; i < (s32)object[7]; i++) {
-            second[13 + i] = object[5];
-            second[39 + i] = object[0x0D + i];
-        } }
-    }
+    SkinGeometryArrays(geometry, &arrays);
 
-    { u32 base = fn_8046EE8C(context);
-    u32 vertices = *(u16 *)((u8 *)object[0x15] + 4);
-    u32 stride = (object[2] & 1) != 0 ? 0x98 : 0x90;
-    u32 size = base + vertices * 8 + 0x1F;
-    u32 sizeOffset = 0;
-    { u32 i; for (i = 0; i < vertices; i++) {
-        u32 *descriptor = (u32 *)((u8 *)object[0x15] + sizeOffset);
-        size += fn_8046B094(context, 1, descriptor[5]);
-        sizeOffset += 0xC;
-    } }
-    size += fn_8046EEA0(context, second);
+    headerSize = fn_8046EE8C(desc);
+    listsSize = geometry->mesh->numMeshes * 8;
+    size = headerSize + listsSize;
+    size += 31;
+    primitive = (geometry->flags & 1) ? 0x98 : 0x90;
+    for (i = 0; i < geometry->mesh->numMeshes; i++) {
+        size += fn_8046B094(desc, 1, ((R2Mesh *)(geometry->mesh + 1))[i].numIndices);
+    }
+    size += fn_8046EEA0(desc, (u32 *)&arrays);
 
-    { u32 *block;
-    if ((object[2] & 0x02000000) != 0) {
-        block = (u32 *)((void *(*)(u32, u32))*(u32 *)((u8 *)lbl_805F15B4 + 0x108))(size + 0x18, 0x30116);
-        block[0] = 0;
-        block[1] = 0;
-        block[2] = size;
-        block[3] = arg2;
-        block[4] = (u32)out;
-        block[5] = (u32)fn_8046288C;
-        *out = (u32)block;
+    if (geometry->flags & 0x02000000) {
+        entry = lbl_805F15B4->memAlloc(size + sizeof(R2ResEntry), SKIN_HINT);
+        entry->link.next = NULL;
+        entry->link.prev = NULL;
+        entry->owner = owner;
+        entry->size = size;
+        entry->ownerRef = ownerRef;
+        entry->destroyNotify = fn_8046288C;
+        *ownerRef = entry;
     } else {
-        block = (u32 *)fn_80480878((void *)arg2, out, size, (void *)fn_8046288C);
+        entry = fn_80480878(owner, ownerRef, size, fn_8046288C);
     }
 
-    { u8 *payload = (u8 *)(block + 6);
-    memset(payload, 0, size);
-    *(u16 *)(payload + 0) = lbl_805F1678;
-    *(u16 *)(payload + 2) = *(u16 *)((u8 *)object[0x15] + 6);
-    *(u32 *)(payload + 4) = 0;
-
-    if ((object[2] & 0x8) != 0) {
-        u8 *format = *(u8 **)((u8 *)object + lbl_805F1520);
+    instSize = size;
+    instData = (u8 *)(entry + 1);
+    memset(instData, 0, instSize);
+    header = (SkinInstHeader *)instData;
+    header->serial = lbl_805F1678;
+    header->meshSerial = geometry->mesh->serialNum;
+    header->flags = 0;
+    if (geometry->flags & 8) {
+        R2VertexDesc *format = VERTEX_DESC(geometry);
         if (format == NULL) {
-            fn_80462E1C(format);
-            *(u32 *)(payload + 4) &= ~1;
-            { u8 *bytes = (u8 *)object[0x0C];
-            { s32 i; for (i = 0; i < (s32)object[5]; i++) {
-                if (bytes[i * 4 + 3] < 0xFF) {
-                    *(u32 *)(payload + 4) |= 1;
+            s32 v;
+            header->flags &= ~1;
+            for (v = 0; v < geometry->numVertices; v++) {
+                if (geometry->preLitLum[v * 4 + 3] < 0xFF) {
+                    header->flags |= 1;
                     break;
                 }
-            } }
-         }} else if (format[0xA] > 2) {
-            *(u32 *)(payload + 4) |= 1;
+            }
+        } else if (format->type[0xA] > 2) {
+            header->flags |= 1;
         } else {
-            *(u32 *)(payload + 4) &= ~1;
+            header->flags &= ~1;
         }
     }
 
-    { u8 *data = payload + base;
-    u8 *end = (u8 *)(((u32)data + vertices * 8 + 0x1F) & ~0x1F);
-    u32 descriptorOffset = 0;
-    u8 *currentData = data;
-    { u32 vertex; for (vertex = 0; vertex < vertices; vertex++) {
-        u32 *descriptor = (u32 *)((u8 *)object[0x15] + descriptorOffset);
-        u32 part = fn_8046B094(context, 1, descriptor[5]);
-        fn_8046B0E0(currentData, vertex, part, end);
-        { u32 lookup = fn_8045066C((u32 *)record, descriptor + 4, vertex);
-        if (*(u32 *)((u8 *)object + lbl_805F1520) == 0) {
-            fn_80462E1C((void *)lookup);
-        }
-
-        { u32 values[26];
-        values[0] = lookup;
-        values[9] = descriptor[4];
-        if ((object[2] & 0x10) != 0) {
-            values[10] = descriptor[4];
-        }
-        if ((object[2] & 0x8) != 0) {
-            values[11] = descriptor[4];
-        }
-        if ((object[2] & 0x84) != 0) {
-            { s32 i; for (i = 0; i < (s32)object[7]; i++) {
-                values[13 + i] = descriptor[4];
-            } }
-        }
-
-        { void *acbc = fn_8046ACBC(context);
-        fn_8046E594(context, currentData, values, descriptor[5], 0, acbc, 1, stride, 0);
-        ((void (*)(void *))*(u32 *)((u8 *)lbl_805F15B4 + 0x10C))((void *)lookup);
-        end += part;
-        currentData += 8;
-        descriptorOffset += 0xC;
-     } } }} }
-
-    fn_8046F208(context, payload, second, (u32)end);
-    fn_8046F6CC(context, payload, second, 0, 0);
-    DCFlushRange(payload, size);
+    lists = (R2DisplayList *)(instData + headerSize);
+    end = (u32)lists + listsSize;
+    data = (u8 *)((end + 31) & ~31);
+    for (i = 0; i < geometry->mesh->numMeshes; i++) {
+        mesh = &((R2Mesh *)(geometry->mesh + 1))[i];
+        listSize = fn_8046B094(desc, 1, mesh->numIndices);
+        fn_8046B0E0((u8 *)lists, i, listSize, data);
+        slots = fn_8045066C(skin, mesh, i);
+        SkinMeshIndexLists(geometry, indices, slots, mesh->indices);
+        fn_8046E594(desc, (u8 *)lists, (u32 *)indices,
+                    ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, 0,
+                    fn_8046ACBC(desc), 1, primitive, 0);
+        lbl_805F15B4->memFree(slots);
+        data += listSize;
+        lists++;
+    }
+    fn_8046F208(desc, (u8 *)header, (u32 *)&arrays, (u32)data);
+    fn_8046F6CC(desc, (u8 *)header, (u32 *)&arrays, 0, 0);
+    DCFlushRange(header, instSize);
     fn_80394F2C();
-    return (R2ResEntry *)block;
- } } } } }}
+    return entry;
 }
+#pragma opt_dead_assignments reset
 
 /* The skinning loops, hand-written paired-single assembly in the original. None has a compiler
  * prologue: each builds a bare frame (stwu, then stfd/stw of exactly the registers it uses at the
