@@ -61,7 +61,14 @@
  * numbered above the colour's product webs; declaration places, block-local factors and the
  * macro's own factor change no index, probes/RenderWare_Rt2dFont_W50e.py), fn_804737E4 (retail
  * starts the path loop with `li r4,0; lwz p; mr r28,r4`, the file's zero a copy of the counter's,
- * which no spelling of the two zeroes tried gives, W50c.py) and fn_80471A54. */
+ * which no spelling of the two zeroes tried gives, W50c.py) and fn_80471A54.
+ * Wave 52 (R4): fn_804737E4 has retail's instructions (53 -> 39 rows, registers only) with the
+ * font-path search as a static inline function (FontFindMetrics). fn_80471300 traced again: its
+ * block 1 is scheduled a second time after allocation (a dead `li 0` is deleted), so retail's
+ * globals' lis in r4 needs the first pass to put the lis ahead of the parameter copy (then r3 is
+ * still live and the lis avoids it); the copy is urgent (ALAP 0, the count load and its compare
+ * are the block's critical path, 6) and the lis has height 5 and a higher opcode class, so the
+ * first pass cannot do it while the block's instructions are retail's. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -1331,18 +1338,53 @@ s32 fn_804736CC(Rt2dFont *font) {
 }
 
 
+/* The search along the font path for name.met: the path is filled one directory at a time and
+ * the first file that opens is returned. An inline function of its own (wave 52): retail starts
+ * the loop with `li r4,0; lwz p; mr r28,r4`, the file's zero a copy of the counter's, which
+ * GC 1.3.2 gives only for a loop expanded from an inline function whose counter is its own local
+ * (probes/RenderWare_Rt2dFont_W52R4.py; every order of its locals and of their set-up, and the
+ * cursor, counter or file as parameters instead, give the same code, W52R4b.py). */
+static inline void *FontFindMetrics(const RwChar *name, RwChar *path) {
+    s32 c;
+    void *file;
+    s32 i;
+    const RwChar *p;
+
+    i = 0;
+    file = 0;
+    p = lbl_805E1950.fontPath;
+    do {
+        c = *(const u8 *)p;
+        if (c == ';' || (RwChar)c == 0) {
+            path[i] = 0;
+            lbl_805F15B4->stringFuncs.rwstrcat(path, name);
+            lbl_805F15B4->stringFuncs.rwstrcat(path, ".met");
+            file = fn_8047A178(path, "r");
+            i = 0;
+        } else {
+            path[i] = c;
+            i++;
+        }
+        p++;
+    } while ((RwChar)c != 0 && file == 0);
+    return file;
+}
+
 /* The default font reader (fn_80473CE0 calls it): looks for name.met along the font path and
  * hands the file to the reader of its metrics format.
- * NonMatching (97.7%): same instructions, but retail keeps the file in r28, the path cursor in
- * r27, the path in r26 and the name in r25. */
+ * NonMatching (99.2%, 39 rows): retail's instructions since wave 52, with other saved registers:
+ * retail keeps the file in r28, the path cursor in r27 (the globals' base register, which it
+ * replaces), the path in r26 and the name in r25; ours r28, r25, r27, r26. The colouring is
+ * stuck (the font and the globals' base are pushed on cost); colsim finds no single change, its
+ * closest (the character's node with two neighbours more) still swaps the character and the
+ * cursor. shapesearch (decl, hoist, split, pragma, depth 2) on this function and on the helper
+ * leaves the code unchanged. */
 Rt2dFont *fn_804737E4(const RwChar *name) {
     Rt2dFont *font = FontCreate();
     RwChar line[0x100];
     RwChar buffer[0x80];
-    const RwChar *p;
     void *file;
     s32 i;
-    s32 c;
     Rt2dFont *result;
     RwChar *path;
     s32 length;
@@ -1354,23 +1396,7 @@ Rt2dFont *fn_804737E4(const RwChar *name) {
     i = rwstrlen(name) + 5;
     path = (RwChar *)RwMalloc(length + i, 0x10190);
     if (path != 0) {
-        i = 0;
-        p = lbl_805E1950.fontPath;
-        file = 0;
-        do {
-            c = *(const u8 *)p;
-            if (c == ';' || (RwChar)c == 0) {
-                path[i] = 0;
-                lbl_805F15B4->stringFuncs.rwstrcat(path, name);
-                lbl_805F15B4->stringFuncs.rwstrcat(path, ".met");
-                file = fn_8047A178(path, "r");
-                i = 0;
-            } else {
-                path[i] = c;
-                i++;
-            }
-            p++;
-        } while ((RwChar)c != 0 && file == 0);
+        file = FontFindMetrics(name, path);
 
         result = 0;
         if (file != 0) {

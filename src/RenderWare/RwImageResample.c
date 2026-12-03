@@ -23,7 +23,18 @@
  * registers and only the row locals are left (19 rows): pixel's degree (27) is the only one under
  * 29, so it is pushed first and coloured last (r20) where retail has r23; srcX would need two
  * neighbours fewer (probes/RenderWare_RwImageResample_W51R3*.py). Not applied: it takes
- * fn_8048A96C from 108 rows to 151. C, cflags_rw_core (configure.py). */
+ * fn_8048A96C from 108 rows to 151.
+ * Wave 52 (R4): the inline body is not retail's shape either: it starts the column loop with a
+ * copied zero (`li srcX,0; mr x,srcX`), which GC/2.7 gives only for an expanded loop, and retail's
+ * standalone function has two `li` (its copies inside fn_8048A96C do have the `mr`). Traced in the
+ * plain function: the row locals are v34 srcX, v35 x, v36 srcYEnd, v37 pixel, exactly retail's
+ * r20..r23 if all four were pushed in the first simplify pass (after the parameters, which go in
+ * the second). Pixel (27 neighbours) is; srcX would be with one neighbour fewer (29 -> 28), and
+ * x and srcYEnd would then follow. srcX's extra neighbours are the row address's terms (the
+ * cpPixels load and the stride product), live when the first scheduling pass puts its `li` in the
+ * multiply's latency slots; a variable reused for those terms, parameter copies (propagated
+ * away, or extra code under opt_propagation off) and pointer spellings change nothing
+ * (probes/RenderWare_RwImageResample_W52R4*.py). C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);

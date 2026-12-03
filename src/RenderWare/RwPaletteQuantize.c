@@ -40,6 +40,11 @@
  * definition leave either fn_8048DAC8 6 rows (g and a trade r4/r6) or fn_8048F1E4 17 or more
  * (probes/RenderWare_RwPaletteQuantize_W51R3*.py); a separate inline walk copy that calls
  * fn_8048DAC8 changes the inlining nesting.
+ * Wave 52 (R4): fn_8048E300 with the far corner written `pos[k] + (1 << level) - col0[k]` adds
+ * in retail's operand order (add rD,pos,size) but leaves 8 rows: the position's first word and
+ * the cell size still trade r10/r11 (colsim: the position's node numbered after the size's) and
+ * the second test's first subtraction is scheduled early in r7 (retail r0); a size variable puts
+ * the size in a saved register (probes/RenderWare_RwPaletteQuantize_W52R4.py).
  * C, cflags_rw_core (configure.py). */
 #include "Game/rw/r6.h"
 

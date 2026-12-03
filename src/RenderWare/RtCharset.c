@@ -16,6 +16,15 @@
  * base and tests the length unsigned, and 65 rows still differ register-blind with those written
  * out) and fn_80478C14 (RtCharsetSetColors: saved
  * registers only, see the comment at CharsetDrawFont).
+ * Wave 52 (R4): fn_8047832C walks copies of the string, the indices and the base (str, idx, b:
+ * copies between declared variables stay `mr`s, and the u16 base's conversion is retail's
+ * `clrlwi` at the loop), reads the frame buffer once, tests the length unsigned and reads the
+ * character inside the skip test (retail loads the skipped character first): 192 -> 188 rows and
+ * register-blind 32 -> 17 (probes/RenderWare_RtCharset_W52R4c.py, W52R4d.py; a static inline
+ * body gives the counters copied zeroes retail does not have, W52R4.py, W52R4b.py). Left: the
+ * order of the colour-byte stores against the next vertices' address products, and the
+ * registers: ours spends a 14th saved register and puts the clipping values in saved registers
+ * where retail has them in r4-r11 (autowant: 49 of 66 nodes differ, no single change).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -156,12 +165,19 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
     s32 i;
     s32 numVertices;
     s32 offset;
+    const char *str;
+    u16 *idx;
+    s32 b;
 
     fn_80478AE8(&desc, &height);
     recipHeight = 1.0f / (f32)charSet->height;
     recipWidth = 1.0f / (f32)charSet->width;
-    height = RWSRCGLOBAL(curCamera)->frameBuffer->height;
-    width = RWSRCGLOBAL(curCamera)->frameBuffer->width;
+    {
+        RwRaster *fb = RWSRCGLOBAL(curCamera)->frameBuffer;
+
+        height = fb->height;
+        width = fb->width;
+    }
     z = RWSRCGLOBAL(zBufferNear);
     halfTexelV = recipHeight * 0.5f;
     halfTexelU = recipWidth * 0.5f;
@@ -169,11 +185,14 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
         lbl_805EDE70 = 0;
     }
     vertex = vertices;
+    idx = indices;
+    str = string;
+    b = base;
     count = 0;
     numVertices = 0;
     offset = 0;
-    for (i = 0; i < length; i++, string++) {
-        s32 c = *string;
+    for (i = 0; (u32)i < (u32)length; i++, str++) {
+        s32 c;
         s32 top;
         s32 bottom;
         s32 left;
@@ -185,7 +204,7 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
         s32 tile;
         s32 column;
 
-        if (lbl_805EDE70 == c) {
+        if (lbl_805EDE70 == (c = *str)) {
             continue;
         }
         top = y;
@@ -276,14 +295,14 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
             v->emissiveColor.blue = 255;
             v->emissiveColor.alpha = 255;
         }
-        indices[0] = base;
-        indices[1] = base + 1;
-        indices[2] = base + 2;
-        indices[3] = base;
-        indices[4] = base + 2;
-        indices[5] = base + 3;
-        base += 4;
-        indices += 6;
+        idx[0] = b;
+        idx[1] = b + 1;
+        idx[2] = b + 2;
+        idx[3] = b;
+        idx[4] = b + 2;
+        idx[5] = b + 3;
+        b += 4;
+        idx += 6;
         vertex += 4;
         numVertices += 4;
         offset += 4 * sizeof(RwIm2DVertex);

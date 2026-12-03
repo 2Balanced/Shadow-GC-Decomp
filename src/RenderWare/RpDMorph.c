@@ -33,7 +33,16 @@
  * Wave 49: a `size = count * sizeof(float)` local live across the copy-or-clear test gives the
  * destination its 29th neighbour (retail's r31) but computes the size once where retail computes
  * it in each arm (14 rows); colsim then also wants the destination data numbered between the
- * byte size and the count. fn_804443A0: colsim finds no single change (values r31, i r26). */
+ * byte size and the count. fn_804443A0: colsim finds no single change (values r31, i r26).
+ * Wave 52 (R4): fn_80443A74's normal loop as a static inline with its own run/point/k gives
+ * retail's `li run,0; mr point,run` (wave 51's lever; probes/RenderWare_RpDMorph_W52R4c.py) but
+ * other volatile registers in the expansion (55 rows; no parameter or declaration order moves
+ * them, W52R4e/f; colsim wants the column counter j numbered with the declared locals), and
+ * walking the delta pointer itself loses retail's per-run copy (W52R4d). fn_804443A0: the start
+ * loop as an inline stepping the weights parameter (60 rows) and spellings of the weights read
+ * (casts, getters, an index, a u8/u32 pointer) leave the load in the variable, never retail's
+ * `lwz r0` + `mr r31,r0` (W52R4.py, W52R4b.py). fn_80444088: the count's type and the byte
+ * size's spelling at memcpy/memset change nothing (W52R4g). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
