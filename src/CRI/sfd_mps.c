@@ -23,6 +23,16 @@
  * fn_803F2BB8 and fn_803F322C.
  * Wave 47 (agent c8): fn_803F1AF0 matches with the stream-joint clear loop as an inline
  * (SfdMpsClearStm): the counter, a local of an expanded inline, starts as a copy of the zero.
+ * Wave 51 (agent C4): fn_803F2528's switch has case 0 with the default (retail's tree tests 1
+ * first, the default block last) and SfdMpsUpdNum returns the count it stores (retail reads it
+ * back through the inline's work pointer); one row is left, a clrlwi retail puts on the fourth
+ * byte before `== 0xB8` (u8/s32/u16 locals, casts, masks, a byte getter and a u8-parameter
+ * inline all lose it: probes/CRI_sfd_mps_C4.py). fn_803F1CB0 (72 -> 26 rows) expands
+ * SfdMpsUpdNum and SfdMpsRate (inline locals sit lowest in the frame, the loop's record above
+ * the rate's), declares mps ahead of w, reads w again through SfdMpsWorkOf, and forms the input
+ * entry's address before the length test (n then takes r4); left: the tail's info and w in each
+ * other's volatile register (colsim: w's getter would have to be numbered above info's result,
+ * probes/CRI_sfd_mps_C4b..g.py).
  */
 #include <CRI/c6.h>
 
@@ -271,7 +281,7 @@ s32 fn_803F3428(void) {
     return 0;
 }
 
-static inline void SfdMpsUpdNum(SfdMpsHn *hn) {
+static inline s32 SfdMpsUpdNum(SfdMpsHn *hn) {
     SfdMpsWork *w = hn->work;
     void *mps = w->mps;
     SfdMpsStm stm;
@@ -285,6 +295,7 @@ static inline void SfdMpsUpdNum(SfdMpsHn *hn) {
     }
     w->x08 = n8;
     w->x04 = n4;
+    return w->x04;
 }
 
 static inline SfdMpsInfo *SfdMpsFrmInfo(SfdMpsHn *hn) {
@@ -740,13 +751,13 @@ s32 fn_803F2528(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
             v = a;
             break;
         case 2:
-            SfdMpsUpdNum(hn);
-            if (hn->work->x04 >= 2) {
+            if (SfdMpsUpdNum(hn) >= 2) {
                 v = 2;
             } else {
                 v = a;
             }
             break;
+        case 0:
         default:
             v = a;
             break;
@@ -881,39 +892,39 @@ s32 fn_803F202C(SfdMpsHn *hn, s32 sj, u8 *buf, s32 len, s64 pts) {
     return 1;
 }
 
+static inline SfdMpsWork *SfdMpsWorkOf(SfdMpsHn *hn) {
+    return hn->work;
+}
+
+static inline void SfdMpsRate(SfdMpsHn *hn, void *mps) {
+    SfdMpsStm stm;
+    fn_803D4A08(mps, &stm, 1);
+    if (stm.x10 != -1) {
+        hn->x928 = stm.x10;
+    }
+}
+
 void fn_803F1CB0(SfdMpsHn *hn) {
-    SfdMpsStm st;
-    s32 n8;
-    s32 n4;
-    s32 i;
     s32 a;
     s32 b;
     s32 c;
     s32 lim;
+    SfdMpsHn *e;
     s32 n;
-    SfdMpsWork *w;
     void *mps;
+    SfdMpsWork *w;
     SfdMpsSys sys;
-    SfdMpsStm stm;
     SfdMpsInfo *info;
-    w = hn->work;
-    mps = w->mps;
-    n8 = n4 = 0;
-    for (i = 0; i < 3; i++) {
-        fn_803D4A08(mps, &st, i);
-        n8 = (n8 > st.x08) ? n8 : st.x08;
-        n4 = (n4 > st.x0c) ? n4 : st.x0c;
-    }
-    w->x08 = n8;
-    w->x04 = n4;
+    SfdMpsUpdNum(hn);
     a = fn_803EF2A0(hn, hn->sja);
     b = fn_803EF2A0(hn, hn->sjv);
     c = fn_803EF2A0(hn, hn->sjp);
     if ((a | b | c) != 1 && fn_803EF2A0(hn, hn->sjin) == 1) {
+        e = (SfdMpsHn *)((u8 *)hn + hn->sjin * sizeof(SfdMpsEnt));
         n = hn->x008;
         lim = hn->xa64;
         if (n <= 0) {
-            n = hn->ent[hn->sjin].size;
+            n = e->ent[0].size;
         }
         if (n <= 0) {
             n = lim;
@@ -933,10 +944,7 @@ void fn_803F1CB0(SfdMpsHn *hn) {
     if (sys.x0c != -1 && sys.x0c > 0) {
         hn->x924 = sys.x0c;
     }
-    fn_803D4A08(mps, &stm, 1);
-    if (stm.x10 != -1) {
-        hn->x928 = stm.x10;
-    }
+    SfdMpsRate(hn, mps);
     if (hn->x930 == -1) {
         hn->x930 = w->x08;
     }
@@ -954,7 +962,7 @@ void fn_803F1CB0(SfdMpsHn *hn) {
     }
     info = SfdMpsFrmInfo(hn);
     if (info != NULL) {
-        w = hn->work;
+        w = SfdMpsWorkOf(hn);
         if (w->x18 != 0x7FFFFFFFFFFFFFFFLL) {
             hn->xe88 = w->x18 - info->x20;
             if (info->valid == 0) {

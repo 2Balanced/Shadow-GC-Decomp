@@ -7,6 +7,7 @@ comments in `configure.py`.
 
 
 
+
 ## Retail DOL provenance
 
 `orig/GUPE8P/sys/main.dol` (SHA-1 `118ef49ebd45b371b6f514e0e1b6d1ba7cf12904`) can also be
@@ -14,6 +15,7 @@ recovered from a Ghidra program imported with a GameCube loader extension (langu
 `PowerPC:BE:32:Gekko_Broadway`). The loader keeps no original file bytes, so the DOL is rebuilt
 from the 2 text and 8 data blocks placed back to back after a 0x100 header, with the entry point
 at 0x80003154 and BSS from 0x8056ED40 to 0x805FB564. Check the SHA-1 afterwards.
+
 
 
 
@@ -29,6 +31,7 @@ at 0x80003154 and BSS from 0x8056ED40 to 0x805FB564. Check the SHA-1 afterwards.
   (`r.x = 0; r.y = 0;`), and `r.w`/`r.h` are read back from `RsGlobal`.
 - **RenderWare is 3.7.0.2.** `RwEngineGetVersion` at 0x80485D6C returns `0x37002`. RenderWare
   source that circulates online is leaked material; never use it as a reference.
+
 
 
 
@@ -132,6 +135,7 @@ probably let many otherwise-finished units link.
 
 
 
+
 ## Symbol map caveat
 
 The community `GUPE8P.map` and older Ghidra databases name about 13k functions by signature
@@ -140,6 +144,7 @@ matching against unrelated games. Examples are `cPlayer::PostPhysicsUpdate`,
 `_J3DGraphBase::*`, `_TRK_Hollywood_Revolution::*` and `_os::OSGetStackPointer` on tiny getters.
 These names are wrong for this game. Names backed by RTTI strings (`Player::Behavior::*`,
 `Weapon::*`, `SonicteamUSA::*`) or by hand analysis are reliable.
+
 
 
 
@@ -155,6 +160,7 @@ These names are wrong for this game. Names backed by RTTI strings (`Player::Beha
 
 REA needs Node 24 (it rejects Node 25) and a JDK 21 in `JAVA_HOME`, and it refuses Ghidra install
 paths containing `&`; a wrapper script can pin those and pass the install's 8.3 short path.
+
 
 
 
@@ -211,6 +217,7 @@ paths containing `&`; a wrapper script can pin those and pass the install's 8.3 
   `pair_symbols.py` cannot pair them).
 - `tools/ghidra/ImportDtkSymbols.java`: applies the non-placeholder names in `symbols.txt` to a
   Ghidra program, in headless or GUI mode.
+
 
 
 
@@ -324,6 +331,7 @@ it shrinks the DOL's own header by 32 bytes - the first differing words are in `
 
 
 
+
 ## Code-generation floors found by probing
 
 Spelled-out in `probes/`; each floor was confirmed by compiling many source spellings, not by
@@ -358,6 +366,7 @@ instructions at the call site.
 `Game/EffectScreenBlurRW3`'s `GetParam` instruction-identical, while regressing the prologue and
 call setup of `Game/RwCpp16`'s `fn_804535C8` and the axis rotation in
 `Game/UnkAxisRotation_80049778`. Keep it scoped to one function and measure each use.
+
 
 
 
@@ -487,6 +496,7 @@ build described above):
 
 
 
+
 ## Source levers measured in wave 40
 
 - **Two "floors" were the const lever.** `Game/EnemyArea.cpp`'s `Contains` and `fn_801A69A0` (26
@@ -522,6 +532,7 @@ build described above):
   function is defined (out of line) or both behind the caller (inline); no shape tried splits
   them, and it is all that keeps the two units from linking. (Wave 42: the records are in
   GC/2.7's own generation order; see "Exception records out of step with the code".)
+
 
 
 
@@ -573,6 +584,7 @@ Try these before recording a floor:
   the linker is not bound by it; see "Exception records out of step with the code".)
 - **`fnside.py` rows that differ only in a branch's printed target are not differences**: the
   target is printed as an offset in the object, and it moves when the function order differs.
+
 
 
 
@@ -644,6 +656,7 @@ Try these before recording a floor:
 
 
 
+
 ## Levers measured in wave 42 (link blockers)
 
 Five units whose functions all matched now link: `Game/NpcControlNoControl`,
@@ -710,6 +723,7 @@ Five units whose functions all matched now link: `Game/NpcControlNoControl`,
   sp_counted_base's late vtable is made at the control block's inlined base constructor (retail
   names it behind the control block). See the unit's header comment. (Wave 43: it links with weak
   mode vtables and the plain boost control block; see "Levers measured in wave 43".)
+
 
 
 
@@ -787,6 +801,7 @@ Two data-order rules came out of the same units:
 
 
 
+
 ## Levers measured in wave 42
 
 Four of six link blockers flipped (`Game/ResourceManagerTask`, `Game/AdvFolder` with the new
@@ -844,6 +859,7 @@ test units compiled with the game's flags, then confirmed in the units.
 - **Units whose functions all match can still have a stale stand-in name**: two units defining the same
   global stand-in (`UnusedAllocationFailure` in `SavedataAnalyzer` and `TextureUVAnimManagerTask`)
   link only while one of them is NonMatching; give stand-ins unit-specific names.
+
 
 
 
@@ -925,6 +941,7 @@ Six units whose functions all matched but whose relink was not byte-identical no
   under Python 3.14 on Windows, cannot start `objdump` through its forward-slash relative path;
   a walk that drops the duplicates retail keeps elsewhere and the never-referenced functions is
   what predicted these flips.
+
 
 
 
@@ -1047,6 +1064,7 @@ read back, weak copies that fold elsewhere left out) and each winner confirmed b
 
 
 
+
 ## Source levers measured in wave 43 (long tail and RenderWare)
 
 The long-tail and RenderWare passes of wave 43 flipped 22 units (with the link blockers above and
@@ -1141,6 +1159,7 @@ MetroTRK's vector table, 28 this wave). What closed them, by kind:
 
 
 
+
 ## Levers measured in wave 44 (g4: CSD library, pooled bases, register rank)
 
 Found with small test units compiled with the unit's flags (`build/t` scripts of the wave, not
@@ -1192,6 +1211,7 @@ test it are the pooled-object predicate and the reference counter of `TOC.c`).
 - **Locals of their own in each branch** instead of one pointer and size shared by the branches
   give `LoadFile` (`Game/csdLoader.cpp`) retail's registers: each branch's variables are coloured
   after the parameters and take the registers of parameters that are dead in that branch.
+
 
 
 
@@ -1265,6 +1285,7 @@ Seven functions closed and three units flipped (`RenderWare/RpDMorphGeometry`,
 
 
 
+
 ## The register allocator (wave 44)
 
 Register-order residues ("same instructions, other callee-saved registers", "f0 and f1 swapped")
@@ -1309,6 +1330,7 @@ registers, `--node N` a node's neighbours). What it showed, checked against smal
   (5) Before recording a register floor, diff the stack offsets too: `fn_800201D4` and
   `fn_8001EE0C` were listed as register-only for three waves while two locals stood in the other
   order and a vector was a named local instead of a temporary.
+
 
 
 
@@ -1383,6 +1405,7 @@ tables had not in three waves.
   no loop form reproduced; the SDK's `DoMount` shows the same tail blocks behind unrolled loops)
   and the float register numbering of `fn_8040BCD4` and `Game/MotionHalfKeyTrack`'s `fn_80415530`,
   which the declaration order of the named locals does not steer.
+
 
 
 
@@ -1575,6 +1598,7 @@ tried do not put it there.
 
 
 
+
 ## How GC/2.7 colours saved registers (wave 44)
 
 Measured with small test units compiled with the game's flags (one family of functions per
@@ -1667,6 +1691,7 @@ late: the local of an expanded inline function (`CopyPosition`).
 
 
 
+
 ## Source levers measured in wave 44 (RenderWare, third pass, agent w4)
 
 Four units flipped (`RenderWare/RwString`, `Rt2dStroke`, `RwStreamChunk`, `RtIntersection`) and
@@ -1718,6 +1743,7 @@ six more functions closed in units that stay open. What closed them:
 
 
 
+
 ## RenderWare, fourth pass (wave 45, agent w2)
 
 - **`li rD,0 -> symbol` is an address, not a dead zero.** A small-data address formed for a later
@@ -1740,6 +1766,7 @@ six more functions closed in units that stay open. What closed them:
   by two where retail unrolls it by four (no loop spelling or unroll pragma changes the factor);
   `RwMatrix`'s optimiser reloads the axes the inlined error measures loaded (helpers through
   vector pointers and an inline identity measure do not make them common subexpressions).
+
 
 
 
@@ -1780,6 +1807,7 @@ functions stand in reverse definition order, and every one with a frame has an `
 
 
 
+
 ## Levers measured in wave 46 (game long tail, agent g1)
 
 Three units flipped (`Game/BkWorm`, `Game/SonicteamPadManager`, `Game/AudioDataBank`), all of them
@@ -1815,6 +1843,7 @@ place and why, where several hundred shapes over earlier waves had not.
   29 neighbours because the inline `FileExists` keeps two coalesced copies of the file system
   (call result and local); one fewer would very probably close both. `Game/EggShadowAndroid`'s
   `vfDisp_0x64` has `this` at 27 (28 with the handle in a local) and needs 29.
+
 
 
 
@@ -1864,6 +1893,7 @@ place and why, where several hundred shapes over earlier waves had not.
 
 
 
+
 ## SDK and runtime, wave 47 (agent s1)
 
 - **`MSL_Common/Src/strtold` linked** with tools/alloctrace.py. Retail colours the parameters
@@ -1896,6 +1926,7 @@ place and why, where several hundred shapes over earlier waves had not.
 
 
 
+
 ## SDK and runtime, wave 49 (agent s2)
 
 - **tools/colsim.py reads GC/1.2.5n traces.** The unit's compiler in build.ninja picks the tracer
@@ -1921,6 +1952,7 @@ place and why, where several hundred shapes over earlier waves had not.
 - **Inline numbering in 1.2.5n (from the reverb traces).** An expansion's parameters are numbered
   among the expansion's temporaries (in reverse, the later call first), and its declared local and
   result in a later group; no spelling of the local moved it into the first group.
+
 
 
 
@@ -1957,6 +1989,7 @@ Read with `tools/alloctrace.py`; `RenderWare/RpInterpolatorGameCube` linked (30 
   first, `#pragma scheduling off` shows); `RpMultiTextureGameCube`'s strip lookups (the second
   INDEX() temporary is coloured first in every spelling); `RpGameCubeVertex`'s `fn_80465ED4` (the
   inline switch's result is coloured before the strength-reduced weld offset).
+
 
 
 
@@ -2004,6 +2037,7 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
 
 
 
+
 ## SDK and runtime, wave 49 (agent s1)
 
 - **The global allocation operators are `Runtime.PPCEABI.H/New.cp`** (0x803A0208-0x803A03BC, linked).
@@ -2033,6 +2067,7 @@ Five functions closed (`RwFreeList`'s `fn_804800DC`, `RwPowerPipe`'s `fn_8049B8B
   compiles to identical code: GC/1.2.5n canonicalises these index expressions before the loop
   passes, so the induction value's creation time is not steered by the spelling. Loop forms of the
   line restart (for(;;), do, while) are identical or worse. Details in the unit header.
+
 
 
 
@@ -2146,6 +2181,7 @@ Findings on the known scheduling residues:
 
 
 
+
 ## Pooled-base order and leftover branches (wave 50, agent C3)
 
 - **Two pooled bases: the section the unit pooled first gets the higher register.** When a
@@ -2166,6 +2202,7 @@ Findings on the known scheduling residues:
 - **A plain local initialised from an inline's result is a copy** that the allocator deletes;
   the block is then scheduled a second time after allocation. A `const` block-scope local is
   the result itself (fn_8040543C's SetFrmBufs frame size, schedule fixed).
+
 
 
 
@@ -2204,6 +2241,7 @@ waves of blind shapes):
 
 
 
+
 ## Levers measured in wave 50 (CRI/mpv_pic, agent C2)
 
 - **Long runs of stores are split into basic blocks, and a base pointer folds only inside the block
@@ -2232,6 +2270,7 @@ waves of blind shapes):
 
 
 
+
 ## A loop in its own inline, and .bss kept whole (wave 51, agent C3)
 
 - **Hoisted constants become copies of the counter only when the loop's counter belongs to an
@@ -2248,6 +2287,7 @@ waves of blind shapes):
   CRI/cftcnv.c's 8-byte-aligned tables): a separate `#pragma force_active` array was still dropped
   by our link in this C unit; one 0x18-byte object (dtk's size for the symbol) holding the handle
   and the unused words links.
+
 
 
 
@@ -2270,6 +2310,7 @@ waves of blind shapes):
   scheduling (no extra fmr in the first pass, unlike the integer copies of wave 50).
 - **autowant needs the mangled name for the objects** when the compiler's name differs (C++
   methods): wrap it so fnside reads the mangled symbol, else it aligns 0 nodes.
+
 
 
 
@@ -2297,6 +2338,7 @@ waves of blind shapes):
   Not closed.
 
 
+
 ## Levers measured in wave 51 (CRI ADX, agent C5)
 
 - **A conversion copy into a call's parameter forces the second scheduling pass.** CRI/gcci's
@@ -2322,6 +2364,7 @@ waves of blind shapes):
   folding of three induction pointers (13 rows).
 
 
+
 ## The copied zero and inline loops (wave 51, agent R5)
 
 - **`li i,0; mr off,i; mr val,i` means the loop was expanded from an inline function.** GC/2.7
@@ -2336,3 +2379,26 @@ waves of blind shapes):
   registers left, which colsim ties to the counter's index relative to the caller's size copy).
 - A caller variable updated by the inline through a pointer (`*&lists`) stays the caller's node;
   the same value passed by value and stepped in the inline is a copy with a register of its own.
+
+## Address folding and switch trees (wave 51, CRI SFD remainder, agent C4)
+
+- **Two kinds of base folding.** A pointer moved in place (`buf -= 6`) has its uses rewritten
+  onto the incoming register before allocation (`lbz r4,-5(r5)`...) and its `addi` sunk to the
+  end of the block (schedtrace shows the input). Retail's "only the first use folded" is the
+  other kind: the uses reach the allocator on the moved pointer and a post-allocation pass folds
+  the `addi` into each following use until the old register is overwritten, which the first load
+  does (`subi r28,r5,6; lbz r5,-6(r5); lbz r4,1(r28)`). `p = buf -= 6;` with the loads through
+  `p` gives the second kind while `buf` keeps its parameter's register; `p = buf; buf -= 6`,
+  `buf = p - 6`, casts and `buf = &buf[-6]` all give the first. Closed CRI/sfd_sfh fn_803F11A4.
+- **Switch trees.** GC/2.7 tested case 2 first for `case 1/case 2/default`; retail's `cmpwi 1;
+  beq; bge; b default; cmpwi 3; bge default` is the tree for cases 0, 1 and 2 with case 0 on the
+  default label (`case 0: default:` written last puts the default block last as retail has it;
+  CRI/sfd_mps fn_803F2528).
+- **Frame order of two expanded inlines' locals.** fn_803F1CB0 (CRI/sfd_mps) needed both of its
+  same-sized records as inline locals (the earlier expansion higher in the frame); one inline and
+  one named local put them the other way round.
+- **Unsolved here:** a `clrlwi r0,r0,24` retail keeps on a loaded byte before `subfic 0xB8`
+  (fn_803F2528), the converters of CRI/sfd_time (retail adds the terms as written,
+  `m*K1 + (((h*K2 + s*K3) + f*1000) + half*500)`; a flat sum of the five terms gives that
+  association under GC/2.7 too, but not retail's registers), sfd_pts fn_803FBE08 (its hn + 0x3554
+  is folded into hn whatever the spelling, including the double assignment above).

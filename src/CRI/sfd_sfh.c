@@ -156,30 +156,28 @@ void fn_803F12BC(SfdHdrInfo *info) {
     info->size = 0;
 }
 
-/* NonMatching (9 rows). Wave 50 (S1, tools/schedtrace.py): the first code's block reaches the
- * scheduler with all four loads addressed from the incoming pointer (-6..-3(r5)) and `buf -= 6`
- * (addi r28) sunk to the end of the block, so the loads go by height (buf[1] frees two, then
- * buf[0]). Retail forms r28 first and loads buf[1..3] through it, only buf[0] from -6(r5): its
- * input already differs (the address propagation), so this is not a scheduler choice; the
- * probes/CRI_sfd_sfh*.py spellings (pointer locals, buf[-6], inline readers, casts) stay at 9 to
- * 34 rows. */
+/* `p = buf -= 6` (wave 51, C4): a second name for the moved pointer keeps GC/2.7's address
+ * propagation from sinking `buf -= 6` behind the loads, so the loads reach the allocator on r28
+ * and only the first is folded back into -6(r5) after allocation, as in retail; buf keeps its
+ * parameter's register. */
 
 s32 fn_803F11A4(SfdHdrHn *hn, s32 type, u8 *buf, s32 len, s32 *out) {
     void *sfh;
     s32 hdr;
     s32 ok;
     s32 code;
+    u8 *p;
     *out = 0;
     if (type != 2) {
         return 0;
     }
-    buf -= 6;
+    p = buf -= 6;
     len += 6;
-    code = (buf[0] << 8) | buf[1];
+    code = (p[0] << 8) | p[1];
     code <<= 8;
-    code |= buf[2];
+    code |= p[2];
     code <<= 8;
-    code |= buf[3];
+    code |= p[3];
     if (code != 0x1BF) {
         code = (buf[-2] << 8) | buf[-1];
         code <<= 8;
