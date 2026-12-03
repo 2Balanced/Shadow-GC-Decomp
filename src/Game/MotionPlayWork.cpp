@@ -79,7 +79,17 @@
  * reaches no fix in colsim), fn_804165D8 has many values in other registers (retail keeps count in
  * r0 and the first loop's counter in r11); fn_8041DBD4 and fn_8041ED8C are unchanged (retail's
  * graph needs a cost push: target is coloured last; colsim's greedy with neighbours and costs
- * leaves 9 and 11 wrong). */
+ * leaves 9 and 11 wrong).
+ * Wave 51 (probes/Game_MotionPlayWork_W51*.py): the unit's @N names count the compiler's temporaries
+ * (each expanded inline call such as TopMatrix() or StackTop() and each split web of a reused local
+ * takes one number, a declared local none), and retail's names equal ours, so retail's functions
+ * have exactly our count of them: a shape that adds or drops one renames every later constant.
+ * Within that count: fn_8041DBD4 80 -> 35 rows (the identity matrix taken through a declared block
+ * local `unit`, the two stack-top copies through StackTop(), the first loop's own counter c and
+ * index ii); its graph now gets stuck like retail's, so target is spilled first and takes r17, as
+ * in retail; 8 values are still off. fn_804175C8 27 -> 18 rows (the last root loop with its own
+ * counter n and index idx, two StackTop() copies in it). fn_8041ED8C does not move with any
+ * per-loop variable, NULL-matrix wrapper or StackTop(); fn_804165D8 differs in scheduling as well. */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -1683,18 +1693,20 @@ extern "C" void fn_8041DBD4(void *data) {
     Mtx34f matrix;
     Mtx34f result;
     int i;
+    int c;
+    int ii;
     int j;
     int other;
     int parent;
     Vec3f *angles;
 
-    for (i = 0; i < list->m_count; i++) {
-        index = list->m_order[i];
-        if (index == -1) {
+    for (c = 0; c < list->m_count; c++) {
+        ii = list->m_order[c];
+        if (ii == -1) {
             break;
         }
-        s_done[index] = 0;
-        s_rootSet[index] = 0;
+        s_done[ii] = 0;
+        s_rootSet[ii] = 0;
     }
     fn_8040C204(lbl_805F13A8);
     do {
@@ -1735,9 +1747,12 @@ extern "C" void fn_8041DBD4(void *data) {
             z = 65536.0f * angles->z / 6.2831855f;
             if (s_isParent[index] != 0) {
                 if (s_rootSet[index] == 0) {
-                    fn_8040B6F8(TopMatrix());
+                    {
+                        Mtx34f *unit = TopMatrix();
+                        fn_8040B6F8(unit);
+                    }
                     ROTATE_ZYX(x, y, z);
-                    fn_8040C148(&s_matrices[index], fn_80411700(lbl_805F13A8));
+                    fn_8040C148(&s_matrices[index], StackTop());
                     s_rootSet[index] = 1;
                 }
                 continue;
@@ -1753,9 +1768,12 @@ extern "C" void fn_8041DBD4(void *data) {
             if (s_rootSet[index] != 0) {
                 src = &s_matrices[index];
             } else {
-                fn_8040B6F8(TopMatrix());
+                {
+                    Mtx34f *unit = TopMatrix();
+                    fn_8040B6F8(unit);
+                }
                 ROTATE_ZYX(x, y, z);
-                fn_8040C148(&matrix, fn_80411700(lbl_805F13A8));
+                fn_8040C148(&matrix, StackTop());
                 src = &matrix;
             }
             if (((MotionBlend *)entries[++k])->m_flags & 1) {
@@ -4327,6 +4345,8 @@ inline MotionLayer *LayerAt(MotionPlayWork *work, int index) {
     return &work->m_layers[index];
 }
 extern "C" void fn_804175C8(MotionPlayWork *work) {
+    int n;
+    int idx;
     int j;
     int index;
     int moved = 0;
@@ -4548,23 +4568,23 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
                 }
             }
         } while (again);
-        for (i = 0; i < work->m_layerCount; i++) {
-            index = work->m_order[i];
-            if (index == -1) {
+        for (n = 0; n < work->m_layerCount; n++) {
+            idx = work->m_order[n];
+            if (idx == -1) {
                 break;
             }
-            layer = &work->m_layers[index];
+            layer = &work->m_layers[idx];
             if (!(layer->m_flags & 4)) {
                 continue;
             }
-            if (i == 0) {
+            if (n == 0) {
                 fn_8040B6F8(TopMatrix());
                 fn_8040B59C(TopMatrix(), &rootMove);
                 fn_8040BAC4(TopMatrix(), &work->m_rootMatrix);
-                fn_8040C148(&work->m_rootMatrix, fn_80411700(lbl_805F13A8));
+                fn_8040C148(&work->m_rootMatrix, StackTop());
             }
-            if (work->m_parents[index] == -1) {
-                fn_800091D0(&position, &s_roots[index]);
+            if (work->m_parents[idx] == -1) {
+                fn_800091D0(&position, &s_roots[idx]);
             }
             root.x = rootMove.x - position.x;
             root.y = rootMove.y - position.y;
@@ -4573,7 +4593,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
             fn_8040B6F8(top);
             fn_8040B59C(TopMatrix(), &root);
             fn_8040BAC4(TopMatrix(), &layer->m_matrix);
-            fn_8040C148(&layer->m_matrix, fn_80411700(lbl_805F13A8));
+            fn_8040C148(&layer->m_matrix, StackTop());
         }
         fn_8040C244(lbl_805F13A8);
     }
