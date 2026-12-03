@@ -4,6 +4,8 @@ instruction count assumed for the register-only case), and print the --want stri
 (node=retail register), with conflicts.  Then optionally run colsim's search.
 
     python tools/autowant.py -u RenderWare/X -s fn_ [--src FILE] [--cls 4] [--colsim] [--greedy N]
+
+C++ functions: -s takes the unmangled name the trace sees, --sym the mangled object symbol.
 """
 import argparse, difflib, os, re, sys, collections
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -24,6 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-u", required=True)
     ap.add_argument("-s", required=True)
+    ap.add_argument("--sym", default="", help="object symbol when it differs from -s (the mangled C++ name)")
     ap.add_argument("--src", default="")
     ap.add_argument("--cls", type=int, default=4)
     ap.add_argument("--colsim", action="store_true")
@@ -47,8 +50,9 @@ def main():
     g = out[a.s][a.cls][-1]
     g["cls"] = a.cls
     N, nreal = g["nodes"], g["nreal"]
-    ours = fnside.instructions(obj, a.s)
-    ret = fnside.instructions(os.path.join(ROOT, "build", "GUPE8P", "obj", a.u + ".o"), a.s)
+    sym = a.sym or a.s
+    ours = fnside.instructions(obj, sym)
+    ret = fnside.instructions(os.path.join(ROOT, "build", "GUPE8P", "obj", a.u + ".o"), sym)
     if len(ours) != len(ret):
         print("WARNING: counts differ ours %d retail %d" % (len(ours), len(ret)))
     # IR rows with their class registers resolved to (node or phys, colour)
