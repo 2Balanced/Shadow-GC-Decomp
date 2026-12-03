@@ -18,7 +18,23 @@
  * through `frsp` (store-to-load forwarding inside one block); GC/2.7 compares the registers and
  * reloads nothing. Abs through a double (AbsD) gives the reloads but rounds all three (215 rows);
  * a reference parameter, an if form, `x < 0 ? -x : x` and named locals in two orders give 206 to
- * 233 rows (about 200 as written). */
+ * 233 rows (about 200 as written).
+ * Wave 51 (agent M6; probes/Game_UnkSphereTriangle_8002483C_W51*.py): fn_80025E2C 206 -> 31 rows,
+ * same instruction count as retail: the std::max arguments as float(Abs(x)) (the functional cast
+ * makes a temporary that is stored and reloaded, the last one forwarded through frsp, as in
+ * retail), a + b and the first cross product as Vec3f locals, Abs(t0 / (t0 - t1)) written out three
+ * times, m declared at the top in z, y, x order, and `#pragma opt_propagation off` on the function
+ * (shapesearch). Left: about 10 float registers (autowant/colsim: no single renumbering fixes
+ * them) and the second eps product, which retail schedules after the cross product.
+ * fn_80024AC8 397 -> 214 rows: Above(v, p, n) as in Game/UnkSphereSweep (its normal call is then
+ * evaluated first), the contact's point and normal pointers as named locals before fn_8002483C
+ * (retail moves them through r0), radius squared in place, the plane node taken in the loop
+ * condition, and `#pragma opt_common_subs off` on the function: retail recomputes 0.001f + radius
+ * in each case of the region switch, which GC/2.7 otherwise keeps in a register (an inline
+ * helper, operand order and a first test written differently do not stop that). Left: 962
+ * instructions against 958 (reloads of the normal and of a list position that CSE off adds),
+ * &normal formed as node + 20 where retail adds 12 to &point (a sub-object and an inline helper
+ * do not change it), and registers. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>
@@ -153,7 +169,7 @@ inline float Abs(float x) {
 }
 
 /* How far v lies above the plane through p with normal n (times the normal's length). */
-inline float Above(const Vec3f &n, const Vec3f &v, const Vec3f &p) {
+inline float Above(const Vec3f &v, const Vec3f &p, const Vec3f &n) {
     return n.x * (v.x - p.x) + n.y * (v.y - p.y) + n.z * (v.z - p.z);
 }
 
@@ -161,25 +177,31 @@ inline float Above(const Vec3f &n, const Vec3f &v, const Vec3f &p) {
 
 /* Whether the segments from the origin to a and from b to b + c cross (meaning inferred), with
  * the vector routines inlined; nearest receives the crossing. */
+#pragma opt_propagation off
 extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3f *nearest) {
-    float abx = a->x + b->x;
-    float aby = a->y + b->y;
-    float abz = a->z + b->z;
-    float ma = std::max(std::max(Abs(a->x), Abs(a->y)), Abs(a->z));
-    float mb = std::max(std::max(Abs(b->x), Abs(b->y)), Abs(b->z));
-    float mc = std::max(std::max(Abs(c->x), Abs(c->y)), Abs(c->z));
-    float nx = c->y * b->z - c->z * b->y;
-    float ny = c->z * b->x - c->x * b->z;
-    float nz = c->x * b->y - c->y * b->x;
+    Vec3f ab;
+    ab.x = a->x + b->x;
+    ab.y = a->y + b->y;
+    ab.z = a->z + b->z;
+    float ma = std::max(std::max(float(Abs(a->x)), float(Abs(a->y))), float(Abs(a->z)));
+    float mb = std::max(std::max(float(Abs(b->x)), float(Abs(b->y))), float(Abs(b->z)));
+    float mc = std::max(std::max(float(Abs(c->x)), float(Abs(c->y))), float(Abs(c->z)));
+    Vec3f n;
+    float mz;
+    float my;
+    float mx;
+    n.x = c->y * b->z - c->z * b->y;
+    n.y = c->z * b->x - c->x * b->z;
+    n.z = c->x * b->y - c->y * b->x;
     float eps = 0.0001f * (mc * mb);
-    if (Abs(nx) <= eps && Abs(ny) <= eps && Abs(nz) <= eps) {
+    if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
         eps = 0.0001f * (mc * ma);
-        nx = c->y * a->z - c->z * a->y;
-        ny = c->z * a->x - c->x * a->z;
-        nz = c->x * a->y - c->y * a->x;
-        if (Abs(nx) <= eps && Abs(ny) <= eps && Abs(nz) <= eps) {
+        n.x = c->y * a->z - c->z * a->y;
+        n.y = c->z * a->x - c->x * a->z;
+        n.z = c->x * a->y - c->y * a->x;
+        if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
             float da = c->x * a->x + c->y * a->y + c->z * a->z;
-            float dab = c->x * abx + c->y * aby + c->z * abz;
+            float dab = c->x * ab.x + c->y * ab.y + c->z * ab.z;
             float cc = c->x * c->x + c->y * c->y + c->z * c->z;
             if ((da < 0.0f && dab < 0.0f) || (cc < da && cc < dab)) {
                 return false;
@@ -214,28 +236,28 @@ extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3
             return true;
         }
     }
-    float mx = c->y * nz - c->z * ny;
-    float my = c->z * nx - c->x * nz;
-    float mz = c->x * ny - c->y * nx;
-    if ((a->x * mx + a->y * my + a->z * mz) * (abx * mx + aby * my + abz * mz) > 0.0f) {
+    mx = c->y * n.z - c->z * n.y;
+    my = c->z * n.x - c->x * n.z;
+    mz = c->x * n.y - c->y * n.x;
+    if ((a->x * mx + a->y * my + a->z * mz) * (ab.x * mx + ab.y * my + ab.z * mz) > 0.0f) {
         return false;
     }
-    mx = b->y * nz - b->z * ny;
-    my = b->z * nx - b->x * nz;
-    mz = b->x * ny - b->y * nx;
+    mx = b->y * n.z - b->z * n.y;
+    my = b->z * n.x - b->x * n.z;
+    mz = b->x * n.y - b->y * n.x;
     float t0 = -(a->x * mx + a->y * my + a->z * mz);
     float t1 = (c->x - a->x) * mx + (c->y - a->y) * my + (c->z - a->z) * mz;
     if (t0 * t1 > 0.0f) {
         return false;
     }
     if (nearest != 0) {
-        float t = t0 / (t0 - t1);
-        nearest->x = c->x * Abs(t);
-        nearest->y = c->y * Abs(t);
-        nearest->z = c->z * Abs(t);
+        nearest->x = c->x * Abs(t0 / (t0 - t1));
+        nearest->y = c->y * Abs(t0 / (t0 - t1));
+        nearest->z = c->z * Abs(t0 / (t0 - t1));
     }
     return true;
 }
+#pragma opt_propagation reset
 
 /* The same through the game's vector routines. */
 extern "C" bool fn_800259C0(const Vec3f *a, const Vec3f *b, const Vec3f *c, ColliVector *nearest) {
@@ -332,6 +354,7 @@ inline float SegmentDistanceSq(float x, float y, float z, const Vec3f &segment) 
  * A triangle that lies on one of the planes, or on the triangles or contacts of results, is
  * skipped; so is one the sphere moves away from (move) or, unless both sides count, one the
  * sphere is behind (meanings inferred). */
+#pragma opt_common_subs off
 extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, float *distance, s32 *type,
                             s32 *index, PlaneList *planes, CollisionResultList *results, const Vec3f *move,
                             bool contacts, bool bothSides, float radius) {
@@ -359,8 +382,8 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
 
     if (planes != 0) {
         PlaneIter it;
-        for (it = fn_80023AF0(planes); it.m_node != fn_80023AA0(planes).m_node; fn_80023ADC(&it, 0)) {
-            PlaneNode *plane = it.m_node;
+        PlaneNode *plane;
+        for (it = fn_80023AF0(planes); (plane = it.m_node) != fn_80023AA0(planes).m_node; fn_80023ADC(&it, 0)) {
             if (!bothSides) {
                 if (plane->m_normal.x * (v[0]->x - plane->m_point.x) + plane->m_normal.y * (v[0]->y - plane->m_point.y) +
                             plane->m_normal.z * (v[0]->z - plane->m_point.z) <
@@ -387,15 +410,18 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
                 if (!bothSides) {
                     if (it.m_node->m_hit != 0) {
                         const Vec3f *p = fn_8001E9BC(it.m_node->m_hit);
-                        if (Above(*shape->GetNormal(), *v[0], *p) < 0.0001f && Above(*shape->GetNormal(), *v[1], *p) < 0.0001f &&
-                            Above(*shape->GetNormal(), *v[2], *p) < 0.0001f) {
+                        if (Above(*v[0], *p, *shape->GetNormal()) < 0.0001f && Above(*v[1], *p, *shape->GetNormal()) < 0.0001f &&
+                            Above(*v[2], *p, *shape->GetNormal()) < 0.0001f) {
                             return false;
                         }
                     }
                 } else {
                     UnkColliHit_8002686C *hit = it.m_node->m_hit;
-                    if (hit != 0 && fn_8002483C(v[0], &normal, fn_8001E9BC(hit), fn_800266D4(hit))) {
-                        return false;
+                    if (hit != 0) {
+                        const Vec3f *p = fn_8001E9BC(hit);
+                        if (fn_8002483C(v[0], &normal, p, fn_800266D4(hit))) {
+                            return false;
+                        }
                     }
                 }
             } else if (!bothSides) {
@@ -413,8 +439,12 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
                 }
             } else {
                 UnkColliHit_8002686C *hit = it.m_node->m_hit;
-                if (hit != 0 && fn_8002483C(v[0], &normal, fn_8001E9BC(hit), fn_800266D4(hit))) {
-                    return false;
+                if (hit != 0) {
+                    const Vec3f *p = fn_8001E9BC(hit);
+                    const Vec3f *n = fn_800266D4(hit);
+                    if (fn_8002483C(v[0], &normal, p, n)) {
+                        return false;
+                    }
                 }
             }
         }
@@ -450,8 +480,8 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         q.z = dz;
         projection = pz;
     }
-    float radiusSq = radius * radius;
-    if (0.001f + radiusSq < projection) {
+    radius *= radius;
+    if (0.001f + radius < projection) {
         return false;
     }
     fn_80020F48(&e1, &e2, &q, &normal, &s, &t);
@@ -532,7 +562,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         }
         break;
     case 0x10:
-        if (0.001f + radiusSq < dx * dx + dy * dy + dz * dz) {
+        if (0.001f + radius < dx * dx + dy * dy + dz * dz) {
             return false;
         }
         out.x = center->x - dx;
@@ -549,7 +579,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         dy -= e1.y;
         dx -= e1.x;
         dz -= e1.z;
-        if (0.001f + radiusSq < dx * dx + dy * dy + dz * dz) {
+        if (0.001f + radius < dx * dx + dy * dy + dz * dz) {
             return false;
         }
         out.x = center->x - dx;
@@ -566,7 +596,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         dy -= e2.y;
         dx -= e2.x;
         dz -= e2.z;
-        if (0.001f + radiusSq < dx * dx + dy * dy + dz * dz) {
+        if (0.001f + radius < dx * dx + dy * dy + dz * dz) {
             return false;
         }
         out.x = center->x - dx;
@@ -580,7 +610,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         }
         break;
     case 2: {
-        if (0.001f + radiusSq < SegmentDistanceSq(dx, dy, dz, e1)) {
+        if (0.001f + radius < SegmentDistanceSq(dx, dy, dz, e1)) {
             return false;
         }
         Vec3f from(dx - px, dy - py, dz - pz);
@@ -600,7 +630,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         break;
     }
     case 4: {
-        if (0.001f + radiusSq < SegmentDistanceSq(dx, dy, dz, e2)) {
+        if (0.001f + radius < SegmentDistanceSq(dx, dy, dz, e2)) {
             return false;
         }
         Vec3f from(dx - px, dy - py, dz - pz);
@@ -626,7 +656,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         e2.x -= e1.x;
         dz -= e1.z;
         e2.z -= e1.z;
-        if (0.001f + radiusSq < SegmentDistanceSq(dx, dy, dz, e2)) {
+        if (0.001f + radius < SegmentDistanceSq(dx, dy, dz, e2)) {
             return false;
         }
         Vec3f from(dx - px, dy - py, dz - pz);
@@ -655,6 +685,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
     }
     return true;
 }
+#pragma opt_common_subs reset
 
 /* Where the lines a + s * b and t * d meet (an out-of-line call of fn_80020F48). */
 extern "C" void fn_80024AA8(const Vec3f *a, const Vec3f *b, const Vec3f *c, const Vec3f *d, float *s, float *t) {

@@ -48,7 +48,14 @@
  * all, int saved registers r23/r24 now swapped), but the corners' px/py/pz are still coloured
  * ahead of 0.001f + radius (f26, retail f28) and of the inverse-length group (retail f24, f30,
  * f29, f28). Kept in the plain form, since the inline needs a size pragma the original build
- * would not have had. */
+ * would not have had.
+ * Wave 51 (agent M6, probes/Game_UnkSphereSweep_800221A8_W51.py): fn_80023B28 with seg's
+ * components as named locals for ss (and the later dot product and offsets), or with a Vec3f copy
+ * of *seg, still has its loads value-numbered into the cross product (99 to 151 rows, fused ss);
+ * CrossRw as a plain static or extern function is called out of line (116 rows). GC/2.7 value-numbers
+ * loads across blocks here, so retail's reload is not a missing CSE of a later block. fn_800221A8:
+ * autowant (float class) lists 16 saved-register nodes off; colsim's search on this 663-node graph
+ * did not finish in 15 minutes. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>
