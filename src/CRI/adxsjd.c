@@ -14,7 +14,15 @@
  * emitted out of line, .text +568). fn_803B6C6C: autowant says len (a declared local) must be
  * numbered after the hoisted 0x80000000 (65.5..76.5) or n before it; len as a block local, an
  * inline's local or result, a const block local, the loop as a void inline and the constant as
- * an inline parameter all leave it a frontend-numbered local (probes/CRI_adxsjd_w52C3.py). */
+ * an inline parameter all leave it a frontend-numbered local (probes/CRI_adxsjd_w52C3.py).
+ * Wave 54 (C3): fn_803B6C6C's third option (n's call result numbered below the constant) does not
+ * come either: the result is always a back-end copy of r3 (v77), whether stored in n, len, k or a
+ * fresh local, with opt_lifetimes and opt_propagation off; for/while/goto loop shapes leave the
+ * hoisted lis at v65. fn_803B67C0: memset's length is a second node (mr r27,r25) unless memset is
+ * declared with an s32 length or opt_lifetimes is off; under opt_lifetimes off colsim wants adxb
+ * numbered after the decode-end inline's locals, len above i, and that inline's n between m and
+ * n (4 renumberings); adxb read through sjd->adxb in place is worse (86-104 rows)
+ * (probes/CRI_adxsjd_w54C3*.py). */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);

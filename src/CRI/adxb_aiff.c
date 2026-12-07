@@ -7,13 +7,17 @@
  * with rlwinm, as retail does (adxb_au.c's fn_803B9A54 is the same loop). fn_803B90A4, the chunk
  * parser: wave 53 took it from 91 to 23 rows with '#pragma opt_propagation off' (the tag's gather
  * then stays where it is assigned, ahead of the size, instead of being sunk into its compare, in
- * the header and in the loop) and the end written p + size - 4. Left: AIFF_RD16B, where retail
- * shifts the high byte with rlwinm 8,8,23 (mask 0xFFFF00) and inserts the low byte with rlwimi
- * 0,24,31; GC/2.7 inserts the high byte into the low one in every |-spelling tried (casts, masks,
- * s8 reads, inline helpers, pragmas; `+` gives retail's rlwinm and an add); and two register pairs
- * (expo/mant in the COMM case; the SSND size, which autowant wants numbered as a late back-end
- * temporary, ~v182: as an inline's local, an inline parameter or a bare expression it stays low).
- * probes/CRI_adxb_aiff_w53C3.py. */
+ * the header and in the loop) and the end written p + size - 4. Wave 54 (23 -> 17 rows): the
+ * 16-bit channel and bit counts are read with the high byte in a kept s32 local `hi` (only
+ * opt_propagation off keeps it) and the low byte masked, ((u16)hi << 8) | (p[0] & 0xFF) in the
+ * other order: GC/2.7 then masks the shifted value (rlwinm 8,8,23) and inserts the low byte
+ * (rlwimi 0,24,31) as retail does; with p[1] read in place it inserts the high byte into the low
+ * one in every spelling. Left: one register triple in the SSND case. colsim wants the gathered
+ * chunk size numbered as a back-end temporary (~v182); it is always the optimizer's
+ * common-subexpression variable for the four uses of the swap (low-numbered among the split
+ * webs): a bare expression, an inline's local or parameter, other variables and the optimizer
+ * pragmas leave it there (an inline's local is numbered higher, still not enough).
+ * probes/CRI_adxb_aiff_w53C3.py, probes/CRI_adxb_aiff_w54C3*.py. */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -22,7 +26,6 @@ extern s32 fn_803C3E5C(void *adxpd);
 /* The chunk fields are read as little-endian words and swapped, as on the library's other hosts. */
 #define AIFF_RD16(p) ((p)[0] | ((p)[1] << 8))
 #define AIFF_RD32(p) ((p)[0] | ((p)[1] << 8) | ((p)[2] << 16) | ((p)[3] << 24))
-#define AIFF_RD16B(p) ((p)[0] | ((u16)(p)[1] << 8))
 #define AIFF_SWAP16(x) ((((x) >> 8) & 0xFF) | (((x) & 0xFF) << 8))
 #define AIFF_SWAP32(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24))
 
@@ -194,6 +197,7 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
     s32 size;
     u16 expo;
     u16 mant;
+    s32 hi; /* the high byte of a 16-bit field */
 
     p = hdr + 12;
     comm = 0;
@@ -222,11 +226,13 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
                     return NULL;
                 }
                 comm = 1;
-                *nch = AIFF_RD16B(p);
+                hi = p[1];
+                *nch = (p[0] & 0xFF) | ((u16)hi << 8);
                 *nch = AIFF_SWAP16(*nch);
                 *nsmpl = AIFF_RD32(p + 2);
                 *nsmpl = AIFF_SWAP32(*nsmpl);
-                *nbits = AIFF_RD16B(p + 6);
+                hi = p[7];
+                *nbits = (p[6] & 0xFF) | ((u16)hi << 8);
                 *nbits = AIFF_SWAP16(*nbits);
                 expo = AIFF_RD16(p + 8);
                 expo = AIFF_SWAP16(expo);

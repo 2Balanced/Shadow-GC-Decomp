@@ -3,10 +3,8 @@
  * second a pointer to that copyright string). Header writing (with the length from adx_dcd.c's
  * fn_803BC298), the end-of-stream writer, the block loop, the scrambled block writer, the ADPCM
  * quantizer and predictor, and the joint writer fn_803BF650. The output helpers are expanded.
- * NonMatching (3/7, fn_803BF188 now written): fn_803BE848 is 2 rows off (the first 16-bit store schedules its lha after
- * the joint pointer's copy), fn_803BEA78 (~57 rows: retail hoists &enc->sji out of the block loop
- * and walks both input loops from it), fn_803BEF54 (~36 rows, register choice in the quantizer
- * loop) and fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
+ * NonMatching (5/7): fn_803BEA78 (~52 rows: retail hoists &enc->sji out of the block loop and
+ * walks both input loops from it, and reads enc->pred[i] once per channel) and fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
  * is addressed through its own addi where retail folds it into the lfd, and the loop's pointer
  * copy takes r4 first; every instruction else matches). fn_803BF188 runs the block through the
  * predictor twice with the expanded helpers adxenc_SetHist, adxenc_Predict, adxenc_GetErr and
@@ -19,7 +17,21 @@
  * function order and sizes now follow retail's. fn_803BE848: schedtrace shows the first put16
  * block scheduled once (LHA and LWZ tie, source order puts the LHA first) while the second is
  * rescheduled after allocation (its LHA becomes an extsh of pad); casts, masks and a pointer
- * local for the store left it at 4 rows. */
+ * local for the store left it at 4 rows.
+ * Wave 54 (C3): fn_803BE848 matches with put16's destination in a pointer local kept by
+ * '#pragma opt_propagation off' around fn_803BE848 (the lwz of ck.data then reaches the scheduler
+ * ahead of the lha). fn_803BEF54 matches: the output byte is indexed (k from -1, out[++k] = 0,
+ * out[k] |= ...), so the base keeps its own +680 and the strength-reduced pointer subtracts 1 as
+ * retail does; the locals are declared err, qerr, dec, i, nib, per, out, pred (colsim: nib
+ * between per and i, the out address formed before the predictor's); and nib is stepped as its own
+ * statement after the store (nib++ inside the expression put the addi last). fn_803BF188: the
+ * loop's pointer copy (mr r4,r9) is placed between the constant's addi and lfd in the first
+ * scheduling pass because the load unit is busy that cycle (schedtrace), so the addi cannot be
+ * folded; dec in place of pred->next removes that load and gives the fold but drops retail's
+ * reload (5 rows); loop shapes, spellings of the conversion and the single pragmas do not move it.
+ * fn_803BEA78: pred/next read once into locals and &enc->sji as a local give retail's
+ * instruction count but colsim still wants n after the inline's locals and the last loop's i
+ * among the late values (probes/CRI_adx_encd_w54C3*.py). */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -260,11 +272,13 @@ static inline void adxenc_put16(SJ sj, void *v) {
     if (ck.len < 2) {
         sj->vtbl->f1c(sj, 0, &ck);
     } else {
-        *(s16 *)ck.data = *(s16 *)v;
+        s16 *d = (s16 *)ck.data;
+        *d = *(s16 *)v;
         sj->vtbl->f20(sj, 1, &ck);
     }
 }
 
+#pragma opt_propagation off
 s32 fn_803BE848(AdxEncObj *enc) {
     u8 b;
     s32 i;
@@ -294,6 +308,7 @@ s32 fn_803BE848(AdxEncObj *enc) {
     }
     return n;
 }
+#pragma opt_propagation reset
 
 /* Reads n samples of every channel into the block buffers; 0 if a channel has fewer. */
 static inline s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
@@ -409,14 +424,15 @@ void fn_803BEF54(AdxEncObj *enc, s32 ch) {
     s16 *err = enc->f110[ch];
     s16 *qerr = enc->f190[ch];
     s16 *dec = enc->f210[ch];
-    AdxEncPred *pred = enc->pred[ch];
-    u8 *out = enc->f2a8[ch] - 1;
-    s32 per = 8 / enc->f54;
-    s32 nib = 0;
     s32 i;
+    s32 nib = 0;
+    s32 per = 8 / enc->f54;
+    u8 *out = enc->f2a8[ch]; /* the block's output bytes, indexed by k */
+    AdxEncPred *pred = enc->pred[ch];
     s32 v;
     s32 q;
     s32 code;
+    s32 k = -1; /* the output byte being filled */
 
     for (i = 0; i < enc->f44; i++) {
         err[i] = adxenc_GetErr(pred, i);
@@ -433,9 +449,10 @@ void fn_803BEF54(AdxEncObj *enc, s32 ch) {
         dec[i] = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
         if (i % per == 0) {
             nib = 1;
-            *++out = 0;
+            out[++k] = 0;
         }
-        *out |= (s8)((u8)(code << (8 - enc->f54)) >> (8 - enc->f54) << (enc->f54 * (per - nib++)));
+        out[k] |= (s8)((u8)(code << (8 - enc->f54)) >> (8 - enc->f54) << (enc->f54 * (per - nib)));
+        nib++;
     }
 }
 
