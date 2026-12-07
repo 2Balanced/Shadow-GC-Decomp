@@ -77,6 +77,16 @@
  *   call-result copy as const, register, split from its call, cast, through an inline or with
  *   lifetimes/propagation off (W56G4h); near/far read through the camera where used (W56G4i)
  *   do not number them below case 1's uEnd/vEnd.
+ *   Wave 57 (agent G4, probes/Game_EffectShimmerRW3_W57G4*.py; research-notes wave 57, agent G4):
+ *   every saved GPR comes out retail's (189 rows, 10 blind) with the loop counters of both cases
+ *   declared once at the top (later webs), alpha as int and the raster read through a one-line
+ *   static inline; on top of that the floats declared C-style at the top give every saved float
+ *   but distance retail's register (202 rows). Not applied: both change the unit's @N count away
+ *   from retail's. The helper adds 3 names before Draw's first dynamic_cast, where this source has
+ *   retail's count; the later webs add 5 optimizer names where this source already has 16 more
+ *   than retail (@635 to @860 here, @662 to @871 in retail). Retail's Draw makes fewer
+ *   temporaries than this source; finding which ones (each conversion slot and each optimizer
+ *   temporary takes a name) comes before any further register shape.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
