@@ -47,29 +47,29 @@ int fn_803A8DA8(const void *a, const void *b, unsigned long n); /* memcmp */
 /* Record the entry and the exit of an API function in the trace ring. */
 static inline void adxf_TraceIn(s8 type, s32 a, s32 b, s32 c) {
     AdxfTrc *e;
-    lbl_805B361C = lbl_805B361C % 16;
-    e = &lbl_805B3640[lbl_805B361C];
-    lbl_805B3620[type]++;
+    adxf_trc_idx = adxf_trc_idx % 16;
+    e = &adxf_trc[adxf_trc_idx];
+    adxf_trc_cnt[type]++;
     e->type = type;
     e->flag = 0;
-    e->cnt = lbl_805B3620[type];
+    e->cnt = adxf_trc_cnt[type];
     e->a = a;
     e->b = b;
     e->c = c;
-    lbl_805B361C++;
+    adxf_trc_idx++;
 }
 
 static inline void adxf_TraceOut(s8 type, s32 a, s32 b, s32 c) {
     AdxfTrc *e;
-    lbl_805B361C = lbl_805B361C % 16;
-    e = &lbl_805B3640[lbl_805B361C];
+    adxf_trc_idx = adxf_trc_idx % 16;
+    e = &adxf_trc[adxf_trc_idx];
     e->type = type;
     e->flag = 1;
-    e->cnt = lbl_805B3620[type];
+    e->cnt = adxf_trc_cnt[type];
     e->a = a;
     e->b = b;
     e->c = c;
-    lbl_805B361C++;
+    adxf_trc_idx++;
 }
 #define ADXF_TRC_IN(t, x, y, z) adxf_TraceIn(t, (s32)(x), (s32)(y), (s32)(z))
 #define ADXF_TRC_OUT(t, x, y, z) adxf_TraceOut(t, (s32)(x), (s32)(y), (s32)(z))
@@ -102,11 +102,11 @@ static inline long adxf_ChkPrmGfr(long ptid, long flid) {
         fn_803BD09C("E9040828:'ptid' is range outside.");
         return -3;
     }
-    if (lbl_805B3744[ptid] == NULL) {
+    if (adxf_ptinfo[ptid] == NULL) {
         fn_803BD09C("E9040828:'ptid' is range outside.");
         return -3;
     }
-    if (flid < 0 || flid >= lbl_805B3744[ptid]->nfile) {
+    if (flid < 0 || flid >= adxf_ptinfo[ptid]->nfile) {
         fn_803BD09C("E9040828:'flid' is range outside.");
         return -3;
     }
@@ -128,7 +128,7 @@ long fn_803C52F8(long ptid, long flid, char *fname, void **dir, long *ofs, long 
         *nsct = -1;
         return ret;
     }
-    pt = lbl_805B3744[ptid];
+    pt = adxf_ptinfo[ptid];
     if (pt->type == 1) {
         sum = pt->top.l[0];
         sz32 = &pt->top.l[1];
@@ -208,7 +208,7 @@ long ADXF_Tell(AdxfHn *adxf) {
 static inline void adxf_FreeSj(AdxfHn *adxf) {
     AdxfSj *sj;
     if (adxf->sj != NULL && adxf->stopnw == 0) {
-        if (lbl_805B3740 == 1) {
+        if (adxf_dcinv == 1) {
             fn_803C52D8(adxf->buf, adxf->bufsize);
         }
         sj = adxf->sj;
@@ -275,7 +275,7 @@ long adxf_StopNw(AdxfHn *adxf) {
 static inline void adxf_ExecServer(void) {
     AdxfHn *adxf;
     long i;
-    adxf = lbl_805B3B44;
+    adxf = adxf_hn;
     for (i = 0; i < 16; i++, adxf++) {
         if (adxf->used == 1) {
             if (adxf->stat == 2) {
@@ -379,7 +379,7 @@ long adxf_ReadNw32(AdxfHn *adxf, long nsct, void *buf) {
     adxf->buf = buf;
     adxf->bufsize = size;
     adxf->sj = sj;
-    if (lbl_805B3740 == 1) {
+    if (adxf_dcinv == 1) {
         fn_803C52D8(adxf->buf, adxf->bufsize);
     }
     ret = adxf_ReadSj(adxf, nsct, adxf->sj);
@@ -418,8 +418,8 @@ long adxf_ReadSj32(AdxfHn *adxf, long nsct, void *sj) {
 void fn_803C5A64(void) {
     long i;
     for (i = 0; i < 16; i++) {
-        if (lbl_805B3B44[i].used == 1) {
-            fn_803C5AE8(&lbl_805B3B44[i]);
+        if (adxf_hn[i].used == 1) {
+            fn_803C5AE8(&adxf_hn[i]);
         }
     }
 }
@@ -456,8 +456,8 @@ static inline AdxfHn *adxf_CreateAdxFs(void) {
     AdxfHn *adxf = NULL;
     long i;
     for (i = 0; i < 16; i++) {
-        if (lbl_805B3B44[i].used == 0) {
-            adxf = &lbl_805B3B44[i];
+        if (adxf_hn[i].used == 0) {
+            adxf = &adxf_hn[i];
             break;
         }
     }
@@ -514,7 +514,7 @@ AdxfHn *fn_803C5DC4(long ptid, long flid) {
         } else {
             adxf->ofs = ofs;
             adxf->dir = dir;
-            adxf->fname = lbl_805B3744[ptid]->fname;
+            adxf->fname = adxf_ptinfo[ptid]->fname;
             adxf->fnsct = nsct;
             adxf->fofs = ofs;
             adxf->pos = 0;
@@ -576,18 +576,18 @@ long adxf_GetPtStat(long ptid) {
     long end;
     long sct;
     u8 *p;
-    if (ptid != lbl_805B3610) {
+    if (ptid != adxf_ld_ptid) {
         fn_803BD09C("E0041303:illigal parameter 'ptid'.(adxf_GetPtStat)");
         return -3;
     }
-    if (lbl_805B3614 == NULL && lbl_805B3610 != -1) {
-        return lbl_805B360C;
+    if (adxf_ld_hn == NULL && adxf_ld_ptid != -1) {
+        return adxf_ld_stat;
     }
-    lbl_805B360C = adxf_GetStat(lbl_805B3614);
-    if (lbl_805B360C != 3) {
-        return lbl_805B360C;
+    adxf_ld_stat = adxf_GetStat(adxf_ld_hn);
+    if (adxf_ld_stat != 3) {
+        return adxf_ld_stat;
     }
-    pt = lbl_805B3744[ptid];
+    pt = adxf_ptinfo[ptid];
     if (pt->type == 1) {
         top32 = pt->top.l;
         sz32 = top32 + 1;
@@ -596,19 +596,19 @@ long adxf_GetPtStat(long ptid) {
         sz16 = top16 + 1;
     }
     if (pt->nfile == 0) {
-        if (fn_803A8DA8(lbl_805B3F88, "AFS", 3) != 0) {
+        if (fn_803A8DA8(adxf_ld_tmpbuf, "AFS", 3) != 0) {
             fn_803BD09C("E0040701:Illigal format(not AFS).(adxf_GetPtStat)");
-            lbl_805B360C = 4;
+            adxf_ld_stat = 4;
             fn_803C6760();
-            return lbl_805B360C;
+            return adxf_ld_stat;
         }
-        p = (u8 *)lbl_805B3F88 + 4;
+        p = (u8 *)adxf_ld_tmpbuf + 4;
         n = adxf_Le32(p);
         if (n > 0x10000) {
             fn_803BD09C("E0040702:Illigal number of file.(adxf_GetPtStat)");
-            lbl_805B360C = 4;
+            adxf_ld_stat = 4;
             fn_803C6760();
-            return lbl_805B360C;
+            return adxf_ld_stat;
         }
         pt->nfile = pt->nfile16 = n;
         if (pt->type == 1) {
@@ -617,28 +617,28 @@ long adxf_GetPtStat(long ptid) {
             pt->size = ((pt->nfile + 1) * 2 + 0x11A) & ~3;
         }
         if (pt->type == 1) {
-            p = (u8 *)lbl_805B3F88 + 8;
+            p = (u8 *)adxf_ld_tmpbuf + 8;
             *top32 = adxf_Le32(p) / 2048;
         } else {
-            p = (u8 *)lbl_805B3F88 + 8;
+            p = (u8 *)adxf_ld_tmpbuf + 8;
             *top16 = adxf_Le32(p) / 2048;
         }
         i = 3;
     } else {
         i = 1;
     }
-    end = (lbl_805B3F8C << 11) / 4;
+    end = (adxf_ld_tbsize << 11) / 4;
     for (; i < end; i += 2) {
         if (pt->type == 1) {
-            p = (u8 *)lbl_805B3F88 + i * 4;
+            p = (u8 *)adxf_ld_tmpbuf + i * 4;
             n = adxf_Le32(p);
             sct = n / 2048;
             if (n % 2048 > 0) {
                 sct++;
             }
-            sz32[lbl_805B3618++] = sct;
+            sz32[adxf_ld_idx++] = sct;
         } else {
-            p = (u8 *)lbl_805B3F88 + i * 4;
+            p = (u8 *)adxf_ld_tmpbuf + i * 4;
             n = adxf_Le32(p);
             sct = n / 2048;
             if (n % 2048 > 0) {
@@ -646,27 +646,27 @@ long adxf_GetPtStat(long ptid) {
             }
             if (sct & 0xFFFF0000) {
                 fn_803BD09C("E2122501:AFS file has 128MB or more of inside file.(adxf_GetPtStat)");
-                lbl_805B360C = 4;
+                adxf_ld_stat = 4;
                 fn_803C6760();
-                return lbl_805B360C;
+                return adxf_ld_stat;
             }
-            sz16[lbl_805B3618++] = sct;
+            sz16[adxf_ld_idx++] = sct;
         }
-        if (lbl_805B3618 >= pt->nfile) {
-            lbl_805B360C = 3;
+        if (adxf_ld_idx >= pt->nfile) {
+            adxf_ld_stat = 3;
             fn_803C6760();
             break;
         }
     }
     if (i >= end) {
-        if (adxf_ReadNw(lbl_805B3614, lbl_805B3F8C, lbl_805B3F88) < 0) {
-            lbl_805B360C = 4;
+        if (adxf_ReadNw(adxf_ld_hn, adxf_ld_tbsize, adxf_ld_tmpbuf) < 0) {
+            adxf_ld_stat = 4;
             fn_803C6760();
         } else {
-            lbl_805B360C = lbl_805B3614->stat;
+            adxf_ld_stat = adxf_ld_hn->stat;
         }
     }
-    return lbl_805B360C;
+    return adxf_ld_stat;
 }
 
 /* ADXF_GetPtStat. */
@@ -680,10 +680,10 @@ long fn_803C6720(long ptid) {
 
 /* Ends a partition load: closes its handle. */
 void fn_803C6760(void) {
-    fn_803C5AE8(lbl_805B3614);
-    lbl_805B3614 = NULL;
-    lbl_805B3618 = 0;
-    lbl_805B3F8C = 0;
+    fn_803C5AE8(adxf_ld_hn);
+    adxf_ld_hn = NULL;
+    adxf_ld_idx = 0;
+    adxf_ld_tbsize = 0;
 }
 
 static inline long adxf_ChkPrmPt(long ptid, void *ptinfo) {
@@ -704,60 +704,60 @@ long fn_803C67A8(long ptid, long afs_ptid, long afs_flid, const char *fname, voi
     long ret;
     long fofs;
     long fnsct;
-    if (lbl_805B360C == 2) {
+    if (adxf_ld_stat == 2) {
         fn_803BD09C("E20040917 : It is impossible to load AFS files in parallel.");
         return -1;
     }
-    if (lbl_805B3614 != NULL) {
-        fn_803C5AE8(lbl_805B3614);
-        lbl_805B3614 = NULL;
+    if (adxf_ld_hn != NULL) {
+        fn_803C5AE8(adxf_ld_hn);
+        adxf_ld_hn = NULL;
     }
-    lbl_805B3610 = -1;
-    lbl_805B360C = 1;
+    adxf_ld_ptid = -1;
+    adxf_ld_stat = 1;
     if (tmpbuf == NULL) {
         fn_803BD09C("E1110701:'tmpbuf' is null.(load partition)");
-        lbl_805B360C = 4;
+        adxf_ld_stat = 4;
         return -3;
     }
     if (tbsize <= 0) {
         fn_803BD09C("E1110702:'tbsize' <= 0.(load partition)");
-        lbl_805B360C = 4;
+        adxf_ld_stat = 4;
         return -3;
     }
     ret = adxf_ChkPrmPt(ptid, ptinfo);
     if (ret < 0) {
-        lbl_805B360C = 4;
+        adxf_ld_stat = 4;
         return ret;
     }
-    if (lbl_805B3610 >= 0) {
+    if (adxf_ld_ptid >= 0) {
         fn_803BD09C("E0042401:multi-load partition.(load partition)");
-        lbl_805B360C = 4;
+        adxf_ld_stat = 4;
         return -1;
     }
-    lbl_805B360C = 2;
-    lbl_805B3610 = ptid;
-    lbl_805B3618 = 0;
+    adxf_ld_stat = 2;
+    adxf_ld_ptid = ptid;
+    adxf_ld_idx = 0;
     memset(ptinfo, 0, sizeof(AdxfPtInfo));
-    lbl_805B3744[ptid] = ptinfo;
+    adxf_ptinfo[ptid] = ptinfo;
     ptinfo->x00 = 0;
     if (fname == NULL) {
-        lbl_805B3614 = fn_803C5DC4(afs_ptid, afs_flid);
-        if (lbl_805B3614 == NULL) {
+        adxf_ld_hn = fn_803C5DC4(afs_ptid, afs_flid);
+        if (adxf_ld_hn == NULL) {
             fn_803BD09C("E9040804:can't open file.(load partition)");
-            lbl_805B360C = 4;
+            adxf_ld_stat = 4;
             return -1;
         }
         ret = fn_803C52F8(afs_ptid, afs_flid, ptinfo->fname, &dir, &fofs, &fnsct);
         if (ret < 0) {
-            lbl_805B360C = 4;
+            adxf_ld_stat = 4;
             return ret;
         }
         ptinfo->ofs = fofs;
     } else {
-        lbl_805B3614 = fn_803C6074(fname, dir, ofs, nsct);
-        if (lbl_805B3614 == NULL) {
+        adxf_ld_hn = fn_803C6074(fname, dir, ofs, nsct);
+        if (adxf_ld_hn == NULL) {
             fn_803BD09C("E9040804:can't open file.(load partition)");
-            lbl_805B360C = 4;
+            adxf_ld_stat = 4;
             return -1;
         }
         fn_803ACABC(ptinfo->fname, fname, 256);
@@ -766,12 +766,12 @@ long fn_803C67A8(long ptid, long afs_ptid, long afs_flid, const char *fname, voi
     ptinfo->dir = dir;
     ptinfo->x0E = 0;
     ptinfo->type = type;
-    lbl_805B3F88 = tmpbuf;
-    lbl_805B3F8C = tbsize / 2048;
-    ret = adxf_ReadNw(lbl_805B3614, lbl_805B3F8C, tmpbuf);
+    adxf_ld_tmpbuf = tmpbuf;
+    adxf_ld_tbsize = tbsize / 2048;
+    ret = adxf_ReadNw(adxf_ld_hn, adxf_ld_tbsize, tmpbuf);
     if (ret < 0) {
-        fn_803C5AE8(lbl_805B3614);
-        lbl_805B360C = 4;
+        fn_803C5AE8(adxf_ld_hn);
+        adxf_ld_stat = 4;
         return ret;
     }
     ptinfo->nfile = 0;
@@ -784,7 +784,7 @@ long fn_803C6AF0(long ptid, const char *fname, void *dir, void *ptinfo) {
     long ret;
     fn_803BC1F4();
     ret = fn_803C67A8(ptid, 0, 0, fname, dir, 0, 0xFFFFF, ptinfo,
-                      (void *)(((u32)lbl_805B3F90 + 32) & ~31), 0x800, 0);
+                      (void *)(((u32)adxf_ldbuf + 32) & ~31), 0x800, 0);
     fn_803BC1F0();
     return ret;
 }

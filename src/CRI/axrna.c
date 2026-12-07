@@ -157,10 +157,8 @@ void fn_8038A380(void *vc, int pan);                                   /* MIXSet
 
 // lbl_80517B60: axrna build
 static const char lbl_80517B60[] = "\nAXRNA Ver.1.06 Build:Feb 28 2005 15:48:38\n";
-// lbl_80517B8C: axrna build ptr
-const char *const volatile lbl_80517B8C = lbl_80517B60;
-// lbl_80517B98: axrna onoff
-const char *const lbl_80517B98[] = {"OFF", "ON "};
+const char *const volatile axrna_build_ptr = lbl_80517B60;
+const char *const axrna_onoff[] = {"OFF", "ON "};
 
 // lbl_805C1CB8: axrna init cnt
 static unsigned long lbl_805C1CB8 = 0;
@@ -779,7 +777,7 @@ void fn_803CF1E0(void) {
 
 /* Init. */
 void fn_803CF300(void) {
-    lbl_80517B8C;
+    axrna_build_ptr;
     if (lbl_805C1CB8 == 0) {
         fn_803CF64C();
         memset(lbl_805C2D8C, 0, sizeof(lbl_805C2D8C));

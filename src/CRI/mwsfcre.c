@@ -195,12 +195,9 @@ MwsfcreMpvPrm lbl_80569DEC = {0xC0, 0xF0, 0x160, 0x1E0, 0, 0x160, 0x1E0, 4, 0};
 MwsfcreAdxPrm lbl_80569E10 = {0x5DCC, 0x120, NULL, 2, 0xBB80, 0xC1C0, NULL};
 Sint32 lbl_80569E2C = 0x800;
 
-// lbl_805DD808: mwsfcre n usr buf
-Sint32 lbl_805DD808;
-// lbl_805DD80C: mwsfcre usr buf size
-Sint32 lbl_805DD80C;
-// lbl_805DD810: mwsfcre usr buf
-void *lbl_805DD810[16];
+Sint32 mwsfcre_nUsrBuf;
+Sint32 mwsfcre_usrBufSize;
+void *mwsfcre_usrBuf[16];
 // lbl_805DD850: mwsfcre wk 48
 Sint32 lbl_805DD850;
 // lbl_805DD854: mwsfcre wk 4 c
@@ -217,8 +214,7 @@ Sint32 lbl_805DD864;
 Sint32 lbl_805DD868;
 // lbl_805DD86C: mwsfcre wk 64
 Sint32 lbl_805DD86C;
-// lbl_805DD870: mwsfcre mpv wk
-Sint32 lbl_805DD870;
+Sint32 mwsfcre_mpvWk;
 // lbl_805DD874: mwsfcre wk 6 c
 Sint32 lbl_805DD874;
 
@@ -227,11 +223,11 @@ Sint32 lbl_805DD874;
  * function that uses three gets a pooled .bss base, and that renumbers the pool bases of
  * fn_8040543C (retail colours the .rodata base first, then .bss, then .data). */
 static void mwsfcre_BssOrder0(void) {
-    lbl_805DD808 = 0;
-    lbl_805DD80C = 0;
+    mwsfcre_nUsrBuf = 0;
+    mwsfcre_usrBufSize = 0;
 }
 static void mwsfcre_BssOrder1(void) {
-    lbl_805DD810[0] = 0;
+    mwsfcre_usrBuf[0] = 0;
     lbl_805DD850 = 0;
 }
 static void mwsfcre_BssOrder2(void) {
@@ -248,7 +244,7 @@ static void mwsfcre_BssOrder4(void) {
 }
 static void mwsfcre_BssOrder5(void) {
     lbl_805DD86C = 0;
-    lbl_805DD870 = 0;
+    mwsfcre_mpvWk = 0;
 }
 static void mwsfcre_BssOrder6(void) {
     lbl_805DD874 = 0;
@@ -700,12 +696,12 @@ static inline Sint32 mwsfcre_SetFrmBufs(MwPly *ply, MwsfdCrePrm *cprm, void **bu
         /* const: the size is the inline's own result (a plain local is a copy that the allocator
          * deletes, and the block is then scheduled again, with the second addi a slot late). */
         const Sint32 size = mwsfcre_FrmSize(w, h);
-        if (lbl_805DD808 != 0) {
-            if (lbl_805DD808 < nfrm + 2 || lbl_805DD80C < size) {
+        if (mwsfcre_nUsrBuf != 0) {
+            if (mwsfcre_nUsrBuf < nfrm + 2 || mwsfcre_usrBufSize < size) {
                 ret = -1;
             } else {
                 for (i = 0; i < nfrm; i++) {
-                    bufs[i] = lbl_805DD810[i + 2];
+                    bufs[i] = mwsfcre_usrBuf[i + 2];
                     if (bufs[i] == NULL) {
                         ret = -1;
                     }
@@ -840,7 +836,7 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
         lbl_805DD850 = 0x5F0C;
         lbl_805DD854 = 0xC1C0;
     }
-    if (lbl_805DD808 != 0) {
+    if (mwsfcre_nUsrBuf != 0) {
         lbl_805DD85C = 0;
         lbl_805DD858 = 0;
     } else {
@@ -889,25 +885,25 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
         mwsfcre_FreeAll(ply);
         return NULL;
     }
-    lbl_805DD870 = ((Sint32)mpvWk + 0x3F) & ~0x3F;
+    mwsfcre_mpvWk = ((Sint32)mpvWk + 0x3F) & ~0x3F;
     mwsfcre_SetMpvPrm(&lbl_80569DEC, cprm, nfrm);
     mwsfcre_SetAdxPrm(&lbl_80569E10, adxWk0, adxWk1);
     switch (ftype) {
     case 1:
         prm = lbl_80569D20;
-        ply->f1C4 = lbl_805DD870;
+        ply->f1C4 = mwsfcre_mpvWk;
         ply->f1C8 = lbl_805DD86C - lbl_80569E2C;
         ply->f1CC = lbl_80569E2C;
         break;
     case 2:
         prm = lbl_80569D64;
-        ply->f1C4 = lbl_805DD870;
+        ply->f1C4 = mwsfcre_mpvWk;
         ply->f1C8 = lbl_805DD86C - 0x800;
         ply->f1CC = 0x800;
         break;
     case 3:
         prm = lbl_80569DA8;
-        ply->f1C4 = lbl_805DD870;
+        ply->f1C4 = mwsfcre_mpvWk;
         ply->f1C8 = lbl_805DD86C - lbl_80569E2C;
         ply->f1CC = lbl_80569E2C;
         break;
@@ -965,15 +961,15 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
 Sint32 fn_8040629C(MwPly *ply, MwsfdCrePrm *cprm, MwsfcrePics *out) {
     Sint32 ret = 0;
     Sint32 size = mwsfcre_FrmSize(cprm->f08, cprm->f0C);
-    if (lbl_805DD808 != 0) {
-        if (lbl_805DD808 < 2) {
+    if (mwsfcre_nUsrBuf != 0) {
+        if (mwsfcre_nUsrBuf < 2) {
             goto fail;
         }
-        if (lbl_805DD80C < size) {
+        if (mwsfcre_usrBufSize < size) {
             goto fail;
         }
         /* tested again: retail keeps this as 'bge ok' behind the 'blt fail' */
-        if (lbl_805DD80C >= size) {
+        if (mwsfcre_usrBufSize >= size) {
             goto ok;
         }
     fail:
@@ -982,8 +978,8 @@ Sint32 fn_8040629C(MwPly *ply, MwsfdCrePrm *cprm, MwsfcrePics *out) {
         out->b = NULL;
         goto done;
     ok:
-        out->a = lbl_805DD810[0];
-        out->b = lbl_805DD810[1];
+        out->a = mwsfcre_usrBuf[0];
+        out->b = mwsfcre_usrBuf[1];
     done:;
     } else {
         out->a = mwsfcre_Malloc(ply, size);
@@ -1107,7 +1103,7 @@ Sint32 fn_804066B8(MwsfdCrePrm *cprm) {
         w64 = n * (rate / 8 / 2048 * 2048);
         w5C = rate / 8 / 2048 * 2048 / 2 + 0x800;
     }
-    if (lbl_805DD808 != 0) {
+    if (mwsfcre_nUsrBuf != 0) {
         w54 = 0;
         w50 = 0;
     } else {

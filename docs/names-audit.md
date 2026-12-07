@@ -6,6 +6,11 @@ compiler's own name forms, and the libraries' names. Placeholders (`fn_`, `lbl_`
 `jumptable_`, `Unk<Kind>_<address>`) are not listed. The plan that removes the invented names is
 `tools/apply_names_plan.py`; its data is the table in [Invented names](#invented-names).
 
+Owner ruling after wave 54: the CRI libraries' public names stay. The 31 exported CRI globals the plan had
+turned into placeholders (`adxf_*`, `cvfs_*`, `gcci_*`, `mwsfcre_*`, `sfxcnv_*`, `axrna_*`, `sfx_tag_*`, `mwPlyPause`)
+were restored and dropped from the plan; their rows below are kept for the record. File-local CRI internals and
+offset-named globals (`mwsfcre_wk48`, `cvfs_x484`) remain placeholders.
+
 Audit state: wave 54 worktree N1 (symbols.txt before the plan was applied). Strings are quoted by their
 DOL address; read them with `build/GUPE8P/asm` or the DOL. Totals:
 

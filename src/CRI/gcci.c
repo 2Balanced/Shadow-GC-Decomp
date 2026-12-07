@@ -64,10 +64,8 @@ static GcciErrFunc lbl_805C0B08;
 static GcciHn lbl_805C0B0C[40];
 // lbl_805C1AAC: gcci build ptr
 static const char *volatile lbl_805C1AAC;
-// lbl_805C1AB0: gcci root
-extern char lbl_805C1AB0[256];
-// lbl_80568F70: gcci sync
-extern long lbl_80568F70;
+extern char gcci_root[256];
+extern long gcci_sync;
 
 #define GCCI_ERR(msg, hn)                                                                       \
     if (lbl_805C0B08 != 0) {                                                                   \
@@ -344,7 +342,7 @@ long gcCiReqRd(void *obj, long nsct, void *buf) {
     }
     len = (len + 31) & ~31;
     DCInvalidateRange(buf, len);
-    if (lbl_80568F70 == 0) {
+    if (gcci_sync == 0) {
         i = fn_8037A0BC(&hn->finfo, buf, len, ofs, fn_803CCA88, 2);
     } else {
         i = fn_8037A1AC(&hn->finfo, buf, len, ofs, 2);
@@ -411,7 +409,7 @@ static inline GcciHn *gcci_search_free(void) {
 static inline void gcci_make_path(char *path, const char *fname) {
     unsigned long n;
     unsigned long i;
-    strcpy(path, lbl_805C1AB0);
+    strcpy(path, gcci_root);
     strcat(path, fname);
     n = strlen(path);
     for (i = 0; i < n; i++) {
@@ -510,13 +508,13 @@ static void *lbl_80568F08[26] = {
 
 
 #pragma explicit_zero_data on
-long lbl_80568F70 = 0;
+long gcci_sync = 0;
 #pragma explicit_zero_data reset
 
 /* Initialises the device and returns its interface table. */
 void **fn_803CDA4C(void) {
     lbl_805C1AAC = lbl_805C1AAC;
-    memset(lbl_805C1AB0, 0, sizeof(lbl_805C1AB0));
+    memset(gcci_root, 0, sizeof(gcci_root));
     lbl_805C0B08 = 0;
     lbl_805C0B04 = 0;
     memset(&lbl_805C0AF8, 0, sizeof(lbl_805C0AF8));
@@ -525,8 +523,8 @@ void **fn_803CDA4C(void) {
 
 /* Switches between asynchronous (0) and synchronous reads. */
 void fn_803CDAB8(long a, long b, long c, long sync) {
-    lbl_80568F70 = sync;
+    gcci_sync = sync;
 }
 
 /* The root directory of the names opened. */
-char lbl_805C1AB0[256];
+char gcci_root[256];

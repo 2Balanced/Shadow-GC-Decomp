@@ -134,21 +134,21 @@ typedef struct {
     s32 c;
 } AdxfTrc;
 
-extern s32 lbl_805B3608;
-extern s32 lbl_805B360C;
-extern s32 lbl_805B3610;
-extern AdxfHn *lbl_805B3614;
-extern s32 lbl_805B3618;
-extern s32 lbl_805B361C;
-extern u16 lbl_805B3620[16];
-extern AdxfTrc lbl_805B3640[16];
-extern s32 lbl_805B3740;
-extern AdxfPtInfo *lbl_805B3744[256];
-extern AdxfHn lbl_805B3B44[16];
-extern const char *lbl_805B3F84;
-extern void *lbl_805B3F88;
-extern s32 lbl_805B3F8C;
-extern u8 lbl_805B3F90[0x2080];
+extern s32 adxf_init_cnt;
+extern s32 adxf_ld_stat;
+extern s32 adxf_ld_ptid;
+extern AdxfHn *adxf_ld_hn;
+extern s32 adxf_ld_idx;
+extern s32 adxf_trc_idx;
+extern u16 adxf_trc_cnt[16];
+extern AdxfTrc adxf_trc[16];
+extern s32 adxf_dcinv;
+extern AdxfPtInfo *adxf_ptinfo[256];
+extern AdxfHn adxf_hn[16];
+extern const char *adxf_build_ptr;
+extern void *adxf_ld_tmpbuf;
+extern s32 adxf_ld_tbsize;
+extern u8 adxf_ldbuf[0x2080];
 
 void fn_803C5AC0(void); /* ADXF_CloseAll (CRI/adx_fs.c) */
 

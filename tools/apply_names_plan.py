@@ -1700,9 +1700,6 @@ PLAN = """
 8036F970 OnPostUpdate fn_8036F970 g game on post update
 8036F974 OnDraw fn_8036F974 g game on draw
 8036F978 OnPostDraw fn_8036F978 g game on post draw
-803CFCB8 sfxcnv_ExecCopyAlphaByCbFunc fn_803CFCB8 g cri sfxcnv exec copy alpha by cb func
-803CFE18 sfxcnv_MakeCftSrcBuf fn_803CFE18 g cri sfxcnv make cft src buf
-80406F64 mwPlyPause fn_80406F64 g cri mw ply pause
 8040AC40 GetFreeSize fn_8040AC40 g game get free size
 8040AC68 Reallocate fn_8040AC68 g game reallocate
 8040AD38 GetLargestFreeSize fn_8040AD38 g game get largest free size
@@ -2214,15 +2211,11 @@ PLAN = """
 805176C0 mfci_build_ptr lbl_805176C0 g cri mfci build ptr
 80517928 gcci_build lbl_80517928 g cri gcci build
 80517B60 axrna_build lbl_80517B60 g cri axrna build
-80517B8C axrna_build_ptr lbl_80517B8C g cri axrna build ptr
-80517B98 axrna_onoff lbl_80517B98 g cri axrna onoff
 80517DA8 sud_build lbl_80517DA8 g cri sud build
 80517DDC sud_flag_d lbl_80517DDC g cri sud flag d
 80517DE0 sud_flag_c lbl_80517DE0 g cri sud flag c
 80517DE4 sud_tag_start lbl_80517DE4 g cri sud tag start
 80517DE8 sud_tag lbl_80517DE8 g cri sud tag
-80517DF8 sfx_tag_sfxz lbl_80517DF8 g cri sfx tag sfxz
-80517E00 sfx_tag_sfxinfe lbl_80517E00 g cri sfx tag sfxinfe
 80517FB8 sfx_build lbl_80517FB8 g cri sfx build
 80518270 mps_build lbl_80518270 g cri mps build
 805182C4 mps_endian lbl_805182C4 g cri mps endian
@@ -2379,7 +2372,6 @@ PLAN = """
 8055FCF8 s_frameTime lbl_8055FCF8 g game frame time
 80568EA0 mfci_vtbl lbl_80568EA0 g cri mfci vtbl
 80568F08 gcci_vtbl lbl_80568F08 g cri gcci vtbl
-80568F70 gcci_sync lbl_80568F70 g cri gcci sync
 80568F78 axrna_src_type lbl_80568F78 g cri axrna src type
 80568F7C axrna_pan_tbl lbl_80568F7C g cri axrna pan tbl
 80569E38 cft_mtx lbl_80569E38 g cri cft mtx
@@ -2592,24 +2584,6 @@ PLAN = """
 80585A18 s_platform lbl_80585A18 g game platform
 80585A20 s_factories lbl_80585A20 g game factories
 80585B50 s_freeTag lbl_80585B50 g game free tag
-805B3608 adxf_init_cnt lbl_805B3608 g cri adxf init cnt
-805B360C adxf_ld_stat lbl_805B360C g cri adxf ld stat
-805B3610 adxf_ld_ptid lbl_805B3610 g cri adxf ld ptid
-805B3614 adxf_ld_hn lbl_805B3614 g cri adxf ld hn
-805B3618 adxf_ld_idx lbl_805B3618 g cri adxf ld idx
-805B361C adxf_trc_idx lbl_805B361C g cri adxf trc idx
-805B3620 adxf_trc_cnt lbl_805B3620 g cri adxf trc cnt
-805B3640 adxf_trc lbl_805B3640 g cri adxf trc
-805B3740 adxf_dcinv lbl_805B3740 g cri adxf dcinv
-805B3744 adxf_ptinfo lbl_805B3744 g cri adxf ptinfo
-805B3B44 adxf_hn lbl_805B3B44 g cri adxf hn
-805B3F84 adxf_build_ptr lbl_805B3F84 g cri adxf build ptr
-805B3F88 adxf_ld_tmpbuf lbl_805B3F88 g cri adxf ld tmpbuf
-805B3F8C adxf_ld_tbsize lbl_805B3F8C g cri adxf ld tbsize
-805B3F90 adxf_ldbuf lbl_805B3F90 g cri adxf ldbuf
-805B6018 cvfs_curvol lbl_805B6018 g cri cvfs curvol
-805B601C cvfs_vol lbl_805B601C g cri cvfs vol
-805B6354 cvfs_hn lbl_805B6354 g cri cvfs hn
 805B6494 cvfs_x484 lbl_805B6494 g cri cvfs x 484
 805C00F8 mfci_err_func lbl_805C00F8 g cri mfci err func
 805C00FC mfci_err_obj lbl_805C00FC g cri mfci err obj
@@ -2620,7 +2594,6 @@ PLAN = """
 805C0B08 gcci_err_func lbl_805C0B08 g cri gcci err func
 805C0B0C gcci_hn lbl_805C0B0C g cri gcci hn
 805C1AAC gcci_build_ptr lbl_805C1AAC g cri gcci build ptr
-805C1AB0 gcci_root lbl_805C1AB0 g cri gcci root
 805C1BB0 axrna_err_func lbl_805C1BB0 g cri axrna err func
 805C1BB4 axrna_err_obj lbl_805C1BB4 g cri axrna err obj
 805C1BB8 axrna_err_msg lbl_805C1BB8 g cri axrna err msg
@@ -2649,9 +2622,6 @@ PLAN = """
 805C8C98 mps_cur lbl_805C8C98 g cri mps cur
 805C8C9C mps_version lbl_805C8C9C g cri mps version
 805C8CA0 mps_work lbl_805C8CA0 g cri mps work
-805DD808 mwsfcre_nUsrBuf lbl_805DD808 g cri mwsfcre n usr buf
-805DD80C mwsfcre_usrBufSize lbl_805DD80C g cri mwsfcre usr buf size
-805DD810 mwsfcre_usrBuf lbl_805DD810 g cri mwsfcre usr buf
 805DD850 mwsfcre_wk48 lbl_805DD850 g cri mwsfcre wk 48
 805DD854 mwsfcre_wk4C lbl_805DD854 g cri mwsfcre wk 4 c
 805DD858 mwsfcre_wk50 lbl_805DD858 g cri mwsfcre wk 50
@@ -2660,7 +2630,6 @@ PLAN = """
 805DD864 mwsfcre_wk5C lbl_805DD864 g cri mwsfcre wk 5 c
 805DD868 mwsfcre_wk60 lbl_805DD868 g cri mwsfcre wk 60
 805DD86C mwsfcre_wk64 lbl_805DD86C g cri mwsfcre wk 64
-805DD870 mwsfcre_mpvWk lbl_805DD870 g cri mwsfcre mpv wk
 805DD874 mwsfcre_wk6C lbl_805DD874 g cri mwsfcre wk 6 c
 805DD878 mwsfd_init_cnt lbl_805DD878 g cri mwsfd init cnt
 805DD880 mwsfd_err_sfd lbl_805DD880 g cri mwsfd err sfd

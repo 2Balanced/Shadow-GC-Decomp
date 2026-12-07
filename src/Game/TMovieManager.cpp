@@ -162,7 +162,7 @@ void *mwPlyCreateSofdec(UnkMovieParams_80406634 *params);
 u32 mwPlyCalcWorkCprmSfd(UnkMovieParams_80406634 *params);
 void fn_80406A98(void);
 void mwPlyInitSfdFx(UnkMovieConfig_80406B90 *config);
-void fn_80406F64(void *handle, s32 pause);
+void mwPlyPause(void *handle, s32 pause);
 void fn_80407484(void *handle, const char *fileName);
 s32 fn_804074A4(void *handle);
 s32 mwPlyGetOutVol(void *handle);
@@ -525,7 +525,7 @@ extern "C" void fn_8003636C(void) {
     s32 status;
     if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(lbl_80571188.m_handle)) != 3 && status != 4 &&
         fn_804074A4(lbl_80571188.m_handle) == 0) {
-        fn_80406F64(lbl_80571188.m_handle, 1);
+        mwPlyPause(lbl_80571188.m_handle, 1);
         lbl_805EE0C0 = SetVolume(0.0f);
     }
 }
@@ -535,7 +535,7 @@ extern "C" void fn_80036244(void) {
     s32 status;
     if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(lbl_80571188.m_handle)) != 3 && status != 4 &&
         fn_804074A4(lbl_80571188.m_handle) != 0) {
-        fn_80406F64(lbl_80571188.m_handle, 0);
+        mwPlyPause(lbl_80571188.m_handle, 0);
         SetVolume(lbl_805EE0C0);
     }
 }
