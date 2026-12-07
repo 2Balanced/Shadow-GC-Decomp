@@ -40,6 +40,12 @@
  * (its carry chain runs through the offset's subfc to the compare) and the li is not, so no
  * pass-0 order of this block gives it. ReportError is `static inline` (a plain static left a
  * 60-byte out-of-line copy in .text that retail does not have).
+ * Wave 53 (R3, alloctrace --ir/--node, schedtrace): at the graph build the refill block still holds
+ * the 64-bit mask's high AND (`and v136, v133, v135`, deleted after allocation), which reads the
+ * dead adde's v133 after the -32 (v134) is defined; yet v133 and v134 both take r3, so the graph
+ * builder does not count uses by instructions whose results are dead. Retail's r4 is exactly what
+ * counting that use gives (v133 then interferes with the -32 coloured r3 first), so the residue
+ * looks like a liveness difference of retail's compiler build, not a source shape.
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the

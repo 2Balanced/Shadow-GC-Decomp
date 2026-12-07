@@ -24,7 +24,12 @@
  * Wave 51 (R4, probes/RenderWare_RwGameCubeDevice_W51R4.py): `used` as a later web of a variable
  * that first held the 0x2A (so the copy is a split web, numbered above the declared locals), with
  * the if and the ternary, with and without opt_common_subs off: the if forms stay at 39 rows, the
- * ternary at 3. */
+ * ternary at 3.
+ * Wave 53 (R3, autowant on the if form, probes/RenderWare_RwGameCubeDevice_W53R3*.py): colsim's
+ * one change is `used` renumbered above the copy's temporaries (v54.5..v59.5); with `used` low the
+ * sDlRenderMode address's lis/addi share a register and fold into stwu (119 instructions). if/else
+ * in both orders, `!c ? format : 2`, a ternary on a pre-set `used` and two inline helpers (with a
+ * local, writing the parameter) keep the constant arm first (3 rows) or the stwu (39 rows). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

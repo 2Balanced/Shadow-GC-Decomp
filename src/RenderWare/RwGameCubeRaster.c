@@ -42,6 +42,12 @@
  * `(y >> 31) & 0`) is folded by the frontend and leaves the li with no dead successor (2 rows, 6
  * with line first); `(u8)` conversions add code. CRI/mpv_coef's lever cannot help directly: this
  * block is already scheduled again after allocation, and the first pass is what demotes the li.
+ * Wave 53 (R3, probes/RenderWare_RwGameCubeRaster_W53r3*.py): a declared zero copied into the
+ * offset (`zero = 0; offset = zero;`, `offset = tileOffset;`) under opt_propagation and/or
+ * opt_lifetimes off (propagation off: 55-60 rows, it moves the whole function), the zero as an
+ * inline function's result (folded: 2 rows), and `#pragma scheduling once` (28 rows: retail's
+ * loop bodies are first-pass orders, so the function was scheduled twice) do not give the li
+ * a successor to free in the first pass.
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,

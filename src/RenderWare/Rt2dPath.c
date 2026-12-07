@@ -562,7 +562,13 @@ Rt2dPath *fn_80476490(void) {
  * orders of definition, 36 declaration pairs) or the function as a wrapper round one is no better
  * than 36 rows; declaring the count and nodes in the inner block does not move their numbers; the
  * next sub-path in a local (24 orders, three placements) is worse; shapesearch --depth 2 --cross
- * finds nothing. */
+ * finds nothing.
+ * Wave 53 (R3, probes/RenderWare_Rt2dPath_W53R3*.py, autowant): only the relative order of list,
+ * count and nodes matters (block or function scope gives the same object); list, nodes, count
+ * leaves 6 wrong nodes and colsim then wants the function's own count above its nodes (reverse
+ * declaration order) while every expansion wants it below (declaration order), plus the second
+ * level's count inside the third level's range: no declaration order serves both. The count as a
+ * later web (first assigned in the entry test) gives the same objects. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;

@@ -15,16 +15,19 @@
  * RwImageMakeMask (fn_80487FA8) matches since wave 46 (probes/RenderWare_RwImage_W46.py): the
  * largest channel is an `int`, not an `s32` (long), which loads red ahead of green, and the 32-bit
  * case declares the pixel pointer ahead of the row counter and the row.
- * NonMatching, every opcode right but registers (probes/Game_RwCpp49.py, Game_RwCpp50.py,
- * RenderWare_RwImage_W43*.py): fn_80488088 (10 rows since wave 46, from 27, with
- * `#pragma opt_propagation off` around it: the palette indexed by the column, `maskPalette[src[x]]`,
- * gives retail's slwi where `*src++` masks the byte with rlwinm, and the mask copy's locals are
- * declared and assigned in the orders an exhaustive search found (W46b, W46c); left is the stride
- * in r7 for retail's r3 and the loops' cursors one register off; wave 51: the column counter
- * declared in the outer case block is worse, W51R3g; wave 52: the stride declared after the
- * cases' cursors, inside the row loop, is worse, W52R3j) and fn_8048915C (register numbering;
- * retail's palette-case temporaries take r0 because its source stride is coloured into r9; wave
- * 52: no order of the six top declarations is below 74 rows, W52R3i).
+ * Matching since wave 53 (tools/autowant.py --colsim --greedy, probes/RenderWare_RwImage_W53R3*.py).
+ * RwImageApplyMask (fn_80488088, under `#pragma opt_propagation off`): the mask stride is not a
+ * local (`maskRow += mask->stride` is hoisted into a late temporary, coloured first: retail's r3),
+ * the palette case walks its cursor (`maskPalette[src[0]]`, `src++`; a declared cursor numbered
+ * below the counters instead of the loop optimizer's temporary), its column counter is declared
+ * at the case block's scope between the row and the mask row, and the 32-bit case declares its
+ * counter ahead of its cursor. fn_8048915C (the depth conversion): both source strides are
+ * hoisted loads (`srcPixels += sourceImage->stride`), the palette case's row and column counters
+ * are function locals declared ahead of the width (colsim's colouring order y, x, width,
+ * palette), and the five loads are assigned width, height, palette, source, destination (the
+ * order retail loads them in) apart from the declarations (the order of the saved registers).
+ * Earlier waves: fn_80488088's palette indexed by the column gave retail's slwi only while the
+ * cursor was the loop optimizer's (W46); walked as `src[0]` it keeps the slwi too.
  * fn_804886CC (the path search) matches since wave 52 (probes/RenderWare_RwImage_W52R3*.py): the
  * loop's scratch call goes through ImagePathScratch, a copy of ImageScratch that writes its
  * parameter (the argument stays a variable of its own and takes retail's r27), the first branch's
@@ -281,7 +284,7 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
     case 32: {
         s32 maskDepth;
         s32 y;
-        s32 maskStride;
+        s32 x;
         const u8 *maskRow;
         const RwRGBA *maskPalette;
         u8 *imageRow;
@@ -290,7 +293,6 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
         maskPalette = mask->palette;
         imageRow = image->cpPixels;
         maskDepth = mask->depth;
-        maskStride = mask->stride;
 
         for (y = 0; y < image->height; y++) {
             u8 *dst = imageRow;
@@ -299,17 +301,17 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
             case 4:
             case 8: {
                 const u8 *src = maskRow;
-                s32 x;
 
                 for (x = 0; x < image->width; x++) {
-                    dst[3] = maskPalette[src[x]].alpha;
+                    dst[3] = maskPalette[src[0]].alpha;
+                    src++;
                     dst += 4;
                 }
                 break;
             }
             case 32: {
-                const u8 *src = maskRow;
                 s32 x;
+                const u8 *src = maskRow;
 
                 for (x = 0; x < image->width; x++) {
                     dst[3] = src[3];
@@ -319,7 +321,7 @@ RwImage *fn_80488088(RwImage *image, const RwImage *mask) {
                 break;
             }
             }
-            maskRow += maskStride;
+            maskRow += mask->stride;
             imageRow += image->stride;
         }
         break;
@@ -578,11 +580,19 @@ RwRaster *fn_80489118(RwRaster *raster, s32 value, s32 flags) {
  * pixels to 32-bit through the palette. */
 RwBool fn_8048915C(RwImage *destImage, const RwImage *sourceImage) {
     RwBool result = FALSE;
-    s32 width = destImage->width;
-    s32 height = destImage->height;
-    u8 *dstPixels = destImage->cpPixels;
-    const u8 *srcPixels = sourceImage->cpPixels;
-    const RwRGBA *palette = sourceImage->palette;
+    s32 y;
+    s32 x;
+    s32 width;
+    s32 height;
+    u8 *dstPixels;
+    const u8 *srcPixels;
+    const RwRGBA *palette;
+
+    width = destImage->width;
+    height = destImage->height;
+    palette = sourceImage->palette;
+    srcPixels = sourceImage->cpPixels;
+    dstPixels = destImage->cpPixels;
 
     switch ((sourceImage->depth << 8) | destImage->depth) {
     case 0x404:
@@ -591,12 +601,11 @@ RwBool fn_8048915C(RwImage *destImage, const RwImage *sourceImage) {
         result = TRUE;
         break;
     case 0x408: {
-        s32 srcStride = sourceImage->stride;
         s32 y;
 
         for (y = 0; y < height; y++) {
             memcpy(dstPixels, srcPixels, width);
-            srcPixels += srcStride;
+            srcPixels += sourceImage->stride;
             dstPixels += destImage->stride;
         }
         result = TRUE;
@@ -604,16 +613,11 @@ RwBool fn_8048915C(RwImage *destImage, const RwImage *sourceImage) {
     }
     case 0x420:
     case 0x820: {
-        s32 srcStride = sourceImage->stride;
-        s32 y;
-
         for (y = 0; y < height; y++) {
-            s32 x;
-
             for (x = 0; x < width; x++) {
                 ((RwRGBA *)dstPixels)[x] = palette[srcPixels[x]];
             }
-            srcPixels += srcStride;
+            srcPixels += sourceImage->stride;
             dstPixels += destImage->stride;
         }
         result = TRUE;
