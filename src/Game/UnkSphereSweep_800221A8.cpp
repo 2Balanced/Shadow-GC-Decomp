@@ -55,7 +55,11 @@
  * CrossRw as a plain static or extern function is called out of line (116 rows). GC/2.7 value-numbers
  * loads across blocks here, so retail's reload is not a missing CSE of a later block. fn_800221A8:
  * autowant (float class) lists 16 saved-register nodes off; colsim's search on this 663-node graph
- * did not finish in 15 minutes. */
+ * did not finish in 15 minutes.
+ * Wave 53 (agent G5, probes/Game_UnkSphereSweep_800221A8_W53G5.py): in fn_80023B28 retail keeps seg's
+ * first three loads (f4-f6) for the later t and reloads seg only inside the cross product. A
+ * local copy of seg (const or not), CrossRw writing to its own parameters, and propagation,
+ * lifetimes, dead assignments or CSE off with the copy leave 54 rows or make it worse (145, 189). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>

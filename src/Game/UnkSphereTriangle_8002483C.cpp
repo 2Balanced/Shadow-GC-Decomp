@@ -42,7 +42,12 @@
  * helper, operand order and a first test written differently do not stop that). Left: 962
  * instructions against 958 (reloads of the normal and of a list position that CSE off adds),
  * &normal formed as node + 20 where retail adds 12 to &point (a sub-object and an inline helper
- * do not change it), and registers. */
+ * do not change it), and registers.
+ * Wave 53 (agent G5, probes/Game_UnkSphereTriangle_8002483C_W53G5.py): fn_80025E2C's three float
+ * nodes (autowant --cls 3: v54 a->z f31 for f27, v51 a->y f28 for f26, v40 f26 for f28; no single
+ * renumbering and no greedy chain) do not move with the cross products as inline CrossTo helpers
+ * (13 rows) or with lifetimes, loop invariants, pointer analysis, strength reduction or dead code
+ * pragmas added to propagation off (13 to 22); a Vec3f-returning cross inline adds instructions. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>

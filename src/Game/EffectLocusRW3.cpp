@@ -5,7 +5,12 @@
  * names are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: 4 of 5 functions match. BuildVertices (0x80439B18) differs in 29 of 684 rows (wave 52).
+ * Matching (wave 53, agent G5; probes/Game_EffectLocusRW3_W53G5.py). The last 29 rows of BuildVertices
+ * were registers: the transform flag took r22 once j, index and previous are declared ahead of it
+ * at the top of the point loop (they are coloured first and the flag reuses previous's register),
+ * and index * 36 took retail's r3 once the colour bytes are scaled through an inline function
+ * (ScaleByte: its coalesced result copies are the two extra neighbours autowant --colsim asked for).
+ * History of the earlier waves:
  * Its frame was 0x30 bytes larger than retail's, which was recorded here as the shared conversion
  * slot of docs/research-notes.md; it was the inverse matrix instead, copied out of the call's
  * return slot into a local (a 48-byte struct copy) where retail passes the returned matrix on in
@@ -138,6 +143,11 @@ inline void CopyVector(Vec3f &to, const Vec3f &from) {
     fn_800091EC(&to, &from);
 }
 
+/* A colour byte scaled by a factor. */
+inline u8 ScaleByte(float k, u8 c) {
+    return k * c;
+}
+
 namespace Effect {
 namespace RW3 {
 
@@ -263,6 +273,9 @@ void EffectLocusRW3::BuildVertices() {
         color[1] *= scaleG;
         color[2] *= scaleB;
         color[3] *= scaleA;
+        int j;
+        int index;
+        int previous;
         bool transform;
         s32 world = m_config & 0x800;
         if (!(world || (m_config & 0x4000) ||
@@ -297,12 +310,10 @@ void EffectLocusRW3::BuildVertices() {
         float k1 = color[1];
         float k2 = color[2];
         float k3 = color[3];
-        for (int j = 0; section != 0; j++) {
+        for (j = 0; section != 0; j++) {
             if (section->m_type != 0x15) {
                 break;
             }
-            int index;
-            int previous;
             if (m_maxPoints <= m_sectionCount) {
                 index = (j + i * m_sectionCount) * 2;
                 if (i > 0) {
@@ -342,10 +353,10 @@ void EffectLocusRW3::BuildVertices() {
             u8 cg = section->m_color[1];
             u8 cb = section->m_color[2];
             u8 ca = section->m_color[3];
-            u8 wg = k1 * cg;
-            u8 wb = k2 * cb;
-            u8 wa = k3 * ca;
-            u8 wr = k0 * cr;
+            u8 wg = ScaleByte(k1, cg);
+            u8 wb = ScaleByte(k2, cb);
+            u8 wa = ScaleByte(k3, ca);
+            u8 wr = ScaleByte(k0, cr);
             m_vertices[index].r = wr;
             m_vertices[index].g = wg;
             m_vertices[index].b = wb;

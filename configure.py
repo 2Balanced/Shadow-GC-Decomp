@@ -1515,7 +1515,7 @@ config.libs = [
             Object(Matching, "Game/EffectLensFlare.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectLensFlareRW3.cpp", cflags=cflags_effect_lib),
             Object(Matching, "Game/EffectLocus.cpp", cflags=cflags_effect_lib),
-            Object(NonMatching, "Game/EffectLocusRW3.cpp", cflags=cflags_effect),
+            Object(Matching, "Game/EffectLocusRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectLocusUSA.cpp"),
             Object(Matching, "Game/RwObjectUtil.cpp"),
             Object(Matching, "Game/EffectManager.cpp", cflags=cflags_effect, extab_padding=[0x02, 0x55]),
