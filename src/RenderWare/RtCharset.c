@@ -8,23 +8,25 @@
  * (0x805FB288..0x805FB298). The layout function (fn_80478AE8) is defined where retail has it: the
  * quad builder before it calls it, the functions after it have it inlined.
  *
- * NonMatching: fn_8047832C (the quad builder, 86.7%: float and saved-register allocation of its
- * clipping; `#pragma opt_strength_reduction off` around it, wave 43's pragma sweep,
- * probes/RenderWare_W43_pragmas_b.py; wave 44, probes/RenderWare_RtCharset_W44f.py and W44g: the
- * second to fourth vertices through a pointer local to a block each, which gives retail's three
- * `mulli` and its 245 instructions; retail also walks copies of the string, the indices and the
- * base and tests the length unsigned, and 65 rows still differ register-blind with those written
- * out). fn_80478C14 (RtCharsetSetColors) matches since wave 55, see the comment at
- * CharsetDrawFont.
- * Wave 52 (R4): fn_8047832C walks copies of the string, the indices and the base (str, idx, b:
- * copies between declared variables stay `mr`s, and the u16 base's conversion is retail's
- * `clrlwi` at the loop), reads the frame buffer once, tests the length unsigned and reads the
- * character inside the skip test (retail loads the skipped character first): 192 -> 188 rows and
- * register-blind 32 -> 17 (probes/RenderWare_RtCharset_W52R4c.py, W52R4d.py; a static inline
- * body gives the counters copied zeroes retail does not have, W52R4.py, W52R4b.py). Left: the
- * order of the colour-byte stores against the next vertices' address products, and the
- * registers: ours spends a 14th saved register and puts the clipping values in saved registers
- * where retail has them in r4-r11 (autowant: 49 of 66 nodes differ, no single change).
+ * Matching since wave 56 (.rodata and .sdata are 3 and 7 bytes short of retail's ranges: alignment
+ * padding, main.dol is byte-identical). The quad builder fn_8047832C took waves 42-56: its walkers
+ * are the indices, the base and the vertex pointer, with the string read as string[i] and the
+ * colour-byte vertices as &vertices[numVertices] (`#pragma opt_strength_reduction off` keeps
+ * those two counters; with it on they merge); `#pragma opt_propagation off` keeps the camera
+ * local and the per-character copy of the frame-buffer height; every local is declared at the
+ * top, the texture coordinates included (their declaration order gives the float registers),
+ * the half texel is `/ 2.0f` (retail's fmuls operand order; `* 0.5f` swaps it) and the counters
+ * start as `count = 0; for (i = 0, numVertices = 0; ...)`. The last six registers (wave 56, R4):
+ * retail keeps the character's column in u0's register and its row in v0's, so the source
+ * computes them into u0 and v0 and scales them in place (row first: `v0 = c / tile_width;
+ * u0 = c % tile_width; u0 *= width_internal; v0 *= height_internal`); separate tile/column
+ * variables left 6-8 rows (probes/RenderWare_RtCharset_W56R4.py, co_* and cn_* against tp_*).
+ * Earlier waves: wave 43's pragma sweep (probes/RenderWare_W43_pragmas_b.py); wave 44
+ * (probes/RenderWare_RtCharset_W44f.py, W44g): the second to fourth vertices through a pointer
+ * local to a block each, which gives retail's three `mulli` and its 245 instructions; wave 52
+ * (probes/RenderWare_RtCharset_W52R4c.py, W52R4d.py): unsigned length test, one read of the frame
+ * buffer, the skipped character loaded first. fn_80478C14 (RtCharsetSetColors) matches since
+ * wave 55, see the comment at CharsetDrawFont.
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address,
  * and each function says which public RenderWare API it is. C.
@@ -151,83 +153,83 @@ const u8 *fn_80478AE8(RtCharsetDesc *desc, s32 *size);
 
 /* Builds the quads of `string` at (x, y) into `vertices` and `indices`, skipping characters off
  * the frame buffer; returns the number of quads. */
+#pragma opt_propagation off
 #pragma opt_strength_reduction off
 s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y, RwIm2DVertex *vertices,
                 u16 *indices, u16 base, RwBool hideSpaces) {
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
+    s32 v0;
+    s32 u0;
+    s32 u1;
+    s32 v1;
     RtCharsetDesc desc;
     s32 height;
     f32 recipHeight;
     f32 recipWidth;
-    f32 halfTexelV;
-    f32 halfTexelU;
     f32 z;
-    s32 width;
+    f32 tu0;
+    f32 tv0;
+    f32 tv1;
+    f32 halfTexelU;
+    f32 halfTexelV;
+    f32 tu1;
     RwIm2DVertex *vertex;
-    s32 count;
-    s32 i;
     s32 numVertices;
-    s32 offset;
-    const char *str;
-    u16 *idx;
     s32 b;
+    u16 *idx;
+    s32 h;
+    s32 width;
+    s32 i;
+    s32 count;
 
     fn_80478AE8(&desc, &height);
     recipHeight = 1.0f / (f32)charSet->height;
     recipWidth = 1.0f / (f32)charSet->width;
     {
-        RwRaster *fb = RWSRCGLOBAL(curCamera)->frameBuffer;
+        RwCamera *camera = RWSRCGLOBAL(curCamera);
+        RwRaster *fb = camera->frameBuffer;
 
         height = fb->height;
         width = fb->width;
     }
     z = RWSRCGLOBAL(zBufferNear);
-    halfTexelV = recipHeight * 0.5f;
-    halfTexelU = recipWidth * 0.5f;
+    halfTexelV = recipHeight / 2.0f;
+    halfTexelU = recipWidth / 2.0f;
     if (!hideSpaces) {
         lbl_805EDE70 = 0;
     }
     vertex = vertices;
     idx = indices;
-    str = string;
     b = base;
     count = 0;
-    numVertices = 0;
-    offset = 0;
-    for (i = 0; (u32)i < (u32)length; i++, str++) {
-        s32 c;
-        s32 top;
-        s32 bottom;
-        s32 left;
-        s32 right;
-        s32 u0;
-        s32 v0;
-        s32 u1;
-        s32 v1;
-        s32 tile;
-        s32 column;
-
-        if (lbl_805EDE70 == (c = *str)) {
+    for (i = 0, numVertices = 0; (u32)i < (u32)length; i++) {
+        if (lbl_805EDE70 == string[i]) {
             continue;
         }
+        h = height;
         top = y;
         bottom = y + desc.height;
         left = x + desc.width * i;
         right = left + desc.width;
-        if (top >= height || bottom <= 0 || left >= width || right <= 0) {
+        if (top >= h || bottom <= 0 || left >= width || right <= 0) {
             continue;
         }
-        tile = (u32)(c - 32) / desc.tile_width;
-        column = (c - 32) - tile * desc.tile_width;
-        u0 = column * desc.width_internal;
-        v0 = tile * desc.height_internal;
+        /* The character's row and column in the font texture, scaled to texels in place. */
+        v0 = (u32)(string[i] - 32) / desc.tile_width;
+        u0 = (u32)(string[i] - 32) % desc.tile_width;
+        u0 *= desc.width_internal;
+        v0 *= desc.height_internal;
         u1 = u0 + desc.width;
         v1 = v0 + desc.height;
         if (top < 0) {
             v0 -= top;
             top = 0;
         }
-        if (bottom > height - 1) {
-            bottom = height - 1;
+        if (bottom > h - 1) {
+            bottom = h - 1;
             v1 = v0 + (bottom - top);
         }
         if (left < 0) {
@@ -238,21 +240,18 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
             right = width - 1;
             u1 = u0 + (right - left);
         }
-        {
-            f32 tu0 = recipWidth * (f32)u0 + halfTexelU;
-            f32 tv0 = recipHeight * (f32)v0 + halfTexelV;
-            f32 tv1 = recipHeight * (f32)v1 + halfTexelV;
-            f32 tu1 = recipWidth * (f32)u1 + halfTexelU;
-
-            vertex[0].u = tu0;
-            vertex[0].v = tv0;
-            vertex[1].u = tu0;
-            vertex[1].v = tv1;
-            vertex[2].u = tu1;
-            vertex[2].v = tv1;
-            vertex[3].u = tu1;
-            vertex[3].v = tv0;
-        }
+        tu0 = recipWidth * (f32)u0 + halfTexelU;
+        tv0 = recipHeight * (f32)v0 + halfTexelV;
+        tv1 = recipHeight * (f32)v1 + halfTexelV;
+        tu1 = recipWidth * (f32)u1 + halfTexelU;
+        vertex[0].u = tu0;
+        vertex[0].v = tv0;
+        vertex[1].u = tu0;
+        vertex[1].v = tv1;
+        vertex[2].u = tu1;
+        vertex[2].v = tv1;
+        vertex[3].u = tu1;
+        vertex[3].v = tv0;
         vertex[0].x = (f32)left;
         vertex[0].y = (f32)top;
         vertex[1].x = (f32)left;
@@ -262,7 +261,7 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
         vertex[3].x = (f32)right;
         vertex[3].y = (f32)top;
         {
-            RwIm2DVertex *v = (RwIm2DVertex *)((u8 *)vertices + offset);
+            RwIm2DVertex *v = &vertices[numVertices];
 
             v->z = z;
             v->emissiveColor.red = 255;
@@ -307,11 +306,11 @@ s32 fn_8047832C(const char *string, s32 length, RtCharset *charSet, s32 x, s32 y
         idx += 6;
         vertex += 4;
         numVertices += 4;
-        offset += 4 * sizeof(RwIm2DVertex);
         count++;
     }
     return count;
 }
+#pragma opt_propagation reset
 #pragma opt_strength_reduction reset
 
 /* Prints `string` at (x, y) with the character set: one indexed triangle list, drawn with the

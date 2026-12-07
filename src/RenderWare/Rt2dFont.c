@@ -68,7 +68,19 @@
  * globals' lis in r4 needs the first pass to put the lis ahead of the parameter copy (then r3 is
  * still live and the lis avoids it); the copy is urgent (ALAP 0, the count load and its compare
  * are the block's critical path, 6) and the lis has height 5 and a higher opcode class, so the
- * first pass cannot do it while the block's instructions are retail's. */
+ * first pass cannot do it while the block's instructions are retail's.
+ * Wave 56 (R4): fn_804737E4 matches (see FontFindMetrics: its cursor declared first and the open
+ * behind an inline of its own). fn_80471300 matches with no globals or code-list variable at all: both loops read
+ * `lbl_805E1950.glyphCodes[i]`, so the globals' address is the compiler's own pooled base, whose
+ * lis pass 0 schedules ahead of the parameter copy (r3 still live: r4, as retail). A globals
+ * pointer or a code-list local alone (W50d na_noglob, W50f nocodes) keeps the lis behind the
+ * copy; under opt_propagation off the lis does move first but the loop index is no longer
+ * folded (probes/RenderWare_Rt2dFont_W56R4.py). fn_80470C54 (41 rows, not applied): the second
+ * vertex's factor must be numbered above its colour products; the shading as an inline function
+ * whose factor parameter is written (`t = t;`, kept as a variable of the expansion) for vertices
+ * 1-3 and a plain one for vertex 0 gives 30 rows (W56R4.py mw_e); colsim then wants each of
+ * those vertices' blue sum numbered above its alpha product, and vertices 2/3 still schedule
+ * the alpha product last (retail: second). fn_80471A54 was not attempted this wave. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -394,21 +406,17 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
 /* Builds a font's table of glyphs for the character codes from 0x80 on (the codes are in the
  * toolkit's glyph code list while the font is read). */
 Rt2dFont *fn_80471300(Rt2dFont *font) {
-    Rt2dGlobals *globals;
     s32 highest;
     s32 found;
     s32 lowest;
     s16 *table;
-    s32 *codes;
     s32 i;
 
-    globals = &lbl_805E1950;
     lowest = 0xFFFF;
     highest = 0;
     found = 0;
-    codes = globals->glyphCodes;
     for (i = 0; i < font->glyphCount; i++) {
-        s32 code = codes[i];
+        s32 code = lbl_805E1950.glyphCodes[i];
         if (code > 0) {
             if (code < lowest) {
                 lowest = code;
@@ -428,7 +436,7 @@ Rt2dFont *fn_80471300(Rt2dFont *font) {
             table[i] = -1;
         }
         for (i = 0; i < font->glyphCount; i++) {
-            s32 code = globals->glyphCodes[i];
+            s32 code = lbl_805E1950.glyphCodes[i];
             if (code > 0) {
                 table[code - lowest] = i;
             }
@@ -1338,17 +1346,26 @@ s32 fn_804736CC(Rt2dFont *font) {
 }
 
 
+/* Opens a metrics file for reading. Kept as an inline of its own: its result's copy is a
+ * neighbour of the path cursor in the colouring, which retail's registers need (wave 56). */
+static inline void *FontOpenFile(const RwChar *path) {
+    return fn_8047A178(path, "r");
+}
+
 /* The search along the font path for name.met: the path is filled one directory at a time and
  * the first file that opens is returned. An inline function of its own (wave 52): retail starts
  * the loop with `li r4,0; lwz p; mr r28,r4`, the file's zero a copy of the counter's, which
  * GC 1.3.2 gives only for a loop expanded from an inline function whose counter is its own local
  * (probes/RenderWare_Rt2dFont_W52R4.py; every order of its locals and of their set-up, and the
- * cursor, counter or file as parameters instead, give the same code, W52R4b.py). */
+ * cursor, counter or file as parameters instead, give the same code, W52R4b.py). Wave 56: the
+ * registers need the cursor numbered below the other locals (declared first) and one more
+ * neighbour for it, the open call's result copy through FontOpenFile (colsim; probes/
+ * RenderWare_Rt2dFont_W56R4.py fm_op1: either change alone leaves 39-51 rows). */
 static inline void *FontFindMetrics(const RwChar *name, RwChar *path) {
+    const RwChar *p;
     s32 c;
     void *file;
     s32 i;
-    const RwChar *p;
 
     i = 0;
     file = 0;
@@ -1359,7 +1376,7 @@ static inline void *FontFindMetrics(const RwChar *name, RwChar *path) {
             path[i] = 0;
             lbl_805F15B4->stringFuncs.rwstrcat(path, name);
             lbl_805F15B4->stringFuncs.rwstrcat(path, ".met");
-            file = fn_8047A178(path, "r");
+            file = FontOpenFile(path);
             i = 0;
         } else {
             path[i] = c;
