@@ -7,6 +7,9 @@
 
 #include <dolphin/types.h>
 
+/* RwTexDictionary is the global type: the game's RTTI names it so (0x804ABBE8, 0x804ABC74). */
+struct RwTexDictionary;
+
 namespace Chao {
 namespace CSD {
 
@@ -57,7 +60,7 @@ enum {
 
 struct RwRaster;
 struct RwStream;
-struct RwTexDictionary;
+using ::RwTexDictionary;
 
 /* A texture: its raster comes first. */
 struct RwTexture {
