@@ -68,6 +68,22 @@
  * r24); colsim finds no mix of narrow and wide lookups, and no per-node neighbour counts, that
  * give retail's passes. GC 2.0/2.5/2.6 build the unit identically, 2.0p1 and 3.0 break other
  * functions (probes/RenderWare_RpMultiTextureGameCube_W56R5*.py). Not kept.
+ * Wave 57 (R2): the format block as an expanded inline (GcnSetQuantisation(&tri, format,
+ * &savedGqr5): tables, sizes, GQR values and the mfspr/mtspr), its statements in retail's schedule
+ * order (gqrPos, posSize, gqrNbt, nbtSize, gqrUv, uvSize), the zeros as three statements and `i`
+ * counting both stream loops gives retail's 1125 instructions and register-blind 0 (1068 rows, the
+ * saved-register permutation only). Evidence for an inline: retail's table slots ascend in .sdata2
+ * order (types 16, sizes 24, scales 32), as GC/2.7 places an expanded inline's locals; named locals
+ * at any scope take reverse declaration order (W57R2a/b). Not kept, by the @N rule: the inline's
+ * tables are numbered at its definition (@77-79, retail @95-97) and FLT_MAX lands on @584 (retail
+ * @576); this source is @87/@568, retail's gap exactly, 8 short before the tables. Measured costs:
+ * a `for` loop 5 numbers, an empty inline definition 3, a GcnListTriangle8/16 expansion 21,
+ * GcnSetQuantisation's 16, u8 rather than u32 v1/v2 2 per expansion, unused locals and constant
+ * arguments none. An inline shape so needs 18 more numbers before its definition and 26 fewer
+ * after it: probably another split into helpers. In place, the schedule order (+2 numbers) gives
+ * 18 blind rows and reusing `i` (+1) 17. probes/RenderWare_RpMultiTextureGameCube_W57R2g.py holds
+ * the inline (inl), the stride loop inside it too (inl_stride: blind 0, @82/@588) and inl with
+ * GcnListTriangle8's v1/v2 u32 (blind 8, FLT_MAX @576); W57R2c-f the forms on the way.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
