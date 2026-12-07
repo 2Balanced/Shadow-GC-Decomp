@@ -63,6 +63,8 @@
  * time) gets no closer than 6 wrong nodes (v63 after v184 plus v141 first); it needs several
  * renumberings at once.
  * Wave 53 (R1): fn_8049C1E0 43 -> 19 rows (see the notes there).
+ * Wave 54 (R1, probes/RenderWare_RwPowerPipe_W54R1*.py): fn_8049C1E0 stays at 19 rows; a new
+ * lead is recorded there.
  * NonMatching: fn_8049C1E0 (19 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
@@ -410,7 +412,22 @@ static inline RwDlPipeline *RwDlPipelineSort(RwDlPipeline *pipeline) {
  * web of a named variable in every spelling tried: a variable of its own at each declaration
  * place, one-expression and local-holding inlines, chained `+=`, the sums regrouped, the sum
  * written again in the comparison (no global CSE: recomputed after the loop), scoped pragmas
- * alone and in pairs, coalesced getters in the block-size loop (folded). */
+ * alone and in pairs, coalesced getters in the block-size loop (folded).
+ * Wave 54 (R1, probes/RenderWare_RwPowerPipe_W54R1*.py, ~75 variants): colsim --greedy with
+ * retail's 7 nodes wanted (saved registers kept) offers a second route: the block-size loop's
+ * node definition (v39, a block local) numbered above the temporary size's later web (v44.5+)
+ * leaves 2 wrong. Reading it through a one-expression inline,
+ * `RwDlNodeDefinition *def = RwDlNodeDef(pipeline, i);` (`return pipeline->nodes[i].nodeDef;`,
+ * W54R1f g1), gives retail's r7 for the temporary size and r22 for the *36 product, but the
+ * getter's result (v139) is coloured ahead of the unroll remainder and the block size takes r8
+ * (39 rows, 13 wrong nodes); colsim on that form asks for the block size numbered after the
+ * cluster products (v42 -> 184.5, 3 wrong). Not found: the getter on a node pointer or const
+ * pipeline or unsigned index (19-34 rows, some change the code), a const result (folded), the
+ * getter also used by the init loops (54-55), g1 under each scoped optimizer pragma (39-486),
+ * the block size computed in an inline (109-161: the schedule changes), a function-scope `def`
+ * set in the entry test or shared with the init loops (19-51), the temporary size through an
+ * inline's local, a const-pointer argument (wave 53's reverb lever), chained/embedded
+ * assignments, a second name, a cast or other types (19 or reassociated, 70). */
 static inline RwUInt32 RwDlOutputSizes(RwDlPipeline *pipeline, RwUInt32 size) {
     RwInt32 k;
     for (k = 0; k < pipeline->numNodes; k++) {

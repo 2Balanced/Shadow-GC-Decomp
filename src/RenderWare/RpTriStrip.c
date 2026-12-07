@@ -51,6 +51,9 @@
  * strip as an integer or byte-pointer parameter cast at each use, as a one-expression inline's
  * result (coalesced into the parameter), and the walk as an expanded inline with one exit (break
  * for the early return: 334 rows) leave 79 rows.
+ * Wave 54 (R1, probes/RenderWare_RpTriStrip_W54R1.py): autowant/colsim again gives the strip at
+ * v87.5..160.5 or two more neighbours; the edge index, the next edge and the far vertex through
+ * inline helpers returning a local (coalesced results), alone, combined and with `last`: 79-143.
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
