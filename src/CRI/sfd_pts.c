@@ -34,7 +34,14 @@
  * Wave 54 (agent C4): the fold happens before allocation even at optimization_level 1 and under
  * every optimizer pragma pair; u32 arithmetic, volatile, `(b += 0x3554)` on a parameter and named
  * locals all fold. Only a merge keeps the addi, and every merge tried costs a test
- * (probes/CRI_sfd_pts_W54C4..f.py). */
+ * (probes/CRI_sfd_pts_W54C4..f.py).
+ * Wave 55 (agent C4): small test files (build/t/fold) show the fold is done in every case where
+ * the pointer is only dereferenced: local or inline copies, address-taken, struct or array
+ * holders, volatile or const pointees, `register`, a constant index, a copied struct, dead
+ * value uses and every optimizer pragma including global_optimizer off; only
+ * optimization_level 0 keeps the addi. It stays only where the pointer is used as a value
+ * (cast to an integer, compared, a loop's induction, a merge of two definitions, a volatile
+ * pointer variable), and each of those costs code retail does not have. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */

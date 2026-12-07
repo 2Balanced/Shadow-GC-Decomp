@@ -5661,3 +5661,39 @@ the unit is one function (fn_80025E2C) from linking. Probes: probes/Game_UnkSphe
   five steps); fn_80465ED4's v50/v57 (the inner loop as an inline with an explicit offset, in any
   parameter order, numbers the offset the same as strength reduction does).
 - RpMultiTextureGameCube fn_804A6F8C: retail's names run 8 ahead of ours (@95-97 vs @87-89). A `static inline` setter of the seven triangle pointer stores, used by all four triangle lookups, gives exactly @95-97 (definition +3, +1 or +2 per use), but GC/2.7 emits it out of line (a call in fn_804A6CDC/E34, 68 rows each; @576/@578 fall to @492/@494), so the count fits and the shape does not (probes/RenderWare_RpMultiTextureGameCube_W54R5.py).
+
+## A callee's real parameter list; a table filled through a local pointer (wave 55, CRI SFD stream, agent C4)
+
+- **Check the callee's definition before tracing a register-only diff.** CRI/sfd_adx fn_803EDD18
+  resisted five waves at 11 rows: retail's `mr. r4,r3` copies the SJ out of the creation call,
+  and every shape propagated r3 into the test and the store (the IR showed no node for the SJ at
+  all). The unit declared fn_803C20F0 locally as `(void *adxt)`; CRI/adxt.c defines it as
+  `(ADXT adxt, SJ sj)` (ADXT_StartSj), and retail's r4 stays live until that call. Passing the SJ
+  as the second argument gives `mr. r4,r3` and leaves 5 rows. A quick check for a unit: list its
+  local prototypes and compare their parameter counts with the definitions elsewhere in src/
+  (build/t/protochk.py in the C4 worktree did this). Most of the mismatches it reports in other
+  CRI files are pass-through stubs or tables, but each is worth one look where a call's argument
+  registers differ from retail's.
+- **A table filled through a local pointer keeps its address in a register of its own.** The
+  last 5 rows: retail forms `&hn->cbtab` in r10, live across the callback addresses, and still
+  folds every store onto hn (`stw r9,0x34fc(r31)`). `cb = &hn->cbtab; hn->cb = cb; cb->x00 = ...;
+  cb->fn[i] = ...` matches (a block local or an inline taking hn and the player also does); the
+  stores written as `hn->cbtab.x` give r0, `hn->cb->x` adds loads. CRI/sfd_adx is linked.
+- **The displacement fold of `hn + const` is unconditional when the pointer is only
+  dereferenced.** Small test files (CRI/sfd_pts fn_803FBE08's hn + 0x3554, one use `cfg[1]`): a
+  local or inline copy, an address-taken local, a struct or array holding it, volatile or const
+  pointees, `register`, constant indices, a copied struct, dead value uses (`if (0) use(cfg)`,
+  `(s32)cfg & 0`) and every optimizer pragma (global_optimizer off too) all fold; only
+  `optimization_level 0` keeps the addi. It is kept only where the pointer is used as a value: cast
+  to an integer and passed, compared (`cfg != 0`), a loop induction, a merge of two definitions
+  (`x ? hn->cfg : hn->cfg`, or a NULL-returning getter, which places the addi exactly where retail
+  has it but adds `li 0; cmplwi; beq`), or a volatile pointer variable (kept on the stack). Still open.
+- **CRI/mwsfcre fn_80404038, replayed pass by pass.** The handle is a parameter (index 32) and is
+  scanned first in pass 2 with 25 neighbours (11 physical, 11 coalesced copies, 3 live), so it is
+  pushed before the pool base and coloured after it. It needs 29 at that scan. Only the allocator's
+  `void *q = w->malloc(...); p = q;` (a call result into a merged variable) adds coalesced copies
+  (+1 per expansion: 27). These add none: the bump pointer or a NULL through block variables into p,
+  longer copy chains, identity inlines, fn_804039A0's or fn_80403E44's result in a block variable or
+  in reused `size`, and the work getters kept in block variables. The pool base cannot go in pass 1
+  (49 at its scan, 20 of them physical or coalesced). A conditional handle makes it a declared
+  local, still below the pool base (probes/CRI_mwsfcre_W55C4*.py).

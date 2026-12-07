@@ -42,6 +42,16 @@
  *   (r27) ahead of cprm (r26); ours has it the other way round, and the destroy/free expansions
  *   take one register higher. colsim: no single renumbering or neighbour change gives both. The
  *   destroy expansions' handle copy (r30) comes from the inline taking a void * handle.
+ * Wave 55 (agent C4, tools/alloctrace.py replayed pass by pass): the handle (index 32) is scanned
+ * in pass 2 with 25 neighbours (11 physical, 11 coalesced copies, 3 live: size, cprm and the pool
+ * base), so it goes before the pool base (pushed later in the same pass); it needs 29 there.
+ * Only `void *q = w->malloc(...); p = q;` in the allocator adds coalesced copies (+1 per
+ * expansion, 27). Copies of the bump pointer or a NULL into p, longer copy chains, identity
+ * inlines round any call, fn_804039A0's or fn_80403E44's result in a block or reused variable,
+ * and the work getters through block variables add none. The pool base cannot go in pass 1 (49
+ * at its scan, 20 of them physical or coalesced). A conditional handle (`hn ? hn : hn`) makes it
+ * a declared local above the parameters but still below the pool base, and costs a test
+ * (probes/CRI_mwsfcre_W55C4*.py).
  *  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 

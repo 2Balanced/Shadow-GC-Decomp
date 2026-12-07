@@ -16,7 +16,7 @@
  * and the SJ, fn_803ED928 frees them, fn_803EE504 is the per-frame server; fn_803EEA04 sets the
  * output volume from a 0..1000 scale (1000 = 0 dB).
  *
- * Status (wave 46, agent c5; 26/27 since wave 54): NonMatching, 23/27 functions, .rodata in retail order (the table is
+ * Status (wave 46, agent c5; Matching since wave 55): then 23/27 functions, .rodata in retail order (the table is
  * defined ahead of the zeroed record, which is declared extern at the top and defined at the end).
  * Levers found here: the header-frame info getter loads hn->frm and hn->work first (an inline
  * with both as locals); fn_803EEA04 needs '#pragma pool_data off' (retail reaches each constant
@@ -46,11 +46,12 @@
  * which also keeps the store on st2's register); the status block is an inline of its own
  * (SfdAdxStat, locals work, adxt, st2, tst, st) so that its values are coloured before the other
  * expansions'. fn_803EE000: the header search writes its handle parameter (one more neighbour for
- * buf, now a second-pass node) and steps the caller's cursor through a pointer. Left:
- * fn_803EDD18 (11 rows): retail copies the SJ out of r3 with `mr. r4,r3`, so its SJ is a value of
- * its own that interferes with r3; every shape here propagates r3 into the test and the store
- * (store orders, identity and cast inlines, conversions through u32/s32/void *, scoped
- * opt_propagation/opt_lifetimes pragmas: probes/CRI_sfd_adx_W54C4k..r.py).
+ * buf, now a second-pass node) and steps the caller's cursor through a pointer.
+ * Wave 55 (agent C4): fn_803EDD18 matches and the file is Matching. Retail's `mr. r4,r3` was the
+ * SJ passed as the second argument of fn_803C20F0 (adxt.c defines it as (adxt, sj); the local
+ * prototype had one parameter), and the callback table is filled through a local pointer
+ * (`cb = &hn->cbtab; hn->cb = cb; cb->...`: retail's r10 for the address, the stores still folded
+ * onto hn). probes/CRI_sfd_adx_W55C4a..e.py.
  */
 #include <CRI/c6.h>
 
@@ -204,7 +205,7 @@ void fn_803C1E90(void *adxt, s32 *a, s32 *b);
 void *fn_803C2CE4(s32 nch, void *work, s32 size);
 void fn_803C1438(void *adxt, s32 v);
 void fn_803C47E4(void *adxt, s32 v);
-void fn_803C20F0(void *adxt);
+void fn_803C20F0(void *adxt, SfdSj *sj);
 s32 fn_803C0E40(u8 *buf, s32 len, s32 *pos);
 s32 fn_803C0E10(u8 *buf, s32 len, s32 *pos);
 s32 fn_803C0C78(void *adxt, s32 nch, s32 n);
@@ -760,6 +761,7 @@ s32 fn_803EDD18(SfdAdxHn *hn) {
     void *adxt;
     SfdSj *sj;
     s32 err;
+    SfdAdxCb *cb;
     if (fn_803FC0D8(hn, 6) == 0) {
         return 0;
     }
@@ -782,15 +784,16 @@ s32 fn_803EDD18(SfdAdxHn *hn) {
         return fn_803F1478(NULL, 0xFF000C05);
     }
     work->adxt = adxt;
-    hn->cb = &hn->cbtab;
     work->sj = sj;
-    hn->cbtab.x00 = ((SfdAdxt *)adxt)->x0c;
-    hn->cbtab.fn[0] = fn_803EEB38;
-    hn->cbtab.fn[1] = fn_803EEB10;
-    hn->cbtab.fn[2] = fn_803EEAE8;
-    hn->cbtab.fn[3] = fn_803EEAC0;
-    hn->cbtab.fn[4] = fn_803EEA04;
-    fn_803C20F0(adxt);
+    cb = &hn->cbtab;
+    hn->cb = cb;
+    cb->x00 = ((SfdAdxt *)adxt)->x0c;
+    cb->fn[0] = fn_803EEB38;
+    cb->fn[1] = fn_803EEB10;
+    cb->fn[2] = fn_803EEAE8;
+    cb->fn[3] = fn_803EEAC0;
+    cb->fn[4] = fn_803EEA04;
+    fn_803C20F0(adxt, sj);
     SfdAdxPlay(hn);
     fn_803FCEE8(hn, fn_803EDA0C, 2);
     fn_803FC178(hn, 15, 2);
