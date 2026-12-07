@@ -136,7 +136,29 @@
  * `(i / 8) * 24` in its own statement, signed i) reduce i / 8 instead of 24 * (i / 8) and add a
  * mulli (93-95 instructions for 92). Also measured: xfb as the stepped line pointer with a local
  * base (74 rows but one extra copy; the base is then cost-pushed instead). Every earlier probe
- * table re-run with the pointer declared first: 101 rows or more. */
+ * table re-run with the pointer declared first: 101 rows or more.
+ *
+ * Wave 56 (agent S1; probes/dolphin_os_OSFatal_W56S1.py; still 86 rows). WHERE THE COPY COMES
+ * FROM, traced in mwcceppc (GC/1.2.5n): not counter-loop conversion but the SECOND value-numbering
+ * pass. Strength reduction gives 24 * (i / 8) the first new register (v191) and, because the
+ * i / 8 induction starts with an LI, puts `LI v191,0` right after `LI v73,0`. Value numbering
+ * (LI handler 0x51EB60) tries to reuse a constant only for a destination in [first @-temp register,
+ * register counter after code generation] (0x5882DA / 0x5882E2, set at 0x4C1980 / 0x4C17C0), and
+ * the first strength-reduced register IS that upper bound, so `LI v191,0` becomes `MR v191,v73`
+ * (v73, the front end's @-temp for i / 8, is in range; named locals such as i are never reused).
+ * The loop tree puts the clear loop first (children sorted by header block), so it always gets
+ * the bound. PROOF: the pointer declared first plus a debugger patch that only makes v73's LI
+ * immediate unequal before that pass compiles ScreenReport to retail's 247 instructions and, linked
+ * with the unit flipped to Matching, gives main.dol: OK (data and sections included). So this
+ * unit links the moment the clear loop's product is not that first register. The only source
+ * lever found: a second product of i / 8 with another multiplier, processed first, takes the
+ * bound and the dead copy is gone (micro harness: `d = 3 * (i / 8);` before j gives
+ * `li i,0; li iv,0` with i in r4, the induction in r5, as retail) - but the front end deletes the
+ * dead product unless opt_dead_assignments is off, which this compiler reads once per function
+ * and which keeps other dead induction starts, renumbering the whole function (113 rows for the
+ * pragma alone, 187-197 with the product; k as the target 197, a new local 187 wherever declared;
+ * the pragma scoped round the loop only: no effect). Reads of the dead value that the front end
+ * folds (k - k, k * 0, k & 0, k ^ k as the glyph loop's start) do not keep it. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
