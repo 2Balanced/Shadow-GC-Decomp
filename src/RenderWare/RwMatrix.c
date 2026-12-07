@@ -20,17 +20,24 @@
  * take other float registers).
  * fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine) and fn_8047F0B0 (RwMatrixInvert) match since wave
  * 54 (probes/RenderWare_RwMatrix_W54R3.py, _W54R3c.py); see their comments.
- * NonMatching: fn_8047E990 (95 rows: it inlines the two error measures, and retail keeps the up and
- * at axes they loaded for the identity test, reloading only the right axis, where GC/2.7 reloads
- * them all, probes/RenderWare_RwMatrix_W43d.py). Wave 54 (probes/RenderWare_RwMatrix_W54R3d.py ..
- * _W54R3h.py, about 45 shapes): GC/2.7 shares loads across the `isNormal && isOrthogonal` test only
- * when the identity error is an inline function, and then it shares every load and every square
- * (132 instructions, six saved floats; `if (isNormal && isOrthogonal && ...)`, `if (check)` with
- * the inline). Retail shares the up/at loads but not the right axis's, recomputes the squares, and
- * fuses exactly the three `axis - 1` squares (fmadds) while the off-diagonal and position squares
- * are separate fmuls/fadds; per-axis vectors through R5Dot (all fused, 126 instructions) or
- * R5LengthSq (none fused, 132), named squares and plain sums in place or inline do not give that
- * mix. Closest by opcodes: the R5Dot/R5LengthSq difference-vector forms (15-16 opcode rows).
+ * NonMatching: fn_8047E990 (RwMatrixOptimize), 25 rows, every instruction retail's but the
+ * float registers of the normal-error head and of the identity block (wave 55, R3; 95 rows
+ * before). The measures, out of line above, are inlined automatically. Wave 55 found (probes/
+ * RenderWare_RwMatrix_W55R3*.py, alloctrace --ir): GC/2.7 shares an axis load across the
+ * `check` test only between expansions of inline functions that take the matrix (the measures
+ * and an identity-error inline), never with the caller's own reads or with reads through a
+ * `const RwV3d *` (per-axis vector inlines share nothing: W55R3d); retail's mix (up/at shared,
+ * the right axis reloaded) is the identity inline reading the right axis through
+ * `&matrix->right` (W55R3e). Its squares are not shared because up/at are read into locals
+ * (x, y, z) first; the fused (axis - 1)^2 terms with separate squares are named squares
+ * (W55R3f/h). Retail's `li r5,0 ... mr r0,r5` (the && value starting as a copy of the flag's
+ * zero) is the copied zero of an inline: the flag and the && value as locals of R5IsIdentity
+ * (W55R3m s4; the caller's copy, ?: and pragma forms keep `li r0,0`, W55R3i/l). The flags
+ * declared identity first give retail's r5/r6/r7 (W55R3k). The up/at/right block order (UAR or
+ * RAU, W55R3q/s) puts the tolerance in f0. Left (colsim): the head wants the up axis's squared
+ * length numbered above the right axis's partial sum (no declaration or statement order of the
+ * measure, or a private copy of it, does that, W55R3r/t), and the identity block's temporaries
+ * want an order no block, square or load order gives (W55R3s/u: 25 rows at best).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -307,12 +314,75 @@ RwBool fn_8047E960(const RwV3d *tolerance) {
     return 1;
 }
 
+/* How far the matrix is from the identity: the squared distances of the axes from the unit axes
+ * plus the position's squared length. The right axis is read through a pointer (retail reloads
+ * it after the measures, but keeps their up and at loads). */
+static inline f32 R5IdentityError(const RwMatrix *matrix) {
+    const RwV3d *right = &matrix->right;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 rightError;
+    f32 upError;
+    f32 atError;
+    f32 posError;
+
+    x = matrix->up.x;
+    y = matrix->up.y;
+    z = matrix->up.z;
+    {
+        f32 sqx = x * x;
+        f32 sqz = z * z;
+
+        upError = sqx + (y - 1.0f) * (y - 1.0f) + sqz;
+    }
+    x = matrix->at.x;
+    y = matrix->at.y;
+    z = matrix->at.z;
+    {
+        f32 sqx = x * x;
+        f32 sqy = y * y;
+
+        atError = sqx + sqy + (z - 1.0f) * (z - 1.0f);
+    }
+    x = right->x;
+    y = right->y;
+    z = right->z;
+    {
+        f32 sqy = y * y;
+        f32 sqz = z * z;
+
+        rightError = (x - 1.0f) * (x - 1.0f) + sqy + sqz;
+    }
+    {
+        f32 sqx = matrix->pos.x * matrix->pos.x;
+        f32 sqy = matrix->pos.y * matrix->pos.y;
+        f32 sqz = matrix->pos.z * matrix->pos.z;
+
+        posError = sqx + sqy + sqz;
+    }
+    return rightError + upError + atError + posError;
+}
+
+/* The identity flag: tested only when the axes are normal and orthogonal. */
+static inline RwBool R5IsIdentity(const RwMatrix *matrix, const RwV3d *tolerance, RwBool isNormal, RwBool isOrthogonal) {
+    RwBool isIdentity = 0;
+    RwBool check = isNormal && isOrthogonal;
+
+    if (check) {
+        if (tolerance->z >= R5IdentityError(matrix)) {
+            isIdentity = 1;
+        }
+    }
+    return isIdentity;
+}
+
 /* RwMatrixOptimize: sets the flags that say the axes are normal, orthogonal and the identity,
  * as far as the tolerances (the module's when none are given) allow. */
 RwMatrix *fn_8047E990(RwMatrix *matrix, const RwV3d *tolerance) {
+    RwBool isIdentity;
     RwBool isNormal;
     RwBool isOrthogonal;
-    RwBool isIdentity = 0;
     RwBool check;
     u32 flags;
 
@@ -321,25 +391,7 @@ RwMatrix *fn_8047E990(RwMatrix *matrix, const RwV3d *tolerance) {
     }
     isNormal = tolerance->x >= fn_8047E7A8(matrix);
     isOrthogonal = tolerance->y >= fn_8047E750(matrix);
-    check = isNormal && isOrthogonal;
-    if (check) {
-        f32 rightError;
-        f32 upError;
-        f32 atError;
-        f32 posError;
-
-        rightError = (matrix->right.x - 1.0f) * (matrix->right.x - 1.0f) + matrix->right.y * matrix->right.y;
-        rightError = matrix->right.z * matrix->right.z + rightError;
-        upError = matrix->up.x * matrix->up.x + (matrix->up.y - 1.0f) * (matrix->up.y - 1.0f);
-        upError = matrix->up.z * matrix->up.z + upError;
-        atError = matrix->at.x * matrix->at.x + matrix->at.y * matrix->at.y;
-        atError = (matrix->at.z - 1.0f) * (matrix->at.z - 1.0f) + atError;
-        posError = matrix->pos.x * matrix->pos.x + matrix->pos.y * matrix->pos.y;
-        posError = matrix->pos.z * matrix->pos.z + posError;
-        if (tolerance->z >= rightError + upError + atError + posError) {
-            isIdentity = 1;
-        }
-    }
+    isIdentity = R5IsIdentity(matrix, tolerance, isNormal, isOrthogonal);
     flags = matrix->flags;
     flags = isNormal ? (flags | 1) : (flags & ~1);
     flags = isOrthogonal ? (flags | 2) : (flags & ~2);
