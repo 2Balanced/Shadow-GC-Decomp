@@ -39,7 +39,19 @@
  * and the luma sum as an integer `t = hy + (s32)src`) give retail's adds and their place (66 rows),
  * and the macroblock offsets as `offC = inner; offC += pos->offC;` 65 (register-blind 31).  Still
  * open: retail computes x >> 1 and y >> 1 first after the motion-vector loads and has other
- * volatile registers throughout (autowant --greedy: ten nodes wrong after four renumberings). */
+ * volatile registers throughout (autowant --greedy: ten nodes wrong after four renumberings).
+ * Wave 55 (probes/CRI_mpv_idct_w55c1a..b.py): 56 rows.  The routine
+ * tables are indexed in one expression, lbl_805CA920[set][y & 1][x & 1]: GC/2.7 then adds the
+ * row ((base + set * 16) + (y & 1) * 8, then lwzx with (x & 1) * 4) as retail does, where a table
+ * pointer local gives base + ((y & 1) * 8 + (x & 1) * 4); with it every instruction before the
+ * motion-vector loads matches register-blind.  srawi writes XER, so the scheduler chains every
+ * srawi in source order (a class-0 output edge with latency): retail's order x >> 1, y >> 1,
+ * x / 2, cx >> 1, y / 2, cy >> 1 fixes the statement order (the luma offset first, then cx, its
+ * shift, cy).  Still open: registers (x r25, y r11, cx r28 in retail), which also decide the
+ * second scheduling pass (retail loads mv->x first because its successors are free of anti-
+ * dependences); retail's cx >> 1 is its own value (r11) and pos->offC is added as the FIRST
+ * operand into the same register (r29), which only `offC = pos->offC + offC` under
+ * opt_lifetimes off gives, at the cost of one web for src across the three calls. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -940,8 +952,6 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     s32 row;
     s32 col;
     s32 set;
-    void *(*tY)[2];
-    void *(*tC)[2];
     s32 x;
     s32 y;
     s32 cx;
@@ -963,22 +973,22 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     col = h->mbCol;
     set = h->params[3];
     sY = ref->strideY;
-    tY = lbl_805CA920[set];
     pos->offC = (col << 3) + (row << 3) * sC;
-    tC = lbl_805CA940[set];
     pos->offY = (col << 4) + (row << 4) * ref->strideY;
     x = mv->x;
     y = mv->y;
-    cx = x / 2;
-    cy = y / 2;
     hy = x & 1;
-    funcY = (void (*)(MpvMcArgs *))tY[y & 1][x & 1];
-    funcC = (void (*)(MpvMcArgs *))tC[cy & 1][cx & 1];
-    hc = (cx & 1) & set;
     hy &= set;
-    offC = (cx >> 1) + (cy >> 1) * sC;
     offY = (x >> 1) + (y >> 1) * sY;
+    cx = x / 2;
+    offC = cx >> 1;
+    cy = y / 2;
+    funcY = (void (*)(MpvMcArgs *))lbl_805CA920[set][y & 1][x & 1];
+    offC += (cy >> 1) * sC;
+    hc = cx & 1;
     offC += pos->offC;
+    funcC = (void (*)(MpvMcArgs *))lbl_805CA940[set][cy & 1][cx & 1];
+    hc &= set;
     offY += pos->offY;
     mc->stride = sC;
     mc->coef = coef;
