@@ -10,7 +10,7 @@
  * register are compiled with it on.
  *
  * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 363 rows): GC/2.7 gives the element's 14 floats and
+ * - EffectShimmerRW3::Draw (914 instructions, 327 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
@@ -61,6 +61,22 @@
  *   gain: one function-scope point index for the quad loop and case 0, alpha as int, at the top
  *   or declared early, the function's pragmas one at a time (propagation off: 333 rows but 16
  *   blind), uEnd/vEnd shared by both cases, uRange in place.
+ *   Wave 56 (agent G4, probes/Game_EffectShimmerRW3_W56G4*.py): 363 -> 327 rows, still 10 blind
+ *   (the same pass-1 rows). Retail adds the vertex index as row * (count * 2) + col * 2, then i,
+ *   then - row (363 -> 360). The row's parity is not a local: retail colours it right after
+ *   case 1's locals, as a hoisted temporary, so the column is an if/else on `row % 2` in the
+ *   column loop (360 -> 327; a conditional expression is the same, `int column = col; if (row %
+ *   2 != 0) ...` gives 364). Retail keeps the quad loop's point index and case 0's grid offset in
+ *   r30: one function-scope `index` for both is the same rows and makes them one node, as in
+ *   retail, so it is kept (case 1's column through it too: also 327). Left: GPRs (this r31 here,
+ *   r28 in retail; camera, alpha, the parity and the case-1 locals one to three registers off)
+ *   and the saved floats. A simulated search over the declared GPR locals' numbers (colsim,
+ *   alpha and the parity as extra nodes) needs about twenty of them reordered and still leaves
+ *   two wrong, so no declaration order alone is predicted to fix the GPRs. uRange written in
+ *   place is hoisted as retail implies but costs 20 rows (347); distance stays merged into the
+ *   call-result copy as const, register, split from its call, cast, through an inline or with
+ *   lifetimes/propagation off (W56G4h); near/far read through the camera where used (W56G4i)
+ *   do not number them below case 1's uEnd/vEnd.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -814,8 +830,8 @@ void EffectShimmerRW3::vf_0x10() {
     int size = rect.w > rect.h ? rect.w : rect.h;
     scale *= (float)size;
     float uRange = u[1] - u[0];
+    int index;
     for (int i = 0; i < 4; i++) {
-        int index;
         switch (i) {
         case 0:
             index = 0;
@@ -856,11 +872,12 @@ void EffectShimmerRW3::vf_0x10() {
         float uEnd = u[0] + u[1];
         float vEnd = v[0] + v[1];
         for (int row = 0; row < m_counts[1]; row++) {
-            int odd = row % 2;
             for (int col = 0; col < m_counts[0] + 1; col++) {
-                int column = col;
-                if (odd != 0) {
+                int column;
+                if (row % 2 != 0) {
                     column = m_counts[0] - col;
+                } else {
+                    column = col;
                 }
                 float waveX = m_waveX[column] * scale;
                 for (int i = 0; i < 2; i++) {
@@ -868,39 +885,39 @@ void EffectShimmerRW3::vf_0x10() {
                         continue;
                     }
                     int count = m_counts[0] + 1;
-                    int offset = column + count * (row + i);
-                    int index = row * (count * 2) + i + col * 2 - row;
+                    index = column + count * (row + i);
+                    int vertex = row * (count * 2) + col * 2 + i - row;
                     float waveY = m_waveY[row + i];
-                    float fx = m_points[offset].x / (0.5f * field_0x110.x);
-                    float fy = m_points[offset].y / (0.5f * field_0x110.y);
+                    float fx = m_points[index].x / (0.5f * field_0x110.x);
+                    float fy = m_points[index].y / (0.5f * field_0x110.y);
                     float falloff = (1.0f - fx * fx) * (1.0f - fy * fy);
-                    float px = scale * m_points[offset].x + screen[0];
+                    float px = scale * m_points[index].x + screen[0];
                     if (px < 0.0f) {
-                        m_vertices[index].u = u[0];
-                        m_vertices[index].x = 0.0f;
+                        m_vertices[vertex].u = u[0];
+                        m_vertices[vertex].x = 0.0f;
                     } else if (px > rect.w) {
-                        m_vertices[index].u = uEnd;
-                        m_vertices[index].x = screenWidth;
+                        m_vertices[vertex].u = uEnd;
+                        m_vertices[vertex].x = screenWidth;
                     } else {
-                        m_vertices[index].u = uRange * (px / rect.w) + u[0];
-                        m_vertices[index].x = falloff * (waveY * scale) + px;
+                        m_vertices[vertex].u = uRange * (px / rect.w) + u[0];
+                        m_vertices[vertex].x = falloff * (waveY * scale) + px;
                     }
-                    float py = scale * m_points[offset].y + screen[1];
+                    float py = scale * m_points[index].y + screen[1];
                     if (py < 0.0f) {
-                        m_vertices[index].v = v[0];
-                        m_vertices[index].y = 0.0f;
+                        m_vertices[vertex].v = v[0];
+                        m_vertices[vertex].y = 0.0f;
                     } else if (py > rect.h) {
-                        m_vertices[index].v = vEnd;
-                        m_vertices[index].y = screenHeight;
+                        m_vertices[vertex].v = vEnd;
+                        m_vertices[vertex].y = screenHeight;
                     } else {
-                        m_vertices[index].v = (v[1] - v[0]) * (py / rect.h) + v[0];
-                        m_vertices[index].y = falloff * waveX + py;
+                        m_vertices[vertex].v = (v[1] - v[0]) * (py / rect.h) + v[0];
+                        m_vertices[vertex].y = falloff * waveX + py;
                     }
-                    m_vertices[index].z = z;
-                    m_vertices[index].r = 0xFF;
-                    m_vertices[index].g = 0xFF;
-                    m_vertices[index].b = 0xFF;
-                    m_vertices[index].a = alpha;
+                    m_vertices[vertex].z = z;
+                    m_vertices[vertex].r = 0xFF;
+                    m_vertices[vertex].g = 0xFF;
+                    m_vertices[vertex].b = 0xFF;
+                    m_vertices[vertex].a = alpha;
                 }
             }
         }
@@ -914,11 +931,12 @@ void EffectShimmerRW3::vf_0x10() {
         float uEnd = u[0] + u[1];
         float vEnd = v[0] + v[1];
         for (int row = 0; row < m_counts[1]; row++) {
-            int odd = row % 2;
             for (int col = 0; col < m_counts[0] + 1; col++) {
-                int column = col;
-                if (odd != 0) {
+                int column;
+                if (row % 2 != 0) {
                     column = m_counts[0] - col;
+                } else {
+                    column = col;
                 }
                 for (int i = 0; i < 2; i++) {
                     if (row != 0 && col == 0 && i == 0) {
@@ -926,7 +944,7 @@ void EffectShimmerRW3::vf_0x10() {
                     }
                     int count = m_counts[0] + 1;
                     int offset = column + count * (row + i);
-                    int index = row * (count * 2) + i + col * 2 - row;
+                    int vertex = row * (count * 2) + col * 2 + i - row;
                     float distance = fn_8000FEE4(m_points[offset].x * m_points[offset].x +
                                                  m_points[offset].y * m_points[offset].y);
                     float amplitude;
@@ -957,33 +975,33 @@ void EffectShimmerRW3::vf_0x10() {
                     float falloffY = 1.0f - fy * fy;
                     float falloff = falloffX * falloffY;
                     if (px < 0.0f) {
-                        m_vertices[index].u = u[0];
-                        m_vertices[index].x = 0.0f;
+                        m_vertices[vertex].u = u[0];
+                        m_vertices[vertex].x = 0.0f;
                     } else if (px > rect.w) {
-                        m_vertices[index].u = uEnd;
-                        m_vertices[index].x = screenWidth;
+                        m_vertices[vertex].u = uEnd;
+                        m_vertices[vertex].x = screenWidth;
                     } else {
-                        m_vertices[index].u = uRange * (px / rect.w) + u[0];
-                        m_vertices[index].x =
+                        m_vertices[vertex].u = uRange * (px / rect.w) + u[0];
+                        m_vertices[vertex].x =
                             falloff * (falloffY * (scale * (amplitude * m_points[offset].x))) + px;
                     }
                     float py = scale * m_points[offset].y + screen[1];
                     if (py < 0.0f) {
-                        m_vertices[index].v = v[0];
-                        m_vertices[index].y = 0.0f;
+                        m_vertices[vertex].v = v[0];
+                        m_vertices[vertex].y = 0.0f;
                     } else if (py > rect.h) {
-                        m_vertices[index].v = vEnd;
-                        m_vertices[index].y = screenHeight;
+                        m_vertices[vertex].v = vEnd;
+                        m_vertices[vertex].y = screenHeight;
                     } else {
-                        m_vertices[index].v = (v[1] - v[0]) * (py / rect.h) + v[0];
-                        m_vertices[index].y =
+                        m_vertices[vertex].v = (v[1] - v[0]) * (py / rect.h) + v[0];
+                        m_vertices[vertex].y =
                             falloff * (falloffY * (scale * (amplitude * m_points[offset].y))) + py;
                     }
-                    m_vertices[index].z = z;
-                    m_vertices[index].r = 0xFF;
-                    m_vertices[index].g = 0xFF;
-                    m_vertices[index].b = 0xFF;
-                    m_vertices[index].a = alpha;
+                    m_vertices[vertex].z = z;
+                    m_vertices[vertex].r = 0xFF;
+                    m_vertices[vertex].g = 0xFF;
+                    m_vertices[vertex].b = 0xFF;
+                    m_vertices[vertex].a = alpha;
                 }
             }
         }
