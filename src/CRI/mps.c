@@ -45,7 +45,11 @@
  * a second `ble` to the calls).
  * Wave 56: `#pragma optimization_level` 1 and 2 lose the eightfold unrolling (50 and 35 rows),
  * 3 gives level 4's code; the `if (1) {...} else return;`, `n == n` and `goto` shapes are the same
- * at every level. */
+ * at every level.
+ * Wave 57 (probes/CRI_mps_w57c1a..d.py): a labelled `return;` between the loop and the calls (also
+ * inside if (0) / while (0) / switch (0)) and a flag cleared only on the never-returning path are
+ * removed before layout (4 rows); the byte-order probe kept in a local and tested again stays a
+ * test (36-45 rows), as do always-true tests that only code generation folds (64-bit shifts, 26-34). */
 #include "CRI/c3.h"
 
 typedef long long Sint64;

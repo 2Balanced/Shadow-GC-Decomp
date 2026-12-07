@@ -65,7 +65,18 @@
  * and the table index (56 rows); indexing the tables with hy and hc before `&= set` puts x & 1 in
  * hy's register (40 rows); separate variables for x >> 1, y >> 1, cy >> 1 are worse (87+).
  * optimization_level 1/2/3: 89/55/101 rows.  Statement/declaration/pragma searches from these
- * shapes stay at 39-45 rows (build-local tools, see the probe tables). */
+ * shapes stay at 39-45 rows (build-local tools, see the probe tables).
+ * Wave 57 (probes/CRI_mpv_idct_w57c1a.py): traced, the 39 rows follow from the first scheduling
+ * pass's interference graph and the node numbering together.  Retail's colours need cx and
+ * cx >> 1 in the first simplify pass (30 and 32 neighbours now; cx declared before y is pushed
+ * there and gets retail's r28, but eight other values move: 63 rows), an r6 value coloured
+ * before set (r8: lis lbl_805CA940@ha or the pos->offY load left to the later pass), and
+ * row << 4 and col << 4 live across col << 3 (r12), i.e. the pos->offC add scheduled after both
+ * shifts.  Annealing the statement order, the declaration order and the cx/t/cy/x/y/mc/hy/hc
+ * forms with the compiler in the loop (build-local, alloctrace colours as the score) gets to 15
+ * of 58 values wrong, but the second scheduling pass follows the registers and those shapes
+ * give 46-70 rows; the n1 shape (tables indexed by hy/hc before the & set, offY added after
+ * offC) is 40. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
