@@ -790,7 +790,21 @@ int fn_8043C9D0(int bank, u32 program, int key) {
  * when next is non-null gives node the two coalesced neighbours it lacks but moves `mr r17,r3`
  * after the branch), the layers or regions pointer through a u8 * copy (37-38: the add is
  * targeted into the copy, no neighbour is added) and &layers[i] / &regions[j] at each use
- * (40-52). */
+ * (40-52).
+ * Wave 57 (agent G3, probes/Game_gcaxSndVoice_W57G3*.py, graphs read with colsim): with no layer
+ * local (`regionRef = layers[i].m_regions;` and `&layers[i]` in the call) the call's address is
+ * hoisted out of the region loop and matched with the outer loop's, a coalesced copy that is a
+ * neighbour of every value: node 29, layer 30, the other fifteen 31 (52 rows, 77 instructions).
+ * One more coalesced copy live in the region loop's body (a neighbour of all 17, or of all but
+ * one value other than node, regions and layers) with the declarations region, table, node,
+ * layers, regions, first, layerCount, i, regionCount, j (first declared numbered highest) gives
+ * retail's colours exactly in colsim.simulate. No source found adds it at 77 instructions: a copy
+ * between two locals keeps its mr (78) or is folded inside its block (an item local copied into
+ * a voice local), a parameter copied into a local coalesces only where the parameter dies (only
+ * values live before the copy gain), a parameter kept live beside its copy takes an 18th
+ * register, and the table as a u8 * local, inline wrappers for the voice start, the layer or
+ * region array written out at one use, item spellings, unsigned or s32 counts, counts as loop
+ * conditions and six optimizer pragmas off add nothing or lose the hoisted copy. */
 #pragma opt_propagation off
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) {
     GcaxListNode *node;
