@@ -14,8 +14,8 @@
  * second to fourth vertices through a pointer local to a block each, which gives retail's three
  * `mulli` and its 245 instructions; retail also walks copies of the string, the indices and the
  * base and tests the length unsigned, and 65 rows still differ register-blind with those written
- * out) and fn_80478C14 (RtCharsetSetColors: saved
- * registers only, see the comment at CharsetDrawFont).
+ * out). fn_80478C14 (RtCharsetSetColors) matches since wave 55, see the comment at
+ * CharsetDrawFont.
  * Wave 52 (R4): fn_8047832C walks copies of the string, the indices and the base (str, idx, b:
  * copies between declared variables stay `mr`s, and the u16 base's conversion is retail's
  * `clrlwi` at the loop), reads the frame buffer once, tests the length unsigned and reads the
@@ -429,25 +429,23 @@ RtCharset *fn_80478B5C(RtCharset *charSet, RtCharsetDesc *desc) {
  * before incrementing it: strength reduction is off for the helper and its caller, the count runs
  * from 1 (`do ... while (c++ < 91)`) and the line is an index into the pixels.
  *
- * RtCharsetSetColors (fn_80478C14) below is NonMatching, 98.7% (87.2% before wave 44): retail's
- * instructions with other saved registers (24 rows). Retail ranks the colours r31/r30 (shared by
- * the stride and the pixels), the result r29, the image r28, the character set r27, then column
- * r26, row r25, count r24, y r23, p r22, font r21, line r20, which is the order of declaration of
- * a function that draws the font itself; written so (probes/RenderWare_RtCharset_W44.py, W44e)
- * GC/2.7 gives the loop exactly those registers but folds the column's zero, loads the font
- * through r0 and keeps the colours below the result and the image (24 rows as well). With the
- * helper the best of 6000 sampled declaration and parameter orders is the one below (W44d);
- * tools/shapesearch.py on the helper and on the caller (decl, hoist, split, pragma, depth 2,
- * climbing) finds nothing lower. */
+ * RtCharsetSetColors (fn_80478C14) below matches (wave 55, R4; 24 -> 7 -> 0 rows,
+ * probes/RenderWare_RtCharset_W55R4b.py, W55R4c.py, W55R4d.py). Inline locals are numbered
+ * upwards in declaration order, so the font is a local of the helper declared between the line
+ * and p; the helper takes the stride and the pixels straight from the image (as parameters they
+ * rank above the tile count of the inlined layout, which gives retail's r31/r30/r29) and calls
+ * the layout itself, so the two loads stay before the layout's loop. */
 #pragma opt_strength_reduction off
-static inline void CharsetDrawFont(s32 stride, u8 *pixels, const RtCharsetDesc *desc, const u8 *font) {
+static inline void CharsetDrawFont(s32 stride, u8 *pixels, RtCharsetDesc *desc, s32 *size) {
     u8 *line;
-    s32 row;
-    s32 column;
+    const u8 *font;
     u8 *p;
     s32 y;
     s32 c;
+    s32 row;
+    s32 column;
 
+    font = fn_80478AE8(desc, size);
     row = 0;
     column = 0;
     c = 1;
@@ -473,10 +471,8 @@ static inline void CharsetDrawFont(s32 stride, u8 *pixels, const RtCharsetDesc *
 }
 
 RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGBA *backGround) {
-    RtCharset *result = 0;
     void *image;
-    s32 stride;
-    u8 *pixels;
+    RtCharset *result = 0;
 
     if (charSet != 0 && foreGround != 0 && backGround != 0) {
         RtCharsetDesc desc;
@@ -491,9 +487,7 @@ RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGB
 
                 palette[0] = *backGround;
                 palette[1] = *foreGround;
-                pixels = img->cpPixels;
-                stride = img->stride;
-                CharsetDrawFont(stride, pixels, &desc, fn_80478AE8(&desc, &size));
+                CharsetDrawFont(img->stride, img->cpPixels, &desc, &size);
                 fn_80489A1C(charSet, image);
                 result = charSet;
             }

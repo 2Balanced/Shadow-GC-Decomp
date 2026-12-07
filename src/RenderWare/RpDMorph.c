@@ -47,7 +47,17 @@
  * (pushed last); no parameter, inline or copy form moves it (probes/RenderWare_RpDMorph_W53R4.py).
  * Wave 54 (R4): fn_80444088 MATCHES (see its comment). fn_804443A0 (14 rows): the weights' copy
  * as a second local, with or without opt_propagation/opt_lifetimes off, never gives retail's
- * `lwz r0` + `mr r31,r0` (probes/RenderWare_RpDMorph_W54R4e.py). */
+ * `lwz r0` + `mr r31,r0` (probes/RenderWare_RpDMorph_W54R4e.py).
+ * Wave 55 (R4): the unit LINKS. fn_80443A74: the run and point counters are function locals shared
+ * by the four delta loops (the first loop's webs keep the declared numbers, the later loops' webs
+ * are split off as temporaries, so their second zero is retail's `mr` copy of the first; colsim had
+ * asked for loop 1's run numbered with the function's locals), k is stepped in the column loop's
+ * header (retail's increment order), and the colour bytes are subtracted and added as
+ * `(u8)(s32)(w * change[c])`: with `& 0xFF` the stores' truncations were deleted after allocation
+ * and the block was scheduled again (probes/RenderWare_RpDMorph_W55R4e.py). fn_804443A0: the
+ * weights stored as values[i] (a strength-reduced pointer started by retail's `mr r31,r0`) with
+ * values declared after the state, and CreateValues' byte size a caller local written through a
+ * pointer (W55R4c, W55R4d). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -88,6 +98,8 @@ R1Atomic *fn_80443A74(R1Atomic *atomic) {
     R1V3d *normals;
     u8 *preLitLum;
     float *texCoords;
+    u32 run;
+    u32 point;
     R1V3d *deltaVertices;
     R1V3d *deltaNormals;
     u8 *deltaPreLitLum;
@@ -111,19 +123,18 @@ R1Atomic *fn_80443A74(R1Atomic *atomic) {
                 deltaTexCoords = target->m_texCoords;
                 fn_8045916C(geometry, target->m_lockFlags);
                 if (target->m_flags & 2) {
-                    u32 run = 0;
-                    u32 point = run;
                     u32 k = 0;
+                    run = 0;
+                    point = 0;
                     for (; run < target->m_runsSize; run++) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
                             u8 j;
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++, k++) {
                                 vertices[point].x += delta * deltaVertices[k].x;
                                 vertices[point].y += delta * deltaVertices[k].y;
                                 vertices[point].z += delta * deltaVertices[k].z;
                                 point++;
-                                k++;
                             }
                         } else {
                             point += code & 0x7F;
@@ -131,19 +142,18 @@ R1Atomic *fn_80443A74(R1Atomic *atomic) {
                     }
                 }
                 if (target->m_flags & 0x10) {
-                    u32 run = 0;
-                    u32 point = run;
                     u32 k = 0;
+                    run = 0;
+                    point = 0;
                     for (; run < target->m_runsSize; run++) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
                             u8 j;
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++, k++) {
                                 normals[point].x += delta * deltaNormals[k].x;
                                 normals[point].y += delta * deltaNormals[k].y;
                                 normals[point].z += delta * deltaNormals[k].z;
                                 point++;
-                                k++;
                             }
                         } else {
                             point += code & 0x7F;
@@ -151,28 +161,27 @@ R1Atomic *fn_80443A74(R1Atomic *atomic) {
                     }
                 }
                 if (target->m_flags & 8) {
-                    u32 run = 0;
-                    u32 point = run;
                     u32 k = 0;
+                    run = 0;
+                    point = 0;
                     for (; run < target->m_runsSize; run++) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
                             u8 j;
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++, k++) {
                                 u8 *change = &deltaPreLitLum[k * 4];
                                 u8 *colour = &preLitLum[point * 4];
                                 float current = data->m_currentValues[i];
                                 float value = atomicData->m_values[i];
-                                colour[3] -= (s32)(current * change[3]) & 0xFF;
-                                colour[2] -= (s32)(current * change[2]) & 0xFF;
-                                colour[1] -= (s32)(current * change[1]) & 0xFF;
-                                colour[0] -= (s32)(current * change[0]) & 0xFF;
-                                colour[3] += (s32)(value * change[3]) & 0xFF;
-                                colour[2] += (s32)(value * change[2]) & 0xFF;
-                                colour[1] += (s32)(value * change[1]) & 0xFF;
-                                colour[0] += (s32)(value * change[0]) & 0xFF;
+                                colour[3] -= (u8)(s32)(current * change[3]);
+                                colour[2] -= (u8)(s32)(current * change[2]);
+                                colour[1] -= (u8)(s32)(current * change[1]);
+                                colour[0] -= (u8)(s32)(current * change[0]);
+                                colour[3] += (u8)(s32)(value * change[3]);
+                                colour[2] += (u8)(s32)(value * change[2]);
+                                colour[1] += (u8)(s32)(value * change[1]);
+                                colour[0] += (u8)(s32)(value * change[0]);
                                 point++;
-                                k++;
                             }
                         } else {
                             point += code & 0x7F;
@@ -180,18 +189,17 @@ R1Atomic *fn_80443A74(R1Atomic *atomic) {
                     }
                 }
                 if (target->m_flags & 4) {
-                    u32 run = 0;
-                    u32 point = run;
                     u32 k = 0;
+                    run = 0;
+                    point = 0;
                     for (; run < target->m_runsSize; run++) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
                             u8 j;
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++, k++) {
                                 texCoords[point * 2] += delta * deltaTexCoords[k * 2];
                                 texCoords[point * 2 + 1] += delta * deltaTexCoords[k * 2 + 1];
                                 point++;
-                                k++;
                             }
                         } else {
                             point += code & 0x7F;
@@ -229,18 +237,20 @@ void *fn_80443FFC(u8 *base) {
     return base;
 }
 
-/* Gives an atomic's plugin data a cleared weight per target of its geometry. */
-static inline R1Atomic *R1DMorphAtomicCreateValues(R1Atomic *atomic, R1DMorphAtomicData *data) {
-    u32 bytes = fn_80443A54(atomic->m_geometry) * sizeof(float);
-    data->m_values = (float *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(bytes, 0x30122);
+/* Gives an atomic's plugin data a cleared weight per target of its geometry. The byte size is
+ * written through a pointer to the caller's local (wave 55: as the caller's own declared local it
+ * takes retail's register in fn_804443A0, and `*&bytes` folds back into it). */
+static inline R1Atomic *R1DMorphAtomicCreateValues(R1Atomic *atomic, R1DMorphAtomicData *data, u32 *bytes) {
+    *bytes = fn_80443A54(atomic->m_geometry) * sizeof(float);
+    data->m_values = (float *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(*bytes, 0x30122);
     if (data->m_values == NULL) {
         u32 error[2];
         error[0] = 0x122;
-        error[1] = fn_8047DC28(0x80000013, bytes);
+        error[1] = fn_8047DC28(0x80000013, *bytes);
         fn_8047DB84(error);
         return NULL;
     }
-    memset(data->m_values, 0, bytes);
+    memset(data->m_values, 0, *bytes);
     return atomic;
 }
 
@@ -375,7 +385,8 @@ static inline R1Atomic *R1DMorphAtomicCreateAnimation(R1Atomic *atomic) {
 }
 
 /* Sets the animation playing the atomic's target weights (each interpolator starts on its first
- * frame), or with NULL stops it. */
+ * frame), or with NULL stops it. 
+ * Wave 55: matches (see the file comment). */
 static inline void R1DMorphAtomicStopAnimation(R1Atomic *atomic, R1DMorphAtomicData *data) {
     u32 i;
     u32 offset;
@@ -396,14 +407,15 @@ R1Atomic *fn_804443A0(R1Atomic *atomic, R1DMorphAnimation *animation) {
             data->m_animation->m_animation = NULL;
         }
     } else {
+    u32 bytes;
     if (data->m_animation == NULL && R1DMorphAtomicCreateAnimation(atomic) == NULL) return NULL;
-    if (data->m_values == NULL && R1DMorphAtomicCreateValues(atomic, R1DMorphAtomicGetData(atomic)) == NULL) {
+    if (data->m_values == NULL && R1DMorphAtomicCreateValues(atomic, R1DMorphAtomicGetData(atomic), &bytes) == NULL) {
         return NULL;
     }
     {
-        float *values;
         u32 i;
         R1DMorphAtomicAnimation *state;
+        float *values;
         values = data->m_values;
         state = data->m_animation;
         state->m_animation = animation;
@@ -412,13 +424,12 @@ R1Atomic *fn_804443A0(R1Atomic *atomic, R1DMorphAnimation *animation) {
             if (i < animation->m_numInterpolators && animation->m_interpolators[i].m_frames != NULL) {
                 state->m_currentFrames[i] = animation->m_interpolators[i].m_frames;
                 state->m_frameTimes[i] = 0.0f;
-                *values = animation->m_interpolators[i].m_frames->m_startValue;
+                values[i] = animation->m_interpolators[i].m_frames->m_startValue;
             } else {
                 state->m_currentFrames[i] = NULL;
                 state->m_frameTimes[i] = 0.0f;
-                *values = 0.0f;
+                values[i] = 0.0f;
             }
-            values++;
         }
     }
     }

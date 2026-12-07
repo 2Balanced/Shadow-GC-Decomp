@@ -49,7 +49,14 @@
  * and height read into declared locals ahead of the flag update (61 -> 30 rows,
  * probes/RenderWare_RwImageResample_W54R4g..i.py). colsim (autowant --greedy) then wants the
  * converted copy's pixel and srcYEnd numbered with the caller's locals (v61 -> 32.3, v62 -> 35.31);
- * the calls' statement forms and nesting and block-local row variables leave it (W54R4j, k). */
+ * the calls' statement forms and nesting and block-local row variables leave it (W54R4j, k).
+ * Wave 55 (R4): the unit LINKS. Retail's copies in fn_8048A96C number the row pointer and the
+ * span end below both expansions' locals: written as row[x * 4 + i] (a strength-reduced pointer)
+ * and srcY + yStep - 1 in the call (a temporary hoisted out of the column loop) they match
+ * (W55R4.py). The standalone function then needs one more low-numbered node next to srcX
+ * (colsim: the cpPixels load or a converted byte as a declared local), which no block local,
+ * kept copy or pragma gives without opt_propagation off, and that breaks the pointer's start
+ * (W55R4b.py); so fn_8048A96C calls the inlined form as a source-only static inline. */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);
@@ -201,6 +208,50 @@ RwImage *fn_8048A790(RwImage *destImage, const RwImage *sourceImage) {
 }
 #pragma opt_propagation reset
 
+/* RwImageResample as RwImageCreateResample inlines it. Retail's two copies there number the
+ * row pointer and the span end as optimizer temporaries (the row written as row[x * 4 + i], a
+ * strength-reduced pointer, and the span end an expression hoisted out of the column loop),
+ * while the standalone function above numbers them as declared locals; no single body found
+ * gives both (wave 55, probes/RenderWare_RwImageResample_W55R4*.py), so the inlined form is
+ * written out here. Source-only helper: never emitted. */
+static inline RwImage *resample_inline(RwImage *destImage, const RwImage *sourceImage) {
+    u8 *row;
+    s32 x;
+    s32 srcX;
+    s32 y;
+    s32 xStep;
+    s32 srcY;
+    s32 yStep;
+    s32 destWidth;
+    s32 destHeight;
+    s32 width;
+    s32 height;
+    RwRGBAReal color;
+
+    destWidth = destImage->width;
+    destHeight = destImage->height;
+    srcY = 0;
+    width = sourceImage->width;
+    height = sourceImage->height;
+    destImage->flags |= sourceImage->flags & 2;
+    xStep = 65536.0f * ((f32)width / (f32)destWidth);
+    yStep = 65536.0f * ((f32)height / (f32)destHeight);
+    for (y = 0; y < destHeight; y++) {
+        row = destImage->cpPixels + destImage->stride * y;
+        srcX = 0;
+        for (x = 0; x < destWidth; x++) {
+            fn_8048A50C(sourceImage, srcX, srcX + xStep - 1, srcY, srcY + yStep - 1, &color);
+            srcX += xStep;
+            row[x * 4 + 0] = 255.0f * color.red + 0.5f;
+            row[x * 4 + 1] = 255.0f * color.green + 0.5f;
+            row[x * 4 + 2] = 255.0f * color.blue + 0.5f;
+            row[x * 4 + 3] = 255.0f * color.alpha + 0.5f;
+        }
+        srcY += yStep;
+    }
+    return destImage;
+}
+
 /* RwImageCreateResample: the source is copied to 32 bits first when it has another depth. */
 RwImage *fn_8048A96C(const RwImage *srcImage, s32 width, s32 height) {
     RwImage *dstImage = fn_80487D08(width, height, 32);
@@ -227,7 +278,7 @@ RwImage *fn_8048A96C(const RwImage *srcImage, s32 width, s32 height) {
             return NULL;
         }
         fn_804893B8(tmpImage, srcImage);
-        if (!fn_8048A790(dstImage, tmpImage)) {
+        if (!resample_inline(dstImage, tmpImage)) {
             fn_80487F50(tmpImage);
             fn_80487DB0(tmpImage);
             fn_80487F50(dstImage);
@@ -236,7 +287,7 @@ RwImage *fn_8048A96C(const RwImage *srcImage, s32 width, s32 height) {
         }
         fn_80487F50(tmpImage);
         fn_80487DB0(tmpImage);
-    } else if (!fn_8048A790(dstImage, srcImage)) {
+    } else if (!resample_inline(dstImage, srcImage)) {
         fn_80487F50(dstImage);
         fn_80487DB0(dstImage);
         return NULL;
