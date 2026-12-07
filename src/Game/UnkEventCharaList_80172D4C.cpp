@@ -195,25 +195,25 @@ int UnkEventCharaList_80172D4C::GetCloneNumber(const char *name) {
     return number;
 }
 
-/* NonMatching (instruction order only, 6 rows; wave 52 took it from 42): the model declared first
- * and the loop written on m_models[i] give retail's registers. Left: retail sets the second
- * argument first twice, "!LOCATOR" (lis r4 / mr r3 / addi r4) and GetPart (mr r4 / mr r3).
- * tools/schedtrace.py: the first block holds the coalesced copy of CopyBaseName's result that the
- * loop's strcmp keeps (MR v48, v45), so it is scheduled again after allocation; the GetPart block
- * gets this ahead of the name from the front end. Tried: the tag cuts as an inline helper, a
- * named or extern "!LOCATOR" array, CopyBaseName written out (registers move) or as an
- * out-parameter, each optimizer pragma, other declaration orders, this->GetPart, an inline
- * wrapper round GetPart (probes in build/t, wave 52). */
-UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
-    UnkEventCharaModel *model;
-    int i;
-    int free;
-    const char *base;
+/* A heap copy of a character's file name without its extension and its !LOCATOR, clone and part
+ * tags (name inferred). CopyBaseName's body is written out here: an inline calling another inline
+ * is never expanded, and with the copy a local of this expansion the first tag cut has no copy of
+ * the result in its block (wave 53; it took Find from 5 rows to 2). */
+inline char *CopyCharaName(const char *name) {
     char *copy;
     char *tag;
-    free = -1;
-    base = fn_802DFAB4(fn_801702E4(), name);
-    copy = CopyBaseName(base);
+    if (name != 0) {
+        u32 length = strlen(name);
+        copy = (char *)fn_80049B90(length + 1, 2);
+        strcpy(copy, name);
+        for (u32 j = length - 1; j > 0; j--) {
+            if (copy[j] == '.') {
+                copy[j] = 0;
+            }
+        }
+    } else {
+        copy = 0;
+    }
     tag = fn_803AC6C0(copy, "!LOCATOR");
     if (tag != 0) {
         *tag = 0;
@@ -226,6 +226,21 @@ UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
     if (tag != 0) {
         *tag = 0;
     }
+    return copy;
+}
+
+/* The character's kind is stored through m_models[free] (wave 53): its store then waits for the
+ * address and GetPart's argument is set before this, as in retail (through model, the front end
+ * moves this first). */
+UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
+    UnkEventCharaModel *model;
+    int i;
+    int free;
+    const char *base;
+    char *copy;
+    free = -1;
+    base = fn_802DFAB4(fn_801702E4(), name);
+    copy = CopyCharaName(base);
     for (i = 0; i < 64; i++) {
         if (m_models[i].m_name[0] == 0) {
             if (free < 0) {
@@ -242,7 +257,7 @@ UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
     }
     model = &m_models[free];
     strcpy(model->m_name, copy);
-    model->m_chara = GetEventChara(copy);
+    m_models[free].m_chara = GetEventChara(copy);
     model->m_part = GetPart(copy);
     fn_80049B34(copy);
     m_models[free].m_model = new UnkEventModel_80170A9C(model->m_name, m_scene);

@@ -1,6 +1,7 @@
 /* The event camera (UnkEventCamera_80171F80, class name unknown): the scene's camera path (.SNB)
  * played on a user camera mode. Split from Game/PjsEventActionScene.cpp (wave 52; see
  * Game/PjsEventActionScene.h). Definitions are in reverse address order. */
+#define MATHTYPES_VEC2F_SET
 #include "Game/PjsEventActionScene.h"
 
 UnkEventCamera_80171F80::UnkEventCamera_80171F80()
@@ -57,13 +58,9 @@ inline void SetAngles(CameraModeUser *mode, const Vec2f &angles) {
     fn_8000D968(mode, &angles);
 }
 
-/* NonMatching (stack slots only, 15 rows): retail has the Vec2f temporary at 0x24, above the three
- * shared/weak_ptr temporaries (0x1C, 0x14, 0x0C); GC/2.7 puts it below them. By the frame rule
- * (docs/research-notes.md, "How GC/2.7 colours saved registers") the Vec2f was a named local or the
- * pointer temporaries belonged to expanded inline functions. Wave 51: a named Vec2f expands its
- * constructor (retail calls it out of line); a const reference, a direct call or a by-value
- * SetAngles do not help. Wave 52: the start block as an inline helper is not expanded (76 rows),
- * fn_80009704 or fn_801CED24 behind inline wrappers change the code (26 and 40 rows). */
+/* The angles are a named Vec2f: retail builds it with the out-of-line constructor (0x80171D6C)
+ * and keeps it above the start block's pointer temporaries, as a named local. Vec2f's constructor
+ * calling Set (MATHTYPES_VEC2F_SET, Game/MathTypes.h) is never expanded under -inline level=1. */
 void UnkEventCamera_80171F80::Update() {
     Vec3f position;
     float step;
@@ -78,7 +75,8 @@ void UnkEventCamera_80171F80::Update() {
     fn_80008E1C(&position, lbl_80580218.x, lbl_80580218.y, lbl_80580218.z);
     m_time = (int)m_time;
     fn_80010010(m_data, &position, m_time);
-    SetAngles(m_mode.operator->(), Vec2f(DegToRad(lbl_805E6838[0]), DegToRad(lbl_805E6838[1])));
+    Vec2f angles(DegToRad(lbl_805E6838[0]), DegToRad(lbl_805E6838[1]));
+    SetAngles(m_mode.operator->(), angles);
     step = 1.0f / lbl_8057D6A0.m_frameRate;
     m_time -= step;
     if (fn_80011B7C(m_data, &m_time, &step) != 0) {

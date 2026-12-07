@@ -9,8 +9,8 @@
  * inferred)" are not original; the functions other units call keep their fn_ names. Definitions
  * are in reverse address order (deferred inlining emits functions last-defined first). The unit's
  * code reaches its .rodata through a pooled base address, so the linker keeps that section whole.
- * Wave 52 split the old range into six units (see Game/PjsEventActionScene.h); every section of
- * this one matches retail (checked by flipping it: the DOL differed only inside fn_80170C58).
+ * Wave 52 split the old range into six units (see Game/PjsEventActionScene.h); the unit links
+ * since wave 53 (fn_80170C58's const id).
  */
 #include "Game/PjsEventActionScene.h"
 
@@ -361,15 +361,11 @@ extern "C" UnkObject_80170D8C *fn_80170D8C(void) {
 
 /* Starts effect id at the frame name of every model of the scene, if start is set (name inferred;
  * the event manager calls it). */
-/* NonMatching (register allocation only): retail has start r31, name r30, scene r29, the offset
- * r28, id r27 and the counter r26; GC/2.7 colours the four parameters last first (id r29). Wave 41:
- * copy propagation off, 24 rows to 22. Wave 51: retail colours start, name and scene first (19+
- * neighbours). Wave 52: its entry block copies the parameters in the order r3, r6, r4, r5 (ours
- * r3..r6; the entry block is not scheduled), so retail numbered id between scene and name;
- * colsim finds no single renumbering (closest five wrong). Tried: one counter for both loops, a
- * copy of id, the loop body as an inline helper (not expanded, the effect's weak_ptr temporary),
- * RefM replaced by a const reference (40 rows). */
-extern "C" void fn_80170C58(TPjsEventActionScene *scene, const char *name, bool start, int id) {
+/* The effect id is a const parameter (wave 53): GC/2.7 then copies the parameters in retail's order
+ * (r3, r6, r4, r5) and colours them as retail does (start r31, name r30, scene r29, id r27); a u32
+ * id does the same. Every non-const form tried in waves 41 to 52 left the registers reversed. */
+extern "C" void fn_80170C58(TPjsEventActionScene *scene, const char *name, bool start,
+                            const int id) {
     for (u32 i = 0; i < 64; i++) {
         UnkEventModel_80170A9C *model = scene->m_charas.m_models[i].m_model;
         if (model != 0) {
