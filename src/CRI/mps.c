@@ -37,7 +37,12 @@
  * li r3,0) as soon as c is a real test (mps_work != 0, &mps_work != 0), but the test then stays;
  * every always-true c (1, n == n, unsigned >= 0, an inline's constant result) is folded before
  * the blocks exist, and the loop written with the calls in its exit (for (;;) / while / goto)
- * loses the unrolling. */
+ * loses the unrolling.
+ * Wave 54 (probes/CRI_mps_w54c1a..c.py): a local `ok = 1` (also const, also under opt_propagation,
+ * opt_dead_assignments and opt_dead_code off), `switch (1)`/`switch (0)`/`switch (n & 0)` with a
+ * returning default, `(n & 0) == 0`, `work == work`, a ternary, and `if (n <= 0) return;` /
+ * `if (n > 0) {loop} else return;` inside mps_InitHn are all folded or keep a test (the last one
+ * a second `ble` to the calls). */
 #include "CRI/c3.h"
 
 typedef long long Sint64;

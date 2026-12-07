@@ -26,7 +26,15 @@
  * that writes its parameter, static const offsets, optimization_level 2/3 and the optimizer
  * pragmas together all fold.  Only a merge stops it: p = work + 0x300 followed by
  * `if (work == NULL) p = NULL;` keeps p in r18 with retail's addi r18,r29,768 and p - 0x100 ...
- * (10 rows), but the redundant test stays in the code. */
+ * (10 rows), but the redundant test stays in the code.
+ * Wave 54 (probes/CRI_mpv_vlc_w54c1a..d.py): p read back from lbl_805CA8E0 after the 0x300 call
+ * is retail's code but for that one load (1 row: `lwz r18,5656(r31)` where retail has
+ * `addi r18,r29,768`); read before the call it is forwarded from the store and folded (10 rows).
+ * `p = work + 0x300; lbl_805CA8E0 = p;` keeps p unfolded as the 0x300 copy's own value (5 rows,
+ * p one block early).  A second `work + 0x300` (unused, copied, compared), the definition
+ * under opt_propagation/opt_lifetimes/opt_common_subs off, and the last five copies in a second
+ * `if (work != NULL)` (not threaded: the test stays) do not give it.  The .bss in reverse
+ * definition order without the stand-in is not retail's order: this file's .bss follows first use. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);

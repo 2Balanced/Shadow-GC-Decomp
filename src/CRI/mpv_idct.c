@@ -30,7 +30,16 @@
  * rows until the registers follow).  schedtrace: retail's late `lis r6,lbl_805CA940@ha` is an
  * anti-dependence on the ref parameter's r6 in the post-allocation pass (the prologue block is
  * rescheduled there); GC/2.7 gives that lis r8 and places it at cycle 1.  Shapesearch climbs from
- * either shape stay at 74-76 rows. */
+ * either shape stay at 74-76 rows.
+ * Wave 54 (probes/CRI_mpv_idct_w54c1a..i.py): GC/2.7 reassociates `p + (a + b)` (pointer or
+ * integer, at every optimization level, with every optimizer pragma) into `(p + b) + a`; retail
+ * adds sC + hc first and then src in both chroma calls, and hy + src first, then sY, in the luma
+ * call.  The sums kept as their own values under opt_dead_assignments off (a block-local
+ * `d = sC + hc`, the second as `d = sC; d += hc` so the two are not merged into one saved value,
+ * and the luma sum as an integer `t = hy + (s32)src`) give retail's adds and their place (66 rows),
+ * and the macroblock offsets as `offC = inner; offC += pos->offC;` 65 (register-blind 31).  Still
+ * open: retail computes x >> 1 and y >> 1 first after the motion-vector loads and has other
+ * volatile registers throughout (autowant --greedy: ten nodes wrong after four renumberings). */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -926,6 +935,7 @@ L_803DF38C:
  * macroblock's offsets in the frame (into pos), then hands each block to the motion-compensation
  * routine of its half-pixel phase (lbl_805CA940 for chroma, lbl_805CA920 for luma; params[3]
  * selects the set and allows the half-pixel phases). */
+#pragma opt_dead_assignments off
 void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv) {
     s32 row;
     s32 col;
@@ -966,26 +976,41 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     funcC = (void (*)(MpvMcArgs *))tC[cy & 1][cx & 1];
     hc = (cx & 1) & set;
     hy &= set;
-    offC = pos->offC + ((cx >> 1) + (cy >> 1) * sC);
-    offY = pos->offY + ((x >> 1) + (y >> 1) * sY);
+    offC = (cx >> 1) + (cy >> 1) * sC;
+    offY = (x >> 1) + (y >> 1) * sY;
+    offC += pos->offC;
+    offY += pos->offY;
     mc->stride = sC;
     mc->coef = coef;
     src = ref->u + offC;
     mc->src = src;
-    mc->src2 = src + (sC + hc);
+    {
+        /* the stride plus the half-pel step, its own value: written into src2 it is reassociated */
+        s32 d = sC + hc;
+        mc->src2 = src + d;
+    }
     funcC(mc);
     mc->coef = coef + 0x20;
     src = ref->v + offC;
     mc->src = src;
-    mc->src2 = src + (hc + sC);
+    {
+        /* the same sum again, written so that it is not merged with the first one */
+        s32 d = sC;
+        d += hc;
+        mc->src2 = src + d;
+    }
     funcC(mc);
     mc->stride = sY;
     mc->coef = coef + 0x40;
     src = ref->y + offY;
     mc->src = src;
-    mc->src2 = sY + (hy + src);
+    {
+        s32 t = hy + (s32)src;
+        mc->src2 = (u8 *)(sY + t);
+    }
     funcY(mc);
 }
+#pragma opt_dead_assignments reset
 
 /* Points the six blocks at the macroblock in the frame being decoded. */
 #define MPV_SET_BLOCKS(h, pos) \
