@@ -120,6 +120,16 @@
  * quotient, sign bit and /60 constant in r29..r31 (5858) and one callee-saved register fewer;
  * expanding it with 5858's own unused locals is worse. fn_803F770C (97): 23 of 121 nodes, the four
  * searches' n1/n2 and the len/sj/code registers. Probes: probes/CRI_sfd_mpv_w56c2*.py.
+ * Wave 57 (49 of 55): fn_803F3B80 matched at #pragma optimization_level 1 with a dead flag (see its
+ * comment): level 2 and up put r's zero in the return block, after the compare. fn_803F4084
+ * matched with its own copy of the buffer setup (SfdMpvSetLibBuf): retail's late in-place add is
+ * buf += size on one variable (the anti-dependence keeps the add after the last store of buf in the
+ * first scheduling pass), which GC/2.7 does for an integer (count--, buf as a u32) and never for a
+ * pointer; as a parameter of the shared inline the u32 buf is numbered below i (colsim wants it
+ * above, and fn_803F83FC then swaps i and p), as locals in retail's load order it matches.
+ * fn_803F5134: eight more loop shapes give the same unrolled loop (the counter stepped in every
+ * copy). fn_803F770C: colsim needs code with three more neighbours for hn/code/len/sj's saved
+ * registers. Probes: probes/CRI_sfd_mpv_w57c2*.py.
  */
 #include <CRI/c6.h>
 
@@ -652,6 +662,46 @@ static inline s32 SfdMpvSetBuf(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
     for (i = 0; i < ((count < 16) ? count : 16); i++) {
         b->pair[i + 1].p = p;
         p += size;
+        b->pair[i + 1].len = 0;
+    }
+    return 0;
+}
+
+/* fn_803F4084's copy of SfdMpvSetBuf for the buffer the library keeps between handles
+ * (lbl_805CB5F4, lbl_805CB5F0, lbl_805CB5EC). Retail adds the size to the buffer address in place,
+ * after the last store of the old value (add r4,r4,r7): GC/2.7 does that only for an integer
+ * variable, so the address is held as a u32 here (as a pointer, buf + size is a new value that the
+ * first scheduling pass hoists above the stores, as in fn_803F83FC). The loads come in retail's
+ * order (buffer, work, size, count); declared with size before count, both before i, and the
+ * address last, the inline's locals take retail's registers (the address must be numbered above i;
+ * as a parameter it is numbered below every local; wave 57, probes/CRI_sfd_mpv_w57c2p/q.py). */
+static inline s32 SfdMpvSetLibBuf(SfdMpvHn *hn) {
+    SfdMpvBuf *b;
+    s32 size;
+    s32 count;
+    s32 i;
+    u32 buf;
+    buf = (u32)lbl_805CB5F4;
+    b = &hn->work->bufs;
+    size = lbl_805CB5EC;
+    count = lbl_805CB5F0;
+    if (buf == 0 || count == 0 || size == 0) {
+        SfdMpvClrBuf(b);
+        return 0;
+    }
+    if (count < hn->x02C + 3) {
+        return fn_803F1478(hn, 0xFF000F1D);
+    }
+    b->buf = (u8 *)buf;
+    b->count = count;
+    b->size = size;
+    b->pair[0].p = (u8 *)buf;
+    buf += size;
+    b->pair[0].len = 0;
+    count--;
+    for (i = 0; i < ((count < 16) ? count : 16); i++) {
+        b->pair[i + 1].p = (u8 *)buf;
+        buf += size;
         b->pair[i + 1].len = 0;
     }
     return 0;
@@ -2820,7 +2870,7 @@ s32 fn_803F4084(SfdMpvHn *hn) {
     fn_803D9EF0(mpv, 6, hn->x038);
     w->mpv = mpv;
     if (fn_803F9BE0() != 0) {
-        SfdMpvSetBuf(hn, lbl_805CB5F4, lbl_805CB5F0, lbl_805CB5EC);
+        SfdMpvSetLibBuf(hn);
     }
     return 0;
 }
@@ -2947,13 +2997,25 @@ s32 fn_803F3B90(void) {
     return 0;
 }
 
+/* Retail reads the work pointer and compares it with NULL, then returns 0 whatever it holds: the
+ * branch's body left nothing after allocation, so only the compare stays (no other function in
+ * the game has a compare before its blr). Written with a flag that nothing reads at
+ * optimization level 1 (wave 57): level 2 and up propagate r's zero into the return block, after
+ * the compare. At level 1 the flag's dead zero takes the issue slot next to the parameter copy in
+ * the first scheduling pass, so r's li follows the load, shares r3 with hn and is scheduled
+ * between the load and the compare; the allocator deletes both dead flag stores, which empties
+ * the branch's block, and the branch to the next block is dropped. */
+#pragma optimization_level 1
 s32 fn_803F3B80(SfdMpvHn *hn) {
+    s32 missing = 0;
+    SfdMpvWork *w = hn->work;
     s32 r = 0;
-    if (hn->work == NULL) {
-        r = 0;
+    if (w == NULL) {
+        missing = 1;
     }
     return r;
 }
+#pragma optimization_level reset
 
 s32 fn_803F3B78(void) {
     return 0;
