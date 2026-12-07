@@ -113,7 +113,30 @@
  * rows: identity inlines through a const pointer on the font call's result, on width, on xpos's
  * start and on xfb, and opt_dead_assignments off before the closing brace; 247-265 rows:
  * opt_lifetimes with opt_propagation off, and opt_lifetimes off with const leading or the parity
- * pointer. */
+ * pointer.
+ *
+ * Wave 55 (agent S1; probes/dolphin_os_OSFatal_W55S1*.py; still 86 rows, data re-checked: flipped,
+ * main.dol differs from retail in 91 words, all inside ScreenReport). WHAT RETAIL'S GRAPH NEEDS,
+ * found by replaying the traced graph with nodes REMOVED (not only renumbered): retail's colouring
+ * comes out EXACTLY (0 of 121 wrong) when (1) the clear loop's 24 * (i / 8) induction value is one
+ * node with its own late index: this compiler makes it as `LI v73,0` in the preheader plus a copy
+ * `MR v191,v73` at counter-loop conversion and merges v191 (higher index) into v73, so v73 keeps a
+ * low index and v191 stays behind as a dead neighbour of every clear-loop temporary; that one extra
+ * neighbour is what leaves ten of them at exactly K = 29 and gets xfb cost-pushed (r17). Retail's
+ * order `li r4,0; li r5,0` (counter first, induction after, no copy) is that single-node form; and
+ * (2) the line pointer is declared BEFORE i (its index above i's; ptr, i, xpos, j, k, texel, n and
+ * ~1700 other orders work). Either alone changes nothing (12 or 35 wrong), which is why no single
+ * probe ever moved. Removing another dead neighbour instead (string's v39, the zero's v84) also
+ * works, but only with the induction's index moved above the unrolled temporaries too.
+ * Not reached from source: in a micro harness (the clear loop alone, GC/1.2.5n, Dolphin flags) 40
+ * spellings of the loop (index forms, casts, block locals, do/while, explicit pointer, store forms,
+ * a zero local, a variable start, register, nested store loops) and 12 optimizer pragmas
+ * (opt_strength_reduction_strict, unroll counts, propagation, common_subs, lifetimes, ...) all give
+ * either the LI+MR pair or other code; forms without the pair (the row as `j = i / 8; j *= 24`,
+ * `(i / 8) * 24` in its own statement, signed i) reduce i / 8 instead of 24 * (i / 8) and add a
+ * mulli (93-95 instructions for 92). Also measured: xfb as the stepped line pointer with a local
+ * base (74 rows but one extra copy; the base is then cost-pushed instead). Every earlier probe
+ * table re-run with the pointer declared first: 101 rows or more. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
