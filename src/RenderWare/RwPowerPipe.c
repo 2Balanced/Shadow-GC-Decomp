@@ -65,6 +65,7 @@
  * Wave 53 (R1): fn_8049C1E0 43 -> 19 rows (see the notes there).
  * Wave 54 (R1, probes/RenderWare_RwPowerPipe_W54R1*.py): fn_8049C1E0 stays at 19 rows; a new
  * lead is recorded there.
+ * Wave 55 (R1, probes/RenderWare_RwPowerPipe_W55R1*.py): fn_8049C1E0 stays at 19 rows; see there.
  * NonMatching: fn_8049C1E0 (19 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
@@ -427,7 +428,19 @@ static inline RwDlPipeline *RwDlPipelineSort(RwDlPipeline *pipeline) {
  * the block size computed in an inline (109-161: the schedule changes), a function-scope `def`
  * set in the entry test or shared with the init loops (19-51), the temporary size through an
  * inline's local, a const-pointer argument (wave 53's reverb lever), chained/embedded
- * assignments, a second name, a cast or other types (19 or reassociated, 70). */
+ * assignments, a second name, a cast or other types (19 or reassociated, 70).
+ * Wave 55 (R1, probes/RenderWare_RwPowerPipe_W55R1*.py, ~330 variants): a local struct's fields
+ * are scalar-replaced and numbered in the optimizer's band (v137-v139: above the declared locals,
+ * below the expansions' locals and the back end's temporaries). `def` as such a field is the
+ * getter route (39 rows); with the block size a field too (22) and the final sum written into the
+ * temporary size (`tempSize += blockSize; size = lockSize; if (tempSize > lockSize) ...`, 20) the
+ * sum's own node is gone and colsim --greedy reaches 0 wrong nodes with two renumberings: the
+ * block size above the cluster products (183.3, a back-end temporary's place, which no field or
+ * local reaches) and the private size's load above the node definition (137.3). Products or
+ * their sum as fields are propagated back into the expression (25); field order and the block
+ * size's first statement moved do not change the numbers; the six size statements interleaved
+ * (19-27), the sums written into the block-size loop as an invariant (63, hoisted partly) and
+ * `blockSize += tempSize` (17, but one node then holds two retail registers) do not close it. */
 static inline RwUInt32 RwDlOutputSizes(RwDlPipeline *pipeline, RwUInt32 size) {
     RwInt32 k;
     for (k = 0; k < pipeline->numNodes; k++) {

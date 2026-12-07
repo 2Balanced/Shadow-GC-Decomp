@@ -54,6 +54,16 @@
  * Wave 54 (R1, probes/RenderWare_RpTriStrip_W54R1.py): autowant/colsim again gives the strip at
  * v87.5..160.5 or two more neighbours; the edge index, the next edge and the far vertex through
  * inline helpers returning a local (coalesced results), alone, combined and with `last`: 79-143.
+ * Wave 55 (R1, probes/RenderWare_RpTriStrip_W55R1*.py): the two neighbours found, not yet their
+ * source: `if (edge == NULL) edge = NULL;` at the top of each edge test (W55R1b c_all) makes the
+ * dead-end tests' parameters variables of their own, copied from the edge and coalesced back (v79
+ * into v71, v81 into v73: never pushed, so they stay counted), and the trace then gives every
+ * retail register (the strip r31, the /3 constant r30, count..edge r29..r23; 38 rows, all from
+ * the 22 instructions the tests add). Code-free writes do not keep the copy: a self-assignment
+ * with or without casts, `edge += 0`, a dead write before the return (also under
+ * opt_dead_assignments off), the free count stored back into the parameter, cast or `*&`
+ * arguments, const/void * parameter types, the inner results kept in locals (79-98); the strip
+ * as a local struct's field is propagated back into the parameter (79).
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
