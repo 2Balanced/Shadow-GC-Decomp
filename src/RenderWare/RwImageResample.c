@@ -36,7 +36,20 @@
  * away, or extra code under opt_propagation off) and pointer spellings change nothing
  * (probes/RenderWare_RwImageResample_W52R4*.py). C, cflags_rw_core (configure.py).
  * Wave 53 (R4): one byte variable for the four conversions under opt_lifetimes off is numbered as a
- * declared local and renumbers the row locals (probes/RenderWare_RwImageResample_W53R4.py). */
+ * declared local and renumbers the row locals (probes/RenderWare_RwImageResample_W53R4.py).
+ * Wave 54 (R4): fn_8048A790 MATCHES. Retail pushes the four row locals in the first colouring pass
+ * but xStep/yStep (30 neighbours) only after the parameters, so the row locals are declared first
+ * (numbered above the outer locals, visited after them) and a short-lived declared local below
+ * srcX, the row base `base` kept by `#pragma opt_propagation off`, is pushed first and takes srcX
+ * to 28 neighbours; the source height as a declared local (numbered below the temporaries) gives
+ * the prologue's volatile registers (probes/RenderWare_RwImageResample_W54R4c..e.py).
+ * fn_8048A96C (30 rows, saved registers of the depth-32 copy only): a load through the function's
+ * own const-pointer PARAMETER gets no memory edge, through any local (const or not), global or
+ * cast it is pinned behind the flag store, so the converted image's copy needed the source's width
+ * and height read into declared locals ahead of the flag update (61 -> 30 rows,
+ * probes/RenderWare_RwImageResample_W54R4g..i.py). colsim (autowant --greedy) then wants the
+ * converted copy's pixel and srcYEnd numbered with the caller's locals (v61 -> 32.3, v62 -> 35.31);
+ * the calls' statement forms and nesting and block-local row variables leave it (W54R4j, k). */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);
@@ -140,30 +153,38 @@ void fn_8048A50C(const RwImage *image, s32 x0, s32 x1, s32 y0, s32 y1, RwRGBARea
     RGBAREALSCALE(*out, height);
 }
 
-/* RwImageResample: each destination pixel is the mean of the source area it covers. */
+/* RwImageResample: each destination pixel is the mean of the source area it covers. The row base
+ * and the source's width and height are kept as locals (opt_propagation off) for retail's registers
+ * and schedule; see the file comment. */
+#pragma opt_propagation off
 RwImage *fn_8048A790(RwImage *destImage, const RwImage *sourceImage) {
+    u8 *pixel;
+    s32 srcYEnd;
+    s32 x;
+    s32 srcX;
     s32 y;
     s32 xStep;
     s32 srcY;
     s32 yStep;
     s32 destWidth;
     s32 destHeight;
+    u8 *base;
+    s32 width;
+    s32 height;
     RwRGBAReal color;
 
     destWidth = destImage->width;
     destHeight = destImage->height;
     srcY = 0;
+    width = sourceImage->width;
+    height = sourceImage->height;
     destImage->flags |= sourceImage->flags & 2;
-    xStep = 65536.0f * ((f32)sourceImage->width / (f32)destWidth);
-    yStep = 65536.0f * ((f32)sourceImage->height / (f32)destHeight);
+    xStep = 65536.0f * ((f32)width / (f32)destWidth);
+    yStep = 65536.0f * ((f32)height / (f32)destHeight);
     for (y = 0; y < destHeight; y++) {
-        u8 *pixel;
-        s32 srcYEnd;
-        s32 x;
-        s32 srcX;
-
+        base = destImage->cpPixels;
+        pixel = base + destImage->stride * y;
         srcYEnd = srcY + yStep - 1;
-        pixel = destImage->cpPixels + destImage->stride * y;
         srcX = 0;
         for (x = 0; x < destWidth; x++) {
             fn_8048A50C(sourceImage, srcX, srcX + xStep - 1, srcY, srcYEnd, &color);
@@ -178,6 +199,7 @@ RwImage *fn_8048A790(RwImage *destImage, const RwImage *sourceImage) {
     }
     return destImage;
 }
+#pragma opt_propagation reset
 
 /* RwImageCreateResample: the source is copied to 32 bits first when it has another depth. */
 RwImage *fn_8048A96C(const RwImage *srcImage, s32 width, s32 height) {

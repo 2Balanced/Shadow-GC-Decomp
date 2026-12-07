@@ -44,7 +44,10 @@
  * `lwz r0` + `mr r31,r0` (W52R4.py, W52R4b.py). fn_80444088: the count's type and the byte
  * size's spelling at memcpy/memset change nothing (W52R4g).
  * Wave 53 (R4): fn_80444088 traced again: colsim wants the destination numbered above the count
- * (pushed last); no parameter, inline or copy form moves it (probes/RenderWare_RpDMorph_W53R4.py). */
+ * (pushed last); no parameter, inline or copy form moves it (probes/RenderWare_RpDMorph_W53R4.py).
+ * Wave 54 (R4): fn_80444088 MATCHES (see its comment). fn_804443A0 (14 rows): the weights' copy
+ * as a second local, with or without opt_propagation/opt_lifetimes off, never gives retail's
+ * `lwz r0` + `mr r31,r0` (probes/RenderWare_RpDMorph_W54R4e.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -241,20 +244,46 @@ static inline R1Atomic *R1DMorphAtomicCreateValues(R1Atomic *atomic, R1DMorphAto
     return atomic;
 }
 
+/* R1DMorphAtomicCreateValues with the byte size computed by the caller (source-only helper: the copy
+ * callback's size is a local of its own, which gives retail's registers). */
+static inline R1Atomic *R1DMorphAtomicCreateValuesSized(R1Atomic *atomic, R1DMorphAtomicData *data, u32 bytes) {
+    data->m_values = (float *)((void *(*)(u32, u32))*(u32 *)(lbl_805F15B4 + 0x108))(bytes, 0x30122);
+    if (data->m_values == NULL) {
+        u32 error[2];
+        error[0] = 0x122;
+        error[1] = fn_8047DC28(0x80000013, bytes);
+        fn_8047DB84(error);
+        return NULL;
+    }
+    memset(data->m_values, 0, bytes);
+    return atomic;
+}
+
 /* Atomic copy callback: the weights (cleared when the source has none) and the render callback;
- * the animation is not copied. */
+ * the animation is not copied. Wave 54 (R4): the memcpy size as a local kept by opt_propagation off
+ * gives the destination its 29th neighbour (retail's r31), the byte size as a caller local passed
+ * to the sized helper numbers it between srcData and dstData (colsim), and the dead `count = 0`
+ * kept by opt_dead_assignments off is deleted by the allocator, so the entry block is scheduled
+ * again and the geometry load goes ahead of the source's copy, as in retail
+ * (probes/RenderWare_RpDMorph_W54R4*.py). */
+#pragma opt_propagation off
+#pragma opt_dead_assignments off
 void *fn_80444088(R1Atomic *dst, const R1Atomic *src) {
-    u32 count;
+    u32 count = 0;
     R1DMorphAtomicData *dstData;
+    u32 bytes;
+    u32 size;
     const R1DMorphAtomicData *srcData;
     if (src->m_geometry != NULL) {
         count = fn_80443A54(src->m_geometry);
         if (count != 0) {
             srcData = (const R1DMorphAtomicData *)((const u8 *)src + lbl_805F1430);
             dstData = (R1DMorphAtomicData *)((u8 *)dst + lbl_805F1430);
-            if (R1DMorphAtomicCreateValues(dst, dstData) != NULL) {
+            bytes = fn_80443A54(dst->m_geometry) * sizeof(float);
+            if (R1DMorphAtomicCreateValuesSized(dst, dstData, bytes) != NULL) {
                 if (srcData->m_values != NULL) {
-                    memcpy(dstData->m_values, srcData->m_values, count * sizeof(float));
+                    size = count * sizeof(float);
+                    memcpy(dstData->m_values, srcData->m_values, size);
                 } else {
                     memset(dstData->m_values, 0, count * sizeof(float));
                 }
@@ -265,6 +294,9 @@ void *fn_80444088(R1Atomic *dst, const R1Atomic *src) {
     }
     return dst;
 }
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
+
 
 u32 fn_804441A0(u32 *object) {
     if (fn_80443A54((u8 *)object[6]) != 0) {

@@ -508,8 +508,9 @@ RtCharset *fn_80478C14(RtCharset *charSet, const RwRGBA *foreGround, const RwRGB
 
 /* RtCharsetDestroy. Not in the binary on its own: the game never calls it, and RtCharsetCreate
  * below has it inlined (its error block is why that function's two error records sit where they
- * do on the stack). */
-RwBool RtCharsetDestroy(RtCharset *charSet) {
+ * do on the stack). Static inline (wave 54, R4): as an external function GC/2.7 also emitted it
+ * out of line, 88 bytes of .text retail does not have. */
+static inline RwBool RtCharsetDestroy(RtCharset *charSet) {
     if (charSet != 0) {
         fn_80489BDC(charSet);
         return 1;
