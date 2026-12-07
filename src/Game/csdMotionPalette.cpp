@@ -8,7 +8,12 @@
  * reaches the statics through one base register where a function uses three of them; #pragma
  * dont_inline marks the callers the library's compiler did not inline into.
  *
- * NonMatching (24/25): InitTextCast, 8 of 345 rows (41 before wave 51, 143 before wave 44).
+ * Matching since wave 53 (agent G3, probes/Game_csdMotionPalette_W53G3*.py; tools/autowant.py
+ * --colsim on each step): InitTextCast's textured branch reads the texture size into pw and sy and
+ * scales them in place (`float pw = size->m_x; pw *= dx;`), pw first. The in-place updates make
+ * each size load and its product one node (retail's shared f7 and f8), pw ahead of sy gives pw the
+ * higher index, and computing pw first creates the dy subtraction after the x loads (colsim:
+ * dy renumbered above the uv0.x load), which gives f0/f4/f6. History of the last 8 rows below.
  * - InitTextCast, wave 51 (agent M7; tools/alloctrace.py + colsim through autowant, probes
  *   Game_csdMotionPalette_W51a.py to _W51k.py): the final loop matches with no vertex pointer
  *   local (the pointer and the vertex offset are then the compiler's own values, numbered above
@@ -356,9 +361,11 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
             SPattern *pat = &scene->m_patterns[pattern];
             cast->m_textures[n] = pat->m_texture;
             SVec2 *size = &scene->m_textureSizes[pat->m_texture];
-            float sy = size->m_y * (pat->m_uv[1].m_y - pat->m_uv[0].m_y);
+            float pw = size->m_x;
+            pw *= pat->m_uv[1].m_x - pat->m_uv[0].m_x;
+            float sy = size->m_y;
+            sy *= pat->m_uv[1].m_y - pat->m_uv[0].m_y;
             float scale = sy / height;
-            float pw = size->m_x * (pat->m_uv[1].m_x - pat->m_uv[0].m_x);
             q[0].m_pos.m_x = (info->m_corners[0].m_x + x);
             q[0].m_pos.m_y = info->m_corners[0].m_y * scale;
             q[0].m_color = cast->m_cornerColors[0];

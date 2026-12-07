@@ -45,6 +45,10 @@
 /* Wave 51 (agent M8, probes/Game_SonicteamMatrix_W51M8.py): row 0 passed to an inline determinant
  * as float parameters (first or last) adds three instructions (102 rows); through a second
  * alias it leaves the 87 rows. */
+/* Wave 53 (agent G3, probes/Game_SonicteamMatrix_W53G3.py, _W53G3b.py): row 0 as locals of the
+ * determinant inline (any order) is forwarded away (87 rows); row 0 as locals shared by the
+ * determinant and the results keeps them live as declared locals but reloads or reorders (89 rows
+ * through a const alias, 139-143 through m). */
 /* Wave 50 (S1): not an order residue: fn_8040BCD4 has retail's 137 instructions in retail's order
  * (fndiff); the 87 rows are float register numbers only (see above). */
 #define lbl_805E0720 lbl_805E0720_declared

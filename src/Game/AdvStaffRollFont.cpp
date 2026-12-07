@@ -211,6 +211,10 @@ static inline u8 ParseHex(const char *text) {
 /* Wave 52 (agent G4, probes/Game_AdvStaffRollFont_W52G4.py): ParseHex writing to its parameter
  * (`text = text`, `text += 0`, a cast, at the top, in the loop or in its step) or reading through a
  * copy made in the loop leaves the hoist and the 98 rows. */
+/* Wave 53 (agent G3, probes/Game_AdvStaffRollFont_W53G3.py): the hoisted value is the first
+ * test's lbz + extsb (the block that runs every pass; the later tests re-extend in the loop). A
+ * while loop and a u32 counter keep it (98 rows); do-while and goto loops lose the counted loop
+ * (226), the range tests through an inline InRange(c, lo, hi) change the code (160). */
 const char *Font::ParseEscape(const char *text) {
     const char *p = text + 1;
     switch (*text) {

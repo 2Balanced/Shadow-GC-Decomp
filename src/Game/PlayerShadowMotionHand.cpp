@@ -50,6 +50,16 @@
  * second loop nest (a split web) gives 11 to 19 rows; the optimizer pragmas with the loader first,
  * 13 or more. `m_player.get()` costs one @N number (retail's "lte.bon" is @794, ours @795), but
  * written without it the rows stay at 10. */
+/* Wave 53 (agent G3, probes/Game_PlayerShadowMotionHand_W53G3.py, autowant/colsim after each step):
+ * with the loader declared ahead of the counter (13 rows), the last store indexed as
+ * m_anims[(int)i] leaves the first loop's address out of the common subexpression there and every
+ * register becomes retail's (r29/r30/r23); only that store's code differs (addi + stwx, 2 rows), so
+ * the address must stay live to the end with one coalesced neighbour fewer, or be numbered among
+ * the back end's temporaries (56.5..83.5). The address as a pointer local
+ * (`MotionHandImpl *s = (MotionHandImpl *)((u32 *)this + i);`, s->m_anims[0]) gives loader and
+ * counter exactly and 7 rows (s numbered 36 as a local, 49 through an inline's result); the loop
+ * body as an inline holding s is not expanded (43 rows). Casts on the other accesses, the bone
+ * index or the bone id in locals change nothing. */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"

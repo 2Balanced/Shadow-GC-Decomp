@@ -62,6 +62,12 @@
  * Wave 52 (agent G4, probes/Game_DevilDoomCtrlUnitPsychoObject_W52G4.py): first, first2 and first3
  * as webs of one variable (`first = s_groupTypes[1] + first`, in place or not) or first as a
  * second web of count, left, row, first2 or first3 give 10 to 143 rows.
+ * Wave 53 (agent G3, probes/Game_DevilDoomCtrlUnitPsychoObject_W53G3.py): first through an inline
+ * whose local holds the load (TypeAt(0), TypeOf(s_groupTypes), a by-value parameter written to, an
+ * out pointer) becomes that local (v78, still below the table address v92, which is a back-end
+ * temporary); chained assignments (`first2 = first = ...`) and the table pointer as a written inline
+ * parameter or inline local (propagated away) all stay at 6 rows. colsim on the inline variant asks
+ * for the same thing: first numbered after the address, or the address below the inline's local.
  */
 #include <boost/function.hpp>
 
