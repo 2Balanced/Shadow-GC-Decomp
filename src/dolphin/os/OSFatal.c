@@ -5,12 +5,12 @@
  * "fiber" switch), where Halt loads the IPL font, paints the whole frame buffer in the
  * background colour, prints the message in the foreground colour and halts the CPU.
  *
- * The VI, AI, EXI and GX calls are still unnamed in the binary: fn_8037D9DC is VIInit,
+ * The VI calls are still unnamed in the binary: fn_8037D9DC is VIInit,
  * fn_8037F094 VISetBlack, fn_8037EEF0 VIFlush, fn_8037D6A8/fn_8037D6EC
  * VISetPreRetraceCallback/VISetPostRetraceCallback, fn_8037F110 VIGetRetraceCount,
- * fn_8037F020 VISetNextFrameBuffer, fn_8037E354 VIConfigure, fn_8037EB5C VIConfigurePan,
- * fn_803813E0/fn_8038140C AISetStreamVolLeft/Right and fn_80395454
- * GXAbortFrame. OSSwitchFiber is OSSwitchFiber, fn_80374690 OSLoadFont and
+ * fn_8037F020 VISetNextFrameBuffer, fn_8037E354 VIConfigure, fn_8037EB5C VIConfigurePan
+ * (AISetStreamVolLeft/Right and GXAbortFrame have their names in symbols.txt; until wave 54 this
+ * file called them by their old placeholders, which no longer link). fn_80374690 is OSLoadFont and
  * fn_8037490C OSGetFontTexel. ScreenReport is not matched yet: its size, frame and instruction
  * sequence are right (the pixel offset needs its own local, n), but the register allocation still
  * differs: retail colours xfb with the other parameters (r26) and the line pointer late (r19), this
@@ -91,7 +91,29 @@
  * opt_propagation, opt_common_subs, opt_loop_invariants or opt_strength_reduction off for this
  * function alone 105 to 315. autowant --greedy 6 still gives wave 52's chain and stops at 4
  * wrong (xfb r17, the pointer, v112, v116): xfb is cost-pushed (cost 17, degree 136, against
- * xfbH - 24 with cost 17 and degree 135), which no renumbering or single cost change undoes. */
+ * xfbH - 24 with cost 17 and degree 135), which no renumbering or single cost change undoes.
+ *
+ * Wave 54 (agent S1, probes/dolphin_os_OSFatal_W54S1.py; 86 rows). The data is ready: flipped to
+ * Matching, the link's main.dol differs from retail only inside ScreenReport (0x80373390 to
+ * 0x8037376C), so the .bss (-16) and .sdata (-4) gaps are alignment padding the next units absorb.
+ * The spill-cost tie, replayed: at the first stall xfb and xfbH - 24 both have cost 17 and 49
+ * neighbours left, and the tie goes to the higher index (xfbH - 24, r16, as in retail); after it ten
+ * clear-loop values sit at exactly 29 neighbours (K) and xfb, cheapest, is cost-pushed again (r17).
+ * Retail's colours need a different PASS GROUPING, not a tie: the line pointer pushed in one pass
+ * with the glyph row counter (also the zero), xfbW, xfbW - 48, image and the two magic numbers (r20..r25,
+ * pointer r19), and only then xfb, yuv, x, y, leading and xpos together (r26..r31). The pointer
+ * and xpos have the same neighbours but one (the line offset), so that grouping needs the pointer
+ * at least one neighbour below the parameters and xpos one above them at that pass, which the
+ * same instruction stream cannot give (both are live from the line start to the line end, the
+ * parameters everywhere). Replays of degree -2..+2 on any one node or two nodes, cost changes of
+ * -3..+100 on any node, any single edge removed, and those combined with the induction value
+ * renumbered: 5 saved registers wrong at best. Source forms (all 86 rows, identical code): const on
+ * each parameter and on all of them, leading as u32, the newline branch's two statements
+ * swapped, a byte pointer local for the two parity stores (top, first or block-scoped); 100
+ * rows: identity inlines through a const pointer on the font call's result, on width, on xpos's
+ * start and on xfb, and opt_dead_assignments off before the closing brace; 247-265 rows:
+ * opt_lifetimes with opt_propagation off, and opt_lifetimes off with const leading or the parity
+ * pointer. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
@@ -189,14 +211,14 @@ void fn_8037F020(void *fb);
 void fn_8037E354(const GXRenderModeObj *rm);
 void fn_8037EB5C(u16 xOrg, u16 yOrg, u16 width, u16 height);
 u32 VIGetTvFormat(void);
-void fn_803813E0(u8 volume);
-void fn_8038140C(u8 volume);
+void AISetStreamVolLeft(u8 volume);
+void AISetStreamVolRight(u8 volume);
 EXICallback EXISetExiCallback(s32 chan, EXICallback callback);
 BOOL EXILock(s32 chan, u32 dev, EXICallback unlockedCallback);
 BOOL EXIUnlock(s32 chan);
 BOOL EXIDeselect(s32 chan);
 BOOL EXISync(s32 chan);
-void fn_80395454(void);
+void GXAbortFrame(void);
 void OSSwitchFiber(u32 pc, u32 newsp);
 u32 fn_80374690(OSFontHeader *fontData, void *temp);
 char *fn_8037490C(char *string, void *image, s32 pos, s32 stride, s32 *width);
@@ -365,8 +387,8 @@ void OSFatal(GXColor fg, GXColor bg, const char *msg) {
     OSClearContext(&FatalContext);
     OSSetCurrentContext(&FatalContext);
     __OSStopAudioSystem();
-    fn_803813E0(0);
-    fn_8038140C(0);
+    AISetStreamVolLeft(0);
+    AISetStreamVolRight(0);
 
     fn_8037D9DC();
     __OSUnmaskInterrupts(OS_INTERRUPTMASK_PI_VI);
@@ -398,7 +420,7 @@ void OSFatal(GXColor fg, GXColor bg, const char *msg) {
     }
 
     __OSSetExceptionHandler(DECREMENTER_EXCEPTION, OSDefaultExceptionHandler);
-    fn_80395454();
+    GXAbortFrame();
     OSSetArenaLo((void *)0x81400000);
     OSSetArenaHi(bootInfo->FSTLocation);
 

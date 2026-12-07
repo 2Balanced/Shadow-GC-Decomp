@@ -4371,3 +4371,25 @@ The form does not help OSFatal's ScreenReport (see its unit header): there xfb i
   into the expansion's parameter node, numbered below the loop counter (probes/CRI_axrna_W53c6a..c.py).
   CRI/sfxcnv fn_803CFF44: colsim on the cast-into-locals form says the destination needs two
   coalesced neighbours fewer and still leaves three wrong; with --neighbours/--greedy 3 four stay.
+
+## OSFatal: the data links, ScreenReport needs another pass grouping (wave 54, agent S1)
+
+- **A unit's trailing-padding gaps can be checked before its last function matches.** Flipping
+  dolphin/os/OSFatal to Matching with ScreenReport still open and diffing main.dol word by word
+  (build/t/dd.py in the S1 worktree: every differing word outside one address range) shows the link
+  differs only inside ScreenReport: the .bss -16 and .sdata -4 that tools/unitstatus.py lists are
+  alignment the next units (OSRtc's 32-aligned Scb, OSFont's .sdata) take up. Three callees had been
+  renamed in symbols.txt (AISetStreamVolLeft/Right, GXAbortFrame) while the source still called the
+  old fn_ names: a NonMatching unit does not link, so only a flip shows such stale names.
+- **A spill-cost tie is not always the lever.** ScreenReport's first stall is a real tie (xfb and
+  xfbH - 24: cost 17, 49 neighbours left; the higher index goes, as in retail). What retail needs is
+  a different pass grouping: reading retail's saved registers back as a push order, the line pointer
+  goes in the pass of the glyph row counter, xfbW, xfbW - 48, image and the magic numbers, and
+  only then the parameters with xpos. The pointer and xpos have the same neighbours but one, so the
+  pointer must be at least one neighbour below the parameters and xpos one above them in that pass;
+  with both live from line start to line end and the parameters live everywhere, no change to this
+  instruction stream gives that. Replays of every single and paired degree change (-2..+2), cost
+  change (-3..+100), single edge removal, with and without the induction value renumbered: 5 saved
+  registers wrong at best. 20 more source forms (const parameters, identity inlines, a parity-store
+  pointer, opt_dead_assignments at the closing brace, opt_lifetimes with opt_propagation) are 86
+  rows or worse (probes/dolphin_os_OSFatal_W54S1.py; unit header).
