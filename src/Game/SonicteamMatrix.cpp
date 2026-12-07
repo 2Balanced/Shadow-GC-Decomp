@@ -49,6 +49,10 @@
  * determinant inline (any order) is forwarded away (87 rows); row 0 as locals shared by the
  * determinant and the results keeps them live as declared locals but reloads or reorders (89 rows
  * through a const alias, 139-143 through m). */
+/* Wave 54 (agent G2, probes/Game_SonicteamMatrix_W54G2.py): row 0 as caller locals declared
+ * without initialisers (every declaration order) and assigned before the determinant: written out
+ * in the caller the determinant loses the inline's sharing (154 instructions, 147 rows); left in
+ * its inline with the results reading the locals, 140 instructions and 92 rows or more. */
 /* Wave 50 (S1): not an order residue: fn_8040BCD4 has retail's 137 instructions in retail's order
  * (fndiff); the 87 rows are float register numbers only (see above). */
 #define lbl_805E0720 lbl_805E0720_declared

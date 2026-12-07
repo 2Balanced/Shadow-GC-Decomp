@@ -68,6 +68,13 @@
  * temporary); chained assignments (`first2 = first = ...`) and the table pointer as a written inline
  * parameter or inline local (propagated away) all stay at 6 rows. colsim on the inline variant asks
  * for the same thing: first numbered after the address, or the address below the inline's local.
+ * Wave 54 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W54G2.py): first left to the
+ * optimizer as a loop-invariant load (a `types` pointer to const read in the loop, the first type
+ * read in the loop beside a declared first, group 1's loop in an inline taking the table as a
+ * pointer to const) is reloaded in the loop or worse (14 to 117 rows). Measured in
+ * Game/PlayerShadowMotionHand this wave: an expansion's locals are numbered after the caller's
+ * locals and the optimizer's common subexpressions but below every back-end temporary, so no
+ * inline local can reach the table address's number either.
  */
 #include <boost/function.hpp>
 

@@ -1891,7 +1891,7 @@ config.libs = [
             Object(Matching, "Game/PlayerShadowExecuter.cpp"),
             Object(Matching, "Game/PlayerShadowMotion.cpp"),
             Object(Matching, "Game/PlayerShadowMotionEye.cpp"),
-            Object(NonMatching, "Game/PlayerShadowMotionHand.cpp"),
+            Object(Matching, "Game/PlayerShadowMotionHand.cpp"),
             Object(Matching, "Game/PlayerShadowMotionSub.cpp"),
             Object(Matching, "Game/PlayerShadowSound.cpp"),
             Object(Matching, "Game/PlayerShadowSuper.cpp"),

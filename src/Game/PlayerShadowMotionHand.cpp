@@ -6,7 +6,7 @@
  * functions. File name from the class; other names are inferred. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching (33/34). Wave 41 matched five: GetNodeMatrix (the helper's node parameter unsigned,
+ * Matching (34/34) since wave 54 (Load, see the wave 54 note below). Wave 41 matched five: GetNodeMatrix (the helper's node parameter unsigned,
  * which puts the copy of node after the counter's copy, as retail has it), Update (copy propagation
  * off: the motion is loaded into r3 and copied after the null test), SetSlot (the same, and the
  * two zero times assigned one by one, which stores them as floats), SetMotion (both motions read
@@ -60,6 +60,14 @@
  * counter exactly and 7 rows (s numbered 36 as a local, 49 through an inline's result); the loop
  * body as an inline holding s is not expanded (43 rows). Casts on the other accesses, the bone
  * index or the bone id in locals change nothing. */
+/* Wave 54 (agent G2, probes/Game_PlayerShadowMotionHand_W54G2.py, autowant/colsim after each step):
+ * Load matches. The first loop's body is the inline LoadModel, which GC/2.7 expands once it calls
+ * no other inline (the player is read through shared_ptr's public px instead of operator->), so
+ * the slot address s is an expansion local; an expansion's locals are numbered upwards in
+ * declaration order, and retail's registers need s numbered above one other surviving local of
+ * the expansion. The bone index declared ahead of s but assigned where retail reads it does that
+ * without moving any code (a hand-model pointer declared the same way matches too; one declared
+ * with its initialiser, or the player read into a local, hoists the load to the top of the loop). */
 #define PLAYER_MOTION_MEMBERS
 #include "boost/scoped_ptr.hpp"
 #include "Game/DebugDispShape.h"
@@ -495,28 +503,38 @@ inline void SetupHand(MotionHandImpl::Hand *hand, RpClump *clump, _stMtnPlayWork
     }
 }
 
+/* Loads hand model i of the files with its animation (name inferred). s is the model's slot: its
+ * clump and animation are s->m_clumps[0] and s->m_anims[0]; bone is the bone file index of the
+ * model's animation, declared ahead of s for the register order (see the wave 54 note). */
+inline void LoadModel(MotionHandImpl *self, u32 i, void *loader, u32 *bones) {
+    s32 bone;
+    MotionHandImpl *s = (MotionHandImpl *)((u32 *)self + i);
+    s->m_anims[0] = 0;
+    if (self->m_files.m_set1[i].m_index >= 0) {
+        s->m_clumps[0] = fn_8001277C(loader, self->m_files.m_set1[i].m_file, self->m_files.m_set1[i].m_index);
+    }
+    if (s->m_clumps[0] != 0) {
+        s->m_clumps[0] = fn_80457090(s->m_clumps[0]);
+        if (self->m_player.px->m_motion != 0) {
+            fn_80038198(s->m_clumps[0], fn_800AA584(self->m_player.px->m_motion));
+        }
+        bone = s_handModels[i].m_bone;
+        if (bone >= 0) {
+            s->m_anims[0] = fn_8041B908(bones[bone], 1);
+        }
+    }
+}
+
 void MotionHandImpl::Load() {
-    u32 i;
     void *loader = fn_800122D4();
+    u32 i;
     fn_80078C4C(m_player.get());
     u32 bones[2];
     bones[0] = fn_80410630("lte.bon");
     bones[1] = fn_80410630("rte.bon");
     m_motionBase = fn_80012608(loader, m_files.m_common1.m_file, m_files.m_common1.m_index);
     for (i = 0; i < 5; i++) {
-        m_anims[i] = 0;
-        if (m_files.m_set1[i].m_index >= 0) {
-            m_clumps[i] = fn_8001277C(loader, m_files.m_set1[i].m_file, m_files.m_set1[i].m_index);
-        }
-        if (m_clumps[i] != 0) {
-            m_clumps[i] = fn_80457090(m_clumps[i]);
-            if (m_player->m_motion != 0) {
-                fn_80038198(m_clumps[i], fn_800AA584(m_player->m_motion));
-            }
-            if (s_handModels[i].m_bone >= 0) {
-                m_anims[i] = fn_8041B908(bones[s_handModels[i].m_bone], 1);
-            }
-        }
+        LoadModel(this, i, loader, bones);
     }
     for (int slot = 0; slot < 4; slot++) {
         for (int i = 0; i < 2; i++) {
