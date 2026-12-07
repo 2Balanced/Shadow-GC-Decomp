@@ -2116,7 +2116,7 @@ config.libs = [
             Object(Matching, "Game/VehicleCarResource.cpp"),
             Object(Matching, "Game/VehicleCharaColliMove.cpp"),
             Object(Matching, "Game/VehicleData.cpp"),
-            Object(NonMatching, "Game/VehicleColliMove.cpp"),
+            Object(Matching, "Game/VehicleColliMove.cpp"),
             Object(Matching, "Game/VehicleEffect.cpp"),
             Object(Matching, "Game/VehicleTable.cpp"),
             Object(Matching, "Game/VehicleGun.cpp"),

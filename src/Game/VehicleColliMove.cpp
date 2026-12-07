@@ -5,7 +5,12 @@
  * use it too). Names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: every function but Settle matches, and all data matches.
+ * Matching since wave 53 (agent G1). Settle closed with the object variable reused for the contact
+ * loop's filter (see Settle). To link, the collider list became the real std::list of the MSL
+ * stand-in (MSL_LIST_RANGE_INSERT, as Game/PlayerCharaColliImpl.cpp): its members had been reached
+ * through C names that nothing defines, and the weak range insert at 0x803342C4 is the list's own
+ * three-argument insert (a global weak copy here; Game/PlayerCharaColliImpl.cpp's explicit
+ * instantiation at 0x80097D14 is local, so the two do not fold). History of Settle:
  * - Sweep (0x80333B1C) matches since wave 44: its scalar locals are declared at the top of the
  *   function in the order of retail's registers (object r31, node r30, world r29, hits r28,
  *   previous r27, mode r26, attributes r25, kind r24, onGround r23, again r22) and the filter
@@ -65,7 +70,15 @@
  *   local, the local declared where it is set (17 rows), or lifetimes, common subexpressions or
  *   dead assignments off; propagation off 15 rows; the inner loop as an inline function taking the
  *   filter by value is not expanded (131 rows). That shape is not kept: objdiff scores the
- *   extra instruction lower than the ten register rows. */
+ *   extra instruction lower than the ten register rows.
+ * Wave 53 (agent G1): a copy into a variable is coalesced only into a later web of it (research
+ *   notes, wave 47 r2), so the address went into the object variable, whose first web holds the
+ *   outer hit's object: retail shares r25 between the two. 10 rows to 0
+ *   (probes/Game_VehicleColliMove_W53G1.py, "obj"). */
+/* The const iterator and the range insertion of std::list (see the MSL stand-in). */
+#define MSL_LIST_RANGE_INSERT
+#include <list>
+
 #define BOOST_SP_NOT_EQUAL
 #include "Game/CharInfo.h"
 #include "Game/CharaColli.h"
@@ -139,93 +152,24 @@ inline float Span(float length) {
 static float s_skin = Span(0.020000001f);
 static float s_radius = Span(7.0f);
 
-/* A list of colliders (struct name unknown; a std::list<boost::shared_ptr<CharaColliBase> > of the
- * game's library, whose instances are weak functions of the player's collision move around
- * 0x80095000). A node holds the value at 0x8. */
-struct UnkColliListNode_80095198 {
-    /* 0x00 */ UnkColliListNode_80095198 *m_next;
-    /* 0x04 */ UnkColliListNode_80095198 *m_prev;
-    /* 0x08 */ boost::shared_ptr<CharaColliBase> m_value;
-};
+/* The colliders the sweep skips: a std::list<boost::shared_ptr<CharaColliBase> > of the game's
+ * library, whose instances are weak functions of the player's collision (0x80095000-0x80099658). */
+typedef std::list<boost::shared_ptr<CharaColliBase> > ColliderList;
 
-struct UnkColliListIter_80095198 {
-    UnkColliListIter_80095198(const UnkColliListIter_80095198 &other) : m_node(other.m_node) {}
-
-    UnkColliListNode_80095198 *m_node;
-};
-
-struct UnkColliListConstIter_80097DA0 {
-    UnkColliListConstIter_80097DA0(const UnkColliListConstIter_80097DA0 &other) : m_node(other.m_node) {}
-
-    bool operator!=(const UnkColliListConstIter_80097DA0 &other) const {
-        return m_node != other.m_node;
-    }
-    const boost::shared_ptr<CharaColliBase> &operator*() const {
-        return m_node->m_value;
-    }
-
-    UnkColliListNode_80095198 *m_node;
-};
-
-/* The list's input iterator (struct name unknown). */
-struct UnkColliListInputIter_803342C4 {
-    UnkColliListInputIter_803342C4(const UnkColliListConstIter_80097DA0 &it) : m_node(it.m_node) {}
-    UnkColliListInputIter_803342C4(const UnkColliListInputIter_803342C4 &it) : m_node(it.m_node) {}
-
-    UnkColliListNode_80095198 *m_node;
-};
-
-/* The empty iterator-category argument of the list's range insertion (struct name unknown). */
-struct UnkIterTag_80099328 {};
-
+/* The list as the vehicles' units pass it to Move (struct name unknown; a ColliderList). */
 struct UnkColliList_80095314;
-
-extern "C" {
-/* The list's constructor and destructor, push_back, end, const begin and end, the const iterator's
- * post-increment, and the range insertion behind insert (behaviour inferred). */
-void fn_80095314(UnkColliList_80095314 *list);
-void fn_800951D4(UnkColliList_80095314 *list, int flag);
-void fn_8009514C(UnkColliList_80095314 *list, const boost::shared_ptr<CharaColliBase> *value);
-UnkColliListIter_80095198 fn_80095198(UnkColliList_80095314 *list);
-UnkColliListConstIter_80097DA0 fn_80097DA0(const UnkColliList_80095314 *list);
-UnkColliListConstIter_80097DA0 fn_80097D64(const UnkColliList_80095314 *list);
-UnkColliListConstIter_80097DA0 fn_80099230(UnkColliListConstIter_80097DA0 *it, int);
-void fn_80099328(UnkColliList_80095314 *list, UnkColliListIter_80095198 position,
-                 UnkColliListInputIter_803342C4 first, UnkColliListInputIter_803342C4 last,
-                 UnkIterTag_80099328 tag);
-}
-
-struct UnkColliList_80095314 {
-    UnkColliListIter_80095198 end() {
-        return fn_80095198(this);
-    }
-    void push_back(const boost::shared_ptr<CharaColliBase> &value) {
-        fn_8009514C(this, &value);
-    }
-    /* A weak function of this unit (0x803342C4). */
-    void insert(UnkColliListIter_80095198 position, UnkColliListInputIter_803342C4 first,
-                UnkColliListInputIter_803342C4 last) {
-        fn_80099328(this, position, first, last, UnkIterTag_80099328());
-    }
-
-    /* 0x00 */ u8 field_0x0[0xC];
-};
 
 /* What the sweep's filter skips and accepts (struct name unknown; a weak constructor and
  * destructor of this unit, 0x80333AE4 and 0x80333A88): hits on the colliders of m_owner and on
  * the colliders in m_ignore are skipped; other hits count when their attributes share a bit with
  * m_mask (names inferred). */
 struct UnkColliMoveFilter_80333AE4 {
-    UnkColliMoveFilter_80333AE4() {
-        fn_80095314(&m_ignore);
-    }
-    ~UnkColliMoveFilter_80333AE4() {
-        fn_800951D4(&m_ignore, -1);
-    }
+    UnkColliMoveFilter_80333AE4() {}
+    ~UnkColliMoveFilter_80333AE4() {}
 
     /* 0x00 */ boost::weak_ptr<CharInfo> m_owner;
     /* 0x08 */ u32 m_mask;
-    /* 0x0C */ UnkColliList_80095314 m_ignore;
+    /* 0x0C */ ColliderList m_ignore;
 };
 SIZE_ASSERT(UnkColliMoveFilter_80333AE4, 0x18);
 
@@ -485,9 +429,9 @@ static bool AcceptHit(const UnkCollisionCandidate_80021934 *candidate) {
                 return false;
             }
         }
-        UnkColliListConstIter_80097DA0 it = fn_80097DA0(&filter->m_ignore);
+        ColliderList::const_iterator it = filter->m_ignore.begin();
         CharaColliBase *collider = candidate->m_collider;
-        for (; it != fn_80097D64(&filter->m_ignore); fn_80099230(&it, 0)) {
+        for (; it != filter->m_ignore.end(); it++) {
             if (collider == (*it).get()) {
                 return false;
             }
@@ -533,7 +477,8 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
             filter.m_ignore.push_back(collider);
         }
         if (ignore != 0) {
-            filter.m_ignore.insert(filter.m_ignore.end(), fn_80097DA0(ignore), fn_80097D64(ignore));
+            filter.m_ignore.insert(filter.m_ignore.end(), reinterpret_cast<const ColliderList *>(ignore)->begin(),
+                                   reinterpret_cast<const ColliderList *>(ignore)->end());
         }
         filter.m_owner = vehicle->GetRider();
         if (fn_80014E34(&vehicle->m_vehicleFlags, 0)) {
@@ -708,13 +653,19 @@ static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direct
             fn_80026FB4(hits, 1);
         }
         clear = true;
-        for (UnkColliContactIter_8001EDFC it(fn_8001EE04(&list)); (node = it.m_node) != fn_8001EDEC(&list);
-             fn_80027374(&it, 0)) {
+        UnkColliContactIter_8001EDFC it(fn_8001EE04(&list));
+        /* The object variable holds the filter for the contact loop: a second web of a declared
+         * local, so the lis/addi lands in it with no copy and the address ranks among the locals
+         * (wave 53; a local of its own stays a copy, 168 instructions). */
+        object = reinterpret_cast<void *>(AcceptHit);
+        for (; (node = it.m_node) != fn_8001EDEC(&list); fn_80027374(&it, 0)) {
             touched = node->m_object;
             Line line;
             AssignVector(line.m_start, reinterpret_cast<Vec3f &>(point));
             AssignVector(line.m_end, *fn_8001E9BC(touched));
-            CollisionResultList *blocked = fn_80021E24(world, &line, 1, 2, AcceptHit, self);
+            CollisionResultList *blocked =
+                fn_80021E24(world, &line, 1, 2, reinterpret_cast<UnkCollisionFilter_80021934>(object), self);
+
             if (blocked != 0) {
                 fn_800265A4(blocked, 1);
             } else {

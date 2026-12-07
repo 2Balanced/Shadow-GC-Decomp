@@ -7,7 +7,13 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * NonMatching: every function and every section match except fn_80098224 (registers; see below).
+ * Every function and every section matches since wave 53 (agent G1; fn_80098224 below), but the unit
+ * does not link yet: retail emits the constructor's first instances (function1's constructor from
+ * the bind_t, its two assign_to and weak_ptr<CharInfo>'s constructor from the player) behind
+ * fn_80096B64, we emit them behind the constructor, which shifts fn_80096B64 by 0x1A0 in main.dol.
+ * Not fixed by moving fn_80096B64 behind the constructor or ahead of fn_80096D3C, by a sizeof use or
+ * an unused inline function ahead of it, or by an uncalled ordinary function there asking for them
+ * (that one takes the second-level instances instead; the constructor still asks first).
  * Wave 51 (agent M5): the sweep (fn_800986F0) matches and .sbss is retail's (both below).
  * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
  * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
@@ -80,6 +86,17 @@
  *   inner iterator gives the object, the inner address and the hits their registers (9 rows) but
  *   adds a copy (175 instructions); inline HitFilter() results, a const player, accept declared
  *   elsewhere and the scoped optimizer pragmas on top of it do not help. Left at 13 rows.
+ * - fn_80098224, wave 53 (agent G1, probes/Game_PlayerCharaColliImpl_W53G1.py): matches. Written as
+ *   Game/VehicleColliMove.cpp's Settle (every scalar declared at the top: world, counter, filter
+ *   pointer, object, node, hits, touched, clear) with the inner AcceptHit address in a later web of
+ *   the object variable (retail shares r25 between them; a copy into a variable's first web is not
+ *   coalesced): 13 rows to 7, the counter retail's r30. Left the return pointer, the filter pointer
+ *   and the outer address rotated; colsim wanted the filter pointer numbered after the player's
+ *   load (or that load among the locals). The filter pointer through PlayerFilter (an inline writing
+ *   its parameter), the player in a local of its own and `#pragma opt_dead_assignments off` together
+ *   give 0 rows; any two of the three leave 7 to 12. Around the function the pragma also reaches the
+ *   list instances it asks for (the range insert and constructors, 11 rows); set just before the
+ *   closing brace (where the compiler reads it) it does not.
  * The player is read through boost::shared_ptr::px where the game loads it at each use: get() or
  * operator-> are inline calls, which the compiler evaluates before the statement. */
 /* The const iterator and the range insertion of std::list (see the MSL stand-in). */
@@ -884,30 +901,47 @@ extern "C" void fn_800984DC(boost::shared_ptr<PlayerBase> *player, const Vec3f *
     }
 }
 
-/* Moves position out of the world objects within the player's radius of it (name inferred). */
+/* The filter fn_80098224 passes to the tests (name inferred): an inline that writes its own
+ * parameter keeps &filter in a value of its own, as SettleFilter in Game/VehicleColliMove.cpp. */
+static inline const UnkPlayerColliFilter_80097E74 *PlayerFilter(const UnkPlayerColliFilter_80097E74 *filter) {
+    filter = static_cast<const UnkPlayerColliFilter_80097E74 *>(filter);
+    return filter;
+}
+
+/* Moves position out of the world objects within the player's radius of it (name inferred). The
+ * dead-assignment pass is off for it, which with the player in a local of its own gives retail's
+ * registers (see the header). The pragma is read at the closing brace: set there, it leaves the
+ * list instances the function asks for (compiled after it) at the default, as in retail. */
 extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *player,
                                                const Vec3f *position) {
-    void *world = fn_80020D40();
+    void *world;
+    int i;
+    const UnkPlayerColliFilter_80097E74 *self;
+    void *object;
+    UnkColliContactNode_800587A0 *node;
+    CollisionResultList *hits;
+    void *touched;
+    bool clear;
+    world = fn_80020D40();
     UnkPlayerColliFilter_80097E74 filter;
     filter.m_mask = 0x1A93;
     filter.m_exclude = 0x40000;
     filter.m_player = *player;
     UnkCopyVector3_800091EC point;
     fn_800091EC(reinterpret_cast<Vec3f *>(&point), position);
-    float radius = World(player->px)->m_radius;
+    PlayerBase *px = player->px;
+    float radius = World(px)->m_radius;
     float reach = radius;
     reach += 1.0f;
     float lift = radius + s_skin;
-    const UnkPlayerColliFilter_80097E74 *self = &filter;
-    for (int i = 3; i > 0; i--) {
-        /* The contact loop's object, declared here: it ranks after the counter, as in retail. */
-        void *touched;
+    self = PlayerFilter(&filter);
+    for (i = 3; i > 0; i--) {
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;
         fn_80021C04(&sphere, reinterpret_cast<Vec3f *>(&point), reach);
-        CollisionResultList *hits = fn_80021CA4(world, &sphere, 1, 2, AcceptHit, self, &list);
+        hits = fn_80021CA4(world, &sphere, 1, 2, AcceptHit, self, &list);
         if (hits != 0) {
-            void *object = fn_8002735C(hits)->m_object;
+            object = fn_8002735C(hits)->m_object;
             if (fn_80097D0C(object) < radius) {
                 AssignVector(reinterpret_cast<Vec3f &>(point),
                              fn_8040CDD0(fn_8001E9BC(object), &fn_8040CDA8(fn_800266D4(object), lift)));
@@ -917,15 +951,18 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
             }
             fn_80026FB4(hits, 1);
         }
-        bool clear = true;
-        UnkColliContactNode_800587A0 *node;
-        for (UnkColliContactIter_8001EDFC it(fn_8001EE04(&list)); (node = it.m_node) != fn_8001EDEC(&list);
-             fn_80027374(&it, 0)) {
+        clear = true;
+        UnkColliContactIter_8001EDFC it(fn_8001EE04(&list));
+        /* The object variable holds the filter for the contact loop (see Game/VehicleColliMove.cpp's
+         * Settle): a later web of it takes the lis/addi without a copy. */
+        object = reinterpret_cast<void *>(AcceptHit);
+        for (; (node = it.m_node) != fn_8001EDEC(&list); fn_80027374(&it, 0)) {
             touched = node->m_object;
             Line line;
             AssignVector(line.m_start, reinterpret_cast<Vec3f &>(point));
             AssignVector(line.m_end, *fn_8001E9BC(touched));
-            UnkColliContactNode_800587A0 *blocked = fn_80021E24(world, &line, 1, 2, AcceptHit, self);
+            UnkColliContactNode_800587A0 *blocked =
+                fn_80021E24(world, &line, 1, 2, reinterpret_cast<UnkPlayerColliFilterFn_80099088>(object), self);
             if (blocked != 0) {
                 fn_800265A4(blocked, 1);
             } else {
@@ -941,7 +978,10 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
         }
     }
     return point;
+#pragma push
+#pragma opt_dead_assignments off
 }
+#pragma pop
 
 /* Looks for an edge in reach of the player: where to hang, the edge's normal and its character
  * (behaviour inferred; see Game/PlayerBehaviorFall.cpp). */
