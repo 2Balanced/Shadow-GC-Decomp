@@ -66,7 +66,8 @@
  * Wave 54 (R1, probes/RenderWare_RwPowerPipe_W54R1*.py): fn_8049C1E0 stays at 19 rows; a new
  * lead is recorded there.
  * Wave 55 (R1, probes/RenderWare_RwPowerPipe_W55R1*.py): fn_8049C1E0 stays at 19 rows; see there.
- * NonMatching: fn_8049C1E0 (19 rows, register numbers only); see the notes there. */
+ * Wave 56 (R1, probes/RenderWare_RwPowerPipe_W56R1*.py): fn_8049C1E0 matches (see there); the
+ * file is Matching. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -398,49 +399,25 @@ static inline RwDlPipeline *RwDlPipelineSort(RwDlPipeline *pipeline) {
  * outputs and the sort data), shrinks the node block to what the unlocked pipeline keeps and runs
  * the nodes' initialisation, undoing it when one fails.  The output sizes are summed from the
  * first node only, as retail does.
- * NonMatching (19 rows, every one a register number): in the size sums retail keeps the
- * temporary size in r7 and the node and cluster product * 36 in r22, GC/2.7 the other way round.
- * The instruction order of the sums is retail's (GC/2.7 adds the first term of a longer sum
- * last, so the temporary size is two statements and the block size four).
- * Wave 53 (R1, probes/RenderWare_RwPowerPipe_W53R1*.py): 43 -> 19 rows. The sort data's size is a
- * local of its own (sortSize, declared last) shared by the lock size and the temporary size:
- * GC/2.7 puts the lower-numbered node first in a commutative add, and retail's
- * `add r7,r12,r9` has the sort size first, which only a declared local numbered below the
- * temporary size gives; the output-size loop is an inline (RwDlOutputSizes, its counter the
- * expansion's: the unrolled loop's counter and remainder take r8/r10); `size` declared after
- * sortSrc gives r24. Left: colsim wants the temporary size's second web (first add to the
- * comparison) numbered after the cluster products (a back-end temporary, v44 -> 184.3); it is a
- * web of a named variable in every spelling tried: a variable of its own at each declaration
- * place, one-expression and local-holding inlines, chained `+=`, the sums regrouped, the sum
- * written again in the comparison (no global CSE: recomputed after the loop), scoped pragmas
- * alone and in pairs, coalesced getters in the block-size loop (folded).
- * Wave 54 (R1, probes/RenderWare_RwPowerPipe_W54R1*.py, ~75 variants): colsim --greedy with
- * retail's 7 nodes wanted (saved registers kept) offers a second route: the block-size loop's
- * node definition (v39, a block local) numbered above the temporary size's later web (v44.5+)
- * leaves 2 wrong. Reading it through a one-expression inline,
- * `RwDlNodeDefinition *def = RwDlNodeDef(pipeline, i);` (`return pipeline->nodes[i].nodeDef;`,
- * W54R1f g1), gives retail's r7 for the temporary size and r22 for the *36 product, but the
- * getter's result (v139) is coloured ahead of the unroll remainder and the block size takes r8
- * (39 rows, 13 wrong nodes); colsim on that form asks for the block size numbered after the
- * cluster products (v42 -> 184.5, 3 wrong). Not found: the getter on a node pointer or const
- * pipeline or unsigned index (19-34 rows, some change the code), a const result (folded), the
- * getter also used by the init loops (54-55), g1 under each scoped optimizer pragma (39-486),
- * the block size computed in an inline (109-161: the schedule changes), a function-scope `def`
- * set in the entry test or shared with the init loops (19-51), the temporary size through an
- * inline's local, a const-pointer argument (wave 53's reverb lever), chained/embedded
- * assignments, a second name, a cast or other types (19 or reassociated, 70).
- * Wave 55 (R1, probes/RenderWare_RwPowerPipe_W55R1*.py, ~330 variants): a local struct's fields
- * are scalar-replaced and numbered in the optimizer's band (v137-v139: above the declared locals,
- * below the expansions' locals and the back end's temporaries). `def` as such a field is the
- * getter route (39 rows); with the block size a field too (22) and the final sum written into the
- * temporary size (`tempSize += blockSize; size = lockSize; if (tempSize > lockSize) ...`, 20) the
- * sum's own node is gone and colsim --greedy reaches 0 wrong nodes with two renumberings: the
- * block size above the cluster products (183.3, a back-end temporary's place, which no field or
- * local reaches) and the private size's load above the node definition (137.3). Products or
- * their sum as fields are propagated back into the expression (25); field order and the block
- * size's first statement moved do not change the numbers; the six size statements interleaved
- * (19-27), the sums written into the block-size loop as an invariant (63, hoisted partly) and
- * `blockSize += tempSize` (17, but one node then holds two retail registers) do not close it. */
+ * Matches (wave 56, R1, probes/RenderWare_RwPowerPipe_W56R1*.py): the block size starts at zero
+ * and every term is added to it (`blockSize = 0` at its declaration, then `+=`, the first term
+ * included), the node definition of the block-size loop is a function-scope local declared ahead
+ * of the temporary size, which is declared last, and the final sum is written into the temporary
+ * size (`tempSize += blockSize`). colsim with retail's whole register map (build/t/hyp13.py-style
+ * permutations of the declared locals and the chase products) gave the push order retail needs:
+ * the temporary size before the node definition, the chase products (*36, *16 and their sum)
+ * and the block size, and the products before the block size. Started from zero, the block size
+ * leaves its first term (numClusters * 8) a back-end temporary, numbered just after the chase
+ * products (alloctrace: v184, the slot colsim asked for), and its own web starts at the first
+ * add; declared last, the temporary size comes first. One-expression block sums are
+ * re-associated (GC/2.7 pulls numClusters * 8 out to the last add) and cannot give retail's order.
+ * Before (waves 43-55, 43 -> 19 rows, register numbers only): the instruction order of the sums
+ * is retail's with the temporary size as two statements and the block size as four (GC/2.7 adds
+ * the first term of a longer sum last); the sort data's size is a local of its own (sortSize,
+ * declared after the block size) shared by the lock size and the temporary size, since GC/2.7
+ * puts the lower-numbered node first in a commutative add and retail's `add r7,r12,r9` has the
+ * sort size first; the output-size loop is an inline (RwDlOutputSizes, its counter the
+ * expansion's); `size` declared after sortSrc gives r24. */
 static inline RwUInt32 RwDlOutputSizes(RwDlPipeline *pipeline, RwUInt32 size) {
     RwInt32 k;
     for (k = 0; k < pipeline->numNodes; k++) {
@@ -462,11 +439,12 @@ RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
             RwUInt32 numClusters;
             RwUInt32 max;
             RwUInt32 lockSize;
-            RwUInt32 tempSize;
-            RwUInt32 blockSize;
+            RwUInt32 blockSize = 0;
             RwUInt32 *outputs;
             RwInt32 i;
             RwUInt32 sortSize;
+            RwDlNodeDefinition *def;
+            RwUInt32 tempSize;
             if (pipeline->entryPoint >= pipeline->numNodes ||
                 pipeline->nodes[pipeline->entryPoint].nodeDef == NULL) {
                 RW_ERROR(0x24);
@@ -485,12 +463,12 @@ RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
             tempSize = sortSize + tempSize;
             tempSize = pipeline->numNodes * 20 + pipeline->numNodes * numClusters * 36 +
                        pipeline->numNodes * numClusters * 16 + tempSize;
-            blockSize = numClusters * 8;
+            blockSize += numClusters * 8;
             blockSize += numClusters * 12;
             blockSize += pipeline->numNodes * numClusters * 4;
             blockSize += pipeline->numNodes * (numClusters + 1) * 4;
             for (i = 0; i < pipeline->numNodes; i++) {
-                RwDlNodeDefinition *def = pipeline->nodes[i].nodeDef;
+                def = pipeline->nodes[i].nodeDef;
                 if (def->pipelineNodePrivateDataSize != 0) {
                     blockSize += def->pipelineNodePrivateDataSize;
                 }
@@ -498,7 +476,8 @@ RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
             }
             blockSize += (numClusters - 1) * 0x1C + 0x30;
             size = lockSize;
-            if (tempSize + blockSize > lockSize) size = tempSize + blockSize;
+            tempSize += blockSize;
+            if (tempSize > lockSize) size = tempSize;
             if (size > pipeline->superBlockSize && !RwDlPipelineGrow(pipeline, size)) return NULL;
             lbl_805EDF58[0] = (u8 *)pipeline->superBlock + size;
             lbl_805EDF58[1] = NULL;

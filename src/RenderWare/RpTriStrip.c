@@ -64,6 +64,17 @@
  * opt_dead_assignments off), the free count stored back into the parameter, cast or `*&`
  * arguments, const/void * parameter types, the inner results kept in locals (79-98); the strip
  * as a local struct's field is propagated back into the parameter (79).
+ * Wave 56 (R1, probes/RenderWare_RpTriStrip_W56R1*.py, alloctrace): fn_8045D3A8 matches and the
+ * file is Matching. The two neighbours came from the turn test: retail copies usable's zero into
+ * the open flag and the first free flag (`li r9,0; mr r8,r9; mr r6,r9`), so usable is a local of
+ * the open-edge helper too. Each helper keeps the result and the open flag as two locals (set FALSE
+ * in that order) and the caller takes a ternary of the two helpers: the helpers' results and the
+ * ternary's temporary coalesce into one node (two never-pushed copies, v74/v76 into v72), the strip
+ * reaches degree 121 and is coloured first (r31). Nested helpers (W56R1b t3/t4) give the same
+ * saved registers but swap r8/r9 (the inner helper's local is numbered below the outer one, as the
+ * dead-end test's full flag below dead); a helper assigned in if/else adds two copies (318).
+ * The zero word after the sort key (.sdata2 0x805FB174) is the linker's padding before the next
+ * file's 8-byte-aligned .sdata2, as in RpWorld.
  * Wave 46: fn_8045EF64 matches with the loop's counter and cursor set before the first mesh's
  * index pointer is stored (a climb over that block's statement order, build/t/climb.py-style; the
  * constant 1 of the mesh count then takes r3 as in retail, W43/W43b/W46 tried the header stores).
@@ -74,12 +85,12 @@
  * after each emission instead of at the loop end), `numUsed = saved; numUsed++;` and the node
  * free loop over a pointer; in fn_8045E51C the strips left counted by the size loop and a block
  * counter for the last copy. Left as near misses, all register assignment:
- *   fn_8045D3A8 (the walk): retail gives the strip parameter r31, above the hoisted /3 constant
- *     and the locals, GC/2.7 gives it the lowest register (some 40 shapes: local copies, K&R,
- *     void * parameter, register, the walk's helpers and every optimizer pragma, W43f-W43i,
- *     W43q, W43r). Its dead-end and turn tests are inline helpers: the dead-end test is two
- *     nested helpers, the turn test one helper in the caller, which is what gives retail's
- *     `mr` copies of the constants.
+ *   fn_8045D3A8 (the walk; matched in wave 56): retail gives the strip parameter r31, above the
+ *     hoisted /3 constant and the locals, GC/2.7 gave it the lowest register (some 40 shapes:
+ *     local copies, K&R, void * parameter, register, the walk's helpers and every optimizer
+ *     pragma, W43f-W43i, W43q, W43r). Its dead-end and turn tests are inline helpers: the
+ *     dead-end test is two nested helpers, the turn test one helper with two flags per trial
+ *     kind, which is what gives retail's `mr` copies of the constants.
  *   fn_8045E904 (matched in wave 47; 6 rows in wave 46, from 13): the final mesh header (retail r23, ours r21);
  *     the locals are at the top in retail's order, the final block's three in a block of their
  *     own, the group loop counted by i (W43d, W43e). Wave 46 (statement and declaration climbs):
@@ -445,21 +456,30 @@ static inline s32 TriStripEdgeFull(TriStripEdge *edge) {
     return full;
 }
 
-/* Whether a triangle across an edge is free. */
+/* Whether a triangle across an edge is free, so the walk can turn onto it. The result and the
+ * open flag are two locals (retail copies the result's zero into the flag, see wave 56). */
 static inline s32 TriStripEdgeOpenTest(TriStripEdge *edge) {
+    s32 usable = FALSE;
     s32 open = FALSE;
     if (edge != NULL && TRISTRIPNUMFREE(edge, testUsed) != 0) {
         open = TRUE;
     }
-    return open;
+    if (open) {
+        usable = TRUE;
+    }
+    return usable;
 }
 
 static inline s32 TriStripEdgeOpen(TriStripEdge *edge) {
+    s32 usable = FALSE;
     s32 open = FALSE;
     if (edge != NULL && TRISTRIPNUMFREE(edge, used) != 0) {
         open = TRUE;
     }
-    return open;
+    if (open) {
+        usable = TRUE;
+    }
+    return usable;
 }
 
 /* Whether the walk ends at an edge: nothing free across it. */
@@ -541,17 +561,7 @@ u32 fn_8045D3A8(TriStripList *strip, TriStripEdge *edge, TriStripNode **buckets,
             } else if (node->edges[2] != previous && node->edges[2] != edge) {
                 alternate = node->edges[2];
             }
-            if (trial < 4) {
-                usable = FALSE;
-                if (TriStripEdgeOpenTest(alternate)) {
-                    usable = TRUE;
-                }
-            } else {
-                usable = FALSE;
-                if (TriStripEdgeOpen(alternate)) {
-                    usable = TRUE;
-                }
-            }
+            usable = trial < 4 ? TriStripEdgeOpenTest(alternate) : TriStripEdgeOpen(alternate);
             if (usable) {
                 if (strip->numIndices & 1) {
                     strip->indices[strip->numIndices] = vertex;

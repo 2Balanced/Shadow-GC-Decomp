@@ -2326,7 +2326,7 @@ config.libs = [
             Object(Matching, "RenderWare/RpMaterial.c", cflags=cflags_rw_r3),
             Object(Matching, "RenderWare/RpMaterialList.c", cflags=cflags_rw_r3),
             Object(Matching, "RenderWare/RpMesh.c", cflags=cflags_rw_r3),
-            Object(NonMatching, "RenderWare/RpTriStrip.c", cflags=cflags_rw_r3),
+            Object(Matching, "RenderWare/RpTriStrip.c", cflags=cflags_rw_r3),
             Object(Matching, "RenderWare/RpWorldSector.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpWorld.c", cflags=cflags_rw_r3),
             Object(Matching, "RenderWare/RpWorldObject.c", cflags=cflags_rw_r3),
@@ -2392,7 +2392,7 @@ config.libs = [
             Object(Matching, "RenderWare/RwGameCubeTexture.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeDrawSync.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeIm3D.c", cflags=[*cflags_rw_driver, "-lang=c"]),
-            Object(NonMatching, "RenderWare/RwPowerPipe.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline noauto,deferred"]),
+            Object(Matching, "RenderWare/RwPowerPipe.c", cflags=[*cflags_rw_driver, "-lang=c", "-inline noauto,deferred"]),
             # The PowerPipe dependency chase, 0x8049D408..0x8049EA2C (wave 42: old Game/RwCpp63 plus the
             # requirements-list helpers cut from the end of RwPowerPipe.c): the driver's flags with
             # automatic, deferred inlining (fn_8049D4FC is expanded into itself twice, the third level

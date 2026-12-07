@@ -42,7 +42,13 @@
  * `run` (colsim wanted the texture block's counter numbered above the declared locals; as a later
  * web of a shared variable it is). Next colsim asks the same for v47 (a zero flag tested in the
  * colour/normal loops, 71.5+); a shared function-scope `first` and the blend inlines' local
- * orders do not move it. */
+ * orders do not move it.
+ * Wave 56 (R1, colsim against autowant's whole want map, no source change): the 14 saved values
+ * need retail's push order v48, v106, v107, v94-v96, v64, v49, v61, v62, v58, v59, v32, v119 at the
+ * very end (the offset v119 r31, the parameter v32 r30); renumbered there in that order colsim
+ * gives all 14. No single renumbering, extra neighbours (on one node, a pair, every long-lived
+ * value, or shared), merging the atomic copy into the parameter, or any subset of up to five of
+ * them renumbered gets there (greedy stops at 18 wrong after v47 -> 71.5 and v113 -> 63.5). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
