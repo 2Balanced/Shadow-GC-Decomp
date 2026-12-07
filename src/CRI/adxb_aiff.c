@@ -5,9 +5,15 @@
  * NonMatching (5/6): fn_803B8B08 matches with each stereo sample read into one u16 variable that
  * both swaps share ((s << 8) | (s >> 8)): GC/2.7 then shifts the last of the eight unrolled copies
  * with rlwinm, as retail does (adxb_au.c's fn_803B9A54 is the same loop). fn_803B90A4, the chunk
- * parser, schedules the byte gathers differently (~91 rows: retail gathers the tag before the
- * size in the header and in the loop, and forms the end as p + (size - 4); the macro spellings,
- * the operand order of AIFF_RD16B and the end's spelling did not move it). */
+ * parser: wave 53 took it from 91 to 23 rows with '#pragma opt_propagation off' (the tag's gather
+ * then stays where it is assigned, ahead of the size, instead of being sunk into its compare, in
+ * the header and in the loop) and the end written p + size - 4. Left: AIFF_RD16B, where retail
+ * shifts the high byte with rlwinm 8,8,23 (mask 0xFFFF00) and inserts the low byte with rlwimi
+ * 0,24,31; GC/2.7 inserts the high byte into the low one in every |-spelling tried (casts, masks,
+ * s8 reads, inline helpers, pragmas; `+` gives retail's rlwinm and an add); and two register pairs
+ * (expo/mant in the COMM case; the SSND size, which autowant wants numbered as a late back-end
+ * temporary, ~v182: as an inline's local, an inline parameter or a bare expression it stays low).
+ * probes/CRI_adxb_aiff_w53C3.py. */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -16,7 +22,7 @@ extern s32 fn_803C3E5C(void *adxpd);
 /* The chunk fields are read as little-endian words and swapped, as on the library's other hosts. */
 #define AIFF_RD16(p) ((p)[0] | ((p)[1] << 8))
 #define AIFF_RD32(p) ((p)[0] | ((p)[1] << 8) | ((p)[2] << 16) | ((p)[3] << 24))
-#define AIFF_RD16B(p) (((u16)(p)[1] << 8) | (p)[0])
+#define AIFF_RD16B(p) ((p)[0] | ((u16)(p)[1] << 8))
 #define AIFF_SWAP16(x) ((((x) >> 8) & 0xFF) | (((x) & 0xFF) << 8))
 #define AIFF_SWAP32(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24))
 
@@ -176,6 +182,7 @@ s32 fn_803B903C(u8 *hdr) {
     return 0;
 }
 
+#pragma opt_propagation off
 u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
     u8 *p;
     u8 *end;
@@ -202,7 +209,7 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
     if (type != 0x46464941) {
         return NULL;
     }
-    end = p + (size - 4);
+    end = p + size - 4;
     while (p < end) {
         tag = AIFF_RD32(p);
         size = AIFF_RD32(p + 4);
@@ -251,3 +258,4 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
     }
     return data;
 }
+#pragma opt_propagation reset

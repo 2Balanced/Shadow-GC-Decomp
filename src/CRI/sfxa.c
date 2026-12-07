@@ -5,20 +5,11 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_adx (functions in definition order).
  *
- * NonMatching: 7 of 8 functions match. fn_803D1568 (create) is 11 rows off: GC/2.7 forms the pool's
- * address for the count's increment before the handle's constants where retail forms it after
- * them (a scheduling difference); every store order, a reset helper, separate statics and the
- * other compilers left it so. Wave 47: all 5040 orders of the seven handle stores, 1500 random
- * orders of all nine statements, the search written out four ways and setter inlines (int and
- * unsigned char parameters): best 10 rows. Retail's pre-colouring order has the 0xFF constant
- * after the 100 store (so 100 takes r0) and the pool's lis ahead of the 0x1F store; GC/2.7 here
- * puts the lis first in the block. */
-/* Wave 50 (S1, tools/schedtrace.py): in the first pass, cycle 0's second slot goes to the pool's
- * lis because it frees its addi ("frees 1 vs 0") while `li 31` frees nothing (its store waits on
- * the store chain). The block is already scheduled again after allocation (the copy into r3 is
- * deleted), so CRI/mpv_coef's dead-instruction lever adds nothing; what would change the first
- * pass is a successor of `li 31` whose only predecessor it is (e.g. a dead conversion), and the
- * handle's values are constants the frontend folds. */
+ * Matching. fn_803D1568 (create) closed in wave 53: retail's 100 and 255 share r0 because they are
+ * one named variable under '#pragma opt_lifetimes off' (one value per name, so the 0xFF load waits
+ * for the 100's store in the first scheduling pass) with '#pragma opt_propagation off' keeping the
+ * named constants; the other constants are named locals too, declared after it (v, t, w, o, z
+ * colour as retail's r0, r5, r6, r7, r8; probes/CRI_sfxa_w53C3b.py, 8 of 261 orders match). */
 #include "CRI/c3.h"
 
 typedef struct SfxAPool {
@@ -85,23 +76,38 @@ static inline SfxAHn *sfxa_search_free(void) {
 }
 
 /* Create. */
+#pragma opt_lifetimes off
+#pragma opt_propagation off
 SfxAHn *fn_803D1568(void) {
     SfxAHn *hn = sfxa_search_free();
+    int v;
+    int t;
+    int w;
+    int o;
+    int z;
     if (hn == 0) {
         return hn;
     }
-    hn->param0 = 0;
-    hn->param1 = 0x1F;
-    hn->param2 = 100;
-    hn->busy = 1;
-    hn->alpha0 = 0;
-    hn->alpha1 = 0x7F;
-    hn->alpha2 = 0xFF;
+    z = 0;
+    t = 0x1F;
+    o = 1;
+    w = 0x7F;
+    hn->param0 = z;
+    hn->param1 = t;
+    v = 100;
+    hn->param2 = v;
+    hn->busy = o;
+    hn->alpha0 = z;
+    hn->alpha1 = w;
+    v = 0xFF;
+    hn->alpha2 = v;
     sfxa_pool.count++;
-    hn->used = 1;
+    hn->used = o;
     return hn;
 }
 
+#pragma opt_lifetimes reset
+#pragma opt_propagation reset
 /* Finish. */
 void fn_803D15F8(void) {
 }

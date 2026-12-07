@@ -7,19 +7,13 @@
  * fn_803C1EE8, fn_803C156C, fn_803C165C) out of line where adxt.c expands the internal functions
  * behind them, so they are a second translation unit. Built with cflags_cri_sf like adxt.c; the
  * callbacks take their handle as an s32 and cast it, which gives retail's saved registers.
- * NonMatching (8/9): fn_803C3694 (2 rows: one header offset, ofs1 re-read after the second
- * header parse, is loaded into r4 where GC/2.7 uses r0; alloctrace shows that value's only
- * neighbours are r1, r3 and the parse result in r3, so GC/2.7's colourer takes the lowest free
- * register, r0, and none of ~25 shapes (temporaries, casts, operand and statement order, the
- * r1/r2 conditional as ?:, a shared length variable, shapesearch depth 2) adds a neighbour in r0).
+ * Matching. fn_803C3694 (wave 53): the re-read ofs1 takes retail's r4 when it is a second value of
+ * the length variable n that is passed to the first parse in r4, under '#pragma opt_lifetimes off'
+ * (one value per name) and '#pragma opt_propagation off' (n kept), with the data pointer p
+ * computed into a variable of its own ahead of n so the argument block keeps retail's order.
  * adxt_ExecHndl matches since wave 47: the prepared state's check is the inline adxt_exec_prep
  * (its locals are coloured ahead of the function's), the limit is min(f48 * 2, 0x4000) through a
  * temporary, and adxt_ClearObuf declares its stream joint ahead of the counter. */
-/* Wave 50 (S1, tools/schedtrace.py, probes/CRI_adxt_exec_W50s1.py): fn_803C3694 is not an order
- * residue: the block (lha ofs1, cmpwi, lha ofs2, add) is scheduled in retail's order; the re-read
- * ofs1 (v56) is coloured r0 as the lowest free register. A length variable shared between the
- * parse call's argument (r4) and the re-read, ofs1 added the other way round and n2 for the
- * length leave it at 2 rows. */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -432,6 +426,9 @@ void adxt_stat_decinfo(ADXT adxt) {
     }
 }
 
+/* One value per name: n is the first parse's length (r4) and then the re-read ofs1. */
+#pragma opt_lifetimes off
+#pragma opt_propagation off
 void fn_803C3694(s32 obj) {
     ADXT adxt = (ADXT)obj;
     void *sjd = adxt->sjd;
@@ -446,6 +443,8 @@ void fn_803C3694(s32 obj) {
     s32 r1;
     s32 r2;
     s32 n2;
+    s32 n;
+    u8 *p;
 
     if (adxt->f98 == 0) {
         return;
@@ -460,13 +459,16 @@ void fn_803C3694(s32 obj) {
         return;
     }
     ofs = ofs1;
-    r1 = fn_803BC868(ck1.data + ofs, ck1.len - ofs, &ofs1);
+    p = ck1.data + ofs;
+    n = ck1.len - ofs;
+    r1 = fn_803BC868(p, n, &ofs1);
     if (r1 == 0) {
         r2 = -1;
     } else {
         r2 = fn_803BC868(ck2.data, ck2.len, &ofs2);
     }
-    ofs += ofs1;
+    n = ofs1;
+    ofs += n;
     n2 = ofs2;
     if (r1 != 0 && r2 != 0) {
         sj->vtbl->f1c(sj, 1, &ck2);
@@ -499,6 +501,8 @@ void fn_803C3694(s32 obj) {
     fn_803B6728(sjd, 0);
 }
 
+#pragma opt_lifetimes reset
+#pragma opt_propagation reset
 void fn_803C3980(ADXT adxt) {
     void *stm = adxt->f08;
     void *sjd = adxt->sjd;
