@@ -3,9 +3,7 @@
  * second a pointer to that copyright string). Header writing (with the length from adx_dcd.c's
  * fn_803BC298), the end-of-stream writer, the block loop, the scrambled block writer, the ADPCM
  * quantizer and predictor, and the joint writer fn_803BF650. The output helpers are expanded.
- * NonMatching (6/7): fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
- * is addressed through its own addi where retail folds it into the lfd, and the loop's pointer
- * copy takes r4 first; every instruction else matches). fn_803BF188 runs the block through the
+ * Matching (7/7, linked in wave 57). fn_803BF188 runs the block through the
  * predictor twice with the expanded helpers adxenc_SetHist, adxenc_Predict, adxenc_GetErr and
  * adxenc_Decode: first open-loop to find the block's scale ((maxerr - 1) / 7 + 1, kept in
  * 1..lbl_80568C40) and the reciprocal 32767.0 / maxerr, then from the decoder's state, quantizing
@@ -45,7 +43,13 @@
  * wins cycle 2 on opcode class while the load unit is busy), so the pointer copy takes the
  * constant's base register and the addi cannot be folded; statement orders, while/for shapes and
  * the optimizer, scheduling and optimization_level pragmas do not move it
- * (probes/CRI_adx_encd_w56C3*.py). */
+ * (probes/CRI_adx_encd_w56C3*.py).
+ * Wave 57 (C3): fn_803BF188 matches. The second pass walks its own sample pointer p (`p = src;`
+ * before the loop): the copy is one more MR in the preheader, ahead of the walker's in input order,
+ * so it takes cycle 2 and the lfd (height 2) wins cycle 3 from the walker's MR; the allocator then
+ * gives the addi its base's register (folded into the lfd) and coalesces p with src, deleting the
+ * copy, and the block is rescheduled after allocation into retail's order
+ * (probes/CRI_adx_encd_w57C3.py). */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -553,6 +557,7 @@ s32 fn_803BF188(AdxEncObj *enc, s32 ch) {
     s16 d;
     s16 s;
     s32 code;
+    s16 *p; /* the second pass's sample pointer */
 
     adxenc_SetHist(pred, enc->f88[ch], enc->f8c[ch]);
     for (i = 0; i < enc->f44; i++) {
@@ -566,8 +571,9 @@ s32 fn_803BF188(AdxEncObj *enc, s32 ch) {
         pred->rscale = 32767.0 / pred->maxerr;
     }
     adxenc_SetHist(pred->next, enc->f88[ch], enc->f8c[ch]);
+    p = src;
     for (i = 0; i < enc->f44; i++) {
-        s = src[0];
+        s = *p;
         adxenc_SetHist(pred, dec->f08, dec->f0a);
         adxenc_Predict(pred, i, s);
         q = adxenc_GetErr(pred, i);
@@ -583,7 +589,7 @@ s32 fn_803BF188(AdxEncObj *enc, s32 ch) {
         v = code * pred->scale;
         d = ADXENC_CLAMP(v, -0x8000, 0x7FFF);
         adxenc_Decode(pred->next, d);
-        src++;
+        p++;
     }
     return 0;
 }

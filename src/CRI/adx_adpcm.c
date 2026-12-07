@@ -14,8 +14,8 @@
  * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
- * ~116 rows) has the same table write-back but its parameters and histories still take other
- * registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
+ * 113 rows since wave 57) has the same table write-back but its parameters and histories still
+ * take other registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
  * fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to 16 bits as well (wave 51:
  * that was the 20 instructions it lacked; 223 rows to 200, one instruction off): what is left is
  * the same register question as the stereo decoder (k0/k1 in r9/r10, the constants and mul in
@@ -26,7 +26,20 @@
  * with them, and with s32 c0/c1 locals declared last k0/k1 move to pass 3 but v1L and dL follow.
  * A free renumbering hill climb (build/t, colsim) still leaves 27+ wrong registers, so the
  * interference graph itself differs from retail's (best 112 rows, not kept). Probe tables:
- * probes/CRI_adx_adpcm_w56C3*.py (history and v orders, c0/c1 locals). */
+ * probes/CRI_adx_adpcm_w56C3*.py (history and v orders, c0/c1 locals).
+ * Wave 57 (C3): both stereo decoders now write the new samples into the histories in place (v1L
+ * into s2L, v2L into s1L, v2R into s1R) and copy v1R into s2R at the end of the loop:
+ * fn_803C4ADC 116 rows to 113 with retail's 152 instructions, fn_803C4D3C 200 to 139 (187 of
+ * 188). Retail's fn_803C4D3C copies v1R into s2R in the block after v1R's clamp (mr r31,r21) and
+ * reads s2R for s1R; written that way here v1R and s2R take one register and the copy goes
+ * (218 rows). The register question is unchanged: fn_803C4ADC needs key/mul/add alone in the
+ * third simplify pass, every local in the second (nblk first) and the per-sample temps in the
+ * first, but add and nblk have the same neighbours (degree 32 in the second pass), so no
+ * declaration order parts them. Statement order at the entry changes nothing, k0/k1 copied into
+ * locals first drop r9/r10 from nblk's neighbours only (30, still too many), and a local that
+ * lives inside one block (hL = dL >> 4) becomes a back-end temp; a block-crossing one (the right
+ * table value) keeps its index but costs an instruction. Probe tables:
+ * probes/CRI_adx_adpcm_w57C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -61,18 +74,15 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s32 nblk;
     s32 i;
     s32 j;
-    s32 s2L;
     s32 s1L;
-    s32 s2R;
+    s32 s2L;
     s32 s1R;
+    s32 s2R;
     s32 scaleL;
     s32 scaleR;
     s32 dL;
     s32 dR;
-    s32 v1L;
     s32 v1R;
-    s32 v2L;
-    s32 v2R;
 
     nblk = nsmpl / 2;
     s1L = histL[0];
@@ -99,24 +109,21 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dL = src[0];
             dR = src[0x12];
             src++;
-            v1L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
-            CLIP16(v1L);
+            s2L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
+            CLIP16(s2L);
             v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
             CLIP16(v1R);
-            dstL[0] = v1L;
+            dstL[0] = s2L;
             dstR[0] = v1R;
             dL = lbl_80515A00[dL & 0xF];
             dR = lbl_80515A00[dR & 0xF];
-            v2L = dL * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
-            CLIP16(v2L);
-            v2R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
-            CLIP16(v2R);
-            dstL[1] = v2L;
-            dstR[1] = v2R;
-            s2L = v1L;
-            s1L = v2L;
+            s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
+            CLIP16(s1L);
+            s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            CLIP16(s1R);
+            dstL[1] = s1L;
+            dstR[1] = s1R;
             s2R = v1R;
-            s1R = v2R;
             dstL += 2;
             dstR += 2;
         }
@@ -142,10 +149,7 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s32 scaleR;
     s32 dL;
     s32 dR;
-    s32 v1L;
     s32 v1R;
-    s32 v2L;
-    s32 v2R;
     s32 mix;
 
     nblk = nsmpl / 2;
@@ -173,26 +177,25 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dL = src[0];
             dR = src[0x12];
             src++;
-            v1L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
-            CLIP16(v1L);
+            s2L = (dL >> 4) * scaleL + ((k0 * s1L + k1 * s2L) >> 12);
+            CLIP16(s2L);
             v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
             CLIP16(v1R);
-            mix = (v1L + v1R) * 7 / 10;
+            mix = (s2L + v1R) * 7 / 10;
             CLIP16(mix);
             dstR[0] = mix;
             dstL[0] = mix;
-            v2L = lbl_80515A00[dL & 0xF] * scaleL + ((k0 * v1L + k1 * s1L) >> 12);
-            CLIP16(v2L);
-            v2R = lbl_80515A00[dR & 0xF] * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
-            CLIP16(v2R);
-            mix = (v2L + v2R) * 7 / 10;
+            dL = lbl_80515A00[dL & 0xF];
+            dR = lbl_80515A00[dR & 0xF];
+            s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
+            CLIP16(s1L);
+            s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            CLIP16(s1R);
+            mix = (s1L + s1R) * 7 / 10;
             CLIP16(mix);
             dstR[1] = mix;
             dstL[1] = mix;
-            s2L = v1L;
-            s1L = v2L;
             s2R = v1R;
-            s1R = v2R;
             dstL += 2;
             dstR += 2;
         }
