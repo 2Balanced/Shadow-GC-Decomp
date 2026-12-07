@@ -9,40 +9,21 @@
  * RCPtr members for CScene, CNode, CTexList and unsigned char, of CProject's constructor and of the
  * string copy constructor, assign, replace and compare.
  *
- * The unit stays NonMatching (254 of 255 functions match; fn_8003FAC4 since wave 40: it takes the
- * project as a reference to const, which lets GC/2.7 load csd.m_project above the prologue's
- * stores as retail does). Wave 54 (agent X1): flipped as a test with fn_8003CEF8's retail bytes put
- * into the object, the DOL differs only inside fn_8003CEF8, so that function is all that is left:
- * - fn_8003CEF8: retail computes the scene comparison into a register before the GetScene
- *   temporary's destructor; GC/2.7 compares after it (one more saved register). Wave 40: the
- *   comparison in an inline function of the scene or of the tour, as `Get() != Get()` and with
- *   `return pa != pb` give 25 to 46 rows. Wave 41 (probes/Game_TPjsCsd_W41.py): with copy
- *   propagation off the comparison is made before the destructor as in retail, and with the
- *   counter declared ahead of ok and `ok &= ...` 8 rows are left: the new expression's result
- *   then gets its own register and a copy into tour (wherever tour is declared).
- *   Wave 51 (agent M3, probes/Game_TPjsCsd_W51M3*.py): ok and the return type are u8 (retail ands
- *   without clrlwi on the operands and returns ok as it is; CsdSceneSet.h now declares u8), and
- *   with the counter declared first and opt_dead_assignments off the scene test is a bool made
- *   before the destructor: 11 rows, all the new expression's result against its constructed-flag
- *   (r23/r24). colsim wants the result numbered among the declared locals (or the flag above it);
- *   tour const (a separate copy, 8 rows but one instruction more), the test without a local, split
- *   or hoisted declarations, opt_propagation off and an inline new do not do it.
- *   Wave 53 (agent X1, probes/Game_TPjsCsd_W53X1.py): alloctrace + colsim: v53 (the new result)
- *   wants numbering at 43.5..46.5, or v32 (the RCPtr temporary's constructed-flag) or v47 (valid)
- *   above 53. An inline wrapper returning the new result (with or without a local), the new inside
- *   an inline (17 rows, the flag goes), the loop body as an inline (55), tour through a reference,
- *   the name in a local, the test without a local with opt_propagation/common_subs/lifetimes off
- *   leave 8 to 15 rows.
- *   Wave 54 (agent X1, probes/Game_TPjsCsd_W54X1.py): colsim --greedy: v32 (the flag) numbered
- *   above 53 alone gives every register. Three of the 11 rows are order, not registers: GC/2.7
- *   binds the temporary to the constructor's parameter through a virtual register (ADDI v50; MR
- *   r4,v50), whose height makes the scheduler put `addi r4` ahead of `mr r3`; retail has the
- *   address straight in r4 (as for AdvCsdEffect's by-value handle in Game/AdvOption.cpp, where a
- *   copy constructor makes the temporary). The parameter by value, `const` return of fn_8036F470,
- *   a cast to const reference, an inline constructor, an inline class operator new, placement new,
- *   an identity inline returning the reference, RCPtr's != as a member, Get() written out, and
- *   the new result through an inline written to its parameter (which keeps it a node of its own,
- *   numbered 41 and then coloured r31), `*&` or pointer casts of the call leave 8 to 28 rows.
+ * Matching and linked (wave 55, agent X1): every function matches and the DOL hash holds.
+ * - fn_8003CEF8, the last function (waves 40-54): the scene test is `if (tour->GetScene() !=
+ *   lbl_805EE118)` with RCPtr's operator!= written as Game/csdmProject.cpp's copy has it
+ *   (`if (pa != pb) return true; return false;`). That body keeps the comparison a value made
+ *   before the GetScene temporary's destructor (subfe into a saved register, tested after the
+ *   call) with every optimizer pass on, and the value is the operator's return variable,
+ *   numbered just above the new expression's result (alloctrace: v48 against v47), which gives
+ *   retail's registers (new result r23, the temporary's constructed-flag and the test r24).
+ *   Earlier forms, for the record
+ *   (probes/Game_TPjsCsd_W41.py .. _W55X1.py): with `return pa != pb;` the comparison is
+ *   propagated past the destructor (one more saved register) unless something keeps it:
+ *   opt_dead_assignments off or opt_propagation off do (waves 41-54), but they also bind the
+ *   constructor argument's temporary through a copy (ADDI v; MR r4,v), which the scheduler puts
+ *   ahead of `mr r3`; a second use of the value or `c ? true : false` keep it as well, but in a
+ *   front-end variable numbered below the new result, so the two swap registers (10 rows).
  * - (Matched in wave 54, agent X1: allocator<Motion>::destroy calls Motion's destructor out of line
  *   while Play expands it. GC/2.7 decides a destructor's expansion once, for every caller (waves
  *   45-53 tried ~basic_string inline, an inline class operator delete, ~Motion declared or defined
@@ -207,11 +188,15 @@ template <class T> inline int operator==(const RCPtr<T> &a, const RCPtr<T> &b) {
     return a.m_object == b.m_object;
 }
 
-/* Whether two handles hold different objects. */
+/* Whether two handles hold different objects (written as Game/csdmProject.cpp's copy: the if-return
+ * form keeps fn_8003CEF8's scene test a value made before the temporary's destructor). */
 template <class T> inline bool operator!=(const RCPtr<T> &a, const RCPtr<T> &b) {
     T *pa = a.m_object != 0 ? a.m_object->m_object : 0;
     T *pb = b.m_object != 0 ? b.m_object->m_object : 0;
-    return pa != pb;
+    if (pa != pb) {
+        return true;
+    }
+    return false;
 }
 
 inline int operator==(const UnkCsdHandle_80042DF0 &a, const UnkCsdHandle_80042DF0 &b) {
@@ -568,7 +553,6 @@ extern "C" bool fn_8003D080(UnkCsdSceneSet_8003D5D8 *set, TPjsSceneTour *tour, c
     return true;
 }
 
-#pragma opt_dead_assignments off
 /* Adds the scenes of list named names (fn_8003CEF8); false when one is missing. */
 extern "C" u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 list, const char *const *names,
                             int count) {
@@ -579,8 +563,7 @@ extern "C" u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 li
     u8 ok = true;
     for (i = 0; i < count; i++) {
         TPjsSceneTour *tour = new TPjsSceneTour(fn_8036F470(list.Get(), names[i]));
-        bool valid = tour->GetScene() != lbl_805EE118;
-        if (valid) {
+        if (tour->GetScene() != lbl_805EE118) {
             ok = ok & fn_8003D080(set, tour, names[i]);
         } else {
             ok = false;
@@ -589,7 +572,6 @@ extern "C" u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 li
     return ok;
 }
 
-#pragma opt_dead_assignments reset
 /* The scene named name, or 0 (fn_8003CEAC). */
 extern "C" TPjsSceneTour *fn_8003CEAC(UnkCsdSceneSet_8003D5D8 *set, const char *name) {
     UnkCsdSceneSetEntry *entry = fn_8003C79C(set, name);

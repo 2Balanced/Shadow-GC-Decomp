@@ -2129,7 +2129,7 @@ config.libs = [
             Object(Matching, "Game/TMovieManager.cpp"),
             Object(Matching, "Game/TObjBGM.cpp"),
             Object(Matching, "Game/TPauseManager.cpp"),
-            Object(NonMatching, "Game/TPjsCsd.cpp"),
+            Object(Matching, "Game/TPjsCsd.cpp"),
             Object(Matching, "Game/Tornado.cpp"),
             Object(Matching, "Game/TornadoCollision.cpp"),
             Object(Matching, "Game/TrigerCounter.cpp"),
