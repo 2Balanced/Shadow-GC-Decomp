@@ -8,7 +8,7 @@
  * library's default parameters) are the next file's .rodata. No hand-written assembly in it.
  *
  * The handle keeps the module's work at +0x23A8 (pointer at +0x1FC0): the MPV decoder, the
- * creation parameters the library keeps in lbl_805CB5E8 between handles, the picture the decoder
+ * creation parameters the library keeps in lbl_805CB5E8..lbl_805CB640 between handles, the picture the decoder
  * is working on, 16 frame entries of 0xE8 bytes (buffer, time code, picture information and a
  * slot of the user data buffer kept at +0x1000) and the frame queues. The handle's time code
  * block at +0xD30 is shared with CRI/sfd_time.c (fn_803FD830, fn_803FD868 take it).
@@ -67,6 +67,18 @@
  * unroll pragma tried gives it), fn_803F87EC (retail keeps &lib->prm, lib->wk and lib->bufs in
  * registers and folds only their first uses), fn_803F3B80 (r = 0 must stay ahead of the compare;
  * every form tried sinks it into the return block).
+ * Wave 53 (43 of 55): the "library" block at lbl_805CB5E8 is seven separate globals, not one
+ * struct: fn_803F87EC keeps &prm, wk and bufs in registers of their own because each is a global
+ * of its own off one pooled base (matched; fn_803F3CF4 also closer). fn_803F3564 matched with
+ * SfdMpvGetFrmInfo written out (info a plain local, numbered below the inline's p) and the copy
+ * in an inline whose local p reads info->data before the copy, under opt_propagation off.
+ * fn_803F7368: k is the counter i (one variable, 31 -> 26 rows); left: the cursor p of the case-8
+ * split must be numbered above n1/n2 (colsim), as in fn_803F42F4. fn_803F3CF4: the frame loop in
+ * an inline (SfdMpvInitFrms) gives retail's shared zero/counter register and w->frm base; left:
+ * retail's tail block was allocated with the pair addresses in eight volatile registers (only the
+ * first eight addi hoisted), ours hoists all sixteen in the first scheduling pass. fn_803F3B80:
+ * every empty or redundant if, ternary and switch form either drops the compare or keeps a
+ * beqlr (probes/CRI_sfd_mpv_w53c2j/k.py).
  */
 #include <CRI/c6.h>
 
@@ -155,17 +167,6 @@ typedef struct SfdMpvBuf {
 typedef struct SfdMpvTime {
     s32 x00[8];
 } SfdMpvTime;
-
-/* The parameters the library keeps between handles (lbl_805CB5E8). */
-typedef struct SfdMpvLib {
-    s32 x00;
-    s32 size;           /* 0x04 */
-    s32 count;          /* 0x08 */
-    u8 *buf;            /* 0x0C */
-    void *bufs[16];     /* 0x10 */
-    void *wk[2];        /* 0x50 */
-    SfdMpvPrm prm;      /* 0x58 */
-} SfdMpvLib;
 
 typedef struct SfdMpvFrmInfo {
     s32 valid;
@@ -429,7 +430,15 @@ extern const SfdMpvDf lbl_8051872C;
 extern const SfdMpvDf lbl_8051874C;
 extern const s32 lbl_80518908[9];
 u8 lbl_805CB664[0x12024];
-SfdMpvLib lbl_805CB5E8;
+/* The parameters the library keeps between handles: separate globals (GC/2.7 lays .bss out in
+ * reverse order of definition), reached through one pooled base in fn_803F87EC (wave 53). */
+SfdMpvPrm lbl_805CB640;
+void *lbl_805CB638[2];
+void *lbl_805CB5F8[16];
+u8 *lbl_805CB5F4;
+s32 lbl_805CB5F0;
+s32 lbl_805CB5EC;
+s32 lbl_805CB5E8;
 
 
 
@@ -1050,18 +1059,17 @@ s32 fn_803F894C(SfdMpvHn *hn) {
 }
 
 void fn_803F87EC(SfdMpvPrm *prm, s32 *wk, s32 *bufs) {
-    SfdMpvLib *lib = &lbl_805CB5E8;
     s32 i;
-    lib->prm = *prm;
-    lib->prm.x10 = NULL;
-    lib->prm.x20 = NULL;
-    lib->wk[0] = (void *)((wk[0] + 31) & ~31);
-    lib->wk[1] = (void *)((wk[1] + 31) & ~31);
+    lbl_805CB640 = *prm;
+    lbl_805CB640.x10 = NULL;
+    lbl_805CB640.x20 = NULL;
+    lbl_805CB638[0] = (void *)((wk[0] + 31) & ~31);
+    lbl_805CB638[1] = (void *)((wk[1] + 31) & ~31);
     for (i = 0; i < 16; i++) {
         if (i < prm->nbuf) {
-            lib->bufs[i] = (void *)((bufs[i] + 31) & ~31);
+            lbl_805CB5F8[i] = (void *)((bufs[i] + 31) & ~31);
         } else {
-            lib->bufs[i] = NULL;
+            lbl_805CB5F8[i] = NULL;
         }
     }
 }
@@ -1114,7 +1122,6 @@ s32 fn_803F83FC(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
 }
 
 s32 fn_803F8348(void) {
-    SfdMpvLib *lib = &lbl_805CB5E8;
     s32 err;
     if (fn_803F82D4() != 0) {
         for (;;) {
@@ -1123,10 +1130,10 @@ s32 fn_803F8348(void) {
     if ((err = fn_803DA4D8(8, lbl_805CB664)) != 0) {
         return fn_803F1478(NULL, (err == 0xFF03FF05) ? 0xFF000F13 : 0xFF000F01);
     }
-    memset(&lib->prm, 0, sizeof(lib->prm));
-    memset(lib->wk, 0, sizeof(lib->wk));
-    memset(lib->bufs, 0, sizeof(lib->bufs));
-    lib->x00 = 0;
+    memset(&lbl_805CB640, 0, sizeof(lbl_805CB640));
+    memset(lbl_805CB638, 0, sizeof(lbl_805CB638));
+    memset(lbl_805CB5F8, 0, sizeof(lbl_805CB5F8));
+    lbl_805CB5E8 = 0;
     return 0;
 }
 
@@ -1412,7 +1419,6 @@ s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
     u8 buf[4];
     u8 tmp3[8];
     u8 tmp4[8];
-    s32 k;
     u32 c;
     u32 t;
     u8 *pos;
@@ -1431,13 +1437,13 @@ s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
         return 1;
     }
     if (q >= si->c1.data && q < si->c1.data + si->c1.len) {
-        k = (q + 4) - (si->c1.data + si->c1.len);
-        if (k > 0) {
-            if (k > si->c2.len) {
+        i = (q + 4) - (si->c1.data + si->c1.len);
+        if (i > 0) {
+            if (i > si->c2.len) {
                 return 1;
             }
-            memcpy(buf, q, 4 - k);
-            memcpy(buf + 4 - k, si->c2.data, k);
+            memcpy(buf, q, 4 - i);
+            memcpy(buf + 4 - i, si->c2.data, i);
         } else {
             memcpy(buf, q, 4);
         }
@@ -2706,7 +2712,6 @@ found:
 }
 
 s32 fn_803F4084(SfdMpvHn *hn) {
-    SfdMpvLib *lib = &lbl_805CB5E8;
     SfdMpvWork *w;
     void *mpv;
     s32 err;
@@ -2731,7 +2736,7 @@ s32 fn_803F4084(SfdMpvHn *hn) {
     fn_803D9EF0(mpv, 6, hn->x038);
     w->mpv = mpv;
     if (fn_803F9BE0() != 0) {
-        SfdMpvSetBufLib(hn, lib->buf, lib->count, lib->size);
+        SfdMpvSetBufLib(hn, lbl_805CB5F4, lbl_805CB5F0, lbl_805CB5EC);
     }
     return 0;
 }
@@ -2742,14 +2747,14 @@ static inline s32 SfdMpvChkPrm(SfdMpvPrm *prm) {
         return -1;
     }
     if (prm->x10 == NULL || prm->x20 == NULL) {
-        if (lbl_805CB5E8.wk[0] == NULL) {
+        if (lbl_805CB638[0] == NULL) {
             return -1;
         }
-        if (lbl_805CB5E8.wk[1] == NULL) {
+        if (lbl_805CB638[1] == NULL) {
             return -1;
         }
         for (i = 0; i < prm->nbuf; i++) {
-            if (lbl_805CB5E8.bufs[i] == NULL) {
+            if (lbl_805CB5F8[i] == NULL) {
                 return -1;
             }
         }
@@ -2757,16 +2762,20 @@ static inline s32 SfdMpvChkPrm(SfdMpvPrm *prm) {
     return 0;
 }
 
-s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
-    SfdMpvLib *lib = &lbl_805CB5E8;
+static inline void SfdMpvInitFrms(SfdMpvFrm *fr, u8 **buf) {
     s32 i;
-    SfdMpvFrm *fr;
-    if (SfdMpvChkPrm(&lib->prm) != 0) {
+    for (i = 0; i < 16; i++) {
+        SfdMpvFrmInit(&fr[i], &buf[i]);
+    }
+}
+
+s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
+    if (SfdMpvChkPrm(&lbl_805CB640) != 0) {
         return fn_803F1478(NULL, 0xFF000F15);
     }
-    w->prm = lib->prm;
-    memcpy(w->wk, lib->wk, sizeof(w->wk));
-    memcpy(w->buf, lib->bufs, sizeof(w->buf));
+    w->prm = lbl_805CB640;
+    memcpy(w->wk, lbl_805CB638, sizeof(w->wk));
+    memcpy(w->buf, lbl_805CB5F8, sizeof(w->buf));
     w->mpv = NULL;
     w->x070 = 0;
     w->x074 = 5;
@@ -2781,9 +2790,7 @@ s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
     w->x16C = 0;
     w->x170 = 0;
     w->x174 = 0;
-    for (i = 0; i < 16; i++) {
-        SfdMpvFrmInit(&w->frm[i], &w->buf[i]);
-    }
+    SfdMpvInitFrms(w->frm, w->buf);
     w->x084 = 0;
     w->x088 = 0;
     fn_804022CC(&w->pic, -1, 0x20);
@@ -2830,18 +2837,17 @@ void fn_803F3CB0(void *obj, s32 code) {
 
 s32 fn_803F3BA0(SfdMpvHn *hn) {
     void *mpv;
-    SfdMpvLib *lib = &lbl_805CB5E8;
     SfdMpvWork *w = hn->work;
     mpv = w->mpv;
     if (mpv == NULL) {
         return 0;
     }
-    lib->prm = w->prm;
-    memcpy(lib->wk, w->wk, sizeof(lib->wk));
-    memcpy(lib->bufs, w->buf, sizeof(lib->bufs));
-    lib->buf = w->bufs.buf;
-    lib->count = w->bufs.count;
-    lib->size = w->bufs.size;
+    lbl_805CB640 = w->prm;
+    memcpy(lbl_805CB638, w->wk, sizeof(lbl_805CB638));
+    memcpy(lbl_805CB5F8, w->buf, sizeof(lbl_805CB5F8));
+    lbl_805CB5F4 = w->bufs.buf;
+    lbl_805CB5F0 = w->bufs.count;
+    lbl_805CB5EC = w->bufs.size;
     if (fn_803D9FD8(mpv) != 0) {
         return fn_803F1478(hn, 0xFF000F0C);
     }
@@ -2986,6 +2992,16 @@ end:
     return err;
 }
 
+/* The frame's time code and data record. p must be an inline local read before the copy: the
+ * address is then numbered above the caller's info and computed ahead of the copy (wave 53). */
+static inline void SfdMpvTakeFrm(SfdMpvHn *hn, SfdMpvFrmInfo *info, SfdMpvRec *rec) {
+    u8 *p = info->data;
+    hn->tm.tc3c = info->tc;
+    rec->data = p;
+    rec->len = info->len;
+}
+
+#pragma opt_propagation off
 s32 fn_803F3564(SfdMpvHn *hn) {
     SfdMpvWork *w = hn->work;
     s32 ok = 0;
@@ -2994,16 +3010,20 @@ s32 fn_803F3564(SfdMpvHn *hn) {
     s32 out;
     s32 err;
     void *mpv;
-    info = SfdMpvGetFrmInfo(hn, w);
+    if (hn->frm == NULL) {
+        info = NULL;
+    } else if (w->x088 > 0) {
+        info = NULL;
+    } else {
+        info = &hn->frm->info;
+    }
     if (info == NULL) {
         err = 0;
     } else if (info->valid == 0) {
         err = 0;
     } else {
         mpv = w->mpv;
-        hn->tm.tc3c = info->tc;
-        rec.data = info->data;
-        rec.len = info->len;
+        SfdMpvTakeFrm(hn, info, &rec);
         if (fn_803D94D0(mpv, &rec, &out) != 0) {
             err = fn_803F1478(hn, 0xFF000F1B);
         } else {
@@ -3022,6 +3042,8 @@ s32 fn_803F3564(SfdMpvHn *hn) {
     }
     return 0;
 }
+
+#pragma opt_propagation reset
 
 const SfdTrnIf lbl_805186D0 = {
     {
