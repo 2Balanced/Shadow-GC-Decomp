@@ -245,6 +245,13 @@ static inline u8 ParseHex(const char *text) {
  * A compiler build whose loop-invariant motion counts the indexed store digits[i] (or any store)
  * as a possible write to *text would keep the load in the loop as retail does; treated as a
  * compiler-version blocker. */
+/* Wave 57 (agent G2, probes/Game_AdvStaffRollFont_W57G2.py): the whole unit under every GC
+ * compiler: only 2.5, 2.6 and 2.7 match the other eight functions (1.3: this one 67 rows, four
+ * others wrong; 1.3.2: 84; 2.0: 86 with fn_80342D7C 16 rows), so GC/2.7 stands. Kept hoisted (98
+ * rows): ParseHex on a char * (cast at the calls, p non-const too), a pointer array, digits'
+ * address taken outside the loop (a pointer or reference read after it, *digits, (void)&digits);
+ * a struct holding the pointer 100, a const s8 * 116, a const u8 * read cast to s8 87.
+ * optimization_level 3 with any one opt_* pragma off: 98 (opt_common_subs off 173). */
 // fn_803424B0: parse escape
 const char *UnkFont_803424B0::fn_803424B0(const char *text) {
     const char *p = text + 1;

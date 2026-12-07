@@ -77,6 +77,18 @@
  * without gain: 1/det written in each result (66), the results as fields of a local Mtx34f or a
  * float[12] (no change), m03/m13/m23 read through d in one statement (65-92), and a random search
  * over aliases per element and statement (60, with nine aliases). */
+/* Wave 57 (agent G2, probes/Game_SonicteamMatrix_W57G2.py): flipped to Matching in a worktree,
+ * main.dol differs only inside fn_8040BCD4 (0x8040BD70-0x8040BE98): the linker drops the weak
+ * __as__ copy (Game/DevilDoomCtrlUnitBit, linked, defines it first) with its exception records, and
+ * the .sdata2 zero word is padding, so the unit links the moment this function matches.
+ * `#pragma optimization_level` 1/2/3 around it: 211 rows (244 instructions), 70 and 69; the
+ * declaration and statement orders searched again under level 2 or 3 reach 57 rows (l3best), but
+ * autowant then finds the instructions out of retail's order; not kept. The plain in-place
+ * inverse (the nine rotation entries in locals, the translation column read after the test,
+ * the results stored in address order or through SetValues) is 138 instructions, 77 rows: the
+ * optimizer shares the middle cofactor's two products with the result r10 (fsubs, fneg) where
+ * retail fuses them; with the rotation locals read first and the determinant read through m,
+ * 150 instructions (n_*, n4_*). */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720

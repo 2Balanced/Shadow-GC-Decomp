@@ -97,6 +97,17 @@
  * v40 (24 rows) and `first =` inside the loop gives 26. A degree change cannot reorder them
  * either: first has 18 neighbours left at its pass-2 scan and would need 29. Treated as blocked by
  * GC/2.7's numbering. */
+/* Wave 57 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W57G2.py; colsim on the traced
+ * graph): moving the three nodes to every index pair, retail's registers come only with
+ * first2 < address < first, or with first a back-end temporary made right after the address
+ * (between v91 and v97); adding coalesced neighbours fixes it only with 11 on first and 3 or more
+ * on the total. The address v91 is the one codegen makes for `first = ...`; the loop's own address
+ * (v98/v99, made in the loop and hoisted by the back end) is merged into it, the lower index
+ * surviving. A named table pointer is gone even under opt_propagation off (its node is left with
+ * no neighbours: the back end's copy propagation). optimization_level 1/2/3 around Tick: 214, 164
+ * and 6 rows (with a named pointer 221, 230, 6); a reference to the table, &lbl_8050D710[0],
+ * stepping the pointer with *types++, a non-const pointer, first as long, s32 or u32: 6; the
+ * three groups as a loop over the group index (not unrolled, also with opt_unroll_loops on): 160. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
