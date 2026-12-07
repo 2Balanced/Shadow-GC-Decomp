@@ -73,11 +73,25 @@
  * temporary of a float constructor do not move it (the inline returning CValueR is not expanded,
  * the constructor builds straight into the result). Not kept: it would need GetAttribute
  * (Game/csdAccess.cpp) by value as well and still leaves EvaluateTrack's case 6.
+ * Wave 54 (agent G3, Matching, linked): InterpolateHermite matches written out with the Hermite
+ * weights as named locals (see there). The interpolators, Interpolate and EvaluateTrack return
+ * CValue by value, CValue having a constructor in this unit only (CSD_CVALUE_CTOR in
+ * Game/CsdLib.h, so no other unit's @N locals move). The two frame orders wave 53 left are both
+ * GC/2.7 placing named locals above every temporary while an inline's locals and a temporary
+ * bound to a reference are placed with the temporaries, in source order: EvaluateTrack's case 6
+ * binds MakePatternFrame's result to a const reference (retail's word at 8, below the call's
+ * temporary at 12) and EvaluateCast reads GetAttribute's value through an inline's local word
+ * (GetAttributeTo; as a CValue the copy is folded into the destination), so GetAttribute keeps its
+ * pointer form and Game/csdAccess.cpp and Game/csdmNode.cpp are untouched
+ * (probes/Game_csdLoader_W54G3l..p.py). Linking it needed Game/AdvSynopsis.cpp to stop
+ * instantiating RCPtr<CTexList>::operator=(CTexList *), whose weak copy there was kept ahead of
+ * this unit's (0x8035EC38).
  */
 #include <string.h>
 
 #include <dolphin/types.h>
 
+#define CSD_CVALUE_CTOR
 #include "Game/CsdLib.h"
 
 /* The weak first object of the unit's .rodata (see Game/csdAccess.cpp): with it GC/2.7 addresses
@@ -172,7 +186,7 @@ float MakePatternFrame(s32 index, s32 pattern, float frac) {
     return frac + (float)(index + pattern * 10000);
 }
 
-void InterpolateColor(float frame, CValue *out, const SKey *k0, const SKey *k1) {
+CValue InterpolateColor(float frame, const SKey *k0, const SKey *k1) {
     u8 c0[4];
     u8 c1[4];
     *(s32 *)c0 = k0->m_value.m_int;
@@ -188,16 +202,18 @@ void InterpolateColor(float frame, CValue *out, const SKey *k0, const SKey *k1) 
         c[i] = (u8)((float)c0[i] * (1.0f - t) + (float)c1[i] * t);
     }
     CValue v;
-    v.m_int = *(s32 *)c;
-    *out = v;
+    *(s32 *)&v = *(s32 *)c;
+    return v;
 }
 
-/* Wave 53 (agent G4, probes/Game_csdLoader_W53G4b..h.py): the polynomial as an inline taking the
- * key values as floats (retail's 63 instructions, the conversion constant's addi included; 29 rows
- * to 9) and the ratio as an inline. Left: the tangents are loaded out before in, and the square of
- * t and the value difference trade f6/f10 (the inline's arguments in every order, t first or last,
- * t*t and t*t*t as locals, expressions or arguments, the difference as an argument, and every
- * operand spelling give 9 rows or more; the products' operand order does not follow the source). */
+/* Wave 53 (agent G4, probes/Game_csdLoader_W53G4b..h.py) took this from 29 rows to 9 with the
+ * polynomial as an inline taking the key values as floats. Wave 54 (agent G3, matching,
+ * probes/Game_csdLoader_W54G3c..k.py): written out in the function, the Hermite weights as named
+ * locals (`a`, `b` and `d * in`), which alone gives retail's operand order in the products (no
+ * spelling of the products moves it, as earlier waves found), the tangent read into a local before
+ * out's (its load comes first), the value difference as a local and t*t as one declared right
+ * after t (later positions swap its register with the difference's; as an expression the cube's
+ * operands turn round). */
 inline float KeyRatio(float frame, const SKey *k0, const SKey *k1) {
     if (k1->m_frame - k0->m_frame <= 0) {
         return 0.0f;
@@ -205,21 +221,23 @@ inline float KeyRatio(float frame, const SKey *k0, const SKey *k1) {
     return (frame - (float)k0->m_frame) / (float)(k1->m_frame - k0->m_frame);
 }
 
-inline float Hermite(float t, float v0, float in, float d, float out, float v1) {
-    float dv = v1 - v0;
-    return v0 + (d * in * t + ((-2.0f * dv + d * (in + out)) * (t * t * t) +
-                               (3.0f * dv - d * (2.0f * in + out)) * (t * t)));
-}
-
-void InterpolateHermite(float frame, CValue *out, const SKey *k0, const SKey *k1) {
+CValue InterpolateHermite(float frame, const SKey *k0, const SKey *k1) {
     float t = KeyRatio(frame, k0, k1);
+    float t2 = t * t;
+    float v0 = k0->m_value.m_float;
+    float in = k0->m_tangentIn;
+    float d = (float)(k1->m_frame - k0->m_frame); /* the key interval, scaling the tangents */
+    float tout = k0->m_tangentOut;
+    float dv = k1->m_value.m_float - v0;
+    float di = d * in;
+    float a = -2.0f * dv + d * (in + tout); /* weight of t^3 */
+    float b = 3.0f * dv - d * (2.0f * in + tout); /* weight of t^2 */
     CValue v;
-    v.m_float = Hermite(t, k0->m_value.m_float, k0->m_tangentIn, (float)(k1->m_frame - k0->m_frame),
-                        k0->m_tangentOut, k1->m_value.m_float);
-    *out = v;
+    v.m_float = v0 + (di * t + (a * (t2 * t) + b * t2));
+    return v;
 }
 
-void InterpolateLinear(float frame, CValue *out, const SKey *k0, const SKey *k1) {
+CValue InterpolateLinear(float frame, const SKey *k0, const SKey *k1) {
     float t;
     if (k1->m_frame - k0->m_frame <= 0) {
         t = 0.0f;
@@ -228,32 +246,29 @@ void InterpolateLinear(float frame, CValue *out, const SKey *k0, const SKey *k1)
     }
     CValue v;
     v.m_float = k0->m_value.m_float * (1.0f - t) + k1->m_value.m_float * t;
-    *out = v;
+    return v;
 }
 
-void InterpolateConst(float frame, CValue *out, const SKey *k0, const SKey *k1) {
-    *out = k0->m_value;
+CValue InterpolateConst(float frame, const SKey *k0, const SKey *k1) {
+    CValue v;
+    v.m_int = k0->m_value.m_int;
+    return v;
 }
 
-void Interpolate(float frame, CValue *out, const SKey *k0, const SKey *k1) {
+CValue Interpolate(float frame, const SKey *k0, const SKey *k1) {
     switch (k0->m_interp) {
     case 0:
-        InterpolateConst(frame, out, k0, k1);
-        break;
+        return InterpolateConst(frame, k0, k1);
     case 1:
-        InterpolateLinear(frame, out, k0, k1);
-        break;
+        return InterpolateLinear(frame, k0, k1);
     case 2:
-        InterpolateHermite(frame, out, k0, k1);
-        break;
-    default:
-        InterpolateConst(frame, out, k0, k1);
-        break;
+        return InterpolateHermite(frame, k0, k1);
     }
+    return InterpolateConst(frame, k0, k1);
 }
 
 
-void EvaluateTrack(float frame, float speed, CValue *out, const STrack *track, s32 attr, s32 *playing) {
+CValue EvaluateTrack(float frame, float speed, const STrack *track, s32 attr, s32 *playing) {
     if ((float)track->m_keys[track->m_keyCount - 1].m_frame <= frame) {
         if (track->m_loop == 2) {
             s32 last = track->m_keys[track->m_keyCount - 1].m_frame;
@@ -269,16 +284,14 @@ void EvaluateTrack(float frame, float speed, CValue *out, const STrack *track, s
             if (speed > 0.0f) {
                 *playing = 0;
             }
-            *out = track->m_keys[track->m_keyCount - 1].m_value;
-            return;
+            return track->m_keys[track->m_keyCount - 1].m_value;
         }
     }
     if ((float)track->m_keys[0].m_frame > frame) {
         if (speed < 0.0f) {
             *playing = 0;
         }
-        *out = track->m_keys[0].m_value;
-        return;
+        return track->m_keys[0].m_value;
     }
     const SKey *k0 = 0;
     const SKey *k1 = 0;
@@ -297,42 +310,34 @@ void EvaluateTrack(float frame, float speed, CValue *out, const STrack *track, s
     case 12:
     case 13:
     case 14:
-        InterpolateConst(frame, out, k0, k1);
-        break;
+        return InterpolateConst(frame, k0, k1);
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        Interpolate(frame, out, k0, k1);
-        break;
+        return Interpolate(frame, k0, k1);
     case 6: {
+        CValue tmp = Interpolate(frame, k0, k1);
         CValue v;
-        CValue tmp;
-        Interpolate(frame, &tmp, k0, k1);
-        v = tmp;
+        v.m_int = tmp.m_int;
         float t;
         if (k1->m_value.m_float == k0->m_value.m_float) {
             t = 0.0f;
         } else {
             t = (v.m_float - k0->m_value.m_float) / (k1->m_value.m_float - k0->m_value.m_float);
         }
-        CValue r;
-        r.m_float = MakePatternFrame((s32)k0->m_value.m_float, (s32)k1->m_value.m_float, t);
-        *out = r;
-        break;
+        const float &r = MakePatternFrame((s32)k0->m_value.m_float, (s32)k1->m_value.m_float, t);
+        return *(const CValue *)&r;
     }
     case 7:
     case 8:
     case 9:
     case 10:
     case 11:
-        InterpolateColor(frame, out, k0, k1);
-        break;
-    default:
-        InterpolateConst(frame, out, k0, k1);
-        break;
+        return InterpolateColor(frame, k0, k1);
     }
+    return InterpolateConst(frame, k0, k1);
 }
 
 
@@ -681,6 +686,16 @@ void UpdateCast(SCast *cast, const SCastInfo *info, const SCast *parent, const S
 }
 
 
+/* Reads attribute attr into dst through a local word (wave 54, agent G3, probes/Game_csdLoader_W54G3o.py,
+ * _W54G3p.py): as the inline's local it is placed below EvaluateTrack's result temporary, as in
+ * retail (a named local in EvaluateCast is placed above it); as a CValue, which has a constructor
+ * in this unit, the copy is folded into dst. */
+inline void GetAttributeTo(CValue *dst, s32 attr, u32 mask, const CValue *present) {
+    s32 v;
+    GetAttribute((CValue *)&v, attr, mask, present);
+    dst->m_int = v;
+}
+
 void EvaluateCast(float frame, float speed, SCast *cast, const SCastInfo *info, const SCastMotion *motion,
                   const SSceneInfo *scene) {
     CValue *values = (CValue *)&cast->m_attrHide;
@@ -696,9 +711,7 @@ void EvaluateCast(float frame, float speed, SCast *cast, const SCastInfo *info, 
         } else if (motion != 0 && (motion->m_attributes & (1 << i))) {
             if (!(cast->m_changed & (1 << i))) {
                 s32 playing = 1;
-                CValue v;
-                EvaluateTrack(frame, speed, &v, &motion->m_tracks[track], i, &playing);
-                values[i] = v;
+                values[i] = EvaluateTrack(frame, speed, &motion->m_tracks[track], i, &playing);
                 if (playing == 0) {
                     cast->m_changed |= (1 << i);
                 }
@@ -708,9 +721,7 @@ void EvaluateCast(float frame, float speed, SCast *cast, const SCastInfo *info, 
             if (info->m_attributes == GetAllAttributes()) {
                 values[i] = info->m_values[i];
             } else {
-                CValue v;
-                GetAttribute(&v, i, info->m_attributes, info->m_values);
-                values[i] = v;
+                GetAttributeTo(&values[i], i, info->m_attributes, info->m_values);
             }
             cast->m_changed |= (1 << i);
         }

@@ -899,7 +899,7 @@ void PoolSynopsisVtables0(void **functor) {
 }
 
 void PoolSynopsisVtables1(RCPtr<CTexList> &texList, void **functor) {
-    texList = (CTexList *)0;
+    texList.Set((CTexList *)0, Chao::CSD::RCDeleteTag());
     *functor = new RCPtr<CSceneList>::RCObject<CSceneList>::CFunctorBase;
 }
 
@@ -913,9 +913,10 @@ void PoolSynopsisVtables3(RCPtr<CScene> &scene, void **functor) {
     *functor = new RCPtr<CNode>::RCObject<CNode>::CFunctorBase;
 }
 
-/* The node is set through Set itself, not through operator=: an operator= instance here would
- * be a weak copy of the one Game/csdmScene.cpp keeps (0x80366328), and the linker would keep this
- * earlier copy once csdmScene is linked from source. */
+/* The texture list (above) and the node are set through Set itself, not through operator=: an
+ * operator= instance here would be a weak copy of the one Game/csdLoader.cpp (0x8035EC38) or
+ * Game/csdmScene.cpp (0x80366328) keeps, and the linker would keep this earlier copy once that
+ * unit is linked from source (it did for csdLoader in wave 54). */
 void PoolSynopsisVtables4(RCPtr<CNode> &node) {
     node.Set((CNode *)0, Chao::CSD::RCDeleteTag());
     boost::shared_ptr<AdvReal::AdvBase> phase;

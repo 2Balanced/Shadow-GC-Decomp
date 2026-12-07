@@ -35,6 +35,11 @@ struct SNameIndex {
 
 /* A cast attribute value (see Game/csdAccess.cpp). */
 union CValue {
+#ifdef CSD_CVALUE_CTOR
+    /* (Where CSD_CVALUE_CTOR is defined, Game/csdLoader.cpp, whose interpolators return CValue
+     * by value: with a constructor it comes back through a result pointer, as there.) */
+    CValue() {}
+#endif
     s32 m_int;
     f32 m_float;
 };

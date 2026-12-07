@@ -434,7 +434,13 @@ SIZE_ASSERT(GcaxSample, 0x50);
  * rows left, registers and one scheduling choice: the set-up block (retail loads the group through
  * r25 and the region's bytes 6 and 5 through r7/r27, ours the other way, and adds the sample
  * table's offset to the bank before the index), case 0's two doubled offsets (r8/r9 against our
- * r7/r9) and case 25's sums (r5/r6). */
+ * r7/r9) and case 25's sums (r5/r6).
+ * Wave 54 (agent G3): colsim --greedy (tools/autowant.py) asks for case 0's doubled bank address
+ * numbered just above start and case 25's loop start just above the offset (3 nodes still wrong
+ * after both); the address as a block local (doubled or not) re-associates the sums (37-74 rows),
+ * the offset as a local or the sums' operands turned round give 30-45 rows
+ * (probes/Game_gcaxSndVoice_W54G3*.py). fn_8043C89C: colsim finds no single change (13 of 24
+ * nodes wrong; greedy 3 leaves 10). */
 #pragma opt_common_subs off
 void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *table,
                  GcaxRegion *region, int key, u8 *first, int velocity) {
