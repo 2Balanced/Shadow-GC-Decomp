@@ -43,6 +43,19 @@
  * orders, a local for the ternary, PutDev with two returns or a local, the error tail as an inline,
  * the getter without its local, and an own search with the counter as a parameter or declared after
  * the length all leave it; kept the 2-row form until that renumbering is found. */
+/* Wave 55 (C6, probes/CRI_cvfs_W55c6a..n.py): cvFsAddDev matches (see cvfs_AddDevIf: the table
+ * copied into a second variable on each arm of an if/else). cvFsOpen is down to about 32 rows and
+ * the same instruction count as retail: cvfs_AllocHn returns NULL or the slot (two returns, so the
+ * error-callback load is scheduled ahead of the freeing stores) and its result is held in a
+ * block-scoped const local (retail's `cmplwi r3,0; mr r30,r3`). What is left in cvFsOpen and
+ * cvFsGetFileSize (about 30 rows) is which saved registers fname, the .rodata base and the device
+ * table address get, plus the order in SplitName's path-copy loop (retail: subf, addi r3, stbx,
+ * addi r5; here the counter's addi comes before the store). tools/schedtrace.py shows the cause:
+ * in pass 0 a deleted-later extsb of the copied byte takes the second slot of the first cycle,
+ * so the strength-reduced pointer's addi falls behind the counter's. Unsigned, signed and int
+ * copies of the byte and `!fname[j]` leave it or make it worse (W55c6m, W55c6n). Measured: a u32
+ * search length removes one coalesced copy per search, which puts the top-level registers of
+ * both functions in retail's places but breaks the search internals (more rows overall). */
 #include "CRI/c2.h"
 
 typedef void (*CvFsErrFunc)(void *obj, const char *msg, s32 x);
@@ -496,18 +509,16 @@ void cvFsClose(CvFsHn *hn) {
 }
 
 static inline CvFsHn *cvfs_AllocHn(void) {
-    CvFsHn *hn;
     s32 i;
     for (i = 0; i < 40; i++) {
         if (cvfs_hn[i].fh == NULL) {
             break;
         }
     }
-    hn = &cvfs_hn[i];
     if (i == 40) {
-        hn = NULL;
+        return NULL;
     }
-    return hn;
+    return &cvfs_hn[i];
 }
 
 static inline void cvfs_FreeHn(CvFsHn *hn) {
@@ -529,10 +540,13 @@ CvFsHn *cvFsOpen(const char *fname, void *dir, s32 rw) {
         cvfs_Error("cvFsOpen #1:illegal file name");
         return NULL;
     }
-    hn = cvfs_AllocHn();
-    if (hn == NULL) {
-        cvfs_Error("cvFsOpen #3:failed handle alloced");
-        return NULL;
+    {
+        CvFsHn *const h = cvfs_AllocHn();
+        hn = h;
+        if (h == NULL) {
+            cvfs_Error("cvFsOpen #3:failed handle alloced");
+            return NULL;
+        }
     }
     hn->vtbl = cvfs_GetDevice(dev, path, fname);
     if (dev == NULL) {
@@ -614,18 +628,24 @@ static inline CvFsIf *cvfs_CallGetIf(CvFsGetIf f) {
     return v;
 }
 
-/* Enters `vtbl` under `name` unless `found` (the device of that name) exists, and hands the device
+/* Enters `v` under `name` unless `found` (the device of that name) exists, and hands the device
  * the error callback. Its parameters are coloured as an expanded inline's, ahead of the search's
- * counter: the interface table takes r28 as in retail. */
-static inline void cvfs_AddDevIf(char *name, CvFsIf *found, CvFsIf *vtbl) {
+ * counter: the interface table takes r28 as in retail. The table is copied into a second variable
+ * on each arm: the copy on the found arm is coalesced only after the branch optimisation, which
+ * leaves retail's `beq +8; b far` round the free-slot search (wave 55). */
+static inline void cvfs_AddDevIf(char *name, CvFsIf *found, CvFsIf *v) {
+    CvFsIf *vtbl;
     s32 i;
-    if (found == NULL) {
+    if (found != NULL) {
+        vtbl = v;
+    } else {
         i = cvfs_FreeDev();
         if (i == 32) {
             vtbl = NULL;
         } else {
-            lbl_805B6154[i].vtbl = vtbl;
+            lbl_805B6154[i].vtbl = v;
             memcpy(lbl_805B6154[i].name, name, strlen(name) + 1);
+            vtbl = v;
         }
     }
     if (vtbl == NULL) {

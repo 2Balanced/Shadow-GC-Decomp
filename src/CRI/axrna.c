@@ -23,7 +23,7 @@
  * retail's registers and frame. .bss: the zero-initialised counters come first, then a stand-in
  * that the linker drops puts the three arrays in retail's order.
  *
- * NonMatching (20/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
+ * NonMatching (21/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
  * through a volatile lvalue, so the loop branches back to the load as retail's does):
  * - fn_803CEA60 (create): the three expanded pan setters (fn_803CDBA0 with -15/15/0). Retail
  *   folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register (for the
@@ -33,14 +33,10 @@
  *   both values in registers (k = 0 hoisted out of the retry loop); GC/2.7 folds it. Inline
  *   helpers, a variable bound, while/do forms and every single and paired pragma leave it folded
  *   (opt_propagation off keeps it but changes the rest of the function).
- * - fn_803CDC54 (volume): register order only; retail colours the loop's strength-reduced pointer
- *   first (r31) and the clamped volume second; GC/2.7 makes the clamped volume a late copy and
- *   colours it first. The expanded per-voice loop below is the closest shape (6 rows).
- *   Wave 54 (C6): the counter as the caller's variable reached through a pointer parameter gets
- *   retail's r29 for it, but then the clamped volume (r31) and the walked pointer (r30) swap
- *   (8 rows; colsim: the volume numbered just above the counter, or the pointer above the
- *   volume); the volume as a caller local, by value or through a pointer, in either declaration
- *   order, and every parameter order leave it (probes/CRI_axrna_W54c6a.py).
+ * Matched in wave 55 (C6): fn_803CDC54 (volume), whose registers needed the walked pointer
+ *   numbered above the volume and the counter below it: the counter is the caller's variable
+ *   reached through a pointer and the handle is walked as the helper's own local (see
+ *   axrna_vol_all; probes/CRI_axrna_W55c6a..b.py).
  */
 #include "CRI/c3.h"
 
@@ -243,13 +239,16 @@ void fn_803CDBA0(AxrnaHn *hn, int ch, int pan) {
     fn_803CDB30();
 }
 
-/* Sets the volume of every voice. */
-static void axrna_vol_all(AxrnaHn *hn, int vol) {
-    int i;
-    for (i = 0; i < hn->nch; i++) {
+/* Sets the volume of every voice. The counter is the caller's variable (numbered with its locals,
+ * below the volume) and the handle itself is walked as this function's local (numbered above it),
+ * reading vc[0] at +8 and stepped ahead of the counter: retail's r31/r30/r29 for walker, volume and
+ * counter (wave 55). */
+static void axrna_vol_all(AxrnaHn *hn, int vol, int *pi) {
+    AxrnaHn *h = hn;
+    for (*pi = 0; *pi < hn->nch; h = (AxrnaHn *)((char *)h + 4), (*pi)++) {
         fn_803CDB50();
-        if (hn->vc[i] != 0) {
-            fn_8038A358(hn->vc[i], vol);
+        if (h->vc[0] != 0) {
+            fn_8038A358(h->vc[0], vol);
         }
         fn_803CDB30();
     }
@@ -257,6 +256,7 @@ static void axrna_vol_all(AxrnaHn *hn, int vol) {
 
 /* Volume in 0.1 dB, -999 to 0. */
 void fn_803CDC54(AxrnaHn *hn, int vol) {
+    int i;
     if (hn == 0) {
         return;
     }
@@ -266,7 +266,7 @@ void fn_803CDC54(AxrnaHn *hn, int vol) {
         return;
     }
     hn->vol = vol;
-    axrna_vol_all(hn, vol);
+    axrna_vol_all(hn, vol, &i);
 }
 
 static void axrna_set_src_type(AxrnaHn *hn, int type) {
