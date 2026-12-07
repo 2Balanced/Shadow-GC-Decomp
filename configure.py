@@ -1103,9 +1103,9 @@ config.libs = [
             # library (MWSFD/GC Ver.3.50) and CFT (CRI CFT/GC Ver.1.72).
             Object(Matching, "CRI/sfh.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/sftmr.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/mwsffrm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/mwsffrm.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwsflib.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/mwsfsfx.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/mwsfsfx.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/mwsfcre.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwsfd.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/mwsfply.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),

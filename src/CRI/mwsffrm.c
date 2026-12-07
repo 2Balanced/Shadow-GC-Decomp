@@ -11,7 +11,13 @@
  * type conversion to SFD): they were dead-stripped, so they stand here only as their messages, in
  * the order the pool has them. The file ends with mwPlyGetCurFrm, the last user of the pool.
  *
- * Status (wave 47): NonMatching, 6/7 functions. mwPlyGetCurFrm matched with both parameters untyped
+ * Status (wave 53): Matching. fn_804026E8 needed the SFH handle declared last (the lowest local
+ * index, so it is visited first) with 29 neighbours, so it waits for the second simplify pass and
+ * is pushed after the player: the results of the first two readers (fn_80401D54, fn_80401C64) go
+ * through an identity inline, whose kept copies are two more neighbours of the handle (and of the
+ * player), while the GOP-top flag, pushed in the first pass after type and tmpRef, keeps r29
+ * (probes/CRI_mwsffrm_W53C4b.py, n_ab; one wrapper or the old declaration order: 12-25 rows).
+ * History (wave 47): NonMatching, 6/7 functions. mwPlyGetCurFrm matched with both parameters untyped
  * (void *) and cast into locals; fn_80402AF8 with a declaration order found by shapesearch's climb,
  * opt_propagation off around it and the tag size's decrement folded into the call's argument.
  * Left: fn_804026E8 (12 rows, registers only): the allocator trace shows the GOP-top flag with 29
@@ -125,6 +131,12 @@ Sint32 fn_80406B80(void);
 Sint32 fn_80407724(MwPly *ply);
 void *mwPlyGetSfdHn(MwPly *ply);
 
+/* A reader's result passed through an inline: the kept copy of the call result is one more
+ * interference neighbour of the SFH handle (see the header). */
+static inline Sint32 mwsffrm_Result(Sint32 r) {
+    return r;
+}
+
 /* The picture header callback: records the picture type and GOP position of each video packet. */
 void fn_804026E8(MwPly *ply, void *buf, Sint32 len) {
     Sint32 vid;
@@ -132,11 +144,11 @@ void fn_804026E8(MwPly *ply, void *buf, Sint32 len) {
     Sint32 seq;
     Sint32 tr;
     Sint32 code;
-    void *sfh;
+    Sint32 gopTop;
     Sint32 tmpRef;
     Sint32 type;
-    Sint32 gopTop;
     Sint32 idx;
+    void *sfh;
     ply->nHdr++;
     if (len < 0x800 || buf == NULL) {
         return;
@@ -145,12 +157,12 @@ void fn_804026E8(MwPly *ply, void *buf, Sint32 len) {
     if (sfh == NULL) {
         return;
     }
-    if (fn_80401D54(sfh, &vid) != 1 || vid != 1) {
+    if (mwsffrm_Result(fn_80401D54(sfh, &vid)) != 1 || vid != 1) {
         fn_80401FC0(sfh);
         return;
     }
     gopTop = 0;
-    if (fn_80401C64(sfh, 0xE0, &seq) != 1 || seq != 1) {
+    if (mwsffrm_Result(fn_80401C64(sfh, 0xE0, &seq)) != 1 || seq != 1) {
         gopTop = 0;
     } else if (fn_80400338(sfh, 0xE0, &pstr) != 1) {
         gopTop = 0;

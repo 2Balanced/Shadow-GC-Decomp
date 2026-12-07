@@ -25,7 +25,12 @@
  * (TimeInfoUpdate taking hn->stm as a parameter it assigns: 53 -> 28 rows, but in a saved
  * register where retail forms it late in r6), and nothing tried keeps hn + 0x3554
  * (probes/CRI_sfd_pts_W52C4b.py: getter inlines, parameter orders and writes, casts, array
- * views, scoped pragmas). */
+ * views, scoped pragmas).
+ * Wave 53 (agent C4): the stream-slot read is retail's (base hn + 0x1F30 formed late in its own
+ * register, the index's + 0x20 added before an lwzx) through PtsStmF20, a nested inline that writes
+ * its base parameter and indexes the slots as s32[17] rows; still 53 rows (99 of 102
+ * instructions): hn + 0x3554 is still folded into its one use (cfg[1]), whatever the parameter's
+ * type, write, index variable or increment (probes/CRI_sfd_pts_W53C4.py). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */
@@ -87,6 +92,13 @@ static inline s32 TimeInfoHas(SfdHn *hn, s32 stm) {
     return fn_803FDCE8(hn, stm) != 0;
 }
 
+/* Word 8 of stream slot i, read through a written base (formed late, `addi 0x20` on the index and
+ * lwzx, as retail has it; wave 53). */
+static inline s32 PtsStmF20(SfdStm *stm, s32 i) {
+    stm = (SfdStm *)stm;
+    return ((s32 (*)[17])stm)[i][8];
+}
+
 /* Fills in the rate defaults of the timing object from the streams once they are known. */
 static inline void TimeInfoUpdate(SfdHn *hn, SfdTimeInfo *ti, s32 *cfg) {
     s32 chg;
@@ -106,7 +118,7 @@ static inline void TimeInfoUpdate(SfdHn *hn, SfdTimeInfo *ti, s32 *cfg) {
         }
         if (base >= 0) {
             v = -1;
-            t = hn->stm[hn->pts[hn->stm[0].f_14].f_38].f_20;
+            t = PtsStmF20(hn->stm, hn->pts[hn->stm[0].f_14].f_38);
             if (t >= 0) {
                 v = t;
             }
