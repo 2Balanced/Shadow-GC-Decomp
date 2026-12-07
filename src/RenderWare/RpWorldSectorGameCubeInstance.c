@@ -31,6 +31,11 @@
  * Wave 52 (R2): fn_8046D4C8 matches with its twin's tail inline (SectorInstanceData: counter, size
  * copy, mesh offset, mesh indices as its own locals; probes/RenderWare_RpWorldSectorGameCubeInstance_W52r2.py).
  * fn_8046CB94 is left, as its twin fn_8046B79C.
+ * Wave 53 (R2): fn_8046CB94 takes its twin's wave 53 shape (SectorMeshLists inline, which must own
+ * numVertices/numLists to keep retail's 432-byte frame): 457/457 instructions, 65 rows (was 79);
+ * left are colouring (50 of 182 nodes; retail gives world and sector r30/r31), FillWorldIndices'
+ * unrolled-loop scheduling and fn_8046E594's arguments
+ * (probes/RenderWare_RpWorldSectorGameCubeInstance_W53r2.py, variant l_om_vl).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -265,8 +270,35 @@ static inline void FillWorldIndices(RpWorld *world, RpWorldSector *sector, u16 *
         }                                                                                \
     }
 
+static inline void SectorMeshLists(RpWorld *world, RpWorldSector *sector, RwGameCubeVtxDesc *desc, void ***meshData,
+                                   u16 **indices, RwGameCubeDisplayList **lists, u8 **data, u32 primitive,
+                                   u32 *listSize, u32 k) {
+    s32 numVertices;
+    s32 numLists;
+    u32 offset;
+    u32 moff;
+    for (offset = 0, moff = 0; k < sector->mesh->numMeshes; k++) {
+        if (world->flags & 1) {
+            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + moff), ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, &numLists, &numVertices, 1);
+        } else {
+            numVertices = ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices;
+            numLists = 1;
+        }
+        *listSize = fn_8046B094(desc, numLists, numVertices);
+        fn_8046B0E0((void **)*lists, k, *listSize, *data);
+        FillWorldIndices(world, sector, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
+        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, world->flags & 1,
+                    fn_8046ACBC(desc), 1, primitive, &sector->unk6C);
+        *data += *listSize;
+        offset += sizeof(RpMesh);
+        moff += sizeof(void *);
+        (*lists)++;
+    }
+}
+
 /* fn_8046B79C for a world sector: the sector's display lists, indexed per attribute array,
  * in a resource entry of the sector (its repEntry). */
+#pragma opt_dead_assignments off
 RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     RwGameCubeArrays arrays;
     u16 *indices[26];
@@ -286,6 +318,8 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     u8 *instData;
     u32 size;
     u32 i;
+    u32 end;
+    s32 instSize;
 
     fn_8046C4D0(world, sector, &vertexData, &meshData);
     desc = fn_8046C94C(world, (RwGameCubeVtxArray *)vertexData);
@@ -307,6 +341,7 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     }
     size += fn_8046EEA0(desc, &arrays);
 
+    instSize = size;
     entry = (RwResEntry *)RwMalloc(size + sizeof(RwResEntry), 0x3050D);
     entry->link.next = NULL;
     entry->link.prev = NULL;
@@ -324,29 +359,14 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     header->flags = 0;
     SET_ALPHA_FLAG(header, world, sector);
 
-    lists = (RwGameCubeDisplayList *)((u8 *)header + headerSize);
-    data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
-    for (i = 0; i < sector->mesh->numMeshes; i++) {
-        s32 numLists;
-        s32 numVertices;
-
-        if (world->flags & 1) {
-            fn_8046D8C8(*(u16 **)meshData[i], RPMESHES(sector->mesh)[i].numIndices, &numLists,
-                        &numVertices, 1);
-        } else {
-            numVertices = RPMESHES(sector->mesh)[i].numIndices;
-            numLists = 1;
-        }
-        listSize = fn_8046B094(desc, numLists, numVertices);
-        fn_8046B0E0((void **)&lists[i], i, listSize, data);
-        FillWorldIndices(world, sector, (u16 **)meshData[i], indices);
-        fn_8046E594(desc, &lists[i], indices, RPMESHES(sector->mesh)[i].numIndices, world->flags & 1,
-                    fn_8046ACBC(desc), 1, primitive, &sector->unk6C);
-        data += listSize;
-    }
+    lists = (RwGameCubeDisplayList *)(instData + headerSize);
+    end = (u32)lists + listsSize;
+    data = (u8 *)((end + 31) & ~31);
+    i = 0;
+    SectorMeshLists(world, sector, desc, &meshData, indices, &lists, &data, primitive, &listSize, i);
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 1, &sector->unk6C);
-    DCFlushRange(header, size);
+    DCFlushRange(header, instSize);
     fn_80394F2C();
 
     for (i = 0; i < sector->mesh->numMeshes; i++) {
@@ -356,6 +376,7 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     RwFree(vertexData);
     return entry;
 }
+#pragma opt_dead_assignments reset
 
 /* Fills the world's scratch vertex descriptor for a sector drawn with its own arrays: one
  * index, of the size the vertex count needs, addresses every attribute. */

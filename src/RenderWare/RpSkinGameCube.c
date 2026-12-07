@@ -64,6 +64,13 @@
  * Wave 52 (R2): fn_80450938 matches with its mesh loop as an inline (SkinMeshLists) taking the counter
  * by value, the mesh offset explicit and the mesh's index pointer a local declared after it
  * (probes/RenderWare_RpSkinGameCube_W52r2.py, variant om).
+ * Wave 53 (R2): fn_8044D344 matches. The used-bone loop walks a pointer to the bone ids with two
+ * counters off a copy of it, and the skin is a `const R2Skin *` parameter: only a const parameter
+ * (not a cast) lets the compiler hoist the skin's fields out of a loop with calls (LICM), which
+ * gives retail's high-numbered temporaries (probes/RenderWare_RpSkinGameCube_W53r2i.py). Left:
+ * fn_8044D6E8 (44 rows: loop increment order, the flush size's multiply placement), fn_8044DE74
+ * (33: id/flag pair, inlined fn_8044DD1C's locals), fn_8044F9E4 (42: volatile registers and
+ * fn_8046E594's argument scheduling; probes/RenderWare_RpSkinGameCube_W53r2b-j.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -97,7 +104,7 @@ u32 fn_8044BDBC(R2Skin *skin);
 void *fn_8044BB18(void *stream, R2Skin *skin);
 void *fn_8044BBFC(void *stream, R2Skin *skin);
 s32 fn_8044CF68(R2Skin *skin, R2Atomic *atomic, R2SkinInstance *instance, R2ResEntry **repEntry);
-void fn_8044D344(R2Matrix *out, R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *hierarchy);
+void fn_8044D344(R2Matrix *out, const R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *hierarchy);
 void fn_8044D554(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *dstPositions,
                  R2VertexDesc *desc, s32 numVertices);
 void fn_8044D6E8(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *srcNormals,
@@ -324,17 +331,17 @@ s32 fn_8044CF68(R2Skin *skin, R2Atomic *atomic, R2SkinInstance *instance, R2ResE
 
 /* Builds the matrix palette: skin-to-bone times bone matrix for every used bone, in the space the
  * skinning needs (the hierarchy keeps no matrices, local-space matrices or world-space ones). */
-void fn_8044D344(R2Matrix *out, R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *hierarchy) {
+void fn_8044D344(R2Matrix *out, const R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *hierarchy) {
     if (hierarchy != NULL) {
         if (hierarchy->flags & 0x2) {
             R2Matrix inverse;
             R2Matrix boneToWorld;
-            const R2Matrix *last;
+            const R2Matrix *boneLTM;
+            const u8 *bones;
+            u32 j;
             const u8 *usedBones;
             u32 i;
-            const R2Matrix *matrices;
-            u32 numUsedBones;
-            const R2Matrix *boneLTM;
+            const R2Matrix *last;
 
             if (skin->maxWeights > 1 || skin->unk2C == 3) {
                 inverse.flags = 0;
@@ -344,24 +351,21 @@ void fn_8044D344(R2Matrix *out, R2Skin *skin, R2Matrix *ltm, R2HAnimHierarchy *h
                 last = &lbl_805E31CC;
             }
             usedBones = skin->usedBones;
-            matrices = skin->matrices;
-            numUsedBones = skin->numUsedBones;
-            for (i = 0; i < numUsedBones; i++) {
+            bones = usedBones;
+            for (i = 0, j = 0; i < skin->numUsedBones; i++, j++, usedBones++) {
                 boneToWorld.flags = 0;
-                boneLTM = RwFrameGetLTM(hierarchy->nodeInfo[usedBones[i]].frame);
-                fn_8047EBB8(&boneToWorld, &matrices[usedBones[i]], boneLTM);
-                fn_8047EBB8(&out[usedBones[i]], &boneToWorld, last);
+                boneLTM = RwFrameGetLTM(hierarchy->nodeInfo[*usedBones].frame);
+                fn_8047EBB8(&boneToWorld, &skin->matrices[bones[j]], boneLTM);
+                fn_8047EBB8(&out[bones[i]], &boneToWorld, last);
             }
         } else if (hierarchy->flags & 0x4000) {
             if (skin->maxWeights > 1 || skin->unk2C == 3) {
                 const u8 *usedBones = skin->usedBones;
                 u32 i;
-                const R2Matrix *matrices = skin->matrices;
-                u32 numUsedBones = skin->numUsedBones;
 
-                for (i = 0; i < numUsedBones; i++) {
+                for (i = 0; i < skin->numUsedBones; i++) {
                     u32 bone = usedBones[i];
-                    fn_8047EBB8(&out[bone], &matrices[bone], &hierarchy->matrixArray[bone]);
+                    fn_8047EBB8(&out[bone], &skin->matrices[bone], &hierarchy->matrixArray[bone]);
                 }
             } else {
                 R2Matrix last;

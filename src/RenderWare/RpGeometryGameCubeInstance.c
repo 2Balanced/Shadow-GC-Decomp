@@ -55,7 +55,13 @@
  * (*&x folds back). fn_8046B79C is left: a tail inline of the same kind gives every instruction but
  * a few copies and two scheduling runs, yet 26 of 183 nodes coloured otherwise (needs
  * `#pragma inline_max_size` to be inlined at all, so retail's split is probably different;
- * probes/RenderWare_RpGeometryGameCubeInstance_W52r2*.py). */
+ * probes/RenderWare_RpGeometryGameCubeInstance_W52r2*.py).
+ * Wave 53 (R2): fn_8046B79C as a plain function under `#pragma opt_dead_assignments off` with
+ * the size copy (instSize), retail's `end`, and the mesh loop as an inline (IndexedMeshLists:
+ * counter by value, mesh offset and mesh-pointer offset explicit) has every instruction of retail
+ * (458/458) and 44 rows (was 55); left are the colouring of 28 of 187 nodes and the scheduling of
+ * fn_8046E594's arguments. autowant's greedy does not converge (14 wrong after 6 renumberings;
+ * probes/RenderWare_RpGeometryGameCubeInstance_W53r2*.py, variant xi_om). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -289,9 +295,34 @@ static inline void FillIndices(RpGeometry *geom, u16 **idx, u16 **indices) {
         }                                                                                \
     }
 
+static inline void IndexedMeshLists(RpGeometry *geom, RwGameCubeVtxDesc *desc, void ***meshData, u16 **indices,
+                                    RwGameCubeDisplayList **lists, u8 **data, u32 primitive, u32 *listSize,
+                                    s32 *numLists, s32 *numVertices, u32 k) {
+    u32 offset;
+    u32 moff;
+    for (offset = 0, moff = 0; k < geom->mesh->numMeshes; k++) {
+        if (geom->flags & 1) {
+            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + moff), ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, numLists, numVertices, 1);
+        } else {
+            *numVertices = ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices;
+            *numLists = 1;
+        }
+        *listSize = fn_8046B094(desc, *numLists, *numVertices);
+        fn_8046B0E0((void **)*lists, k, *listSize, *data);
+        FillIndices(geom, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
+        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, geom->flags & 1,
+                    fn_8046ACBC(desc), 1, primitive, NULL);
+        *data += *listSize;
+        offset += sizeof(RpMesh);
+        moff += sizeof(void *);
+        (*lists)++;
+    }
+}
+
 /* Instances a geometry into display lists that index each attribute array separately (the
  * arrays and index blocks of fn_8046B110), one list per mesh and, for triangle strips, one
  * strip per list record, in a resource entry of `owner`. Returns the entry. */
+#pragma opt_dead_assignments off
 RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     u32 listsSize;
     RwGameCubeArrays arrays;
@@ -311,6 +342,8 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     RwGameCubeDisplayList *lists;
     u32 size;
     s32 numVertices;
+    u32 end;
+    s32 instSize;
 
     fn_8046B110(geom, &vertexData, &meshData);
     desc = fn_8046B554(geom, (RwGameCubeVtxArray *)vertexData);
@@ -333,6 +366,7 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     }
     size += fn_8046EEA0(desc, &arrays);
 
+    instSize = size;
     entry = (RwResEntry *)RwMalloc(size + sizeof(RwResEntry), 0x3050D);
     entry->link.next = NULL;
     entry->link.prev = NULL;
@@ -351,25 +385,13 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     SET_ALPHA_FLAG(header, geom);
 
     lists = (RwGameCubeDisplayList *)((u8 *)header + headerSize);
-    data = (u8 *)(((u32)lists + listsSize + 31) & ~31);
-    for (i = 0; i < geom->mesh->numMeshes; i++) {
-        if (geom->flags & 1) {
-            fn_8046D8C8(*(u16 **)meshData[i], RPMESHES(geom->mesh)[i].numIndices, &numLists,
-                        &numVertices, 1);
-        } else {
-            numVertices = RPMESHES(geom->mesh)[i].numIndices;
-            numLists = 1;
-        }
-        listSize = fn_8046B094(desc, numLists, numVertices);
-        fn_8046B0E0((void **)&lists[i], i, listSize, data);
-        FillIndices(geom, (u16 **)meshData[i], indices);
-        fn_8046E594(desc, &lists[i], indices, RPMESHES(geom->mesh)[i].numIndices, geom->flags & 1,
-                    fn_8046ACBC(desc), 1, primitive, NULL);
-        data += listSize;
-    }
+    end = (u32)lists + listsSize;
+    data = (u8 *)((end + 31) & ~31);
+    i = 0;
+    IndexedMeshLists(geom, desc, &meshData, indices, &lists, &data, primitive, &listSize, &numLists, &numVertices, i);
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 0, 0);
-    DCFlushRange(header, size);
+    DCFlushRange(header, instSize);
     fn_80394F2C();
 
     for (i = 0; i < geom->mesh->numMeshes; i++) {
@@ -379,6 +401,7 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     RwFree(vertexData);
     return entry;
 }
+#pragma opt_dead_assignments reset
 
 /* The same for a geometry drawn with its own arrays: one index, of the size the vertex count
  * needs, addresses every attribute. */
