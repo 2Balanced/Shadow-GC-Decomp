@@ -25,7 +25,14 @@
  * allocator trace: all three parameters are set aside; the destination (214 neighbours) is pushed
  * last and coloured first, where retail colours the handle first. Untyped parameters cast into
  * locals (every subset and order) and untyped handle/destination parameters of the expanded
- * inlines did not change that. */
+ * inlines did not change that.
+ * Wave 54 (C6): hn and frm have the same neighbour set (12 physical registers, the same 11
+ * coalesced call-result and callback copies) and dst those plus the five callbacks after which hn
+ * is dead, so passes by degree can never push dst before hn nor hn after frm with the parameters'
+ * own indices; retail's order (dst, frm, hn pushed) fits all three stuck at the end and taken by the
+ * spill rule, which needs about five more neighbours on each. Identity inlines round the seven call
+ * results add none (the results are already kept copies); writing the inline's hn parameter
+ * splits it into its own nodes (151 -> 184 rows) (probes/CRI_sfxcnv_W54c6a..c.py). */
 #include "CRI/c3.h"
 
 extern const char sfx_tag_sfxz[];    /* sfxtag.c */

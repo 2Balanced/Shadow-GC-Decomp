@@ -33,6 +33,16 @@
  * constant-false test as `li r0,0; cmplwi r0,0; beq +8; b far` where GC/2.7 here inverts it into
  * one `bne far`; both orders of every block around it are retail's (fndiff). A branch-shape
  * question for the code generator's branch optimisation, not for tools/schedtrace.py. */
+/* Wave 54 (C6, probes/CRI_cvfs_W54c6a..f.py): the `beq +8; b far` is a conditional expression.
+ * `vtbl = (found != NULL) ? vtbl : cvfs_PutDev(name, vtbl);` (the free-slot store in an inline
+ * returning vtbl or NULL) gives retail's branches exactly; a one-case switch on found does too but
+ * compares signed (cmpwi, whatever the cast). With the ternary the function is register-only (9
+ * rows): vtbl and the search counter swap r27/r28. colsim wants the vtbl node (its coalesced group:
+ * the getter's local, the ternary, PutDev's or the error inline's parameter) numbered above the
+ * search counter, or the counter between the search's pointer and FreeDev's counter. Parameter
+ * orders, a local for the ternary, PutDev with two returns or a local, the error tail as an inline,
+ * the getter without its local, and an own search with the counter as a parameter or declared after
+ * the length all leave it; kept the 2-row form until that renumbering is found. */
 #include "CRI/c2.h"
 
 typedef void (*CvFsErrFunc)(void *obj, const char *msg, s32 x);

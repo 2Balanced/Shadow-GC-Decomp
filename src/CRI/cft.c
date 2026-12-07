@@ -37,6 +37,13 @@
  *   mr r4,r31) and recomputed for the last row, and saves r25-r31.
  * - fn_8040A630: 6 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
  *   i = v = 0x80 both ways, v = i, comma for-init, while/do forms, every opt_ pragma.
+ *   Wave 54 (C6): the mr is an inline's written by-value parameter. With the lower ramp as
+ *   `static inline void cft_ramp_lo(Uint8 *r1, Uint8 *r2, Sint32 li)` (lv = li inside, called with
+ *   0x80) retail's li/mr appear, but lv and the strength-reduced lv*j product swap r8/r10 (51 rows;
+ *   colsim: the product numbered above lv and lv below the caller's locals); the inline's
+ *   declaration order, dummy first uses, parameter order, an explicit product and both ramps in
+ *   inlines (116 rows) do not move them; identity inlines round the constant do not keep the copy
+ *   (probes/CRI_cft_W54c6a..h.py).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
 #include "CRI/c8.h"
 

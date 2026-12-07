@@ -36,6 +36,11 @@
  * - fn_803CDC54 (volume): register order only; retail colours the loop's strength-reduced pointer
  *   first (r31) and the clamped volume second; GC/2.7 makes the clamped volume a late copy and
  *   colours it first. The expanded per-voice loop below is the closest shape (6 rows).
+ *   Wave 54 (C6): the counter as the caller's variable reached through a pointer parameter gets
+ *   retail's r29 for it, but then the clamped volume (r31) and the walked pointer (r30) swap
+ *   (8 rows; colsim: the volume numbered just above the counter, or the pointer above the
+ *   volume); the volume as a caller local, by value or through a pointer, in either declaration
+ *   order, and every parameter order leave it (probes/CRI_axrna_W54c6a.py).
  */
 #include "CRI/c3.h"
 
