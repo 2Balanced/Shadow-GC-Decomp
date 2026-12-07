@@ -74,7 +74,20 @@
  * partial sum as a low node, and still leave the old three (a->z, a->y, my). m as a Vec3f (all
  * vectors as macros would expand them; their declaration order changes nothing) gives 47 rows with
  * block 2's a->z in mc's register as in retail but every saved float register one off; W54G4r's
- * Apart with ca named 48. ca's assignment order, ca before or after t0, eps reused: 27 to 43. */
+ * Apart with ca named 48. ca's assignment order, ca before or after t0, eps reused: 27 to 43.
+ * Wave 56 (agent G1, probes/Game_UnkSphereTriangle_8002483C_W56G1.py; colsim searches over the
+ * traced graph): block 2's a->z can only take f27 if it is coloured after f28 and f27 are handed
+ * out, i.e. after my, block 2's a->y and mc/mz, which as numbered here come after it. Every
+ * renumbering that gives retail's three registers in the simulation puts my, block 2's a->y, mc,
+ * mz and block 2's a->z above the struct fields (above v70-v80, the expansion band) in the order
+ * a->z/mz < mc < a->y < my, with mx, block 3's a->y and the eps values left low; no permutation of
+ * the declared locals (all 40320), no one or two renumberings among v37-v54 and no one or two nodes
+ * given 1-6 extra coalesced neighbours reach them. Tried in source: block 2's cross product
+ * through an inline whose locals take a's components (31 rows; the loads stay optimizer
+ * temporaries), the 36 statement orders of block 2's cross product and the first m (13 at best),
+ * the maxima through an inline MaxAbs (called out of line, 296 instructions), block 2's a->y and
+ * a->z in the first m's variables, with and without opt_lifetimes off and with the second m in
+ * variables of its own (31 to 37 rows). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>

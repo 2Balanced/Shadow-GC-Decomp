@@ -11,13 +11,14 @@
  *
  * NonMatching (7 of 9 functions match; every instruction of the two others is in place, what
  * differs is register choice):
- * - fn_800221A8 (97%): GC/2.7 gives the radius and the corner's saved contact other float registers
- *   than the game (radius f28 instead of f31; scoping the locals moved it from f24). Wave 41: a
- *   copy of the radius declared first, with or without `#pragma opt_propagation off`, gives 208
- *   to 250 rows (probes/Game_UnkSphereSweep_800221A8_W41.py).
- * - fn_80023B28 (97%): the game loads seg again for the cross product although the values it loaded
- *   for seg's squared length stay live (no source shape tried reproduces that), and keeps the cross
- *   product in memory unread. Wave 42 (probes/Game_UnkSphereSweep_800221A8_W42.py): the cross
+ * - fn_800221A8 (98%; 125 rows since wave 56, see below): every saved float register now matches;
+ *   volatile float registers differ in about ten places, and the planes loop's v[0] and plane take
+ *   r4/r3 for the game's r3/r4. Wave 41: a copy of the radius declared first, with or without
+ *   `#pragma opt_propagation off`, gives 208 to 250 rows (probes/Game_UnkSphereSweep_800221A8_W41.py).
+ * - fn_80023B28 (99%; 5 rows since wave 56, see below): nn and np take f28 and f29 the other way
+ *   round. Before wave 56 the game's second loads of seg for the cross product were missing too;
+ *   the game keeps the cross product in memory unread.
+ *   Wave 42 (probes/Game_UnkSphereSweep_800221A8_W42.py): the cross
  *   product stored through an inline RenderWare-style helper (CrossRw) keeps n in memory without the
  *   old fake pointer and takes the function from 96 differing rows to 54 (float registers only, plus
  *   the three missing reloads); seg read through a const RwV3d * (a local or a cast), the helper over
@@ -63,7 +64,33 @@
  * Wave 55 (agent G1, probes/Game_UnkSphereSweep_800221A8_W55G1.py): seg passed to CrossRw through a
  * second pointer variable (const RwV3d * or const Vec3f *, declared at the top or just before), alone
  * or with propagation, CSE, lifetimes or dead-assignment pragmas on the function: 54 rows (145 with
- * propagation off, which still value-numbers the copy's loads with seg's; 189 with CSE off). */
+ * propagation off, which still value-numbers the copy's loads with seg's; 189 with CSE off).
+ * Wave 56 (agent G1, probes/Game_UnkSphereSweep_800221A8_W56G1.py): CrossRw taking non-const
+ * pointers, seg cast to RwV3d *, gives retail's reloads: GC/2.7 does not merge the loads made
+ * through an inline's non-const parameter with the earlier loads through the const pointer (650
+ * instructions as retail, 44 rows, float registers only). Then, following the colouring replay
+ * (tools/colsim.py, tools/autowant.py): rr declared ahead of ss and assigned at its old place, t
+ * declared in its block, sq as the result of an inline dot product (DotV) and np's statement ahead
+ * of nn's with nn declared earlier: 5 rows. Left: nn f28 / np f29 where retail has f29 / f28 (nn is
+ * coloured first and takes the lowest saved register handed out). np declared above nn (numbered
+ * above it) pushes nn later (17 to 38 rows); colsim finds no single renumbering or added neighbour
+ * that swaps them. nn through LengthSq(n) or n.x * n.x, np through DotV(n, *p) or nx * p->x, nn
+ * assigned in the test and nx/ny/nz after np: 5 to 24 rows.
+ * Wave 56, fn_800221A8 (probes/Game_UnkSphereSweep_800221A8_W56G1b.py; 208 rows to 125): each
+ * corner's saved contact as a struct (Vec3f saved; its fields are numbered after the declared locals,
+ * as wave 47's replay asked) gives the radius f31, 0.0001f f30 and 0.001f + radius f28 (185 rows);
+ * mx/my/mz as a struct as well (RwV3d m) gives every saved float register retail's (155); hi
+ * declared ahead of lo in the three range blocks (assigned after it) fixes the second block's pair
+ * (145); the planes' tests through Above (141), then with the plane's point read into locals
+ * declared y, x, z (125; colsim: the normal's three loads must be coloured ahead of the point's,
+ * n.y, n.x, n.z, p.y, p.x, p.z, and only that order gives retail's f0-f5). Left: the planes loop's
+ * int registers (v[0] r4 / plane r3 for retail's r3 / r4; dropping the plane local, a v[0] local
+ * or the point read through it.m_node change nothing), k = -(inv * h) (f3, retail f5), and the
+ * else branch's f, ox, oy, oz, dm and oo (retail colours f before the loads of o, which as
+ * declared locals are numbered below them), plus the corner blocks' temporaries. Tried without
+ * gain: the planes' test as a member-style inline over the plane, with (v - p) first, with
+ * locals, with the arguments reordered, by pointer or negated, nested ifs, a Vec3f difference
+ * (152 rows, fewer instructions) and a loop over the three corners (164). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>
@@ -275,10 +302,15 @@ extern "C" float fn_80024550(float x) {
 
 /* The cross product a x b of RenderWare vectors, stored to out (as RenderWare's RwV3dCrossProduct
  * does; name inferred). */
-inline void CrossRw(RwV3d *out, const RwV3d *a, const RwV3d *b) {
+inline void CrossRw(RwV3d *out, RwV3d *a, RwV3d *b) {
     out->x = a->y * b->z - a->z * b->y;
     out->y = a->z * b->x - a->x * b->z;
     out->z = a->x * b->y - a->y * b->x;
+}
+
+/* The dot product a . b. */
+inline float DotV(const Vec3f &a, const Vec3f &b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 /* Whether a sphere of the given radius at the origin, moved by move, touches the segment from p to
@@ -299,9 +331,9 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
     float endDistance;
     float distance0;
     float distance1;
-    float t;
     bool flag = false;
 
+    float rr;
     float ss = seg->x * seg->x + seg->y * seg->y + seg->z * seg->z;
     if (ss < 0.001f) {
         if (fn_800245C8(p, move, distance, radius)) {
@@ -318,15 +350,16 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
         }
         return false;
     }
-    float rr = radius * radius;
-    CrossRw((RwV3d *)&n, (const RwV3d *)seg, move);
+    rr = radius * radius;
+    CrossRw((RwV3d *)&n, (RwV3d *)seg, move);
+    float nn;
     float nx = n.x;
     float ny = n.y;
     float nz = n.z;
-    float nn = nx * nx + ny * ny + nz * nz;
     float np = n.x * p->x + n.y * p->y + n.z * p->z;
+    nn = nx * nx + ny * ny + nz * nz;
     if (nn < 0.001f) {
-        t = (seg->x * p->x + seg->y * p->y + seg->z * p->z) / ss;
+        float t = (seg->x * p->x + seg->y * p->y + seg->z * p->z) / ss;
         float ox = seg->x * t;
         float oy = seg->y * t;
         float oz = seg->z * t;
@@ -443,7 +476,7 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
         return false;
     }
     float rem = rr - h;
-    float sq = seg->x * q.x + seg->y * q.y + seg->z * q.z;
+    float sq = DotV(*seg, q);
     float u = sq / ss;
     c.x = seg->x * u;
     c.y = seg->y * u;
@@ -653,13 +686,12 @@ extern "C" bool fn_800221A8(const Vec3f *center, RwV3d *move, const Vec3f **v, V
     Vec3f q;
     float s;
     float t;
-    float mx;
-    float my;
-    float mz;
+    RwV3d m; /* the move cut down to the face contact */
 
     {
+        float hi;
         float lo = center->y - (0.001f + radius);
-        float hi = center->y + (0.001f + radius);
+        hi = center->y + (0.001f + radius);
         bool below = false;
         bool down = move->y < 0.0f;
         if (down) {
@@ -700,8 +732,9 @@ extern "C" bool fn_800221A8(const Vec3f *center, RwV3d *move, const Vec3f **v, V
     }
 insideY:
     {
+        float hi;
         float lo = center->x - (0.001f + radius);
-        float hi = center->x + (0.001f + radius);
+        hi = center->x + (0.001f + radius);
         bool below = false;
         bool down = move->x < 0.0f;
         if (down) {
@@ -742,8 +775,9 @@ insideY:
     }
 insideX:
     {
+        float hi;
         float lo = center->z - (0.001f + radius);
-        float hi = center->z + (0.001f + radius);
+        hi = center->z + (0.001f + radius);
         bool below = false;
         bool down = move->z < 0.0f;
         if (down) {
@@ -798,14 +832,18 @@ insideZ:
         PlaneIter it;
         for (it = fn_80023AF0(planes); it.m_node != fn_80023AA0(planes).m_node; fn_80023ADC(&it, 0)) {
             PlaneNode *plane = it.m_node;
-            if (plane->m_normal.x * (v[0]->x - plane->m_point.x) + plane->m_normal.y * (v[0]->y - plane->m_point.y) +
-                        plane->m_normal.z * (v[0]->z - plane->m_point.z) <
+            /* the plane's point, y first (the order the float registers give) */
+            float py = plane->m_point.y;
+            float px = plane->m_point.x;
+            float pz = plane->m_point.z;
+            if (plane->m_normal.x * (v[0]->x - px) + plane->m_normal.y * (v[0]->y - py) +
+                        plane->m_normal.z * (v[0]->z - pz) <
                     0.0001f &&
-                plane->m_normal.x * (v[1]->x - plane->m_point.x) + plane->m_normal.y * (v[1]->y - plane->m_point.y) +
-                        plane->m_normal.z * (v[1]->z - plane->m_point.z) <
+                plane->m_normal.x * (v[1]->x - px) + plane->m_normal.y * (v[1]->y - py) +
+                        plane->m_normal.z * (v[1]->z - pz) <
                     0.0001f &&
-                plane->m_normal.x * (v[2]->x - plane->m_point.x) + plane->m_normal.y * (v[2]->y - plane->m_point.y) +
-                        plane->m_normal.z * (v[2]->z - plane->m_point.z) <
+                plane->m_normal.x * (v[2]->x - px) + plane->m_normal.y * (v[2]->y - py) +
+                        plane->m_normal.z * (v[2]->z - pz) <
                     0.0001f) {
                 return false;
             }
@@ -892,12 +930,12 @@ insideZ:
             return false;
         }
         scale = oo / dm;
-        mx = move->x * scale;
-        my = move->y * scale;
-        mz = move->z * scale;
-        q2.x = d.x + mx + (o.x - ox);
-        q2.y = d.y + my + (o.y - oy);
-        q2.z = d.z + mz + (o.z - oz);
+        m.x = move->x * scale;
+        m.y = move->y * scale;
+        m.z = move->z * scale;
+        q2.x = d.x + m.x + (o.x - ox);
+        q2.y = d.y + m.y + (o.y - oy);
+        q2.z = d.z + m.z + (o.z - oz);
         fn_80024AA8(&e1, &e2, &q2, &n, &s, &t);
         if (s >= 0.0f && t >= 0.0f && s + t <= 1.0f) {
             if (point != 0) {
@@ -909,9 +947,9 @@ insideZ:
                 *distance = radius;
             }
             if (scale < 1.0f) {
-                move->x = mx;
-                move->y = my;
-                move->z = mz;
+                move->x = m.x;
+                move->y = m.y;
+                move->z = m.z;
             }
             if (type != 0) {
                 *type = 0;
@@ -929,9 +967,7 @@ insideZ:
             RwV3d edgeMove = *move;
             float edgeDistance;
             float edgeDistance2;
-            float px;
-            float py;
-            float pz;
+            Vec3f saved; /* the first edge's contact */
             s32 savedType;
             bool hit = fn_80023B28(&d, &edgeMove, &e1, point, &edgeDistance, type, 0, radius);
             if (hit == true) {
@@ -953,9 +989,9 @@ insideZ:
                     return true;
                 }
                 if (point != 0) {
-                    px = point->x;
-                    py = point->y;
-                    pz = point->z;
+                    saved.x = point->x;
+                    saved.y = point->y;
+                    saved.z = point->z;
                 }
                 if (type != 0) {
                     savedType = *type;
@@ -998,9 +1034,9 @@ insideZ:
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
                 if (point != 0) {
-                    point->x = px + v[0]->x;
-                    point->y = py + v[0]->y;
-                    point->z = pz + v[0]->z;
+                    point->x = saved.x + v[0]->x;
+                    point->y = saved.y + v[0]->y;
+                    point->z = saved.z + v[0]->z;
                 }
                 if (distance != 0) {
                     *distance = edgeDistance;
@@ -1027,9 +1063,7 @@ insideZ:
             RwV3d edgeMove = *move;
             float edgeDistance;
             float edgeDistance2;
-            float px;
-            float py;
-            float pz;
+            Vec3f saved; /* the first edge's contact */
             s32 savedType;
             e1.x -= e2.x;
             d.x -= e2.x;
@@ -1057,9 +1091,9 @@ insideZ:
                     return true;
                 }
                 if (point != 0) {
-                    px = point->x;
-                    py = point->y;
-                    pz = point->z;
+                    saved.x = point->x;
+                    saved.y = point->y;
+                    saved.z = point->z;
                 }
                 if (type != 0) {
                     savedType = *type;
@@ -1105,9 +1139,9 @@ insideZ:
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
                 if (point != 0) {
-                    point->x = px + v[2]->x;
-                    point->y = py + v[2]->y;
-                    point->z = pz + v[2]->z;
+                    point->x = saved.x + v[2]->x;
+                    point->y = saved.y + v[2]->y;
+                    point->z = saved.z + v[2]->z;
                 }
                 if (distance != 0) {
                     *distance = edgeDistance;
@@ -1155,9 +1189,7 @@ insideZ:
             RwV3d edgeMove = *move;
             float edgeDistance;
             float edgeDistance2;
-            float px;
-            float py;
-            float pz;
+            Vec3f saved; /* the first edge's contact */
             s32 savedType;
             e2.x -= e1.x;
             d.x -= e1.x;
@@ -1185,9 +1217,9 @@ insideZ:
                     return true;
                 }
                 if (point != 0) {
-                    px = point->x;
-                    py = point->y;
-                    pz = point->z;
+                    saved.x = point->x;
+                    saved.y = point->y;
+                    saved.z = point->z;
                 }
                 if (type != 0) {
                     savedType = *type;
@@ -1233,9 +1265,9 @@ insideZ:
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
                 if (point != 0) {
-                    point->x = px + v[1]->x;
-                    point->y = py + v[1]->y;
-                    point->z = pz + v[1]->z;
+                    point->x = saved.x + v[1]->x;
+                    point->y = saved.y + v[1]->y;
+                    point->z = saved.z + v[1]->z;
                 }
                 if (distance != 0) {
                     *distance = edgeDistance;
