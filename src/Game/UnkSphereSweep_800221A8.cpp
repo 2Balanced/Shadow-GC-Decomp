@@ -9,88 +9,48 @@
  * The moves the tests copy are RenderWare's plain RwV3d: a struct without constructors is copied
  * through integer registers, as the game does, where Vec3f is copied through float registers.
  *
- * NonMatching (7 of 9 functions match; every instruction of the two others is in place, what
- * differs is register choice):
- * - fn_800221A8 (98%; 125 rows since wave 56, see below): every saved float register now matches;
- *   volatile float registers differ in about ten places, and the planes loop's v[0] and plane take
- *   r4/r3 for the game's r3/r4. Wave 41: a copy of the radius declared first, with or without
- *   `#pragma opt_propagation off`, gives 208 to 250 rows (probes/Game_UnkSphereSweep_800221A8_W41.py).
- * - fn_80023B28 (99%; 5 rows since wave 56, see below): nn and np take f28 and f29 the other way
- *   round. Before wave 56 the game's second loads of seg for the cross product were missing too;
- *   the game keeps the cross product in memory unread.
- *   Wave 42 (probes/Game_UnkSphereSweep_800221A8_W42.py): the cross
- *   product stored through an inline RenderWare-style helper (CrossRw) keeps n in memory without the
- *   old fake pointer and takes the function from 96 differing rows to 54 (float registers only, plus
- *   the three missing reloads); seg read through a const RwV3d * (a local or a cast), the helper over
- *   Vec3f or float arrays, a returned Vec3f and the squared length through an inline dot product
- *   all keep GC/2.7's CSE of the loads (54 to 175 rows).
- * (fn_800245C8 matches with the three sums in the order point.move, move.move, point.point: the
- * sum of squares written first is not fused into fmadds.)
- * Wave 43: both functions under the common-subexpression, loop-invariant, lifetime,
- * pointer-analysis and propagation pragmas (alone, in pairs and in threes): no improvement
- * (fn_80023B28 54 rows, fn_800221A8 207; probes/Game_UnkSphereSweep_800221A8_W43*.py).
- * Wave 47 (agent g2, tools/alloctrace.py --cls 3 and a replay of its float colouring): in
- * fn_800221A8 the radius (f28, retail f31), 0.001f + radius (f26, retail f28) and a hoisted
- * constant (f27, retail f30) are coloured after the three corners' px/py/pz (f31-f29, retail
- * f27-f25), which are numbered as the function's own locals (v33-v41). Renumbered to about v100,
- * the index of an expanded inline function's locals, the replay gives the radius f31, the constant
- * f30 and the corners f28-f26, one step from retail: the three corner blocks, which differ only in
- * the corner, the edges and the index values, may have been one inline function in the original.
- * px/py/pz declared at the top, before edgeMove or in reverse order change nothing
- * (probes/Game_UnkSphereSweep_800221A8_W47g2.py). Tested directly (round 3,
- * probes/Game_UnkSphereSweep_800221A8_W47g2b.py): the three blocks as one static inline CornerHit
- * (v and the corner's index, d, move, the two edges by pointer, a constant flag for the two
- * shifted corners' set-up and second-edge negation, the two index values) is left out of line
- * (908 instructions) under the game's flags, also with `#pragma always_inline on`,
- * `inline_depth(8)` or `inline_max_total_size`; it is expanded only with `#pragma
- * inline_max_size(10000)` in effect at the end of the file (deferred inlining) and MoveLengthSq
- * written out inside it (kept as an inline call it also needs `inline_depth(2)`: 238 rows). Then
- * the radius takes retail's f31 and the rows on saved float registers halve (60 to 31; 200 rows in
- * all, int saved registers r23/r24 now swapped), but the corners' px/py/pz are still coloured
- * ahead of 0.001f + radius (f26, retail f28) and of the inverse-length group (retail f24, f30,
- * f29, f28). Kept in the plain form, since the inline needs a size pragma the original build
- * would not have had.
- * Wave 51 (agent M6, probes/Game_UnkSphereSweep_800221A8_W51.py): fn_80023B28 with seg's
- * components as named locals for ss (and the later dot product and offsets), or with a Vec3f copy
- * of *seg, still has its loads value-numbered into the cross product (99 to 151 rows, fused ss);
- * CrossRw as a plain static or extern function is called out of line (116 rows). GC/2.7 value-numbers
- * loads across blocks here, so retail's reload is not a missing CSE of a later block. fn_800221A8:
- * autowant (float class) lists 16 saved-register nodes off; colsim's search on this 663-node graph
- * did not finish in 15 minutes.
- * Wave 53 (agent G5, probes/Game_UnkSphereSweep_800221A8_W53G5.py): in fn_80023B28 retail keeps seg's
- * first three loads (f4-f6) for the later t and reloads seg only inside the cross product. A
- * local copy of seg (const or not), CrossRw writing to its own parameters, and propagation,
- * lifetimes, dead assignments or CSE off with the copy leave 54 rows or make it worse (145, 189).
- * Wave 55 (agent G1, probes/Game_UnkSphereSweep_800221A8_W55G1.py): seg passed to CrossRw through a
- * second pointer variable (const RwV3d * or const Vec3f *, declared at the top or just before), alone
- * or with propagation, CSE, lifetimes or dead-assignment pragmas on the function: 54 rows (145 with
- * propagation off, which still value-numbers the copy's loads with seg's; 189 with CSE off).
- * Wave 56 (agent G1, probes/Game_UnkSphereSweep_800221A8_W56G1.py): CrossRw taking non-const
- * pointers, seg cast to RwV3d *, gives retail's reloads: GC/2.7 does not merge the loads made
- * through an inline's non-const parameter with the earlier loads through the const pointer (650
- * instructions as retail, 44 rows, float registers only). Then, following the colouring replay
- * (tools/colsim.py, tools/autowant.py): rr declared ahead of ss and assigned at its old place, t
- * declared in its block, sq as the result of an inline dot product (DotV) and np's statement ahead
- * of nn's with nn declared earlier: 5 rows. Left: nn f28 / np f29 where retail has f29 / f28 (nn is
- * coloured first and takes the lowest saved register handed out). np declared above nn (numbered
- * above it) pushes nn later (17 to 38 rows); colsim finds no single renumbering or added neighbour
- * that swaps them. nn through LengthSq(n) or n.x * n.x, np through DotV(n, *p) or nx * p->x, nn
- * assigned in the test and nx/ny/nz after np: 5 to 24 rows.
- * Wave 56, fn_800221A8 (probes/Game_UnkSphereSweep_800221A8_W56G1b.py; 208 rows to 125): each
- * corner's saved contact as a struct (Vec3f saved; its fields are numbered after the declared locals,
- * as wave 47's replay asked) gives the radius f31, 0.0001f f30 and 0.001f + radius f28 (185 rows);
- * mx/my/mz as a struct as well (RwV3d m) gives every saved float register retail's (155); hi
- * declared ahead of lo in the three range blocks (assigned after it) fixes the second block's pair
- * (145); the planes' tests through Above (141), then with the plane's point read into locals
- * declared y, x, z (125; colsim: the normal's three loads must be coloured ahead of the point's,
- * n.y, n.x, n.z, p.y, p.x, p.z, and only that order gives retail's f0-f5). Left: the planes loop's
- * int registers (v[0] r4 / plane r3 for retail's r3 / r4; dropping the plane local, a v[0] local
- * or the point read through it.m_node change nothing), k = -(inv * h) (f3, retail f5), and the
- * else branch's f, ox, oy, oz, dm and oo (retail colours f before the loads of o, which as
- * declared locals are numbered below them), plus the corner blocks' temporaries. Tried without
- * gain: the planes' test as a member-style inline over the plane, with (v - p) first, with
- * locals, with the arguments reordered, by pointer or negated, nested ifs, a Vec3f difference
- * (152 rows, fewer instructions) and a loop over the three corners (164). */
+ * Matching since wave 57 (agent G1, probes/Game_UnkSphereSweep_800221A8_W57G1*.py; 9 of 9
+ * functions). The last two were register-only; tools/alloctrace.py, tools/autowant.py and
+ * tools/colsim.py on the traced graphs showed what to renumber:
+ * - fn_80023B28 (5 rows to 0): np and nn as results of the inline dot product DotV, np's statement
+ *   first. Inline results are numbered above the declared locals and dd, so np is coloured before
+ *   nn as the game has it (nn f28 / np f29 were swapped).
+ * - fn_800221A8 (125 rows to 0): (1) the planes loop as fn_80024AC8 writes it (the plane and the
+ *   end iterator as loop variables, the normal and the point read into locals inside the test):
+ *   the loop's r3/r4 (112 rows). (2) The corner tests' squared lengths made edgeMove's first
+ *   (the old two MoveLengthSq calls in one comparison were expanded right operand first): 76
+ *   rows with the squared length as one expression, kept as NotLonger, see there, which also
+ *   matches and numbers closer to the map (below). (3) Each corner's shift of the edge and
+ *   of d as the edge's three components first, then d's, the game's store order (36). (4) k
+ *   assigned inside o.x's product, so the product is made after n.x's load (30). (5) The else
+ *   branch's ox/oy/oz as a Vec3f p: colsim gives the game's registers exactly when the three are
+ *   numbered anywhere above that branch's common subexpressions (the loads of o and *move), z
+ *   lowest, which is where and how a struct's fields are numbered (0).
+ * @N numbers: from the sixth constant to the last the unit runs as the game's map does (284:
+ * @1186 to @1470 for @1189 to @1473; LengthSq with two named squares, see there; before wave 57
+ * 283, and 285 with DotV alone). Every number is 3 below the map's (@1181 for @1184; @1193 before
+ * wave 57, 9 above): the rest lies before the first constant, in the headers or in fn_800221A8's
+ * own temporaries. Measured in fn_800221A8 (all at 0 rows unless given): the planes loop as
+ * fn_80024AC8's costs 4 numbers fewer than the old one; the Vec3f p 4 more than three floats (an
+ * RwV3d p 3); the corner tests through two MoveLengthSq calls of one expression 1 per call (15
+ * below the map), through NotLonger with six named squares 6 per call (kept), through it with
+ * two sums 2, written out 0, through MoveLengthSq with three named squares 5 per call (the old
+ * form, 112 rows); the contacts' test of the results loop through Above 2 per call (6 above;
+ * fn_80024AC8 has it written out); the three range blocks as one inline function (their gotos
+ * read like early returns) 64 fewer and 939 rows.
+ *
+ * History (rows of the two open functions): wave 41, a copy of the radius declared first: 208 to
+ * 250 rows for fn_800221A8 (W41). Wave 42: the cross product of fn_80023B28 stored through an
+ * inline RenderWare-style helper (CrossRw) keeps n in memory: 96 to 54 rows (W42). Wave 43: every
+ * optimizer pragma alone and in pairs and threes: no gain (W43*). Wave 47 (agent g2, the first
+ * colouring replay): the radius, 0.001f + radius and a hoisted constant of fn_800221A8 are
+ * coloured after the corners' locals; the three corner blocks as one inline function are expanded
+ * only under an inline_max_size pragma the original build would not have had (200 rows), so they
+ * stay written out (W47g2, W47g2b). Waves 51, 53 and 55 (W51, W53G5, W55G1): fn_80023B28's seg
+ * through locals, copies and second pointers keeps the loads value-numbered (54 rows). Wave 56
+ * (agent G1, W56G1, W56G1b): CrossRw taking non-const pointers gives the game's reloads (44 rows),
+ * then rr ahead of ss, t in its block and sq through DotV: 5 rows; fn_800221A8's saved contacts
+ * and m as structs, hi declared ahead of lo and the planes' point read y, x, z: 208 to 125 rows. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>
@@ -204,12 +164,13 @@ float fn_80024550(float x);
 }
 
 
-/* The squared length of a vector, summed without fusing. */
+/* The squared length of a vector, summed without fusing (only dd in fn_80023B28 uses it). Two
+ * named squares, not three: each local of an expanded inline costs one @N number, and with three
+ * the unit's numbers from its sixth constant to its last run one past the game's (285 for 284). */
 inline float LengthSq(const Vec3f &v) {
     float x = v.x * v.x;
     float y = v.y * v.y;
-    float z = v.z * v.z;
-    return z + (x + y);
+    return v.z * v.z + (x + y);
 }
 
 /* The absolute value, inline. */
@@ -222,12 +183,17 @@ inline float Above(const Vec3f &v, const Vec3f &p, const Vec3f &n) {
     return n.x * (v.x - p.x) + n.y * (v.y - p.y) + n.z * (v.z - p.z);
 }
 
-/* The squared length of a move, summed without fusing. */
-inline float MoveLengthSq(const RwV3d &v) {
-    float x = v.x * v.x;
-    float y = v.y * v.y;
-    float z = v.z * v.z;
-    return z + (x + y);
+/* Whether move a is no longer than move b, by their squared lengths summed without fusing (as
+ * fn_80024570 sums its squares). One inline call: its statements square a, then b, the game's
+ * order; two calls of a squared-length inline in one comparison are expanded right operand first. */
+inline bool NotLonger(const RwV3d &a, const RwV3d &b) {
+    float ax = a.x * a.x;
+    float ay = a.y * a.y;
+    float az = a.z * a.z;
+    float bx = b.x * b.x;
+    float by = b.y * b.y;
+    float bz = b.z * b.z;
+    return az + (ax + ay) <= bz + (bx + by);
 }
 
 /* ---- The tests ---- */
@@ -352,12 +318,8 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
     }
     rr = radius * radius;
     CrossRw((RwV3d *)&n, (RwV3d *)seg, move);
-    float nn;
-    float nx = n.x;
-    float ny = n.y;
-    float nz = n.z;
-    float np = n.x * p->x + n.y * p->y + n.z * p->z;
-    nn = nx * nx + ny * ny + nz * nz;
+    float np = DotV(n, *p);
+    float nn = DotV(n, n);
     if (nn < 0.001f) {
         float t = (seg->x * p->x + seg->y * p->y + seg->z * p->z) / ss;
         float ox = seg->x * t;
@@ -455,9 +417,9 @@ extern "C" bool fn_80023B28(const Vec3f *p, RwV3d *move, const Vec3f *seg, Vec3f
     if (h > rr) {
         return false;
     }
-    q.x = p->x - nx * f;
-    q.y = p->y - ny * f;
-    q.z = p->z - nz * f;
+    q.x = p->x - n.x * f;
+    q.y = p->y - n.y * f;
+    q.z = p->z - n.z * f;
     if (h == rr) {
         if (fn_80025E2C(&q, move, seg, &nearest)) {
             if (point != 0) {
@@ -687,6 +649,9 @@ extern "C" bool fn_800221A8(const Vec3f *center, RwV3d *move, const Vec3f **v, V
     float s;
     float t;
     RwV3d m; /* the move cut down to the face contact */
+    Vec3f p; /* o cut down to the radius (a struct: its fields are numbered above the else
+              * branch's common subexpressions, which gives the game's registers; three float
+              * locals are numbered below them) */
 
     {
         float hi;
@@ -829,22 +794,21 @@ insideZ:
     n.y = e1.z * e2.x - e1.x * e2.z;
 
     if (planes != 0) {
+        /* Written as fn_80024AC8 (Game/UnkSphereTriangle_8002483C.cpp) writes the same loop. */
         PlaneIter it;
-        for (it = fn_80023AF0(planes); it.m_node != fn_80023AA0(planes).m_node; fn_80023ADC(&it, 0)) {
-            PlaneNode *plane = it.m_node;
-            /* the plane's point, y first (the order the float registers give) */
-            float py = plane->m_point.y;
-            float px = plane->m_point.x;
-            float pz = plane->m_point.z;
-            if (plane->m_normal.x * (v[0]->x - px) + plane->m_normal.y * (v[0]->y - py) +
-                        plane->m_normal.z * (v[0]->z - pz) <
-                    0.0001f &&
-                plane->m_normal.x * (v[1]->x - px) + plane->m_normal.y * (v[1]->y - py) +
-                        plane->m_normal.z * (v[1]->z - pz) <
-                    0.0001f &&
-                plane->m_normal.x * (v[2]->x - px) + plane->m_normal.y * (v[2]->y - py) +
-                        plane->m_normal.z * (v[2]->z - pz) <
-                    0.0001f) {
+        PlaneNode *plane;
+        PlaneIter end;
+        for (it = fn_80023AF0(planes); (plane = it.m_node) != (end = fn_80023AA0(planes)).m_node; fn_80023ADC(&it, 0)) {
+            float ny;
+            float nx;
+            float nz;
+            float py;
+            float px;
+            float pz;
+            if ((nx = plane->m_normal.x) * (v[0]->x - (px = plane->m_point.x)) + (ny = plane->m_normal.y) * (v[0]->y - (py = plane->m_point.y)) +
+                        (nz = plane->m_normal.z) * (v[0]->z - (pz = plane->m_point.z)) < 0.0001f &&
+                nx * (v[1]->x - px) + ny * (v[1]->y - py) + nz * (v[1]->z - pz) < 0.0001f &&
+                nx * (v[2]->x - px) + ny * (v[2]->y - py) + nz * (v[2]->z - pz) < 0.0001f) {
                 return false;
             }
         }
@@ -888,8 +852,12 @@ insideZ:
     if (h <= -radius) {
         return false;
     }
-    float k = -(inv * h);
-    o.x = n.x * k;
+    /* k is assigned inside o.x's product (equal to `float k = -(inv * h);` before it): the game
+     * loads n.x before it multiplies inv by h, and only this order numbers the product after the
+     * load and gives the game's f2/f3/f5 for the product, n.x and k. As a statement of its own k
+     * takes f3; written out three times it is a common subexpression, coloured before h. */
+    float k;
+    o.x = n.x * (k = -(inv * h));
     o.y = n.y * k;
     o.z = n.z * k;
     float a = Abs(h);
@@ -921,11 +889,11 @@ insideZ:
             return false;
         }
         float f = (a - radius) / a;
-        float ox = o.x * f;
-        float oy = o.y * f;
-        float oz = o.z * f;
-        float dm = ox * move->x + oy * move->y + oz * move->z;
-        float oo = ox * ox + oy * oy + oz * oz;
+        p.x = o.x * f;
+        p.y = o.y * f;
+        p.z = o.z * f;
+        float dm = p.x * move->x + p.y * move->y + p.z * move->z;
+        float oo = p.x * p.x + p.y * p.y + p.z * p.z;
         if (oo >= 1.0001f * dm) {
             return false;
         }
@@ -933,9 +901,9 @@ insideZ:
         m.x = move->x * scale;
         m.y = move->y * scale;
         m.z = move->z * scale;
-        q2.x = d.x + m.x + (o.x - ox);
-        q2.y = d.y + m.y + (o.y - oy);
-        q2.z = d.z + m.z + (o.z - oz);
+        q2.x = d.x + m.x + (o.x - p.x);
+        q2.y = d.y + m.y + (o.y - p.y);
+        q2.z = d.z + m.z + (o.z - p.z);
         fn_80024AA8(&e1, &e2, &q2, &n, &s, &t);
         if (s >= 0.0f && t >= 0.0f && s + t <= 1.0f) {
             if (point != 0) {
@@ -1029,7 +997,7 @@ insideZ:
                 move->z = edgeMove.z;
                 return true;
             }
-            if (MoveLengthSq(edgeMove) <= MoveLengthSq(*move)) {
+            if (NotLonger(edgeMove, *move)) {
                 move->x = edgeMove.x;
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
@@ -1066,10 +1034,10 @@ insideZ:
             Vec3f saved; /* the first edge's contact */
             s32 savedType;
             e1.x -= e2.x;
-            d.x -= e2.x;
             e1.y -= e2.y;
-            d.y -= e2.y;
             e1.z -= e2.z;
+            d.x -= e2.x;
+            d.y -= e2.y;
             d.z -= e2.z;
             bool hit = fn_80023B28(&d, &edgeMove, &e1, point, &edgeDistance, type, 0, radius);
             if (hit == true) {
@@ -1134,7 +1102,7 @@ insideZ:
                 move->z = edgeMove.z;
                 return true;
             }
-            if (MoveLengthSq(edgeMove) <= MoveLengthSq(*move)) {
+            if (NotLonger(edgeMove, *move)) {
                 move->x = edgeMove.x;
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
@@ -1192,10 +1160,10 @@ insideZ:
             Vec3f saved; /* the first edge's contact */
             s32 savedType;
             e2.x -= e1.x;
-            d.x -= e1.x;
             e2.y -= e1.y;
-            d.y -= e1.y;
             e2.z -= e1.z;
+            d.x -= e1.x;
+            d.y -= e1.y;
             d.z -= e1.z;
             bool hit = fn_80023B28(&d, &edgeMove, &e2, point, &edgeDistance, type, 0, radius);
             if (hit == true) {
@@ -1260,7 +1228,7 @@ insideZ:
                 move->z = edgeMove.z;
                 return true;
             }
-            if (MoveLengthSq(edgeMove) <= MoveLengthSq(*move)) {
+            if (NotLonger(edgeMove, *move)) {
                 move->x = edgeMove.x;
                 move->y = edgeMove.y;
                 move->z = edgeMove.z;
@@ -1313,10 +1281,10 @@ insideZ:
         /* The edge from v[1] to v[2]. */
         s32 end;
         e2.x -= e1.x;
-        d.x -= e1.x;
         e2.y -= e1.y;
-        d.y -= e1.y;
         e2.z -= e1.z;
+        d.x -= e1.x;
+        d.y -= e1.y;
         d.z -= e1.z;
         if (fn_80023B28(&d, move, &e2, point, distance, type, &end, radius)) {
             if (point != 0) {

@@ -7,87 +7,45 @@
  * meanings are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching: 5 of 6 functions match (wave 54: fn_80024AC8 matched; see the end of this comment);
- * fn_80025E2C differs in 13 rows (three float registers). Wave 43
- * (probes/Game_UnkSphereTriangle_8002483C_W43scan.py): of the optimizer pragmas over the file only
- * common subexpressions off moves fn_80024AC8 (to 299 rows, with fn_80025E2C at 256); the others
- * leave both or make them worse.
- * Wave 47 (probes/Game_UnkSphereTriangle_8002483C_W47.py): not a register-only difference (958/943
- * and 385/377 instructions). In fn_80025E2C's three std::max blocks retail stores the absolute
- * values to their stack slots, reloads the first two for the comparisons and forwards the last
- * through `frsp` (store-to-load forwarding inside one block); GC/2.7 compares the registers and
- * reloads nothing. Abs through a double (AbsD) gives the reloads but rounds all three (215 rows);
- * a reference parameter, an if form, `x < 0 ? -x : x` and named locals in two orders give 206 to
- * 233 rows (about 200 as written).
- * Wave 51 (agent M6; probes/Game_UnkSphereTriangle_8002483C_W51*.py): fn_80025E2C 206 -> 31 rows,
- * same instruction count as retail: the std::max arguments as float(Abs(x)) (the functional cast
- * makes a temporary that is stored and reloaded, the last one forwarded through frsp, as in
- * retail), a + b and the first cross product as Vec3f locals, Abs(t0 / (t0 - t1)) written out three
- * times, m declared at the top in z, y, x order, and `#pragma opt_propagation off` on the function
- * (shapesearch). Left: about 10 float registers (autowant/colsim: no single renumbering fixes
- * them) and the second eps product, which retail schedules after the cross product.
- * Wave 52 (agent G6, probes/Game_UnkSphereTriangle_8002483C_W52G6*.py): fn_80025E2C 31 -> 13 rows.
- * The nearest point's three factors are the absolute value written out as `?:` (not Abs()), so
- * c->y and c->z are loaded ahead of each test as in retail; the second eps is a block local
- * computed after the second cross product. Left: three float registers (a->z f31 for retail's
- * f27, the later a->y and one of m's components; autowant/colsim: no single renumbering or chain)
- * and the operand order of three products in t1 that follows them. Reordered or swapped cross
- * product terms, named copies of a's components, the m declaration order and separate locals for
- * the second m make it worse or leave it.
- * fn_80024AC8 397 -> 214 rows: Above(v, p, n) as in Game/UnkSphereSweep (its normal call is then
- * evaluated first), the contact's point and normal pointers as named locals before fn_8002483C
- * (retail moves them through r0), radius squared in place, the plane node taken in the loop
- * condition, and `#pragma opt_common_subs off` on the function: retail recomputes 0.001f + radius
- * in each case of the region switch, which GC/2.7 otherwise keeps in a register (an inline
- * helper, operand order and a first test written differently do not stop that). Left: 962
- * instructions against 958 (reloads of the normal and of a list position that CSE off adds),
- * &normal formed as node + 20 where retail adds 12 to &point (a sub-object and an inline helper
- * do not change it), and registers.
- * Wave 53 (agent G5, probes/Game_UnkSphereTriangle_8002483C_W53G5.py): fn_80025E2C's three float
- * nodes (autowant --cls 3: v54 a->z f31 for f27, v51 a->y f28 for f26, v40 f26 for f28; no single
- * renumbering and no greedy chain) do not move with the cross products as inline CrossTo helpers
- * (13 rows) or with lifetimes, loop invariants, pointer analysis, strength reduction or dead code
- * pragmas added to propagation off (13 to 22); a Vec3f-returning cross inline adds instructions.
- * Wave 54 (agent G4, probes/Game_UnkSphereTriangle_8002483C_W54G4*.py): fn_80024AC8 MATCHES. The
- * common-subexpression pragma was wrong: with CSE on (the default) the shared loads of the region
- * cases become CSE temporaries, numbered just above the declared locals, which gives retail's
- * volatile registers; retail's recomputed 0.001f + radius is the first test written as
+ * Matching since wave 57 (all 6 functions; the file links).
+ * fn_80025E2C (wave 57, agent G1; probes/Game_UnkSphereTriangle_8002483C_W57G1*.py) closed once it
+ * was written statement for statement like its out-of-line twin fn_800259C0: eps declared after ab
+ * and reused for the second tolerance, m a Vec3f declared at its first assignment, the first dot
+ * product a named s0, and the second cross product written out inside t0 and t1 (no second
+ * assignment of m). The two register residues of waves 51-56 were the numbering of the float
+ * locals: m's fields as a struct and s0 named give block 2's a->y, a->z and m.y retail's saved
+ * registers (13 -> 10 rows), eps declared above mc swaps their two (colsim: eps wanted above mc;
+ * 10 -> 3 rows). The last three rows were operand order: GC/2.7 puts a variable before an
+ * expression in a product, so `(c->x - a->x) * m.x` comes out as m.x * (c->x - a->x); with the
+ * cross product's component written out on both sides the product keeps its source order (as
+ * retail's (c - a) * m). Earlier levers it still needs: `#pragma opt_propagation off` on the
+ * function (89 rows without), the nearest point's absolute value as `?:` (Abs() there: 9 rows);
+ * the maxima no longer need wave 51's float(Abs(x)) casts.
+ * Before wave 57 (waves 43-56; probes/Game_UnkSphereTriangle_8002483C_W4*.py to _W56G1.py):
+ * fn_80025E2C went from 256 rows to 13 through the store/reload pattern of the std::max blocks,
+ * a + b and the first cross product as Vec3f locals, the propagation pragma, the nearest point's
+ * `?:` factors and a block-local second eps; tracing (alloctrace, autowant, colsim) showed the
+ * last three float registers needed block 2's a->y, a->z, mc and the first m.y renumbered above the
+ * expansion band, which no shape of the old float-local form gave (inline cross and dot helpers,
+ * named copies of a's components, statement and declaration orders, maxima through an inline,
+ * pragma sets, m as a Vec3f without s0 and eps's place: 13 to 48 rows).
+ * fn_80024AC8 (matched in wave 54, agent G4, probes/Game_UnkSphereTriangle_8002483C_W54G4*.py):
+ * with common subexpressions on (the default) the shared loads of the region cases become CSE
+ * temporaries, numbered just above the declared locals, which gives retail's volatile registers;
+ * retail's recomputed 0.001f + radius is the first test written as
  * `0.001f + (radius *= radius) < projection` (an expression that is not available afterwards).
- * The other levers: s and t declared just before fn_80020F48 and the first result position as the
- * by-value result of fn_8001EDFC (its temporary is created last, so it sits lowest in the frame,
- * as retail's at 12); the plane loop's end position as a named PlaneIter (retail loads it.m_node
- * first); the result node taken in its loop condition; &normal as &point + 1; dx, dy and dz
- * computed after e1; the plane's point and normal as named locals assigned inside the first test
- * (declared n.y, n.x, n.z, p.y, p.x, p.z: their colouring order; assigning them in statements of
- * their own moves the loads ahead in the schedule); the two edge cases as the inline EdgeRegion
- * (an expanded inline's locals are numbered above the CSE temporaries; w declared before f, in
- * z, y, x order); SegmentDistanceSq's locals declared z, y, x (and before f); case 8's updates as
- * dx, dy, dz then e2.
- * fn_80025E2C (13 rows) is not register-only in the allocator's sense: on its traced graph no
- * renumbering of v36-v69, alone or with v49/v51/v54's degree lowered, gives retail's three
- * registers (searched with tools/colsim.py's colouring model, about 12000 variants), so retail's
- * interference graph differs; a->y, a->z as named locals, the pragma pairs
- * with and without propagation off, and the shapes in the W54G4 table give 13 rows or more.
- * Wave 55 (agent G1, probes/Game_UnkSphereTriangle_8002483C_W55G1*.py): c - a as a named Vec3f ca
- * (t1 = ca.x * mx + ...) gives retail's operand order in t1's three products, which no spelling of
- * the subtraction did, but 27 rows: autowant/colsim on it want ca.x as a late temporary and t0's
- * partial sum as a low node, and still leave the old three (a->z, a->y, my). m as a Vec3f (all
- * vectors as macros would expand them; their declaration order changes nothing) gives 47 rows with
- * block 2's a->z in mc's register as in retail but every saved float register one off; W54G4r's
- * Apart with ca named 48. ca's assignment order, ca before or after t0, eps reused: 27 to 43.
- * Wave 56 (agent G1, probes/Game_UnkSphereTriangle_8002483C_W56G1.py; colsim searches over the
- * traced graph): block 2's a->z can only take f27 if it is coloured after f28 and f27 are handed
- * out, i.e. after my, block 2's a->y and mc/mz, which as numbered here come after it. Every
- * renumbering that gives retail's three registers in the simulation puts my, block 2's a->y, mc,
- * mz and block 2's a->z above the struct fields (above v70-v80, the expansion band) in the order
- * a->z/mz < mc < a->y < my, with mx, block 3's a->y and the eps values left low; no permutation of
- * the declared locals (all 40320), no one or two renumberings among v37-v54 and no one or two nodes
- * given 1-6 extra coalesced neighbours reach them. Tried in source: block 2's cross product
- * through an inline whose locals take a's components (31 rows; the loads stay optimizer
- * temporaries), the 36 statement orders of block 2's cross product and the first m (13 at best),
- * the maxima through an inline MaxAbs (called out of line, 296 instructions), block 2's a->y and
- * a->z in the first m's variables, with and without opt_lifetimes off and with the second m in
- * variables of its own (31 to 37 rows). */
+ * The other levers: Above(v, p, n) as in Game/UnkSphereSweep (its normal call is then evaluated
+ * first); the contact's point and normal pointers as named locals before fn_8002483C; s and t
+ * declared just before fn_80020F48 and the first result position as the by-value result of
+ * fn_8001EDFC (its temporary is created last, so it sits lowest in the frame, as retail's at 12);
+ * the plane loop's end position as a named PlaneIter (retail loads it.m_node first); the result
+ * node taken in its loop condition; &normal as &point + 1; dx, dy and dz computed after e1; the
+ * plane's point and normal as named locals assigned inside the first test (declared n.y, n.x,
+ * n.z, p.y, p.x, p.z: their colouring order; assigning them in statements of their own moves the
+ * loads ahead in the schedule); the two edge cases as the inline EdgeRegion (an expanded inline's
+ * locals are numbered above the CSE temporaries; w declared before f, in z, y, x order);
+ * SegmentDistanceSq's locals declared z, y, x (and before f); case 8's updates as dx, dy, dz then
+ * e2. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>
@@ -251,30 +209,31 @@ inline int EdgeRegion(const Vec3f &p, const Vec3f &q, float dx, float dy, float 
 /* ---- The tests ---- */
 
 /* Whether the segments from the origin to a and from b to b + c cross (meaning inferred), with
- * the vector routines inlined; nearest receives the crossing. */
+ * the vector routines inlined; nearest receives the crossing. Statement for statement the
+ * out-of-line fn_800259C0 below, except that its second cross product (m = b x n there) is
+ * written out inside t0 = -(a . m) and t1 = (c - a) . m; the code generator then keeps the
+ * products' operands in source order, (c - a) * m as in retail (header comment). */
 #pragma opt_propagation off
 extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3f *nearest) {
     Vec3f ab;
     ab.x = a->x + b->x;
     ab.y = a->y + b->y;
     ab.z = a->z + b->z;
-    float ma = std::max(std::max(float(Abs(a->x)), float(Abs(a->y))), float(Abs(a->z)));
-    float mb = std::max(std::max(float(Abs(b->x)), float(Abs(b->y))), float(Abs(b->z)));
-    float mc = std::max(std::max(float(Abs(c->x)), float(Abs(c->y))), float(Abs(c->z)));
+    float eps;
+    float ma = std::max(std::max(Abs(a->x), Abs(a->y)), Abs(a->z));
+    float mb = std::max(std::max(Abs(b->x), Abs(b->y)), Abs(b->z));
+    float mc = std::max(std::max(Abs(c->x), Abs(c->y)), Abs(c->z));
     Vec3f n;
-    float mz;
-    float my;
-    float mx;
     n.x = c->y * b->z - c->z * b->y;
     n.y = c->z * b->x - c->x * b->z;
     n.z = c->x * b->y - c->y * b->x;
-    float eps = 0.0001f * (mc * mb);
+    eps = 0.0001f * (mc * mb);
     if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
         n.x = c->y * a->z - c->z * a->y;
         n.y = c->z * a->x - c->x * a->z;
         n.z = c->x * a->y - c->y * a->x;
-        float eps2 = 0.0001f * (mc * ma);
-        if (Abs(n.x) <= eps2 && Abs(n.y) <= eps2 && Abs(n.z) <= eps2) {
+        eps = 0.0001f * (mc * ma);
+        if (Abs(n.x) <= eps && Abs(n.y) <= eps && Abs(n.z) <= eps) {
             float da = c->x * a->x + c->y * a->y + c->z * a->z;
             float dab = c->x * ab.x + c->y * ab.y + c->z * ab.z;
             float cc = c->x * c->x + c->y * c->y + c->z * c->z;
@@ -311,17 +270,16 @@ extern "C" bool fn_80025E2C(const Vec3f *a, const Vec3f *b, const Vec3f *c, Vec3
             return true;
         }
     }
-    mx = c->y * n.z - c->z * n.y;
-    my = c->z * n.x - c->x * n.z;
-    mz = c->x * n.y - c->y * n.x;
-    if ((a->x * mx + a->y * my + a->z * mz) * (ab.x * mx + ab.y * my + ab.z * mz) > 0.0f) {
+    Vec3f m;
+    m.x = c->y * n.z - c->z * n.y;
+    m.y = c->z * n.x - c->x * n.z;
+    m.z = c->x * n.y - c->y * n.x;
+    float s0 = a->x * m.x + a->y * m.y + a->z * m.z;
+    if (s0 * (ab.x * m.x + ab.y * m.y + ab.z * m.z) > 0.0f) {
         return false;
     }
-    mx = b->y * n.z - b->z * n.y;
-    my = b->z * n.x - b->x * n.z;
-    mz = b->x * n.y - b->y * n.x;
-    float t0 = -(a->x * mx + a->y * my + a->z * mz);
-    float t1 = (c->x - a->x) * mx + (c->y - a->y) * my + (c->z - a->z) * mz;
+    float t0 = -(a->x * (b->y * n.z - b->z * n.y) + a->y * (b->z * n.x - b->x * n.z) + a->z * (b->x * n.y - b->y * n.x));
+    float t1 = (c->x - a->x) * (b->y * n.z - b->z * n.y) + (c->y - a->y) * (b->z * n.x - b->x * n.z) + (c->z - a->z) * (b->x * n.y - b->y * n.x);
     if (t0 * t1 > 0.0f) {
         return false;
     }
