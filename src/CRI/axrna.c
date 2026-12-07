@@ -23,7 +23,7 @@
  * retail's registers and frame. .bss: the zero-initialised counters come first, then a stand-in
  * that the linker drops puts the three arrays in retail's order.
  *
- * NonMatching (21/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
+ * NonMatching (22/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
  * through a volatile lvalue, so the loop branches back to the load as retail's does):
  * - fn_803CEA60 (create, 29 rows): the three expanded pan setters (fn_803CDBA0 with -15/15/0).
  *   Retail folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register
@@ -32,17 +32,23 @@
  *   fold too; wave 56 (C6): mixed MIN/MAX forms, pragmas round the function and GC/1.3.2-2.7
  *   alike (3.0a is further off) leave it (probes/CRI_axrna_W56c6h..i.py). fn_803CDB70's mode is
  *   an int: the expanded copy here has no extsh (the out-of-line one matches either way).
- * - fn_803CE78C (transfer switch, 1 row): wave 56 (C6) closed 6 rows. opt_propagation off round
- *   the function (only the caller's pragma state counts for what it expands) keeps the wait
- *   loop's entry test k < 100000; the reset loop's three strides are walked pointers written out
- *   (under propagation off strength reduction no longer forms them); the off branch is the inline
- *   axrna_tr_off, whose locals are numbered after the expanded waits' counters, with a counter of
- *   its own (m) for the second retry loop. Left: retail zeroes the first retry's counter and its
- *   wait's counter with two li (li r8,0; li r9,0) where GC/2.7 copies the first (mr r9,r8); in
- *   the second retry both copy it. The copy is already in the optimizer's output
- *   (alloctrace.py --ir: `MR k, j` in the preheader) and no single opt_ pragma moves it
- *   (shapesearch). Separate inits, while/do/goto forms, the retry loop as an inline, a
- *   parameter, block scope and other wait counters leave it (probes/CRI_axrna_W56c6a..j.py).
+ *   Wave 57 (C4): retail's code is what GC/2.7 emits for COND(t > -15, K, -15) with t a value
+ *   in a register and K the constant MIN already folded (`x > -15 ? 0 : -15` alone gives the
+ *   subfc/subfe/andc select), so the optimizer saw the pan as a non-constant after inlining
+ *   and still folded the MIN. Every micro form tried (clamp in place, in a local, nested, if
+ *   forms, s8/s16/unsigned pans, helper and wrapper inlines, setter defined after the caller,
+ *   each opt_ pragma and pairs of them, optimization_level 0-3, -inline auto/deferred/smart,
+ *   inline_bottom_up) folds both or keeps both; removing the rest of the function does not
+ *   change the folding (probes/CRI_axrna_W57c4e.py).
+ * Matched in wave 57 (C4): fn_803CE78C (transfer switch). The last row (li r8,0; li r9,0 in
+ *   the first retry where GC/2.7 gave li r8,0; mr r9,r8) is GC/2.7's pcode CSE, which turns a
+ *   repeated `li 0` into a copy only when the earlier register is a compiler temporary (an
+ *   inline's local or a later web), never a declared local. The first retry's counter and the
+ *   busy waits' counter are therefore the caller's declared locals, reached through pointers
+ *   (see axrna_tr_off; probes/CRI_axrna_W57c4a..d.py). Wave 56 (C6) had closed 6 rows: under
+ *   opt_propagation off round the function (only the caller's pragma state counts for what it
+ *   expands) the wait loop keeps its entry test k < 100000 and the reset loop's three strides
+ *   are walked pointers written out.
  * Matched in wave 55 (C6): fn_803CDC54 (volume), whose registers needed the walked pointer
  *   numbered above the volume and the counter below it: the counter is the caller's variable
  *   reached through a pointer and the handle is walked as the helper's own local (see
@@ -586,16 +592,15 @@ void fn_803CE600(AxrnaHn *hn, int sw) {
     fn_803CDB30();
 }
 
-/* Busy wait. */
-static void axrna_wait(int n) {
-    int i;
-    for (i = 0; i < n; i++) {
-    }
-}
-
-/* Transfer switch off: waits for the DMA requests in flight. */
-static inline void axrna_tr_off(AxrnaHn *hn) {
-    int j;
+/* Transfer switch off: waits for the DMA requests in flight, each retry after a busy wait of
+ * 100000 steps. The first retry's counter (*pj) and the busy waits' counter (*pk) are the caller's
+ * declared locals, the second retry's counter (m) this function's: GC/2.7's pcode CSE (wave 52)
+ * turns the hoisted `li 0` of a wait's counter into a copy of the retry counter's zero only when
+ * that counter is a compiler temporary (an inline's local or a later web), which retail does in
+ * the second retry (li r8,0; mr r9,r8) and not in the first (li r8,0; li r9,0). Declared in the
+ * caller, j is numbered above k and coloured first (r8, k r9); m, an inline local, is numbered
+ * above k's later web and coloured before it (wave 57). */
+static inline void axrna_tr_off(AxrnaHn *hn, int *pj, int *pk) {
     int m;
     int i;
     int n;
@@ -603,13 +608,14 @@ static inline void axrna_tr_off(AxrnaHn *hn) {
     h = hn;
     n = hn->nch_tr;
     for (i = 0; i < n; i++) {
-        for (j = 0; j < 200; j++) {
+        for (*pj = 0; *pj < 200; (*pj)++) {
             if (h->dma_data[0] == 0) {
                 break;
             }
-            axrna_wait(100000);
+            for (*pk = 0; *pk < 100000; (*pk)++) {
+            }
         }
-        if (j == 200) {
+        if (*pj == 200) {
             fn_803CDAC4("E2071701:DMA transfer(data) to A-RAM did not finish.\n");
             return;
         }
@@ -617,7 +623,8 @@ static inline void axrna_tr_off(AxrnaHn *hn) {
             if (h->dma_flash[0] == 0) {
                 break;
             }
-            axrna_wait(100000);
+            for (*pk = 0; *pk < 100000; (*pk)++) {
+            }
         }
         if (m == 200) {
             fn_803CDAC4("E2071701:DMA transfer(flash) to A-RAM did not finish.\n");
@@ -635,6 +642,8 @@ void fn_803CE78C(AxrnaHn *hn, int sw) {
     AxrnaHn *h8;
     AxrnaHn *h32;
     int i;
+    int j;
+    int k;
     if (hn == 0) {
         return;
     }
@@ -665,7 +674,7 @@ void fn_803CE78C(AxrnaHn *hn, int sw) {
         hn->stat |= 1;
         fn_803CDB30();
     } else if (sw == 0) {
-        axrna_tr_off(hn);
+        axrna_tr_off(hn, &j, &k);
     } else {
         fn_803CDAC4("E1070308:Illegal parameter(sw).\n");
     }

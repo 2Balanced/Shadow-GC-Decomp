@@ -32,7 +32,15 @@
  * own indices; retail's order (dst, frm, hn pushed) fits all three stuck at the end and taken by the
  * spill rule, which needs about five more neighbours on each. Identity inlines round the seven call
  * results add none (the results are already kept copies); writing the inline's hn parameter
- * splits it into its own nodes (151 -> 184 rows) (probes/CRI_sfxcnv_W54c6a..c.py). */
+ * splits it into its own nodes (151 -> 184 rows) (probes/CRI_sfxcnv_W54c6a..c.py).
+ * Wave 57 (C4): colouring simulations (tools/colsim.py) on the traced graph give retail's three
+ * parameters once hn and frm (or all three) share five more never-pushed (coalesced) neighbours;
+ * three temporaries are then still one register off (v36, v78, v80), v80 fixed by numbering it
+ * above v36. No source adds them: copies of dst or of the call results are propagated or forward
+ * substituted (no new nodes, 151 rows), locals for the sizes, the source and the parameter block
+ * add plain neighbours (151-204 rows, still swapped), and opt_propagation off (157 rows),
+ * opt_dead_assignments off (151), opt_lifetimes off (265) and opt_common_subs off (458) keep the
+ * swap (probes/CRI_sfxcnv_W57c4a..e.py). */
 #include "CRI/c3.h"
 
 extern const char sfx_tag_sfxz[];    /* sfxtag.c */
