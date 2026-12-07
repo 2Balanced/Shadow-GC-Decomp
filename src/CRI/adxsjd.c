@@ -5,24 +5,18 @@
  * named by its own message) and the decode loop, the create, and the init and shutdown. Other
  * functions keep their fn_ symbols. The decoder callback fn_803B6F84 takes its handle as a void *
  * and casts it (the typed parameter gives the handle the wrong saved register).
- * NonMatching (37/39): fn_803B67C0 (the server: the silence and take-back loops written in place
- * give retail's frame, but the loop counters and the decoded-sample counts take other saved
- * registers, ~57 rows; '#pragma opt_lifetimes off' brings it to 32 and was not kept) and
- * fn_803B6C6C (6 rows: the hoisted 0x7FFFFFFF of the zero-skip loop takes r28 where retail has
- * r31).
- * Wave 52 (C3): adxsjd_decode_end and adxsjd_count are `static inline` (plain statics were also
- * emitted out of line, .text +568). fn_803B6C6C: autowant says len (a declared local) must be
- * numbered after the hoisted 0x80000000 (65.5..76.5) or n before it; len as a block local, an
- * inline's local or result, a const block local, the loop as a void inline and the constant as
- * an inline parameter all leave it a frontend-numbered local (probes/CRI_adxsjd_w52C3.py).
- * Wave 54 (C3): fn_803B6C6C's third option (n's call result numbered below the constant) does not
- * come either: the result is always a back-end copy of r3 (v77), whether stored in n, len, k or a
- * fresh local, with opt_lifetimes and opt_propagation off; for/while/goto loop shapes leave the
- * hoisted lis at v65. fn_803B67C0: memset's length is a second node (mr r27,r25) unless memset is
- * declared with an s32 length or opt_lifetimes is off; under opt_lifetimes off colsim wants adxb
- * numbered after the decode-end inline's locals, len above i, and that inline's n between m and
- * n (4 renumberings); adxb read through sjd->adxb in place is worse (86-104 rows)
- * (probes/CRI_adxsjd_w54C3*.py). */
+ * Matching (wave 55, C3). The server fn_803B67C0 is three expanded inlines and the stat test:
+ * adxsjd_pad (silence: lane 0 to lane 1 of each output), adxsjd_decode (one decode step, its
+ * ADXB handle the inline's own local) and adxsjd_takeback (lane 1 to lane 0). In pad and take-back
+ * the even byte count is written back into n (`m = n / 2; n = m * 2;`): that second web of n is
+ * numbered with the split webs of i, which is where colsim wanted the length (a separate len local
+ * stays a frontend local and takes the wrong saved register); and adxsjd_decode_end declares its
+ * adxb after n. fn_803B6C6C: the 0x7FFFFFFF the zero-skip loop asks for is a named local `big`
+ * set to 0x80000000 before the loop and passed as big - 1, declared between len and k, with
+ * '#pragma opt_propagation off' around the function: retail's hoisted lis is then that local,
+ * coloured before len (the hoisted constant was a back-end temporary coloured after it).
+ * Earlier waves (52-54) measured the frontend/back-end numbering of both functions
+ * (probes/CRI_adxsjd_w5[234]C3*.py, probes/CRI_adxsjd_w55C3*.py). */
 #include "CRI/c1.h"
 
 extern void *memset(void *dst, int val, u32 n);
@@ -223,11 +217,11 @@ void fn_803B6764(void) {
 
 /* Hands the decoded samples on: the consumed input back to lane 0, the samples to lane 1. */
 static inline void adxsjd_decode_end(AdxsjdObj *sjd) {
-    ADXB adxb = sjd->adxb;
     SJ sji = sjd->sji;
     SjChunk ck;
     SjChunk rest;
     s32 n;
+    ADXB adxb = sjd->adxb;
     s32 nbyte;
     s32 nsmpl;
     s32 i;
@@ -280,73 +274,92 @@ static inline void adxsjd_count(AdxsjdObj *sjd) {
 void fn_803B6C6C(AdxsjdObj *sjd);
 void adxsjd_decode_prep(AdxsjdObj *sjd);
 
-void fn_803B67C0(AdxsjdObj *sjd) {
+/* Silence for the outputs: pads samples from lane 0 to lane 1 of each output joint. n is the
+ * smallest space in bytes, then the even byte count that is padded. */
+static inline void adxsjd_pad(AdxsjdObj *sjd) {
     SjChunk ck;
-    SjChunk ck2;
-    ADXB adxb;
     s32 i;
     s32 n;
     s32 m;
-    s32 len;
 
-    /* Silence for the outputs: pad samples from lane 0 to lane 1 of each output joint. */
-    if (sjd->fa0 > 0) {
-        fn_803BC218();
-        n = sjd->fa0 * 2;
-        for (i = 0; i < sjd->nch; i++) {
-            sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 0, 0x7FFFFFFF, &ck);
-            n = (n < ck.len) ? n : ck.len;
-            sjd->sjo[i]->vtbl->f1c(sjd->sjo[i], 0, &ck);
-        }
-        m = n / 2;
-        len = m * 2;
-        if (len > 0) {
-            for (i = 0; i < sjd->nch; i++) {
-                sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 0, len, &ck);
-                memset(ck.data, 0, len);
-                sjd->sjo[i]->vtbl->f20(sjd->sjo[i], 1, &ck);
-            }
-            sjd->fa0 -= m;
-        }
-        fn_803BC1F8();
+    fn_803BC218();
+    n = sjd->fa0 * 2;
+    for (i = 0; i < sjd->nch; i++) {
+        sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 0, 0x7FFFFFFF, &ck);
+        n = (n < ck.len) ? n : ck.len;
+        sjd->sjo[i]->vtbl->f1c(sjd->sjo[i], 0, &ck);
     }
-    if (sjd->stat == 2) {
-        adxb = sjd->adxb;
-        if (fn_803BA8FC(adxb) == 0) {
-            fn_803B6C6C(sjd);
-        }
-        fn_803BA1EC(adxb);
-        if (fn_803BA8FC(adxb) == 3) {
-            adxsjd_decode_end(sjd);
-        }
-        if (adxb->f98 == 10 || adxb->f98 == 20 || adxb->f98 == 11 || adxb->f98 == 12 || adxb->f98 == 15) {
-            adxsjd_count(sjd);
-        }
-    } else if (sjd->stat == 1) {
-        adxsjd_decode_prep(sjd);
-    }
-    /* Samples taken back out of the outputs: lane 1 to lane 0. */
-    if (sjd->fa4 > 0) {
-        fn_803BC218();
-        n = sjd->fa4 * 2;
+    m = n / 2;
+    n = m * 2;
+    if (n > 0) {
         for (i = 0; i < sjd->nch; i++) {
-            sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 1, 0x7FFFFFFF, &ck2);
-            n = (n < ck2.len) ? n : ck2.len;
-            sjd->sjo[i]->vtbl->f1c(sjd->sjo[i], 1, &ck2);
+            sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 0, n, &ck);
+            memset(ck.data, 0, n);
+            sjd->sjo[i]->vtbl->f20(sjd->sjo[i], 1, &ck);
         }
-        m = n / 2;
-        len = m * 2;
-        if (len > 0) {
-            for (i = 0; i < sjd->nch; i++) {
-                sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 1, len, &ck2);
-                sjd->sjo[i]->vtbl->f20(sjd->sjo[i], 0, &ck2);
-            }
-            sjd->fa4 -= m;
-        }
-        fn_803BC1F8();
+        sjd->fa0 -= m;
+    }
+    fn_803BC1F8();
+}
+
+/* One decode step while a header has been decoded. */
+static inline void adxsjd_decode(AdxsjdObj *sjd) {
+    ADXB adxb;
+
+    adxb = sjd->adxb;
+    if (fn_803BA8FC(adxb) == 0) {
+        fn_803B6C6C(sjd);
+    }
+    fn_803BA1EC(adxb);
+    if (fn_803BA8FC(adxb) == 3) {
+        adxsjd_decode_end(sjd);
+    }
+    if (adxb->f98 == 10 || adxb->f98 == 20 || adxb->f98 == 11 || adxb->f98 == 12 || adxb->f98 == 15) {
+        adxsjd_count(sjd);
     }
 }
 
+/* Samples taken back out of the outputs: lane 1 to lane 0 (n as in adxsjd_pad). */
+static inline void adxsjd_takeback(AdxsjdObj *sjd) {
+    SjChunk ck2;
+    s32 i;
+    s32 n;
+    s32 m;
+
+    fn_803BC218();
+    n = sjd->fa4 * 2;
+    for (i = 0; i < sjd->nch; i++) {
+        sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 1, 0x7FFFFFFF, &ck2);
+        n = (n < ck2.len) ? n : ck2.len;
+        sjd->sjo[i]->vtbl->f1c(sjd->sjo[i], 1, &ck2);
+    }
+    m = n / 2;
+    n = m * 2;
+    if (n > 0) {
+        for (i = 0; i < sjd->nch; i++) {
+            sjd->sjo[i]->vtbl->f18(sjd->sjo[i], 1, n, &ck2);
+            sjd->sjo[i]->vtbl->f20(sjd->sjo[i], 0, &ck2);
+        }
+        sjd->fa4 -= m;
+    }
+    fn_803BC1F8();
+}
+
+void fn_803B67C0(AdxsjdObj *sjd) {
+    if (sjd->fa0 > 0) {
+        adxsjd_pad(sjd);
+    }
+    if (sjd->stat == 2) {
+        adxsjd_decode(sjd);
+    } else if (sjd->stat == 1) {
+        adxsjd_decode_prep(sjd);
+    }
+    if (sjd->fa4 > 0) {
+        adxsjd_takeback(sjd);
+    }
+}
+
+#pragma opt_propagation off
 void fn_803B6C6C(AdxsjdObj *sjd) {
     ADXB adxb = sjd->adxb;
     SJ sji = sjd->sji;
@@ -354,6 +367,7 @@ void fn_803B6C6C(AdxsjdObj *sjd) {
     s16 hdrlen;
     s32 n;
     s32 len;
+    s32 big; /* 0x80000000: the loop asks for big - 1 (0x7FFFFFFF) bytes, as much as there is */
     s32 k;
 
     if (sjd->f3c >= 0 && sjd->f40 >= sjd->f3c && sjd->f48 != NULL) {
@@ -376,8 +390,9 @@ void fn_803B6C6C(AdxsjdObj *sjd) {
             sji->vtbl->f1c(sji, 1, &rest);
         }
         if (sjd->f9c != 0) {
+            big = 0x80000000;
             do {
-                sji->vtbl->f18(sji, 1, 0x7FFFFFFF, &sjd->ck);
+                sji->vtbl->f18(sji, 1, big - 1, &sjd->ck);
                 len = sjd->ck.len;
                 if (len == 0) {
                     return;
@@ -410,6 +425,7 @@ void fn_803B6C6C(AdxsjdObj *sjd) {
     fn_803BA888(adxb, sjd->ck.data, sjd->ck.len);
     fn_803BA870(adxb);
 }
+#pragma opt_propagation reset
 
 s32 fn_803B6F84(void *obj, s32 *nsmpl, s32 *nfree, s32 *ntrap) {
     AdxsjdObj *sjd = (AdxsjdObj *)obj;

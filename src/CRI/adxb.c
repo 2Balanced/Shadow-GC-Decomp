@@ -6,8 +6,8 @@
  * decoder; the accessors ADXSJD uses; ADXB_DecodeHeader (fn_803BAABC, which reports its own
  * failures through ADXSJD's message "E03010901 ADXB_DecodeHeader: Can not decode this file
  * format."); create, destroy and init. Functions keep their fn_ symbols.
- * NonMatching (35/37): fn_803BA2C8 (the ADX block decoder, ~59 rows: the frame-wrap copies and
- * the block counts take other saved registers) and fn_803BA638 (the decode start, ~57 rows:
+ * NonMatching (35/37): fn_803BA2C8 (the ADX block decoder, 2 rows since wave 55, below) and
+ * fn_803BA638 (the decode start, ~57 rows:
  * retail computes blk - 1 once and copies it before forming f70 + (blk - 1), keeps
  * (total - pos) - 1 as an inner sum, and reloads f68 for the calls while reusing f70; no spelling
  * or single pragma tried gives all three) are near misses.
@@ -18,6 +18,18 @@
  * was also emitted out of line). The .rodata and .bss symbols are split in symbols.txt to this
  * file's objects (skg_banner, skg_prime, skg_fmt, @476, @477, skg_name; the .bss words), so the
  * data compares 100%.
+ * Wave 55 (C3): fn_803BA2C8 59 -> 2 rows. Its decode end is the expanded inline adxb_decend,
+ * whose locals are numbered in declaration order after the optimizer's own temporaries (the
+ * strength-reduced offset of the callback loop): i, t, blk, pd, then the rest; the callback loop
+ * is inside that inline. '#pragma opt_lifetimes off' keeps t one node, so `t = blk - 1;
+ * t = f70 + t;` reuses t's register and blk - 1 is copied for pad (mr r0) as in retail; q = t / blk
+ * after the call gives retail's mullw operand order. Left: i's `li` is placed before the
+ * fn_803BC218 call (i = 0 written there); written after the call (for-init, a statement, a label,
+ * a block, a second index), the strength-reduced offset's 0 is then a copy of i's (mr r24,r23)
+ * under opt_lifetimes off. fn_803BA638 (46-50 rows): opt_lifetimes off with a copy local gives
+ * the copy but not retail's third saved register; GC/2.7 moves the -1 of (total - pos) - 1 behind
+ * the + blk in every spelling tried, a local with opt_dead_assignments/opt_propagation off
+ * included (probes/CRI_adxb_w55C3*.py).
  * ADXB_DecodeHeaderAdx (named by its own message) matches. Its key generator (adxb_GetKey) is an
  * inline function expanded twice, which GC/2.7 only expands under '#pragma inline_max_size'; it
  * writes the sample count with "%08X" (a file-scope format array, which puts the string ahead of
@@ -221,20 +233,66 @@ void fn_803BA1EC(ADXB adxb) {
     }
 }
 
-void fn_803BA2C8(ADXB adxb) {
-    s32 t;
-    s32 n;
-    s32 ofs;
-    s32 nch;
-    s32 nblk;
-    s16 *buf;
-    AdxbDecHn *pd;
-    s32 pos;
-    s32 blk;
+/* The decode end of an ADX block decode: the optional per-block callback over the decoded
+ * samples (lbl_805A6F58), the sample count of the blocks decoded (the first block may be cut
+ * by the start padding), and the copy of what was written past the ring buffer's end back to
+ * its start, per channel. t is the decode start rounded up to a whole block, pad the samples
+ * the first block skips; q is t's block count. */
+static inline void adxb_decend(ADXB adxb) {
     s32 i;
-    s32 pad;
+    s32 t;
+    s32 blk;
+    AdxbDecHn *pd;
+    s32 nch;
+    s32 pos;
+    s16 *buf;
     s32 len;
+    s32 ofs;
+    s32 pad;
+    s32 nblk;
+    s32 q;
+    s32 n;
 
+    if (adxb->fdc != NULL) {
+        i = 0;
+        fn_803BC218();
+        pd = adxb->adxpd;
+        for (; i < pd->result * 32; i++) {
+            lbl_805A6F58(adxb, pd->p20[i], &pd->p20[i], &pd->p24[i]);
+        }
+        fn_803BC1F8();
+    }
+    blk = adxb->f58;
+    nch = adxb->f54;
+    pos = adxb->f68;
+    buf = adxb->f5c;
+    len = adxb->f40;
+    ofs = adxb->f44;
+    t = blk - 1;
+    t = adxb->f70 + t;
+    pad = (blk - 1) - t % blk;
+    nblk = fn_803C3D4C(adxb->adxpd);
+    n = nblk * blk / adxb->f50;
+    q = t / blk;
+    if (q * adxb->f50 <= nblk) {
+        n -= pad;
+    }
+    adxb->f90 = n;
+    adxb->f94 = nblk * nch;
+    pos += n;
+    if (pos >= len) {
+        pos -= len;
+        if (adxb->f50 == 2 || adxb->fdc != NULL) {
+            adxb_cpy(buf, buf + len, pos);
+            adxb_cpy(buf + ofs, buf + (ofs + len), pos);
+        } else {
+            adxb_cpy(buf, buf + len, pos);
+        }
+    }
+}
+
+#pragma opt_lifetimes off
+void fn_803BA2C8(ADXB adxb) {
     if (adxb->stat == 1 && fn_803C3E5C(adxb->adxpd) == 0) {
         adxb->f78(adxb->f7c, &adxb->f68, &adxb->f6c, &adxb->f70);
         fn_803BA638(adxb);
@@ -243,46 +301,14 @@ void fn_803BA2C8(ADXB adxb) {
     if (adxb->stat == 2) {
         fn_803C3C54(adxb->adxpd);
         if (fn_803C3E5C(adxb->adxpd) == 3) {
-            if (adxb->fdc != NULL) {
-                pd = adxb->adxpd;
-                fn_803BC218();
-                for (i = 0; i < pd->result * 32; i++) {
-                    lbl_805A6F58(adxb, pd->p20[i], &pd->p20[i], &pd->p24[i]);
-                }
-                fn_803BC1F8();
-            }
-            blk = adxb->f58;
-            nch = adxb->f54;
-            pos = adxb->f68;
-            buf = adxb->f5c;
-            len = adxb->f40;
-            ofs = adxb->f44;
-            t = blk - 1;
-            t = adxb->f70 + t;
-            pad = (blk - 1) - t % blk;
-            nblk = fn_803C3D4C(adxb->adxpd);
-            n = nblk * blk / adxb->f50;
-            if (t / blk * adxb->f50 <= nblk) {
-                n -= pad;
-            }
-            adxb->f90 = n;
-            adxb->f94 = nblk * nch;
-            pos += n;
-            if (pos >= len) {
-                pos -= len;
-                if (adxb->f50 == 2 || adxb->fdc != NULL) {
-                    adxb_cpy(buf, buf + len, pos);
-                    adxb_cpy(buf + ofs, buf + (ofs + len), pos);
-                } else {
-                    adxb_cpy(buf, buf + len, pos);
-                }
-            }
+            adxb_decend(adxb);
             fn_803C3D54(adxb->adxpd);
             adxb->f80(adxb->f84, adxb->f94, adxb->f90);
             adxb->stat = 3;
         }
     }
 }
+#pragma opt_lifetimes reset
 
 #pragma opt_common_subs off
 void fn_803BA638(ADXB adxb) {
