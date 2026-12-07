@@ -5,7 +5,7 @@
  * hand-written assembly in the original; everything after it in the file is compiled with the
  * peephole pass off, which the compiler does by itself after an asm function.
  *
- * Not linked yet: ReverbSTDCreate (0x80387898) differs in register choice only. Retail keeps the work
+ * Linked in wave 53 (last paragraph). Before that, ReverbSTDCreate (0x80387898) differs in register choice only. Retail keeps the work
  * area pointer in r31 and everything else one register lower; this source gets the pointer in
  * the lowest saved register instead. Every other function and all data match. Measured without
  * effect (wave 40): nine spellings of DLcreate's size (no local, dl->length, separate
@@ -93,6 +93,14 @@
  * powf's argument or DLsetdelay's; worse: the +2 in a declared local of the caller (18), an
  * inline Add2() (24), a second DLcreate local (42), and opt_lifetimes/propagation/common_subs/
  * loop_invariants/dead_assignments/strength_reduction off (27 to 146).
+ *
+ * Wave 53 (agent S1, probes/dolphin_axfx_reverb_std_W53S1.py): 3 -> 0 rows. The +2 moved to the
+ * argument, as the result of an inline that reads the table entry through a const pointer
+ * (LineLength(&lens[k])), and DLcreate uses its length as is. The argument by value
+ * (`lens[k] + 2`) puts each line's length below its size (18 rows); an inline result taking the
+ * entry by value (`Lpad(lens[k])`) gives every register but grows the frame by 8 (24 rows); the
+ * pointer form keeps retail's 168-byte frame. A size local in DLcreate swaps length and size
+ * (12 rows), size and length as two parameters (12/36).
  */
 #include <dolphin/os.h>
 
@@ -169,16 +177,20 @@ static inline void DLsetdelay(AXFX_REVSTD_DELAYLINE *dl, s32 lag) {
     }
 }
 
-static inline BOOL DLcreate(AXFX_REVSTD_DELAYLINE *dl, s32 length) {
+/* A line holds two samples more than its table length. */
+static inline s32 LineLength(const s32 *len) {
+    return *len + 2;
+}
 
-    dl->length = (length + 2) * sizeof(f32);
-    dl->inputs = __AXFXAlloc((length + 2) * sizeof(f32));
+static inline BOOL DLcreate(AXFX_REVSTD_DELAYLINE *dl, s32 length) {
+    dl->length = length * sizeof(f32);
+    dl->inputs = __AXFXAlloc(length * sizeof(f32));
     if (dl->inputs == NULL) {
         return FALSE;
     }
-    memset(dl->inputs, 0, (length + 2) * sizeof(f32));
+    memset(dl->inputs, 0, length * sizeof(f32));
     dl->lastOutput = 0.0f;
-    DLsetdelay(dl, (length + 2) >> 1);
+    DLsetdelay(dl, length >> 1);
     dl->inPoint = 0;
     dl->outPoint = 0;
     return TRUE;
@@ -199,7 +211,7 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
 
     for (i = 0; i < 3; i++) {
         for (k = 0; k < 2; k++) {
-            if (!DLcreate(&rv->C[k + i * 2], lens[k])) {
+            if (!DLcreate(&rv->C[k + i * 2], LineLength(&lens[k]))) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }
@@ -207,7 +219,7 @@ int ReverbSTDCreate(AXFX_REVSTD_WORK *rv, f32 coloration, f32 time, f32 mix, f32
             rv->combCoef[k + i * 2] = powf(10.0f, (lens[k] * -3) / (32000.0f * time));
         }
         for (j = 0; j < 2; j++) {
-            if (!DLcreate(&rv->AP[j + i * 2], lens[j + 2])) {
+            if (!DLcreate(&rv->AP[j + i * 2], LineLength(&lens[j + 2]))) {
                 ReverbSTDFree(rv);
                 return FALSE;
             }

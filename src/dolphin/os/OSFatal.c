@@ -81,7 +81,17 @@
  * change nothing that matters: the line start, the texel, the luma value, the row index (clear,
  * glyph or both), the font call, the width step and the line offset as inline functions keep xfb
  * cost-pushed (r17) and the pointer r30 (35-37 wrong, 86-103 rows;
- * probes/dolphin_os_OSFatal_W52S1*.py). */
+ * probes/dolphin_os_OSFatal_W52S1*.py).
+ *
+ * Wave 53 (agent S1, probes/dolphin_os_OSFatal_W53S1.py; 86 rows to start from): the reverbs'
+ * closing lever (an inline result reading through a const pointer) does not carry over: the line
+ * start as LineStart(&y, ...) 100 rows, the luma as Luma(&yuv) 102, the clear loop in an inline
+ * taking image 110 or with block-local counters 130; the clear stores chained 123 (j+16 first:
+ * 86, identical), the two restart compares the other way round 87/88, and opt_lifetimes,
+ * opt_propagation, opt_common_subs, opt_loop_invariants or opt_strength_reduction off for this
+ * function alone 105 to 315. autowant --greedy 6 still gives wave 52's chain and stops at 4
+ * wrong (xfb r17, the pointer, v112, v116): xfb is cost-pushed (cost 17, degree 136, against
+ * xfbH - 24 with cost 17 and degree 135), which no renumbering or single cost change undoes. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */

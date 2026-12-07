@@ -6,7 +6,7 @@
  * assembly in the original; everything after them in the file is compiled with the peephole pass
  * off, which the compiler does by itself after an asm function.
  *
- * Not linked yet: ReverbHICreate (0x80386990) differs in register choice only. Both keep the work
+ * Linked in wave 53 (last paragraph). Before that, ReverbHICreate (0x80386990) differs in register choice only. Both keep the work
  * area pointer in r31, but retail colours the inner loop's lens pointer and delay-line pointer last
  * (r18, r17) and a line's length before its size, where this source gives the two pointers r28 and
  * r23 and colours the size first (111 rows). Every other function and all data match. The same
@@ -55,6 +55,12 @@
  * pre-delay block or both (110 to 159), and k declared first with any of them (143 to 232). Note
  * retail's own lines are not uniform here: the comb line has length r19 above size r16, the
  * all-pass loop's line length r20 BELOW size r21, the third all-pass r16 below r17.
+ *
+ * Wave 53 (agent S1, probes/dolphin_axfx_reverb_hi_W53S1.py): 111 -> 0 rows with ReverbSTDCreate's
+ * wave 53 form: the +2 as LineLength(&lens[n]), an inline reading the entry through a const
+ * pointer, DLcreate without the size local (the size written at each use) and k declared before
+ * i. Without the k-i order 6 rows; with the size local 160; with the entry passed by value (an
+ * inline Lv(lens[n])) 26 to 32. PreDelaySize() for the pre-delay sizes makes no difference.
  */
 #include <dolphin/os.h>
 
@@ -130,15 +136,18 @@ static inline void DLsetdelay(AXFX_REVHI_DELAYLINE *dl, s32 lag) {
     }
 }
 
-static inline BOOL DLcreate(AXFX_REVHI_DELAYLINE *dl, s32 length) {
-    s32 size = length * sizeof(f32);
+/* A line holds two samples more than its table length. */
+static inline s32 LineLength(const s32 *len) {
+    return *len + 2;
+}
 
-    dl->length = size;
-    dl->inputs = __AXFXAlloc(size);
+static inline BOOL DLcreate(AXFX_REVHI_DELAYLINE *dl, s32 length) {
+    dl->length = length * sizeof(f32);
+    dl->inputs = __AXFXAlloc(length * sizeof(f32));
     if (dl->inputs == NULL) {
         return FALSE;
     }
-    memset(dl->inputs, 0, size);
+    memset(dl->inputs, 0, length * sizeof(f32));
     dl->lastOutput = 0.0f;
     DLsetdelay(dl, length >> 1);
     dl->inPoint = 0;
@@ -148,8 +157,8 @@ static inline BOOL DLcreate(AXFX_REVHI_DELAYLINE *dl, s32 length) {
 
 int ReverbHICreate(AXFX_REVHI_WORK *rv, f32 coloration, f32 time, f32 mix, f32 damping,
                    f32 preDelay, f32 crosstalk) {
-    u8 i;
     u8 k;
+    u8 i;
 
     if (coloration < 0.0f || coloration > 1.0f || time < 0.01f || time > 10.0f || mix < 0.0f ||
         mix > 1.0f || crosstalk < 0.0f || crosstalk > 1.0f || damping < 0.0f || damping > 1.0f ||
@@ -161,7 +170,7 @@ int ReverbHICreate(AXFX_REVHI_WORK *rv, f32 coloration, f32 time, f32 mix, f32 d
 
     for (i = 0; i < 3; i++) {
         for (k = 0; k < 3; k++) {
-            if (!DLcreate(&rv->C[k + i * 3], lens[k] + 2)) {
+            if (!DLcreate(&rv->C[k + i * 3], LineLength(&lens[k]))) {
                 ReverbHIFree(rv);
                 return FALSE;
             }
@@ -169,13 +178,13 @@ int ReverbHICreate(AXFX_REVHI_WORK *rv, f32 coloration, f32 time, f32 mix, f32 d
             rv->combCoef[k + i * 3] = powf(10.0f, (lens[k] * -3) / (32000.0f * time));
         }
         for (k = 0; k < 2; k++) {
-            if (!DLcreate(&rv->AP[k + i * 3], lens[k + 3] + 2)) {
+            if (!DLcreate(&rv->AP[k + i * 3], LineLength(&lens[k + 3]))) {
                 ReverbHIFree(rv);
                 return FALSE;
             }
             DLsetdelay(&rv->AP[k + i * 3], lens[k + 3]);
         }
-        if (!DLcreate(&rv->AP[i * 3 + 2], lens[i + 5] + 2)) {
+        if (!DLcreate(&rv->AP[i * 3 + 2], LineLength(&lens[i + 5]))) {
             ReverbHIFree(rv);
             return FALSE;
         }
