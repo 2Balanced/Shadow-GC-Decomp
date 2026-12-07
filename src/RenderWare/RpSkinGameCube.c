@@ -80,6 +80,25 @@
  * sum numbered above the list address and each expansion's unrolled-loop remainder above its
  * texture-set count; no spelling tried gives either (count as a local, a parameter, by pointer,
  * none; probes/RenderWare_RpSkinGameCube_W54r2a-i.py).
+ * Wave 56 (R6): fn_8044D6E8 matches. Each GQR is set up before the job store that follows it,
+ * with the position's fraction read ahead of its type lookup. The one-weight loop is indexed,
+ * not walked, and the flush size is added up in two statements
+ * (probes/RenderWare_RpSkinGameCube_W56R6a-d.py).
+ * fn_8044F9E4 matches. SkinNumGeometryArrays' count is a written parameter (the callers pass 0)
+ * and the texture-set count is read in the loop condition, so both are optimizer values numbered
+ * below the unrolled loop's remainder. The list records' address goes through `data`, a web of its
+ * own numbered below the end sum's. The second call gets a counter of its own
+ * (probes/RenderWare_RpSkinGameCube_W56R6e-k.py).
+ * fn_8044DE74 is 6 rows off (was 33). Its mesh loops call two inline twins of fn_8044DD1C
+ * (SkinLoadMeshBonesA/B, see there; probes/RenderWare_RpSkinGameCube_W56R6p-u.py).
+ * Left: the used-bone loop's id and flag take each other's registers (r17/r18). colsim wants the
+ * id numbered inside twin A's expansion, between its bone and its flag. No spelling tried gives
+ * that: the id and counter as block or function-scope locals in either order, the flag in a local,
+ * the loop as an inline (which adds a copied zero), or the id passed to twin A
+ * (probes/RenderWare_RpSkinGameCube_W56R6g-h.py, W56R6l-o.py, W56R6r-t.py).
+ * The section size gaps (.rodata 24 vs 20, .sdata2 48 vs 44) are alignment padding only. A
+ * temporary Matching flip plus a word diff of the DOL showed differences only inside the open
+ * functions.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -492,12 +511,14 @@ void fn_8044D6E8(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *src
         u8 sizes[5] = {1, 1, 2, 2, 4};
         u8 normalFrac[5] = {0, 6, 0, 14, 0};
 
-        job.componentSize = sizes[desc->type[0]];
-        job.unk14 = sizes[desc->type[1]];
-        gqr6 = types[desc->type[0]] | (desc->frac[0] << 8);
-        gqr7 = types[desc->type[1]] | (normalFrac[desc->type[1]] << 8);
+        /* Each GQR is set up before the job store that follows it, and the position's fraction
+         * is read ahead of its type lookup (retail's load order and registers, wave 56). */
+        gqr6 = (desc->frac[0] << 8) | types[desc->type[0]];
         gqr6 |= gqr6 << 16;
+        job.componentSize = sizes[desc->type[0]];
+        gqr7 = types[desc->type[1]] | (normalFrac[desc->type[1]] << 8);
         gqr7 |= gqr7 << 16;
+        job.unk14 = sizes[desc->type[1]];
         job.unk18 = desc->frac[1] != 0 ? job.unk14 * 6 : 0;
     } else {
         job.componentSize = 4;
@@ -523,14 +544,11 @@ void fn_8044D6E8(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *src
         const R2Matrix *matrix;
         s32 i;
 
+        /* indexed, not walked: the strength-reduced pointers are then stepped in retail's order */
         for (i = 0; i < numVertices; i++) {
             matrix = &matrices[(u8)skin->indices[i]];
-            fn_80482458(dstPos, srcPos, matrix);
-            fn_80482504(dstNrm, srcNrm, matrix);
-            srcPos++;
-            dstPos++;
-            srcNrm++;
-            dstNrm++;
+            fn_80482458(&dstPos[i], &srcPos[i], matrix);
+            fn_80482504(&dstNrm[i], &srcNrm[i], matrix);
         }
         break;
     }
@@ -548,8 +566,13 @@ void fn_8044D6E8(R2Skin *skin, R2Matrix *matrices, void *srcPositions, void *src
     asm {
         mtspr GQR5, gqr
     }
-    DCFlushRange(dstPositions, ((numVertices * (job.componentSize * 3) + 31) & ~31) +
-                                   numVertices * (job.unk18 + job.unk14 * 3));
+    {
+        /* the positions rounded up to 32 bytes, then the normals; the size added up in two
+         * statements is scheduled as retail's (wave 56) */
+        u32 size = (numVertices * (job.componentSize * 3) + 31) & ~31;
+        size += numVertices * (job.unk18 + job.unk14 * 3);
+        DCFlushRange(dstPositions, size);
+    }
     fn_80394F2C();
 }
 
@@ -726,6 +749,75 @@ void fn_8044DD1C(R2Skin *skin, u32 meshIndex, s32 normals) {
 
 #pragma auto_inline reset
 
+/* fn_8044DD1C's two inline twins for fn_8044DE74's mesh loops (wave 56, R6): the flags word is
+ * passed and the normals flag is a local. Retail numbers the two expansions' variables in different
+ * orders, so one set of declarations cannot serve both (colsim on alloctrace's graph): in the 0x84
+ * branch's (A) the run's count, bone and flag come before the run locals; in the other branch's (B)
+ * they come after them (probes/RenderWare_RpSkinGameCube_W56R6p-u.py). */
+#pragma opt_strength_reduction off
+#pragma opt_propagation off
+static inline void SkinLoadMeshBonesA(R2Skin *skin, u32 meshIndex, u32 flags) {
+    u32 count;
+    u32 bone;
+    s32 normals;
+    u8 i;
+    u32 start;
+    u32 numRuns;
+    u32 id;
+    u32 j;
+    const u8 *counts;
+
+    normals = (flags >> 4) & 1;
+    counts = (const u8 *)skin->split.meshRLECount;
+    start = (counts[meshIndex * 2] & 0x7F) * 2;
+    numRuns = counts[meshIndex * 2 + 1];
+    id = 0;
+
+    for (i = 0; i < numRuns; i++) {
+        u8 b8 = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start];
+        count = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start + 1];
+        bone = b8;
+
+        for (j = 0; j < count; j++) {
+            fn_8044DC4C((R2Matrix *)lbl_8056D708.matrixCache + bone, id, normals);
+            id += 3;
+            bone++;
+        }
+    }
+}
+
+static inline void SkinLoadMeshBonesB(R2Skin *skin, u32 meshIndex, u32 flags) {
+    u8 i;
+    u32 start;
+    u32 numRuns;
+    u32 id;
+    u32 j;
+    s32 normals;
+    u32 count;
+    u32 bone;
+    const u8 *counts;
+
+    normals = (flags >> 4) & 1;
+    counts = (const u8 *)skin->split.meshRLECount;
+    start = (counts[meshIndex * 2] & 0x7F) * 2;
+    numRuns = counts[meshIndex * 2 + 1];
+    id = 0;
+
+    for (i = 0; i < numRuns; i++) {
+        u8 b8 = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start];
+        count = ((u8 *)skin->split.meshRLE)[(u32)i * 2 + start + 1];
+        bone = b8;
+
+        for (j = 0; j < count; j++) {
+            fn_8044DC4C((R2Matrix *)lbl_8056D708.matrixCache + bone, id, normals);
+            id += 3;
+            bone++;
+        }
+    }
+}
+#pragma opt_strength_reduction reset
+#pragma opt_propagation reset
+
 /* Render callback: sets up the vertex format and the lighting, then draws the display list of
  * every mesh, loading the bone matrices of split skins mesh by mesh. */
 #pragma opt_strength_reduction off
@@ -781,8 +873,8 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
                          mesh->material->surfaceProps.ambient);
             }
             if (skin->maxWeights == 1 && skin->split.numMeshes != 0) {
-                fn_8044DD1C(skin, node->meshHeader->numMeshes - (remaining + 1),
-                            (node->flags >> 4) & 1);
+                SkinLoadMeshBonesA(skin, node->meshHeader->numMeshes - (remaining + 1),
+                                   node->flags);
             }
             fn_80399000(list->data, list->size);
             list++;
@@ -796,8 +888,8 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
                          mesh->material->surfaceProps.ambient);
             }
             if (skin->maxWeights == 1 && skin->split.numMeshes != 0) {
-                fn_8044DD1C(skin, node->meshHeader->numMeshes - (remaining + 1),
-                            (node->flags >> 4) & 1);
+                SkinLoadMeshBonesB(skin, node->meshHeader->numMeshes - (remaining + 1),
+                                   node->flags);
             }
             fn_80399000(list->data, list->size);
             list++;
@@ -1467,12 +1559,15 @@ static inline void SkinFillIndices(R2Geometry *geometry, u16 **idx, u16 **indice
 }
 
 /* The number of the geometry's own arrays among the optimiser's (the skin's follow them). The
- * texture-set counter is the caller's `j`, reached through a pointer (*j folds back): as the
- * caller's local it takes retail's r6/r7 beside the unrolled loop's remainder (wave 54). */
-static inline u32 SkinNumGeometryArrays(R2Geometry *geometry, s32 *j) {
+ * texture-set counter is a caller's local, reached through a pointer (*j folds back): it takes
+ * retail's r6/r7 beside the unrolled loop's remainder (wave 54). Wave 56: the count is a written
+ * parameter (the callers pass 0) and the texture-set count is read in the loop condition, so
+ * both are optimizer values numbered below the unrolled loop's remainder, as retail colours them
+ * (as an expansion local, `u32 n = 1` and `s32 count = ...` were numbered above it). */
+static inline u32 SkinNumGeometryArrays(R2Geometry *geometry, s32 *j, u32 n) {
     u32 flags = geometry->flags;
-    u32 n = 1;
 
+    n = 1;
     if (flags & 0x10) {
         n++;
     }
@@ -1480,9 +1575,7 @@ static inline u32 SkinNumGeometryArrays(R2Geometry *geometry, s32 *j) {
         n++;
     }
     if (flags & 0x84) {
-        s32 count = geometry->numTexCoordSets;
-
-        for (*j = 0; *j < count; (*j)++) {
+        for (*j = 0; *j < geometry->numTexCoordSets; (*j)++) {
             n++;
         }
     }
@@ -1576,8 +1669,11 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
         }
     }
 
-    lists = (R2DisplayList *)(instData + headerSize);
-    end = (u32)(instData + headerSize + listsSize);
+    /* the list records' address through `data` (a web of its own, numbered below the end sum's
+     * as retail colours them; the same sum written twice is a CSE value numbered above it) */
+    data = instData + headerSize;
+    lists = (R2DisplayList *)data;
+    end = (u32)(data + listsSize);
     data = (u8 *)((end + 31) & ~31);
     skin = fn_8044CCAC(geometry);
     for (i = 0; i < geometry->mesh->numMeshes; i++) {
@@ -1598,7 +1694,7 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
             SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
         } else {
             slots = fn_8044F740(skin, *(u16 **)meshData[i],
-                                ((SkinVtxArray *)vertexData)[SkinNumGeometryArrays(geometry, &j)].data,
+                                ((SkinVtxArray *)vertexData)[SkinNumGeometryArrays(geometry, &j, 0)].data,
                                 ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, i);
             SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
         }
@@ -1617,7 +1713,9 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
     fn_8046F208(desc, (u8 *)header, (u32 *)&arrays, (u32)data);
     fn_8046F6CC(desc, (u8 *)header, (u32 *)&arrays, 0, 0);
     if (skin->maxWeights > 1) {
-        n = SkinNumGeometryArrays(geometry, &j);
+        s32 k; /* a counter of its own: with `j` again its web is numbered above the count's */
+
+        n = SkinNumGeometryArrays(geometry, &k, 0);
         {
             /* the arrays in a local for the first copy only: retail reads its data with lwzx */
             SkinVtxArray *a = (SkinVtxArray *)vertexData;
