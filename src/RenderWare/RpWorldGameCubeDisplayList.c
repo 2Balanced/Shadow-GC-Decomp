@@ -21,6 +21,14 @@
  * Wave 43: `#pragma opt_common_subs off` around fn_8046E3E0 takes it from 58 to 46 rows (not
  * kept); no scoped optimizer pragma changes fn_8046D8C8 (probes/RenderWare_W43_pragmas.py,
  * RenderWare_RpWorldGameCubeDisplayList_W43.py: initialisation orders).
+ * Wave 53 (R5): fn_8046E3E0 matches (EMIT_STRIP steps the strip count before the run's reset).
+ * fn_8046E594: TEX4..TEX7's scale is `(1 << (vat >> n)) & 0x1F` like TEX1..TEX3 (retail's srwi,
+ * slw, clrlwi) and the normal's `count = 1` is set before the index copy (retail keeps it across
+ * the call in r18, hence _savegpr_18): every instruction retail's but for the TEX blocks' order of
+ * the format argument; the registers are left (colsim --greedy: no single renumbering, 6 nodes
+ * wrong after three; retail colours the vertex offset and attr first and the list and the
+ * position offset last). fn_8046DA24: retail's unrolled copies keep one pointer per copy (a chain
+ * of adds); no pragma or loop spelling gives it (W53R5e/f/g).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -82,31 +90,32 @@ void fn_8046D8C8(u16 *indices, u32 numIndices, s32 *numStrips, s32 *numVertices,
 /* Copies the attribute indices of the strip that ends before triangle i into its vertices in the
  * display list, one every vertexSize bytes after the strips written so far: one byte each for
  * GX_INDEX8 (2), two for GX_INDEX16 (3). */
-#define COPY_STRIP()                                                   \
-    do {                                                               \
-        u8 *dst = &out[numStrips * 3 + numVertices * vertexSize];      \
-        u16 *src = &attrIndices[i - run];                              \
-        u32 k;                                                         \
-        if (indexType == 2) {                                          \
-            for (k = 0; k < run + 2; k++) {                            \
-                *dst = *src;                                           \
-                src++;                                                 \
-                dst += vertexSize;                                     \
-            }                                                          \
-        } else if (indexType == 3) {                                   \
-            for (k = 0; k < run + 2; k++) {                            \
-                *(u16 *)dst = *src;                                    \
-                src++;                                                 \
-                dst += vertexSize;                                     \
-            }                                                          \
-        }                                                              \
-    } while (0)
+/* Wave 53 (R5): the copy as an inline function (fn_8046DA24 614 -> 420 rows; retail's unrolled
+ * copies still keep one pointer per copy, a chain of adds, where ours steps one pointer). */
+static inline void rwCopyStrip(u8 *dst, u16 *src, u32 n, u32 vertexSize, u32 indexType) {
+    u32 k;
+    if (indexType == 2) {
+        for (k = 0; k < n; k++) {
+            *dst = *src;
+            src++;
+            dst += vertexSize;
+        }
+    } else if (indexType == 3) {
+        for (k = 0; k < n; k++) {
+            *(u16 *)dst = *src;
+            src++;
+            dst += vertexSize;
+        }
+    }
+}
+
+#define COPY_STRIP() rwCopyStrip(&out[numStrips * 3 + numVertices * vertexSize], &attrIndices[i - run], run + 2, vertexSize, indexType)
 #define EMIT_COPY()             \
     do {                        \
         COPY_STRIP();           \
         numVertices += run + 2; \
-        run = 0;                \
         numStrips++;            \
+        run = 0;                \
     } while (0)
 
 /* Writes one attribute's indices into the vertices of the strips fn_8046D8C8 counts (cut at the
@@ -173,8 +182,8 @@ void fn_8046DA24(u16 *stripIndices, u16 *attrIndices, u32 numIndices, s32 split,
     do {                        \
         WRITE_STRIP();          \
         numVertices += run + 2; \
-        run = 0;                \
         numStrips++;            \
+        run = 0;                \
     } while (0)
 
 /* Writes the primitive headers (GX command byte and 16-bit vertex count) of the strips
@@ -182,8 +191,9 @@ void fn_8046DA24(u16 *stripIndices, u16 *attrIndices, u32 numIndices, s32 split,
  * vertex after them. Without `split` the whole list is one primitive.
  * Wave 52: the indices read by position, the counter declared between the strip and vertex
  * counts (autowant) and the header address summed left to right give retail's registers; left
- * is the order of `numStrips++` and the vertex count's `+ 2` (both addi, retail has the `+ 2`
- * first; every statement order and store spelling gives ours). */
+ * was the order of `numStrips++` and the vertex count's `+ 2`.
+ * Wave 53 (R5): matches with the strip count stepped between the vertex count and the run's reset
+ * (probes/RenderWare_RpWorldGameCubeDisplayList_W53R5c.py, n_rb). */
 void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 command, s32 swap,
                  u8 *out) {
     u32 numStrips = 0;
@@ -291,9 +301,9 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
                     u32 count;
 
                     if ((desc->vatA >> 31) == 0) {
+                        count = 1;
                         fn_8046DA24(indices[GX_VA_POS], indices[attr], numIndices, split, vertexSize,
                                     type, swap, dst);
-                        count = 1;
                     } else {
                         count = 3;
                     }
@@ -368,7 +378,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 4);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatB >> 28) & 7, numIndices, vertexSize,
-                            (f32)(1 << (desc->vatC & 0x1F)));
+                            (f32)((1 << desc->vatC) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 4);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -378,7 +388,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 5);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 6) & 7, numIndices, vertexSize,
-                            (f32)(1 << ((desc->vatC >> 9) & 0x1F)));
+                            (f32)((1 << (desc->vatC >> 9)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 5);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -388,7 +398,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 6);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 15) & 7, numIndices, vertexSize,
-                            (f32)(1 << ((desc->vatC >> 18) & 0x1F)));
+                            (f32)((1 << (desc->vatC >> 18)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 6);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -398,7 +408,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 7);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 24) & 7, numIndices, vertexSize,
-                            (f32)(1 << ((desc->vatC >> 27) & 0x1F)));
+                            (f32)((1 << (desc->vatC >> 27)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 7);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);

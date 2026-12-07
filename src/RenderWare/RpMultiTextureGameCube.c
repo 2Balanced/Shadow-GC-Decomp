@@ -12,8 +12,8 @@
  * Data: .sdata2 0x805FB498..0x805FB4C0 (fn_804A6F8C's three five-byte index tables, FLT_MAX and the
  * int to float constant; fn_804A8120 shares FLT_MAX).
  * Built with cflags_rw_r5.  Functions keep their fn_ symbols.
- * Status: fn_804A6C74, fn_804A8120 and fn_804A8478 match; fn_804A6CDC / fn_804A6E34 have the two
- * strip vertices' registers swapped.  fn_804A6F8C (wave 43) has retail's instructions, branches and
+ * Status: fn_804A6C74, fn_804A8120, fn_804A8478, fn_804A6CDC and fn_804A6E34 match (wave 53).
+ * fn_804A6F8C (wave 43) has retail's instructions, branches and
  * stack frame (the triangle-list lookups GcnListTriangle8/16 are expanded where retail has them,
  * with retail's reload of the first vertex); its saved registers are a permutation of retail's
  * (retail gives the list and the instance r31/r30, GC/2.7 gives them to the index pointer and the
@@ -41,6 +41,21 @@
  * emitted unused out-of-line copies (.text +640 -> +16). fn_804A6CDC with v1/v2 wide and narrowed
  * at the final uses (u32/s32 x u8 swap and `next`, casts or byte locals) is worse (8 to 59 rows,
  * probes/RenderWare_RpMultiTextureGameCube_W52R5.py).
+ * Wave 53 (R5): fn_804A6CDC and fn_804A6E34 match. v1, v2, next and the swap temporary are 32-bit
+ * (each strip load goes straight into its variable, the copies stay plain `mr`), the swap saves v2,
+ * and the final uses read two narrow locals (n1, n2) declared ahead of everything and assigned
+ * after the strip logic, under `#pragma opt_propagation off` so the copies are not propagated away:
+ * as named locals their narrowing nodes are numbered low and coloured before v0 (retail's r0/r5,
+ * v0 r10). Without the pragma the narrowing is a back-end temporary and v0 takes r0 (52 rows);
+ * opt_dead_assignments/opt_common_subs off do the same, opt_lifetimes/opt_loop_invariants do not
+ * (probes/RenderWare_RpMultiTextureGameCube_W53R5*.py).
+ * fn_804A6F8C, wave 53: register-blind it is 39 rows from retail (the format block's schedule and
+ * two `mr` where retail builds gqrPos/gqrNbt in place, retail's `li 0; mr; mr` zero chain, one
+ * copied zero); the rest is the saved-register permutation. GC/2.7 colours the locals in
+ * declaration order and the parameters last, retail gives list/instance r31/r30 first. The list
+ * lookups GcnListTriangle8/16 in fn_804A6CDC's new form under opt_dead_assignments off halve the
+ * rows (1101 -> 520) but keep the parameters last; declaration orders then change nothing
+ * (W53R5f/h). Not kept.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"
@@ -79,12 +94,15 @@ void fn_804A8558(GcnStripTriangle *tri);
 
 /* Strip triangle `i` of 8-bit indices `stride` bytes apart; degenerate triangles that only
  * restart the strip are stepped over, and odd triangles have their winding flipped. */
+#pragma opt_propagation off
 void fn_804A6CDC(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt, u8 *uv,
                  s32 i) {
 #define INDEX(k) (indices[stride * (k)])
+    u8 n1;
+    u8 n2;
     u32 v0 = INDEX(i);
-    u8 v2;
-    u8 v1;
+    u32 v1;
+    u32 v2;
 
     if (i < 2) {
         if (i == 0) {
@@ -98,7 +116,7 @@ void fn_804A6CDC(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
         v1 = INDEX(i - 2);
         v2 = INDEX(i - 1);
         if (v1 == v2) {
-            u8 next = INDEX(i + 1);
+            u32 next = INDEX(i + 1);
             if (v0 == next) {
                 v1 = INDEX(i + 2);
                 i++;
@@ -113,28 +131,34 @@ void fn_804A6CDC(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
             }
         }
         if (i & 1) {
-            u8 swap = v1;
-            v1 = v2;
-            v2 = swap;
+            u32 swap = v2;
+            v2 = v1;
+            v1 = swap;
         }
     }
 #undef INDEX
+    n1 = v1;
+    n2 = v2;
     tri->pos[0] = pos + v0 * (tri->posSize * 3);
-    tri->pos[1] = pos + v1 * (tri->posSize * 3);
-    tri->pos[2] = pos + v2 * (tri->posSize * 3);
+    tri->pos[1] = pos + n1 * (tri->posSize * 3);
+    tri->pos[2] = pos + n2 * (tri->posSize * 3);
     tri->nbt = nbt + v0 * (tri->nbtSize * 9);
     tri->uv[0] = uv + v0 * (tri->uvSize * 2);
-    tri->uv[1] = uv + v1 * (tri->uvSize * 2);
-    tri->uv[2] = uv + v2 * (tri->uvSize * 2);
+    tri->uv[1] = uv + n1 * (tri->uvSize * 2);
+    tri->uv[2] = uv + n2 * (tri->uvSize * 2);
 }
+#pragma opt_propagation reset
 
 /* The same for 16-bit indices. */
+#pragma opt_propagation off
 void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, u8 *nbt, u8 *uv,
                  s32 i) {
 #define INDEX(k) (*(const u16 *)(indices + stride * (k)))
+    u16 n1;
+    u16 n2;
     u32 v0 = INDEX(i);
-    u16 v2;
-    u16 v1;
+    u32 v1;
+    u32 v2;
 
     if (i < 2) {
         if (i == 0) {
@@ -148,7 +172,7 @@ void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
         v1 = INDEX(i - 2);
         v2 = INDEX(i - 1);
         if (v1 == v2) {
-            u16 next = INDEX(i + 1);
+            u32 next = INDEX(i + 1);
             if (v0 == next) {
                 v1 = INDEX(i + 2);
                 i++;
@@ -163,20 +187,23 @@ void fn_804A6E34(GcnStripTriangle *tri, const u8 *indices, u32 stride, u8 *pos, 
             }
         }
         if (i & 1) {
-            u16 swap = v1;
-            v1 = v2;
-            v2 = swap;
+            u32 swap = v2;
+            v2 = v1;
+            v1 = swap;
         }
     }
 #undef INDEX
+    n1 = v1;
+    n2 = v2;
     tri->pos[0] = pos + v0 * (tri->posSize * 3);
-    tri->pos[1] = pos + v1 * (tri->posSize * 3);
-    tri->pos[2] = pos + v2 * (tri->posSize * 3);
+    tri->pos[1] = pos + n1 * (tri->posSize * 3);
+    tri->pos[2] = pos + n2 * (tri->posSize * 3);
     tri->nbt = nbt + v0 * (tri->nbtSize * 9);
     tri->uv[0] = uv + v0 * (tri->uvSize * 2);
-    tri->uv[1] = uv + v1 * (tri->uvSize * 2);
-    tri->uv[2] = uv + v2 * (tri->uvSize * 2);
+    tri->uv[1] = uv + n1 * (tri->uvSize * 2);
+    tri->uv[2] = uv + n2 * (tri->uvSize * 2);
 }
+#pragma opt_propagation reset
 
 /* Triangle `i` of a list of 8-bit indexed triangles `stride` bytes apart: the other two vertices
  * of the triangle vertex `i` belongs to, in the same winding. */
