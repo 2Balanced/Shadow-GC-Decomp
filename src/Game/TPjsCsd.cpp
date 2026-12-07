@@ -9,9 +9,10 @@
  * RCPtr members for CScene, CNode, CTexList and unsigned char, of CProject's constructor and of the
  * string copy constructor, assign, replace and compare.
  *
- * The unit stays NonMatching (253 of 255 functions match; fn_8003FAC4 since wave 40: it takes the
+ * The unit stays NonMatching (254 of 255 functions match; fn_8003FAC4 since wave 40: it takes the
  * project as a reference to const, which lets GC/2.7 load csd.m_project above the prologue's
- * stores as retail does):
+ * stores as retail does). Wave 54 (agent X1): flipped as a test with fn_8003CEF8's retail bytes put
+ * into the object, the DOL differs only inside fn_8003CEF8, so that function is all that is left:
  * - fn_8003CEF8: retail computes the scene comparison into a register before the GetScene
  *   temporary's destructor; GC/2.7 compares after it (one more saved register). Wave 40: the
  *   comparison in an inline function of the scene or of the tour, as `Get() != Get()` and with
@@ -32,41 +33,37 @@
  *   an inline (17 rows, the flag goes), the loop body as an inline (55), tour through a reference,
  *   the name in a local, the test without a local with opt_propagation/common_subs/lifetimes off
  *   leave 8 to 15 rows.
- * - allocator<Motion>::destroy: retail calls Motion's destructor out of line, GC/2.7 inlines it.
- *   Wave 45 (agent t2): ~basic_string defined as an inline function for this unit only (so that
- *   Motion's implicit destructor calls an inline function) leaves destroy expanding it; an explicit
- *   `~Motion() {}` in the class leaves destroy as it is and breaks fn_8003F8D4.
- *   Wave 52 (agent X1): with ~basic_string inline and holding an expanded inline call (so not
- *   expandable itself), destroy calls ~Motion out of line as retail does, but Play then calls ~Motion
- *   too where retail expands it (and calls ~basic_string): retail expands ~Motion in Play and not in
- *   destroy.
- *   Wave 53 (agent X1): an inline class operator delete in Motion (`::operator delete(p)`) makes
- *   destroy byte-identical (the deleting destructor calls an inline function), but Play then calls
- *   ~Motion as well. GC/2.7 decides once per function: Motion's destructor's expandability is fixed
- *   when it is generated (here while DroppedEntryErase is parsed, through shared_ptr's deleter), and
- *   moving an inline ~basic_string definition before or after that point, generating ~Motion early
- *   (a dropped function with a local Motion), instantiating allocator<Motion> early, a qualified or
- *   `(*p).~T()` call and ~Motion declared and defined inline at five places all give the same
- *   choice in both callers. Play's local cannot be another type: the destructor emitted behind
- *   Play's callees (0x8003DB30) is the one destroy calls, so it is the local's own.
+ *   Wave 54 (agent X1, probes/Game_TPjsCsd_W54X1.py): colsim --greedy: v32 (the flag) numbered
+ *   above 53 alone gives every register. Three of the 11 rows are order, not registers: GC/2.7
+ *   binds the temporary to the constructor's parameter through a virtual register (ADDI v50; MR
+ *   r4,v50), whose height makes the scheduler put `addi r4` ahead of `mr r3`; retail has the
+ *   address straight in r4 (as for AdvCsdEffect's by-value handle in Game/AdvOption.cpp, where a
+ *   copy constructor makes the temporary). The parameter by value, `const` return of fn_8036F470,
+ *   a cast to const reference, an inline constructor, an inline class operator new, placement new,
+ *   an identity inline returning the reference, RCPtr's != as a member, Get() written out, and
+ *   the new result through an inline written to its parameter (which keeps it a node of its own,
+ *   numbered 41 and then coloured r31), `*&` or pointer casts of the call leave 8 to 28 rows.
+ * - (Matched in wave 54, agent X1: allocator<Motion>::destroy calls Motion's destructor out of line
+ *   while Play expands it. GC/2.7 decides a destructor's expansion once, for every caller (waves
+ *   45-53 tried ~basic_string inline, an inline class operator delete, ~Motion declared or defined
+ *   inline at five places, early instantiation; operator delete declared in the class and defined
+ *   inline at the end of the file also changes nothing), but a call inside an inline call's
+ *   arguments is never expanded: destroy is an explicit specialization whose body is
+ *   `MotionDone_((p->~Motion(), 0));`. An identity inline around p instead (`Self_(p)->~Motion()`)
+ *   expands the destructor and calls the identity function out of line.)
  * - (Matched in wave 53, agent X1: list<SReorder>::erase calls operator-> and alloc() out of line
  *   and expands destroy (CSD_REORDER_TRIVIAL_DESTROY's value allocator specialization for SReorder
  *   in Game/CsdProject.h, with MSL_LIST_ERASE_ARROW); basic_string's copy constructor passes
  *   get_allocator() to a three-argument __init expanded inline, whose tag temporary is then made
  *   after the allocator's, giving retail's slots.)
- * - Order (wave 52, agent X1: fixed CopyFrom (boost/shared_ptr.hpp before Game/CsdProject.h), the
- *   string's data() const (inline, kept out of line by an empty inline call), the scene-entry
- *   vector's erase callees (DroppedEntryErase) and the two lists (sizeof typedef below)). Still
- *   different: the scene-tour vector's destroy_all, destructor and data come before the scene-entry
- *   vector's insert_n instead of after it; RCPtr<unsigned char>'s operator= and Assign after the
- *   trees instead of before them; the string's replace before its copy constructor instead of after
- *   __init. Wave 53 (agent X1): the string members that are not inline come out in an order of their
- *   own (assign, begin, replace, copy constructor, __init, __fill_chars; retail: assign, begin, copy
- *   constructor, __init, replace); their definitions' order in <string> changes nothing, and assign
- *   calling replace through an inline erase moves replace behind __init but begin behind the copy
- *   constructor too.
- *   The RTTI name string of Chao::CSD::CBase follows RCObject<unsigned char>'s instead of preceding
- *   it.
+ * - (Order and data, fixed in wave 54, agent X1: the scene-tour vector's destroy_all, destructor
+ *   and data, RCPtr<unsigned char>'s operator= and Assign and the string's replace come out of
+ *   GC/2.7 in other places (waves 52-53: no include or definition order moves them), so
+ *   configure.py's tail_code map puts the unit's last 64 functions, from that destroy_all on, behind
+ *   the code in retail's order (this unit has no exception records, so only the code moves).
+ *   Chao::CSD::CBase's RTTI name preceding RCObject<unsigned char>'s is the literal of
+ *   DroppedBaseName, a function the linker dropped, which the RTTI record shares; a file-scope
+ *   `static const char *const` literal comes ahead of every other literal instead.)
  * - Linking needs the game's copy of operator==(const string &, const char *) (0x8003C83C, called
  *   by Game/AdvCsdCache.cpp) global: <string> gives it __declspec(weak) under MSL_STRING_REPLACE. */
 #define CSD_OBJECT_LAYER
@@ -104,6 +101,17 @@ typedef char UnkSceneListSize[sizeof(std::list<Chao::CSD::RCPtr<Chao::CSD::CScen
 #include "Game/CsdSceneCtrl.h"
 #include "Game/CsdSceneSet.h"
 #include "Game/PjsCsd.h"
+
+/* Does nothing with its argument: a call inside an inline call's arguments is never expanded under
+ * -inline level=1, so the destructor call written into it stays out of line. */
+inline void MotionDone_(int) {}
+
+/* The motion queue's destroy (MSL's p->~T()) calls Motion's destructor out of line, while Play
+ * expands the same destructor for its local: GC/2.7 makes that choice per destructor, not per
+ * caller, so destroy's call is written as an argument of an inline call. */
+template <> inline void std::allocator<TPjsSceneTour::Motion>::destroy(TPjsSceneTour::Motion *p) {
+    MotionDone_((p->~Motion(), 0));
+}
 
 using Chao::CSD::CMemoryAlloc;
 using Chao::CSD::CNode;
@@ -231,6 +239,13 @@ class UnkCsdSceneView {
 u8 lbl_805E3780 = 1;
 
 typedef Sonicteam::System::Singleton<TCsdSystem, Sonicteam::System::CreateStatic<TCsdSystem> > TCsdSystemSingleton;
+
+/* (The linker dropped this function: retail has Chao::CSD::CBase's RTTI name ahead of
+ * RCObject<unsigned char>'s, where only a literal of a function generated last puts it; the RTTI
+ * record shares the literal. Name and body are inferred.) */
+const char *DroppedBaseName() {
+    return "Chao::CSD::CBase";
+}
 
 TPjsCsd::TPjsCsd() {
     m_project = 0;
