@@ -16,8 +16,7 @@
  * Written in full (wave 46); .rodata and .bss match, .text is longer than retail. 35 of 55
  * functions match (wave 47 closed ten with the allocator trace and shape search: loop counters
  * declared first, array indexing instead of a walked pointer in fn_803F85A0/fn_803F861C, a cursor
- * local in SfdMpvSetBuf (fn_803F4084 keeps its own copy, SfdMpvSetBufLib, until it matches),
- * declaration orders from tools/shapesearch.py). fn_803F3B80 keeps a compare whose branch retail
+ * local in SfdMpvSetBuf, declaration orders from tools/shapesearch.py). fn_803F3B80 keeps a compare whose branch retail
  * folded away; no source shape tried reproduces it. fn_803F8F74 matched with the work pointer
  * in a local and the frame cursor started from it in the for. Wave 50 closed two more (37 of 55):
  * fn_803F5AA8 once the history slot was written tbl[k] (no entry pointer, no history local; the
@@ -79,6 +78,16 @@
  * first eight addi hoisted), ours hoists all sixteen in the first scheduling pass. fn_803F3B80:
  * every empty or redundant if, ternary and switch form either drops the compare or keeps a
  * beqlr (probes/CRI_sfd_mpv_w53c2j/k.py).
+ * Wave 54 (44 of 55): fn_803F3BA0 matched with the fn_803D9FD8 result passed through an identity
+ * inline (SfdMpvResult), which gives the handle the extra neighbour the allocator needed.
+ * fn_803F4084 now calls SfdMpvSetBuf itself (21 -> 6 rows; left: its buf web gets r9 where retail
+ * keeps r4). fn_803F6DB8 (60 -> 22): SfdMpvSkipDec walks both time code pointers once, s = sj
+ * before the loop and the fn_803F47F4 exit through end; left: mpv coloured late (retail r25)
+ * and a w/err swap. fn_803F6A70 (101 -> 88): a second out pair (a2, b2) for the else branch's
+ * fn_803F05D0 call and the pairs declared b before a give retail's stack slots; left: stmw r26,
+ * and retail's d < 0 check sits on the else path only (moving it there alone is worse). The
+ * split searches step the cursor in the for's increment (p++, i++): fn_803F7368 26 -> 23.
+ * Probes: probes/CRI_sfd_mpv_w54c2*.py.
  */
 #include <CRI/c6.h>
 
@@ -517,6 +526,12 @@ void fn_803D7D20(void *mpv, s32 *a, s32 *b, s32 *c);
 void fn_803D35D4(void *dst, const void *src, s32 n);
 extern const SfdTrnIf lbl_80518560;
 
+/* An identity wrapper around a call's result: it gives the result one more interference
+ * neighbour, which is what makes GC/2.7 colour the handle first in fn_803F3BA0 as retail does. */
+static inline s32 SfdMpvResult(s32 x) {
+    return x;
+}
+
 static inline void SfdMpvFrmInit(SfdMpvFrm *fr, u8 **buf) {
     fr->x000 = 0;
     fr->x004 = 0;
@@ -610,33 +625,6 @@ static inline s32 SfdMpvSetBuf(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
     return 0;
 }
 
-/* The same buffer setup as SfdMpvSetBuf as fn_803F4084 expands it (its register use differs:
- * no separate cursor; not matched yet). */
-static inline s32 SfdMpvSetBufLib(SfdMpvHn *hn, u8 *buf, s32 count, s32 size) {
-    SfdMpvBuf *b = &hn->work->bufs;
-    s32 i;
-    if (buf == NULL || count == 0 || size == 0) {
-        SfdMpvClrBuf(b);
-        return 0;
-    }
-    if (count < hn->x02C + 3) {
-        return fn_803F1478(hn, 0xFF000F1D);
-    }
-    b->buf = buf;
-    b->count = count;
-    b->size = size;
-    b->pair[0].p = buf;
-    buf += size;
-    b->pair[0].len = 0;
-    count--;
-    for (i = 0; i < ((count < 16) ? count : 16); i++) {
-        b->pair[i + 1].p = buf;
-        buf += size;
-        b->pair[i + 1].len = 0;
-    }
-    return 0;
-}
-
 static inline s32 SfdMpvFrmLess(SfdMpvFrm *a, SfdMpvFrm *b) {
     if (b == NULL) {
         return 1;
@@ -686,14 +674,14 @@ static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
 
 /* Finds the next start code whose type bit is in mask in the two chunks of an SJ, also across the
  * chunk boundary (a macro: it sets the caller's code). */
-#define SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                       \
+#define SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                     \
     n1 = ((si).c1.len < 3) ? (si).c1.len : 3;                                                    \
     n2 = ((si).c2.len < 3) ? (si).c2.len : 3;                                                    \
-    memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                             \
+    memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                            \
     memcpy(tmp + n1, (si).c2.data, n2);                                                          \
     lim = n1 + n2 - 3;                                                                           \
     p = tmp;                                                                                     \
-    for (i = 0; i < lim; i++, p++) {                                                             \
+    for (i = 0; i < lim; p++, i++) {                                                             \
         if ((t = fn_803D7224(p)) & (mask)) {                                                     \
             code = t;                                                                            \
             pos = (si).c1.data + (si).c1.len - n1 + i;                                           \
@@ -1492,13 +1480,19 @@ static inline void SfdMpvGetData(SfdMpvHn *hn, SfdChunk *ck) {
 }
 
 static inline s32 SfdMpvSkipDec(SfdMpvHn *hn, SfdSj *sj) {
-    SfdMpvWork *w = hn->work;
-    void *mpv = w->mpv;
+    SfdMpvTc *src;
+    SfdMpvTc *dst;
+    SfdMpvWork *w;
+    void *mpv;
     s32 used;
     s32 res;
     s32 err;
-    if (hn->tm.tcC0.x24 < hn->tm.tc118.x24) {
-        hn->tm.tcEC = hn->tm.tcC0;
+    { SfdMpvTc *p = &hn->tm.tcC0; src = p++; }
+    { SfdMpvTc *p = &hn->tm.tcEC; dst = p++; }
+    w = hn->work;
+    mpv = w->mpv;
+    if (src->x24 < hn->tm.tc118.x24) {
+        *dst = *src;
     }
     used = fn_803C9A7C(sj, 0, 1);
     res = fn_803D7A90(mpv, sj);
@@ -1556,11 +1550,11 @@ static inline void SfdMpvSetEnd(SfdMpvHn *hn, s32 sj) {
 }
 
 s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
-    SfdMpvWork *w;
     s32 err;
     SfdSj *sj;
-    SfdMpvTc *tc;
     SfdSj *s;
+    SfdMpvTc *tc;
+    SfdMpvWork *w;
     SfdChunk cd;
     SfdChunk ck;
     s32 res;
@@ -1598,8 +1592,8 @@ s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
         goto end;
     }
     if (code == 0x80 && fn_803F07B4(hn) != 0) {
+        s = sj;
         for (;;) {
-            s = sj;
             s->vt->getchunk(s, 1, 4, &ck);
             if (ck.len == 4 && (s32)fn_803D7224(ck.data) == 0x80) {
                 s->vt->putchunk(s, 0, &ck);
@@ -1646,7 +1640,8 @@ s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
             }
             goto end;
         }
-        return fn_803F47F4(hn, sj);
+        err = fn_803F47F4(hn, sj);
+        goto end;
     }
     if (code != 0x80 && fn_803F42F4(hn, sj, 0xCC) > 0) {
         *more = 1;
@@ -1661,8 +1656,10 @@ s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
     SfdMpvTc *base;
     SfdMpvTcv v;
     SfdChunk ck;
-    s32 a;
     s32 b;
+    s32 a;
+    s32 b2;
+    s32 a2;
     s32 d;
     s32 r;
     if (fn_803FC0D8(hn, 6) == 0) {
@@ -1682,14 +1679,14 @@ s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
         }
     } else {
         if (hn->x000[3] != &lbl_80518560) {
-            a = 0;
-            b = 44100;
-        } else if (fn_803F05D0(hn, &a, &b) == 0) {
+            a2 = 0;
+            b2 = 44100;
+        } else if (fn_803F05D0(hn, &a2, &b2) == 0) {
             d = -1;
             goto check;
         }
-        hn->tm.x1F0 += a;
-        d = fn_80402344(hn->tm.x1F0, hn->tm.tc3c.x28, b) - hn->tm.x164;
+        hn->tm.x1F0 += a2;
+        d = fn_80402344(hn->tm.x1F0, hn->tm.tc3c.x28, b2) - hn->tm.x164;
         if (d < 0) {
             d = 0;
         }
@@ -2671,7 +2668,7 @@ s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
         memcpy(tmp + n1, si.c2.data, n2);
         lim = n1 + n2 - 3;
         p = tmp;
-        for (i = 0; i < lim; i++, p++) {
+        for (i = 0; i < lim; p++, i++) {
             if (fn_803D7224(p) & mask) {
                 pos = si.c1.data + si.c1.len - n1 + i;
                 goto found;
@@ -2718,8 +2715,8 @@ s32 fn_803F4084(SfdMpvHn *hn) {
     if (fn_803FC0D8(hn, 5) == 0) {
         return 0;
     }
+    hn->work = &hn->mpvwork;
     w = &hn->mpvwork;
-    hn->work = w;
     if ((err = fn_803F3CF4(hn, w)) != 0) {
         return err;
     }
@@ -2736,7 +2733,7 @@ s32 fn_803F4084(SfdMpvHn *hn) {
     fn_803D9EF0(mpv, 6, hn->x038);
     w->mpv = mpv;
     if (fn_803F9BE0() != 0) {
-        SfdMpvSetBufLib(hn, lbl_805CB5F4, lbl_805CB5F0, lbl_805CB5EC);
+        SfdMpvSetBuf(hn, lbl_805CB5F4, lbl_805CB5F0, lbl_805CB5EC);
     }
     return 0;
 }
@@ -2836,8 +2833,8 @@ void fn_803F3CB0(void *obj, s32 code) {
 }
 
 s32 fn_803F3BA0(SfdMpvHn *hn) {
-    void *mpv;
     SfdMpvWork *w = hn->work;
+    void *mpv;
     mpv = w->mpv;
     if (mpv == NULL) {
         return 0;
@@ -2848,7 +2845,7 @@ s32 fn_803F3BA0(SfdMpvHn *hn) {
     lbl_805CB5F4 = w->bufs.buf;
     lbl_805CB5F0 = w->bufs.count;
     lbl_805CB5EC = w->bufs.size;
-    if (fn_803D9FD8(mpv) != 0) {
+    if (SfdMpvResult(fn_803D9FD8(mpv)) != 0) {
         return fn_803F1478(hn, 0xFF000F0C);
     }
     w->mpv = NULL;
