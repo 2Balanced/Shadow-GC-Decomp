@@ -10,7 +10,7 @@
  * register are compiled with it on.
  *
  * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 471 rows): GC/2.7 gives the element's 14 floats and
+ * - EffectShimmerRW3::Draw (914 instructions, 363 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
@@ -40,6 +40,27 @@
  *   on) pooled .rodata as well; kShimmerWeakRodataHead restores the .data-only base (the CSD
  *   library's weak-head rule, research-notes wave 44). objdiff counts the 4-byte weak head as a
  *   .rodata shift; the linker drops it. Draw is the unit's only blocker (912 of 914 instructions).
+ *   Wave 55 (agent G4, probes/Game_EffectShimmerRW3_W55G4*.py): 560 -> 363 rows, 914 instructions,
+ *   10 rows register-blind. The conversion slots gave the order away: retail converts rect.w/rect.h
+ *   for screenWidth/screenHeight first (0x40, 0x48), so they are declared right after the
+ *   sub-raster call (424 rows, the instruction count right). Case 0 reads the grid point by index
+ *   like case 1 (retail reloads m_points for y after the x stores) with the vertex index computed
+ *   first and px after the falloff (G4b/G4e); the size is a conditional expression (no copy: it
+ *   lives in rect.h's register) and 1/z and the final scale are one variable (f26 for both);
+ *   z is computed before screen[] with the depth scale inside its expression (G4c/G4d: the set-up
+ *   block is now retail's order). vRange is written in place so the optimizer hoists it (f29).
+ *   What is left is the allocation (rows 408-410 and 647-658 follow from it: the pass-1 schedule
+ *   there turns on anti edges of retail's registers). GPRs: retail colours camera r31, the quad
+ *   point index r30, alpha r29, this r28, raster r27; here `this` is pushed alone in a later pass
+ *   (39 neighbours left at the start of pass 1, camera 38) and comes out r31. Floats: a simulated
+ *   renumbering (build/t-style colsim replay) gives every saved float retail's register with the
+ *   distance kept at its declared local's number (here it is merged into the call-result copy and
+ *   coloured first), uRange numbered above the hoisted loads and near/far numbered below case 1's
+ *   uEnd/vEnd; declaring the floats ahead of nearPlane (C style) gets sw..limit right (6 of 14
+ *   wrong instead of 8, same rows) but nothing found numbers near/far that low. Tried without
+ *   gain: one function-scope point index for the quad loop and case 0, alpha as int, at the top
+ *   or declared early, the function's pragmas one at a time (propagation off: 333 rows but 16
+ *   blind), uEnd/vEnd shared by both cases, uRange in place.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -775,24 +796,24 @@ void EffectShimmerRW3::Draw() {
     rect.w = frameBuffer->width;
     rect.h = frameBuffer->height;
     fn_80489DC4(raster, raster->parent, &rect);
+    float screenWidth = rect.w;
+    float screenHeight = rect.h;
     u32 width = parent->width;
     u32 height = parent->height;
     float u[2] = {(0.5f + x) / width, (0.5f + (x + rect.w)) / width};
     float v[2] = {(0.5f + y) / height, (0.5f + (y + rect.h)) / height};
-    float screenWidth = rect.w;
-    float screenHeight = rect.h;
     float nearZ = lbl_805F15B4->dOpenDevice.zBufferNear;
-    float zScale = (lbl_805F15B4->dOpenDevice.zBufferFar - nearZ) / (farPlane - nearPlane);
-    float recipZ = 1.0f / position.z;
-    float screen[2] = {recipZ * (position.x * (float)rect.w), recipZ * (position.y * (float)rect.h)};
-    float z = farPlane / position.z * ((position.z - nearPlane) * zScale) + nearZ;
-    int size = rect.h;
-    if (rect.w > size) {
-        size = rect.w;
-    }
-    float scale = recipZ * (float)size;
+    float scale = 1.0f / position.z;
+    /* The depth range's scale is written inside the expression: as a local of its own, the far/z
+     * division moves behind v[1]'s (retail divides far/z right after 1/z). */
+    float z = farPlane / position.z *
+                  ((position.z - nearPlane) *
+                   ((lbl_805F15B4->dOpenDevice.zBufferFar - nearZ) / (farPlane - nearPlane))) +
+              nearZ;
+    float screen[2] = {scale * (position.x * (float)rect.w), scale * (position.y * (float)rect.h)};
+    int size = rect.w > rect.h ? rect.w : rect.h;
+    scale *= (float)size;
     float uRange = u[1] - u[0];
-    float vRange = v[1] - v[0];
     for (int i = 0; i < 4; i++) {
         int index;
         switch (i) {
@@ -826,7 +847,7 @@ void EffectShimmerRW3::Draw() {
         m_quad[i].x = qx;
         m_quad[i].y = qy;
         m_quad[i].u = uRange * (qx / rect.w) + u[0];
-        m_quad[i].v = vRange * (qy / rect.h) + v[0];
+        m_quad[i].v = (v[1] - v[0]) * (qy / rect.h) + v[0];
     }
     u8 alpha = reinterpret_cast<const u8 *>(m_desc)[0x30];
     float twoPi = 2.0f * lbl_805FAD38;
@@ -847,13 +868,13 @@ void EffectShimmerRW3::Draw() {
                         continue;
                     }
                     int count = m_counts[0] + 1;
-                    RwV3d *point = &m_points[column + count * (row + i)];
-                    float fx = point->x / (0.5f * field_0x110.x);
-                    float fy = point->y / (0.5f * field_0x110.y);
-                    float waveY = m_waveY[row + i];
+                    int offset = column + count * (row + i);
                     int index = row * (count * 2) + i + col * 2 - row;
-                    float px = scale * point->x + screen[0];
+                    float waveY = m_waveY[row + i];
+                    float fx = m_points[offset].x / (0.5f * field_0x110.x);
+                    float fy = m_points[offset].y / (0.5f * field_0x110.y);
                     float falloff = (1.0f - fx * fx) * (1.0f - fy * fy);
+                    float px = scale * m_points[offset].x + screen[0];
                     if (px < 0.0f) {
                         m_vertices[index].u = u[0];
                         m_vertices[index].x = 0.0f;
@@ -864,7 +885,7 @@ void EffectShimmerRW3::Draw() {
                         m_vertices[index].u = uRange * (px / rect.w) + u[0];
                         m_vertices[index].x = falloff * (waveY * scale) + px;
                     }
-                    float py = scale * point->y + screen[1];
+                    float py = scale * m_points[offset].y + screen[1];
                     if (py < 0.0f) {
                         m_vertices[index].v = v[0];
                         m_vertices[index].y = 0.0f;
@@ -872,7 +893,7 @@ void EffectShimmerRW3::Draw() {
                         m_vertices[index].v = vEnd;
                         m_vertices[index].y = screenHeight;
                     } else {
-                        m_vertices[index].v = vRange * (py / rect.h) + v[0];
+                        m_vertices[index].v = (v[1] - v[0]) * (py / rect.h) + v[0];
                         m_vertices[index].y = falloff * waveX + py;
                     }
                     m_vertices[index].z = z;
@@ -930,8 +951,8 @@ void EffectShimmerRW3::Draw() {
                         amplitude = 0.0f;
                     }
                     float fx = m_points[offset].x / (0.5f * field_0x110.x);
-                    float fy = m_points[offset].y / (0.5f * field_0x110.y);
                     float px = scale * m_points[offset].x + screen[0];
+                    float fy = m_points[offset].y / (0.5f * field_0x110.y);
                     float falloffX = 1.0f - fx * fx;
                     float falloffY = 1.0f - fy * fy;
                     float falloff = falloffX * falloffY;
@@ -954,7 +975,7 @@ void EffectShimmerRW3::Draw() {
                         m_vertices[index].v = vEnd;
                         m_vertices[index].y = screenHeight;
                     } else {
-                        m_vertices[index].v = vRange * (py / rect.h) + v[0];
+                        m_vertices[index].v = (v[1] - v[0]) * (py / rect.h) + v[0];
                         m_vertices[index].y =
                             falloff * (falloffY * (scale * (amplitude * m_points[offset].y))) + py;
                     }
