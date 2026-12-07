@@ -8,7 +8,8 @@
  * (-O4,p, no automatic inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_8049572C and fn_804959C0, the two tiling copies, written the same way and 5
+ * Matching since wave 57. fn_8049572C and fn_804959C0, the two tiling copies, were the last two
+ * functions; the record of how they were closed follows (wave 57 at the end). They were 5
  * rows from retail each (wave 43: the 4- and 8-bit cases match, x >> 3 and x >> 1 reducing to
  * retail's two counters.  Wave 44, probes/RenderWare_RwGameCubeRaster_W44*.py: the 32-bit case's
  * registers are retail's with the pixel address as a local declared behind the offset and the row
@@ -55,6 +56,22 @@
  * inner loop (hoisted back by the loop optimizer) give 17-26 rows; the zero as the low word of a
  * 64-bit shift (`(RwInt32)((s64)y << 32)`, the lever that matched RwGameCubeDevice) goes straight
  * into the offset with no copy for the li to free, and the signed form keeps a srawi (4-14 rows).
+ * Wave 57 (R3, probes/RenderWare_RwGameCubeRaster_W57R3*.py): both match. The 32-bit row's byte
+ * offset is a counter derived from `tile`, the function-scope tile counter the 16-bit case already
+ * used: `tile = 0;` in the row, `line + (RwUInt32)tile * 4` in the loop, `tile++`. The loop
+ * optimizer strength-reduces the product into its own counter and drops tile's increments; tile's
+ * second use is a web of its own, a temporary numbered above the declared locals, so the code
+ * generator's value numbering records its `li 0` and starts the derived counter as `mr` of it
+ * (wave 56 R2: only a reused variable gives that copy; a fresh counter, `x * 4` or a case-local `k`
+ * give a plain li appended last, 13-15 rows). In the first scheduling pass the li frees that mr and
+ * takes cycle 0; the allocator coalesces the two (tile is dead) and deletes the mr; the second pass
+ * then keeps the li second, with `line` written before `lineOffset` (add before rlwinm). The
+ * unsigned product keeps an integer offset (signed, or `tile << 2`, becomes a walking pointer: 24
+ * rows). @N check: tile's second web costs one compiler temporary (fn_8049572C's jump table went
+ * @136 -> @137, retail @136); fn_8049572C's 16-bit loop written as `while` (one label fewer than a
+ * `for`, the same code) gives it back, so the table stays retail's @136. fn_804959C0 has 7 more
+ * temporaries in retail than in this source (its table is retail @204, here @197 before this
+ * change and @198 after), so it keeps its `for` loops.
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,
@@ -197,8 +214,8 @@ RwBool fn_80495688(void *out, void *inOut, RwInt32 num) {
 
 /* Converts a linear image into GX's tiled texture layout: 8x8 tiles at 4 bits, 8x4 at 8 bits,
  * 4x4 at 16 bits, and at 32 bits 4x4 tiles whose alpha/red and green/blue halves are 32 bytes
- * apart (the source pixels are already in that order).
- * NonMatching: the 32-bit case's scheduling (see the top of the file). */
+ * apart (the source pixels are already in that order). The 32-bit case's byte offset is derived
+ * from the function-scope `tile`, counting the row's pixels (see the top of the file). */
 void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
     RwInt32 tile;
     RwInt32 srcRow;
@@ -262,17 +279,17 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
             line = src + srcRow;
             x = 0;
             tile = 0;
-            for (; x < width; x += 4) {
+            while (x < width) {
                 memcpy(dst + ((((rowBase + tile) << 4) + lineOffset) << 1), line, 8);
                 line += 8;
                 tile++;
+                x += 4;
             }
             srcRow += stride;
         }
         break;
     }
     case 32: {
-        RwInt32 offset;
         RwInt32 srcRow;
         u16 *from;
         RwInt32 tilesPerRow;
@@ -285,18 +302,18 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 at;
         tilesPerRow = ((width + 3) & ~3) >> 2;
         for (y = 0, srcRow = 0; y < height; y++) {
-            offset = 0;
+            tile = 0;
             rowBase = tilesPerRow * (y >> 2);
-            lineOffset = (y & 3) << 2;
             line = src + srcRow;
+            lineOffset = (y & 3) << 2;
             tileOffset = 0;
             for (x = 0; x < width; x++) {
                 if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
                 at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
-                from = (u16 *)(line + offset);
+                from = (u16 *)(line + (RwUInt32)tile * 4);
                 *(u16 *)(dst + at) = from[0];
                 *(u16 *)(dst + (at + 0x20)) = from[1];
-                offset += 4;
+                tile++;
             }
             srcRow += stride;
         }
@@ -310,7 +327,7 @@ void fn_8049572C(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
 }
 
 /* Converts a texture in GX's tiled layout back into a linear image: the reverse of fn_8049572C,
- * written the same way. NonMatching: the same register allocation as fn_8049572C. */
+ * written the same way (the 32-bit case's byte offset derived from `tile`, as there). */
 void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 stride) {
     u8 *line;
     RwInt32 dstRow;
@@ -384,7 +401,6 @@ void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         break;
     }
     case 32: {
-        RwInt32 offset;
         RwInt32 dstRow;
         u16 *to;
         RwInt32 tilesPerRow;
@@ -397,18 +413,18 @@ void fn_804959C0(u8 *dst, u8 *src, RwInt32 width, RwInt32 height, RwInt32 depth,
         RwInt32 at;
         tilesPerRow = ((width + 3) & ~3) >> 2;
         for (y = 0, dstRow = 0; y < height; y++) {
-            offset = 0;
+            tile = 0;
             rowBase = tilesPerRow * (y >> 2);
-            lineOffset = (y & 3) << 2;
             line = dst + dstRow;
+            lineOffset = (y & 3) << 2;
             tileOffset = 0;
             for (x = 0; x < width; x++) {
                 if ((x & 3) == 0) tileOffset = (rowBase + (x >> 2)) << 4;
                 at = (tileOffset << 2) + ((lineOffset + (x & 3)) << 1);
-                to = (u16 *)(line + offset);
+                to = (u16 *)(line + (RwUInt32)tile * 4);
                 to[0] = *(u16 *)(src + at);
                 to[1] = *(u16 *)(src + (at + 0x20));
-                offset += 4;
+                tile++;
             }
             dstRow += stride;
         }

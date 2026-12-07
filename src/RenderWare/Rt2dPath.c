@@ -18,6 +18,7 @@
  * goes from 22 to 16 rows with opt_dead_assignments or opt_propagation off (its float
  * registers then differ only by declaration-independent swaps, _W43.py), fn_804754F4 from 60
  * to 55 with opt_common_subs off; fn_80476510 does not change.
+ * NonMatching: fn_804754F4 alone since wave 57 (fn_80476510 matches: its count is a later web).
  */
 #include "Game/rw/r5.h"
 
@@ -380,7 +381,15 @@ Rt2dPath *fn_8047548C(void) {
  * second-level ones for the eight best (W51r). Left: in retail the r1y sum comes before the r1x sum
  * while their products come r1x first, and l3x before l3y, which no statement order gives (pass 0
  * of the scheduler; a copy the allocator deletes would reschedule the block after allocation, but
- * none of the forms tried, W51s, made one), and colsim finds no renumbering for x0/x1/ax/cy. */
+ * none of the forms tried, W51s, made one), and colsim finds no renumbering for x0/x1/ax/cy.
+ * Wave 57 (R3, probes/RenderWare_Rt2dPath_W57R3b..d.py): retail's halving order is a pass-1 order
+ * on retail's registers: the r1y product waits for the l1y store (both f2) and the l2y product
+ * for the r1y sum's read of f4, which is why products and sums come in different orders. So
+ * the block was scheduled again after allocation in retail (something in it deleted by the
+ * allocator). Inline wrappers round the recursive call (plain, or writing their parameters)
+ * leave no copy for the allocator to delete (43 rows); forcing a second pass with an extra
+ * byte store (an experiment, not a shape) reorders the block on this source's registers
+ * instead (57-65 rows). It needs both the trigger and retail's float allocation. */
 void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
     RwBool stop = --depth < 0;
 
@@ -545,10 +554,11 @@ Rt2dPath *fn_80476490(void) {
 
 /* Locks a path for editing: every sub-path's node array becomes a growable list. Inlined three
  * times.
- * NonMatching (36 rows of probes/RenderWare_Rt2dPath_W42e.py's count): with the list assigned
- * after its declaration and the count declared before the nodes, the outer level matches; in the
- * first inlined level retail keeps the next sub-path in r28, its list in r29 and its count in r27
- * (here r27, r28, r29), and in the two after it the count and the nodes trade r27/r28. Wave 42 tried
+ * Matches since wave 57 (see the end; it was 36 rows from retail by the count of
+ * probes/RenderWare_Rt2dPath_W42e.py): with the list assigned after its declaration and the
+ * count declared before the nodes, the outer level matches; in the first inlined level retail
+ * keeps the next sub-path in r28, its list in r29 and its count in r27 (here r27, r28, r29),
+ * and in the two after it the count and the nodes trade r27/r28. Wave 42 tried
  * the 120 orders of all five locals at the top (W42f), their block placement (W42g), the node and
  * count reads as conditional expressions or inline helpers (W42d/e) and an early return.
  * Wave 49 (tools/alloctrace.py + colsim.py): each expansion numbers its locals next < list <
@@ -574,7 +584,13 @@ Rt2dPath *fn_80476490(void) {
  * expansion, above the function's list) give every retail register; a count getter inline is
  * not expanded inside the third level (GC/2.7 stops there whatever the inline pragmas), a
  * ternary in place is a back-end temporary (155 rows), and `register`, a nested block or no
- * result variable give 36-48 rows. */
+ * result variable give 36-48 rows.
+ * Wave 57 (R3, probes/RenderWare_Rt2dPath_W57R3.py): matches. The nodes test reads the segment
+ * count into `count` too, so the count used for the copy is the variable's second web. Later webs
+ * are numbered above the declared locals and below the inline expansions' locals (wave 56 R2),
+ * which is the slot colsim asked for, in the function and in each of its three expansions. The
+ * count first assigned in the entry test (wave 53) was not such a web: a single-use value there is
+ * folded back into the compare. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;
@@ -586,7 +602,10 @@ Rt2dPath *fn_80476510(Rt2dPath *path) {
 
         list = fn_8047DC90(sizeof(Rt2dPathNode), 0x301A1);
         if (list != 0) {
-            if (path->numSegment == -1) {
+            /* The segment count is read twice into one variable: once to choose where the nodes
+             * are, again for the copy (see the comment above the function). */
+            count = path->numSegment;
+            if (count == -1) {
                 nodes = (Rt2dPathNode *)fn_8047DFAC(path->segments);
             } else {
                 nodes = (Rt2dPathNode *)path->segments;

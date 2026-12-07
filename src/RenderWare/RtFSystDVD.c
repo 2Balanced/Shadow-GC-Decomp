@@ -50,6 +50,16 @@
  * word (li 0, v131) numbered above the bound's sum (v142), or the sum's low word (v132) above the
  * -32 (v134); no type of the mask or the sum (high mask 0 or -1, unsigned, s64 constants) moves
  * them.
+ * Wave 57 (R3, probes/RenderWare_RtFSystDVD_W57R3.py): why the high AND's use is not counted. The
+ * graph builder skips the instructions that were flagged dead before allocation (the high AND and
+ * the high mask's li have no neighbours at all), but not carry writers: the offset's dead subfe
+ * keeps the shared zero (v131) live past the sum and the -32. A carry-writing consumer of the
+ * end's high word (an s64 `end` subtracted in 64 bits, `bytes = end64 - offset`) does keep the
+ * AND alive, but then the deletion after allocation (one pass, top down) keeps the AND (its result
+ * was still used when it was visited) and the low half is a subfc where retail has subf: 140
+ * rows. So retail's dead adde needs the AND flagged dead AND its use counted, which this compiler
+ * does not do in one function: the wave 53 reading (a liveness difference of retail's build)
+ * stands.
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the

@@ -8091,3 +8091,49 @@ form that keeps retail's @N count.
   the m-loop values all come right but list, m and again (live everywhere) also get +1 and swap
   among r27-r29. In the source, an identity inline or a block copy of `TopMatrix()` in ROT, an
   inline `Angle()` for the conversion and `&s_done` in a declared local change no register.
+
+## A reused variable's later web: a copied zero and the frontend slot (wave 57, agent R3)
+
+RenderWare/RwGameCubeRaster links (17/17, main.dol OK; its .data -3 and .sbss -4 are padding) and
+Rt2dPath fn_80476510 matches (36 rows to 0), both through a variable's second web
+(probes/RenderWare_RwGameCubeRaster_W57R3*.py, probes/RenderWare_Rt2dPath_W57R3.py).
+
+- **Later webs sit between the declared locals and the inline expansions' locals.** In
+  fn_80476510 (inlined into itself three times) the nodes test now reads the segment count into
+  `count` (`count = path->numSegment; if (count == -1) nodes = ...;`) before the copy's
+  `count = path->numSegment;`. The copy's count is the second web in the function and in every
+  expansion; alloctrace numbers the four second webs v38-v41, right above the declared locals
+  (v32-v37) and below the expansions' locals (v42 up): the "frontend-temporary slot" colsim asked
+  for in wave 56. A first web that is a single-use value in a compare (wave 53's entry-test
+  assignment) is folded back and makes no web.
+- **A derived counter starts as `mr` of a reused counter's zero, and the li then frees it.** The
+  32-bit tiling rows wanted `li offset,0` second in a block where the first scheduling pass puts
+  every li behind equal-height arithmetic (opcode class). Writing the offset as a counter derived
+  from the function-scope `tile` (already used by the 16-bit case): `tile = 0;` in the row,
+  `line + (RwUInt32)tile * 4` in the loop, `tile++`. Strength reduction makes the product a
+  counter of its own and deletes tile's increments; tile's second web is a temporary, so the code
+  generator's value numbering records its `li 0` and starts the derived counter as `mr` of it
+  (wave 56 R2's rule; a case-local `k`, `x * 4` or a fresh counter give a plain li, 13-15 rows).
+  In pass 0 the li frees the mr and takes cycle 0; the allocator coalesces the two (tile is dead)
+  and deletes the mr, which also schedules the block again; pass 1 keeps the li second. The
+  unsigned product matters: signed or `tile << 2` becomes a walking pointer (24 rows).
+- **Measuring @N per construct.** A marker function with a 10-case switch between two functions
+  makes a jump table whose @N reads the counter there (the label is numbered after all of a
+  function's temporaries). Measured on GC/2.7 C (counts include the labels the front end makes):
+  a `for` loop costs 5, `while` 4, `if` 2, `if`/`else` 3, `do { } while (0)` 4, `&&` or `?:` 3, a
+  variable's second web 1. tile's second web moved fn_8049572C's table from retail's @136 to
+  @137; its 16-bit loop written as `while` (same code) gives it back. fn_804959C0 has 7 more
+  numbers in retail than in our source (table @204 against @197, now @198), so its source differs
+  somewhere that leaves no code.
+- **A dead carry writer keeps its inputs live in the graph; a flagged-dead AND does not.**
+  RtFSystDVD fn_8047AC10 (1 row): the graph builder skips the high AND and the high mask's li
+  (no neighbours at all) but not the offset's dead subfe, which keeps the shared zero live past
+  the -32. A carry-writing consumer of the rounded end's high word (`s64` end subtracted in 64
+  bits) keeps the AND alive, but the deletion after allocation is one top-down pass, so the AND
+  then survives and the low half is a subfc (140 rows): retail's dead adde needs a use counted
+  that this compiler drops. Left NonMatching.
+- **Rt2dPath fn_804754F4 (43 rows) needs a second scheduling pass with retail's registers.**
+  Retail's halving block is a pass-1 order: the r1y product waits for the l1y store (both f2) and
+  the l2y product for the r1y sum's read of f4. Inline wrappers round the recursive call (also
+  writing their parameters) leave no copy to delete; an added byte store (experiment) forces pass
+  1 but on our registers (57-65 rows).
