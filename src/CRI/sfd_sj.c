@@ -55,6 +55,14 @@
  * of the inline's locals with the copy inside gets it above io.  Whole-unit compiler swaps:
  * GC/1.0 to 1.2.5n give 7/27, 3.0a3 and 3.0a5 13/27, 1.3 to 2.6 the same objects as 2.7.
  * probes/CRI_sfd_sj_W56C5*.py.
+ * Wave 57 (agent C5): fn_803EF790 and fn_803EF558 match at level 4 and the unit links.  The fold
+ * is GC/2.7's add propagation, which is all or nothing per pointer: one use it cannot fold (a
+ * copy, a compare, a second definition reaching a later use) keeps io = h + 0x1320 whole.  The
+ * front end removes plain copies of io before the back end sees them, so the copy is kept with
+ * opt_propagation off on the outer function and restored into io in the second-chunk branch
+ * (a no-op whose copies coalesce, see SfdSjPutN).  rest is declared first, c1/c2 ahead of
+ * ck1/ck2 (opt_propagation off lays the frame out in declaration order), and fn_803EF558's
+ * SJ reload is a local of its own (sj2) with SfdSjGetAll written out.  probes/CRI_sfd_sj_W57C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -462,16 +470,21 @@ s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
 
 #pragma opt_propagation reset
 
+/* 'io = save' changes nothing at run time.  Under opt_propagation off in the caller the copy
+ * reaches the back end as a second definition of io, so GC/2.7's add propagation cannot fold
+ * io = h + 0x1320 into the later displacements (retail keeps io in its own register); the two
+ * copies coalesce and cost no code.  rest is declared first for its register (r26). */
 static inline s32 SfdSjPutN(SfdSjHn *hn, s32 i, s32 n) {
+    s32 rest;
     s32 err = 0;
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdTrnIo *io = &h->ent[0].io;
+    SfdTrnIo *save = io;
     SfdSj *sj = io->u.s.cprm.sj;
     SfdChunk ck1;
     SfdChunk ck2;
-    s32 rest;
     if (n == 0) {
-        return err;
+        return 0;
     }
     if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
@@ -485,6 +498,7 @@ static inline s32 SfdSjPutN(SfdSjHn *hn, s32 i, s32 n) {
         if (ck1.len < rest) {
             err = fn_803F1478(hn, 0xFF00040B);
         }
+        io = save;
     }
     if (io->cnt0 >= 0) {
         io->cnt0 += n;
@@ -493,22 +507,30 @@ static inline s32 SfdSjPutN(SfdSjHn *hn, s32 i, s32 n) {
     return err;
 }
 
+#pragma opt_propagation off
 s32 fn_803EF790(SfdSjHn *hn, s32 i, s32 n) {
     return SfdSjPutN(hn, i, n);
 }
+#pragma opt_propagation reset
 
+/* The same io copy as SfdSjPutN.  SfdSjGetAll is written out here: through the inline the
+ * reloaded SJ coalesces into the inline's parameter, which numbers below rest and is coloured
+ * r25; as a local of its own (sj2) it takes retail's r26.  c1/c2 come first for the frame. */
 static inline s32 SfdSjGetN(SfdSjHn *hn, s32 i, s32 n) {
+    s32 rest;
     s32 err = 0;
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdTrnIo *io = &h->ent[0].io;
+    SfdTrnIo *save = io;
     SfdSj *sj = io->u.s.cprm.sj;
-    SfdChunk ck1;
-    SfdChunk ck2;
+    SfdSj *sj2;
     SfdChunk c1;
     SfdChunk c2;
-    s32 rest;
+    SfdChunk ck1;
+    SfdChunk ck2;
+    s32 num;
     if (n == 0) {
-        return err;
+        return 0;
     }
     if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
@@ -522,10 +544,20 @@ static inline s32 SfdSjGetN(SfdSjHn *hn, s32 i, s32 n) {
         if (ck1.len < rest) {
             err = fn_803F1478(hn, 0xFF00040B);
         }
+        io = save;
     }
     if (i == 1) {
-        sj = io->u.s.cprm.sj;
-        SfdSjGetAll(sj, 1, &c1, &c2);
+        sj2 = io->u.s.cprm.sj;
+        num = sj2->vt->getnum(sj2, 1);
+        sj2->vt->getchunk(sj2, 1, 0x7FFFFFFF, &c1);
+        if (c1.len < num) {
+            sj2->vt->getchunk(sj2, 1, 0x7FFFFFFF, &c2);
+            sj2->vt->ungetchunk(sj2, 1, &c2);
+        } else {
+            c2.data = NULL;
+            c2.len = 0;
+        }
+        sj2->vt->ungetchunk(sj2, 1, &c1);
         if ((io->u.s.lo < (u32)c1.data || io->u.s.lo >= (u32)c1.data + c1.len) &&
             (io->u.s.lo < (u32)c2.data || io->u.s.lo >= (u32)c2.data + c2.len)) {
             io->u.s.lo = 0;
@@ -539,9 +571,11 @@ static inline s32 SfdSjGetN(SfdSjHn *hn, s32 i, s32 n) {
     return err;
 }
 
+#pragma opt_propagation off
 s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
     return SfdSjGetN(hn, i, n);
 }
+#pragma opt_propagation reset
 
 void fn_803EF4F4(SfdSjHn *hn, s32 i, s32 *a, s32 *b) {
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));

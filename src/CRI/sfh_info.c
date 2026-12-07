@@ -51,7 +51,12 @@
  * mw_version): GC/1.0, 1.1, 1.1p1, 1.2.5 and 1.2.5n keep 5 of the 28 functions and still emit
  * stwbrx; 1.3, 1.3.2r and 2.0p1 give GC/2.7's object (21/28); the 3.0a3 and 3.0a5 builds drop the
  * stwbrx rule (the word in r6, as retail) but match none of the 28 (prologues, scheduling and
- * colouring all move).  No installed compiler builds the file. */
+ * colouring all move).  No installed compiler builds the file.
+ * Wave 57 (agent C5): on wave 55's defer_codegen/peephole base with the __rlwinm/__rlwimi chain
+ * (fn_8040102C 5 rows: the word in r5, retail r6) the chain as separate temporaries, nested, on a
+ * copied input, through a pointer, into a block temporary or from a volatile read keeps the word
+ * in r5 (r0 through the pointer): data dies at the load, so nothing in r5 is a neighbour of the
+ * word.  probes/CRI_sfh_info_W57C5.py. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 

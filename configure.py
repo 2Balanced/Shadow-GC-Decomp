@@ -1204,7 +1204,7 @@ config.libs = [
             Object(NonMatching, "CRI/sfd_mpv.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_mpvtbl.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_sfh.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfd_sj.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_sj.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             # Range c4 (wave 45): CRI MPV, 0x803D6FC0..0x803E0CB4.
             Object(Matching, "CRI/mpv_ver.c", cflags=cflags_cri_mpv),
             Object(Matching, "CRI/mpv_sc.c", cflags=cflags_cri_mpv),
