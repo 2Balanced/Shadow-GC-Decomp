@@ -75,16 +75,16 @@ class HomingJump : public Behavior {
     HomingJump(const boost::shared_ptr<PlayerBase> &player);
     virtual ~HomingJump();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008679C(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80086798();
 
-    static const char *s_name;
+    static const char *lbl_805E42E8;
 
     /* 0x1C */ s32 m_step;   /* 0 while the push lasts, then 1 */
     /* 0x20 */ float m_time; /* the push's time left */
@@ -92,9 +92,9 @@ class HomingJump : public Behavior {
 };
 SIZE_ASSERT(HomingJump, 0x30);
 
-const char *HomingJump::s_name = "HomingJump";
+const char *HomingJump::lbl_805E42E8 = "HomingJump";
 
-HomingJump::HomingJump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 9) {}
+HomingJump::HomingJump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E42E8, 9) {}
 
 HomingJump::~HomingJump() {}
 
@@ -102,7 +102,7 @@ bool HomingJump::vf_0x0C(int prevId, const InitializeArgs &args) {
     return prevId != 9;
 }
 
-void HomingJump::Enter(int prevId, const InitializeArgs &args) {
+void HomingJump::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsHomingJump &jump = dynamic_cast<const InitializeArgsHomingJump &>(args);
     Vec3f direction;
     fn_800091EC(&direction, reinterpret_cast<const Vec3f *>(&jump.m_direction));
@@ -130,7 +130,7 @@ void HomingJump::Enter(int prevId, const InitializeArgs &args) {
     fn_8034DF48(1, m_player.get()->field_0x54);
 }
 
-void HomingJump::Leave(int nextId) {
+void HomingJump::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_8006127C(&m_player.get()->m_flags, 2);
     fn_8006127C(&m_player.get()->m_flags, 6);
@@ -140,7 +140,7 @@ void HomingJump::Leave(int nextId) {
 
 void HomingJump::vf_0x18(CharCommand *command) {}
 
-void HomingJump::Update(float dt) {
+void HomingJump::vf_0x1C(float dt) {
     switch (m_step) {
     case 0:
         m_time -= dt;
@@ -162,15 +162,15 @@ void HomingJump::Update(float dt) {
     }
 }
 
-Behavior *HomingJump::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *HomingJump::fn_8008679C(const boost::shared_ptr<PlayerBase> &player) {
     return new HomingJump(player);
 }
 
-void HomingJump::Release() {}
+void HomingJump::fn_80086798() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds HomingJump by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B04CC = {
-    Player::Behavior::HomingJump::Create, Player::Behavior::HomingJump::Release, 0};
+    Player::Behavior::HomingJump::fn_8008679C, Player::Behavior::HomingJump::fn_80086798, 0};

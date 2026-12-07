@@ -49,12 +49,12 @@ struct UnkStageTable_800CBAA4 {
 };
 
 /* What the file system's load request takes (struct name unknown; as in Game/FogTable.h). */
-struct ResultRequest {
+struct UnkResultRequest_8020312C {
     /* 0x00 */ const char *m_path;
     /* 0x04 */ void *m_data;
     /* 0x08 */ u32 m_size;
     /* 0x0C */ void *m_user;
-    /* 0x10 */ void (*m_callback)(ResultRequest *request);
+    /* 0x10 */ void (*m_callback)(UnkResultRequest_8020312C *request);
 };
 
 class UnkFileSystem_800371D8;
@@ -62,14 +62,14 @@ class UnkFileSystem_800371D8;
 extern "C" {
 /* The file system, a load request to it, and the release of loaded data (as in Game/FogTable.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, ResultRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkResultRequest_8020312C *request, int arg2);
 void fn_80049B34(void *data);
 /* The language suffixes "_JP", "_EN", ... (indexed by UnkGameState_8057D6A0::m_language). */
 extern const char *lbl_8051D528[];
 /* Which of an entry's two layouts the screen uses (meaning unknown). */
 extern s32 lbl_805EE690;
 /* Loads a project from data in memory (behaviour inferred). */
-void fn_8036DB70(Chao::CSD::CProject *project, void *data, u32 size, int arg3);
+void fn_8036DB70(Chao::CSD::UnkCProject_8003E808 *project, void *data, u32 size, int arg3);
 /* A scene of the object a project handle holds, by name (behaviour inferred). */
 RCPtr<CScene> fn_8036F470(void *object, const char *name);
 /* The stage table (see Game/CenFile.cpp). */
@@ -254,20 +254,20 @@ class ResultTask : public Task {
     virtual void Tick(float dt);
 
     /* Starts loading the project and makes the number display (name inferred). */
-    bool Init();
+    bool fn_80203328();
     /* The load request's callback (name inferred). */
-    static void OnLoaded(ResultRequest *request);
+    static void fn_8020312C(UnkResultRequest_8020312C *request);
     /* Draws the lines shown so far (name inferred). */
-    void DrawLines();
+    void fn_80202BA0();
     /* Shows the next line when its time has come; returns whether the list has ended (name
      * inferred). */
-    bool Advance(float dt);
+    bool fn_80202ADC(float dt);
     /* Shows the rank (name inferred). */
     void fn_802028D0();
     /* Computes the time bonus and the total (name inferred). */
     void fn_802026EC();
 
-    /* 0x28 */ Chao::CSD::CProject m_project;
+    /* 0x28 */ Chao::CSD::UnkCProject_8003E808 m_project;
     /* 0x74 */ TPjsSceneTour m_main;
     /* 0x88 */ TPjsSceneTour m_rankScene;
     /* 0x9C */ s32 m_kind;
@@ -284,7 +284,7 @@ class ResultTask : public Task {
 SIZE_ASSERT(ResultTask, 0xC8);
 
 // lbl_80583B88: request
-static ResultRequest lbl_80583B88;
+static UnkResultRequest_8020312C lbl_80583B88;
 
 /* RCPtr comparison (name inferred): equal when both hold the same object, or both hold none. It
  * returns int: retail tests the stored result as a word, not as a bool. */
@@ -309,7 +309,7 @@ inline bool operator!=(const UnkCsdHandle_80042DF0 &a, const UnkCsdHandle_80042D
 /* Stands in for the handle's inline assignment (Assign, out of line in retail at 0x80042A90): calling
  * an inline function keeps the copy constructor below out of line, as retail has it at 0x802032F0. */
 inline void AssignHandle(UnkCsdHandle_80042DF0 *handle, const UnkCsdHandle_80042DF0 &other) {
-    handle->Assign(other);
+    handle->fn_80042A90(other);
 }
 
 inline UnkCsdHandle_80042DF0::UnkCsdHandle_80042DF0(const UnkCsdHandle_80042DF0 &other) : m_object(0) {
@@ -318,7 +318,7 @@ inline UnkCsdHandle_80042DF0::UnkCsdHandle_80042DF0(const UnkCsdHandle_80042DF0 
 
 ResultTask::ResultTask(Task *parent, int kind) : Task(parent), m_kind(kind) {
     m_name = "ResultTask";
-    Init();
+    fn_80203328();
     m_soundTimer = 1.0833334f;
     m_voiceTimer = 1.0f;
 }
@@ -327,8 +327,8 @@ ResultTask::~ResultTask() {}
 
 void ResultTask::Tick(float dt) {
     if (m_state != STATE_LOADING) {
-        u8 mainEnded = m_main.Update(false);
-        u8 rankEnded = m_rankScene.Update(false);
+        u8 mainEnded = m_main.fn_8003D914(false);
+        u8 rankEnded = m_rankScene.fn_8003D914(false);
         bool ended = mainEnded + rankEnded != 0;
         if (lbl_8057D6A0.field_0x149) {
             fn_8036D94C(&m_project);
@@ -342,14 +342,14 @@ void ResultTask::Tick(float dt) {
             }
             break;
         case STATE_COUNTING:
-            DrawLines();
-            if (Advance(dt)) {
+            fn_80202BA0();
+            if (fn_80202ADC(dt)) {
                 fn_802028D0();
                 m_state = STATE_RANK;
             }
             break;
         case STATE_RANK:
-            DrawLines();
+            fn_80202BA0();
             m_timer -= dt;
             m_soundTimer -= dt;
             if (m_soundTimer <= 0.0f) {
@@ -374,11 +374,11 @@ void ResultTask::Tick(float dt) {
             } else {
                 m_voiceTimer -= dt;
             }
-            DrawLines();
+            fn_80202BA0();
             break;
         case 5:
         case 6:
-            DrawLines();
+            fn_80202BA0();
             break;
         case STATE_FAILED:
             break;
@@ -386,7 +386,7 @@ void ResultTask::Tick(float dt) {
     }
 }
 
-bool ResultTask::Init() {
+bool ResultTask::fn_80203328() {
     char path[64];
     /* A loop of one pass: inside it GC/2.7 keeps the game state's address in r6 and forms the
      * format's address before it reads the language, as retail does; without the loop the two
@@ -398,7 +398,7 @@ bool ResultTask::Init() {
     lbl_80583B88.m_data = 0;
     lbl_80583B88.m_size = 0;
     lbl_80583B88.m_user = this;
-    lbl_80583B88.m_callback = OnLoaded;
+    lbl_80583B88.m_callback = fn_8020312C;
     fn_80045044(fn_800371D8(), &lbl_80583B88, 1);
     m_display = boost::shared_ptr<TGiNumberDisplay>(new TGiNumberDisplay);
     fn_800BCEA8(m_display.get(), lbl_805EE68C, "ad_hpasc1");
@@ -407,7 +407,7 @@ bool ResultTask::Init() {
     return true;
 }
 
-void ResultTask::OnLoaded(ResultRequest *request) {
+void ResultTask::fn_8020312C(UnkResultRequest_8020312C *request) {
     ResultTask *task = (ResultTask *)request->m_user;
     if (request->m_data == 0) {
         task->m_state = STATE_FAILED;
@@ -419,9 +419,9 @@ void ResultTask::OnLoaded(ResultRequest *request) {
     if (handle != UnkCsdHandle_80042DF0(0)) {
         task->m_main.fn_800BAC10(fn_8036F470(handle.Get(), "Main"));
         task->m_rankScene.fn_800BAC10(fn_8036F470(handle.Get(), "Rank"));
-        task->m_main.Reset();
-        task->m_rankScene.Reset();
-        task->m_main.Play(lbl_80543BE8[task->m_kind], 1);
+        task->m_main.fn_8003D9B0();
+        task->m_rankScene.fn_8003D9B0();
+        task->m_main.fn_8003DA58(lbl_80543BE8[task->m_kind], 1);
         task->m_state = STATE_OPENING;
         task->m_timer = 1.6666666f;
         task->m_shown = 0;
@@ -430,7 +430,7 @@ void ResultTask::OnLoaded(ResultRequest *request) {
     task->m_state = STATE_FAILED;
 }
 
-void ResultTask::DrawLines() {
+void ResultTask::fn_80202BA0() {
     char text[36];
     for (int i = 0; i < m_shown; i++) {
         ResultLayout *layout = &m_entries[i].m_layouts[lbl_805EE690];
@@ -501,7 +501,7 @@ void ResultTask::DrawLines() {
     }
 }
 
-bool ResultTask::Advance(float dt) {
+bool ResultTask::fn_80202ADC(float dt) {
     m_timer -= dt;
     if (m_timer <= 0.0f) {
         m_shown++;
@@ -516,7 +516,7 @@ bool ResultTask::Advance(float dt) {
 
 // fn_802028D0: show rank
 void ResultTask::fn_802028D0() {
-    RCPtr<CNode> node = fn_803666B4(m_rankScene.GetScene().Get(), "rank_alphabet");
+    RCPtr<CNode> node = fn_803666B4(m_rankScene.fn_8003CBEC().Get(), "rank_alphabet");
     if (node == RCPtr<CNode>(0)) {
         m_state = STATE_FAILED;
         return;
@@ -552,7 +552,7 @@ void ResultTask::fn_802028D0() {
         }
     }
     fn_8036AD14(node.Get(), rank);
-    m_rankScene.Play("RankOpen", 1);
+    m_rankScene.fn_8003DA58("RankOpen", 1);
     lbl_8057D6A0.m_rank = rank;
 }
 

@@ -217,7 +217,7 @@ class ResourceManagerTask : public Task {
     virtual ~ResourceManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E34E8;
 };
 SIZE_ASSERT(ResourceManagerTask, 0x28);
 
@@ -229,7 +229,7 @@ ResourceManager *fn_80012308(void);
 void fn_80012A30(ResourceManager *manager, float dt);
 }
 
-const char *ResourceManagerTask::s_taskName = "ResourceManagerTask";
+const char *ResourceManagerTask::lbl_805E34E8 = "ResourceManagerTask";
 UnkResourceManager_800122D4::UnkResourceManager_800122D4() {
     m_resources.clear();
     m_loading = 0;
@@ -247,8 +247,8 @@ extern "C" void fn_80012A30(ResourceManager *manager, float dt) {
     ResourceManager::ResourceMap::iterator it;
     manager->m_loading = 0;
     for (it = manager->m_resources.begin(); it != manager->m_resources.end(); ++it) {
-        if ((*it).second->GetState() != 3) {
-            (*it).second->Load();
+        if ((*it).second->vf_0x14() != 3) {
+            (*it).second->vf_0x0C();
             manager->m_loading++;
         }
     }
@@ -283,7 +283,7 @@ extern "C" int fn_800128D8(ResourceManager *manager, Resource *resource) {
 extern "C" void fn_800127F8(ResourceManager *manager, int id) {
     ResourceManager::ResourceMap::iterator it = manager->m_resources.find(id);
     if (it != manager->m_resources.end()) {
-        (*it).second->Release();
+        (*it).second->vf_0x10();
         delete (*it).second;
         manager->m_resources.erase(id);
     }
@@ -344,13 +344,13 @@ extern "C" void *fn_80012510(ResourceManager *manager, int id, int index) {
 extern "C" int fn_80012408(ResourceManager *manager, int id) {
     ResourceManager::ResourceMap::iterator it = manager->m_resources.find(id);
     if (it != manager->m_resources.end()) {
-        return (*it).second->GetState();
+        return (*it).second->vf_0x14();
     }
     return 4;
 }
 
 ResourceManagerTask::ResourceManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E34E8;
     m_flags |= 0x100;
 }
 

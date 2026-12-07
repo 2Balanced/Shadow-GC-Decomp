@@ -43,9 +43,9 @@ class EffectGlobalParam : public EffectElement {
                       EffectManager *manager);
     virtual ~EffectGlobalParam();
     /* Advances the blend factor by dt (0x8042A5EC). */
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
     /* Draws nothing (0x801D0FC0). */
-    virtual void Draw() {}
+    virtual void vf_0x10() {}
 
 #ifndef EFFECT_ELEMENT_FULL
     /* 0x054 */ u8 field_0x54[0xFC - 0x54];
@@ -66,7 +66,7 @@ class EffectGlobalParamRW3 : public ::Effect::System::EffectGlobalParam {
                          ::Effect::System::EffectLaunchInfo *info,
                          ::Effect::System::EffectManager *manager);
     virtual ~EffectGlobalParamRW3();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
 #ifdef EFFECT_GLOBAL_PARAM_RW3_FULL
     /* The settings of the manager's screen filters (Game/EffectFilterParams.h) the effect blends
@@ -98,7 +98,7 @@ class EffectGlobalParamUSA : public ::Effect::RW3::EffectGlobalParamRW3 {
                          ::Effect::System::EffectLaunchInfo *info,
                          ::Effect::System::EffectManager *manager);
     virtual ~EffectGlobalParamUSA();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x1F4 */ UnkFogParam_8002893C m_savedFog;  /* the manager's fog when the effect started */
     /* 0x200 */ UnkFogParam_8002893C m_targetFog; /* the effect's fog */

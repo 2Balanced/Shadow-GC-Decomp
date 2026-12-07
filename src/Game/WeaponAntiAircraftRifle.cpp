@@ -14,7 +14,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -26,7 +26,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -47,7 +47,7 @@ extern boost::shared_ptr<CharInfo> lbl_805EF980;
 static const char *s_taskName = "AntiAircraftRifle";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804ACA34[] = {
     {-1, 0x2328, 0x3C, -1, 0, 0},
 };
 
@@ -55,7 +55,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F1E40[] = {0x2329, 0x2332};
 
 // lbl_804ACA4C: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804ACA4C = {s_effects, 1, lbl_805F1E40, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804ACA4C = {lbl_804ACA34, 1, lbl_805F1E40, 2};
 
 // lbl_804ACA5C: item effects
 static const UnkWeaponEffect_80063428 lbl_804ACA5C[] = {
@@ -76,13 +76,13 @@ class AntiAircraftRifle : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804ACA4C);
     }
     virtual ~AntiAircraftRifle();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_8005C1B0(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_8005C170();
 };
 SIZE_ASSERT(AntiAircraftRifle, 0x3C);
 
@@ -95,7 +95,7 @@ inline float Span(float length) {
 }
 
 /* Plays the firing sound and muzzle flash at a muzzle matrix for owner. */
-static void PlayFireEffect(const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner);
+static void fn_8005C2B8(const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner);
 
 namespace Weapon {
 
@@ -103,27 +103,27 @@ AntiAircraftRifle::~AntiAircraftRifle() {
     delete m_model;
 }
 
-void AntiAircraftRifle::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void AntiAircraftRifle::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void AntiAircraftRifle::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void AntiAircraftRifle::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float AntiAircraftRifle::Fire(const Vec3f *aim) {
+float AntiAircraftRifle::vf_0x30(const Vec3f *aim) {
     fn_80051C34(m_type, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect(m_model->fn_80063234(0), lbl_805EF980);
+    fn_8005C2B8(m_model->fn_80063234(0), lbl_805EF980);
     fn_8005E418(m_model->fn_80063234(1), 0xDE, m_owner);
     fn_8005EB94(1);
     return 1.0f / 6.0f;
 }
 
-float AntiAircraftRifle::FireAt(const Vec3f *aim, const Vec3f *target) {
+float AntiAircraftRifle::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(m_type, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect(m_model->fn_80063234(0), lbl_805EF980);
+    fn_8005C2B8(m_model->fn_80063234(0), lbl_805EF980);
     fn_8005E418(m_model->fn_80063234(1), 0xDE, m_owner);
     fn_8005EB94(1);
     return 1.0f / 6.0f;
@@ -131,7 +131,7 @@ float AntiAircraftRifle::FireAt(const Vec3f *aim, const Vec3f *target) {
 
 } // namespace Weapon
 
-static void PlayFireEffect(const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner) {
+static void fn_8005C2B8(const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     fn_801D53C4(fn_80053164(), 0x200B, &position, 0, 1, 0, 0);
@@ -139,38 +139,38 @@ static void PlayFireEffect(const Mtx34f *muzzle, const boost::weak_ptr<CharInfo>
 }
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_8005C26C() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x3C, 0);
     fn_80051CC8(4);
     fn_8005B760(4);
 }
 
-static void Finalize() {
+static void fn_8005C234() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(4);
 }
 
-Weapon::WeaponBase *Weapon::AntiAircraftRifle::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::AntiAircraftRifle::fn_8005C1B0(const boost::weak_ptr<CharInfo> &owner) {
     return new AntiAircraftRifle(owner);
 }
 
-Weapon::Item *Weapon::AntiAircraftRifle::CreateItem() {
+Weapon::Item *Weapon::AntiAircraftRifle::fn_8005C170() {
     return new Item(&lbl_804ACA74);
 }
 
 /* The type record's firing effect, with no owner. */
 // fn_8005C0E4: fire effect
 static void fn_8005C0E4(const Mtx34f *muzzle) {
-    PlayFireEffect(muzzle, lbl_805EF980);
+    fn_8005C2B8(muzzle, lbl_805EF980);
 }
 
 UnkWeaponTaskInfo lbl_8051E410 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00CB0400, 0, 0,
+    s_taskName, fn_8005C26C, fn_8005C234, 0, 0, 0x80, 0x00CB0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051E434 = {
-    s_taskName, Weapon::AntiAircraftRifle::Instantiate, Weapon::AntiAircraftRifle::CreateItem, fn_8005C0E4,
+    s_taskName, Weapon::AntiAircraftRifle::fn_8005C1B0, Weapon::AntiAircraftRifle::fn_8005C170, fn_8005C0E4,
     Span(1.0f), Span(5.0f), 0x1E, 1, 0x2002, 0.66666f, 0.5f, 0,
 };
 

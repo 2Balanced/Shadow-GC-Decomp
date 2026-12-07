@@ -35,7 +35,7 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 /* The path of a localized file (behaviour inferred). */
 const char *fn_800C02CC(const char *name);
 /* Loads a texture list file into resource (behaviour inferred). */
-void fn_800422A8(Chao::CSD::CProject *resource, const char *file);
+void fn_800422A8(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
 /* The player's command and vehicle kinds (behaviour inferred). */
 int fn_8016EEC8(UnkPlayerInfo_80178B5C *player);
 int fn_8016EED0(UnkPlayerInfo_80178B5C *player);
@@ -50,7 +50,7 @@ struct TGiCommand {
 };
 
 /* The state of a player's window (name inferred). */
-struct TGiCommandState {
+struct UnkTGiCommandState_801FE09C {
     /* 0x00 */ TGiCommand m_weapon;
     /* 0x08 */ TGiCommand m_car;
     /* 0x10 */ u8 m_open;
@@ -104,15 +104,15 @@ class TGiCommandWindowImpl {
     ~TGiCommandWindowImpl();
 
     /* Puts project's scenes at their first frames (name inferred). */
-    void fn_801FECE8(Chao::CSD::CProject *project);
+    void fn_801FECE8(Chao::CSD::UnkCProject_8003E808 *project);
     /* Advances the windows (name inferred). */
-    void Tick(float dt);
+    void fn_801FEC04(float dt);
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_801FE930(RednerDrawArgs &args);
     /* Opens and closes player's window on project (name inferred). */
     // fn_801FE09C: update window
-    void fn_801FE09C(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
-                      TGiCommandState *state);
+    void fn_801FE09C(Chao::CSD::UnkCProject_8003E808 *project, UnkPlayerInfo_80178B5C *player,
+                      UnkTGiCommandState_801FE09C *state);
 
     /* The weapon command player shows (name inferred). */
     TGiCommand fn_801FE84C(UnkPlayerInfo_80178B5C *player);
@@ -120,8 +120,8 @@ class TGiCommandWindowImpl {
     TGiCommand fn_801FE72C(UnkPlayerInfo_80178B5C *player);
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_projects[2];
-    /* 0x10 */ TGiCommandState m_states[2];
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_projects[2];
+    /* 0x10 */ UnkTGiCommandState_801FE09C m_states[2];
     /* 0x40 */ boost::shared_ptr<TGiNumberDisplay> m_numbers[2];
 };
 
@@ -154,9 +154,9 @@ SIZE_ASSERT(TGiCommandWindow, 0x2C);
 
 TGiCommandWindowImpl::TGiCommandWindowImpl() {
     m_render = fn_8004E24C(fn_80046178()->field_0x54);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiCommandWindowImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiCommandWindowImpl::fn_801FE930, this, _1));
 
-    m_projects[0] = new Chao::CSD::CProject();
+    m_projects[0] = new Chao::CSD::UnkCProject_8003E808();
     fn_8036E114(m_projects[0], fn_800423B8(fn_8003F8D4(), "CsdFiles/CommandWindow", 0));
     fn_8036D598(m_projects[0], 0);
     fn_801FECE8(m_projects[0]);
@@ -170,7 +170,7 @@ TGiCommandWindowImpl::TGiCommandWindowImpl() {
 
     m_projects[1] = 0;
     if (lbl_8057D6A0.m_twoPlayer) {
-        m_projects[1] = new Chao::CSD::CProject();
+        m_projects[1] = new Chao::CSD::UnkCProject_8003E808();
         fn_8003F8D4();
         fn_800422A8(m_projects[0], fn_800C02CC("CsdFiles/2P_CommnandWindow"));
         fn_8036E114(m_projects[1], fn_800423B8(fn_8003F8D4(), "CsdFiles/2P_CommandWindow", 0));
@@ -207,7 +207,7 @@ TGiCommandWindowImpl::~TGiCommandWindowImpl() {
  * is the kept shape). An extra use of project at the end of the function, or one string fewer
  * through the base, also gives retail's pair. */
 // fn_801FECE8: init project
-void TGiCommandWindowImpl::fn_801FECE8(Chao::CSD::CProject *project) {
+void TGiCommandWindowImpl::fn_801FECE8(Chao::CSD::UnkCProject_8003E808 *project) {
     RCPtr<CScene> scene;
 
     scene = fn_8036D660(project, "Window");
@@ -248,7 +248,7 @@ void TGiCommandWindowImpl::fn_801FECE8(Chao::CSD::CProject *project) {
     fn_80365B40(scene.Get(), 1);
 }
 
-void TGiCommandWindowImpl::Tick(float dt) {
+void TGiCommandWindowImpl::fn_801FEC04(float dt) {
     m_states[0].m_time += dt;
     m_states[1].m_time += dt;
     if (lbl_8057D6A0.m_twoPlayer) {
@@ -264,7 +264,7 @@ void TGiCommandWindowImpl::Tick(float dt) {
     }
 }
 
-void TGiCommandWindowImpl::Draw(RednerDrawArgs &args) {
+void TGiCommandWindowImpl::fn_801FE930(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible) {
         for (int i = 0; i < 2; i++) {
             if (m_projects[i] != 0) {
@@ -400,11 +400,11 @@ TGiCommand TGiCommandWindowImpl::fn_801FE72C(UnkPlayerInfo_80178B5C *player) {
  * (probes/Game_TGiCommandWindow_W41b.py); the inner test as a negated or, through a conditional,
  * the outer test split by a goto, the RCPtr getters written out, the car command through a named
  * temporary and the scoped optimizer pragmas (probes/Game_TGiCommandWindow_W43b.py, _W43c.py). */
-void TGiCommandWindowImpl::fn_801FE09C(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
-                                        TGiCommandState *state) {
+void TGiCommandWindowImpl::fn_801FE09C(Chao::CSD::UnkCProject_8003E808 *project, UnkPlayerInfo_80178B5C *player,
+                                        UnkTGiCommandState_801FE09C *state) {
     RCPtr<CScene> scene;
     RCPtr<CNode> node;
-    TGiCommandState next;
+    UnkTGiCommandState_801FE09C next;
 
     scene = fn_8036D660(project, "Window");
     if (scene.Get() == 0 || !scene->IsEnd()) {
@@ -487,5 +487,5 @@ TGiCommandWindow::TGiCommandWindow(Task *parent) : Task(parent), m_impl(new TGiC
 TGiCommandWindow::~TGiCommandWindow() {}
 
 void TGiCommandWindow::Tick(float dt) {
-    m_impl->Tick(dt);
+    m_impl->fn_801FEC04(dt);
 }

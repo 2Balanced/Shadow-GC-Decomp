@@ -81,7 +81,7 @@ void PostManageTask::Tick(float dt) {
 // fn_802979D0: set camera target
 static void fn_802979D0(UnkCameraManager_80009548 *manager, int index,
                             PJSCamera::PJSCameraTargetInfo *info) {
-    fn_8000D0F0(manager, index)->m_target->Assign(*info);
+    fn_8000D0F0(manager, index)->m_target->vf_0x0C(*info);
 }
 
 // fn_80297798: post manage

@@ -28,7 +28,7 @@ using namespace AdvReal::StaffRoll;
 // lbl_805FA218: white
 static const RwRGBA lbl_805FA218 = {255, 255, 255, 255};
 
-Font::Font(Context *context, RwTexDictionary *textures) {
+UnkFont_803424B0::UnkFont_803424B0(Context *context, RwTexDictionary *textures) {
     File *file = context->m_file;
     m_baseScale = file->m_scale;
     m_scale = m_baseScale;
@@ -46,21 +46,21 @@ Font::Font(Context *context, RwTexDictionary *textures) {
     m_offsetX = 0;
 }
 
-Font::~Font() {}
+UnkFont_803424B0::~UnkFont_803424B0() {}
 
-void Font::SetOffset(s32 x, s32 y) {
+void UnkFont_803424B0::fn_80342DB8(s32 x, s32 y) {
     m_offsetX = x;
     m_offsetY = y;
 }
 
-void Font::SetColor(const RwRGBA &color) {
+void UnkFont_803424B0::fn_80342D7C(const RwRGBA &color) {
     for (int i = 0; i < 4; i++) {
         m_vertices[i].emissiveColor = color;
     }
 }
 
 // fn_80342CDC: bind texture
-void Font::fn_80342CDC() {
+void UnkFont_803424B0::fn_80342CDC() {
     RwTexture *texture = fn_8048CFFC(m_textures, "font");
     if (texture != 0) {
         RwRaster *raster = texture->raster;
@@ -71,7 +71,7 @@ void Font::fn_80342CDC() {
 }
 
 // fn_80342B94: draw line
-void Font::fn_80342B94(const Line *line) {
+void UnkFont_803424B0::fn_80342B94(const Line *line) {
     m_scale = m_baseScale;
     s32 x = line->m_x + m_offsetX;
     if (line->m_type != 2) {
@@ -99,7 +99,7 @@ void Font::fn_80342B94(const Line *line) {
 }
 
 // fn_80342960: draw glyph
-void Font::fn_80342960(s32 *x, s32 y, u8 c) {
+void UnkFont_803424B0::fn_80342960(s32 *x, s32 y, u8 c) {
     const Glyph *glyph = GetGlyph(c);
     if (glyph != 0) {
         s32 right = *x + (s32)(glyph->m_width * m_scale);
@@ -130,7 +130,7 @@ void Font::fn_80342960(s32 *x, s32 y, u8 c) {
 }
 
 // fn_80342794: draw logo
-void Font::fn_80342794(s32 x, s32 y, const char *text) {
+void UnkFont_803424B0::fn_80342794(s32 x, s32 y, const char *text) {
     const char *name;
     switch (lbl_8057D6A0.m_region) {
     case 0:
@@ -232,7 +232,7 @@ static inline u8 ParseHex(const char *text) {
  * opt_pointer_analysis on/off do not change it. `switch (p[-1])` gives 97 rows (retail's
  * prologue order needs p formed before the switch load). */
 // fn_803424B0: parse escape
-const char *Font::fn_803424B0(const char *text) {
+const char *UnkFont_803424B0::fn_803424B0(const char *text) {
     const char *p = text + 1;
     switch (*text) {
     case 'C': {

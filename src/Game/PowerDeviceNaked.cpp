@@ -227,25 +227,25 @@ class PowerDeviceNaked : public Gadget {
   public:
     PowerDeviceNaked(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~PowerDeviceNaked();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800D4960(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800D3B2C(UnkPlacement_800C9CD0 *owner);
     /* Places the models, the target and the positioned object at the character info. */
-    void RebuildTransform();
+    void fn_800D3A44();
     /* Starts what state shows (0 standing, 1 broken). */
-    void EnterState(int state);
+    void fn_800D3E74(int state);
     /* Shows the damage level in the core's colours and particles. */
     void fn_800D3904();
     /* The callback of the core's attack collision. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800D36DC(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E4EB8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -263,7 +263,7 @@ class PowerDeviceNaked : public Gadget {
 };
 SIZE_ASSERT(PowerDeviceNaked, 0x90);
 
-const char *PowerDeviceNaked::s_taskName = "PowerDeviceNaked";
+const char *PowerDeviceNaked::lbl_805E4EB8 = "PowerDeviceNaked";
 
 extern "C" void fn_800D49B8(void) {
     fn_8006B474("POWERDEVICENAKED.BIN", 1);
@@ -271,19 +271,19 @@ extern "C" void fn_800D49B8(void) {
 
 extern "C" void fn_800D49B4(void) {}
 
-void PowerDeviceNaked::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceNaked::fn_800D4960(UnkPlacement_800C9CD0 *owner) {
     new PowerDeviceNaked(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 PowerDeviceNaked::PowerDeviceNaked(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_blinkTime(0.0f), m_state(0), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E4EB8;
     m_chara = fn_8015CD90(0x32, 4);
     m_chara->field_0x30 = 1;
     if (owner->m_adapterState == 0) {
         fn_800C9930(m_owner, new PowerDeviceNakedSetState);
     }
-    ReadPlacement(owner);
+    fn_800D3B2C(owner);
     m_model = fn_8015F800(1, "POWERDEVICENAKED.BIN");
     m_core = fn_8015F800(1, "POWERDEVICENAKED.BIN");
     m_model->fn_80162A68(m_params.model, 0);
@@ -295,14 +295,14 @@ PowerDeviceNaked::PowerDeviceNaked(Task *parent, UnkPlacement_800C9CD0 *owner)
     } else {
         m_state = 0;
     }
-    EnterState(m_state);
+    fn_800D3E74(m_state);
 }
 
 PowerDeviceNaked::~PowerDeviceNaked() {
     m_loopSound.fn_801D455C();
 }
 
-void PowerDeviceNaked::Behave(float dt) {
+void PowerDeviceNaked::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (m_flags.Test(0)) {
@@ -318,7 +318,7 @@ void PowerDeviceNaked::Behave(float dt) {
             }
             fn_8000D664(fn_80009548(), 0, 4.0f, 1.0f, 20.0f);
             m_state = 1;
-            EnterState(m_state);
+            fn_800D3E74(m_state);
             {
                 PowerDeviceNakedSetState *state =
                     dynamic_cast<PowerDeviceNakedSetState *>(m_owner->m_adapterState);
@@ -353,7 +353,7 @@ void PowerDeviceNaked::Behave(float dt) {
     case 1:
         break;
     }
-    RebuildTransform();
+    fn_800D3A44();
     m_model->fn_80162FB0(dt);
     m_core->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
@@ -361,22 +361,22 @@ void PowerDeviceNaked::Behave(float dt) {
     }
 }
 
-void PowerDeviceNaked::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceNaked::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     PowerDeviceNakedParams old = m_params;
 
-    ReadPlacement(owner);
+    fn_800D3B2C(owner);
     if (m_params.model != old.model) {
         m_model->fn_80162804();
         m_model->fn_80162A68(m_params.model, 0);
     }
-    RebuildTransform();
+    fn_800D3A44();
     m_model->fn_8016108C();
     m_core->fn_8016108C();
     m_model->fn_80162EF4();
     m_core->fn_80162EF4();
 }
 
-void PowerDeviceNaked::EnterState(int state) {
+void PowerDeviceNaked::fn_800D3E74(int state) {
     switch (state) {
     case 0: {
         fn_80162424(m_core.get(), 0);
@@ -389,7 +389,7 @@ void PowerDeviceNaked::EnterState(int state) {
             boost::shared_ptr<CharaColliAttack> attack =
                 fn_80161334(m_core.get(), "CoreColli").lock();
             if (attack.get() != 0) {
-                fn_80096B64(attack.get(), 1, boost::bind(&PowerDeviceNaked::OnAttack, this, _1));
+                fn_80096B64(attack.get(), 1, boost::bind(&PowerDeviceNaked::fn_800D36DC, this, _1));
             }
         }
         m_core->fn_80160B18(0);
@@ -397,7 +397,7 @@ void PowerDeviceNaked::EnterState(int state) {
         m_sound = fn_802B4254(2, 0);
         fn_802B4498(m_sound.get(), lbl_805EE7A4);
         fn_802B4510(m_sound.get(), 1);
-        RebuildTransform();
+        fn_800D3A44();
         m_loopSound = fn_801D3E58(0x7339, m_chara.get(), this);
         m_particle = fn_80166AF4();
         {
@@ -418,19 +418,19 @@ void PowerDeviceNaked::EnterState(int state) {
         m_loopSound.fn_801D455C();
         m_target->TurnOff();
         fn_800CC978(&m_sound);
-        RebuildTransform();
+        fn_800D3A44();
         break;
     }
 }
 
-void PowerDeviceNaked::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceNaked::fn_800D3B2C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     fn_800C9E60(owner, &m_switchId);
 }
 
-void PowerDeviceNaked::RebuildTransform() {
+void PowerDeviceNaked::fn_800D3A44() {
     if (m_model.get() != 0 && m_core.get() != 0) {
         Mtx34f matrix;
 
@@ -470,7 +470,7 @@ void PowerDeviceNaked::fn_800D3904() {
     }
 }
 
-void PowerDeviceNaked::OnAttack(AttackCallbackParam &param) {
+void PowerDeviceNaked::fn_800D36DC(AttackCallbackParam &param) {
     if (m_state == 0 && !m_flags.Test(0) && fn_8015D4E4(param)) {
         boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock();
         if (attacker.get() != 0 && !(attacker->m_flags & 2)) {
@@ -506,6 +506,6 @@ static GadgetParamDesc lbl_80523178[] = {
 };
 
 GadgetClassDesc lbl_805231C8 = {
-    "POWER_DEVICE_NAKED", fn_800D49B8, fn_800D49B4, PowerDeviceNaked::Instantiate, 0, 0, 0x106C, 1,
+    "POWER_DEVICE_NAKED", fn_800D49B8, fn_800D49B4, PowerDeviceNaked::fn_800D4960, 0, 0, 0x106C, 1,
     0, 10, lbl_80523178,
 };

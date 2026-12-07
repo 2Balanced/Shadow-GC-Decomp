@@ -6,7 +6,7 @@
  * (class names from RTTI: Chao::CSD::RCPtr<T>::RCObject<T>, its CFunctorBase and Chao::CSD::CBase).
  * The source file names and line numbers are the ones retail passes to the allocator (csdBase.h,
  * csdRCObject.h). Member names are inferred. Game/Gong.cpp keeps its own copy of the RCPtr
- * declaration. Game code declares the CSD project, Chao::CSD::CProject, in its own units (see
+ * declaration. Game code declares the CSD project, Chao::CSD::UnkCProject_8003E808, in its own units (see
  * Game/GiHPGaugeEnemy.cpp, which emits its copy constructor). */
 
 #include <dolphin/types.h>
@@ -22,18 +22,18 @@ class CMemoryAlloc {
     CMemoryAlloc() {}
     virtual ~CMemoryAlloc() {}
     virtual void *Allocate(u32 size) = 0;
-    virtual void Deallocate(void *p) = 0;
+    virtual void vf_0x10(void *p) = 0;
     virtual void *Alloc(u32 size, const char *file, int line) {
         return Allocate(size);
     }
     virtual void Free(void *p) {
-        Deallocate(p);
+        vf_0x10(p);
     }
     virtual void *fn_80042164(u32 size, const char *file, int line) {
         return Allocate(size);
     }
     virtual void fn_80042190(void *p) {
-        Deallocate(p);
+        vf_0x10(p);
     }
 };
 } // namespace CSD
@@ -139,20 +139,20 @@ class CNode;
 #ifdef CSD_OBJECT_LAYER
 /* A function an RCObject calls to free its object (name inferred). */
 template <class U>
-struct RCFreeFunc {
-    RCFreeFunc(void (*func)(U *)) : m_func(func) {}
+struct UnkRCFreeFunc_80368950 {
+    UnkRCFreeFunc_80368950(void (*func)(U *)) : m_func(func) {}
 
     /* 0x0 */ void (*m_func)(U *);
 };
 
 /* The tag that makes an RCObject free its object with the library allocator (name inferred). */
-struct RCFreeTag {};
+struct UnkRCFreeTag_80369BB0 {};
 #endif
 
 /* The tag that makes an RCObject delete its object (name inferred). */
-struct RCDeleteTag {
+struct UnkRCDeleteTag_8003F4BC {
 #ifndef CSD_OBJECT_LAYER
-    RCDeleteTag() {}
+    UnkRCDeleteTag_8003F4BC() {}
 #endif
 };
 
@@ -215,18 +215,18 @@ class RCPtr
 #endif
 
         /* Makes LetGo delete the object (name inferred). */
-        void fn_80368B9C(RCDeleteTag) {
+        void fn_80368B9C(UnkRCDeleteTag_8003F4BC) {
             m_functor = 0;
             m_dealloc = 1;
         }
 #ifdef CSD_OBJECT_LAYER
         /* Makes LetGo free the object with the library allocator (name inferred). */
-        void fn_80368B9C(RCFreeTag) {
+        void fn_80368B9C(UnkRCFreeTag_80369BB0) {
             m_functor = 0;
             m_dealloc = 0;
         }
         /* Makes LetGo call func (name inferred). */
-        void fn_80368B9C(RCFreeFunc<U> func) {
+        void fn_80368B9C(UnkRCFreeFunc_80368950<U> func) {
             m_functor = (CFunctorBase *)func.m_func;
             m_dealloc = 3;
             __csd_object_nothing();
@@ -332,7 +332,7 @@ class RCPtr
         Set((T *)0);
     }
     RCPtr(T *object) : m_object(0) {
-        RCDeleteTag tag;
+        UnkRCDeleteTag_8003F4BC tag;
         Set(object, tag);
     }
     RCPtr(const RCPtr &other) : m_object(0) {
@@ -394,7 +394,7 @@ class RCPtr
 #endif
 #ifdef CSD_OBJECT_LAYER
     /* Takes object with func to free it (name inferred). */
-    RCPtr(T *object, const RCFreeFunc<T> &func) : m_object(0) {
+    RCPtr(T *object, const UnkRCFreeFunc_80368950<T> &func) : m_object(0) {
         Set(object, func);
     }
 #endif
@@ -414,13 +414,13 @@ class RCPtr
 
 #ifdef CSD_OBJECT_LAYER
     RCPtr &operator=(T *object) {
-        RCDeleteTag tag;
+        UnkRCDeleteTag_8003F4BC tag;
         Set(object, tag);
         return *this;
     }
 #else
     RCPtr &operator=(T *object) {
-        Set(object, RCDeleteTag());
+        Set(object, UnkRCDeleteTag_8003F4BC());
         return *this;
     }
 #endif

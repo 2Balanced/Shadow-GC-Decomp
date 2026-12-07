@@ -104,9 +104,9 @@ NpcMotion::NpcMotion(Task *parent, const boost::shared_ptr<Npc> &npc)
 
 NpcMotion::~NpcMotion() {}
 
-bool NpcMotion::UpdateVisibility() {
+bool NpcMotion::fn_801FD4AC() {
     bool visible = true;
-    if (m_npc.get()->IsWeaponHidden()) {
+    if (m_npc.get()->vf_0x3C()) {
         visible = false;
     }
     if (fn_8006CD78(m_npc.get()->m_stateBits, 0x18)) {
@@ -115,17 +115,17 @@ bool NpcMotion::UpdateVisibility() {
         }
     }
     if (visible) {
-        Show();
+        vf_0x3C();
     } else {
-        Hide();
+        vf_0x40();
     }
     return visible;
 }
 
-bool NpcMotion::LoadWhenReady() {
+bool NpcMotion::fn_801FD3F0() {
     void *loader = fn_800122D4();
     if (fn_80012408(loader, fn_80078C4C(m_npc.get())) == 3) {
-        Load();
+        vf_0x44();
         fn_80076CA8(m_npc.get()->m_stateBits, 0x47);
         fn_80076CA8(m_npc.get()->m_stateBits, 0x46);
         int motion = m_motionId;
@@ -138,7 +138,7 @@ bool NpcMotion::LoadWhenReady() {
     return false;
 }
 
-void NpcMotion::BindNodes(const int *nodes) {
+void NpcMotion::fn_801FD348(const int *nodes) {
     if (m_work) {
         for (int i = 0; i < 14; i++) {
             const Mtx34f *matrix;
@@ -213,7 +213,7 @@ void NpcMotion::fn_801FD130(const Vec3f &offset) {
     fn_800AA0D4(this);
 }
 
-UnkClumpUpdater_80015A7C *NpcMotion::CreatePart(boost::shared_ptr<PlayerBase> player,
+UnkClumpUpdater_80015A7C *NpcMotion::fn_801FD030(boost::shared_ptr<PlayerBase> player,
                                                 _stMtnPlayWork *work, void *model, int index) {
     RpClump *clump = (RpClump *)fn_8001277C(fn_800122D4(), model, index);
     UnkClumpUpdater_80015A7C *part = 0;

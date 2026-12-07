@@ -134,7 +134,7 @@ extern "C" u32 fn_801A609C(const Vec3f *from, float *height, Vec3f *normal, int 
     return result;
 }
 
-void UnkEnemyGround_801A5EA8::Update(const Vec3f *position) {
+void UnkEnemyGround_801A5EA8::fn_801A5EA8(const Vec3f *position) {
     void *object;
     fn_8040CE60(&m_push);
     bool touching = false;
@@ -145,7 +145,7 @@ void UnkEnemyGround_801A5EA8::Update(const Vec3f *position) {
     if (matrix != 0) {
         AssignVector(m_sphere.m_center, fn_8040CDD0(&(const Vec3f &)fn_8040FB08(matrix), &offset));
     } else {
-        AssignVector(m_sphere.m_center, *m_enemy->GetPosition());
+        AssignVector(m_sphere.m_center, *m_enemy->fn_8017C690());
         m_sphere.m_center.y += ((const float *)m_enemy->m_para->vfPara_0x1C())[3];
     }
     void *world = fn_80020D40();
@@ -173,15 +173,15 @@ void UnkEnemyGround_801A5EA8::Update(const Vec3f *position) {
     m_touching.m_current = touching;
 }
 
-inline void UnkEnemyGround_801A5EA8::Init(Enemy *enemy) {
+inline void UnkEnemyGround_801A5EA8::fn_801A5DF0(Enemy *enemy) {
     m_enemy = enemy;
-    AssignVector(m_sphere.m_center, *m_enemy->GetPosition());
+    AssignVector(m_sphere.m_center, *m_enemy->fn_8017C690());
     m_sphere.m_radius = *(const float *)m_enemy->m_para->vfPara_0x1C();
 }
 
 EnemyMoveCommon::EnemyMoveCommon() {
-    m_ground.Init(m_enemy);
-    AssignVector(m_position, *m_enemy->GetPosition());
+    m_ground.fn_801A5DF0(m_enemy);
+    AssignVector(m_position, *m_enemy->fn_8017C690());
     m_height = 0.0f;
     m_floorY = -999999.0f;
     m_floorKind = 0xF;
@@ -198,7 +198,7 @@ EnemyMoveCommon::EnemyMoveCommon() {
 }
 
 void EnemyMoveCommon::vfMove_0x08() {
-    AssignVector(m_position, *m_enemy->GetPosition());
+    AssignVector(m_position, *m_enemy->fn_8017C690());
     vfMove_0x0C(0.0f);
 }
 
@@ -216,7 +216,7 @@ extern "C" Fn8040CopyVector3 fn_801A54E8(EnemyMoveCommon *move, float dt);
 
 void EnemyMoveCommon::vfMove_0x0C(float dt) {
     if ((u8)vfMove_0x20()) {
-        Vec3f *position = m_enemy->GetPosition();
+        Vec3f *position = m_enemy->fn_8017C690();
         fn_801A687C(&m_enemy->field_0xA8, position);
     }
     if (m_jumping) {
@@ -224,7 +224,7 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
     }
     Vec3f move;
     ConstructVector(&move, fn_8040CDD0(fn_80181F0C(m_enemy), &(const Vec3f &)m_enemy->m_disp->vfDisp_0x28()));
-    AssignVector(m_position, fn_8040CDD0(m_enemy->GetPosition(), &move));
+    AssignVector(m_position, fn_8040CDD0(m_enemy->fn_8017C690(), &move));
     if (!fn_801A6944(&m_enemy->field_0xA8, &m_position)) {
         Vec3f out;
         ConstructVector(&out, ((VectorSubtractFn)fn_8040CD74)(&m_position, &m_enemy->field_0x48));
@@ -233,8 +233,8 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
         fn_8040CE38(&out, fn_8018346C(m_enemy));
         m_position.x = out.x + m_enemy->field_0x48.x;
         m_position.z = out.z + m_enemy->field_0x48.z;
-        move.x = m_position.x - m_enemy->GetPosition()->x;
-        move.z = m_position.z - m_enemy->GetPosition()->z;
+        move.x = m_position.x - m_enemy->fn_8017C690()->x;
+        move.z = m_position.z - m_enemy->fn_8017C690()->z;
     }
     float distance = fn_8040CF2C(&move);
     if (m_groundCheck) {
@@ -248,13 +248,13 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
         }
         u32 frame = *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]) + m_enemy->m_handle;
         if (rate == 2 || (rate == 1 && (frame & 1)) || (rate == 0 && !(frame & 0xF))) {
-            m_ground.Update(&m_position);
+            m_ground.fn_801A5EA8(&m_position);
             fn_8040CFF8(&move, m_ground.fn_801A5CB4());
         }
     }
     move.y -= dt * m_enemy->m_para->vfPara_0x68();
     Vec3f probe;
-    ConstructVector(&probe, fn_8040CDD0(m_enemy->GetPosition(), &move));
+    ConstructVector(&probe, fn_8040CDD0(m_enemy->fn_8017C690(), &move));
     probe.y += ((const float *)m_enemy->m_para->vfPara_0x1C())[2];
     Vec3f to;
     fn_800091EC(&to, &probe);
@@ -264,8 +264,8 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
     if (floor != 0) {
         to.y = Max(to.y, m_floorY);
     } else if (!(u8)vfMove_0x20()) {
-        to.x = m_enemy->GetPosition()->x;
-        to.z = m_enemy->GetPosition()->z;
+        to.x = m_enemy->fn_8017C690()->x;
+        to.z = m_enemy->fn_8017C690()->z;
         fn_800091D0(&probe, &to);
         m_floorY = -999999.0f;
         floor = fn_801A609C(&probe, &m_floorY, &m_floorNormal, 3, 0xC);
@@ -292,8 +292,8 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
         m_floorKind = 0xF;
     }
     fn_800091D0(&m_position, &to);
-    if (!fn_80014E34(&m_enemy->m_status->vfStat_0xA8()->m_bits, 0xA)) {
-        fn_800091D0(m_enemy->GetPosition(), &m_position);
+    if (!fn_80014E34(&m_enemy->m_status->vf_0xA8()->m_bits, 0xA)) {
+        fn_800091D0(m_enemy->fn_8017C690(), &m_position);
     }
     m_enemy->m_disp->vfDisp_0x3C(true);
 }

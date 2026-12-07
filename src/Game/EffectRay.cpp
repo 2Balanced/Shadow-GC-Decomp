@@ -179,7 +179,7 @@ EffectRayExecUnit::~EffectRayExecUnit() {
     fn_8042A5D0()->fn_8042A5C0(previous);
 }
 
-void EffectRayExecUnit::ParseCommands() {
+void EffectRayExecUnit::fn_80429B48() {
     while (m_cursor != 0) {
         if (m_commandTail != 0 && dynamic_cast<EffCmdWaitExec *>(m_commandTail) != 0) {
             return;
@@ -339,7 +339,7 @@ EffectRay::~EffectRay() {
     }
 }
 
-void EffectRay::ParseCommands() {
+void EffectRay::fn_804293B4() {
     while (m_cursor != 0) {
         if (m_commandTail != 0 && dynamic_cast<EffCmdWaitExec *>(m_commandTail) != 0) {
             return;
@@ -438,7 +438,7 @@ void EffectRay::ParseCommands() {
     }
 }
 
-void EffectRay::Generate(float dt) {
+void EffectRay::fn_80428DFC(float dt) {
     const UnkRayShape_804298D4 *shape;
     const UnkRayDesc_804298D4 *desc;
     float spread;
@@ -572,7 +572,7 @@ void EffectRay::Generate(float dt) {
     }
 }
 
-void EffectRay::Move(float dt) {
+void EffectRay::fn_80428B20(float dt) {
     const UnkRayDesc_804298D4 *desc = reinterpret_cast<const UnkRayDesc_804298D4 *>(m_desc);
     if (!(m_config & 0x100)) {
         float lifetime = 0.0001f + desc->m_lifetime;
@@ -593,11 +593,11 @@ void EffectRay::Move(float dt) {
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (ray != 0) {
         if (!(ray->m_state & 1)) {
-            ray->ParseCommands();
+            ray->fn_80429B48();
             if (!(ray->m_state & 1)) {
                 exec = ray->m_commandHead;
                 while (exec != 0) {
-                    if (!exec->Exec(dt)) {
+                    if (!exec->vf_0x0C(dt)) {
                         if (exec->m_prev != 0) {
                             exec->m_prev->m_next = exec->m_next;
                         }
@@ -659,7 +659,7 @@ void EffectRay::Move(float dt) {
     }
 }
 
-void EffectRay::Update(float dt) {
+void EffectRay::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -675,12 +675,12 @@ void EffectRay::Update(float dt) {
         return;
     }
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
-    ParseCommands();
+    fn_804293B4();
     if (!(m_request & 1)) {
         EffectCommandExec *next;
         EffectCommandExec *exec = m_commandHead;
         while (exec != 0) {
-            if (!exec->Exec(dt)) {
+            if (!exec->vf_0x0C(dt)) {
                 if (exec->m_prev != 0) {
                     exec->m_prev->m_next = exec->m_next;
                 }
@@ -705,20 +705,20 @@ void EffectRay::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    UpdateTransform(dt);
+    fn_80425C34(dt);
     if (m_flags & 0x10) {
         if ((m_config & 0x40000) && m_commandHead != 0) {
-            Generate(dt);
-            Move(dt);
+            fn_80428DFC(dt);
+            fn_80428B20(dt);
         } else {
-            Move(dt);
+            fn_80428B20(dt);
             if (m_activeCount == 0) {
                 m_flags &= ~1;
             }
         }
     } else {
-        Generate(dt);
-        Move(dt);
+        fn_80428DFC(dt);
+        fn_80428B20(dt);
     }
 }
 

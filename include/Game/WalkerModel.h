@@ -13,14 +13,14 @@ class WalkerModelImpl;
  * Vehicle::WalkerModelImpl (class name from the RTTI of a bound callback's type), so the class name
  * is inferred from it. Constructor 0x8020E39C, destructor 0x8020E2E0; the other functions are
  * declared by the units that call them. */
-class WalkerModel {
+class UnkWalkerModel_8020E2E0 {
   public:
-    WalkerModel(CharInfo *owner);
-    ~WalkerModel();
+    UnkWalkerModel_8020E2E0(CharInfo *owner);
+    ~UnkWalkerModel_8020E2E0();
 
     /* 0x0 */ boost::scoped_ptr<WalkerModelImpl> m_impl;
 };
-SIZE_ASSERT(WalkerModel, 0x4);
+SIZE_ASSERT(UnkWalkerModel_8020E2E0, 0x4);
 
 } // namespace Vehicle
 

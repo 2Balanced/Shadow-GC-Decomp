@@ -16,7 +16,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::Bullet::HitResult;
 
 /* A skeleton node (see Game/PlayerWeaponBase.h). */
@@ -29,8 +29,8 @@ struct UnkMotionNode_800AA760 {
 struct UnkBulletType_8051D918 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
-    /* 0x0C */ HitResult (*aimHit)(const ShotInfo &info, float time);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
+    /* 0x0C */ HitResult (*aimHit)(const UnkShotInfo_80051D10 &info, float time);
     /* 0x10 */ float m_reach;
 };
 
@@ -49,7 +49,7 @@ void fn_801D54F4(void *manager, int id, const Vec3f *position, int arg3, int arg
 boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix, int id,
                                                            const boost::weak_ptr<CharInfo> &owner);
 /* The shot of a weapon fired from the muzzle matrix (see fn_80069424 in Game/WeaponBase.h). */
-ShotInfo fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *muzzle);
+UnkShotInfo_80051D10 fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *muzzle);
 }
 
 namespace EmbeddedGun {
@@ -66,11 +66,11 @@ class AutoRifle : public Weapon::WeaponGunBase {
     virtual float vf_0x28() {
         return 0.0f;
     }
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* The firing sound and the flashes at both muzzles. */
-    void PlayFireEffect(const Mtx34f *muzzle, const Mtx34f *muzzle2);
+    void fn_80350364(const Mtx34f *muzzle, const Mtx34f *muzzle2);
 
     /* 0x3C */ boost::weak_ptr<Player::PlayerBase> m_player;
 };
@@ -92,12 +92,12 @@ class Bazooka : public Weapon::WeaponCannonBase {
     virtual float vf_0x28() {
         return 1.0f;
     }
-    virtual float ReloadTime();
-    virtual HitResult AimHit();
+    virtual float vf_0x30();
+    virtual HitResult vf_0x34();
     virtual void vf_0x38();
 
     /* The firing sound and the muzzle flash. */
-    void PlayFireEffect(const Mtx34f *muzzle);
+    void fn_80350094(const Mtx34f *muzzle);
 
     /* 0x3C */ boost::weak_ptr<Player::PlayerBase> m_player;
 };
@@ -120,29 +120,29 @@ Vec3f AutoRifle::vf_0x20() {
     return Vec3f(0.0f, 0.0f, -3.1875f);
 }
 
-float AutoRifle::Fire(const Vec3f *aim) {
+float AutoRifle::vf_0x30(const Vec3f *aim) {
     if (!m_player.expired()) {
         UnkMotionNode_800AA760 *node = fn_800AA760(m_player.lock()->m_motion, 0xC);
         UnkMotionNode_800AA760 *node2 = fn_800AA760(m_player.lock()->m_motion, 0xD);
         lbl_8051DB5C.create(fn_80069424(this, node->m_matrix, aim));
-        PlayFireEffect(node->m_matrix, node2->m_matrix);
+        fn_80350364(node->m_matrix, node2->m_matrix);
         fn_8005EB94(1);
     }
     return 0.1f;
 }
 
-float AutoRifle::FireAt(const Vec3f *aim, const Vec3f *target) {
+float AutoRifle::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     if (!m_player.expired()) {
         UnkMotionNode_800AA760 *node = fn_800AA760(m_player.lock()->m_motion, 0xC);
         UnkMotionNode_800AA760 *node2 = fn_800AA760(m_player.lock()->m_motion, 0xD);
         lbl_8051DB5C.create(fn_80069298(this, node->m_matrix, aim, target));
-        PlayFireEffect(node->m_matrix, node2->m_matrix);
+        fn_80350364(node->m_matrix, node2->m_matrix);
         fn_8005EB94(1);
     }
     return 0.1f;
 }
 
-void AutoRifle::PlayFireEffect(const Mtx34f *muzzle, const Mtx34f *muzzle2) {
+void AutoRifle::fn_80350364(const Mtx34f *muzzle, const Mtx34f *muzzle2) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     fn_801D54F4(fn_80053164(), 0x200A, &position, 0, 1);
@@ -167,17 +167,17 @@ Vec3f Bazooka::vf_0x20() {
     return Vec3f(0.0f, 0.0f, -3.1875f);
 }
 
-float Bazooka::ReloadTime() {
+float Bazooka::vf_0x30() {
     if (!m_player.expired()) {
         UnkMotionNode_800AA760 *node = fn_800AA760(m_player.lock()->m_motion, 0xC);
         lbl_8051D918.create(fn_80069540(this, node->m_matrix));
-        PlayFireEffect(node->m_matrix);
+        fn_80350094(node->m_matrix);
         m_shots++;
     }
     return 0.5f;
 }
 
-HitResult Bazooka::AimHit() {
+HitResult Bazooka::vf_0x34() {
     if (!m_player.expired()) {
         UnkMotionNode_800AA760 *node = fn_800AA760(m_player.lock()->m_motion, 0xC);
         if (node->m_matrix != 0) {
@@ -189,7 +189,7 @@ HitResult Bazooka::AimHit() {
 
 void Bazooka::vf_0x38() {}
 
-void Bazooka::PlayFireEffect(const Mtx34f *muzzle) {
+void Bazooka::fn_80350094(const Mtx34f *muzzle) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     fn_801D54F4(fn_80053164(), 0x2015, &position, 0, 1);
@@ -200,14 +200,14 @@ void Bazooka::PlayFireEffect(const Mtx34f *muzzle) {
 
 /* Create the weapons for a player (called by the player code at 0x800AD3F8; names inferred). */
 namespace EmbeddedGun {
-boost::shared_ptr<Weapon::WeaponGunBase> Create(const boost::weak_ptr<CharInfo> &owner,
+boost::shared_ptr<Weapon::WeaponGunBase> fn_8034FED4(const boost::weak_ptr<CharInfo> &owner,
                                                 const boost::weak_ptr<Player::PlayerBase> &player) {
     return boost::shared_ptr<Weapon::WeaponGunBase>(new AutoRifle(owner, player));
 }
 } // namespace EmbeddedGun
 
 namespace EmbeddedBazooka {
-boost::shared_ptr<Weapon::WeaponCannonBase> Create(const boost::weak_ptr<CharInfo> &owner,
+boost::shared_ptr<Weapon::WeaponCannonBase> fn_8034FD14(const boost::weak_ptr<CharInfo> &owner,
                                                    const boost::weak_ptr<Player::PlayerBase> &player) {
     return boost::shared_ptr<Weapon::WeaponCannonBase>(new Bazooka(owner, player));
 }

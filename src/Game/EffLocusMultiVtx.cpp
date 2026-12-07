@@ -1,6 +1,6 @@
 /* Test::EffLocusMultiVtx (class name from RTTI; declared in Game/EffLocusMultiVtx.h): a trail
  * through a set of points its owner moves (the weapons' swing trails). Its state (Impl, class name
- * unknown) records the points every frame in a history (LocusHistory, name inferred), optionally
+ * unknown) records the points every frame in a history (UnkLocusHistory_802DEECC, name inferred), optionally
  * taken through a matrix first, and draws one triangle strip between each pair of neighbouring
  * points' histories with RenderWare's immediate mode; the alpha falls off along the history. Once
  * the owner lets the points go, the history shrinks by one each frame until the task ends. File
@@ -105,13 +105,13 @@ namespace Test {
 
 /* The positions of the points over the last frames, newest first, and the alpha of each age and the
  * vertices of a strip (class name inferred). */
-class LocusHistory {
+class UnkLocusHistory_802DEECC {
   public:
-    LocusHistory(int length, int pointCount);
-    ~LocusHistory();
+    UnkLocusHistory_802DEECC(int length, int pointCount);
+    ~UnkLocusHistory_802DEECC();
     /* Where point was age frames ago, or 0. */
-    Vec3f *Get(int point, int age);
-    void Push(const Vec3f *points);
+    Vec3f *fn_802DF1B8(int point, int age);
+    void fn_802DF1FC(const Vec3f *points);
 
     int Count() const {
         return m_count;
@@ -137,7 +137,7 @@ class LocusHistory {
     /* 0x14 */ s32 m_length;
     /* 0x18 */ s32 m_pointCount;
 };
-SIZE_ASSERT(LocusHistory, 0x1C);
+SIZE_ASSERT(UnkLocusHistory_802DEECC, 0x1C);
 
 class EffLocusMultiVtx::Impl {
   public:
@@ -146,8 +146,8 @@ class EffLocusMultiVtx::Impl {
     ~Impl();
 
     /* Names inferred. */
-    bool Update();
-    void Draw();
+    bool fn_802DEEE4();
+    void fn_802DEBE8();
 
     void Release() {
         m_points = 0;
@@ -157,7 +157,7 @@ class EffLocusMultiVtx::Impl {
     /* 0x04 */ Vec3f *m_points;
     /* 0x08 */ const Mtx34f *m_matrix;
     /* 0x0C */ UnkColor_8040D2EC m_color;
-    /* 0x10 */ LocusHistory m_history;
+    /* 0x10 */ UnkLocusHistory_802DEECC m_history;
     /* 0x2C */ u8 m_hidden;
 };
 SIZE_ASSERT(EffLocusMultiVtx::Impl, 0x30);
@@ -184,7 +184,7 @@ namespace Test {
 /* The history's constructor, destructor, Push and Get are not inline: retail has them after the
  * trail's own functions, in this order reversed (0x802DF128 to 0x802DF2EF), where an inline
  * function would follow the first function that calls it, as Alpha and Vertices follow Draw. */
-LocusHistory::LocusHistory(int length, int pointCount)
+UnkLocusHistory_802DEECC::UnkLocusHistory_802DEECC(int length, int pointCount)
     : m_head(0), m_count(0), m_length(length), m_pointCount(pointCount) {
     int total = length * m_pointCount;
     m_positions.reset(new Vec3f[total]);
@@ -192,9 +192,9 @@ LocusHistory::LocusHistory(int length, int pointCount)
     m_vertices.reset(new RwIm3DVertex[length * 2]);
 }
 
-LocusHistory::~LocusHistory() {}
+UnkLocusHistory_802DEECC::~UnkLocusHistory_802DEECC() {}
 
-void LocusHistory::Push(const Vec3f *points) {
+void UnkLocusHistory_802DEECC::fn_802DF1FC(const Vec3f *points) {
     m_head++;
     if (m_head >= m_length) {
         m_head = 0;
@@ -208,7 +208,7 @@ void LocusHistory::Push(const Vec3f *points) {
     }
 }
 
-Vec3f *LocusHistory::Get(int point, int age) {
+Vec3f *UnkLocusHistory_802DEECC::fn_802DF1B8(int point, int age) {
     if (age >= m_count) {
         return 0;
     }
@@ -230,7 +230,7 @@ EffLocusMultiVtx::Impl::~Impl() {}
 
 /* NonMatching (99.8%): retail gives pointCount and the destination of the first loop each other's
  * registers. */
-bool EffLocusMultiVtx::Impl::Update() {
+bool EffLocusMultiVtx::Impl::fn_802DEEE4() {
     if (m_points != 0) {
         int pointCount = m_history.PointCount();
         if (m_matrix != 0) {
@@ -238,9 +238,9 @@ bool EffLocusMultiVtx::Impl::Update() {
                 fn_800091D0(&m_transformed[i],
                             &(const Vec3f &)fn_8040B67C(m_matrix, &m_points[i]));
             }
-            m_history.Push(m_transformed.get());
+            m_history.fn_802DF1FC(m_transformed.get());
         } else {
-            m_history.Push(m_points);
+            m_history.fn_802DF1FC(m_points);
         }
     } else {
         if (m_history.m_count != 0) {
@@ -262,7 +262,7 @@ bool EffLocusMultiVtx::Impl::Update() {
 /* NonMatching (99.7%): retail colours count, vertices, pointCount and the vertex count with other
  * registers and loads the colour's green byte before the blue one; colour locals fix the load order
  * but move every register. */
-void EffLocusMultiVtx::Impl::Draw() {
+void EffLocusMultiVtx::Impl::fn_802DEBE8() {
     u32 srcBlend;
     u32 destBlend;
     u32 cullMode;
@@ -287,7 +287,7 @@ void EffLocusMultiVtx::Impl::Draw() {
         int parity = 0;
         for (int i = 0; i < pointCount; i++) {
             for (int j = 0; j < count; j++) {
-                Vec3f *position = m_history.Get(i, j);
+                Vec3f *position = m_history.fn_802DF1B8(i, j);
                 float &alpha = m_history.fn_802DEECC(j);
                 RwIm3DVertex *vertex = &vertices[parity + j * 2];
                 float x = position->x;
@@ -327,11 +327,11 @@ EffLocusMultiVtx::~EffLocusMultiVtx() {}
 
 void EffLocusMultiVtx::Tick(float dt) {
     if (lbl_805EE1DC == 0) {
-        if (!m_impl->Update()) {
+        if (!m_impl->fn_802DEEE4()) {
             m_flags |= 1;
         }
     }
-    m_impl->Draw();
+    m_impl->fn_802DEBE8();
 }
 
 void EffLocusMultiVtx::fn_802DE9DC() {

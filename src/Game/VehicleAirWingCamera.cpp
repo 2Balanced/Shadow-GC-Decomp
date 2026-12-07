@@ -88,12 +88,12 @@ class AirWingCameraImpl {
     ~AirWingCameraImpl();
 
     /* Places the camera (name inferred). */
-    void Update();
+    void fn_801B31E4();
 
     /* The camera mode's events (names inferred). */
-    void OnSwitchIn(CameraModeUser::SwitchEventArgs &args);
-    void OnSwitchOut(CameraModeUser::SwitchEventArgs &args);
-    void OnUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_801B31C4(CameraModeUser::SwitchEventArgs &args);
+    void fn_801B31C0(CameraModeUser::SwitchEventArgs &args);
+    void fn_801B31A0(CameraModeUser::UpdateEventArgs &args);
 
     /* 0x00 */ TVehicleBase *m_vehicle;
     /* 0x04 */ UnkBirdPath_801B446C *m_path;
@@ -126,13 +126,13 @@ AirWingCameraImpl::AirWingCameraImpl(TVehicleBase *vehicle, UnkBirdPath_801B446C
     m_mode = fn_80009704(0, 0);
     fn_800A6A24(&m_mode.get()->m_onSwitch,
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&AirWingCameraImpl::OnSwitchIn, this, _1)));
+                    boost::bind(&AirWingCameraImpl::fn_801B31C4, this, _1)));
     fn_800A673C(&m_mode.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&AirWingCameraImpl::OnUpdate, this, _1)));
+                    boost::bind(&AirWingCameraImpl::fn_801B31A0, this, _1)));
     fn_800A6A24(reinterpret_cast<CameraModeUser::SwitchCallback *>(m_mode.get()->field_0xB8),
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&AirWingCameraImpl::OnSwitchOut, this, _1)));
+                    boost::bind(&AirWingCameraImpl::fn_801B31C0, this, _1)));
     UnkCameraBlend_8000B2C0 blend(0.5f);
     m_request = fn_801CED24(boost::shared_ptr<CameraMode>(m_mode), 0, 2, (int)&blend, -1, 0, 0);
 }
@@ -144,7 +144,7 @@ AirWingCameraImpl::~AirWingCameraImpl() {
     }
 }
 
-void AirWingCameraImpl::Update() {
+void AirWingCameraImpl::fn_801B31E4() {
     if (m_mode.get() != 0 && fn_801B42E0(m_path)) {
         Vec3f position;
         Vec3f forward;
@@ -189,14 +189,14 @@ void AirWingCameraImpl::Update() {
     }
 }
 
-void AirWingCameraImpl::OnSwitchIn(CameraModeUser::SwitchEventArgs &args) {
-    Update();
+void AirWingCameraImpl::fn_801B31C4(CameraModeUser::SwitchEventArgs &args) {
+    fn_801B31E4();
 }
 
-void AirWingCameraImpl::OnSwitchOut(CameraModeUser::SwitchEventArgs &args) {}
+void AirWingCameraImpl::fn_801B31C0(CameraModeUser::SwitchEventArgs &args) {}
 
-void AirWingCameraImpl::OnUpdate(CameraModeUser::UpdateEventArgs &args) {
-    Update();
+void AirWingCameraImpl::fn_801B31A0(CameraModeUser::UpdateEventArgs &args) {
+    fn_801B31E4();
 }
 
 } // namespace Vehicle

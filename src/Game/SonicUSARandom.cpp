@@ -21,7 +21,7 @@ class Random {
 
     u32 fn_8040EABC(u32 count);
     float fn_8040EB10();
-    float GetRange(float lo, float hi);
+    float fn_8040ECA8(float lo, float hi);
     float fn_8040ED20();
 
     /* The next 32 random bits (MT19937's genrand_int32). */
@@ -91,12 +91,12 @@ float fn_8040ECF8(void) {
     return lbl_805E07D4.fn_8040ED20();
 }
 
-float Random::GetRange(float lo, float hi) {
+float Random::fn_8040ECA8(float lo, float hi) {
     return (hi - lo) * fn_8040EB10() + lo;
 }
 
 float fn_8040EC80(float lo, float hi) {
-    return lbl_805E07D4.GetRange(lo, hi);
+    return lbl_805E07D4.fn_8040ECA8(lo, hi);
 }
 
 // fn_8040EB10: get float

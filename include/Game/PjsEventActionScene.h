@@ -105,8 +105,8 @@ class UnkStage_8003A840 {
 class UnkFrameEffects_803284B4 {
   public:
     UnkFrameEffects_803284B4();
-    s32 Attach(RpClump *clump);
-    void Tick();
+    s32 fn_80328344(RpClump *clump);
+    void fn_80328290();
 };
 
 /* A loaded clump's animation updater (see Game/GadgetModelInfo.cpp). */
@@ -292,7 +292,7 @@ int fn_80010648(void *resource);
 UnkCameraData_80012510 *fn_80011CE8(void *resource, int arg1);
 void fn_80010010(UnkCameraData_80012510 *data, const Vec3f *position, float time);
 int fn_80011B7C(UnkCameraData_80012510 *data, float *time, const float *step);
-void fn_8000D968(CameraModeUser *mode, const Vec2f *angles);
+void fn_8000D968(CameraModeUser *mode, const UnkVec2f_8000A9E8 *angles);
 void fn_80009618(boost::shared_ptr<CameraModeUser> *mode);
 
 /* Effects: a matrix from a RenderWare matrix, and an effect at a matrix (see
@@ -431,25 +431,25 @@ class UnkEventModel_80170A9C {
     ~UnkEventModel_80170A9C();
 
     void fn_8017079C();
-    bool LoadClump(UnkOneFile_8004CFB0 *archive, int index);
+    bool fn_80170730(UnkOneFile_8004CFB0 *archive, int index);
     bool fn_8017061C(UnkOneFile_8004CFB0 *archive, int index);
-    bool LoadMotion(UnkOneFile_8004CFB0 *archive, int index, int part, int motion);
+    bool fn_80170540(UnkOneFile_8004CFB0 *archive, int index, int part, int motion);
     bool fn_801703EC(UnkOneFile_8004CFB0 *archive, int index);
     void fn_8017000C();
     void fn_8017014C();
-    bool IsLoading();
-    void Update(float previous, float time);
+    bool fn_8016FEC4();
+    void fn_8016FAAC(float previous, float time);
     void RemovePartsFromWorld();
     void ReleaseMotions();
     /* The clump (name inferred; Show's registers need an inline getter, wave 51). */
     RpClump *fn_8027E4D8() const { return m_clump; }
     void UpdatePartMotions();
     void fn_8016F9E0(const char *name);
-    bool Show();
-    bool Hide();
-    void Follow(UnkEventModel_80170A9C *target, int node);
+    bool fn_8016F88C();
+    bool fn_8016F7F4();
+    void fn_8016F7D0(UnkEventModel_80170A9C *target, int node);
     bool fn_8016F73C(RwMatrix *out);
-    RwFrame *FindFrame(const char *name);
+    RwFrame *fn_8016F67C(const char *name);
 
     static void fn_8017066C(RpClump *clump, UnkEventModel_80170A9C *model);
     static void fn_801705EC(void *data, void *user);
@@ -522,12 +522,12 @@ class UnkEventPropList_8017251C {
     UnkEventPropList_8017251C();
     ~UnkEventPropList_8017251C();
 
-    void Clear();
-    bool IsLoading();
-    bool Load(UnkOneFile_8004CFB0 *archive, int index);
-    UnkEventProp *Find(const char *name);
-    void SetVisible(bool visible);
-    void Update(float time);
+    void fn_80172468();
+    bool fn_80172400();
+    bool fn_80172248(UnkOneFile_8004CFB0 *archive, int index);
+    UnkEventProp *fn_801720D8(const char *name);
+    void fn_80172064(bool visible);
+    void fn_80171FE0(float time);
 
     /* 0x000 */ UnkEventProp m_props[32];
     /* 0x600 */ float m_previousTime;
@@ -550,15 +550,15 @@ class UnkEventCharaList_80172D4C {
     UnkEventCharaList_80172D4C();
     ~UnkEventCharaList_80172D4C();
 
-    int GetPart(const char *name);
-    void Clear();
-    bool IsLoading();
-    bool Load(UnkOneFile_8004CFB0 *archive, int index);
+    int fn_80172D90(const char *name);
+    void fn_80172C98();
+    bool fn_80172C30();
+    bool fn_801729F0(UnkOneFile_8004CFB0 *archive, int index);
     void fn_80172930();
     int fn_80172868(const char *name);
-    UnkEventCharaModel *Find(const char *name);
-    void SetVisible(bool visible);
-    void Update(float time);
+    UnkEventCharaModel *fn_801726A0(const char *name);
+    void fn_8017262C(bool visible);
+    void fn_80172560(float time);
 
     /* 0x000 */ UnkEventCharaModel m_models[64];
     /* 0xE00 */ float m_previousTime;
@@ -573,14 +573,14 @@ class UnkEventCamera_80171F80 {
     UnkEventCamera_80171F80();
     ~UnkEventCamera_80171F80();
 
-    void Release();
-    bool Load(UnkOneFile_8004CFB0 *archive, int index);
-    bool IsLoading();
-    void SetTime(float time);
-    void Update();
+    void fn_80171ECC();
+    bool fn_80171DEC(UnkOneFile_8004CFB0 *archive, int index);
+    bool fn_80171DDC();
+    void fn_80171DB8(float time);
+    void fn_80171BA0();
     float fn_80171B38();
 
-    static void OnLoaded(void *data, void *user);
+    static void fn_80171B54(void *data, void *user);
 
     /* 0x00 */ UnkCameraData_80012510 *m_data;
     /* 0x04 */ void *m_resource;
@@ -600,9 +600,9 @@ class TPjsEventActionScene : public TPjsEventActionData, public Task {
     virtual void Tick(float dt);
 
     bool fn_801717BC();
-    void Release();
+    void fn_801716EC();
     bool fn_801715C8();
-    bool LoadFiles();
+    bool fn_80171378();
     void fn_80170FF8();
     bool fn_80170F94(const char *name);
     bool fn_80170F2C(const char *name);
@@ -611,7 +611,7 @@ class TPjsEventActionScene : public TPjsEventActionData, public Task {
     bool fn_80170DF8(const char *name);
 
     static void fn_801716E0(void *user);
-    static void OnTexturesLoaded(void *data, void *user);
+    static void fn_80171580(void *data, void *user);
     static void fn_80171544(void *data, void *user);
 
     /* 0x0028 */ s32 m_scene;
@@ -636,7 +636,7 @@ class TPjsEventActionScene : public TPjsEventActionData, public Task {
     /* 0x164C */ UnkEventPropList_8017251C m_asobi;
     /* 0x1C58 */ void *m_adb;
 
-    static const char *s_taskName;
+    static const char *lbl_805E6810;
 };
 SIZE_ASSERT(TPjsEventActionScene, 0x1C5C);
 

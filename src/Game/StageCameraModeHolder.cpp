@@ -18,7 +18,7 @@ using SonicteamUSA::System::Camera::CameraMode;
 extern Vec3f lbl_8056EE28;
 extern Vec3f lbl_8056EE34;
 extern const float lbl_805F1708;
-extern Vec2f lbl_805EDFA8;
+extern UnkVec2f_8000A9E8 lbl_805EDFA8;
 
 extern "C" {
 /* A camera mode of a kind with arguments for a screen, and releasing one (see

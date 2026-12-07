@@ -77,12 +77,12 @@ class Impl {
         }
     }
 
-    bool Update();
+    bool fn_8035B26C();
     void Draw() {}
 
     bool fn_8035B014();
-    void WaitCycle();
-    void Ask(int message, int next1, int next2, int next3);
+    void fn_8035B914();
+    void fn_8035B978(int message, int next1, int next2, int next3);
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ s32 m_nextOnResult; /* WaitCycle's next state when the cycle gives m_result */
@@ -101,7 +101,7 @@ struct UnkUnlockMessage {
 Impl::Impl() : m_state(0), m_cycle(0) {}
 
 /* Shows message until it is answered and goes to the state for the answer (name inferred). */
-void Impl::Ask(int message, int next1, int next2, int next3) {
+void Impl::fn_8035B978(int message, int next1, int next2, int next3) {
     switch (fn_802E58B4(fn_80117514(), message, 0, 0)) {
     case 1:
         m_state = next1;
@@ -116,10 +116,10 @@ void Impl::Ask(int message, int next1, int next2, int next3) {
 }
 
 /* Runs the cycle and, once it ends, goes on by its result (name inferred). */
-void Impl::WaitCycle() {
+void Impl::fn_8035B914() {
     fn_802E3E7C(m_cycle);
     if (fn_802E3E34(m_cycle)) {
-        if (m_result == UnkMemoryCard_802E472C::GetResult()) {
+        if (m_result == UnkMemoryCard_802E472C::fn_802E4774()) {
             m_state = m_nextOnResult;
         } else {
             m_state = m_nextOtherwise;
@@ -127,7 +127,7 @@ void Impl::WaitCycle() {
     }
 }
 
-bool Impl::Update() {
+bool Impl::fn_8035B26C() {
     TMemoryCardCtrl *ctrl = fn_801E5B80()->m_ctrl;
     if (ctrl == 0) {
         return false;
@@ -164,52 +164,52 @@ bool Impl::Update() {
     case 2:
         fn_802E3E7C(m_cycle);
         if (fn_802E3E34(m_cycle)) {
-            switch (UnkMemoryCard_802E472C::GetResult()) {
+            switch (UnkMemoryCard_802E472C::fn_802E4774()) {
             case 0:
                 m_state = 14;
                 break;
             case 1:
-                Ask(7, 22, 1, 24);
+                fn_8035B978(7, 22, 1, 24);
                 break;
             case 2:
-                Ask(3, 10, 22, 24);
+                fn_8035B978(3, 10, 22, 24);
                 break;
             case 3:
-                Ask(0x13, 22, 1, 5);
+                fn_8035B978(0x13, 22, 1, 5);
                 break;
             case 4:
-                Ask(0x15, 22, 1, 24);
+                fn_8035B978(0x15, 22, 1, 24);
                 break;
             case 5:
-                Ask(0xB, 22, 1, 24);
+                fn_8035B978(0xB, 22, 1, 24);
                 break;
             case 6:
-                Ask(0xE, 22, 1, 24);
+                fn_8035B978(0xE, 22, 1, 24);
                 break;
             case 7:
                 m_state = 16;
                 break;
             case 8:
-                Ask(0x27, 22, 1, 19);
+                fn_8035B978(0x27, 22, 1, 19);
                 break;
             case 9:
-                Ask(0xF, 22, 1, 5);
+                fn_8035B978(0xF, 22, 1, 5);
                 break;
             case 10:
             default:
-                Ask(0xE, 22, 1, 24);
+                fn_8035B978(0xE, 22, 1, 24);
                 break;
             }
         }
         break;
     case 3:
-        WaitCycle();
+        fn_8035B914();
         break;
     case 4:
-        Ask(7, 22, 1, 24);
+        fn_8035B978(7, 22, 1, 24);
         break;
     case 5:
-        Ask(0x2A, 6, 1, 24);
+        fn_8035B978(0x2A, 6, 1, 24);
         break;
     case 6:
         if (fn_802999CC(ctrl)) {
@@ -241,7 +241,7 @@ bool Impl::Update() {
         m_state = 1;
         break;
     case 9:
-        Ask(0xE, 22, 1, 24);
+        fn_8035B978(0xE, 22, 1, 24);
         break;
     case 10:
         if (fn_80298E88(ctrl)) {
@@ -250,7 +250,7 @@ bool Impl::Update() {
                 lbl_8057D6A0.field_0x82 = 0;
             }
         } else {
-            Ask(0x15, 24, 1, 24);
+            fn_8035B978(0x15, 24, 1, 24);
         }
         break;
     case 11:
@@ -307,13 +307,13 @@ bool Impl::Update() {
         }
         break;
     case 16:
-        Ask(0x31, 22, 1, 13);
+        fn_8035B978(0x31, 22, 1, 13);
         break;
     case 17:
         m_state = 1;
         break;
     case 18:
-        Ask(0x27, 22, 1, 19);
+        fn_8035B978(0x27, 22, 1, 19);
         break;
     case 19:
         if (fn_8029996C(ctrl)) {
@@ -337,10 +337,10 @@ bool Impl::Update() {
         }
         break;
     case 21:
-        Ask(0x34, 22, 1, 24);
+        fn_8035B978(0x34, 22, 1, 24);
         break;
     case 22:
-        Ask(0x35, 24, 1, 24);
+        fn_8035B978(0x35, 24, 1, 24);
         break;
     case 23:
         lbl_8057D6A0.m_cardUsable = 1;
@@ -411,11 +411,11 @@ Phase::Phase() : CycleBase(PHASE_SAVE), m_impl(new Impl) {}
 
 Phase::~Phase() {}
 
-bool Phase::Update() {
-    return m_impl->Update();
+bool Phase::vf_0x0C() {
+    return m_impl->fn_8035B26C();
 }
 
-void Phase::Draw() {
+void Phase::vf_0x10() {
     m_impl->Draw();
 }
 

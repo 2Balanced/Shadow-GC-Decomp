@@ -140,23 +140,23 @@ class LightColli : public Gadget {
   public:
     LightColli(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~LightColli();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool HasEnded();
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x1C();
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801EEFA0(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the collider of the shape (name inferred). */
-    void CreateCollision();
+    void fn_801EECE0();
     /* Copies the owner's position, rotation and parameters, and places the matrix there (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801EF198(UnkPlacement_800C9CD0 *owner);
     /* The command unit's callback; it ignores every command (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801EF0AC(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8E48;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -172,36 +172,36 @@ SIZE_ASSERT(LightColli, 0xA8);
 class LightColliMasterTask : public Task {
   public:
     LightColliMasterTask(Task *parent) : Task(parent) {
-        m_name = s_taskName;
+        m_name = lbl_805E8E64;
     }
     virtual ~LightColliMasterTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8E64;
 };
 SIZE_ASSERT(LightColliMasterTask, 0x28);
 
 /* The colour of the colliders in the debug view. */
-static UnkColor_8040D2D8 s_color(0xE0, 0xC0, 0xFF, 0xFF);
+static UnkColor_8040D2D8 lbl_805EFAAC(0xE0, 0xC0, 0xFF, 0xFF);
 
-const char *LightColli::s_taskName = "LightColli";
+const char *LightColli::lbl_805E8E48 = "LightColli";
 
 LightColli::LightColli(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E8E48;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(5, 4, "LightColli");
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&LightColli::OnCommand, this, _1)));
-    CreateCollision();
-    ReadPlacement(m_owner);
-    fn_801E6500()->m_colliders.push_back(this);
+                    boost::bind(&LightColli::fn_801EF0AC, this, _1)));
+    fn_801EECE0();
+    fn_801EF198(m_owner);
+    fn_801E6500()->m_colliders.fn_801EFDF4(this);
     m_effect.reset();
 }
 
 LightColli::~LightColli() {
-    fn_801E6500()->m_colliders.remove(this);
+    fn_801E6500()->m_colliders.fn_801EF920(this);
     if (!m_effect.expired()) {
         boost::shared_ptr<EffectElement> effect(m_effect.lock());
         if (effect) {
@@ -218,7 +218,7 @@ inline UnkColliContacts_8001EE04 *ContactsOf(CharaColliBase *collider) {
     return reinterpret_cast<UnkColliContacts_8001EE04 *>(reinterpret_cast<u8 *>(collider) + 0xC);
 }
 
-void LightColli::Behave(float dt) {
+void LightColli::vf_0x10(float dt) {
     UnkLightColliState_801E6500 *state;
     UnkColliContacts_8001EE04 &contacts = *ContactsOf(m_collision->m_collider.get());
     UnkColliContactIter_8001EDFC it;
@@ -247,12 +247,12 @@ void LightColli::Behave(float dt) {
                         state->fn_801EDA60(chara, -1);
                         break;
                     case 1:
-                        state->Leave(chara);
+                        state->fn_801EDACC(chara);
                         m_inside.insert(chara);
                         state->fn_801EDA60(chara, -1);
                         break;
                     case 2:
-                        state->Leave(chara);
+                        state->fn_801EDACC(chara);
                         break;
                     }
                 }
@@ -261,25 +261,25 @@ void LightColli::Behave(float dt) {
     }
 }
 
-void LightColli::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void LightColli::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int shape = m_params.shape;
-    ReadPlacement(owner);
+    fn_801EF198(owner);
     if (m_collision.get() != 0) {
         if (shape != m_params.shape) {
-            CreateCollision();
+            fn_801EECE0();
         }
-        m_collision->m_collider->SetSize(m_params.scaleX, m_params.scaleY, m_params.scaleZ, -2);
+        m_collision->m_collider->vf_0x48(m_params.scaleX, m_params.scaleY, m_params.scaleZ, -2);
     }
 }
 
 void LightColli::fn_800CBC1C() {
     if (m_collision.get() != 0) {
-        m_collision->m_collider->SetDebugColor(&s_color);
+        m_collision->m_collider->vf_0x50(&lbl_805EFAAC);
         fn_8015BE64(m_collision.get());
     }
 }
 
-void LightColli::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void LightColli::fn_801EF198(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -290,7 +290,7 @@ void LightColli::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_8040B80C(&m_matrix, m_chara->m_rotation.z);
 }
 
-bool LightColli::HasEnded() {
+bool LightColli::vf_0x1C() {
     if (m_owner != 0) {
         if (fn_800C9A64(m_owner)) {
             m_flags |= 1;
@@ -307,7 +307,7 @@ bool LightColli::HasEnded() {
     return false;
 }
 
-void LightColli::OnCommand(CharCommand &command) {}
+void LightColli::fn_801EF0AC(CharCommand &command) {}
 
 /* Creates the master task with the first collider's files (name inferred). */
 extern "C" void fn_801EF034(void) {
@@ -323,11 +323,11 @@ extern "C" void fn_801EEFF4(void) {
     }
 }
 
-void LightColli::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void LightColli::fn_801EEFA0(UnkPlacement_800C9CD0 *owner) {
     new LightColli(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void LightColli::CreateCollision() {
+void LightColli::fn_801EECE0() {
     void *manager = fn_80021B08();
     switch (m_params.shape) {
     case 0: {
@@ -442,11 +442,11 @@ static GadgetParamDesc lbl_8053DED0[] = {
 };
 
 GadgetClassDesc lbl_8053E060 = {
-    "LIGHT_COLI", fn_801EF034, fn_801EEFF4, LightColli::Instantiate, 0, 0, 0x62, 1, 0, 10,
+    "LIGHT_COLI", fn_801EF034, fn_801EEFF4, LightColli::fn_801EEFA0, 0, 0, 0x62, 1, 0, 10,
     lbl_8053DED0,
 };
 
-const char *LightColliMasterTask::s_taskName = "LightColliMasterTask";
+const char *LightColliMasterTask::lbl_805E8E64 = "LightColliMasterTask";
 
 UnkLightColliState_801E6500::UnkLightColliState_801E6500() {
     m_task = 0;
@@ -472,7 +472,7 @@ void LightColliMasterTask::Tick(float dt) {
     UnkLightColliState_801E6500::LightMap types;
     std::map<boost::weak_ptr<CharInfo>, LightColli *> effects;
 
-    for (it = state->m_colliders.begin(); it != state->m_colliders.end(); it++) {
+    for (it = state->m_colliders.fn_801EDDD8(); it != state->m_colliders.fn_801EDBF8(); it++) {
         std::set<boost::weak_ptr<CharInfo> >::iterator inside;
         for (inside = (*it)->m_inside.begin(); inside != (*it)->m_inside.end(); inside++) {
             if ((*it)->m_params.effectFlag != 0) {
@@ -509,14 +509,14 @@ void LightColliMasterTask::Tick(float dt) {
         if (lights.count(chara) == 0 || defaultLight == lights[chara]) {
             if (state->fn_801ED890(chara) != defaultLight) {
                 if (!chara.expired()) {
-                    chara.lock()->PushCommand(new SetLightCommand(defaultLight));
+                    chara.lock()->vf_0x10(new SetLightCommand(defaultLight));
                 }
                 state->SetLight(chara, defaultLight);
             }
         } else {
             if (state->fn_801ED890(chara) != lights[chara]) {
                 if (!chara.expired()) {
-                    chara.lock()->PushCommand(new SetLightCommand(lights[chara]));
+                    chara.lock()->vf_0x10(new SetLightCommand(lights[chara]));
                 }
                 state->SetLight(chara, lights[chara]);
             }
@@ -545,9 +545,9 @@ void LightColliMasterTask::Tick(float dt) {
     }
 }
 
-void UnkLightColliState_801E6500::Leave(boost::weak_ptr<CharInfo> chara) {
+void UnkLightColliState_801E6500::fn_801EDACC(boost::weak_ptr<CharInfo> chara) {
     UnkLightColliList_801E6500::iterator it;
-    for (it = fn_801E6500()->m_colliders.begin(); it != fn_801E6500()->m_colliders.end(); it++) {
+    for (it = fn_801E6500()->m_colliders.fn_801EDDD8(); it != fn_801E6500()->m_colliders.fn_801EDBF8(); it++) {
         if ((*it)->m_params.type == 1) {
             std::set<boost::weak_ptr<CharInfo> >::iterator found = (*it)->m_inside.find(chara);
             if (found != (*it)->m_inside.end()) {

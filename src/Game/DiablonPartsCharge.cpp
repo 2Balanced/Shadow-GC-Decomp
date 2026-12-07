@@ -51,12 +51,12 @@ class Charge : public PartsBase {
     Charge(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *node);
     virtual ~Charge();
     virtual void Tick(float dt);
-    virtual void OnAction(const Action &action);
+    virtual void vf_0x10(const Action &action);
 
     /* Stops the level's glow effect (name inferred). */
-    void StopEffect();
+    void fn_802D7BBC();
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D7B64(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                   const Mtx34f *node);
 
     /* 0x24 */ const Mtx34f *m_node;
@@ -114,7 +114,7 @@ void Charge::Tick(float dt) {
     }
     s32 level = m_owner->field_0xD0;
     if (m_effectId != lbl_80558AF0[level]) {
-        StopEffect();
+        fn_802D7BBC();
         m_effectId = lbl_80558AF0[level];
         if (m_effectId >= 0) {
             m_effect = fn_802DC998(m_owner->field_0x6C, m_node, m_effectId);
@@ -122,7 +122,7 @@ void Charge::Tick(float dt) {
     }
 }
 
-void Charge::OnAction(const Action &action) {
+void Charge::vf_0x10(const Action &action) {
     switch (action.m_type) {
     case 13:
         fn_802D9664(m_owner.get(), -1);
@@ -133,20 +133,20 @@ void Charge::OnAction(const Action &action) {
         m_time = 0.0f;
         break;
     case 12:
-        StopEffect();
+        fn_802D7BBC();
         m_owner->m_flags.Reset(1);
         break;
     }
 }
 
-void Charge::StopEffect() {
+void Charge::fn_802D7BBC() {
     if (!m_effect.expired()) {
         m_effect.lock()->Kill();
         m_effect.reset();
     }
 }
 
-PartsBase *Charge::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *Charge::fn_802D7B64(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                const Mtx34f *node) {
     return new Charge(parent, owner, node);
 }

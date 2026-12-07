@@ -14,7 +14,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -26,7 +26,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -44,7 +44,7 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "SubMachineGun";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804AE6D0[] = {
     {-1, 0x2328, 0x3A, -1, 0, 0},
 };
 
@@ -52,7 +52,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F2230[] = {0x2329, 0x2332};
 
 // lbl_804AE6E8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AE6E8 = {s_effects, 1, lbl_805F2230, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804AE6E8 = {lbl_804AE6D0, 1, lbl_805F2230, 2};
 
 // lbl_804AE6F8: item effects
 static const UnkWeaponEffect_80063428 lbl_804AE6F8[] = {
@@ -73,16 +73,16 @@ class SubMachineGun : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804AE6E8);
     }
     virtual ~SubMachineGun();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and effects. */
-    void PlayFireEffect();
+    void fn_80068B0C();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_80068A88(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_80068A48();
 };
 SIZE_ASSERT(SubMachineGun, 0x3C);
 
@@ -95,14 +95,14 @@ inline float Span(float length) {
 }
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_80068DFC() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x3A, 0);
     fn_80051CC8(2);
     fn_8005B760(2);
 }
 
-static void Finalize() {
+static void fn_80068DC4() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(2);
 }
@@ -113,31 +113,31 @@ SubMachineGun::~SubMachineGun() {
     delete m_model;
 }
 
-void SubMachineGun::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void SubMachineGun::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void SubMachineGun::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void SubMachineGun::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float SubMachineGun::Fire(const Vec3f *aim) {
+float SubMachineGun::vf_0x30(const Vec3f *aim) {
     fn_80051C34(2, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_80068B0C();
     fn_8005EB94(1);
     return 1.0f / 12.0f;
 }
 
-float SubMachineGun::FireAt(const Vec3f *aim, const Vec3f *target) {
+float SubMachineGun::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(2, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_80068B0C();
     fn_8005EB94(1);
     return 1.0f / 12.0f;
 }
 
-void SubMachineGun::PlayFireEffect() {
+void SubMachineGun::fn_80068B0C() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -148,19 +148,19 @@ void SubMachineGun::PlayFireEffect() {
 
 } // namespace Weapon
 
-Weapon::WeaponBase *Weapon::SubMachineGun::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::SubMachineGun::fn_80068A88(const boost::weak_ptr<CharInfo> &owner) {
     return new SubMachineGun(owner);
 }
 
-Weapon::Item *Weapon::SubMachineGun::CreateItem() {
+Weapon::Item *Weapon::SubMachineGun::fn_80068A48() {
     return new Item(&lbl_804AE710);
 }
 
 UnkWeaponTaskInfo lbl_8051F810 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00C90400, 0, 0,
+    s_taskName, fn_80068DFC, fn_80068DC4, 0, 0, 0x80, 0x00C90400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F834 = {
-    s_taskName, Weapon::SubMachineGun::Instantiate, Weapon::SubMachineGun::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::SubMachineGun::fn_80068A88, Weapon::SubMachineGun::fn_80068A48, 0, Span(1.0f), Span(5.0f),
     0x14, 1, 0x2002, 0.4f, 0.4f, 0,
 };

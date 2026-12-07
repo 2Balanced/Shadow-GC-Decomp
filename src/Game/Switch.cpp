@@ -79,26 +79,26 @@ class Switch : public Gadget {
   public:
     Switch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Switch();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80123100(UnkPlacement_800C9CD0 *owner);
 
     /* Shows the model variant for the switch state (name inferred). */
-    void UpdateState();
+    void fn_80123184();
     /* The attack callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_801231E4(AttackCallbackParam &param);
     /* The collision callback for a character leaving the switch (name inferred). */
     void fn_80123328(ColliDetectArgs &args);
     /* The collision callback for a character touching the switch (name inferred). */
-    void OnTouch(ColliDetectArgs &args);
+    void fn_80123380(ColliDetectArgs &args);
     /* Places the models and the target (name inferred). */
-    void RebuildTransform();
+    void fn_801234D4();
     /* Copies the owner's position, rotation, switch id and type (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801235B8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5CC8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -113,11 +113,11 @@ class Switch : public Gadget {
 };
 SIZE_ASSERT(Switch, 0x68);
 
-const char *Switch::s_taskName = "Switch";
+const char *Switch::lbl_805E5CC8 = "Switch";
 
 Switch::Switch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_type(0) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E5CC8;
     m_chara = fn_8015CD90(9, 4);
     m_model = fn_8015F9D8(0, 0xE1);
     m_model->fn_80162A68(0, 0);
@@ -126,7 +126,7 @@ Switch::Switch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     m_offModel = fn_8015F9D8(0, 0xE1);
     m_offModel->fn_80162A68(2, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4 + 0xC, boost::bind(&Switch::OnTouch, this, _1));
+    fn_800D0B64(m_model->field_0x4 + 0xC, boost::bind(&Switch::fn_80123380, this, _1));
     fn_800D0B64(m_model->field_0x4 + 0x18, boost::bind(&Switch::fn_80123328, this, _1));
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
@@ -134,35 +134,35 @@ Switch::Switch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
         collision->m_attackCallback =
-            SonicteamUSA::System::CharaColli::AttackCallback(boost::bind(&Switch::OnAttack, this, _1));
+            SonicteamUSA::System::CharaColli::AttackCallback(boost::bind(&Switch::fn_801231E4, this, _1));
     }
     m_target = fn_801E72DC(0x800);
     m_switchId = 0;
-    LoadFromOwner(m_owner);
-    RebuildTransform();
-    UpdateState();
+    fn_801235B8(m_owner);
+    fn_801234D4();
+    fn_80123184();
 }
 
 Switch::~Switch() {
     fn_801E7108(&m_target);
 }
 
-void Switch::Behave(float dt) {
+void Switch::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
     fn_8006127C(&m_flags, 0);
 }
 
-void Switch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Switch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801235B8(owner);
+    fn_801234D4();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
     }
 }
 
-void Switch::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Switch::fn_801235B8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
@@ -170,7 +170,7 @@ void Switch::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_80014E10(&m_flags);
 }
 
-void Switch::RebuildTransform() {
+void Switch::fn_801234D4() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -195,7 +195,7 @@ void Switch::RebuildTransform() {
     }
 }
 
-void Switch::OnTouch(ColliDetectArgs &args) {
+void Switch::fn_80123380(ColliDetectArgs &args) {
     if (!fn_80014E34(&m_flags, 0)) {
         switch (m_type) {
         case 0:
@@ -219,7 +219,7 @@ void Switch::OnTouch(ColliDetectArgs &args) {
             }
             break;
         }
-        UpdateState();
+        fn_80123184();
         fn_80014E1C(&m_flags, 0);
     }
 }
@@ -235,10 +235,10 @@ void Switch::fn_80123328(ColliDetectArgs &args) {
     case 2:
         break;
     }
-    UpdateState();
+    fn_80123184();
 }
 
-void Switch::OnAttack(AttackCallbackParam &param) {
+void Switch::fn_801231E4(AttackCallbackParam &param) {
     param.m_result = 5;
     if (!fn_80014E34(&m_flags, 0)) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
@@ -262,12 +262,12 @@ void Switch::OnAttack(AttackCallbackParam &param) {
             fn_801690D0(fn_800CB69C(), m_switchId, 1);
             break;
         }
-        UpdateState();
+        fn_80123184();
         fn_80014E1C(&m_flags, 0);
     }
 }
 
-void Switch::UpdateState() {
+void Switch::fn_80123184() {
     if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
         fn_8016271C(m_onModel.get());
         fn_80162790(m_offModel.get());
@@ -285,7 +285,7 @@ extern "C" void fn_8012315C(void) {
 
 extern "C" void fn_80123158(void) {}
 
-void Switch::Switch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Switch::Switch::fn_80123100(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Switch(parent, owner);
 }
@@ -311,5 +311,5 @@ static GadgetParamDesc lbl_80527AF0[] = {
 };
 
 GadgetClassDesc lbl_80527B40 = {
-    "SWITCH", fn_8012315C, fn_80123158, Switch::Switch::Instantiate, 0, 0, 0x15, 1, 0, 10, lbl_80527AF0,
+    "SWITCH", fn_8012315C, fn_80123158, Switch::Switch::fn_80123100, 0, 0, 0x15, 1, 0, 10, lbl_80527AF0,
 };

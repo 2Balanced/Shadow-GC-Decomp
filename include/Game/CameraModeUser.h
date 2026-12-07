@@ -62,12 +62,12 @@ class CameraMode {
     /* Slots 0x08 to 0x14 are pure (CameraMode's vtable at 0x8051C598 and PJSCamera::PJSCameraMode's
      * leave them empty). Slot 0x08: the mode's number (CameraModeUser -0x3FE,
      * CameraModeFixLookChar 14). */
-    virtual int GetModeId() = 0;
+    virtual int vf_0x08() = 0;
     /* Slot 0x0C: the frame update. */
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg) = 0;
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) = 0;
     /* Slot 0x10: called when the mode is switched to (inferred from CameraModeUser, which raises
      * its switch event here). */
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg) = 0;
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg) = 0;
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg) = 0;
     /* Slot 0x18: empty in CameraMode (0x80008D48). The stage camera passes it two flags
      * (0x801CAEC4); CameraModeGeneral reads them. */
@@ -100,13 +100,13 @@ class CameraModeUser : public CameraMode {
 
     /* (Game/CameraModeUser.cpp; the constructor 0x80009CC0, Create 0x80009894.) */
     CameraModeUser(UnkCameraOwner_8000E9BC *owner, int screen);
-    static CameraMode *Create(UnkCameraOwner_8000E9BC *owner, int screen);
+    static CameraMode *fn_80009894(UnkCameraOwner_8000E9BC *owner, int screen);
 
-    virtual int GetModeId();
+    virtual int vf_0x08();
     /* Each raises its event, when a handler is set: Update the update event, OnSwitch the switch
      * event and vf_0x14 the third (at 0xB8), which takes the same arguments. */
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
     virtual ~CameraModeUser();
 

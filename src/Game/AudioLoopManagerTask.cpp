@@ -28,11 +28,11 @@ class UnkLoopSounds_801D3CC8 {
     UnkLoopSounds_801D3CC8();
     ~UnkLoopSounds_801D3CC8();
     /* Adds sound under a new serial number and returns the entry (name inferred). */
-    UnkSoundHandle_801D3DC8 Start(const UnkSoundHandle_801D3DC8 &sound);
+    UnkSoundHandle_801D3DC8 fn_801D41F8(const UnkSoundHandle_801D3DC8 &sound);
     /* Takes sound out (name inferred). */
-    void Stop(UnkSoundHandle_801D3DC8 *sound);
+    void fn_801D4110(UnkSoundHandle_801D3DC8 *sound);
     /* Replays every sound at its source (name inferred). */
-    void Update(float dt);
+    void fn_801D42B0(float dt);
     /* Drops every sound (name inferred; unused, so the linker drops it). */
     void Clear();
 
@@ -55,7 +55,7 @@ class AudioLoopManagerTask : public Task {
     virtual ~AudioLoopManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8AD8;
 };
 SIZE_ASSERT(AudioLoopManagerTask, 0x28);
 
@@ -63,7 +63,7 @@ extern "C" UnkLoopSounds_801D3CC8 *fn_801D3CC8(void);
 
 void UnkSoundHandle_801D3DC8::fn_801D455C() {
     if (m_id != 0) {
-        fn_801D3CC8()->Stop(this);
+        fn_801D3CC8()->fn_801D4110(this);
     }
     m_id = 0;
     field_0x4 = 0;
@@ -85,7 +85,7 @@ UnkLoopSounds_801D3CC8::~UnkLoopSounds_801D3CC8() {
     m_count = 0;
 }
 
-void UnkLoopSounds_801D3CC8::Update(float dt) {
+void UnkLoopSounds_801D3CC8::fn_801D42B0(float dt) {
     for (iterator it = m_sounds.begin(); it != m_sounds.end(); ++it) {
         if (it->field_0xB & 1) {
             if (it->field_0xB & 4) {
@@ -102,7 +102,7 @@ void UnkLoopSounds_801D3CC8::Update(float dt) {
     }
 }
 
-UnkSoundHandle_801D3DC8 UnkLoopSounds_801D3CC8::Start(const UnkSoundHandle_801D3DC8 &sound) {
+UnkSoundHandle_801D3DC8 UnkLoopSounds_801D3CC8::fn_801D41F8(const UnkSoundHandle_801D3DC8 &sound) {
     UnkSoundHandle_801D3DC8 entry(sound);
     u16 serial = m_nextId;
     entry.field_0x6 = serial;
@@ -112,7 +112,7 @@ UnkSoundHandle_801D3DC8 UnkLoopSounds_801D3CC8::Start(const UnkSoundHandle_801D3
     return entry;
 }
 
-void UnkLoopSounds_801D3CC8::Stop(UnkSoundHandle_801D3DC8 *sound) {
+void UnkLoopSounds_801D3CC8::fn_801D4110(UnkSoundHandle_801D3DC8 *sound) {
     for (iterator it = m_sounds.begin(); it != m_sounds.end(); ++it) {
         if (IsSame(*it, *sound)) {
             m_sounds.erase(it);
@@ -127,17 +127,17 @@ void UnkLoopSounds_801D3CC8::Clear() {
     m_count = 0;
 }
 
-const char *AudioLoopManagerTask::s_taskName = "AudioLoopManagerTask";
+const char *AudioLoopManagerTask::lbl_805E8AD8 = "AudioLoopManagerTask";
 
 AudioLoopManagerTask::AudioLoopManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8AD8;
     m_flags |= 0x100;
 }
 
 AudioLoopManagerTask::~AudioLoopManagerTask() {}
 
 void AudioLoopManagerTask::Tick(float dt) {
-    fn_801D3CC8()->Update(dt);
+    fn_801D3CC8()->fn_801D42B0(dt);
 }
 
 /* Starts a sound with no source (name inferred). */
@@ -149,7 +149,7 @@ extern "C" UnkSoundHandle_801D3DC8 fn_801D3EF0(int id, void *owner) {
     sound.m_id = (u32)owner;
     sound.field_0x4 = id;
     sound.field_0x8 |= 2;
-    return fn_801D3CC8()->Start(sound);
+    return fn_801D3CC8()->fn_801D41F8(sound);
 }
 
 /* Starts a sound at position (name inferred). */
@@ -163,7 +163,7 @@ extern "C" UnkSoundHandle_801D3DC8 fn_801D3E58(int id, const Vec3f *position, vo
     fn_800091D0(&sound.m_position, position);
     sound.field_0x8 |= 3;
     sound.field_0xB |= 1;
-    return fn_801D3CC8()->Start(sound);
+    return fn_801D3CC8()->fn_801D41F8(sound);
 }
 
 /* Starts a sound at a character (name inferred). */
@@ -177,7 +177,7 @@ extern "C" UnkSoundHandle_801D3DC8 fn_801D3DC8(int id, GadgetCharInfo *character
     sound.field_0x18 = (u32)character;
     sound.field_0x8 |= 3;
     sound.field_0xB |= 5;
-    return fn_801D3CC8()->Start(sound);
+    return fn_801D3CC8()->fn_801D41F8(sound);
 }
 
 UnkSoundHandle_801D3DC8::UnkSoundHandle_801D3DC8(const UnkSoundHandle_801D3DC8 &other)
@@ -212,5 +212,5 @@ extern "C" UnkSoundHandle_801D3DC8 fn_801D3C38(int id, GadgetCharInfo *character
     sound.field_0x18 = (u32)character;
     sound.field_0x8 |= 0x43;
     sound.field_0xB |= 5;
-    return fn_801D3CC8()->Start(sound);
+    return fn_801D3CC8()->fn_801D41F8(sound);
 }

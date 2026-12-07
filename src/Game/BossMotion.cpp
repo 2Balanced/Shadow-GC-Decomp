@@ -78,7 +78,7 @@ class BossMotion::Impl {
             m_updater = 0;
         }
     }
-    void Update(float dt);
+    void fn_8017A508(float dt);
 
     /* 0x0 */ _stMtnPlayWork *m_motion;
     /* 0x4 */ UnkClumpUpdater_80015A7C *m_updater;
@@ -95,7 +95,7 @@ BossMotion::Impl::Impl(BossVarParam *param) : m_updater(0), m_param(param) {
     m_param->m_motion = m_motion;
 }
 
-void BossMotion::Impl::Update(float dt) {
+void BossMotion::Impl::fn_8017A508(float dt) {
     if (!m_updater && m_motion && m_param->m_clump) {
         m_updater = new UnkClumpUpdater_80015A7C(m_param->m_clump, m_motion);
     }
@@ -124,5 +124,5 @@ BossMotion::BossMotion(Task *parent, BossVarParam *param) : Task(parent), m_impl
 BossMotion::~BossMotion() {}
 
 void BossMotion::Tick(float dt) {
-    m_impl->Update(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_8017A508(lbl_8057D6A0.m_frameTime);
 }

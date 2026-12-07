@@ -52,9 +52,9 @@ class Mission {
 };
 
 /* The missions of the three players (see Game/Mission.cpp). */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    void SetPlayer(int player);
+    void fn_8016DE3C(int player);
 
     /* 0x00 */ u8 field_0x0[0x8];
     /* 0x08 */ shared_ptr<Mission> m_missions[3];
@@ -87,7 +87,7 @@ void fn_80014E1C(u32 *flags, int bit);
 bool fn_80014E34(u32 *flags, int bit);
 void fn_8006127C(u32 *flags, int bit);
 /* The mission manager (Game/NpcControlRestartFollow.cpp). */
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 /* The player nearest to a position (Game/PlayerManageUnit.cpp). */
 weak_ptr<CharInfo> fn_800A8A7C(UnkCharaList_80074194 *list, const Vec3f *position);
 /* Whether the behavior executer runs behavior id, and switching it to another. */
@@ -185,12 +185,12 @@ UnkNpcState_800745C8::UnkNpcState_800745C8(int player) : m_player(player) {
 UnkNpcState_800745C8::~UnkNpcState_800745C8() {}
 
 /* The stage action manager, made on first use (other units call it by its address). */
-extern "C" inline StageActionManager *fn_80074470(void) {
-    if (Instance<StageActionManager>::s_instance == 0) {
-        static StageActionManager s_manager;
-        Instance<StageActionManager>::s_instance = &Ref(s_manager);
+extern "C" inline UnkStageActionManager_800744DC *fn_80074470(void) {
+    if (Instance<UnkStageActionManager_800744DC>::s_instance == 0) {
+        static UnkStageActionManager_800744DC s_manager;
+        Instance<UnkStageActionManager_800744DC>::s_instance = &Ref(s_manager);
     }
-    return Instance<StageActionManager>::s_instance;
+    return Instance<UnkStageActionManager_800744DC>::s_instance;
 }
 
 // fn_8007435C: can follow
@@ -237,7 +237,7 @@ extern "C" inline UnkCharaList_80074194 *fn_80074194(void) {
 }
 
 /* The mission of a player (other units call it by its address). */
-extern "C" inline weak_ptr<Mission::Mission> fn_800740E4(Mission::MissionManager *manager, int player) {
+extern "C" inline weak_ptr<Mission::Mission> fn_800740E4(Mission::UnkMissionManager_8016D89C *manager, int player) {
     return weak_ptr<Mission::Mission>(manager->m_missions[player]);
 }
 
@@ -255,7 +255,7 @@ void fn_80073AD0(Npc *npc) {
     float dt = **reinterpret_cast<float **>(npc->field_0x60);
     {
         shared_ptr<Behavior> behavior = fn_80074200(reinterpret_cast<Player::Executer *>(npc->m_behaviors));
-        if (npc->IsWeaponHidden()) {
+        if (npc->vf_0x3C()) {
             if (!behavior || behavior->m_id != 0x23) {
                 fn_800A7F14(npc->m_behaviors, &(const InitializeArgs &)InitializeArgs(0x23));
             }
@@ -289,7 +289,7 @@ void fn_80073AD0(Npc *npc) {
         shared_ptr<PlayerBase> leader = boost::dynamic_pointer_cast<PlayerBase>(nearest.lock());
         fn_80073730(npc, true);
         fn_80073664(npc, weak_ptr<PlayerBase>(leader));
-        fn_8006D6A8()->SetPlayer(fn_80073A08(npc));
+        fn_8006D6A8()->fn_8016DE3C(fn_80073A08(npc));
         s32 *greeted = &lbl_8057D6A0.m_greeted[npc->m_kind];
         {
             weak_ptr<Mission::Mission> missionRef = fn_800740E4(fn_8006D6A8(), fn_80073A08(npc));
@@ -323,7 +323,7 @@ void Npc::vf_0x38() {
     fn_80014E1C(&STATE(this)->m_flags.m_bits, 1);
 }
 
-bool Npc::IsWeaponHidden() {
+bool Npc::vf_0x3C() {
     return fn_80014E34(&STATE(this)->m_flags.m_bits, 1) || STATE(this)->m_appear >= 1.0f;
 }
 

@@ -70,7 +70,7 @@ class BossTarget::Impl {
   public:
     Impl(BossVarParam *param);
     ~Impl();
-    void Update(float dt);
+    void fn_8017ADCC(float dt);
 
     /* 0x00 */ PooledList<Target> m_list;
     /* 0x10 */ BossVarParam *m_param;
@@ -110,7 +110,7 @@ BossTarget::Impl::~Impl() {
     m_param->m_targets = 0;
 }
 
-void BossTarget::Impl::Update(float dt) {
+void BossTarget::Impl::fn_8017ADCC(float dt) {
     if (m_param->m_motion) {
         PooledList<Target>::iterator it;
         it = PooledList<Target>::iterator(m_list.Head());
@@ -137,5 +137,5 @@ BossTarget::BossTarget(Task *parent, BossVarParam *param) : Task(parent), m_impl
 BossTarget::~BossTarget() {}
 
 void BossTarget::Tick(float dt) {
-    m_impl->Update(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_8017ADCC(lbl_8057D6A0.m_frameTime);
 }

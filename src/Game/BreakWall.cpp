@@ -155,34 +155,34 @@ class BreakWall : public Gadget {
   public:
     BreakWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BreakWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the wall under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80140278(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameter, and restores the hit points (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801408F0(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_80140884();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80140804(CharCommand &command);
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_801406BC(AttackCallbackParam &param);
     /* Spawns the entry's debris and plays its break sound (name inferred). */
-    void Break();
+    void fn_80140540();
     /* Shows the entry's broken model; false when the entry has none (name inferred). */
-    bool ShowBroken();
+    bool fn_8014042C();
     /* Shows the entry's "<name>_crack" model with its particles and sound; false when the table has
      * no such model (name inferred). */
     bool fn_80140300();
 
-    static const char *s_fileName; /* (name inferred) */
+    static const char *lbl_805E61B0; /* (name inferred) */
     // lbl_805E61B4: crack suffix
     static const char *lbl_805E61B4; /* (name inferred) */
-    static const char *s_taskName;
+    static const char *lbl_805E61B8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -203,9 +203,9 @@ SIZE_ASSERT(BreakWall::BreakWall, 0x70);
 
 namespace BreakWall {
 
-const char *BreakWall::s_fileName = "BREAKWALL.BIN";
+const char *BreakWall::lbl_805E61B0 = "BREAKWALL.BIN";
 const char *BreakWall::lbl_805E61B4 = "_crack";
-const char *BreakWall::s_taskName = "BreakWall";
+const char *BreakWall::lbl_805E61B8 = "BreakWall";
 
 /* Starts the particles of a model part (name inferred). Retail emits it after the constructor and
  * its template instances, so it is defined before the constructor. */
@@ -221,16 +221,16 @@ static void *fn_80141AD4(void *part, UnkParticleAttach_80169D00 *param) {
 }
 
 BreakWall::BreakWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E61B8;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x23, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&BreakWall::OnCommand, this, _1)));
+                    boost::bind(&BreakWall::fn_80140804, this, _1)));
     m_shownModel = m_params.model;
-    m_model = fn_8015F800(1, s_fileName);
-    m_table = fn_80012700(fn_800122D4(), 1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805E61B0);
+    m_table = fn_80012700(fn_800122D4(), 1, lbl_805E61B0);
     if (!fn_80208BB8(m_table, m_params.model)) {
         fn_8015A794(this);
         m_flags |= 1;
@@ -248,17 +248,17 @@ BreakWall::BreakWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
         if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
             target->field_0x54 = 0;
             target->field_0x55 = 1;
-            target->m_attackCallback = AttackCallback(boost::bind(&BreakWall::OnAttack, this, _1));
+            target->m_attackCallback = AttackCallback(boost::bind(&BreakWall::fn_801406BC, this, _1));
         }
     }
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_801408F0(owner);
+    fn_80140884();
 }
 
 BreakWall::~BreakWall() {}
 
-void BreakWall::Behave(float dt) {
+void BreakWall::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -281,11 +281,11 @@ void BreakWall::Behave(float dt) {
         m_state = 1;
         break;
     case 3:
-        Break();
+        fn_80140540();
         if (boost::shared_ptr<CharInfo> attacker = m_attacker.lock()) {
             fn_8020642C(attacker, 0x23);
         }
-        if (!ShowBroken()) {
+        if (!fn_8014042C()) {
             fn_8015A794(this);
             m_flags |= 1;
         }
@@ -293,8 +293,8 @@ void BreakWall::Behave(float dt) {
     }
 }
 
-void BreakWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void BreakWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801408F0(owner);
     if (m_model.get() != 0) {
         if (m_params.model != m_shownModel) {
             m_particle.reset();
@@ -315,15 +315,15 @@ void BreakWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                 target->field_0x54 = 0;
                 target->field_0x55 = 1;
                 target->m_attackCallback =
-                    AttackCallback(boost::bind(&BreakWall::OnAttack, this, _1));
+                    AttackCallback(boost::bind(&BreakWall::fn_801406BC, this, _1));
             }
         }
-        RebuildTransform();
+        fn_80140884();
         m_model->fn_8016108C();
     }
 }
 
-void BreakWall::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void BreakWall::fn_801408F0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -331,7 +331,7 @@ void BreakWall::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_hitPoints = 3.0f;
 }
 
-void BreakWall::RebuildTransform() {
+void BreakWall::fn_80140884() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -342,7 +342,7 @@ void BreakWall::RebuildTransform() {
     }
 }
 
-void BreakWall::OnCommand(CharCommand &command) {
+void BreakWall::fn_80140804(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 1) {
@@ -359,7 +359,7 @@ void BreakWall::OnCommand(CharCommand &command) {
     }
 }
 
-void BreakWall::OnAttack(AttackCallbackParam &param) {
+void BreakWall::fn_801406BC(AttackCallbackParam &param) {
     if (m_state == 1 || m_state == 2) {
         boost::weak_ptr<CharInfo> attacker;
 
@@ -388,7 +388,7 @@ void BreakWall::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void BreakWall::Break() {
+void BreakWall::fn_80140540() {
     if (m_entry.get() != 0) {
         UnkDebrisEntry_802086C0 *debris = fn_802086C0(m_entry.get());
         if (debris != 0) {
@@ -419,13 +419,13 @@ void BreakWall::Break() {
     }
 }
 
-bool BreakWall::ShowBroken() {
+bool BreakWall::fn_8014042C() {
     if (m_entry.get() != 0 && fn_802087A0(m_entry.get()) != 0) {
         m_particle.reset();
         m_model->fn_80161880();
         m_model->fn_80162804();
         fn_801629D8(m_model.get(), fn_802087A0(m_entry.get()), 0);
-        RebuildTransform();
+        fn_80140884();
         if (fn_80208784(m_entry.get()) != 0) {
             m_model->fn_80161F08(fn_80208784(m_entry.get()), m_chara);
         }
@@ -449,7 +449,7 @@ bool BreakWall::fn_80140300() {
     if (entry != 0) {
         m_model->fn_80162804();
         m_model->fn_80162A68(entry->model, 0);
-        RebuildTransform();
+        fn_80140884();
         fn_8015FA78(m_model.get(), fn_80141AD4, 0);
         cracked = true;
     }
@@ -476,7 +476,7 @@ extern "C" void fn_801402D4(void) {
 
 extern "C" void fn_801402D0(void) {}
 
-void BreakWall::BreakWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BreakWall::BreakWall::fn_80140278(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BreakWall(parent, owner);
 }
@@ -487,6 +487,6 @@ static GadgetParamDesc lbl_805294E4[] = {
 };
 
 GadgetClassDesc lbl_80529534 = {
-    "BREAKWALL", fn_801402D4, fn_801402D0, BreakWall::BreakWall::Instantiate, 0, 0, 0x1135, 1, 0, 10,
+    "BREAKWALL", fn_801402D4, fn_801402D0, BreakWall::BreakWall::fn_80140278, 0, 0, 0x1135, 1, 0, 10,
     lbl_805294E4,
 };

@@ -21,7 +21,7 @@ class MonsterCharInfo : public GadgetCharInfo {
     }
 
     /* Passes command to the monster, then lets control react (name inferred). */
-    void Issue(int command, MonsterControl *control);
+    void fn_80139F98(int command, MonsterControl *control);
 
     /* 0x6C */ Monster *m_monster;
 };

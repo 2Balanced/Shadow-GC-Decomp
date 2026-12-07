@@ -33,27 +33,27 @@ class Sample : public Task {
     virtual void Tick(float dt);
 
     /* Creates the object under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802DF654(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EC580;
 
     /* 0x28 */ Vec3f m_position;
     /* 0x34 */ UnkPlacement_800C9CD0 *m_owner;
 };
 SIZE_ASSERT(Sample, 0x38);
 
-const char *Sample::s_taskName = "Sample";
+const char *Sample::lbl_805EC580 = "Sample";
 
 extern "C" void fn_802DF6AC(void) {}
 
 extern "C" void fn_802DF6A8(void) {}
 
-void Sample::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Sample::fn_802DF654(UnkPlacement_800C9CD0 *owner) {
     new Sample(fn_801EB304(fn_8001C4F8(), 0xB), owner);
 }
 
 Sample::Sample(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805EC580;
     if (owner != 0) {
         m_owner = owner;
         fn_800C9CD0(m_owner, this);
@@ -107,5 +107,5 @@ static GadgetParamDesc lbl_80558F28[] = {
 };
 
 GadgetClassDesc lbl_805591D0 = {
-    "Sample", fn_802DF6AC, fn_802DF6A8, Sample::Instantiate, 0, 0, 0x2586, 1, 0, 10, lbl_80558F28,
+    "Sample", fn_802DF6AC, fn_802DF6A8, Sample::fn_802DF654, 0, 0, 0x2586, 1, 0, 10, lbl_80558F28,
 };

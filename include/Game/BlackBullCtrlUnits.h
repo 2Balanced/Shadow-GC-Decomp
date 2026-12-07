@@ -47,7 +47,7 @@ class BlackBullCtrlUnit_AttackCallbackBody : public BlackBullCtrlUnit_AttackCall
     BlackBullCtrlUnit_AttackCallbackBody(BlackBullVarParam *param, int index)
         : BossCtrlUnit(param), BlackBullCtrlUnit_AttackCallback(param, index) {}
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class BlackBullCtrlUnit_AttackCallbackEye : public BlackBullCtrlUnit_AttackCallback {
@@ -55,7 +55,7 @@ class BlackBullCtrlUnit_AttackCallbackEye : public BlackBullCtrlUnit_AttackCallb
     BlackBullCtrlUnit_AttackCallbackEye(BlackBullVarParam *param, int index)
         : BossCtrlUnit(param), BlackBullCtrlUnit_AttackCallback(param, index) {}
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class BlackBullCtrlUnit_AttackCallbackOther : public BlackBullCtrlUnit_AttackCallback {
@@ -63,7 +63,7 @@ class BlackBullCtrlUnit_AttackCallbackOther : public BlackBullCtrlUnit_AttackCal
     BlackBullCtrlUnit_AttackCallbackOther(BlackBullVarParam *param, int index)
         : BossCtrlUnit(param), BlackBullCtrlUnit_AttackCallback(param, index) {}
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 /* BlackBullCtrlUnit_CheckMotionAttribute (class name from RTTI; vtable at 0x80547E1C): passes
@@ -77,7 +77,7 @@ class BlackBullCtrlUnit_CheckMotionAttribute : public BlackBullCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_CheckMotionAttribute::Tick(dt);
     }
-    virtual void OnAttribute(u16 attribute, int value);
+    virtual void vf_0x10(u16 attribute, int value);
 };
 
 /* BlackBullCtrlUnit_GetStatus (vtable at 0x805482D0, constructor 0x80242DF8). */
@@ -141,7 +141,7 @@ class BlackBullCtrlUnit_FireBall : public BlackBullCtrlUnit, public AttackCallba
     virtual ~BlackBullCtrlUnit_FireBall();
     virtual int Tick(float dt);
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x10 */ float m_radius;
     /* 0x14 */ float field_0x14;

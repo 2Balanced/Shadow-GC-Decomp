@@ -43,10 +43,10 @@ class EnemyAIState_BkWormAI_Move : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_Move();
     virtual ~EnemyAIState_BkWormAI_Move() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -55,10 +55,10 @@ class EnemyAIState_BkWormAI_AfterAttack : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_AfterAttack();
     virtual ~EnemyAIState_BkWormAI_AfterAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -67,10 +67,10 @@ class EnemyAIState_BkWormAI_Attack : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_Attack();
     virtual ~EnemyAIState_BkWormAI_Attack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -79,10 +79,10 @@ class EnemyAIState_BkWormAI_WaitStanding : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_WaitStanding();
     virtual ~EnemyAIState_BkWormAI_WaitStanding() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -91,10 +91,10 @@ class EnemyAIState_BkWormAI_Appear : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_Appear();
     virtual ~EnemyAIState_BkWormAI_Appear() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -103,10 +103,10 @@ class EnemyAIState_BkWormAI_WaitAppear : public TEnemyAIState {
   public:
     EnemyAIState_BkWormAI_WaitAppear();
     virtual ~EnemyAIState_BkWormAI_WaitAppear() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWormAI *m_ai;
 };
@@ -131,7 +131,7 @@ static inline TEnemyAIState *fn_80182E9C() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackState() {
+static inline TEnemyAIState *fn_801829B0() {
     static EnemyAIState_BkWormAI_Attack s_state;
     return &s_state;
 }
@@ -150,7 +150,7 @@ static inline TEnemyAIState *fn_80182A5C() {
 
 EnemyAIState_BkWormAI_WaitAppear::EnemyAIState_BkWormAI_WaitAppear() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_WaitAppear::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_WaitAppear::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -159,7 +159,7 @@ void EnemyAIState_BkWormAI_WaitAppear::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWormAI_Appear::EnemyAIState_BkWormAI_Appear() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_Appear::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_Appear::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -168,7 +168,7 @@ void EnemyAIState_BkWormAI_Appear::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWormAI_WaitStanding::EnemyAIState_BkWormAI_WaitStanding() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_WaitStanding::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_WaitStanding::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -177,7 +177,7 @@ void EnemyAIState_BkWormAI_WaitStanding::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWormAI_Attack::EnemyAIState_BkWormAI_Attack() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_Attack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_Attack::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -186,7 +186,7 @@ void EnemyAIState_BkWormAI_Attack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWormAI_AfterAttack::EnemyAIState_BkWormAI_AfterAttack() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_AfterAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_AfterAttack::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -195,7 +195,7 @@ void EnemyAIState_BkWormAI_AfterAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWormAI_Move::EnemyAIState_BkWormAI_Move() : m_ai(0) {}
 
-void EnemyAIState_BkWormAI_Move::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWormAI_Move::vf_0x0C(EnemyBaseAI *ai) {
     BkWormAI *owner = dynamic_cast<BkWormAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -229,12 +229,12 @@ void BkWormAI::vfAI_0x58() {
 void BkWormAI::fn_80183300(Vec3f *point) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_enemy->field_0x48,
-                                                                         m_enemy->GetPosition()));
+                                                                         m_enemy->fn_8017C690()));
     offset.y = 0.0f;
     float limit = fn_8018346C(m_enemy) - 50.0f;
     if (fn_8040CF50(&offset) < limit) {
         fn_800091D0(point, &(const Vec3f &)fn_8040CDD0(
-                               m_enemy->GetPosition(),
+                               m_enemy->fn_8017C690(),
                                &(const Vec3f &)fn_8040D0AC(
                                    &(const Vec3f &)Vec3f(0.0f, 0.0f, 50.0f),
                                    fn_8040EC80(0.0f, 360.0f * (lbl_805FAD38 / 180.0f)))));
@@ -243,26 +243,26 @@ void BkWormAI::fn_80183300(Vec3f *point) {
         fn_8040CE38(&offset, 50.0f);
         float half = 45.0f * (lbl_805FAD38 / 180.0f);
         fn_800091D0(point, &(const Vec3f &)fn_8040CDD0(
-                               m_enemy->GetPosition(),
+                               m_enemy->fn_8017C690(),
                                &(const Vec3f &)fn_8040D0AC(
                                    &offset,
                                    fn_8040EC80(0.0f, 90.0f * (lbl_805FAD38 / 180.0f)) - half)));
     }
 }
 
-void EnemyAIState_BkWormAI_WaitAppear::Enter() {
+void EnemyAIState_BkWormAI_WaitAppear::vf_0x10() {
     m_ai->SetAppeared(false);
     m_ai->m_underground = 1;
     m_ai->SetTimer(m_ai->m_worm->fn_801832F8());
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkWormAI_WaitAppear::Update() {
+void EnemyAIState_BkWormAI_WaitAppear::vf_0x14() {
     switch (m_ai->m_step) {
     case 0: {
         void *key = m_ai->vfCtrl_0x10();
-        if (m_ai->m_enemy->field_0xA8.Contains(key) && m_ai->IsTimeUp()) {
-            m_ai->m_worm->StartEffect(m_ai->m_enemy->GetPosition(), 1);
+        if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key) && m_ai->IsTimeUp()) {
+            m_ai->m_worm->fn_801927CC(m_ai->m_enemy->fn_8017C690(), 1);
             m_ai->SetTimer(1.0f);
             m_ai->m_step++;
         }
@@ -276,9 +276,9 @@ void EnemyAIState_BkWormAI_WaitAppear::Update() {
     }
 }
 
-void EnemyAIState_BkWormAI_WaitAppear::Exit() {}
+void EnemyAIState_BkWormAI_WaitAppear::vf_0x18() {}
 
-void EnemyAIState_BkWormAI_Appear::Enter() {
+void EnemyAIState_BkWormAI_Appear::vf_0x10() {
     m_ai->SetAppeared(true);
     u8 *object = reinterpret_cast<u8 *>(m_ai->m_enemy->m_disp->vfDisp_0x1C());
     object[0xC] = true;
@@ -288,62 +288,62 @@ void EnemyAIState_BkWormAI_Appear::Enter() {
         -fn_8019B1D8(m_ai->m_enemy, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
 }
 
-void EnemyAIState_BkWormAI_Appear::Update() {
+void EnemyAIState_BkWormAI_Appear::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         m_ai->ChangeState(fn_80182E9C());
     }
 }
 
-void EnemyAIState_BkWormAI_Appear::Exit() {}
+void EnemyAIState_BkWormAI_Appear::vf_0x18() {}
 
-void EnemyAIState_BkWormAI_WaitStanding::Enter() {
+void EnemyAIState_BkWormAI_WaitStanding::vf_0x10() {
     m_ai->SetTimer(fn_8040EC80(1.0f, 3.0f));
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
 }
 
-void EnemyAIState_BkWormAI_WaitStanding::Update() {
+void EnemyAIState_BkWormAI_WaitStanding::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->IsTimeUp()) {
         m_ai->m_shots = m_ai->m_worm->m_params.AttackTimes;
-        m_ai->ChangeState(GetAttackState());
+        m_ai->ChangeState(fn_801829B0());
     }
 }
 
-void EnemyAIState_BkWormAI_WaitStanding::Exit() {}
+void EnemyAIState_BkWormAI_WaitStanding::vf_0x18() {}
 
-void EnemyAIState_BkWormAI_Attack::Enter() {
+void EnemyAIState_BkWormAI_Attack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(3, true);
 }
 
-void EnemyAIState_BkWormAI_Attack::Update() {
+void EnemyAIState_BkWormAI_Attack::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         m_ai->ChangeState(fn_80182C14());
     }
 }
 
-void EnemyAIState_BkWormAI_Attack::Exit() {}
+void EnemyAIState_BkWormAI_Attack::vf_0x18() {}
 
-void EnemyAIState_BkWormAI_AfterAttack::Enter() {
+void EnemyAIState_BkWormAI_AfterAttack::vf_0x10() {
     m_ai->SetTimer(fn_8040EC80(0.8f, 1.2f));
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
 }
 
-void EnemyAIState_BkWormAI_AfterAttack::Update() {
+void EnemyAIState_BkWormAI_AfterAttack::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->IsTimeUp()) {
         if (--m_ai->m_shots < 1) {
             m_ai->ChangeState(fn_80182A5C());
         } else {
-            m_ai->ChangeState(GetAttackState());
+            m_ai->ChangeState(fn_801829B0());
         }
     }
 }
 
-void EnemyAIState_BkWormAI_AfterAttack::Exit() {}
+void EnemyAIState_BkWormAI_AfterAttack::vf_0x18() {}
 
-void EnemyAIState_BkWormAI_Move::Enter() {
+void EnemyAIState_BkWormAI_Move::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->SetTimer(fn_8040EC80(0.8f, 1.2f));
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
@@ -353,17 +353,17 @@ void EnemyAIState_BkWormAI_Move::Enter() {
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkWormAI_Move::Update() {
+void EnemyAIState_BkWormAI_Move::vf_0x14() {
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
+                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->fn_8017C690()));
     switch (m_ai->m_step) {
     case 0:
         if (fn_8019F53C(&m_ai->m_turn, &direction)) {
             m_ai->m_enemy->m_status->vfStat_0x20(5, true);
-            m_ai->m_worm->StartEffect(&m_ai->m_enemy->field_0x6C, 0);
-            m_ai->m_enemy->m_status->vfStat_0x7C(true, false);
-            m_ai->m_enemy->m_status->vfStat_0x90(false);
+            m_ai->m_worm->fn_801927CC(&m_ai->m_enemy->field_0x6C, 0);
+            m_ai->m_enemy->m_status->vf_0x7C(true, false);
+            m_ai->m_enemy->m_status->vf_0x90(false);
             m_ai->m_underground = 1;
             m_ai->m_step++;
         }
@@ -373,8 +373,8 @@ void EnemyAIState_BkWormAI_Move::Update() {
             Vec3f point;
             fn_8019B000(m_ai->m_enemy, &point, -1.0f);
             fn_8017DE10(m_ai->m_enemy, &point);
-            AssignVector(m_ai->m_enemy->GetPosition(), &m_ai->m_enemy->field_0x6C);
-            m_ai->m_worm->StopEffect(0);
+            AssignVector(m_ai->m_enemy->fn_8017C690(), &m_ai->m_enemy->field_0x6C);
+            m_ai->m_worm->fn_80192744(0);
             fn_8019F9F0(&m_ai->m_stateMachine);
             m_ai->ChangeState(fn_80182790());
         }
@@ -382,6 +382,6 @@ void EnemyAIState_BkWormAI_Move::Update() {
     }
 }
 
-void EnemyAIState_BkWormAI_Move::Exit() {
+void EnemyAIState_BkWormAI_Move::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
 }

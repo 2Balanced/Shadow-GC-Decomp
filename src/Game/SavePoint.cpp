@@ -79,7 +79,7 @@ namespace WarpHole {
 /* The task that warps a player (class name from RTTI; see Game/WarpHole.cpp). */
 class ManagerTask {
   public:
-    static void Instantiate(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player);
+    static void fn_801295B8(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player);
 };
 } // namespace WarpHole
 
@@ -167,8 +167,8 @@ namespace SavePoint {
 
 /* The request flags (class name unknown; its out-of-line members are the fn_80014E04 family).
  * Bit 0: a character used the save point; bit 1: the menu may open. */
-struct SavePointFlags {
-    SavePointFlags() {
+struct UnkSavePointFlags_801194BC {
+    UnkSavePointFlags_801194BC() {
         fn_80014E04(&m_bits);
     }
     void Set(int bit) {
@@ -187,13 +187,13 @@ struct SavePointFlags {
 /* The task that clears the request flags while the game is paused (class name from RTTI). */
 class PauseWatch : public Task {
   public:
-    PauseWatch(Task *parent, SavePointFlags *flags);
+    PauseWatch(Task *parent, UnkSavePointFlags_801194BC *flags);
     virtual ~PauseWatch();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5A80;
 
-    /* 0x28 */ SavePointFlags *m_watched;
+    /* 0x28 */ UnkSavePointFlags_801194BC *m_watched;
     /* 0x2C */ u32 field_0x2C;
 };
 SIZE_ASSERT(PauseWatch, 0x30);
@@ -209,22 +209,22 @@ class SavePoint : public Gadget {
   public:
     SavePoint(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SavePoint();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801173F0(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     bool fn_80117494();
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void UpdateModel();
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_801179D0(UnkPlacement_800C9CD0 *owner);
+    void fn_80117930();
+    void fn_80117788(ColliDetectArgs &args);
     void fn_80117668(SavePointSelect::Args &args);
     void fn_80117614(SavePointSelect::Args &args);
-    void OnCommand(CharCommand &command);
+    void fn_801175D0(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5A84;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -232,25 +232,25 @@ class SavePoint : public Gadget {
     /* 0x40 */ boost::shared_ptr<GadgetModelInfo> m_activeModel; /* shown once reached */
     /* 0x48 */ s32 m_state; /* 0 start, 1 not reached, 2 reached, 3 menu open */
     /* 0x4C */ SavePointParams m_params;
-    /* 0x50 */ SavePointFlags m_flags;
+    /* 0x50 */ UnkSavePointFlags_801194BC m_flags;
     /* 0x54 */ u32 field_0x54;
 };
 SIZE_ASSERT(SavePoint, 0x58);
 
 /* What the collision callback passes to SaveGame (name inferred). */
-struct SaveSearch {
-    SaveSearch() : m_params(0), m_saved(false) {}
+struct UnkSaveSearch_801178A8 {
+    UnkSaveSearch_801178A8() : m_params(0), m_saved(false) {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ const SavePointParams *m_params;
     /* 0xC */ bool m_saved;
 };
 
-const char *PauseWatch::s_taskName = "PauseWatch::PauseWatch";
-const char *SavePoint::s_taskName = "SavePoint";
+const char *PauseWatch::lbl_805E5A80 = "PauseWatch::PauseWatch";
+const char *SavePoint::lbl_805E5A84 = "SavePoint";
 
-PauseWatch::PauseWatch(Task *parent, SavePointFlags *flags) : Task(parent) {
-    m_name = s_taskName;
+PauseWatch::PauseWatch(Task *parent, UnkSavePointFlags_801194BC *flags) : Task(parent) {
+    m_name = lbl_805E5A80;
     m_watched = flags;
     m_flags |= 0x100;
 }
@@ -275,10 +275,10 @@ inline UnkObject_801A2AF4 &UnkObject_801A2AF4_Instance() {
 }
 
 extern "C" UnkObject_801A2AF4 *fn_80119178(void) {
-    if (UnkObject_801A2AF4::s_cached == 0) {
-        UnkObject_801A2AF4::s_cached = &UnkObject_801A2AF4_Instance();
+    if (UnkObject_801A2AF4::lbl_805EECCC == 0) {
+        UnkObject_801A2AF4::lbl_805EECCC = &UnkObject_801A2AF4_Instance();
     }
-    return UnkObject_801A2AF4::s_cached;
+    return UnkObject_801A2AF4::lbl_805EECCC;
 }
 
 namespace SavePoint {
@@ -286,7 +286,7 @@ namespace SavePoint {
 /* Saves the game at the save point, once per collision event (name inferred). */
 // fn_80118F68: save game
 static void fn_80118F68(boost::shared_ptr<CharInfo> hit, void *user) {
-    SaveSearch *search = static_cast<SaveSearch *>(user);
+    UnkSaveSearch_801178A8 *search = static_cast<UnkSaveSearch_801178A8 *>(user);
     if (search != 0 && !search->m_saved) {
         if (boost::shared_ptr<GadgetCharInfo> charInfo = search->m_chara.lock()) {
             Vec3f position(0.0f, lbl_805EEC8C, 0.0f);
@@ -324,26 +324,26 @@ static void fn_80118F68(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 SavePoint::SavePoint(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5A84;
     m_chara = fn_8015CD90(0xC, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SavePoint::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&SavePoint::fn_801175D0, this, _1)));
+    fn_801179D0(owner);
     m_model = fn_8015F9D8(0, 0xDC);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
     fn_800D0B64(m_model->field_0x4,
                 boost::function1<void, ColliDetectArgs &>(
-                    boost::bind(&SavePoint::OnColliDetect, this, _1)));
-    UpdateModel();
+                    boost::bind(&SavePoint::fn_80117788, this, _1)));
+    fn_80117930();
     new PauseWatch(this, &m_flags);
 }
 
 SavePoint::~SavePoint() {}
 
-void SavePoint::Behave(float dt) {
+void SavePoint::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -359,7 +359,7 @@ void SavePoint::Behave(float dt) {
             if (m_activeModel.get() == 0) {
                 m_activeModel = fn_8015F9D8(0, 0xDC);
                 m_activeModel->fn_80162A68(1, 0);
-                UpdateModel();
+                fn_80117930();
             }
             m_state = 2;
         } else {
@@ -400,15 +400,15 @@ void SavePoint::Behave(float dt) {
     }
 }
 
-void SavePoint::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateModel();
+void SavePoint::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801179D0(owner);
+    fn_80117930();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
     }
 }
 
-void SavePoint::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SavePoint::fn_801179D0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -416,7 +416,7 @@ void SavePoint::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800C9EB0(owner, 0x200);
 }
 
-void SavePoint::UpdateModel() {
+void SavePoint::fn_80117930() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     if (m_model.get() != 0) {
@@ -431,9 +431,9 @@ void SavePoint::UpdateModel() {
     }
 }
 
-void SavePoint::OnColliDetect(ColliDetectArgs &args) {
+void SavePoint::fn_80117788(ColliDetectArgs &args) {
     if (m_state == 1) {
-        SaveSearch search;
+        UnkSaveSearch_801178A8 search;
         search.m_chara = m_chara;
         search.m_params = &m_params;
         fn_8015AA84(args, fn_80118F68, &search);
@@ -441,7 +441,7 @@ void SavePoint::OnColliDetect(ColliDetectArgs &args) {
             if (m_activeModel.get() == 0) {
                 m_activeModel = fn_8015F9D8(0, 0xDC);
                 m_activeModel->fn_80162A68(1, 0);
-                UpdateModel();
+                fn_80117930();
             }
             fn_800C9EB0(m_owner, 0x400000);
             m_state = 2;
@@ -457,7 +457,7 @@ void SavePoint::fn_80117668(SavePointSelect::Args &args) {
         boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
         if (boost::shared_ptr<CharInfo> character = player.lock()) {
             boost::shared_ptr<Player::Player> target = boost::dynamic_pointer_cast<Player::Player>(character);
-            WarpHole::ManagerTask::Instantiate(position, target);
+            WarpHole::ManagerTask::fn_801295B8(position, target);
         }
     }
     m_state = 2;
@@ -473,7 +473,7 @@ void SavePoint::fn_80117614(SavePointSelect::Args &args) {
     fn_800BADE8()->SetField30(1);
 }
 
-void SavePoint::OnCommand(CharCommand &command) {
+void SavePoint::fn_801175D0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xD:
         if (m_state == 2) {
@@ -491,10 +491,10 @@ extern "C" UnkObject_801175AC &fn_801175AC(void) {
 }
 
 extern "C" UnkObject_801175AC *fn_80117578(void) {
-    if (UnkObject_801175AC::s_cached == 0) {
-        UnkObject_801175AC::s_cached = &fn_801175AC();
+    if (UnkObject_801175AC::lbl_805EECC8 == 0) {
+        UnkObject_801175AC::lbl_805EECC8 = &fn_801175AC();
     }
-    return UnkObject_801175AC::s_cached;
+    return UnkObject_801175AC::lbl_805EECC8;
 }
 
 /* The object behind fn_80117514 (name inferred; inlined into it). */
@@ -504,10 +504,10 @@ inline UnkObject_802E5B2C &UnkObject_802E5B2C_Instance() {
 }
 
 extern "C" UnkObject_802E5B2C *fn_80117514(void) {
-    if (UnkObject_802E5B2C::s_cached == 0) {
-        UnkObject_802E5B2C::s_cached = &UnkObject_802E5B2C_Instance();
+    if (UnkObject_802E5B2C::lbl_805EECC4 == 0) {
+        UnkObject_802E5B2C::lbl_805EECC4 = &UnkObject_802E5B2C_Instance();
     }
-    return UnkObject_802E5B2C::s_cached;
+    return UnkObject_802E5B2C::lbl_805EECC4;
 }
 
 namespace SavePoint {
@@ -539,7 +539,7 @@ extern "C" void fn_80117448(void) {
 
 namespace SavePoint {
 
-void SavePoint::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SavePoint::fn_801173F0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SavePoint(parent, owner);
 }
@@ -552,14 +552,14 @@ static GadgetParamDesc lbl_80526E50[] = {
 } // namespace SavePoint
 
 GadgetClassDesc lbl_80526EA0 = {
-    "SAVEPOINT", fn_80117468, fn_80117448, SavePoint::SavePoint::Instantiate, 0, 0x200, 5, 1, 0,
+    "SAVEPOINT", fn_80117468, fn_80117448, SavePoint::SavePoint::fn_801173F0, 0, 0x200, 5, 1, 0,
     10, SavePoint::lbl_80526E50,
 };
 
 /* The accessors' caches: retail places them after the unit's other .sbss objects. */
-UnkObject_802E5B2C *UnkObject_802E5B2C::s_cached;
-UnkObject_801175AC *UnkObject_801175AC::s_cached;
-UnkObject_801A2AF4 *UnkObject_801A2AF4::s_cached;
+UnkObject_802E5B2C *UnkObject_802E5B2C::lbl_805EECC4;
+UnkObject_801175AC *UnkObject_801175AC::lbl_805EECC8;
+UnkObject_801A2AF4 *UnkObject_801A2AF4::lbl_805EECCC;
 
 /* After the unit's code: see the header. */
 #include "Game/UnkTreeDestroy.h"

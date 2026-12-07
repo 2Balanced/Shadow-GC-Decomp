@@ -1,4 +1,4 @@
-/* The Diablon boss's tuning tables (Game/Diablon.h's DiablonParams), one for each stage the boss
+/* The Diablon boss's tuning tables (Game/Diablon.h's UnkDiablonParams_802D9B18), one for each stage the boss
  * appears in; the set object picks one by the stage number (0x802D8F54). A unit of its own, as
  * the tables lie between those of Game/DiablonDesireBase.cpp and Game/DiablonPartsBase.cpp; the
  * file name and the table names are inferred. */
@@ -9,7 +9,7 @@ namespace Diablon {
 
 /* The tuning for stage 611 (name inferred). */
 // lbl_80558710: params 611
-DiablonParams lbl_80558710 = {
+UnkDiablonParams_802D9B18 lbl_80558710 = {
     200, 4.0f, 0.0f, 1.0f, 1.5f, 5.0f, 145.0f, 145.0f, 3.2f, 800.0f, 5.0f, 120.0f, 100.0f, 200.0f,
     20.0f, 80.0f, 300.0f, 5.5f, 0.2f, 1.0f, 30.0f, 45.0f, 1.0f, 25.0f, 100.0f, 9999.0f, 50.0f,
     4.0f, 250.0f, 0.5f, 0.0f, 250.0f, 1.0f, 45.0f, 0.0f, 100.0f, 266, 271, 267, {272, 268},
@@ -19,7 +19,7 @@ DiablonParams lbl_80558710 = {
 
 /* The tuning for stage 613 (name inferred). */
 // lbl_805587F4: params 613
-DiablonParams lbl_805587F4 = {
+UnkDiablonParams_802D9B18 lbl_805587F4 = {
     200, 4.0f, 0.0f, 1.0f, 1.5f, 5.0f, 145.0f, 145.0f, 3.2f, 800.0f, 5.0f, 120.0f, 100.0f, 200.0f,
     20.0f, 80.0f, 300.0f, 5.5f, 0.2f, 1.0f, 30.0f, 45.0f, 1.0f, 25.0f, 100.0f, 9999.0f, 50.0f,
     4.0f, 250.0f, 0.5f, 0.0f, 250.0f, 1.0f, 45.0f, 0.0f, 100.0f, 307, 312, 308, {313, 309},
@@ -29,7 +29,7 @@ DiablonParams lbl_805587F4 = {
 
 /* The tuning for the other stages (612) (name inferred). */
 // lbl_805588D8: params default
-DiablonParams lbl_805588D8 = {
+UnkDiablonParams_802D9B18 lbl_805588D8 = {
     200, 4.0f, 0.0f, 1.0f, 1.5f, 5.0f, 145.0f, 145.0f, 3.2f, 800.0f, 5.0f, 120.0f, 100.0f, 200.0f,
     20.0f, 80.0f, 300.0f, 5.5f, 0.2f, 1.0f, 30.0f, 45.0f, 1.0f, 25.0f, 100.0f, 9999.0f, 50.0f,
     4.0f, 250.0f, 0.5f, 0.0f, 250.0f, 1.0f, 45.0f, 0.0f, 100.0f, 398, 403, 399, {404, 400},

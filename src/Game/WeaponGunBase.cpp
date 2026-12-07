@@ -13,7 +13,7 @@ WeaponGunBase::WeaponGunBase(const boost::weak_ptr<CharInfo> &owner, int type) :
 
 WeaponGunBase::~WeaponGunBase() {}
 
-void WeaponGunBase::Tick(float dt) {
+void WeaponGunBase::vf_0x10(float dt) {
     field_0x38 = 0;
 }
 

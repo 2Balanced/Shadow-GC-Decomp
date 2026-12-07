@@ -52,11 +52,11 @@ class Electric::Impl {
     ~Impl();
 
     /* Advances the aura; false once it has faded out. */
-    bool Update(float dt);
-    bool FadeOut(float dt);
-    void StartEffect();
-    void StopEffect();
-    void UpdateEffect();
+    bool fn_8028DC64(float dt);
+    bool fn_8028DBE4(float dt);
+    void fn_8028DB58();
+    void fn_8028DAE8();
+    void fn_8028DA64();
 
     /* 0x00 */ boost::weak_ptr<EffectElement> m_effect;
     /* 0x08 */ Electric **m_slot; /* the owner's pointer to the task */
@@ -89,20 +89,20 @@ namespace Shadow {
 
 Electric::Impl::Impl(const boost::shared_ptr<PlayerBase> &player) : m_player(player) {
     m_level = 0.0f;
-    StartEffect();
+    fn_8028DB58();
     m_player->m_motion->vf_0x10(0xC, 5.0f);
     m_state = 0;
 }
 
 Electric::Impl::~Impl() {
-    StopEffect();
+    fn_8028DAE8();
     fn_80076CC8(m_player->m_stateBits, 0x26);
     if (m_player->m_motion != 0) {
         fn_800AA58C(m_player->m_motion, 1.0f);
     }
 }
 
-bool Electric::Impl::Update(float dt) {
+bool Electric::Impl::fn_8028DC64(float dt) {
     if (m_state != 2) {
         fn_80076CA8(m_player->m_stateBits, 0x26);
     }
@@ -115,13 +115,13 @@ bool Electric::Impl::Update(float dt) {
         m_level = fn_800704AC(m_level, lbl_805EB160);
         break;
     case 2:
-        return FadeOut(dt);
+        return fn_8028DBE4(dt);
     }
-    UpdateEffect();
+    fn_8028DA64();
     return true;
 }
 
-bool Electric::Impl::FadeOut(float dt) {
+bool Electric::Impl::fn_8028DBE4(float dt) {
     m_level -= dt / 0.3f;
     m_level = fn_80070494(m_level, lbl_805EB164);
     if (m_effect.expired() && m_level <= 0.0f) {
@@ -130,20 +130,20 @@ bool Electric::Impl::FadeOut(float dt) {
     return true;
 }
 
-void Electric::Impl::StartEffect() {
+void Electric::Impl::fn_8028DB58() {
     if (!m_effect.expired()) {
         m_effect.lock()->Retire();
     }
     m_effect = fn_800A2754(reinterpret_cast<void *>(m_player->field_0x23C), 0x1D6);
 }
 
-void Electric::Impl::StopEffect() {
+void Electric::Impl::fn_8028DAE8() {
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
     }
 }
 
-void Electric::Impl::UpdateEffect() {
+void Electric::Impl::fn_8028DA64() {
     if (!m_effect.expired() && m_player->m_motion != 0) {
         UnkMotionNode_800AA760 *node = fn_800AA760(m_player->m_motion, 0);
         if (node != 0 && node->m_matrix != 0) {
@@ -168,19 +168,19 @@ Electric::~Electric() {
 }
 
 void Electric::Tick(float dt) {
-    if (!m_impl->Update(dt)) {
+    if (!m_impl->fn_8028DC64(dt)) {
         m_flags |= 1;
     }
 }
 
-void Electric::Stop() {
+void Electric::fn_8028D834() {
     if (m_impl->m_slot != 0) {
         *m_impl->m_slot = 0;
         m_impl->m_slot = 0;
     }
     fn_80076CC8(m_impl->m_player->m_stateBits, 0x26);
     m_impl->m_state = 2;
-    m_impl->StopEffect();
+    m_impl->fn_8028DAE8();
 }
 
 } // namespace Shadow

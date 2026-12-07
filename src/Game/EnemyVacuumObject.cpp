@@ -54,11 +54,11 @@ class CEnemyVacuumObject : public VacuumObject {
 
     /* Creates the object for render at position and rotation, flying to the command's vacuum, and
      * starts a task for it. */
-    static void Create(VacuumCommand &command, const boost::shared_ptr<EnemyRender> &render,
+    static void fn_8028D520(VacuumCommand &command, const boost::shared_ptr<EnemyRender> &render,
                        const Vec3f &position, const Vec3f &rotation, bool single);
 
     /* Places the model. */
-    void UpdateModel();
+    void fn_8028CFE4();
 
     /* 0x08 */ Vec3f m_front; /* the model's front, which turns toward the vacuum */
     /* 0x14 */ Vec3f m_up;
@@ -73,14 +73,14 @@ SIZE_ASSERT(CEnemyVacuumObject, 0x3C);
 
 namespace {
 
-void CEnemyVacuumObject::Create(VacuumCommand &command,
+void CEnemyVacuumObject::fn_8028D520(VacuumCommand &command,
                                 const boost::shared_ptr<EnemyRender> &render,
                                 const Vec3f &position, const Vec3f &rotation, bool single) {
     boost::shared_ptr<VacuumObject> object =
         boost::shared_ptr<VacuumObject>(new CEnemyVacuumObject(command, render, single));
     object->fn_802382E0(position);
     object->fn_80238268(rotation);
-    object->StartEffect(0x252);
+    object->fn_802380C4(0x252);
     new VacuumObjectTask(object);
 }
 
@@ -124,7 +124,7 @@ void CEnemyVacuumObject::Tick(float dt) {
     rotation.x += m_spinX;
     rotation.z += m_spinZ;
     VacuumObject::fn_80238268(rotation);
-    UpdateModel();
+    fn_8028CFE4();
 
     if (m_render.get() != 0) {
         float scale = fn_802CD614(m_render.get());
@@ -141,7 +141,7 @@ void CEnemyVacuumObject::Tick(float dt) {
 }
 
 void CEnemyVacuumObject::fn_80238184(const Vec3f &velocity) {
-    fn_80014E1C(GetFlags(), 1);
+    fn_80014E1C(fn_802380B8(), 1);
     Vec3f position;
     ConstructVector(&position, fn_802382B0(this));
     Vec3f rotation;
@@ -157,7 +157,7 @@ Mtx34f CEnemyVacuumObject::fn_80237EE4() {
     return ((MatrixCopyFn)fn_8040C148)(&matrix);
 }
 
-void CEnemyVacuumObject::UpdateModel() {
+void CEnemyVacuumObject::fn_8028CFE4() {
     if (m_render.get() != 0) {
         Vec3f position;
         ConstructVector(&position, fn_802382B0(this));
@@ -179,7 +179,7 @@ void CEnemyVacuumObject::UpdateModel() {
  * VacuumObject.h). */
 extern "C" void fn_8028CFC4(VacuumCommand *command, const boost::shared_ptr<EnemyRender> &render,
                             const Vec3f *position, const Vec3f *rotation, bool single) {
-    CEnemyVacuumObject::Create(*command, render, *position, *rotation, single);
+    CEnemyVacuumObject::fn_8028D520(*command, render, *position, *rotation, single);
 }
 
 /* The speed the enemies spin at about X (name inferred; also read by EnemyVacuumBullet.cpp). */

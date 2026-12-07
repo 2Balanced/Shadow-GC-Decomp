@@ -214,7 +214,7 @@ EffectParticleExecUnit::~EffectParticleExecUnit() {
     fn_8042A5D0()->fn_8042A5C0(previous);
 }
 
-void EffectParticleExecUnit::ParseCommands() {
+void EffectParticleExecUnit::fn_804281D4() {
     while (m_cursor != 0) {
         if (m_commandTail != 0 && dynamic_cast<EffCmdWaitExec *>(m_commandTail) != 0) {
             return;
@@ -223,8 +223,8 @@ void EffectParticleExecUnit::ParseCommands() {
         u32 length = 0;
         switch (m_cursor[0]) {
         case 1:
-            exec = new EffCmdPtnAnimExec(m_cursor, &m_state, reinterpret_cast<Vec2f *>(m_uv0),
-                                         reinterpret_cast<Vec2f *>(m_uv1));
+            exec = new EffCmdPtnAnimExec(m_cursor, &m_state, reinterpret_cast<UnkVec2f_8000A9E8 *>(m_uv0),
+                                         reinterpret_cast<UnkVec2f_8000A9E8 *>(m_uv1));
             length = 0x10;
             break;
         case 3:
@@ -244,7 +244,7 @@ void EffectParticleExecUnit::ParseCommands() {
             length = 0x24;
             break;
         case 7:
-            exec = new EffCmd2DSclExec(m_cursor, &m_state, reinterpret_cast<Vec2f *>(&m_scale));
+            exec = new EffCmd2DSclExec(m_cursor, &m_state, reinterpret_cast<UnkVec2f_8000A9E8 *>(&m_scale));
             length = 0x1C;
             break;
         case 8:
@@ -390,7 +390,7 @@ EffectParticle::~EffectParticle() {
     }
 }
 
-void EffectParticle::ParseCommands() {
+void EffectParticle::fn_80427970() {
     while (m_cursor != 0) {
         if (m_commandTail != 0 && dynamic_cast<EffCmdWaitExec *>(m_commandTail) != 0) {
             return;
@@ -493,7 +493,7 @@ void EffectParticle::ParseCommands() {
     }
 }
 
-void EffectParticle::Generate(float dt) {
+void EffectParticle::fn_804272E8(float dt) {
     const UnkParticleShape_80427EC8 *shape;
     float spread;
     float angle;
@@ -645,7 +645,7 @@ void EffectParticle::Generate(float dt) {
     }
 }
 
-void EffectParticle::Move(float dt) {
+void EffectParticle::fn_80426FF4(float dt) {
     if (!(m_config & 0x100)) {
         float lifetime = 0.0001f + m_params->m_lifetime;
         for (EffectParticleExecUnit *particle = m_particles; particle != 0;
@@ -666,11 +666,11 @@ void EffectParticle::Move(float dt) {
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (particle != 0) {
         if (!(particle->m_state & 1)) {
-            particle->ParseCommands();
+            particle->fn_804281D4();
             if (!(particle->m_state & 1)) {
                 exec = particle->m_commandHead;
                 while (exec != 0) {
-                    if (!exec->Exec(dt)) {
+                    if (!exec->vf_0x0C(dt)) {
                         if (exec->m_prev != 0) {
                             exec->m_prev->m_next = exec->m_next;
                         }
@@ -736,7 +736,7 @@ void EffectParticle::Move(float dt) {
     }
 }
 
-void EffectParticle::Update(float dt) {
+void EffectParticle::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -751,12 +751,12 @@ void EffectParticle::Update(float dt) {
         return;
     }
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
-    ParseCommands();
+    fn_80427970();
     if (!(m_request & 1)) {
         EffectCommandExec *next;
         EffectCommandExec *exec = m_commandHead;
         while (exec != 0) {
-            if (!exec->Exec(dt)) {
+            if (!exec->vf_0x0C(dt)) {
                 if (exec->m_prev != 0) {
                     exec->m_prev->m_next = exec->m_next;
                 }
@@ -781,20 +781,20 @@ void EffectParticle::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    UpdateTransform(dt);
+    fn_80425C34(dt);
     if (m_flags & 0x10) {
         if ((m_config & 0x40000) && m_commandHead != 0) {
-            Generate(dt);
-            Move(dt);
+            fn_804272E8(dt);
+            fn_80426FF4(dt);
         } else {
-            Move(dt);
+            fn_80426FF4(dt);
             if (m_liveCount == 0) {
                 m_flags &= ~1;
             }
         }
     } else {
-        Generate(dt);
-        Move(dt);
+        fn_804272E8(dt);
+        fn_80426FF4(dt);
     }
 }
 

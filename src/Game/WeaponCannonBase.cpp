@@ -7,15 +7,15 @@
 #include "Game/WeaponBullet.h"
 #include "boost/weak_ptr.hpp"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 
 extern "C" {
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and where a shot of type would hit within range (see Game/GunLift.cpp). */
-void fn_80051C34(int type, const ShotInfo &info);
-Weapon::Bullet::HitResult fn_80051AF0(int type, const ShotInfo *shot, float range);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
+Weapon::Bullet::HitResult fn_80051AF0(int type, const UnkShotInfo_80051D10 *shot, float range);
 /* The shot of a weapon from a muzzle matrix (see Game/EmbeddedWeapon.cpp). */
-ShotInfo fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *muzzle);
+UnkShotInfo_80051D10 fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *muzzle);
 }
 
 namespace Weapon {
@@ -36,29 +36,29 @@ WeaponCannonBase::~WeaponCannonBase() {
     }
 }
 
-void WeaponCannonBase::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void WeaponCannonBase::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     if (m_model != 0) {
         m_model->fn_800632E8(position, rotation);
     }
 }
 
-void WeaponCannonBase::Tick(float dt) {
+void WeaponCannonBase::vf_0x10(float dt) {
     m_shots = 0;
     if (m_model != 0) {
         m_model->fn_800632A0(dt);
     }
 }
 
-float WeaponCannonBase::ReloadTime() {
+float WeaponCannonBase::vf_0x30() {
     fn_80051C34(m_type, fn_80069540(this, m_model->fn_80063234(0)));
     vf_0x38();
     m_shots++;
     return 0.5f;
 }
 
-Bullet::HitResult WeaponCannonBase::AimHit() {
-    return fn_80051AF0(m_type, &(const ShotInfo &)fn_80069540(this, m_model->fn_80063234(0)), 2.0f);
+Bullet::HitResult WeaponCannonBase::vf_0x34() {
+    return fn_80051AF0(m_type, &(const UnkShotInfo_80051D10 &)fn_80069540(this, m_model->fn_80063234(0)), 2.0f);
 }
 
 } // namespace Weapon

@@ -51,7 +51,7 @@ struct UnkColliMoveContact_803334A4 {
     UnkColliMoveContact_803334A4();
     ~UnkColliMoveContact_803334A4();
 
-    bool IsValid() const;
+    bool fn_803333E8() const;
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -99,8 +99,8 @@ struct UnkColliMoveCallback_80094F64 {
     UnkColliMoveCallback_80094F64();
     ~UnkColliMoveCallback_80094F64();
     UnkColliMoveCallback_80094F64 &operator=(const CharaColliMoveCallback &function);
-    bool IsSet() const;
-    void Call(CharaColliMoveArgs &args);
+    bool fn_80094D14() const;
+    void fn_80094C94(CharaColliMoveArgs &args);
 
     /* 0x00 */ CharaColliMoveCallback m_function;
 };
@@ -139,12 +139,12 @@ class CharaColliMove : public Task {
     virtual ~CharaColliMove();
     virtual void Tick(float dt);
 
-    void Init();
-    void SetCallback(const CharaColliMoveCallback &callback);
-    void SetContact(const UnkColliMoveContact_803334A4 &contact);
-    void ClearContact();
-    const UnkColliMoveContact_803334A4 *GetContact() const;
-    UnkCopyVector3_800091EC GetVelocity() const;
+    void fn_803350C4();
+    void fn_80335264(const CharaColliMoveCallback &callback);
+    void fn_80334E24(const UnkColliMoveContact_803334A4 &contact);
+    void fn_80334DDC();
+    const UnkColliMoveContact_803334A4 *fn_80334DD0() const;
+    UnkCopyVector3_800091EC fn_80334DA8() const;
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;
     /* 0x2C */ u32 field_0x2C;
@@ -155,7 +155,7 @@ class CharaColliMove::Impl {
   public:
     Impl(const boost::shared_ptr<TVehicleBase> &vehicle);
     ~Impl();
-    void Update();
+    void fn_80335418();
 
     /* 0x00 */ boost::shared_ptr<TVehicleBase> m_vehicle;
     /* 0x08 */ UnkColliMoveCallback_80094F64 m_callback;
@@ -188,7 +188,7 @@ namespace Vehicle {
 /* Carries the vehicle along with the ground it stands on: moves it by the ground's change of
  * position and rotation, turns it by the ground's turn about Y, and records its new position
  * (name inferred). */
-static void FollowGround(CharaColliMoveArgs &args) {
+static void fn_80335634(CharaColliMoveArgs &args) {
     Mtx34f matrix;
     Mtx34f translation;
     fn_8040B034(&translation, &args.m_current.m_position);
@@ -211,18 +211,18 @@ CharaColliMove::Impl::Impl(const boost::shared_ptr<TVehicleBase> &vehicle) : m_v
 
 CharaColliMove::Impl::~Impl() {}
 
-void CharaColliMove::Impl::Update() {
+void CharaColliMove::Impl::fn_80335418() {
     fn_8040CE60(&m_moved);
     fn_8040CE60(&m_velocity);
-    if (m_contact.IsValid()) {
+    if (m_contact.fn_803333E8()) {
         Vec3f previous;
         fn_800091EC(&previous, &m_vehicle->m_position);
-        if (m_callback.IsSet()) {
+        if (m_callback.fn_80094D14()) {
             m_args.m_contact = &m_contact;
             m_args.m_previous = m_placement;
             fn_80333098(&m_args.m_current, &m_contact);
             m_placement = m_args.m_current;
-            m_callback.Call(m_args);
+            m_callback.fn_80094C94(m_args);
         }
         Vec3f moved;
         fn_8040CD74(&moved, &m_vehicle->m_position, &previous);
@@ -239,7 +239,7 @@ CharaColliMove::CharaColliMove(Task *parent, const boost::shared_ptr<TVehicleBas
     : Task(parent), m_impl(new Impl(vehicle)) {
     m_name = "CharaColliMove";
     m_impl->m_vehicle->field_0x7C = reinterpret_cast<u32>(this);
-    Init();
+    fn_803350C4();
 }
 
 CharaColliMove::~CharaColliMove() {
@@ -247,18 +247,18 @@ CharaColliMove::~CharaColliMove() {
 }
 
 void CharaColliMove::Tick(float dt) {
-    m_impl->Update();
+    m_impl->fn_80335418();
 }
 
-void CharaColliMove::SetCallback(const CharaColliMoveCallback &callback) {
+void CharaColliMove::fn_80335264(const CharaColliMoveCallback &callback) {
     m_impl->m_callback = callback;
 }
 
-void CharaColliMove::Init() {
-    m_impl->m_callback = boost::bind(&FollowGround, _1);
+void CharaColliMove::fn_803350C4() {
+    m_impl->m_callback = boost::bind(&fn_80335634, _1);
 }
 
-void CharaColliMove::SetContact(const UnkColliMoveContact_803334A4 &contact) {
+void CharaColliMove::fn_80334E24(const UnkColliMoveContact_803334A4 &contact) {
     if (m_impl->m_contact.m_chara.lock() == contact.m_chara.lock()) {
         if (m_impl->m_contact != contact) {
             m_impl->m_contact = contact;
@@ -269,26 +269,26 @@ void CharaColliMove::SetContact(const UnkColliMoveContact_803334A4 &contact) {
     } else {
         if (!m_impl->m_contact.m_chara.expired()) {
             boost::shared_ptr<CharInfo> chara = m_impl->m_contact.m_chara.lock();
-            chara->PushCommand(new LeaveCommand(m_impl->m_vehicle, m_impl->m_vehicle->m_position));
+            chara->vf_0x10(new LeaveCommand(m_impl->m_vehicle, m_impl->m_vehicle->m_position));
         }
         m_impl->m_contact = contact;
         if (!m_impl->m_contact.m_chara.expired()) {
             boost::shared_ptr<CharInfo> chara = m_impl->m_contact.m_chara.lock();
-            chara->PushCommand(new RideCommand(m_impl->m_vehicle, m_impl->m_vehicle->m_position));
+            chara->vf_0x10(new RideCommand(m_impl->m_vehicle, m_impl->m_vehicle->m_position));
             fn_80333098(&m_impl->m_placement, &m_impl->m_contact);
         }
     }
 }
 
-void CharaColliMove::ClearContact() {
-    SetContact(UnkColliMoveContact_803334A4());
+void CharaColliMove::fn_80334DDC() {
+    fn_80334E24(UnkColliMoveContact_803334A4());
 }
 
-const UnkColliMoveContact_803334A4 *CharaColliMove::GetContact() const {
+const UnkColliMoveContact_803334A4 *CharaColliMove::fn_80334DD0() const {
     return &m_impl->m_contact;
 }
 
-UnkCopyVector3_800091EC CharaColliMove::GetVelocity() const {
+UnkCopyVector3_800091EC CharaColliMove::fn_80334DA8() const {
     return AsCopy(m_impl->m_velocity);
 }
 

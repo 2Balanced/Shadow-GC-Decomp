@@ -65,8 +65,8 @@ inline float ToRadian(float degrees) {
 }
 
 /* The radius that clears the mission, the size of the "M", and the width of its lines. */
-static const float s_radius = Span(10.0f);
-static const float s_size = Span(5.0f);
+static const float lbl_805F05B0 = Span(10.0f);
+static const float lbl_805F05B4 = Span(5.0f);
 // lbl_805F05B8: width
 static const float lbl_805F05B8 = Span(1.0f);
 
@@ -100,10 +100,10 @@ struct DebugMissionLine {
     float m_end[3];
 };
 
-static DebugMissionLine lbl_805845AC(-s_size, -s_size, s_size, -s_size);
-static DebugMissionLine lbl_805845C4(s_size, -s_size, 0.0f, 0.0f);
-static DebugMissionLine lbl_805845DC(0.0f, 0.0f, s_size, s_size);
-static DebugMissionLine lbl_805845F4(s_size, s_size, -s_size, s_size);
+static DebugMissionLine lbl_805845AC(-lbl_805F05B4, -lbl_805F05B4, lbl_805F05B4, -lbl_805F05B4);
+static DebugMissionLine lbl_805845C4(lbl_805F05B4, -lbl_805F05B4, 0.0f, 0.0f);
+static DebugMissionLine lbl_805845DC(0.0f, 0.0f, lbl_805F05B4, lbl_805F05B4);
+static DebugMissionLine lbl_805845F4(lbl_805F05B4, lbl_805F05B4, -lbl_805F05B4, lbl_805F05B4);
 
 /* The lines' and the sphere's colours of the dark, normal, hero and boss sides. */
 static UnkColor_8040D2D8 lbl_805F05BC(0xC0, 0xE0, 0x10, 0x00);
@@ -116,7 +116,7 @@ static UnkColor_8040D2D8 lbl_805F05D4(0xC0, 0xFF, 0xFF, 0xFF);
 static UnkColor_8040D2D8 lbl_805F05D8(0x80, 0xFF, 0xFF, 0xFF);
 
 /* How fast the "M" turns, in radians a second. */
-static const float s_turnSpeed = ToRadian(90.0f);
+static const float lbl_805F05DC = ToRadian(90.0f);
 
 // lbl_80557BD4: line table
 static DebugMissionLine *lbl_80557BD4[4] = {&lbl_805845AC, &lbl_805845C4, &lbl_805845DC, &lbl_805845F4};
@@ -130,18 +130,18 @@ class DebugMissionClearCollision : public Gadget {
   public:
     DebugMissionClearCollision(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DebugMissionClearCollision();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802C87C8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters into the gadget. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802C8564(UnkPlacement_800C9CD0 *owner);
     /* Draws the sphere and the "M" in the colour of its side. */
-    void DebugDraw();
+    void fn_802C846C();
 
-    static const char *s_taskName;
+    static const char *lbl_805EC058;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ struct {
@@ -151,13 +151,13 @@ class DebugMissionClearCollision : public Gadget {
 };
 SIZE_ASSERT(DebugMissionClearCollision, 0x40);
 
-const char *DebugMissionClearCollision::s_taskName = "DebugMissionClearCollision";
+const char *DebugMissionClearCollision::lbl_805EC058 = "DebugMissionClearCollision";
 
 DebugMissionClearCollision::DebugMissionClearCollision(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EC058;
     m_chara = fn_8015CD90(0x84, 4);
-    ReadPlacement(owner);
+    fn_802C8564(owner);
 }
 
 DebugMissionClearCollision::~DebugMissionClearCollision() {}
@@ -166,18 +166,18 @@ extern "C" void fn_802C8820(void) {}
 
 extern "C" void fn_802C881C(void) {}
 
-void DebugMissionClearCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DebugMissionClearCollision::fn_802C87C8(UnkPlacement_800C9CD0 *owner) {
     new DebugMissionClearCollision(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void DebugMissionClearCollision::Behave(float dt) {
+void DebugMissionClearCollision::vf_0x10(float dt) {
     boost::shared_ptr<CharInfo> character = fn_800A8C54(fn_80074194(), 0).lock();
     if (character.get() != 0) {
         Vec3f offset;
 
         fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                  &character->m_position, &m_chara->m_position));
-        if (fn_8040CF50(&offset) < s_radius) {
+        if (fn_8040CF50(&offset) < lbl_805F05B0) {
             u32 side = m_params.side;
             if (side == 3) {
                 fn_80175EEC(fn_80074470(), 6, 0);
@@ -195,24 +195,24 @@ void DebugMissionClearCollision::Behave(float dt) {
             }
         }
     }
-    m_chara->m_rotation.y += s_turnSpeed * dt;
-    DebugDraw();
+    m_chara->m_rotation.y += lbl_805F05DC * dt;
+    fn_802C846C();
 }
 
-void DebugMissionClearCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    DebugDraw();
+void DebugMissionClearCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802C8564(owner);
+    fn_802C846C();
 }
 
-void DebugMissionClearCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void DebugMissionClearCollision::fn_802C8564(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void DebugMissionClearCollision::DebugDraw() {
+void DebugMissionClearCollision::fn_802C846C() {
     fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)lbl_80557BE4[m_params.side],
-                s_radius);
+                lbl_805F05B0);
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_chara->m_position);
@@ -232,7 +232,7 @@ static GadgetParamDesc lbl_80557C04[] = {
 
 GadgetClassDesc lbl_80557C54 = {
     "DebugDebugMissionClearCollision", fn_802C8820, fn_802C881C,
-    DebugMissionClearCollision::Instantiate, 0, 0, 0x2592, 1, 0, 10, lbl_80557C04,
+    DebugMissionClearCollision::fn_802C87C8, 0, 0, 0x2592, 1, 0, 10, lbl_80557C04,
 };
 
 /* Never used: retail's .bss ends with 0x114 bytes nothing references (0x8058460C); kept so that the

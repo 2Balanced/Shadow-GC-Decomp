@@ -25,12 +25,12 @@ class Wipe : public DiablonDesireBase {
     Wipe(const boost::shared_ptr<Diablon> &owner) : DiablonDesireBase(owner, "Wipe", 1) {}
     virtual ~Wipe();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* Whether the player is in the sweep's reach and in front of the boss (name inferred). */
-    bool IsTargetInRange();
+    bool fn_802E8600();
 
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E8434(const boost::shared_ptr<Diablon> &owner);
 };
 SIZE_ASSERT(Wipe, 0x1C);
 
@@ -39,22 +39,22 @@ Wipe::~Wipe() {}
 void Wipe::Tick(float dt) {
     if (!m_owner->m_flags.Test(0)) {
         m_desire = 0.0f;
-    } else if (IsTargetInRange()) {
+    } else if (fn_802E8600()) {
         AddDesire(dt / m_owner->m_params->m_wipeDesireTime);
     } else {
         m_desire = 0.0f;
     }
 }
 
-void Wipe::Begin() {
-    DiablonDesireBase::Begin();
+void Wipe::vf_0x10() {
+    DiablonDesireBase::vf_0x10();
     fn_802D9ED8(m_owner->m_executer, Behavior::InitializeArgs(5));
     m_desire = 0.0f;
 }
 
-bool Wipe::IsTargetInRange() {
+bool Wipe::fn_802E8600() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
-    DiablonParams *params = m_owner->m_params;
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     if (target.get() == 0) {
         return false;
     }
@@ -69,7 +69,7 @@ bool Wipe::IsTargetInRange() {
     return true;
 }
 
-boost::shared_ptr<DiablonDesireBase> Wipe::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<DiablonDesireBase> Wipe::fn_802E8434(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<DiablonDesireBase>(new Wipe(owner));
 }
 

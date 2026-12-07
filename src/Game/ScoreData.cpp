@@ -126,7 +126,7 @@ extern "C" int fn_8020642C(const boost::shared_ptr<CharInfo> &character, int row
 /* Sends character a ScoreCommand with values (name inferred). */
 extern "C" int fn_802063BC(const boost::shared_ptr<CharInfo> &character,
                            const UnkScoreValues &values) {
-    character->PushCommand(
+    character->vf_0x10(
         new ScoreCommand(values.m_value0, values.m_value1, values.m_value2, values.m_value3,
                          values.m_value4));
     return 1;

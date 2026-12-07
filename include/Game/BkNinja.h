@@ -65,10 +65,10 @@ class BkNinja : public EnemyWalkerCommon {
     virtual void vfDisp_0x10(float dt);
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual bool vfStat_0x54();
     virtual bool vfStat_0x68();
-    virtual float vfStat_0xCC();
+    virtual float vf_0xCC();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
     virtual void vfDisp_0x40(EnemyMotionEventArg &arg);
@@ -86,18 +86,18 @@ class BkNinja : public EnemyWalkerCommon {
     virtual float vfPara_0x68();
     virtual void vfSet_0x1C(UnkPlacement_800C9CD0 *placement);
     virtual void vfSet_0x20(UnkPlacement_800C9CD0 *placement);
-    virtual void vfStat_0xC0();
+    virtual void vf_0xC0();
     virtual void vfStat_0xA0();
     virtual void vfMove_0x0C(float dt);
 
     /* Names below are inferred. Whether the ninja is in its attack motion with the target in its area. */
     bool fn_802AC26C();
     /* Vanishes (fades out) and comes back (fades in). */
-    void Disappear();
-    void Appear();
+    void fn_802AC2F8();
+    void fn_802AC368();
     /* Gets off the Air Saucer it rides, and lets it go. */
-    void GetOffVehicle();
-    void ReleaseVehicle();
+    void fn_802AC6D8();
+    void fn_802AC828();
     /* The motion of the current point's WaitType. */
     int fn_802AC9A4();
     /* A point on the floor about radius from center, inside the ninja's area if possible. */
@@ -107,10 +107,10 @@ class BkNinja : public EnemyWalkerCommon {
      * members. */
     void fn_802AD778();
     float fn_802AD798();
-    float GetWarpAngle() const;
-    float GetWarpAngle(int index) const;
-    Vec3f GetWarpPosition() const;
-    Vec3f GetWarpPosition(int index) const;
+    float fn_802AD7B4() const;
+    float fn_802AD7D8(int index) const;
+    Vec3f fn_802AD810() const;
+    Vec3f fn_802AD840(int index) const;
 
     /* The shots of an attack (const for the same reason). */
     int GetShootCount() const {
@@ -122,7 +122,7 @@ class BkNinja : public EnemyWalkerCommon {
     }
 
     /* The model's update callback: turns the upper body toward the target. */
-    static void OnModelUpdate(void *data);
+    static void fn_802ADAF0(void *data);
 
     /* 0x270 */ BkNinjaParam m_params;
     /* 0x2CC */ EnemyWeapon *m_weapon;
@@ -133,7 +133,7 @@ class BkNinja : public EnemyWalkerCommon {
     /* 0x2E4 */ Mtx34f m_vanishMatrix; /* the model's stretch while it fades */
     /* 0x314 */ float m_vanish;  /* 0 shown, 1 gone */
     /* 0x318 */ float m_voiceTime;
-    /* 0x31C */ Vec2f m_aim;     /* the upper body's pitch and yaw */
+    /* 0x31C */ UnkVec2f_8000A9E8 m_aim;     /* the upper body's pitch and yaw */
     /* 0x324: EnemyReferer (virtual base) */
 };
 SIZE_ASSERT(BkNinja, 0x32C);

@@ -39,7 +39,7 @@ namespace Bomb {
 class Bomb {
   public:
     /* Spawns a bomb for owner at position, finished once out of range (name inferred). */
-    static void Spawn(const Vec3f &position, const Vec3f &rotation,
+    static void fn_800EDA3C(const Vec3f &position, const Vec3f &rotation,
                       const boost::weak_ptr<CharInfo> &owner, float range);
 };
 } // namespace Bomb
@@ -49,7 +49,7 @@ namespace HealingUnit {
 class HealingUnit {
   public:
     /* Spawns a healing unit for owner at position, finished once out of range (name inferred). */
-    static void Spawn(const Vec3f &position, const Vec3f &rotation,
+    static void fn_801072C4(const Vec3f &position, const Vec3f &rotation,
                       const boost::weak_ptr<CharInfo> &owner, float range);
 };
 } // namespace HealingUnit
@@ -109,22 +109,22 @@ class BombServer : public Gadget {
   public:
     BombServer(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BombServer();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80315854(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameter and resets the timer (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80315440(UnkPlacement_800C9CD0 *owner);
     /* Shows the model of the type with its particles and builds the collider (name inferred). */
-    void SetupModel();
+    void fn_8031529C();
     /* Moves the model to the character info's place (name inferred). */
-    void UpdatePosition();
+    void fn_8031523C();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80315198(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805ED0C0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -138,7 +138,7 @@ class BombServer : public Gadget {
 };
 SIZE_ASSERT(BombServer, 0x60);
 
-const char *BombServer::s_taskName = "BombServer";
+const char *BombServer::lbl_805ED0C0 = "BombServer";
 
 /* Converts the parameters' metres to world units (name inferred). */
 inline float MetresToUnits(float metres) {
@@ -151,15 +151,15 @@ static const float lbl_805F0A4C = MetresToUnits(2.0f);
 
 BombServer::BombServer(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(1) {
-    m_name = s_taskName;
+    m_name = lbl_805ED0C0;
     m_chara = fn_8015CD90(0x5D, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&BombServer::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&BombServer::fn_80315198, this, _1)));
+    fn_80315440(owner);
     m_model = fn_8015F800(1, "BOMBSERVER.BIN");
-    SetupModel();
+    fn_8031529C();
 }
 
 BombServer::~BombServer() {}
@@ -170,11 +170,11 @@ extern "C" void fn_803158AC(void) {
 
 extern "C" void fn_803158A8(void) {}
 
-void BombServer::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BombServer::fn_80315854(UnkPlacement_800C9CD0 *owner) {
     new BombServer(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void BombServer::Behave(float dt) {
+void BombServer::vf_0x10(float dt) {
     switch (m_state) {
     case 1: {
         UnkColliContacts_8001EE04 *contacts;
@@ -201,7 +201,7 @@ void BombServer::Behave(float dt) {
         if (clear) {
             m_timer -= dt;
             if (m_timer < 0.0f) {
-                m_collider->SetAttributes(0x10302, -1);
+                m_collider->vf_0x58(0x10302, -1);
                 fn_80167448(m_particle.get(), 1);
                 fn_801D54F4(fn_80053164(), 0x764F, m_chara.get(), 0, 1);
                 m_timer = 1.0f;
@@ -213,13 +213,13 @@ void BombServer::Behave(float dt) {
     case 2:
         m_timer -= dt;
         if (m_timer < 0.0f) {
-            m_collider->TurnOff(-1);
+            m_collider->vf_0x10(-1);
             if (m_params.type == 0) {
-                Bomb::Bomb::Spawn(m_chara->m_position, m_chara->m_rotation, m_chara,
+                Bomb::Bomb::fn_800EDA3C(m_chara->m_position, m_chara->m_rotation, m_chara,
                                   fn_800C9938(m_owner));
                 fn_801D54F4(fn_80053164(), 0x7632, m_chara.get(), 0, 1);
             } else {
-                HealingUnit::HealingUnit::Spawn(m_chara->m_position, m_chara->m_rotation,
+                HealingUnit::HealingUnit::fn_801072C4(m_chara->m_position, m_chara->m_rotation,
                                                 m_chara, fn_800C9938(m_owner));
                 fn_801D54F4(fn_80053164(), 0x7633, m_chara.get(), 0, 1);
             }
@@ -241,31 +241,31 @@ void BombServer::Behave(float dt) {
     }
 }
 
-void BombServer::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BombServer::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     BombServerParams params = m_params;
 
-    ReadPlacement(owner);
+    fn_80315440(owner);
     if (m_params.type != params.type) {
         m_model->fn_80162804();
         m_state = 1;
         m_timer = 0.0f;
-        SetupModel();
+        fn_8031529C();
     }
-    UpdatePosition();
+    fn_8031523C();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void BombServer::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BombServer::fn_80315440(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_timer = 0.0f;
 }
 
-void BombServer::SetupModel() {
+void BombServer::fn_8031529C() {
     m_model->fn_80162A68(m_params.type, 0);
-    UpdatePosition();
+    fn_8031523C();
     m_particle = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 attach;
@@ -275,11 +275,11 @@ void BombServer::SetupModel() {
     fn_80167180(m_particle.get(), 2);
     m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x50100, 8, 0, &lbl_805E07A0, lbl_805F0A4C);
     if (m_state != 1) {
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
     }
 }
 
-void BombServer::UpdatePosition() {
+void BombServer::fn_8031523C() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -288,13 +288,13 @@ void BombServer::UpdatePosition() {
     m_model->fn_801633DC(&matrix);
 }
 
-void BombServer::OnCommand(CharCommand &command) {
+void BombServer::fn_80315198(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xD:
         if (m_state == 0 || m_state == 3) {
             m_state = 1;
-            m_collider->TurnOn(-1);
-            m_collider->SetAttributes(0x50100, -1);
+            m_collider->vf_0x0C(-1);
+            m_collider->vf_0x58(0x50100, -1);
             m_timer = 4.0f;
         }
         break;
@@ -308,5 +308,5 @@ static GadgetParamDesc lbl_8055BF64[] = {
 };
 
 GadgetClassDesc lbl_8055BFB4 = {
-    "BombServer", fn_803158AC, fn_803158A8, BombServer::Instantiate, 0, 0, 0x1006, 1, 0, 10, lbl_8055BF64,
+    "BombServer", fn_803158AC, fn_803158A8, BombServer::fn_80315854, 0, 0, 0x1006, 1, 0, 10, lbl_8055BF64,
 };

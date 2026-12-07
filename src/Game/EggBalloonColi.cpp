@@ -38,7 +38,7 @@ namespace GadgetCommand {
 
 /* GadgetCommand::AttackStartCommand (class name from RTTI): command 0x303, which starts attack
  * m_kind of the balloon for m_time seconds, firing every m_interval seconds (the balloon reads it
- * as UnkPathObjectMessage; meanings inferred). Its constructor is defined in the class but, as
+ * as UnkPathObjectMessage_80145BB8; meanings inferred). Its constructor is defined in the class but, as
  * it calls GadgetCommand's inline one, not inlined. */
 class AttackStartCommand : public GadgetCommand {
   public:
@@ -137,7 +137,7 @@ extern "C" void fn_80273A08(void) {}
 extern "C" void fn_80273A04(void) {}
 
 /* The collision's callback: commands the balloon once (name inferred). */
-static void OnTouch(CommandCollision::Args &event) {
+static void fn_80273628(CommandCollision::Args &event) {
     GadgetColliDetectArgs *args = event.m_args;
     UnkCommandCollisionParams_80260668 *params = event.m_params;
     u32 *flags = event.m_flags;
@@ -151,32 +151,32 @@ static void OnTouch(CommandCollision::Args &event) {
             if (boost::shared_ptr<CharInfo> info = balloon->lock()) {
                 switch (params->m_type) {
                 case 0:
-                    info->PushCommand(new GadgetCommand::MoveStartCommand(params->m_time, 4));
+                    info->vf_0x10(new GadgetCommand::MoveStartCommand(params->m_time, 4));
                     break;
                 case 1:
-                    info->PushCommand(new GadgetCommand::MoveEndCommand(params->m_time, 4));
+                    info->vf_0x10(new GadgetCommand::MoveEndCommand(params->m_time, 4));
                     break;
                 case 2:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new GadgetCommand::AttackStartCommand(params->m_time, 0, params->m_rate, 4));
                     break;
                 case 8:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new GadgetCommand::AttackStartCommand(params->m_time, 1, params->m_rate, 4));
                     break;
                 case 3:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new GadgetCommand::AttackStartCommand(params->m_time, 2, params->m_rate, 4));
                     break;
                 case 4:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new GadgetCommand::AttackStartCommand(params->m_time, 3, params->m_rate, 4));
                     break;
                 case 5:
-                    info->PushCommand(new GadgetCommand::AttackEndCommand(0.0f, 4));
+                    info->vf_0x10(new GadgetCommand::AttackEndCommand(0.0f, 4));
                     break;
                 case 6:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new AccelerateCommand(Vec3f(params->m_rate, 0.0f, 0.0f), 4));
                     break;
                 case 7: {
@@ -184,7 +184,7 @@ static void OnTouch(CommandCollision::Args &event) {
                     position.x = params->m_time;
                     position.y = params->m_rate;
                     position.z = 0.0f;
-                    info->PushCommand(new SetPositionCommand(position, 4));
+                    info->vf_0x10(new SetPositionCommand(position, 4));
                     break;
                 }
                 }
@@ -198,7 +198,7 @@ static void OnTouch(CommandCollision::Args &event) {
 extern "C" void fn_80273454(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     CommandCollision::CommandCollision *collision = new CommandCollision::CommandCollision(parent, owner, 7);
-    collision->m_callback = CommandCollisionCallback(boost::bind(OnTouch, _1));
+    collision->m_callback = CommandCollisionCallback(boost::bind(fn_80273628, _1));
 }
 
 /* The stage callbacks (names inferred). */

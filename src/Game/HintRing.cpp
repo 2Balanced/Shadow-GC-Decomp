@@ -148,7 +148,7 @@ class UnkUVAnimManager_801EB994 {
     UnkUVAnimManager_801EB994();
     ~UnkUVAnimManager_801EB994();
 
-    static UnkUVAnimManager_801EB994 *s_cached;
+    static UnkUVAnimManager_801EB994 *lbl_805EEB94;
 
     /* 0x0 */ u8 field_0x0[0x10];
 };
@@ -257,20 +257,20 @@ class SetHintRing : public Gadget {
   public:
     SetHintRing(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetHintRing();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the ring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80109970(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void UpdatePosition();
-    void SetupTarget();
-    void OnColliDetect(ColliDetectArgs &args);
-    void Draw(RednerDrawArgs &args);
+    void fn_8010A0FC(UnkPlacement_800C9CD0 *owner);
+    void fn_8010A05C();
+    void fn_80109ECC();
+    void fn_80109BCC(ColliDetectArgs &args);
+    void fn_801099F4(RednerDrawArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5858;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -287,23 +287,23 @@ class SetHintRing : public Gadget {
 };
 SIZE_ASSERT(SetHintRing, 0x78);
 
-const char *SetHintRing::s_taskName = "SetHintRing";
+const char *SetHintRing::lbl_805E5858 = "SetHintRing";
 
 SetHintRing::SetHintRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5858;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(4, 4);
     m_model = fn_8015F800(0, "HINTRING.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&SetHintRing::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&SetHintRing::fn_80109BCC, this, _1));
     m_render = fn_8004E24C(fn_80046178()->field_0x8);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetHintRing::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetHintRing::fn_801099F4, this, _1));
     m_clump = fn_80012700(fn_800122D4(), 0, "HINTRING01.DFF");
     fn_801EB660(fn_8010A458(), "HintRing", m_clump);
-    LoadFromOwner(owner);
-    SetupTarget();
-    UpdatePosition();
+    fn_8010A0FC(owner);
+    fn_80109ECC();
+    fn_8010A05C();
 }
 
 } // namespace HintRing
@@ -317,10 +317,10 @@ inline UnkUVAnimManager_801EB994 &UVAnimManagerObject() {
 
 // fn_8010A458: get uv anim manager
 inline UnkUVAnimManager_801EB994 *fn_8010A458() {
-    if (UnkUVAnimManager_801EB994::s_cached == 0) {
-        UnkUVAnimManager_801EB994::s_cached = &UVAnimManagerObject();
+    if (UnkUVAnimManager_801EB994::lbl_805EEB94 == 0) {
+        UnkUVAnimManager_801EB994::lbl_805EEB94 = &UVAnimManagerObject();
     }
-    return UnkUVAnimManager_801EB994::s_cached;
+    return UnkUVAnimManager_801EB994::lbl_805EEB94;
 }
 
 inline UnkHintManager_801FB180 &HintManagerObject() {
@@ -330,10 +330,10 @@ inline UnkHintManager_801FB180 &HintManagerObject() {
 
 // fn_80109D64: get hint manager
 inline UnkHintManager_801FB180 *fn_80109D64() {
-    if (UnkHintManager_801FB180::s_cached == 0) {
-        UnkHintManager_801FB180::s_cached = &HintManagerObject();
+    if (UnkHintManager_801FB180::lbl_805EEB98 == 0) {
+        UnkHintManager_801FB180::lbl_805EEB98 = &HintManagerObject();
     }
-    return UnkHintManager_801FB180::s_cached;
+    return UnkHintManager_801FB180::lbl_805EEB98;
 }
 
 namespace HintRing {
@@ -345,7 +345,7 @@ SetHintRing::~SetHintRing() {
     }
 }
 
-void SetHintRing::Behave(float dt) {
+void SetHintRing::vf_0x10(float dt) {
     if (m_flags.Test(3)) {
         m_flags.Set(4);
     } else {
@@ -391,20 +391,20 @@ void SetHintRing::Behave(float dt) {
     }
 }
 
-void SetHintRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetHintRing::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 navi = m_params.navi;
 
-    LoadFromOwner(owner);
-    UpdatePosition();
+    fn_8010A0FC(owner);
+    fn_8010A05C();
     if (navi != m_params.navi) {
-        SetupTarget();
+        fn_80109ECC();
     }
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
     }
 }
 
-void SetHintRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetHintRing::fn_8010A0FC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -415,7 +415,7 @@ void SetHintRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_flags.Set(0);
 }
 
-void SetHintRing::UpdatePosition() {
+void SetHintRing::fn_8010A05C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -431,7 +431,7 @@ void SetHintRing::UpdatePosition() {
     }
 }
 
-void SetHintRing::SetupTarget() {
+void SetHintRing::fn_80109ECC() {
     m_target.reset();
     m_flags.Set(1);
     switch (m_params.navi) {
@@ -465,7 +465,7 @@ void SetHintRing::SetupTarget() {
     }
 }
 
-void SetHintRing::OnColliDetect(ColliDetectArgs &args) {
+void SetHintRing::fn_80109BCC(ColliDetectArgs &args) {
     if (m_flags.Test(0)) {
         bool touched;
         if (m_flags.Test(1)) {
@@ -502,7 +502,7 @@ void SetHintRing::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void SetHintRing::Draw(RednerDrawArgs &args) {
+void SetHintRing::fn_801099F4(RednerDrawArgs &args) {
     if (!m_flags.Test(2)) {
         RwSphere sphere;
 
@@ -529,7 +529,7 @@ extern "C" void fn_801099C8(void) {
 
 extern "C" void fn_801099C4(void) {}
 
-void SetHintRing::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetHintRing::fn_80109970(UnkPlacement_800C9CD0 *owner) {
     new SetHintRing(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -561,10 +561,10 @@ static GadgetParamDesc lbl_805263A0[] = {
 
 } // namespace HintRing
 
-UnkUVAnimManager_801EB994 *UnkUVAnimManager_801EB994::s_cached;
-UnkHintManager_801FB180 *UnkHintManager_801FB180::s_cached;
+UnkUVAnimManager_801EB994 *UnkUVAnimManager_801EB994::lbl_805EEB94;
+UnkHintManager_801FB180 *UnkHintManager_801FB180::lbl_805EEB98;
 
 GadgetClassDesc lbl_80526490 = {
-    "HINTRING", HintRing::fn_801099C8, HintRing::fn_801099C4, HintRing::SetHintRing::Instantiate, 0, 0,
+    "HINTRING", HintRing::fn_801099C8, HintRing::fn_801099C4, HintRing::SetHintRing::fn_80109970, 0, 0,
     0x11, 1, 0, 10, HintRing::lbl_805263A0,
 };

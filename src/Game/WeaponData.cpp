@@ -92,7 +92,7 @@ void fn_8005E300(void) {
     fn_8006B5A0();
     fn_8005B7FC();
     fn_8005E528();
-    WeaponSpecial::Initialize();
+    UnkWeaponSpecial_80275AC4::Initialize();
 }
 
 void fn_8005E2FC(void) {}
@@ -106,7 +106,7 @@ void fn_8005E2A0(void) {
 
 void fn_8005E26C(void) {
     fn_800127F8(fn_800122D4(), 2);
-    WeaponSpecial::Finalize();
+    UnkWeaponSpecial_80275AC4::Finalize();
     fn_8005B77C();
     fn_8005E524();
 }

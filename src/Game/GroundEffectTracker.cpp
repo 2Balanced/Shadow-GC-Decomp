@@ -1,7 +1,7 @@
 /* CollisionEffect (class name from RTTI; declared in Game/CollisionEffect.h): plays the effect of
  * the ground kind something stands on (dust, splashes, ...), restarting it when the kind changes
  * or the mover has moved or turned far enough, and the one-shot effect of a landing. It keeps its
- * state in a separate object (CollisionEffectImpl, class name unknown). The effects of each ground
+ * state in a separate object (UnkCollisionEffectImpl_80344598, class name unknown). The effects of each ground
  * kind come from a table (s_effects); a stage can replace kind 14's entry (fn_80344420, called by
  * Game/StageManager.cpp when a stage starts, and fn_803443CC when it ends). The file name predates
  * the class name; all names other than CollisionEffect are inferred. The functions other than the
@@ -77,7 +77,7 @@ static const UnkGroundEffect lbl_805110C8[16] = {
     {-1, -1, -1, -1},
 };
 
-static UnkGroundEffect s_effects[16] = {
+static UnkGroundEffect lbl_8055EE40[16] = {
     {0x20, 0x56, -1, 0x7004},  {-1, -1, -1, 0x7005},     {-1, -1, -1, 0x7006},
     {0x22, 0x35, -1, 0x7007},  {0x21, 0x2E, -1, 0x7008}, {0x21, 0x2E, -1, 0x7009},
     {0x20, 0x32, -1, 0x700A},  {-1, -1, -1, 0x700B},     {-1, -1, -1, 0x700C},
@@ -115,14 +115,14 @@ inline void SetRate(EffectElement *effect, float rate) {
 }
 
 /* The state of a CollisionEffect (class name unknown). */
-class CollisionEffectImpl {
+class UnkCollisionEffectImpl_80344598 {
   public:
-    CollisionEffectImpl();
-    ~CollisionEffectImpl();
-    void Stop();
-    void Update(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind);
-    void Land(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind);
-    void Tick(float dt);
+    UnkCollisionEffectImpl_80344598();
+    ~UnkCollisionEffectImpl_80344598();
+    void fn_80344650();
+    void fn_803446E8(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind);
+    void fn_80344980(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind);
+    void fn_80344A90(float dt);
 
     /* 0x00 */ u8 m_active;  /* on the ground */
     /* 0x01 */ u8 m_updated; /* updated since the last tick */
@@ -131,17 +131,17 @@ class CollisionEffectImpl {
     /* 0x10 */ Vec3f m_position;
     /* 0x1C */ Vec3f m_normal;
 };
-SIZE_ASSERT(CollisionEffectImpl, 0x28);
+SIZE_ASSERT(UnkCollisionEffectImpl_80344598, 0x28);
 
 /* Deletes the state (name inferred; see checked_delete below). */
-inline void DeleteImpl(CollisionEffectImpl *impl) {
+inline void DeleteImpl(UnkCollisionEffectImpl_80344598 *impl) {
     delete impl;
 }
 
-/* Retail keeps boost::checked_delete<CollisionEffectImpl> out of line; this specialization gives
+/* Retail keeps boost::checked_delete<UnkCollisionEffectImpl_80344598> out of line; this specialization gives
  * that under GC/2.7 (as in Game/VibrationManagerUnit.cpp). */
 namespace boost {
-template <> inline void checked_delete<CollisionEffectImpl>(CollisionEffectImpl *x) {
+template <> inline void checked_delete<UnkCollisionEffectImpl_80344598>(UnkCollisionEffectImpl_80344598 *x) {
     DeleteImpl(x);
 }
 } // namespace boost
@@ -151,21 +151,21 @@ inline float Dot(const Vec3f &a, const Vec3f &b) {
     return fn_8040CF90(&a, &b);
 }
 
-CollisionEffectImpl::CollisionEffectImpl() {
+UnkCollisionEffectImpl_80344598::UnkCollisionEffectImpl_80344598() {
     m_active = 0;
     m_updated = 0;
 }
 
-CollisionEffectImpl::~CollisionEffectImpl() {
+UnkCollisionEffectImpl_80344598::~UnkCollisionEffectImpl_80344598() {
     if (!m_effect.expired()) {
         boost::shared_ptr<EffectElement> effect = m_effect.lock();
         effect->Stop();
     }
 }
 
-void CollisionEffectImpl::Tick(float dt) {
+void UnkCollisionEffectImpl_80344598::fn_80344A90(float dt) {
     if (m_active && !m_updated) {
-        Stop();
+        fn_80344650();
     } else {
         boost::shared_ptr<EffectElement> effect = m_effect.lock();
         if (effect) {
@@ -180,8 +180,8 @@ void CollisionEffectImpl::Tick(float dt) {
     }
 }
 
-void CollisionEffectImpl::Land(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind) {
-    s32 id = s_effects[kind].m_land;
+void UnkCollisionEffectImpl_80344598::fn_80344980(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind) {
+    s32 id = lbl_8055EE40[kind].m_land;
     if (id != -1) {
         m_effect = fn_801D2BB0(0, id, 0);
         boost::shared_ptr<EffectElement> effect = m_effect.lock();
@@ -197,8 +197,8 @@ void CollisionEffectImpl::Land(const Vec3f *position, const Vec3f *normal, u32 a
     m_active = 0;
 }
 
-void CollisionEffectImpl::Update(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind) {
-    s32 id = s_effects[kind].m_effect;
+void UnkCollisionEffectImpl_80344598::fn_803446E8(const Vec3f *position, const Vec3f *normal, u32 attributes, int kind) {
+    s32 id = lbl_8055EE40[kind].m_effect;
     bool restart = false;
     Vec3f rotation;
     if (id == -1) {
@@ -245,7 +245,7 @@ void CollisionEffectImpl::Update(const Vec3f *position, const Vec3f *normal, u32
     fn_800091D0(&m_normal, normal);
 }
 
-void CollisionEffectImpl::Stop() {
+void UnkCollisionEffectImpl_80344598::fn_80344650() {
     if (!m_effect.expired()) {
         boost::shared_ptr<EffectElement> effect = m_effect.lock();
         effect->Stop();
@@ -254,7 +254,7 @@ void CollisionEffectImpl::Stop() {
     m_updated = 0;
 }
 
-CollisionEffect::CollisionEffect() : m_impl(new CollisionEffectImpl) {}
+CollisionEffect::CollisionEffect() : m_impl(new UnkCollisionEffectImpl_80344598) {}
 
 CollisionEffect::~CollisionEffect() {}
 
@@ -262,21 +262,21 @@ extern "C" {
 
 /* The ticks, landings, ground updates and stop, and whether the owner is on the ground. */
 void fn_80344528(CollisionEffect *effect, float dt) {
-    effect->m_impl->Tick(dt);
+    effect->m_impl->fn_80344A90(dt);
 }
 
 void fn_80344504(CollisionEffect *effect, const Vec3f *position, const Vec3f *normal,
                  u32 attributes, int kind) {
-    effect->m_impl->Land(position, normal, attributes, kind);
+    effect->m_impl->fn_80344980(position, normal, attributes, kind);
 }
 
 void fn_803444E0(CollisionEffect *effect, const Vec3f *position, const Vec3f *normal,
                  u32 attributes, int kind) {
-    effect->m_impl->Update(position, normal, attributes, kind);
+    effect->m_impl->fn_803446E8(position, normal, attributes, kind);
 }
 
 void fn_803444BC(CollisionEffect *effect) {
-    effect->m_impl->Stop();
+    effect->m_impl->fn_80344650();
 }
 
 u8 fn_803444B0(CollisionEffect *effect) {
@@ -287,7 +287,7 @@ u8 fn_803444B0(CollisionEffect *effect) {
 void fn_80344420(void) {
     for (int i = 0; i < kStageLookups; i++) {
         if (lbl_8057D6A0.field_0xA8 == s_stageEffects[i].m_stage) {
-            s_effects[kStageKind] = s_stageEffects[i].m_effect;
+            lbl_8055EE40[kStageKind] = s_stageEffects[i].m_effect;
             fn_800A2730(kStageKind, s_stageEffects[i].m_effect.m_land, s_stageEffects[i].m_effect.m_effect,
                         s_stageEffects[i].m_effect.field_0x8, s_stageEffects[i].m_effect.m_sound);
             return;
@@ -297,7 +297,7 @@ void fn_80344420(void) {
 
 /* Gives kind 14 its default entry back. */
 void fn_803443CC(void) {
-    s_effects[kStageKind] = lbl_805110C8[kStageKind];
+    lbl_8055EE40[kStageKind] = lbl_805110C8[kStageKind];
     fn_800A26F0(kStageKind);
 }
 

@@ -208,7 +208,7 @@ inline void AddVector(Vec3f &vector, const Vec3f &value) {
     fn_8040CFF8(&vector, &value);
 }
 
-static const char *s_fileName = "VINE.BIN";
+static const char *lbl_805E63A8 = "VINE.BIN";
 // lbl_805E63AC: vine name
 static const char *lbl_805E63AC = "vine";
 // lbl_805E63B0: seed name
@@ -262,26 +262,26 @@ class Vine : public Gadget {
   public:
     Vine(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Vine();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the vine under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8014EDC8(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8014FCE0(UnkPlacement_800C9CD0 *owner);
     /* Turns towards the target and places the models and the target. */
-    void UpdateMatrix();
+    void fn_8014FA7C();
     /* The attack collision's callback. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8014F974(AttackCallbackParam &param);
     /* Launches a fireball from the mouth at the target position. */
-    void Shoot();
+    void fn_8014F8B4();
     /* Keeps or finds a character in range; true while there is one. */
-    bool FindTarget();
+    bool fn_8014F648();
     /* The states. */
     void fn_8014F620(float dt);
-    void UpdateIdle(float dt);
-    void UpdateAttack(float dt);
+    void fn_8014F56C(float dt);
+    void fn_8014F47C(float dt);
     void fn_8014F3E0(float dt);
     void fn_8014F2F0(float dt);
     void fn_8014F234(float dt);
@@ -299,14 +299,14 @@ class Vine : public Gadget {
     }
     /* Not called anywhere (see its definition). */
     void ReleaseMotion();
-    void UpdateMotion(float dt);
+    void fn_8014EEE8(float dt);
     /* Starts sequence index of part which, and whether the sequence of part which ended. */
     void fn_8014EE84(int which, int index);
     bool fn_8014EE60(int which);
     /* The square of the range at which a character is lost. */
     float fn_8014EE4C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E63B4;
 
     /* Member names are inferred. */
     /* 0x30 */ VineParams m_params;
@@ -328,15 +328,15 @@ class Vine : public Gadget {
 };
 SIZE_ASSERT(Vine, 0xB0);
 
-const char *Vine::s_taskName = "Vine";
+const char *Vine::lbl_805E63B4 = "Vine";
 
 Vine::Vine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E63B4;
     m_chara = fn_8015CB88(0x29, 4, "Vine");
-    LoadFromOwner(owner);
-    m_models[0] = fn_8015F800(1, s_fileName);
+    fn_8014FCE0(owner);
+    m_models[0] = fn_8015F800(1, lbl_805E63A8);
     fn_801629D8(m_models[0].get(), lbl_805E63AC, 0);
-    m_models[1] = fn_8015F800(1, s_fileName);
+    m_models[1] = fn_8015F800(1, lbl_805E63A8);
     fn_801629D8(m_models[1].get(), lbl_805E63B0, 0);
     fn_80162790(m_models[1].get());
     m_models[0]->fn_80160BA0(lbl_805E63AC);
@@ -350,7 +350,7 @@ Vine::Vine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = AttackCallback(boost::bind(&Vine::OnAttack, this, _1));
+            collision->m_attackCallback = AttackCallback(boost::bind(&Vine::fn_8014F974, this, _1));
         }
         m_models[1]->fn_80161F08(lbl_805E63B0, m_chara);
         fn_801611A4(m_models[1].get(), lbl_805E63B0, -1);
@@ -360,7 +360,7 @@ Vine::Vine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_8015FA78(m_models[0].get(), fn_80169E8C, &search);
     m_mouth = search.frame;
     m_target = fn_801E72DC(0x800);
-    UpdateMatrix();
+    fn_8014FA7C();
 }
 
 Vine::~Vine() {
@@ -368,23 +368,23 @@ Vine::~Vine() {
     ReleaseSequences();
 }
 
-void Vine::Behave(float dt) {
+void Vine::vf_0x10(float dt) {
     for (int i = 0; i < 2; i++) {
         if (m_models[i].get() != 0) {
             m_models[i]->fn_80162FB0(dt);
         }
     }
-    UpdateMotion(dt);
+    fn_8014EEE8(dt);
 
     switch (m_state) {
     case 0:
         fn_8014F620(dt);
         break;
     case 1:
-        UpdateIdle(dt);
+        fn_8014F56C(dt);
         break;
     case 2:
-        UpdateAttack(dt);
+        fn_8014F47C(dt);
         break;
     case 3:
         fn_8014F3E0(dt);
@@ -401,12 +401,12 @@ void Vine::Behave(float dt) {
     case 8:
         break;
     }
-    UpdateMatrix();
+    fn_8014FA7C();
 }
 
-void Vine::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateMatrix();
+void Vine::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8014FCE0(owner);
+    fn_8014FA7C();
     if (m_models[0].get() != 0) {
         m_models[0]->fn_80162EF4();
         m_models[0]->fn_8016108C();
@@ -416,7 +416,7 @@ void Vine::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Vine::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Vine::fn_8014FCE0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -426,7 +426,7 @@ void Vine::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_subState = 0;
 }
 
-void Vine::UpdateMatrix() {
+void Vine::fn_8014FA7C() {
     static float s_turnStep = 2.0f * (lbl_805FAD38 / 180.0f);
     static float s_halfTurn = 180.0f * (lbl_805FAD38 / 180.0f);
 
@@ -474,7 +474,7 @@ void Vine::UpdateMatrix() {
     }
 }
 
-void Vine::OnAttack(AttackCallbackParam &param) {
+void Vine::fn_8014F974(AttackCallbackParam &param) {
     if (m_state == 1 || m_state == 2) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (!(attacker->m_flags & 0x3D1)) {
@@ -501,9 +501,9 @@ void Vine::OnAttack(AttackCallbackParam &param) {
 namespace Vine {
 
 /* What a fireball starts with (names inferred). */
-struct FireBallParam {
-    FireBallParam() : life(5.0f) {}
-    FireBallParam &operator=(const FireBallParam &other) {
+struct UnkFireBallParam_8014E3E8 {
+    UnkFireBallParam_8014E3E8() : life(5.0f) {}
+    UnkFireBallParam_8014E3E8 &operator=(const UnkFireBallParam_8014E3E8 &other) {
         AssignVector(position, other.position);
         AssignVector(velocity, other.velocity);
         life = other.life;
@@ -514,28 +514,28 @@ struct FireBallParam {
     /* 0x0C */ Vec3f velocity; /* per frame */
     /* 0x18 */ float life;             /* seconds */
 };
-SIZE_ASSERT(FireBallParam, 0x1C);
+SIZE_ASSERT(UnkFireBallParam_8014E3E8, 0x1C);
 
 class FireBall : public Task {
   public:
-    FireBall(Task *parent, const FireBallParam &param);
+    FireBall(Task *parent, const UnkFireBallParam_8014E3E8 &param);
     virtual ~FireBall();
     virtual void Tick(float dt);
 
     /* Creates a fireball under task layer 11 (name inferred). */
-    static void Instantiate(const FireBallParam &param);
+    static void fn_8014E3E8(const UnkFireBallParam_8014E3E8 &param);
 
     /* Method names are inferred. */
     /* Moves the clump to the character info. */
     void fn_8014E454();
     /* The collision handle's callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8014E43C(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E63C0;
 
     /* Member names are inferred. */
     /* 0x28 */ RpClump *m_clump;
-    /* 0x2C */ FireBallParam m_param;
+    /* 0x2C */ UnkFireBallParam_8014E3E8 m_param;
     /* 0x48 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x50 */ boost::shared_ptr<GadgetParticle::GadgetParticleCtrl> m_particles;
     /* 0x58 */ boost::shared_ptr<GadgetCharCollision> m_handle;
@@ -551,12 +551,12 @@ class FireBallBlast : public Task {
     virtual void Tick(float dt);
 
     /* Creates the blast under task layer 11 (name inferred). */
-    static void Instantiate(const Vec3f &position);
+    static void fn_8014DA54(const Vec3f &position);
 
     /* The callback of the blast's attack collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8014DAAC(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E63CC;
 
     /* Member names are inferred. */
     /* 0x28 */ Vec3f m_position;
@@ -567,9 +567,9 @@ class FireBallBlast : public Task {
 };
 SIZE_ASSERT(FireBallBlast, 0x48);
 
-void Vine::Shoot() {
+void Vine::fn_8014F8B4() {
     if (m_models[0].get() != 0 && m_mouth != 0) {
-        FireBallParam param;
+        UnkFireBallParam_8014E3E8 param;
         RwMatrix *ltm = RwFrameGetLTM(m_mouth);
         param.position.x = ltm->pos.x;
         param.position.y = ltm->pos.y;
@@ -578,12 +578,12 @@ void Vine::Shoot() {
                      fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                          &m_targetPosition, &param.position)));
         fn_8040CE38(&param.velocity, 3.0f);
-        FireBall::Instantiate(param);
+        FireBall::fn_8014E3E8(param);
         fn_801D54F4(fn_80053164(), 0x7543, &param.position, 0, 1);
     }
 }
 
-bool Vine::FindTarget() {
+bool Vine::fn_8014F648() {
     if (m_targetChar.expired()) {
         boost::weak_ptr<CharInfo> nearest;
         nearest = fn_800A8A7C(fn_80074194(), &m_chara->m_position);
@@ -635,7 +635,7 @@ void Vine::fn_8014F620(float dt) {
     }
 }
 
-void Vine::UpdateIdle(float dt) {
+void Vine::fn_8014F56C(float dt) {
     switch (m_subState) {
     case 0:
         fn_8014EE84(0, 0);
@@ -643,7 +643,7 @@ void Vine::UpdateIdle(float dt) {
         m_timer = m_params.attackSec;
         break;
     case 1:
-        if (FindTarget()) {
+        if (fn_8014F648()) {
             m_timer -= dt;
             if (m_timer < 0.0f) {
                 m_state = 2;
@@ -656,7 +656,7 @@ void Vine::UpdateIdle(float dt) {
     }
 }
 
-void Vine::UpdateAttack(float dt) {
+void Vine::fn_8014F47C(float dt) {
     switch (m_subState) {
     case 0:
         fn_8014EE84(0, 1);
@@ -666,7 +666,7 @@ void Vine::UpdateAttack(float dt) {
         if (boost::shared_ptr<_stMtnPlayWork> work = m_motions[0].lock()) {
             UnkMotionEvent_80415A18 event;
             if (fn_80415A18(work.get(), 0, 0x5000, &event, 0) != 0) {
-                Shoot();
+                fn_8014F8B4();
             }
         }
         if (fn_8014EE60(0)) {
@@ -786,7 +786,7 @@ void Vine::ReleaseMotion() {
     ReleaseSequences();
 }
 
-void Vine::UpdateMotion(float dt) {
+void Vine::fn_8014EEE8(float dt) {
     for (int i = 0; i < 2; i++) {
         if (m_sequences[i] != 0) {
             if (boost::shared_ptr<_stMtnPlayWork> work = m_motions[i].lock()) {
@@ -829,7 +829,7 @@ extern "C" void fn_8014EE20(void) {
 
 extern "C" void fn_8014EE1C(void) {}
 
-void Vine::Vine::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Vine::Vine::fn_8014EDC8(UnkPlacement_800C9CD0 *owner) {
     new Vine(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -841,15 +841,15 @@ static GadgetParamDesc lbl_8052A3F4[] = {
 };
 
 GadgetClassDesc lbl_8052A494 = {
-    "FIRE_VINE", fn_8014EE20, fn_8014EE1C, Vine::Vine::Instantiate, 0, 0, 0x1131, 1, 0, 10, lbl_8052A3F4,
+    "FIRE_VINE", fn_8014EE20, fn_8014EE1C, Vine::Vine::fn_8014EDC8, 0, 0, 0x1131, 1, 0, 10, lbl_8052A3F4,
 };
 
 namespace Vine {
 
-const char *FireBall::s_taskName = "FireBall";
+const char *FireBall::lbl_805E63C0 = "FireBall";
 
-FireBall::FireBall(Task *parent, const FireBallParam &param) : Task(parent) {
-    m_name = s_taskName;
+FireBall::FireBall(Task *parent, const UnkFireBallParam_8014E3E8 &param) : Task(parent) {
+    m_name = lbl_805E63C0;
     m_param = param;
     m_clump = fn_80457090(fn_80012700(fn_800122D4(), 1, "JG0000FVINEBALL.DFF"));
     m_chara = fn_8015CB88(0x46, 4, "FireBall");
@@ -862,7 +862,7 @@ FireBall::FireBall(Task *parent, const FireBallParam &param) : Task(parent) {
             fn_800C81F4(fn_80021B08(), m_chara, collision, 6, 0);
         m_handle = fn_8015B8C4(collider);
         fn_800F5980(m_handle.get(), boost::function1<void, GadgetColliDetectArgs &>(
-                                        boost::bind(&FireBall::OnColliDetect, this, _1)));
+                                        boost::bind(&FireBall::fn_8014E43C, this, _1)));
     }
     m_state = 0;
 }
@@ -902,7 +902,7 @@ void FireBall::Tick(float dt) {
         break;
     }
     case 2:
-        FireBallBlast::Instantiate(m_chara->m_position);
+        FireBallBlast::fn_8014DA54(m_chara->m_position);
         m_state = 3;
         break;
     case 3:
@@ -926,20 +926,20 @@ void FireBall::fn_8014E454() {
     fn_804875B0((RwFrame *)m_clump->object.parent, &translation, 0);
 }
 
-void FireBall::OnColliDetect(ColliDetectArgs &args) {
+void FireBall::fn_8014E43C(ColliDetectArgs &args) {
     if (m_state == 1) {
         m_state = 2;
     }
 }
 
-void FireBall::Instantiate(const FireBallParam &param) {
+void FireBall::fn_8014E3E8(const UnkFireBallParam_8014E3E8 &param) {
     new FireBall(fn_801EB304(fn_8001C4F8(), 11), param);
 }
 
-const char *FireBallBlast::s_taskName = "FireBallBlast";
+const char *FireBallBlast::lbl_805E63CC = "FireBallBlast";
 
 FireBallBlast::FireBallBlast(Task *parent, const Vec3f &position) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E63CC;
     AssignVector(m_position, position);
     boost::shared_ptr<CharaColliBase> collider = fn_800C7EA8(
         fn_80021B08(), &m_position, 0x40000, 6, 0, lbl_805EE698, &lbl_805E07A0, 1.0f);
@@ -975,9 +975,9 @@ void FireBallBlast::Tick(float dt) {
                     collision->m_power = 2.0f;
                     collision->m_flags = 1;
                     collision->m_hitCallback =
-                        AttackCallback(boost::bind(&FireBallBlast::OnAttack, this, _1));
+                        AttackCallback(boost::bind(&FireBallBlast::fn_8014DAAC, this, _1));
                 }
-                m_handle->m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+                m_handle->m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
             }
         }
         break;
@@ -992,7 +992,7 @@ void FireBallBlast::Tick(float dt) {
             m_radius = 15.0f;
         }
         if (m_handle.get() != 0) {
-            m_handle->m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+            m_handle->m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
         }
         break;
     case 3:
@@ -1004,9 +1004,9 @@ void FireBallBlast::Tick(float dt) {
     }
 }
 
-void FireBallBlast::OnAttack(AttackCallbackParam &param) {}
+void FireBallBlast::fn_8014DAAC(AttackCallbackParam &param) {}
 
-void FireBallBlast::Instantiate(const Vec3f &position) {
+void FireBallBlast::fn_8014DA54(const Vec3f &position) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new FireBallBlast(parent, position);
 }

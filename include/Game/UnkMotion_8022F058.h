@@ -15,7 +15,7 @@ struct BirdMotionEntry {
     /* 0x8 */ s32 m_slot;
 };
 
-struct BirdMotionSet {
+struct UnkBirdMotionSet_8022F2DC {
     /* 0x00 */ s32 field_0x0;
     /* 0x04 */ s32 m_file;
     /* 0x08 */ s32 field_0x8;
@@ -28,8 +28,8 @@ struct BirdMotionFrames {
     /* 0x0 */ s32 m_frames[3];
 };
 
-struct BirdMotionTable {
-    /* 0x00 */ const BirdMotionSet *m_sets;
+struct UnkBirdMotionTable_8022F058 {
+    /* 0x00 */ const UnkBirdMotionSet_8022F2DC *m_sets;
     /* 0x04 */ s32 m_setCount;
     /* 0x08 */ const s32 *m_ids;
     /* 0x0C */ s32 m_idCount;
@@ -45,7 +45,7 @@ class UnkMotion_8022F058 {
   public:
     class Impl;
 
-    UnkMotion_8022F058(CharInfo *owner, int kind, const BirdMotionTable *table);
+    UnkMotion_8022F058(CharInfo *owner, int kind, const UnkBirdMotionTable_8022F058 *table);
     ~UnkMotion_8022F058();
 
     /* 0x0 */ boost::scoped_ptr<Impl> m_impl;

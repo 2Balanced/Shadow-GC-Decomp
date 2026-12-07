@@ -85,19 +85,19 @@ class Bomb : public PartsBase {
     Bomb(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *matrix);
     virtual ~Bomb();
     virtual void Tick(float dt);
-    virtual void OnAction(const Action &action);
+    virtual void vf_0x10(const Action &action);
 
     /* Names inferred. */
-    void StartCharge();
-    void Stop();
-    void UpdateMatrix();
+    void fn_8031E588();
+    void fn_8031E504();
+    void fn_8031E494();
     void fn_8031E3B0();
-    void Explode();
-    void UpdateCollider();
-    void OnAttackHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_8031DF3C();
+    void fn_8031DBEC();
+    void fn_8031DB90(AttackCallbackParam &param);
+    void fn_8031DB8C(AttackCallbackParam &param);
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_8031DB34(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                              const Mtx34f *matrix);
 
     /* 0x24 */ boost::weak_ptr<EffectElement> m_effect;
@@ -119,39 +119,39 @@ Bomb::Bomb(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx
 }
 
 Bomb::~Bomb() {
-    Stop();
+    fn_8031E504();
 }
 
 void Bomb::Tick(float dt) {
     switch (m_state) {
     case 0:
-        StartCharge();
+        fn_8031E588();
         fn_8031E3B0();
         m_state++;
         break;
     case 100:
-        Explode();
+        fn_8031DF3C();
         m_state++;
         break;
     case 101: {
-        DiablonParams *params = m_owner->m_params;
+        UnkDiablonParams_802D9B18 *params = m_owner->m_params;
         m_radius += dt * (params->m_bombMaxRadius - lbl_805F0B00) / params->m_bombGrowTime;
         m_radius = fn_800704AC(m_radius, params->m_bombMaxRadius);
         break;
     }
     case 200:
-        Stop();
+        fn_8031E504();
         m_state++;
         break;
     case 201:
         m_finished = true;
         return;
     }
-    UpdateMatrix();
-    UpdateCollider();
+    fn_8031E494();
+    fn_8031DBEC();
 }
 
-void Bomb::OnAction(const Action &action) {
+void Bomb::vf_0x10(const Action &action) {
     switch (action.m_type) {
     case 9:
         if (m_state < 100) {
@@ -166,12 +166,12 @@ void Bomb::OnAction(const Action &action) {
     }
 }
 
-void Bomb::StartCharge() {
+void Bomb::fn_8031E588() {
     m_effect = fn_802DC998(m_owner->field_0x6C, &m_matrix, 0);
     m_sound = fn_801D3DC8(0x7E33, reinterpret_cast<GadgetCharInfo *>(m_owner.px), this);
 }
 
-void Bomb::Stop() {
+void Bomb::fn_8031E504() {
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
         m_effect.reset();
@@ -179,7 +179,7 @@ void Bomb::Stop() {
     m_sound.fn_801D455C();
 }
 
-void Bomb::UpdateMatrix() {
+void Bomb::fn_8031E494() {
     float scale = m_radius / lbl_805F0AFC;
     Mtx34f translation;
     fn_8040B034(&translation, &m_position);
@@ -203,7 +203,7 @@ void Bomb::fn_8031E3B0() {
     }
 }
 
-void Bomb::Explode() {
+void Bomb::fn_8031DF3C() {
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &lbl_805E07A0, 0x40000, 6, 0, m_owner, &lbl_805E07A0, 0.0f);
     if (m_collider.get() != 0) {
@@ -211,8 +211,8 @@ void Bomb::Explode() {
         m_attack = fn_800C4374(manager, m_collider);
         boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
         if (attack.get() != 0) {
-            fn_80054DD0(attack.get(), 4, 0x100, 1.0f, boost::bind(&Bomb::OnAttackHit, this, _1),
-                        boost::bind(&Bomb::OnAttackEnd, this, _1));
+            fn_80054DD0(attack.get(), 4, 0x100, 1.0f, boost::bind(&Bomb::fn_8031DB90, this, _1),
+                        boost::bind(&Bomb::fn_8031DB8C, this, _1));
             attack->m_owner = m_owner;
         }
     }
@@ -221,15 +221,15 @@ void Bomb::Explode() {
     fn_8034DE08(7, &m_owner->m_position, -2);
 }
 
-void Bomb::UpdateCollider() {
+void Bomb::fn_8031DBEC() {
     if (m_collider.get() != 0) {
         /* Slot 0x3C reads a position from the start of what it is given. */
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_position));
-        m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_position));
+        m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
     }
 }
 
-void Bomb::OnAttackHit(AttackCallbackParam &param) {
+void Bomb::fn_8031DB90(AttackCallbackParam &param) {
     fn_800091D0(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)),
                 &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                     reinterpret_cast<Vec3f *>(param.field_0x8 + (0x18 - 0x8)),
@@ -238,9 +238,9 @@ void Bomb::OnAttackHit(AttackCallbackParam &param) {
     param.m_damage = 1.0f;
 }
 
-void Bomb::OnAttackEnd(AttackCallbackParam &param) {}
+void Bomb::fn_8031DB8C(AttackCallbackParam &param) {}
 
-PartsBase *Bomb::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *Bomb::fn_8031DB34(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                         const Mtx34f *matrix) {
     return new Bomb(parent, owner, matrix);
 }

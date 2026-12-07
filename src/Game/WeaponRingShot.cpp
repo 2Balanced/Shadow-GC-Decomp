@@ -14,7 +14,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -27,7 +27,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -46,13 +46,13 @@ static const char *s_taskName = "RingShot";
 
 /* The motion of the model's second part, and the parts of the weapon model and of the item's model
  * (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_motions[] = {
+static const UnkWeaponEffectSub_80063428 lbl_804AD874[] = {
     {0x6A, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804AD880[] = {
     {-1, 0x2328, 0x10, -1, 0, 0},
-    {0x251C, -1, 0x11, 0x5B, s_motions, 1},
+    {0x251C, -1, 0x11, 0x5B, lbl_804AD874, 1},
     {0x251C, -1, 0x12, -1, 0, 0},
 };
 
@@ -60,12 +60,12 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F2058[] = {0x2329};
 
 // lbl_804AD8C8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AD8C8 = {s_effects, 3, lbl_805F2058, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804AD8C8 = {lbl_804AD880, 3, lbl_805F2058, 1};
 
 // lbl_804AD8D8: item effects
 static const UnkWeaponEffect_80063428 lbl_804AD8D8[] = {
     {-1, 0x2328, 0x10, -1, 0, 0},
-    {0x251C, -1, 0x11, 0x5B, s_motions, 1},
+    {0x251C, -1, 0x11, 0x5B, lbl_804AD874, 1},
     {0x251C, -1, 0x12, -1, 0, 0},
 };
 
@@ -83,16 +83,16 @@ class RingShot : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD8C8);
     }
     virtual ~RingShot();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and effect. */
-    void PlayFireEffect();
+    void fn_80064888();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_80064750(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_80064710();
 };
 SIZE_ASSERT(RingShot, 0x3C);
 
@@ -110,31 +110,31 @@ RingShot::~RingShot() {
     delete m_model;
 }
 
-void RingShot::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void RingShot::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void RingShot::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void RingShot::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float RingShot::Fire(const Vec3f *aim) {
+float RingShot::vf_0x30(const Vec3f *aim) {
     fn_80051C34(0xA, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_80064888();
     fn_8005EB94(1);
     return 1.0f;
 }
 
-float RingShot::FireAt(const Vec3f *aim, const Vec3f *target) {
+float RingShot::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(0xA, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_80064888();
     fn_8005EB94(1);
     return 1.0f;
 }
 
-void RingShot::PlayFireEffect() {
+void RingShot::fn_80064888() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -145,7 +145,7 @@ void RingShot::PlayFireEffect() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_8006480C() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x10, 0);
     fn_8006B50C(0x11, 0);
@@ -156,24 +156,24 @@ static void Initialize() {
     fn_8005B760(0xA);
 }
 
-static void Finalize() {
+static void fn_800647D4() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(0xA);
 }
 
-Weapon::WeaponBase *Weapon::RingShot::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::RingShot::fn_80064750(const boost::weak_ptr<CharInfo> &owner) {
     return new RingShot(owner);
 }
 
-Weapon::Item *Weapon::RingShot::CreateItem() {
+Weapon::Item *Weapon::RingShot::fn_80064710() {
     return new Item(&lbl_804AD920);
 }
 
 UnkWeaponTaskInfo lbl_8051EDA8 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00D10400, 0, 0,
+    s_taskName, fn_8006480C, fn_800647D4, 0, 0, 0x80, 0x00D10400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051EDCC = {
-    s_taskName, Weapon::RingShot::Instantiate, Weapon::RingShot::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::RingShot::fn_80064750, Weapon::RingShot::fn_80064710, 0, Span(1.0f), Span(5.0f),
     0x14, 3, 0x2003, 0.0f, 0.2f, 0,
 };

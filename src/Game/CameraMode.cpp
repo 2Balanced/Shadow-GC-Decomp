@@ -34,7 +34,7 @@ UnkCameraModeArgs_8000EBB0::UnkCameraModeArgs_8000EBB0()
 }
 
 UnkCameraModeArgs_8000EBB0::UnkCameraModeArgs_8000EBB0(const Vec3f *eye, const Vec3f *target, float fov,
-                                                       const Vec2f *window, u32 flags)
+                                                       const UnkVec2f_8000A9E8 *window, u32 flags)
     : m_view(eye, target, fov, window), m_flags(flags), field_0x28(0), field_0x34(0.0f), field_0x38(0.0f),
       field_0x3C(0.0f), field_0x40(0.0f), field_0x44(0.0f), field_0x48(0.0f) {
     memset(&field_0x2C, 0, sizeof(field_0x2C));
@@ -95,12 +95,12 @@ CameraMode::~CameraMode() {}
 /* A request's frame, start and end on a mode (the first request switches to the mode, the last
  * one's end calls slot 0x14). */
 extern "C" void fn_8000E928(CameraMode *mode, CameraRequest *request, float dt) {
-    mode->Update(dt, reinterpret_cast<UnkCameraUpdateArg_800099B8 *>(request));
+    mode->vf_0x0C(dt, reinterpret_cast<UnkCameraUpdateArg_800099B8 *>(request));
 }
 
 extern "C" void fn_8000E8D8(CameraMode *mode, CameraRequest *request) {
     if ((s32)mode->field_0xA4 == 0) {
-        mode->OnSwitch(reinterpret_cast<UnkCameraSwitchArg_8000996C *>(request));
+        mode->vf_0x10(reinterpret_cast<UnkCameraSwitchArg_8000996C *>(request));
     }
     mode->field_0xA4++;
 }

@@ -1,7 +1,7 @@
-/* The shots of the weapons: the ShotInfo (Game/WeaponBullet.h) a weapon fires from its muzzle
+/* The shots of the weapons: the UnkShotInfo_80051D10 (Game/WeaponBullet.h) a weapon fires from its muzzle
  * matrix, forwards, toward a point or toward a locked target, with the weapon's owner and its side
  * (0 for a player's weapon, whose shots also take the player's velocity as their aim toward a
- * locked target), the two ShotInfo constructors, and the weapon system's two empty hooks (see
+ * locked target), the two UnkShotInfo_80051D10 constructors, and the weapon system's two empty hooks (see
  * Game/WeaponTable.cpp). Other units call the functions by their addresses, so they keep those
  * names. The unit has no class of its own; the file name and the other names are inferred.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
@@ -9,7 +9,7 @@
  *
  * The macros below remove the local shared_ptr/base and bad_weak_ptr bodies and records, reducing
  * our .text from 3400 to 2612 bytes against retail's 1404 (the linker folds the rest). The side
- * the ShotInfo constructors take is an int since wave 39: declared bool, GC/2.7 zero-extends it
+ * the UnkShotInfo_80051D10 constructors take is an int since wave 39: declared bool, GC/2.7 zero-extends it
  * (clrlwi) before storing it in the 32-bit m_side, and retail stores the register as it is. The
  * callers keep their side in an int too (a bool local is zero-extended at the call), and
  * Game/EggLastMech.cpp passes `type == 1 ? 1 : 0', which GC/2.7 compiles without the mask a
@@ -26,7 +26,7 @@
 #include "boost/weak_ptr.hpp"
 
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::WeaponBase;
 
 extern "C" {
@@ -44,7 +44,7 @@ Vec3f fn_8040CEE8(const Vec3f &vector);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* The shot of a cannon from muzzle, forwards (other units call it by its address). */
-extern "C" ShotInfo fn_80069540(WeaponBase *weapon, const Mtx34f *muzzle) {
+extern "C" UnkShotInfo_80051D10 fn_80069540(WeaponBase *weapon, const Mtx34f *muzzle) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     Vec3f direction;
@@ -56,11 +56,11 @@ extern "C" ShotInfo fn_80069540(WeaponBase *weapon, const Mtx34f *muzzle) {
     } else {
         side = 1;
     }
-    return ShotInfo(fn_80065034(weapon), side, position, direction);
+    return UnkShotInfo_80051D10(fn_80065034(weapon), side, position, direction);
 }
 
 /* The shot of a gun from muzzle, forwards, with aim (other units call it by its address). */
-extern "C" ShotInfo fn_80069424(WeaponBase *weapon, const Mtx34f *muzzle, const Vec3f *aim) {
+extern "C" UnkShotInfo_80051D10 fn_80069424(WeaponBase *weapon, const Mtx34f *muzzle, const Vec3f *aim) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     Vec3f direction;
@@ -72,19 +72,19 @@ extern "C" ShotInfo fn_80069424(WeaponBase *weapon, const Mtx34f *muzzle, const 
     } else {
         side = 1;
     }
-    return ShotInfo(fn_80065034(weapon), side, position, direction, *aim);
+    return UnkShotInfo_80051D10(fn_80065034(weapon), side, position, direction, *aim);
 }
 
 namespace Weapon {
 
-ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
+UnkShotInfo_80051D10::UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
                    const Vec3f &direction, const Vec3f &aim)
     : m_owner(owner), m_position(position), m_direction(direction), m_aim(aim), m_side(side) {}
 
 } // namespace Weapon
 
 /* The shot of a gun from muzzle toward target, with aim (other units call it by its address). */
-extern "C" ShotInfo fn_80069298(WeaponBase *weapon, const Mtx34f *muzzle, const Vec3f *aim,
+extern "C" UnkShotInfo_80051D10 fn_80069298(WeaponBase *weapon, const Mtx34f *muzzle, const Vec3f *aim,
                                 const Vec3f *target) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -97,12 +97,12 @@ extern "C" ShotInfo fn_80069298(WeaponBase *weapon, const Mtx34f *muzzle, const 
     } else {
         side = 1;
     }
-    return ShotInfo(fn_80065034(weapon), side, position, direction, *aim);
+    return UnkShotInfo_80051D10(fn_80065034(weapon), side, position, direction, *aim);
 }
 
 namespace Weapon {
 
-ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
+UnkShotInfo_80051D10::UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
                    int side, const Vec3f &position, const Vec3f &direction, const Vec3f &aim)
     : m_owner(owner), m_target(target), m_position(position), m_direction(direction), m_aim(aim),
       m_side(side) {}
@@ -111,7 +111,7 @@ ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, const boost::shared_p
 
 /* The shot of a lock-on weapon from muzzle toward target, aimed along a player owner's velocity
  * (other units call it by its address). */
-extern "C" ShotInfo fn_800690E4(WeaponBase *weapon, const Mtx34f *muzzle,
+extern "C" UnkShotInfo_80051D10 fn_800690E4(WeaponBase *weapon, const Mtx34f *muzzle,
                                 const boost::shared_ptr<LockonTarget> &target) {
     Vec3f aim;
     Vec3f position;
@@ -127,7 +127,7 @@ extern "C" ShotInfo fn_800690E4(WeaponBase *weapon, const Mtx34f *muzzle,
         side = 1;
         fn_8040CE60(&aim);
     }
-    return ShotInfo(fn_80065034(weapon), target, side, position, direction, aim);
+    return UnkShotInfo_80051D10(fn_80065034(weapon), target, side, position, direction, aim);
 }
 
 /* The weapon system's start and end hooks for the shots (both empty; names inferred). */

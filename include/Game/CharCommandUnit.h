@@ -18,7 +18,7 @@ class UnkCharCommandCallback_801DA7C0 {
   public:
 #ifdef CHARCOMMANDUNIT_CALLBACK_CLEAR
     /* Unsets the function (name inferred; Game/PlayerBase.cpp emits the copy, 0x80078C2C). */
-    void Clear() {
+    void fn_80078C2C() {
         m_function.clear();
     }
 #endif

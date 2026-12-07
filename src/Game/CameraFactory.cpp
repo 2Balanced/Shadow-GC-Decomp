@@ -37,12 +37,12 @@ namespace Camera {
 /* The camera's own modes (Game/CameraModeMtnViewer.cpp, Game/CameraModeStop.cpp). */
 class CameraModeMtnViewer {
   public:
-    static CameraMode *Create(UnkCameraOwner_8000E9BC *owner, int screen);
+    static CameraMode *fn_80008D4C(UnkCameraOwner_8000E9BC *owner, int screen);
 };
 
 class CameraModeStop {
   public:
-    static CameraMode *Create(UnkCameraOwner_8000E9BC *owner, int screen);
+    static CameraMode *fn_800092D4(UnkCameraOwner_8000E9BC *owner, int screen);
 };
 
 } // namespace Camera
@@ -77,9 +77,9 @@ namespace Camera {
 CameraFactory::CameraFactory() {
     m_modes.clear();
     m_adjusts.clear();
-    AddMode(-0x3FF, "MtnViewer", CameraModeMtnViewer::Create, 0);
-    AddMode(-0x400, "Stop", CameraModeStop::Create, 0);
-    AddMode(-0x3FE, "User", CameraModeUser::Create, 0);
+    fn_8000B904(-0x3FF, "MtnViewer", CameraModeMtnViewer::fn_80008D4C, 0);
+    fn_8000B904(-0x400, "Stop", CameraModeStop::fn_800092D4, 0);
+    fn_8000B904(-0x3FE, "User", CameraModeUser::fn_80009894, 0);
 }
 
 CameraFactory::~CameraFactory() {}
@@ -111,7 +111,7 @@ namespace SonicteamUSA {
 namespace System {
 namespace Camera {
 
-void CameraFactory::AddMode(int kind, const char *name, CreateModeFn create, int arg) {
+void CameraFactory::fn_8000B904(int kind, const char *name, CreateModeFn create, int arg) {
     std::pair<ModeMap::iterator, bool> result;
     result = m_modes.insert(std::pair<int, UnkModeEntry_8000B904>(kind, UnkModeEntry_8000B904(name, create, arg)));
 }

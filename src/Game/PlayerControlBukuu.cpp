@@ -104,25 +104,25 @@ class Bukuu : public ControlBase {
     virtual void Leave(int nextId);
     virtual void vf_0x14(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E4810;
 
     /* 0x14 */ boost::shared_ptr<CameraRequest> m_request;
     /* 0x1C */ u32 m_flags; /* bit 0: behavior 0x20 has run */
 };
 SIZE_ASSERT(Bukuu, 0x20);
 
-const char *Bukuu::s_name = "Bukuu";
+const char *Bukuu::lbl_805E4810 = "Bukuu";
 
-Bukuu::Bukuu(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, s_name, 5) {
+Bukuu::Bukuu(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E4810, 5) {
     fn_80014E04(&m_flags);
 }
 
 Bukuu::~Bukuu() {}
 
 void Bukuu::Enter(int prevId, const InitializeArgs &args) {
-    m_player->PushCommand(new ClrVelocityCommand(2));
-    m_player->PushCommand(new StartExternalControlCommand(0, 2));
-    m_player->PushCommand(new SetMotionCommand(0x23, 2, 0.0f));
+    m_player->vf_0x10(new ClrVelocityCommand(2));
+    m_player->vf_0x10(new StartExternalControlCommand(0, 2));
+    m_player->vf_0x10(new SetMotionCommand(0x23, 2, 0.0f));
     boost::shared_ptr<Player> player = boost::dynamic_pointer_cast<Player>(m_player);
     if (player) {
         boost::shared_ptr<CameraMode> mode = fn_8026F6A4(3, 0, Fields(player.get())->m_pad);
@@ -133,7 +133,7 @@ void Bukuu::Enter(int prevId, const InitializeArgs &args) {
 }
 
 void Bukuu::Leave(int nextId) {
-    m_player->PushCommand(new EndExternalControlCommand(2));
+    m_player->vf_0x10(new EndExternalControlCommand(2));
     boost::shared_ptr<Player> player = boost::dynamic_pointer_cast<Player>(m_player);
     if (player) {
         fn_8026F444(&m_request);
@@ -166,7 +166,7 @@ void Bukuu::vf_0x14(float dt) {
     move.y = rise - down;
     fn_800091D0(&move, &(const Vec3f &)fn_80093DD0(&m_player, &move));
     fn_8040CE38(&move, 60.0f * dt);
-    m_player->PushCommand(
+    m_player->vf_0x10(
         new SetPositionCommand(fn_8040CDD0(&m_player->m_position, &move), 2));
 }
 

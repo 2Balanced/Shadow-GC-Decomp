@@ -139,8 +139,8 @@ class Watcher::Impl {
 
     Impl();
     ~Impl() {}
-    bool Check(const boost::weak_ptr<CharInfo> &target);
-    void Update(float dt);
+    bool fn_8016991C(const boost::weak_ptr<CharInfo> &target);
+    void fn_80169A14(float dt);
 
     /* 0x00 */ Slot m_slots[2];
     /* 0x10 */ float m_cooldown;
@@ -278,7 +278,7 @@ Watcher::Impl::Impl() {
     m_cooldown = 1.0f;
 }
 
-void Watcher::Impl::Update(float dt) {
+void Watcher::Impl::fn_80169A14(float dt) {
     for (int i = 0; i < 2; i++) {
         if (m_slots[i].m_timer > 0.0f) {
             m_slots[i].m_timer -= dt;
@@ -290,7 +290,7 @@ void Watcher::Impl::Update(float dt) {
     }
 }
 
-bool Watcher::Impl::Check(const boost::weak_ptr<CharInfo> &target) {
+bool Watcher::Impl::fn_8016991C(const boost::weak_ptr<CharInfo> &target) {
     if (boost::shared_ptr<CharInfo> info = target.lock()) {
         s32 player = info->field_0x54;
         for (int i = 0; i < 2; i++) {
@@ -314,12 +314,12 @@ Watcher::Watcher() : m_impl(new Impl) {}
 
 Watcher::~Watcher() {}
 
-void Watcher::Update(float dt) {
-    m_impl->Update(dt);
+void Watcher::fn_801697F0(float dt) {
+    m_impl->fn_80169A14(dt);
 }
 
-bool Watcher::Check(const boost::weak_ptr<CharInfo> &target) {
-    return m_impl->Check(target);
+bool Watcher::fn_801697CC(const boost::weak_ptr<CharInfo> &target) {
+    return m_impl->fn_8016991C(target);
 }
 
 } // namespace GadgetUtility

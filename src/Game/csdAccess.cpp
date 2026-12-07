@@ -56,13 +56,13 @@ inline char *FindChar(char *s, int c) {
 }
 
 /* An entry of a sorted name table. */
-struct SNameIndex {
+struct UnkSNameIndex_8035BA28 {
     /* 0x0 */ const char *m_name;
     /* 0x4 */ s32 m_index;
 };
 
 /* A key to search a name table with (the path lookups build it with a constructor). */
-struct SNameKey : public SNameIndex {
+struct SNameKey : public UnkSNameIndex_8035BA28 {
     SNameKey(const char *name) {
         m_name = name;
         m_index = -1;
@@ -70,7 +70,7 @@ struct SNameKey : public SNameIndex {
 };
 
 /* An entry of a sorted name table with two values. */
-struct SNameIndex2 {
+struct UnkSNameIndex2_80366468 {
     /* 0x0 */ const char *m_name;
     /* 0x4 */ s32 m_index;
     /* 0x8 */ s32 m_value;
@@ -79,32 +79,32 @@ struct SNameIndex2 {
 struct SScene;
 
 /* A node of a project's scene tree. */
-struct SSceneNode {
+struct UnkSSceneNode_8035BA84 {
     /* 0x00 */ s32 m_sceneCount;
     /* 0x04 */ SScene **m_scenes;
-    /* 0x08 */ SNameIndex *m_sceneIndex;
+    /* 0x08 */ UnkSNameIndex_8035BA28 *m_sceneIndex;
     /* 0x0C */ s32 m_childCount;
-    /* 0x10 */ const SSceneNode *m_children;
-    /* 0x14 */ SNameIndex *m_childIndex;
+    /* 0x10 */ const UnkSSceneNode_8035BA84 *m_children;
+    /* 0x14 */ UnkSNameIndex_8035BA28 *m_childIndex;
 };
-SIZE_ASSERT(SSceneNode, 0x18);
+SIZE_ASSERT(UnkSSceneNode_8035BA84, 0x18);
 
 /* A loaded project. */
 struct Project {
-    /* 0x0 */ SSceneNode *m_root;
+    /* 0x0 */ UnkSSceneNode_8035BA84 *m_root;
     /* 0x4 */ const char *m_name;
 };
 
-/* The owner of a SNameIndex2 table (only the table is used here). */
-struct SNameTable2Owner {
+/* The owner of a UnkSNameIndex2_80366468 table (only the table is used here). */
+struct UnkSNameTable2Owner_8035C0AC {
     /* 0x00 */ u8 field_0x0[0x2C];
     /* 0x2C */ s32 m_count;
-    /* 0x30 */ SNameIndex2 *m_entries;
+    /* 0x30 */ UnkSNameIndex2_80366468 *m_entries;
 };
 
 /* A cast attribute value. */
-struct CValue {
-    CValue() : m_int(0) {}
+struct UnkCValue_8035C414 {
+    UnkCValue_8035C414() : m_int(0) {}
 
     union {
         s32 m_int;
@@ -115,7 +115,7 @@ struct CValue {
 int fn_8035C3C4(const void *a, const void *b);
 int fn_8035C3EC(const void *a, const void *b);
 int fn_8035BEDC(const char *path);
-void RemoveHead(char *path);
+void fn_8035BF0C(char *path);
 void fn_8035BF94(char *dst, const char *path);
 
 /* Packs two floats into one 64-bit value. */
@@ -132,11 +132,11 @@ u64 fn_8035BA0C(f32 x, f32 y) {
 
 /* The index stored for name, or -1. */
 // fn_8035BA28: find index
-s32 fn_8035BA28(const SNameIndex *table, s32 count, const char *name) {
-    SNameIndex key;
+s32 fn_8035BA28(const UnkSNameIndex_8035BA28 *table, s32 count, const char *name) {
+    UnkSNameIndex_8035BA28 key;
     key.m_name = name;
     key.m_index = -1;
-    SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, table, count, sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, table, count, sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         return found->m_index;
     }
@@ -145,7 +145,7 @@ s32 fn_8035BA28(const SNameIndex *table, s32 count, const char *name) {
 
 /* The node at path below node. */
 // fn_8035BA84: find node
-const SSceneNode *fn_8035BA84(char *path, const SSceneNode *node) {
+const UnkSSceneNode_8035BA84 *fn_8035BA84(char *path, const UnkSSceneNode_8035BA84 *node) {
     if (fn_8035BEDC(path)) {
         char *head = (char *)fn_80360564(strlen(path) + 1, "csdAccess.cpp", 0x416);
         if (head == 0) {
@@ -153,18 +153,18 @@ const SSceneNode *fn_8035BA84(char *path, const SSceneNode *node) {
         }
         fn_8035BF94(head, path);
         SNameKey key(head);
-        SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
-                                                      sizeof(SNameIndex), fn_8035C3C4);
+        UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
+                                                      sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
         fn_80360528(head);
         if (found != 0) {
-            RemoveHead(path);
+            fn_8035BF0C(path);
             return fn_8035BA84(path, &node->m_children[found->m_index]);
         }
         return 0;
     }
     SNameKey key(path);
-    SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
-                                                  sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
+                                                  sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         return &node->m_children[found->m_index];
     }
@@ -172,17 +172,17 @@ const SSceneNode *fn_8035BA84(char *path, const SSceneNode *node) {
 }
 
 /* The node called name anywhere below node. */
-const SSceneNode *SearchNode(const char *name, const SSceneNode *node) {
-    SNameIndex key;
+const UnkSSceneNode_8035BA84 *SearchNode(const char *name, const UnkSSceneNode_8035BA84 *node) {
+    UnkSNameIndex_8035BA28 key;
     key.m_name = name;
     key.m_index = -1;
-    SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
-                                                  sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
+                                                  sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         return &node->m_children[found->m_index];
     }
     for (s32 i = 0; i < node->m_childCount; i++) {
-        const SSceneNode *result = SearchNode(name, &node->m_children[i]);
+        const UnkSSceneNode_8035BA84 *result = SearchNode(name, &node->m_children[i]);
         if (result != 0) {
             return result;
         }
@@ -191,25 +191,25 @@ const SSceneNode *SearchNode(const char *name, const SSceneNode *node) {
 }
 
 /* The node at path, whose first name is the project's. */
-const SSceneNode *GetNode(const char *path, const Project *project) {
+const UnkSSceneNode_8035BA84 *fn_8035BCD0(const char *path, const Project *project) {
     char *copy = (char *)fn_80360564(strlen(path) + 1, "csdAccess.cpp", 0x3C5);
     strcpy(copy, path);
     if (fn_803AC8DC(copy, project->m_name, FindChar(copy, '/') - copy) != 0) {
         return 0;
     }
-    RemoveHead(copy);
-    const SSceneNode *node = fn_8035BA84(copy, project->m_root);
+    fn_8035BF0C(copy);
+    const UnkSSceneNode_8035BA84 *node = fn_8035BA84(copy, project->m_root);
     fn_80360528(copy);
     return node;
 }
 
 /* The node called name anywhere in the project. */
-const SSceneNode *SearchNode(const char *name, const Project *project) {
+const UnkSSceneNode_8035BA84 *SearchNode(const char *name, const Project *project) {
     return SearchNode(name, project->m_root);
 }
 
 /* The scene at path below node; its table name goes to name. */
-SScene *FindScene(char *path, const SSceneNode *node, const char **name) {
+SScene *fn_8035BD9C(char *path, const UnkSSceneNode_8035BA84 *node, const char **name) {
     if (fn_8035BEDC(path)) {
         char *head = (char *)fn_80360564(strlen(path) + 1, "csdAccess.cpp", 0x305);
         if (head == 0) {
@@ -217,18 +217,18 @@ SScene *FindScene(char *path, const SSceneNode *node, const char **name) {
         }
         fn_8035BF94(head, path);
         SNameKey key(head);
-        SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
-                                                      sizeof(SNameIndex), fn_8035C3C4);
+        UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_childIndex, node->m_childCount,
+                                                      sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
         fn_80360528(head);
         if (found != 0) {
-            RemoveHead(path);
-            return FindScene(path, &node->m_children[found->m_index], name);
+            fn_8035BF0C(path);
+            return fn_8035BD9C(path, &node->m_children[found->m_index], name);
         }
         return 0;
     }
     SNameKey key(path);
-    SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_sceneIndex, node->m_sceneCount,
-                                                  sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_sceneIndex, node->m_sceneCount,
+                                                  sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         if (name != 0) {
             *name = node->m_sceneIndex[found->m_index].m_name;
@@ -246,7 +246,7 @@ int fn_8035BEDC(const char *path) {
 }
 
 /* Removes the first name and its separator from path. */
-void RemoveHead(char *path) {
+void fn_8035BF0C(char *path) {
     char *copy = (char *)fn_80360564(strlen(path) + 1, "csdAccess.cpp", 0x2D3);
     if (copy == 0) {
         strcpy(path, "");
@@ -266,7 +266,7 @@ void fn_8035BF94(char *dst, const char *path) {
 }
 
 /* The scene at path, whose first name is the project's; its table name goes to name. */
-SScene *GetScene(const char *path, const Project *project, const char **name) {
+SScene *fn_8035BFEC(const char *path, const Project *project, const char **name) {
     if (name != 0) {
         *name = 0;
     }
@@ -275,20 +275,20 @@ SScene *GetScene(const char *path, const Project *project, const char **name) {
     if (fn_803AC8DC(copy, project->m_name, FindChar(copy, '/') - copy) != 0) {
         return 0;
     }
-    RemoveHead(copy);
-    SScene *scene = FindScene(copy, project->m_root, name);
+    fn_8035BF0C(copy);
+    SScene *scene = fn_8035BD9C(copy, project->m_root, name);
     fn_80360528(copy);
     return scene;
 }
 
 /* The entry called name of owner's table. */
-SNameIndex2 *FindEntry(const char *name, const SNameTable2Owner *owner) {
-    SNameIndex2 key;
+UnkSNameIndex2_80366468 *fn_8035C0AC(const char *name, const UnkSNameTable2Owner_8035C0AC *owner) {
+    UnkSNameIndex2_80366468 key;
     key.m_name = name;
     key.m_index = -1;
     key.m_value = -1;
-    SNameIndex2 *found = (SNameIndex2 *)fn_803A7B40(&key, owner->m_entries, owner->m_count,
-                                                    sizeof(SNameIndex2), fn_8035C3EC);
+    UnkSNameIndex2_80366468 *found = (UnkSNameIndex2_80366468 *)fn_803A7B40(&key, owner->m_entries, owner->m_count,
+                                                    sizeof(UnkSNameIndex2_80366468), fn_8035C3EC);
     if (found != 0) {
         return found;
     }
@@ -296,12 +296,12 @@ SNameIndex2 *FindEntry(const char *name, const SNameTable2Owner *owner) {
 }
 
 /* The scene called name anywhere below node; its name goes to name. */
-SScene *SearchScene(const char *name, const SSceneNode *node, const char **outName) {
-    SNameIndex key;
+SScene *SearchScene(const char *name, const UnkSSceneNode_8035BA84 *node, const char **outName) {
+    UnkSNameIndex_8035BA28 key;
     key.m_name = name;
     key.m_index = -1;
-    SNameIndex *found = (SNameIndex *)fn_803A7B40(&key, node->m_sceneIndex, node->m_sceneCount,
-                                                  sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found = (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, node->m_sceneIndex, node->m_sceneCount,
+                                                  sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         if (outName != 0) {
             *outName = found->m_name;
@@ -328,7 +328,7 @@ SScene *SearchScene(const char *name, const Project *project, const char **outNa
 /* The default cast attributes, whether they are set, and the mask of all attributes. */
 // lbl_805858B0: defaults set
 static s32 lbl_805858B0;
-static CValue s_defaults[15];
+static UnkCValue_8035C414 lbl_805858B4[15];
 // lbl_805858F0: cached index
 static s32 lbl_805858F0;
 // lbl_805858F4: cached attribute
@@ -340,21 +340,21 @@ static u32 lbl_805858FC;
 
 inline void fn_8040E3A0() {
     if (lbl_805858B0 == 0) {
-        s_defaults[0].m_int = 0;
-        s_defaults[1].m_float = 0.0f;
-        s_defaults[2].m_float = 0.0f;
-        s_defaults[3].m_float = 0.0f;
-        s_defaults[4].m_float = 1.0f;
-        s_defaults[5].m_float = 1.0f;
-        s_defaults[6].m_float = 0.0f;
-        s_defaults[7].m_int = -1;
-        s_defaults[8].m_int = -1;
-        s_defaults[9].m_int = -1;
-        s_defaults[10].m_int = -1;
-        s_defaults[11].m_int = -1;
-        s_defaults[12].m_int = 0;
-        s_defaults[13].m_int = 0;
-        s_defaults[14].m_int = 0;
+        lbl_805858B4[0].m_int = 0;
+        lbl_805858B4[1].m_float = 0.0f;
+        lbl_805858B4[2].m_float = 0.0f;
+        lbl_805858B4[3].m_float = 0.0f;
+        lbl_805858B4[4].m_float = 1.0f;
+        lbl_805858B4[5].m_float = 1.0f;
+        lbl_805858B4[6].m_float = 0.0f;
+        lbl_805858B4[7].m_int = -1;
+        lbl_805858B4[8].m_int = -1;
+        lbl_805858B4[9].m_int = -1;
+        lbl_805858B4[10].m_int = -1;
+        lbl_805858B4[11].m_int = -1;
+        lbl_805858B4[12].m_int = 0;
+        lbl_805858B4[13].m_int = 0;
+        lbl_805858B4[14].m_int = 0;
         lbl_805858B0 = 1;
         for (s32 i = 0; i < 15; i++) {
             lbl_805858FC |= 1 << i;
@@ -381,12 +381,12 @@ void fn_8035C294(void *cast) {
 
 // fn_8035C3C4: compare name
 int fn_8035C3C4(const void *a, const void *b) {
-    return strcmp(((const SNameIndex *)a)->m_name, ((const SNameIndex *)b)->m_name);
+    return strcmp(((const UnkSNameIndex_8035BA28 *)a)->m_name, ((const UnkSNameIndex_8035BA28 *)b)->m_name);
 }
 
 // fn_8035C3EC: compare name 2
 int fn_8035C3EC(const void *a, const void *b) {
-    return strcmp(((const SNameIndex2 *)a)->m_name, ((const SNameIndex2 *)b)->m_name);
+    return strcmp(((const UnkSNameIndex2_80366468 *)a)->m_name, ((const UnkSNameIndex2_80366468 *)b)->m_name);
 }
 
 /* The position of attribute attr in a packed list that holds the attributes of mask, or -1 (the
@@ -422,11 +422,11 @@ inline s32 FindAttribute(s32 attr, u32 mask) {
 /* Attribute attr of a cast whose packed values present hold the attributes of mask, or its
  * default. */
 // fn_8035C414: get attribute
-void fn_8035C414(CValue *out, s32 attr, u32 mask, const CValue *present) {
+void fn_8035C414(UnkCValue_8035C414 *out, s32 attr, u32 mask, const UnkCValue_8035C414 *present) {
     s32 index = FindAttribute(attr, mask);
     if (index < 0) {
         fn_8040E3A0();
-        *out = s_defaults[attr];
+        *out = lbl_805858B4[attr];
     } else {
         *out = present[index];
     }

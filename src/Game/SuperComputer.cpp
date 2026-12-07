@@ -152,23 +152,23 @@ class SetSuperComputer : public Gadget {
   public:
     SetSuperComputer(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetSuperComputer();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8022D998(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position and rotation and resets the state. */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8022E000(UnkPlacement_800C9CD0 *owner);
     /* Places the model, the loop sound and the target. */
-    void RebuildTransform();
+    void fn_8022DF2C();
     /* The attack collider's callback: takes the damage. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8022DDA4(AttackCallbackParam &param);
     /* Shows damage stage 0 to 2 with more sparks, or breaks the computer at stage 3. */
     void fn_8022DB34(int stage);
     /* Throws the debris of the model's crash table entry. */
-    void Break();
+    void fn_8022DA20();
 
     /* Whether attacks can hit the computer. */
     bool CanBeHit() {
@@ -178,8 +178,8 @@ class SetSuperComputer : public Gadget {
         return false;
     }
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805E9C38;
+    static const char *lbl_805E9C3C;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -196,16 +196,16 @@ class SetSuperComputer : public Gadget {
 };
 SIZE_ASSERT(SetSuperComputer, 0x78);
 
-const char *SetSuperComputer::s_fileName = "SUPERCOMPUTER.BIN";
-const char *SetSuperComputer::s_taskName = "SetSuperComputer";
+const char *SetSuperComputer::lbl_805E9C38 = "SUPERCOMPUTER.BIN";
+const char *SetSuperComputer::lbl_805E9C3C = "SetSuperComputer";
 
 SetSuperComputer::SetSuperComputer(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9C3C;
     m_chara = fn_8015CD90(0x79, 4);
-    LoadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
-    m_table = fn_80012700(fn_800122D4(), 1, s_fileName);
+    fn_8022E000(owner);
+    m_model = fn_8015F800(1, lbl_805E9C38);
+    m_table = fn_80012700(fn_800122D4(), 1, lbl_805E9C38);
     m_entry = fn_80208978(m_table, 0);
     /* Retail loads the entry before the model in each of these three calls. */
     GadgetBuilder::CrashInfoCtrl *entry = m_entry.get();
@@ -216,19 +216,19 @@ SetSuperComputer::SetSuperComputer(Task *parent, UnkPlacement_800C9CD0 *owner)
     if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
         target->field_0x54 = 0;
         target->field_0x55 = 1;
-        target->m_attackCallback = AttackCallback(boost::bind(&SetSuperComputer::OnAttack, this, _1));
+        target->m_attackCallback = AttackCallback(boost::bind(&SetSuperComputer::fn_8022DDA4, this, _1));
     }
     m_sound = fn_802B4254(0, 0);
     fn_802B4510(m_sound.px, 1);
     m_target = fn_801E72DC(0x800);
-    RebuildTransform();
+    fn_8022DF2C();
 }
 
 SetSuperComputer::~SetSuperComputer() {
     fn_801E7108(&m_target);
 }
 
-void SetSuperComputer::Behave(float dt) {
+void SetSuperComputer::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -290,15 +290,15 @@ void SetSuperComputer::Behave(float dt) {
     case 6:
         break;
     }
-    RebuildTransform();
+    fn_8022DF2C();
 }
 
-void SetSuperComputer::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetSuperComputer::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8022E000(owner);
+    fn_8022DF2C();
 }
 
-void SetSuperComputer::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetSuperComputer::fn_8022E000(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
@@ -306,7 +306,7 @@ void SetSuperComputer::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_hitTimer = 0.0f;
 }
 
-void SetSuperComputer::RebuildTransform() {
+void SetSuperComputer::fn_8022DF2C() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -328,7 +328,7 @@ void SetSuperComputer::RebuildTransform() {
     }
 }
 
-void SetSuperComputer::OnAttack(AttackCallbackParam &param) {
+void SetSuperComputer::fn_8022DDA4(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitTimer > 0.0f) {
         return;
@@ -384,7 +384,7 @@ void SetSuperComputer::fn_8022DB34(int stage) {
         fn_801D54F4(fn_80053164(), 0x7843, m_chara.px, 0, 1);
         break;
     case 3:
-        Break();
+        fn_8022DA20();
         m_particle.reset();
         m_model->fn_80161880();
         m_model->fn_80162804();
@@ -399,14 +399,14 @@ void SetSuperComputer::fn_8022DB34(int stage) {
         if (m_particle.px != 0) {
             fn_80167180(m_particle.px, -1);
         }
-        RebuildTransform();
+        fn_8022DF2C();
         fn_801D54F4(fn_80053164(), 0x7843, m_chara.px, 0, 1);
         break;
     }
     m_flags.Set(1);
 }
 
-void SetSuperComputer::Break() {
+void SetSuperComputer::fn_8022DA20() {
     if (m_entry.px != 0) {
         UnkDebrisEntry_802086C0 *debris = fn_802086C0(m_entry.px);
         if (debris != 0) {
@@ -437,7 +437,7 @@ extern "C" void fn_8022D9F0(void) {}
 
 namespace SuperComputer {
 
-void SetSuperComputer::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetSuperComputer::fn_8022D998(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetSuperComputer(parent, owner);
 }
@@ -445,6 +445,6 @@ void SetSuperComputer::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace SuperComputer
 
 GadgetClassDesc lbl_80546EA4 = {
-    "SUPER COMPUTER", fn_8022D9F4, fn_8022D9F0, SuperComputer::SetSuperComputer::Instantiate, 0, 0,
+    "SUPER COMPUTER", fn_8022D9F4, fn_8022D9F0, SuperComputer::SetSuperComputer::fn_8022D998, 0, 0,
     0x1771, 1, 0, 10, 0,
 };

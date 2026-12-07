@@ -60,8 +60,8 @@ EffectGlobalParamUSA::~EffectGlobalParamUSA() {
     }
 }
 
-void EffectGlobalParamUSA::Update(float dt) {
-    EffectGlobalParamRW3::Update(dt);
+void EffectGlobalParamUSA::vf_0x0C(float dt) {
+    EffectGlobalParamRW3::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4)) {
         EffectManagerUSA *manager = dynamic_cast<EffectManagerUSA *>(m_manager);
         if (manager != 0) {

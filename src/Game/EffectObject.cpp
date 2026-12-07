@@ -85,7 +85,7 @@ EffectObject::~EffectObject() {
     }
 }
 
-void EffectObject::ParseCommands() {
+void EffectObject::fn_80421834() {
     while (m_cursor != 0) {
         EffectCommandExec *exec;
         u32 size;
@@ -190,7 +190,7 @@ void EffectObject::ParseCommands() {
  * (configure.py; docs/research-notes.md, "Exception records out of step with the code"). */
 EffectCommandExec::~EffectCommandExec() {}
 
-void EffectObject::Update(float dt) {
+void EffectObject::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -212,12 +212,12 @@ void EffectObject::Update(float dt) {
         return;
     }
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
-    ParseCommands();
+    fn_80421834();
     if (!(m_state & 1)) {
         EffectCommandExec *next;
         EffectCommandExec *exec = m_head;
         while (exec != 0) {
-            if (!exec->Exec(dt)) {
+            if (!exec->vf_0x0C(dt)) {
                 if (exec->m_prev != 0) {
                     exec->m_prev->m_next = exec->m_next;
                 }
@@ -242,7 +242,7 @@ void EffectObject::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    UpdateTransform(dt);
+    fn_80425C34(dt);
 }
 
 } // namespace System

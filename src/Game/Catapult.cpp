@@ -79,22 +79,22 @@ class Catapult : public Gadget {
   public:
     Catapult(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Catapult();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the catapult under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80141D38(UnkPlacement_800C9CD0 *owner);
 
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80141DC0(CharCommand &command);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_80141F48();
     /* Copies the owner's position, rotation and parameters, and rearms the catapult (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80141FB4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E61F8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -107,13 +107,13 @@ class Catapult : public Gadget {
 };
 
 /* What Behave passes to the launch function (name inferred). */
-struct CatapultHitContext {
-    CatapultHitContext() {}
+struct UnkCatapultHitContext_80142438 {
+    UnkCatapultHitContext_80142438() {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ CatapultParams *m_params;
 };
-SIZE_ASSERT(CatapultHitContext, 0xC);
+SIZE_ASSERT(UnkCatapultHitContext_80142438, 0xC);
 
 } // namespace Catapult
 
@@ -121,22 +121,22 @@ SIZE_ASSERT(Catapult::Catapult, 0x70);
 
 namespace Catapult {
 
-const char *Catapult::s_taskName = "Catapult";
+const char *Catapult::lbl_805E61F8 = "Catapult";
 
 /* Launches hit from the catapult (name inferred). The level interpolation converts float to int
  * and back; retail shares one stack slot for both conversions. GC/2.7 does the same when the
  * difference to the next table entry is a local reduced with -= (delta = next; delta -= speed);
  * the one-expression interpolation gives each conversion its own slot (99.7%, once recorded here
  * as a compiler-version blocker). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, CatapultHitContext *context) {
+static void fn_80142C88(boost::shared_ptr<CharInfo> hit, UnkCatapultHitContext_80142438 *context) {
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
         return;
     }
 
-    hit->PushCommand(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
-    hit->PushCommand(new ClrVelocityCommand(4));
+    hit->vf_0x10(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
+    hit->vf_0x10(new ClrVelocityCommand(4));
 
     int level = context->m_params->level;
     float speed = lbl_804C0680[level];
@@ -157,33 +157,33 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, CatapultHitContext *co
     Vec3f velocity(0.0f, 1.0f, 0.0f);
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 }
 
 Catapult::Catapult(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E61F8;
     m_chara = fn_8015CD90(0x36, 4);
-    LoadFromOwner(owner);
+    fn_80141FB4(owner);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Catapult::OnCommand, this, _1)));
+                    boost::bind(&Catapult::fn_80141DC0, this, _1)));
     m_modelIndex = m_params.model;
     m_model = fn_8015F800(1, "CATAPULT.BIN");
     m_model->fn_80162A68(m_modelIndex, 0);
     m_model->fn_80160C28(m_modelIndex);
     m_model->fn_8015FF60();
     fn_80161BD8(m_model.get(), m_modelIndex, m_chara, m_modelIndex);
-    RebuildTransform();
+    fn_80141F48();
 }
 
 Catapult::~Catapult() {}
 
-void Catapult::Behave(float dt) {
+void Catapult::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -198,11 +198,11 @@ void Catapult::Behave(float dt) {
             fn_80160A84(m_model.get(), m_modelIndex, 2);
             fn_80161308(m_model.get(), 1.0f);
             if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
-                CatapultHitContext context;
+                UnkCatapultHitContext_80142438 context;
 
                 context.m_chara = m_chara;
                 context.m_params = &m_params;
-                HitCharacter(rider, &context);
+                fn_80142C88(rider, &context);
             }
             m_timer = 1.0f;
             m_state = 3;
@@ -217,12 +217,12 @@ void Catapult::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80141F48();
 }
 
-void Catapult::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Catapult::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80141FB4(owner);
+    fn_80141F48();
     if (m_model.get() != 0) {
         if (m_params.model != m_modelIndex) {
             int count = fn_8015FF44(m_model.get());
@@ -265,14 +265,14 @@ void Catapult::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Catapult::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Catapult::fn_80141FB4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void Catapult::RebuildTransform() {
+void Catapult::fn_80141F48() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -283,7 +283,7 @@ void Catapult::RebuildTransform() {
     }
 }
 
-void Catapult::OnCommand(CharCommand &command) {
+void Catapult::fn_80141DC0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 1 || m_state == 3) {
@@ -324,7 +324,7 @@ extern "C" void fn_80141D94(void) {
 
 extern "C" void fn_80141D90(void) {}
 
-void Catapult::Catapult::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Catapult::Catapult::fn_80141D38(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Catapult(parent, owner);
 }
@@ -340,6 +340,6 @@ static GadgetParamDesc lbl_8052962C[] = {
 };
 
 GadgetClassDesc lbl_80529744 = {
-    "CATAPULT", fn_80141D94, fn_80141D90, Catapult::Catapult::Instantiate, 0, 0, 0x1138, 1, 0, 10,
+    "CATAPULT", fn_80141D94, fn_80141D90, Catapult::Catapult::fn_80141D38, 0, 0, 0x1138, 1, 0, 10,
     lbl_8052962C,
 };

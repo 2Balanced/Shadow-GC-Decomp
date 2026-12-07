@@ -61,10 +61,10 @@ class EnemyAIState_BkWingLargeAI_DeadToAirWing : public TEnemyAIState {
   public:
     EnemyAIState_BkWingLargeAI_DeadToAirWing();
     virtual ~EnemyAIState_BkWingLargeAI_DeadToAirWing() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingLargeAI *m_ai;
 };
@@ -73,10 +73,10 @@ class EnemyAIState_BkWingLargeAI_Attack : public TEnemyAIState {
   public:
     EnemyAIState_BkWingLargeAI_Attack();
     virtual ~EnemyAIState_BkWingLargeAI_Attack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingLargeAI *m_ai;
 };
@@ -85,10 +85,10 @@ class EnemyAIState_BkWingLargeAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_BkWingLargeAI_Caution();
     virtual ~EnemyAIState_BkWingLargeAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingLargeAI *m_ai;
 };
@@ -97,10 +97,10 @@ class EnemyAIState_BkWingLargeAI_ResistVacuum : public TEnemyAIState {
   public:
     EnemyAIState_BkWingLargeAI_ResistVacuum();
     virtual ~EnemyAIState_BkWingLargeAI_ResistVacuum() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingLargeAI *m_ai;
 };
@@ -118,7 +118,7 @@ static inline TEnemyAIState *GetCautionState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackState() {
+static inline TEnemyAIState *fn_80180F1C() {
     static EnemyAIState_BkWingLargeAI_Attack s_state;
     return &s_state;
 }
@@ -131,7 +131,7 @@ static inline TEnemyAIState *fn_8018131C() {
 
 EnemyAIState_BkWingLargeAI_ResistVacuum::EnemyAIState_BkWingLargeAI_ResistVacuum() : m_ai(0) {}
 
-void EnemyAIState_BkWingLargeAI_ResistVacuum::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingLargeAI_ResistVacuum::vf_0x0C(EnemyBaseAI *ai) {
     BkWingLargeAI *owner = dynamic_cast<BkWingLargeAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -140,7 +140,7 @@ void EnemyAIState_BkWingLargeAI_ResistVacuum::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWingLargeAI_Caution::EnemyAIState_BkWingLargeAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_BkWingLargeAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingLargeAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     BkWingLargeAI *owner = dynamic_cast<BkWingLargeAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -149,7 +149,7 @@ void EnemyAIState_BkWingLargeAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWingLargeAI_Attack::EnemyAIState_BkWingLargeAI_Attack() : m_ai(0) {}
 
-void EnemyAIState_BkWingLargeAI_Attack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingLargeAI_Attack::vf_0x0C(EnemyBaseAI *ai) {
     BkWingLargeAI *owner = dynamic_cast<BkWingLargeAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -158,7 +158,7 @@ void EnemyAIState_BkWingLargeAI_Attack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWingLargeAI_DeadToAirWing::EnemyAIState_BkWingLargeAI_DeadToAirWing() : m_ai(0) {}
 
-void EnemyAIState_BkWingLargeAI_DeadToAirWing::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingLargeAI_DeadToAirWing::vf_0x0C(EnemyBaseAI *ai) {
     BkWingLargeAI *owner = dynamic_cast<BkWingLargeAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -220,7 +220,7 @@ void BkWingLargeAI::fn_801811C4() {
     }
     void *object = fn_801B48D4(kind);
     if (object != 0) {
-        fn_801B5D24(object, m_enemy->GetPosition(), m_enemy->GetRotation());
+        fn_801B5D24(object, m_enemy->fn_8017C690(), m_enemy->GetRotation());
         fn_801B5CE8(object);
         UnkPlacement_800C9CD0 *placement =
             reinterpret_cast<UnkPlacement_800C9CD0 *>(m_enemy->m_set->vfSet_0x2C());
@@ -229,12 +229,12 @@ void BkWingLargeAI::fn_801811C4() {
         } else {
             fn_801B5D1C(object, 500.0f);
         }
-        fn_801D54F4(fn_80053164(), 0x6045, m_enemy->GetPosition(), 0, 1);
+        fn_801D54F4(fn_80053164(), 0x6045, m_enemy->fn_8017C690(), 0, 1);
         m_enemy->m_disp->vfDisp_0x50();
     }
 }
 
-void EnemyAIState_BkWingLargeAI_ResistVacuum::Enter() {
+void EnemyAIState_BkWingLargeAI_ResistVacuum::vf_0x10() {
     fn_802CD21C(m_ai->m_enemy->m_disp->vfDisp_0x20().get(), 3.0f);
     if (m_ai->m_enemy->m_status->vfStat_0x24() != 3) {
         m_ai->m_enemy->m_status->vfStat_0x20(3, true);
@@ -242,7 +242,7 @@ void EnemyAIState_BkWingLargeAI_ResistVacuum::Enter() {
     m_ai->SetTimer(1.0f);
 }
 
-void EnemyAIState_BkWingLargeAI_ResistVacuum::Update() {
+void EnemyAIState_BkWingLargeAI_ResistVacuum::vf_0x14() {
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)fn_80016284((const Vec3f *)fn_8019F65C(&m_ai->m_target)));
     fn_8019F2E0(&m_ai->m_turn, &direction);
@@ -251,39 +251,39 @@ void EnemyAIState_BkWingLargeAI_ResistVacuum::Update() {
     }
 }
 
-void EnemyAIState_BkWingLargeAI_ResistVacuum::Exit() {
+void EnemyAIState_BkWingLargeAI_ResistVacuum::vf_0x18() {
     fn_802CD21C(m_ai->m_enemy->m_disp->vfDisp_0x20().get(), 1.0f);
 }
 
-void EnemyAIState_BkWingLargeAI_Caution::Enter() {
+void EnemyAIState_BkWingLargeAI_Caution::vf_0x10() {
     m_ai->SetTimer(1.0f);
 }
 
-void EnemyAIState_BkWingLargeAI_Caution::Update() {
+void EnemyAIState_BkWingLargeAI_Caution::vf_0x14() {
     Vec3f target;
     fn_800091EC(&target, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     target.y += 10.0f;
     fn_8019F2E0(&m_ai->m_turn, &target);
     if (m_ai->IsTimeUp()) {
-        m_ai->ChangeState(GetAttackState());
+        m_ai->ChangeState(fn_80180F1C());
     }
 }
 
-void EnemyAIState_BkWingLargeAI_Caution::Exit() {}
+void EnemyAIState_BkWingLargeAI_Caution::vf_0x18() {}
 
-void EnemyAIState_BkWingLargeAI_Attack::Enter() {
+void EnemyAIState_BkWingLargeAI_Attack::vf_0x10() {
     m_ai->m_body->vf_0x244();
     fn_8019AA40(m_ai->m_enemy, 0x6044, 1);
 }
 
-void EnemyAIState_BkWingLargeAI_Attack::Update() {
+void EnemyAIState_BkWingLargeAI_Attack::vf_0x14() {
     Vec3f target;
     fn_800091EC(&target, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     target.y += 5.0f;
     fn_8019F2E0(&m_ai->m_turn, &target);
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else {
             m_ai->ChangeState(GetCautionState());
@@ -291,15 +291,15 @@ void EnemyAIState_BkWingLargeAI_Attack::Update() {
     }
 }
 
-void EnemyAIState_BkWingLargeAI_Attack::Exit() {
+void EnemyAIState_BkWingLargeAI_Attack::vf_0x18() {
     m_ai->m_body->vf_0x248();
 }
 
-void EnemyAIState_BkWingLargeAI_DeadToAirWing::Enter() {
+void EnemyAIState_BkWingLargeAI_DeadToAirWing::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x60(), true);
 }
 
-void EnemyAIState_BkWingLargeAI_DeadToAirWing::Update() {
+void EnemyAIState_BkWingLargeAI_DeadToAirWing::vf_0x14() {
     m_ai->m_enemy->GetRotation()->x = fn_8040F314(m_ai->m_enemy->GetRotation()->x, 0.0f, 0.5f);
     m_ai->m_enemy->GetRotation()->z = fn_8040F314(m_ai->m_enemy->GetRotation()->z, 0.0f, 0.5f);
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
@@ -308,4 +308,4 @@ void EnemyAIState_BkWingLargeAI_DeadToAirWing::Update() {
     }
 }
 
-void EnemyAIState_BkWingLargeAI_DeadToAirWing::Exit() {}
+void EnemyAIState_BkWingLargeAI_DeadToAirWing::vf_0x18() {}

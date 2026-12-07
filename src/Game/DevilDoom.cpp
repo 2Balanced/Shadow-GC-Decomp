@@ -79,14 +79,14 @@ static UnkBossTargetEntry lbl_8055B738[3] = {
 static UnkBossDef lbl_8055B75C = {3, 5, 0xD, 1, 2, lbl_8055B6A8, lbl_8055B738, 0};
 
 /* DEVIL_DOOM has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_8055B77C[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_8030CACC();
+static void fn_8030CA9C();
+static void fn_8030C56C(UnkPlacement_800C9CD0 *owner);
 static void fn_8030C568();
 
 /* The DEVIL_DOOM type record (a central table references it). Its word at 0x10 is a callback
@@ -107,7 +107,7 @@ struct DevilDoomTypeInfo {
 SIZE_ASSERT(DevilDoomTypeInfo, 0x24);
 
 DevilDoomTypeInfo lbl_8055B7A4 = {
-    "DEVIL_DOOM", Load, Unload, Instantiate, fn_8030C568, 0, 0xBE, 2, 0, 0xA, s_params,
+    "DEVIL_DOOM", fn_8030CACC, fn_8030CA9C, fn_8030C56C, fn_8030C568, 0, 0xBE, 2, 0, 0xA, lbl_8055B77C,
 };
 
 /* DevilDoom (class name from RTTI; vtable at 0x8055B7E8): the boss task. */
@@ -115,25 +115,25 @@ class DevilDoom : public BossRootTask {
   public:
     DevilDoom(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~DevilDoom();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ DevilDoomVarParam m_param;
 };
 SIZE_ASSERT(DevilDoom, 0x670);
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_8030CACC() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/DevilDoomOne.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_8030CA9C() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
 
-DevilDoomSettings::DevilDoomSettings() {
+UnkDevilDoomSettings_8030C86C::UnkDevilDoomSettings_8030C86C() {
     field_0x0 = 30.0f;
     field_0x4 = 1000.0f;
     m_score = 500;
@@ -242,7 +242,7 @@ DevilDoom::DevilDoom(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag)
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_8030C56C(UnkPlacement_800C9CD0 *owner) {
     new DevilDoom(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
@@ -252,7 +252,7 @@ static void fn_8030C568() {}
 inline DevilDoomModeCtrlUnit::DevilDoomModeCtrlUnit(DevilDoomVarParam *owner)
     : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner), BossModeCtrlUnit(owner) {}
 
-void DevilDoom::Init() {
+void DevilDoom::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_8055B75C;
     new BossCtrl(this, &m_param);

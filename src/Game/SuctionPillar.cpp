@@ -117,21 +117,21 @@ class SuctionPillar : public Gadget {
   public:
     SuctionPillar(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SuctionPillar();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_803040C4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and switch id and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_803042EC(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the targets (name inferred). */
-    void UpdatePosition();
+    void fn_803041E4();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80304148(CharCommand &command);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECDD8;
+    static const char *lbl_805ECDDC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -148,19 +148,19 @@ class SuctionPillar : public Gadget {
 };
 SIZE_ASSERT(SuctionPillar, 0x80);
 
-const char *SuctionPillar::s_fileName = "SUCTIONPILLAR.BIN";
-const char *SuctionPillar::s_taskName = "SuctionPillar";
+const char *SuctionPillar::lbl_805ECDD8 = "SUCTIONPILLAR.BIN";
+const char *SuctionPillar::lbl_805ECDDC = "SuctionPillar";
 
 SuctionPillar::SuctionPillar(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECDDC;
     m_chara = fn_8015CD90(0x90, 4);
     fn_8015CF7C(m_chara.px);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SuctionPillar::OnCommand, this, _1)));
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+                    boost::bind(&SuctionPillar::fn_80304148, this, _1)));
+    fn_803042EC(owner);
+    m_model = fn_8015F800(1, lbl_805ECDD8);
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.px, 0, m_chara);
     for (int i = 0; i < 2; i++) {
@@ -176,7 +176,7 @@ SuctionPillar::SuctionPillar(Task *parent, UnkPlacement_800C9CD0 *owner)
     if (m_particle.px != 0) {
         fn_80167010(m_particle.px, -1);
     }
-    UpdatePosition();
+    fn_803041E4();
 }
 
 SuctionPillar::~SuctionPillar() {
@@ -186,7 +186,7 @@ SuctionPillar::~SuctionPillar() {
     fn_8034DB60(&m_vibration);
 }
 
-void SuctionPillar::Behave(float dt) {
+void SuctionPillar::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -219,7 +219,7 @@ void SuctionPillar::Behave(float dt) {
             AssignVector(m_chara.px->m_position,
                          fn_8040CDD0(&m_origin,
                                      &(const Vec3f &)fn_8040B67C(&matrix, &offset)));
-            UpdatePosition();
+            fn_803041E4();
         }
         break;
     case 2:
@@ -227,9 +227,9 @@ void SuctionPillar::Behave(float dt) {
     }
 }
 
-void SuctionPillar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void SuctionPillar::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_803042EC(owner);
+    fn_803041E4();
     if (m_model.px != 0) {
         Mtx34f matrix;
         u8 segment[0x18];
@@ -247,7 +247,7 @@ void SuctionPillar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SuctionPillar::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SuctionPillar::fn_803042EC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -257,7 +257,7 @@ void SuctionPillar::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_height = 0.0f;
 }
 
-void SuctionPillar::UpdatePosition() {
+void SuctionPillar::fn_803041E4() {
     if (m_model.px != 0 && m_targets != 0) {
         Mtx34f matrix;
         fn_8040B6F8(&matrix);
@@ -275,7 +275,7 @@ void SuctionPillar::UpdatePosition() {
     }
 }
 
-void SuctionPillar::OnCommand(CharCommand &command) {
+void SuctionPillar::fn_80304148(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14:
         if (!m_flags.Test(0)) {
@@ -292,14 +292,14 @@ void SuctionPillar::OnCommand(CharCommand &command) {
 } // namespace SuctionPillar
 
 extern "C" void fn_80304120(void) {
-    fn_8006B474(SuctionPillar::SuctionPillar::s_fileName, 1);
+    fn_8006B474(SuctionPillar::SuctionPillar::lbl_805ECDD8, 1);
 }
 
 extern "C" void fn_8030411C(void) {}
 
 namespace SuctionPillar {
 
-void SuctionPillar::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SuctionPillar::fn_803040C4(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SuctionPillar(parent, owner);
 }
@@ -307,6 +307,6 @@ void SuctionPillar::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace SuctionPillar
 
 GadgetClassDesc lbl_8055AF34 = {
-    "SUCTION PILLAR", fn_80304120, fn_8030411C, SuctionPillar::SuctionPillar::Instantiate, 0, 0, 0x1902,
+    "SUCTION PILLAR", fn_80304120, fn_8030411C, SuctionPillar::SuctionPillar::fn_803040C4, 0, 0, 0x1902,
     1, 0, 10, 0,
 };

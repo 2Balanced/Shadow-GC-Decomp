@@ -89,7 +89,7 @@ struct PathEntry {
     u8 field_0xC;
 };
 
-static PathEntry s_paths[4] = {
+static PathEntry lbl_8055C870[4] = {
     {0x64, 0x64, 0, 1},
     {0x65, 0x65, 0, 1},
     {0x66, 0x66, 0, 1},
@@ -98,17 +98,17 @@ static PathEntry s_paths[4] = {
 
 /* The tank's position on its paths (class name inferred): the current path and the distance
  * along it, and a speed that moves toward a target speed by m_accel per second. */
-class TankPath {
+class UnkTankPath_80322114 {
   public:
-    TankPath();
+    UnkTankPath_80322114();
     /* Sets path m_index up; false if there is none. */
-    bool SelectPath();
+    bool fn_803223B4();
     /* Moves target along the path by dt; true at the end of the path. */
-    bool Move(boost::weak_ptr<CharInfo> target, float dt);
+    bool fn_80322250(boost::weak_ptr<CharInfo> target, float dt);
     /* Goes on to the next path; false after the last. */
-    bool Next();
+    bool fn_80322210();
     /* Puts the tank on path index, rate (0 to 1) of the way along it. */
-    void Set(int index, float rate);
+    void fn_80322114(int index, float rate);
 
     /* 0x00 */ PathCtrl m_ctrl;
     /* 0x58 */ s32 m_index;
@@ -118,23 +118,23 @@ class TankPath {
     /* 0x68 */ float m_accel;
     /* 0x6C */ float field_0x6C;
 };
-SIZE_ASSERT(TankPath, 0x70);
+SIZE_ASSERT(UnkTankPath_80322114, 0x70);
 
-TankPath::TankPath() {
+UnkTankPath_80322114::UnkTankPath_80322114() {
     m_index = 0;
     m_distance = 0.0f;
     m_speed = 150.0f;
     m_targetSpeed = 150.0f;
     m_accel = 0.0f;
     field_0x6C = 0.0f;
-    SelectPath();
+    fn_803223B4();
 }
 
-bool TankPath::SelectPath() {
+bool UnkTankPath_80322114::fn_803223B4() {
     m_targetSpeed = 150.0f;
     m_speed = 150.0f;
     m_accel = 0.0f;
-    PathEntry *entry = &s_paths[m_index];
+    PathEntry *entry = &lbl_8055C870[m_index];
     s32 id;
     if (entry->m_useAlt == 1) {
         id = entry->m_altId;
@@ -149,7 +149,7 @@ bool TankPath::SelectPath() {
     return false;
 }
 
-bool TankPath::Move(boost::weak_ptr<CharInfo> target, float dt) {
+bool UnkTankPath_80322114::fn_80322250(boost::weak_ptr<CharInfo> target, float dt) {
     if (fn_80169CD0()) {
         return false;
     }
@@ -175,36 +175,36 @@ bool TankPath::Move(boost::weak_ptr<CharInfo> target, float dt) {
     }
     return false;
 }
-bool TankPath::Next() {
+bool UnkTankPath_80322114::fn_80322210() {
     ++m_index;
     if (m_index >= 4) {
         return false;
     }
-    return SelectPath();
+    return fn_803223B4();
 }
 
-void TankPath::Set(int index, float rate) {
+void UnkTankPath_80322114::fn_80322114(int index, float rate) {
     boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), 2).lock();
     if (player.get() != 0 && player->IsState(2)) {
         return;
     }
     m_index = index;
-    SelectPath();
+    fn_803223B4();
     if (0.0f <= rate && rate <= 1.0f) {
         m_distance = rate * fn_800183D8(&m_ctrl);
     }
 }
 
-const char *Controller::s_taskName = "BKTank::Controller";
+const char *Controller::lbl_805ED2D8 = "BKTank::Controller";
 
 Controller::Controller(Task *parent, boost::shared_ptr<PathObject> object) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805ED2D8;
     m_chara = fn_8015CD90(0x92, 4);
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Controller::OnCommand, this, _1)));
+                    boost::bind(&Controller::fn_80321388, this, _1)));
     m_object = object;
     m_state = 0;
     m_timer = 0.0f;
@@ -235,31 +235,31 @@ void Controller::Tick(float dt) {
     switch (m_state) {
     case 0:
         if (fn_80012408(fn_800122D4(), 1) == 3 && fn_80177CF8() == 1) {
-            m_object->Init();
+            m_object->vf_0x10();
             m_state = 1;
-            m_path = new TankPath;
-            boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-            m_path->Move(info, dt);
-            m_object->UpdateMatrix();
+            m_path = new UnkTankPath_80322114;
+            boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+            m_path->fn_80322250(info, dt);
+            m_object->vf_0x18();
         }
         break;
     case 1:
         if (m_object.get() != 0 && !(m_timer > 0.0f)) {
             bool done = false;
             if (!m_flags.Test(0)) {
-                boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-                done = m_path->Move(info, dt);
+                boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+                done = m_path->fn_80322250(info, dt);
             }
-            m_object->UpdateMatrix();
+            m_object->vf_0x18();
             m_object->Tick(dt);
-            if (done && !m_path->Next()) {
+            if (done && !m_path->fn_80322210()) {
                 boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), 2).lock();
                 if (player.get() != 0) {
                     fn_8016B270(player.get());
                 }
                 m_state = 3;
             }
-            if (m_object->HasEnded()) {
+            if (m_object->vf_0x1C()) {
                 m_state = 2;
             }
         }
@@ -283,7 +283,7 @@ void Controller::Tick(float dt) {
     }
 }
 
-void Controller::OnCommand(CharCommand &command) {
+void Controller::fn_80321388(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x301:
         if (dynamic_cast<GadgetCommand::MoveStartCommand *>(&command) != 0) {
@@ -304,7 +304,7 @@ void Controller::OnCommand(CharCommand &command) {
             if (m_path != 0) {
                 s32 index = change->m_index;
                 if (index >= 0 && index < 4) {
-                    s_paths[index].m_useAlt = s_paths[index].m_useAlt == 1 ? 0 : 1;
+                    lbl_8055C870[index].m_useAlt = lbl_8055C870[index].m_useAlt == 1 ? 0 : 1;
                 }
             }
         }
@@ -314,7 +314,7 @@ void Controller::OnCommand(CharCommand &command) {
             if (m_path != 0) {
                 m_path->m_targetSpeed = accelerate->m_velocity.x;
                 float time = accelerate->m_velocity.z;
-                TankPath *path = m_path;
+                UnkTankPath_80322114 *path = m_path;
                 if (time <= 0.0f) {
                     path->m_speed = path->m_targetSpeed;
                     path->m_accel = 0.0f;
@@ -339,7 +339,7 @@ void Controller::OnCommand(CharCommand &command) {
                 m_path->m_accel = 0.0f;
                 s32 current = m_path->m_index;
                 if (current <= index) {
-                    m_path->Set(index, rate);
+                    m_path->fn_80322114(index, rate);
                 } else {
                     if (current >= 4) {
                         current = 3;
@@ -347,7 +347,7 @@ void Controller::OnCommand(CharCommand &command) {
                             m_state = 1;
                         }
                     }
-                    m_path->Set(current, 0.0f);
+                    m_path->fn_80322114(current, 0.0f);
                 }
             }
             m_flags.Clear(0);

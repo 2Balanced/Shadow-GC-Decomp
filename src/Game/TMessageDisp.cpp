@@ -259,7 +259,7 @@ static const RwV2d lbl_805F1CA0 = {1.0f, 1.0f};
 // lbl_805F1CA8: scale
 static const RwV2d lbl_805F1CA8 = {1.0666667f, 1.0f};
 
-static UnkMessageLayout_80573340 s_layout;
+static UnkMessageLayout_80573340 lbl_80573340;
 /* The render states that drawing changes, kept to restore. */
 // lbl_805EE184: src blend
 static void *lbl_805EE184;
@@ -365,7 +365,7 @@ extern "C" bool fn_8004A86C(TMessageDisp *self, const char *name) {
             sprintf(metrics, "fonts/%s.met", path);
         } while (FileExists(metrics));
     }
-    memset(&s_layout, 0, sizeof(s_layout));
+    memset(&lbl_80573340, 0, sizeof(lbl_80573340));
     return true;
 }
 
@@ -469,29 +469,29 @@ extern "C" RtCharset *fn_8004A584(TMessageDisp *self, RwStream *stream) {
 }
 
 extern "C" void fn_8004A560(TMessageDisp *self, RwV2d position, float width, float height) {
-    s_layout.m_position = position;
-    s_layout.m_width = width;
-    s_layout.m_height = height;
+    lbl_80573340.m_position = position;
+    lbl_80573340.m_width = width;
+    lbl_80573340.m_height = height;
 }
 
 extern "C" void fn_8004A534(TMessageDisp *self, RwV2d *position, float *width, float *height) {
-    *position = s_layout.m_position;
-    *width = s_layout.m_width;
-    *height = s_layout.m_height;
+    *position = lbl_80573340.m_position;
+    *width = lbl_80573340.m_width;
+    *height = lbl_80573340.m_height;
 }
 
 /* Lays text out: the font of each character. */
 extern "C" void fn_8004A47C(TMessageDisp *self, const u16 *text) {
-    s_layout.m_count = 0;
-    s_layout.m_text = text;
-    RtCharset **fonts = s_layout.m_fonts;
+    lbl_80573340.m_count = 0;
+    lbl_80573340.m_text = text;
+    RtCharset **fonts = lbl_80573340.m_fonts;
     for (; *text != 0; text++) {
         if (*text != '\n') {
-            s_layout.m_count++;
+            lbl_80573340.m_count++;
             *fonts++ = self->FindFont(*text);
         }
     }
-    s_layout.m_next = 0;
+    lbl_80573340.m_next = 0;
 }
 
 /* Draws text at x, y (in screen fractions) with a drop shadow. */
@@ -506,7 +506,7 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
     }
     fn_804747A0();
     fn_80473ECC();
-    if (text != s_layout.m_text) {
+    if (text != lbl_80573340.m_text) {
         fn_8004A47C(self, text);
     } else {
         layout = false;
@@ -516,7 +516,7 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
     float height = 0.0f;
     if (layout) {
         RwV2d pen = {0.0f, -1.0f};
-        s_layout.m_next = 0;
+        lbl_80573340.m_next = 0;
         for (c = text; *c != 0; c++) {
             if (*c != '\n') {
                 fn_80049FB8(self, *c, &pen, true);
@@ -555,7 +555,7 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
     /* Set ahead of the test, as retail has it. */
     c = text;
     if (lbl_805EE0B0 == 0) {
-        s_layout.m_next = 0;
+        lbl_80573340.m_next = 0;
         lbl_805F15B4->fpRenderStateSet(rwRENDERSTATESRCBLEND, (void *)1);
         lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, (void *)4);
         for (; *c != 0; c++) {
@@ -570,7 +570,7 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATESRCBLEND, (void *)2);
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, (void *)2);
     pen = position;
-    s_layout.m_next = 0;
+    lbl_80573340.m_next = 0;
     for (; *text != 0; text++) {
         if (*text != '\n') {
             fn_80049FB8(self, *text, &pen, true);
@@ -588,8 +588,8 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
 
 /* Draws (or measures) the next character of the laid-out text and moves the pen past it. */
 extern "C" bool fn_80049FB8(TMessageDisp *self, u16 c, RwV2d *position, bool draw) {
-    RtCharset *font = s_layout.m_fonts[s_layout.m_next];
-    s_layout.m_next++;
+    RtCharset *font = lbl_80573340.m_fonts[lbl_80573340.m_next];
+    lbl_80573340.m_next++;
     if (font == 0) {
         return false;
     }

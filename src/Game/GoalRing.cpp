@@ -35,7 +35,7 @@ class UnkPlayerManager_8006D6A8;
 extern "C" {
 /* Loads the model in fileName for a gadget (behaviour inferred). */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
-/* Model methods: two set-up calls on the node named nodeName, and the touch animation (behaviour
+/* UnkModel_801BAF44 methods: two set-up calls on the node named nodeName, and the touch animation (behaviour
  * inferred). */
 void fn_801607A8(GadgetModelInfo *model, const char *nodeName);
 void fn_801609F8(GadgetModelInfo *model, const char *nodeName);
@@ -76,23 +76,23 @@ class GoalRing : public Gadget {
   public:
     GoalRing(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GoalRing();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the ring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801062CC(UnkPlacement_800C9CD0 *owner);
 
     /* Replaces the coloured effect with the one for color (name inferred). */
-    void SetColor(int color);
+    void fn_80106350(int color);
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8010643C(ColliDetectArgs &args);
     /* Places the model, the effects and the sound at the character info's position (name
      * inferred). */
-    void UpdatePosition();
+    void fn_801064C4();
     /* Copies the owner's position, rotation and parameter (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801065E0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E57B8;
 
     /* 0x30 */ int m_color; /* the colour the model and the coloured effect show */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -110,7 +110,7 @@ SIZE_ASSERT(GoalRing::GoalRing, 0x78);
 
 namespace GoalRing {
 
-const char *GoalRing::s_taskName = "GoalRing";
+const char *GoalRing::lbl_805E57B8 = "GoalRing";
 
 /* Records that a player touched the ring and reports the goal (name inferred). */
 // fn_80106F48: touch character
@@ -124,14 +124,14 @@ static void fn_80106F48(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 GoalRing::GoalRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E57B8;
     m_chara = fn_8015CD90(7, 4);
-    LoadFromOwner(m_owner);
+    fn_801065E0(m_owner);
     m_model = fn_8015F800(0, "GOALRING.BIN");
     m_color = m_params.color;
     m_model->fn_80162A68(m_color, 0);
     m_model->fn_80161F08("ring", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&GoalRing::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&GoalRing::fn_8010643C, this, _1));
     m_model->fn_80160BA0("ring");
     fn_801607A8(m_model.get(), "ring");
     fn_801609F8(m_model.get(), "ring");
@@ -142,8 +142,8 @@ GoalRing::GoalRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
                                     lbl_804BB480[m_color], 0);
     }
     m_sound = fn_801D3DC8(0xE00D, m_chara.px, this);
-    SetColor(m_color);
-    UpdatePosition();
+    fn_80106350(m_color);
+    fn_801064C4();
 }
 
 GoalRing::~GoalRing() {
@@ -164,33 +164,33 @@ GoalRing::~GoalRing() {
     }
 }
 
-void GoalRing::Behave(float dt) {
+void GoalRing::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
-    UpdatePosition();
+    fn_801064C4();
 }
 
-void GoalRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdatePosition();
+void GoalRing::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801065E0(owner);
+    fn_801064C4();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
         if (m_params.color != m_color) {
             m_color = m_params.color;
-            SetColor(m_color);
+            fn_80106350(m_color);
         }
     }
 }
 
-void GoalRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void GoalRing::fn_801065E0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void GoalRing::UpdatePosition() {
+void GoalRing::fn_801064C4() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -215,7 +215,7 @@ void GoalRing::UpdatePosition() {
     }
 }
 
-void GoalRing::OnColliDetect(ColliDetectArgs &args) {
+void GoalRing::fn_8010643C(ColliDetectArgs &args) {
     bool touched = false;
 
     fn_8015AA84(args, fn_80106F48, &touched);
@@ -230,7 +230,7 @@ void GoalRing::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void GoalRing::SetColor(int color) {
+void GoalRing::fn_80106350(int color) {
     if (m_model.get() != 0) {
         if (!m_colorEffect.expired()) {
             boost::shared_ptr<Effect::System::EffectElement> effect = m_colorEffect.lock();
@@ -253,7 +253,7 @@ extern "C" void fn_80106324(void) {
 
 extern "C" void fn_80106320(void) {}
 
-void GoalRing::GoalRing::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GoalRing::GoalRing::fn_801062CC(UnkPlacement_800C9CD0 *owner) {
     new GoalRing(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -263,6 +263,6 @@ static GadgetParamDesc lbl_8052615C[] = {
 };
 
 GadgetClassDesc lbl_805261AC = {
-    "GOALRING", fn_80106324, fn_80106320, GoalRing::GoalRing::Instantiate, 0, 0, 0x14, 1, 0, 10,
+    "GOALRING", fn_80106324, fn_80106320, GoalRing::GoalRing::fn_801062CC, 0, 0, 0x14, 1, 0, 10,
     lbl_8052615C,
 };

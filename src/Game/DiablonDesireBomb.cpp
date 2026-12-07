@@ -19,19 +19,19 @@ class Bomb : public DiablonDesireBase {
     Bomb(const boost::shared_ptr<Diablon> &owner) : DiablonDesireBase(owner, "Bomb", 3) {}
     virtual ~Bomb();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* Whether the player is in the bomb's reach (name inferred). */
-    bool IsTargetInRange();
+    bool fn_802E7B58();
 
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E798C(const boost::shared_ptr<Diablon> &owner);
 };
 SIZE_ASSERT(Bomb, 0x1C);
 
 Bomb::~Bomb() {}
 
 void Bomb::Tick(float dt) {
-    if (m_owner->field_0xD0 >= 5 && IsTargetInRange()) {
+    if (m_owner->field_0xD0 >= 5 && fn_802E7B58()) {
         boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
         if (target.get() != 0) {
             AddDesire(dt / m_owner->m_params->m_bombDesireTime);
@@ -39,15 +39,15 @@ void Bomb::Tick(float dt) {
     }
 }
 
-void Bomb::Begin() {
-    DiablonDesireBase::Begin();
+void Bomb::vf_0x10() {
+    DiablonDesireBase::vf_0x10();
     fn_802D9ED8(m_owner->m_executer, Behavior::InitializeArgs(3));
     m_desire = 0.0f;
 }
 
-bool Bomb::IsTargetInRange() {
+bool Bomb::fn_802E7B58() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
-    DiablonParams *params = m_owner->m_params;
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     if (target.get() == 0) {
         return false;
     }
@@ -58,7 +58,7 @@ bool Bomb::IsTargetInRange() {
     return true;
 }
 
-boost::shared_ptr<DiablonDesireBase> Bomb::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<DiablonDesireBase> Bomb::fn_802E798C(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<DiablonDesireBase>(new Bomb(owner));
 }
 

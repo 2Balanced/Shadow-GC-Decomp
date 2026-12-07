@@ -28,7 +28,7 @@ class ShadowControl : public Control::Factory {
   public:
     ShadowControl(const shared_ptr<PlayerBase> &player);
     virtual ~ShadowControl();
-    virtual shared_ptr<ControlBase> Create(int id);
+    virtual shared_ptr<ControlBase> vf_0x0C(int id);
 
     /* 0x4 */ shared_ptr<PlayerBase> m_player;
 };
@@ -38,7 +38,7 @@ ShadowControl::ShadowControl(const shared_ptr<PlayerBase> &player) : m_player(pl
 
 ShadowControl::~ShadowControl() {}
 
-shared_ptr<ControlBase> ShadowControl::Create(int id) {
+shared_ptr<ControlBase> ShadowControl::vf_0x0C(int id) {
     shared_ptr<ControlBase> control;
     switch (id) {
     case 0:

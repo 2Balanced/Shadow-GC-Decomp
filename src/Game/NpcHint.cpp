@@ -123,12 +123,12 @@ static const s32 lbl_80509D08[20] = {
 static int lbl_805ECA68 = 2;
 
 /* The smaller of a and b (b when they are equal). */
-static const int &Min(const int &a, const int &b) {
+static const int &fn_802F2D7C(const int &a, const int &b) {
     return a < b ? a : b;
 }
 
 /* Shows hint id in branch, if there is one. */
-static void ShowHint(s32 id, s32 branch) {
+static void fn_802F2D34(s32 id, s32 branch) {
     if (id >= 0) {
         fn_801FAF00(fn_80109D64(), id, branch, 1, 0);
     }
@@ -142,13 +142,13 @@ void fn_802F2C1C(const boost::weak_ptr<Player::PlayerBase> &player) {
         boost::shared_ptr<Player::PlayerBase> base = player.lock();
         boost::shared_ptr<Player::Npc::Npc> npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(base);
         int level = fn_800736FC(npc.get());
-        int index = Min(level, lbl_805ECA68);
+        int index = fn_802F2D7C(level, lbl_805ECA68);
         if (set.m_level[index] < 0) {
             return;
         }
         s32 id = set.m_level[index];
         s32 branch = fn_801FAAC4(fn_80073A08(npc.get()));
-        ShowHint(id, branch);
+        fn_802F2D34(id, branch);
     }
 }
 
@@ -162,13 +162,13 @@ void fn_802F2B40(const boost::weak_ptr<Player::PlayerBase> &player) {
             boost::shared_ptr<Player::Npc::Npc> npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(base);
             s32 id = set.m_greeting;
             s32 branch = fn_801FAAC4(fn_80073A08(npc.get()));
-            ShowHint(id, branch);
+            fn_802F2D34(id, branch);
         }
     }
 }
 
 /* Shows one of the stage's random hints, or hint 0x1B9 with chance chance. */
-void ShowRandomHint(float chance) {
+void fn_802F2A9C(float chance) {
     s32 branch = fn_801FAAC4(1);
     s32 id;
     if (fn_8040EE90() <= chance) {
@@ -178,11 +178,11 @@ void ShowRandomHint(float chance) {
         const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
         id = set.m_random[pick];
     }
-    ShowHint(id, branch);
+    fn_802F2D34(id, branch);
 }
 
 /* Shows one of the stage's random hints for player, or hint 0x1B9 with chance chance. */
-void ShowRandomHint(const boost::weak_ptr<Player::PlayerBase> &player, float chance) {
+void fn_802F299C(const boost::weak_ptr<Player::PlayerBase> &player, float chance) {
     if (!player.expired()) {
         boost::shared_ptr<Player::PlayerBase> base = player.lock();
         boost::shared_ptr<Player::Npc::Npc> npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(base);
@@ -195,7 +195,7 @@ void ShowRandomHint(const boost::weak_ptr<Player::PlayerBase> &player, float cha
             const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
             id = set.m_random[pick];
         }
-        ShowHint(id, branch);
+        fn_802F2D34(id, branch);
     }
 }
 
@@ -230,7 +230,7 @@ void fn_802F28A8(const boost::shared_ptr<Player::Npc::Npc> &npc, int kind, int c
             }
         }
         if (lbl_80509D08[character] >= 0) {
-            ShowHint(level + lbl_80509D08[character], fn_801FAAC4(fn_80073A08(npc.get())));
+            fn_802F2D34(level + lbl_80509D08[character], fn_801FAAC4(fn_80073A08(npc.get())));
         }
     }
 }

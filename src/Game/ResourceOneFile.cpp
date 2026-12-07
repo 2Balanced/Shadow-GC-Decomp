@@ -241,7 +241,7 @@ extern "C" UnkTaskRegistry_80014B90 *fn_80014B90(void) {
     return lbl_805EDFF0;
 }
 
-void ResourceOneFile::Load() {
+void ResourceOneFile::vf_0x0C() {
     switch (m_state) {
     case 0:
         if (!fn_80014E34(&m_flags, 0)) {
@@ -250,7 +250,7 @@ void ResourceOneFile::Load() {
                 file = fn_8004CFB0(file, m_fileName.c_str(), 0);
             }
             if (file != 0) {
-                LoadFiles(file);
+                fn_80013C30(file);
                 fn_8004CF68(file, 1);
             }
             m_state = 3;
@@ -277,7 +277,7 @@ void ResourceOneFile::Load() {
         break;
     case 2:
         if (m_file != 0) {
-            LoadFiles(m_file);
+            fn_80013C30(m_file);
             fn_8004CF68(m_file, 1);
             m_file = 0;
             m_stateRef = 0;
@@ -290,11 +290,11 @@ void ResourceOneFile::Load() {
     }
 }
 
-bool ResourceOneFile::Release() {
-    return Unload();
+bool ResourceOneFile::vf_0x10() {
+    return fn_800139C0();
 }
 
-int ResourceOneFile::GetState() {
+int ResourceOneFile::vf_0x14() {
     return m_state;
 }
 
@@ -314,7 +314,7 @@ void *ResourceOneFile::GetData(int index) {
 void *ResourceOneFile::GetData(const char *name) {
     for (int i = m_entryCount - 1; i >= 0; i--) {
         if (strcmp(m_entries[i].m_name, name) == 0) {
-            ResourceOneFileEntry *entry = &m_entries[i];
+            UnkResourceOneFileEntry_80014550 *entry = &m_entries[i];
             if (entry->m_type == 6) {
                 return entry->m_file->m_data;
             }
@@ -327,7 +327,7 @@ void *ResourceOneFile::GetData(const char *name) {
     return 0;
 }
 
-int ResourceOneFile::GetIndex(const char *name) {
+int ResourceOneFile::vf_0x38(const char *name) {
     for (int i = m_entryCount - 1; i >= 0; i--) {
         if (strcmp(m_entries[i].m_name, name) == 0) {
             return i + 2;
@@ -406,7 +406,7 @@ u32 ResourceOneFile::GetSize(const char *name) {
     return 0;
 }
 
-ResourceOneFileEntry::ResourceOneFileEntry() {
+UnkResourceOneFileEntry_80014550::UnkResourceOneFileEntry_80014550() {
     strcpy(m_name, "");
     m_data = 0;
     m_extra = 0;
@@ -439,7 +439,7 @@ extern "C" UnkClumpManager_800144C8 *fn_800144C8(void) {
 }
 
 /* Loads every entry by its extension; the texture dictionary first. */
-bool ResourceOneFile::LoadFiles(UnkOneFile_8004CFB0 *file) {
+bool ResourceOneFile::fn_80013C30(UnkOneFile_8004CFB0 *file) {
     UnkOneFileToc_8004CFB0 *toc = file->m_toc;
     if (!fn_8004CAF8(file)) {
         return false;
@@ -448,7 +448,7 @@ bool ResourceOneFile::LoadFiles(UnkOneFile_8004CFB0 *file) {
     if (m_entryCount <= 0) {
         return false;
     }
-    m_entries = new ResourceOneFileEntry[m_entryCount];
+    m_entries = new UnkResourceOneFileEntry_80014550[m_entryCount];
     int index0;
     UnkOneFileEntry_8004CA28 *info0;
     int i;
@@ -557,12 +557,12 @@ extern "C" UnkAdbManager_80013BC4 *fn_80013BC4(void) {
 }
 
 /* Frees the loaded entries; the texture dictionary last. */
-bool ResourceOneFile::Unload() {
+bool ResourceOneFile::fn_800139C0() {
     if (m_entryCount <= 0) {
         return true;
     }
     for (int i = m_entryCount - 1; i >= 0; i--) {
-        ResourceOneFileEntry &entry = m_entries[i];
+        UnkResourceOneFileEntry_80014550 &entry = m_entries[i];
         switch (entry.m_type) {
         case 1:
             fn_804107EC(entry.m_hierarchy);

@@ -44,7 +44,7 @@ int fn_803AC8DC(const char *a, const char *b, u32 n);
 
 /* The file system, a load request to it, and the release of loaded data (see Game/FogTable.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, FogRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkFogRequest_8016A108 *request, int arg2);
 void fn_80049B34(void *data);
 
 /* The pad state (see Game/SaveCycleMessage.cpp). */
@@ -93,7 +93,7 @@ class StaffRollTask : public Task {
     virtual void Tick(float dt);
 
     s32 fn_80341E00(float dt);
-    static void OnLoaded(FogRequest *request);
+    static void fn_80341CD4(UnkFogRequest_8016A108 *request);
 
     /* Member names are inferred. */
     /* 0x28 */ s32 m_type;
@@ -105,7 +105,7 @@ class StaffRollTask : public Task {
     /* 0x6C */ s32 m_loaded;
     /* 0x70 */ s32 m_noSkip;
     /* 0x74 */ s32 m_end;
-    /* 0x78 */ FogRequest m_request;
+    /* 0x78 */ UnkFogRequest_8016A108 m_request;
     /* 0x8C */ u32 field_0x8C;
 };
 SIZE_ASSERT(StaffRollTask, 0x90);
@@ -116,7 +116,7 @@ SIZE_ASSERT(StaffRollTask, 0x90);
 using namespace AdvReal::StaffRoll;
 
 /* The fade colour. */
-static const RwRGBA s_black = {0, 0, 0, 0};
+static const RwRGBA lbl_805FA1E8 = {0, 0, 0, 0};
 
 /* The song of each staff roll, and its length. */
 // lbl_8055ED88: songs
@@ -128,17 +128,17 @@ static const char *lbl_8055ED88[5] = {
 static const float lbl_80510EEC[5] = {205.0f, 203.75f, 208.5f, 200.5f, 280.0f};
 
 /* The staff roll task while it exists. */
-static StaffRollTask *s_instance;
+static StaffRollTask *lbl_805F0D60;
 
 namespace AdvReal {
 namespace StaffRoll {
 
 void StaffRollDrawTask::Tick(float dt) {
     if (m_movie != 0) {
-        m_movie->Draw(m_context);
+        m_movie->fn_8034369C(m_context);
     }
     if (m_text != 0) {
-        m_text->Draw(m_context);
+        m_text->fn_803439D0(m_context);
     }
 }
 
@@ -149,20 +149,20 @@ StaffRollDrawTask::~StaffRollDrawTask() {}
 
 /* Starts the staff roll of type unless one is running (name inferred). */
 extern "C" void fn_80342398(s32 type, s32 noSkip) {
-    if (s_instance == 0) {
-        s_instance = new StaffRollTask(fn_801EB304(fn_8001C4F8(), 3), type, noSkip);
+    if (lbl_805F0D60 == 0) {
+        lbl_805F0D60 = new StaffRollTask(fn_801EB304(fn_8001C4F8(), 3), type, noSkip);
     }
 }
 
 /* Whether the staff roll has ended (name inferred). */
 extern "C" s32 fn_80342388(void) {
-    return s_instance == 0;
+    return lbl_805F0D60 == 0;
 }
 
 /* Ends the staff roll (name inferred). */
 extern "C" void fn_80342370(void) {
-    if (s_instance != 0) {
-        s_instance->m_end = 1;
+    if (lbl_805F0D60 != 0) {
+        lbl_805F0D60->m_end = 1;
     }
 }
 
@@ -182,12 +182,12 @@ StaffRollTask::StaffRollTask(Task *parent, s32 type, s32 noSkip)
     m_request.m_data = 0;
     m_request.m_size = 0;
     m_request.m_user = this;
-    m_request.m_callback = OnLoaded;
+    m_request.m_callback = fn_80341CD4;
     if (!fn_80045044(fn_800371D8(), &m_request, 1)) {
         m_flags |= 1;
     }
     fn_802051F8(0.75f);
-    fn_80204874(&s_black);
+    fn_80204874(&lbl_805FA1E8);
     fn_80044648(fn_80044254(), 1.0f);
     UnkObject_800BADE8 *object = fn_800BADE8();
     fn_801E2F28(object);
@@ -212,7 +212,7 @@ StaffRollTask::~StaffRollTask() {
         fn_80049B34(m_request.m_data);
         m_request.m_data = 0;
     }
-    s_instance = 0;
+    lbl_805F0D60 = 0;
     UnkObject_800BADE8 *object = fn_800BADE8();
     object->field_0x30 = 1;
 }
@@ -226,7 +226,7 @@ void StaffRollTask::Tick(float dt) {
             if (m_text == 0) {
                 m_text = new Text(&m_context);
             }
-            if (m_text->Update(&m_context)) {
+            if (m_text->fn_80343CA0(&m_context)) {
                 m_context.m_pageTime = m_context.m_length / m_context.m_file->m_pageCount;
                 m_movie = new Movie(&m_context);
                 m_drawTask = new StaffRollDrawTask(fn_80046178());
@@ -241,8 +241,8 @@ void StaffRollTask::Tick(float dt) {
         break;
     case 1:
         if (fn_80341E00(dt)) {
-            m_movie->Update(&m_context);
-            m_text->Tick(&m_context);
+            m_movie->fn_80343730(&m_context);
+            m_text->fn_80343C9C(&m_context);
         } else {
             m_state = 2;
             m_drawTask->m_flags |= 1;
@@ -297,7 +297,7 @@ s32 StaffRollTask::fn_80341E00(float dt) {
     return true;
 }
 
-void StaffRollTask::OnLoaded(FogRequest *request) {
+void StaffRollTask::fn_80341CD4(UnkFogRequest_8016A108 *request) {
     File *file = (File *)request->m_data;
     fn_803AC8DC(file->m_magic, "SSRD", 4);
     fn_8047D254(&file->m_spacing, 0x1C);

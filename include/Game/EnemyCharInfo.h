@@ -16,7 +16,7 @@ class EnemyCharInfo : public CharInfo {
     EnemyCharInfo(int type);
     virtual ~EnemyCharInfo();
     /* 0x8019FF24 */
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     /* 0x8019FD5C (meaning unknown) */
     virtual bool vf_0x2C();
 

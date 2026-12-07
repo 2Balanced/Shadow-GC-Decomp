@@ -105,7 +105,7 @@ extern "C" void fn_8025E7F0(void) {}
 extern "C" void fn_8025E7EC(void) {}
 
 /* The collision's callback: commands the plane once (name inferred). */
-static void OnTouch(CommandCollision::Args &event) {
+static void fn_8025E514(CommandCollision::Args &event) {
     GadgetColliDetectArgs *args = event.m_args;
     UnkCommandCollisionParams_80260668 *params = event.m_params;
     u32 *flags = event.m_flags;
@@ -119,13 +119,13 @@ static void OnTouch(CommandCollision::Args &event) {
             if (boost::shared_ptr<CharInfo> info = plane->lock()) {
                 switch (params->m_type) {
                 case 0:
-                    info->PushCommand(new GadgetCommand::MoveStartCommand(params->m_time, 4));
+                    info->vf_0x10(new GadgetCommand::MoveStartCommand(params->m_time, 4));
                     break;
                 case 1:
-                    info->PushCommand(new GadgetCommand::MoveEndCommand(params->m_time, 4));
+                    info->vf_0x10(new GadgetCommand::MoveEndCommand(params->m_time, 4));
                     break;
                 case 2:
-                    info->PushCommand(
+                    info->vf_0x10(
                         new AccelerateCommand(Vec3f(params->m_rate, 0.0f, 0.0f), 4));
                     break;
                 case 3: {
@@ -133,7 +133,7 @@ static void OnTouch(CommandCollision::Args &event) {
                     position.x = params->m_time;
                     position.y = params->m_rate;
                     position.z = 0.0f;
-                    info->PushCommand(new SetPositionCommand(position, 4));
+                    info->vf_0x10(new SetPositionCommand(position, 4));
                     break;
                 }
                 }
@@ -147,7 +147,7 @@ static void OnTouch(CommandCollision::Args &event) {
 extern "C" void fn_8025E10C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     CommandCollision::CommandCollision *collision = new CommandCollision::CommandCollision(parent, owner, 8);
-    collision->m_callback = CommandCollisionCallback(boost::bind(OnTouch, _1));
+    collision->m_callback = CommandCollisionCallback(boost::bind(fn_8025E514, _1));
 }
 
 /* Never called; the linker drops it. GC/2.7 lays out the dead weak vtables in .data in the order it

@@ -33,7 +33,7 @@ class ProcessBase {
   public:
     virtual ~ProcessBase();
     virtual void vf_0x0C() = 0;
-    virtual bool Process(SonicteamUSA::System::Camera::CameraMode *mode, Vec3f *eye,
+    virtual bool vf_0x10(SonicteamUSA::System::Camera::CameraMode *mode, Vec3f *eye,
                          CharInfo *chara) = 0;
 };
 

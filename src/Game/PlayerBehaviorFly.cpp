@@ -68,24 +68,24 @@ class Fly : public Behavior {
     Fly(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Fly();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_801F2C70(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_801F2C6C();
 
-    static const char *s_name;
+    static const char *lbl_805E8EC0;
 
     /* 0x1C */ boost::shared_ptr<Npc::Npc> m_npc;
 };
 SIZE_ASSERT(Fly, 0x24);
 
-const char *Fly::s_name = "Fly";
+const char *Fly::lbl_805E8EC0 = "Fly";
 
-Fly::Fly(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0) {
+Fly::Fly(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E8EC0, 0) {
     m_npc = boost::dynamic_pointer_cast<Npc::Npc>(m_player);
 }
 
@@ -95,18 +95,18 @@ bool Fly::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Fly::Enter(int prevId, const InitializeArgs &args) {
+void Fly::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player->m_stateBits, 0x38);
     m_player->m_motion->vf_0x10(0, 5.0f);
 }
 
-void Fly::Leave(int nextId) {
+void Fly::vf_0x14(int nextId) {
     fn_80076CC8(m_player->m_stateBits, 0x38);
 }
 
 void Fly::vf_0x18(CharCommand *command) {}
 
-void Fly::Update(float dt) {
+void Fly::vf_0x1C(float dt) {
     Add(m_player->field_0x24,
         fn_800091A4(&reinterpret_cast<UnkPlayerFly_801F2CB8 *>(m_player.operator->())->m_acceleration, 1200.0f));
     fn_80076CA8(m_player->m_stateBits, 2);
@@ -146,15 +146,15 @@ void Fly::Update(float dt) {
     }
     fn_800AA7B8(m_player->m_motion, rate);}
 
-Behavior *Fly::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Fly::fn_801F2C70(const boost::shared_ptr<PlayerBase> &player) {
     return new Fly(player);
 }
 
-void Fly::Release() {}
+void Fly::fn_801F2C6C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The factory record (Game/FlyTypeBehaviorFactory.cpp). */
-extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804D30A8 = {Player::Behavior::Fly::Create,
-                                                                       Player::Behavior::Fly::Release, 0};
+extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804D30A8 = {Player::Behavior::Fly::fn_801F2C70,
+                                                                       Player::Behavior::Fly::fn_801F2C6C, 0};

@@ -870,7 +870,7 @@ int DevilDoomModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *DevilDoomModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *DevilDoomModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     default:

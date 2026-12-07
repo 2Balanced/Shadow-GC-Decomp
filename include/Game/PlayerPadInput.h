@@ -14,14 +14,14 @@ struct UnkPad_8040DB6C;
 struct UnkPlayerInput_800A85B0 {
     UnkPlayerInput_800A85B0();
     ~UnkPlayerInput_800A85B0();
-    void Update(float dt);
+    void fn_800A85B0(float dt);
 
     float GetIdleTime() const {
         return m_idleTime;
     }
 
-    /* 0x00 */ Vec2f m_stick;
-    /* 0x08 */ Vec2f m_subStick;
+    /* 0x00 */ UnkVec2f_8000A9E8 m_stick;
+    /* 0x08 */ UnkVec2f_8000A9E8 m_subStick;
     /* 0x10 */ UnkPad_8040DB6C *m_padObject;
     /* 0x14 */ u32 m_pad;
     /* 0x18 */ u32 m_held;

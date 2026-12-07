@@ -26,7 +26,7 @@ namespace Mission {
 
 class CountMessage : public Message {
   public:
-    CountMessage(const MessageInfo *info, int target);
+    CountMessage(const UnkMessageInfo_802ED8F0 *info, int target);
     virtual ~CountMessage();
 
     /* 0x8 */ int m_count; /* the count that shows it */
@@ -37,12 +37,12 @@ class CountMessageManage : public MessageManage {
   public:
     CountMessageManage(int id, int player, int target);
     ~CountMessageManage();
-    virtual void Save();
-    virtual void Restore();
+    virtual void vf_0x08();
+    virtual void vf_0x0C();
     virtual void Reset();
 
-    void SetCount(s32 count);
-    void UpdateNext();
+    void fn_802ED4E0(s32 count);
+    void fn_802ECF8C();
 
     /* 0x10 */ int m_target;
     /* 0x14 */ s32 m_next; /* the count that shows the next message; -1: none left */
@@ -52,7 +52,7 @@ class CountMessageManage : public MessageManage {
 SIZE_ASSERT(CountMessageManage, 0x30);
 
 /* Trigger 0 counts up to m_count, 1 to that fraction of the target, 2 to m_count below it. */
-CountMessage::CountMessage(const MessageInfo *info, int target) : Message(info) {
+CountMessage::CountMessage(const UnkMessageInfo_802ED8F0 *info, int target) : Message(info) {
     switch (info->m_trigger) {
     case 0:
         m_count = m_info->m_count;
@@ -86,7 +86,7 @@ CountMessageManage::CountMessageManage(int id, int player, int target)
 
 CountMessageManage::~CountMessageManage() {}
 
-void CountMessageManage::SetCount(s32 count) {
+void CountMessageManage::fn_802ED4E0(s32 count) {
     while (m_next != -1) {
         if (m_next > count) {
             break;
@@ -94,31 +94,31 @@ void CountMessageManage::SetCount(s32 count) {
         int current = fn_8006D6A8()->m_currentPlayer;
         {
             boost::shared_ptr<CountMessage> message = m_messages.back();
-            const MessageInfo *info = message->m_info;
+            const UnkMessageInfo_802ED8F0 *info = message->m_info;
             if (info->m_player == -1 && m_player == current) {
-                message->Show(m_player);
+                message->vf_0x0C(m_player);
             } else if (info->m_player == current) {
-                message->Show(info->m_player);
+                message->vf_0x0C(info->m_player);
             }
         }
         m_messages.pop_back();
-        UpdateNext();
+        fn_802ECF8C();
     }
 }
 
-void CountMessageManage::Save() {
+void CountMessageManage::vf_0x08() {
     m_saved.clear();
     for (std::vector<boost::shared_ptr<CountMessage> >::iterator it = m_messages.begin(); it != m_messages.end(); ++it) {
         m_saved.push_back(boost::shared_ptr<CountMessage>(*it));
     }
 }
 
-void CountMessageManage::Restore() {
+void CountMessageManage::vf_0x0C() {
     m_messages.clear();
     for (std::vector<boost::shared_ptr<CountMessage> >::iterator it = m_saved.begin(); it != m_saved.end(); ++it) {
         m_messages.push_back(boost::shared_ptr<CountMessage>(*it));
     }
-    UpdateNext();
+    fn_802ECF8C();
 }
 
 void CountMessageManage::Reset() {
@@ -126,17 +126,17 @@ void CountMessageManage::Reset() {
     m_saved.clear();
     if (m_infos != 0) {
         for (u32 i = 0; i < m_infoCount; i++) {
-            const MessageInfo *info = &m_infos[i];
+            const UnkMessageInfo_802ED8F0 *info = &m_infos[i];
             if (info->m_kind == 1) {
                 m_messages.push_back(boost::shared_ptr<CountMessage>(new CountMessage(info, m_target)));
             }
         }
         std::sort(m_messages.begin(), m_messages.end(), &fn_802ED870);
-        UpdateNext();
+        fn_802ECF8C();
     }
 }
 
-void CountMessageManage::UpdateNext() {
+void CountMessageManage::fn_802ECF8C() {
     if (m_messages.empty()) {
         m_next = -1;
     } else {

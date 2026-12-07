@@ -81,7 +81,7 @@ void *fn_801A46E4(void *model, int part);
 /* Resources and models (see BkSoldier.cpp). */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void *fn_802CD420(EnemyRender *render);
 void fn_80415808(void *motion, int id, void (*callback)(void *), void *data);
@@ -90,7 +90,7 @@ UnkCameraManager_80009548 *fn_80009548(void);
 void fn_8000D8EC(UnkCameraManager_80009548 *manager, int arg1, int arg2, float strength);
 boost::weak_ptr<Vibration::RequestHandle> fn_8034DE08(int pattern, const Vec3f *position,
                                                       int arg);
-/* Model nodes, matrices and vectors (see BkSoldier.cpp). */
+/* UnkModel_801BAF44 nodes, matrices and vectors (see BkSoldier.cpp). */
 void fn_80016370(Mtx34f *matrix, void *node);
 void fn_800163F4(void *node, const Mtx34f *matrix);
 Vec3f fn_8040FB08(const Mtx34f *matrix);
@@ -99,13 +99,13 @@ Mtx34f fn_8040BEF8(const Mtx34f *matrix);
 Mtx34f fn_8001E044(const Mtx34f *a, const Mtx34f *b);
 void fn_8040BAC4(Mtx34f *matrix, const Mtx34f *other);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 float fn_8040F314(float value, float target, float step);
 Vec3f fn_8040CEE8(const Vec3f *v);
 Vec3f fn_8040D0AC(const Vec3f *v, float angle);
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
-/* Sets a Vec2f to zero (behaviour inferred). */
-void fn_8040E988(Vec2f *vector);
+/* Sets a UnkVec2f_8000A9E8 to zero (behaviour inferred). */
+void fn_8040E988(UnkVec2f_8000A9E8 *vector);
 }
 
 inline void EnemyWeapon::Fire() {
@@ -121,12 +121,12 @@ struct UnkModelCallbackArg {
 
 /* A motion table (not original). Its copy constructor makes vfDisp_0x64's static tables
  * initialize at run time, with their constructor out of line, as retail does. */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
-    MotionTable(const MotionTable &other) {
+    UnkMotionTable_80195CE8(const UnkMotionTable_80195CE8 &other) {
         entries = other.entries;
         count = other.count;
     }
@@ -171,10 +171,10 @@ static const MotionSequenceTable lbl_805F54C0 = {lbl_804CA13C, 8};
 static const s32 lbl_804CA17C[] = {3, 4, 0xD, 0x13, 0x14, 0x19};
 
 /* The model motion tables of the two BodyTypes. */
-static const EnemyMotionEntry lbl_804CA194[] = {{3, -1}, {4, 30}, {5, 10}};
-static const EnemyMotionEntry lbl_804CA1A0[] = {{6, -1}, {7, 30}, {8, 10}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804CA194[] = {{3, -1}, {4, 30}, {5, 10}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804CA1A0[] = {{6, -1}, {7, 30}, {8, 10}};
 
-const char *GunRobotTask::s_taskName = "GunRobot";
+const char *GunRobotTask::lbl_805E7D08 = "GunRobot";
 
 template <class T>
 // fn_801966C8: get wait label
@@ -303,15 +303,15 @@ extern "C" Fn8040CopyVector3 vfCtrl_0x1C__13EnemyCtrlFuncFf(const EnemyCtrlFunc 
 
 /* The model's update callback: turns the Robot's upper body toward its target, at most 30
  * degrees up or down and 10 to the side (behaviour inferred). */
-void GunRobot::OnModelUpdate(void *data) {
+void GunRobot::fn_801963D0(void *data) {
     UnkModelCallbackArg *arg = static_cast<UnkModelCallbackArg *>(data);
     GunRobot *self = arg->m_owner;
     Mtx34f matrix;
     fn_80016370(&matrix, arg->m_node);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(&matrix));
-    Vec2f angles(0.0f, 0.0f);
-    Matrix34 rotation = fn_8018F870(self->GetRotation(), 0);
+    UnkVec2f_8000A9E8 angles(0.0f, 0.0f);
+    UnkMatrix34_801A4EE8 rotation = fn_8018F870(self->GetRotation(), 0);
     if (self->fn_8019531C()) {
         Vec3f target;
         fn_800091EC(&target,
@@ -366,7 +366,7 @@ GunRobot::~GunRobot() {
     }
 }
 
-int GunRobot::vfStat_0xB8() {
+int GunRobot::vf_0xB8() {
     if (m_params.BodyType == 0) {
         return 0x53;
     }
@@ -380,9 +380,9 @@ void GunRobot::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     if (m_params.AppearType != 0) {
-        GetPosition()->x += m_params.OffsetPos_X;
-        GetPosition()->y += m_params.OffsetPos_Y;
-        GetPosition()->z += m_params.OffsetPos_Z;
+        fn_8017C690()->x += m_params.OffsetPos_X;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->z += m_params.OffsetPos_Z;
     }
     if (m_params.AppearType == 2) {
         field_0x2E0 = 1.0f;
@@ -395,7 +395,7 @@ void GunRobot::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
     if (bodyType != m_params.BodyType) {
         vfDisp_0x64();
@@ -458,7 +458,7 @@ void GunRobot::vfStat_0xA0() {
 }
 
 void GunRobot::vfDisp_0x64() {
-    static MotionTable s_tables[2] = {MotionTable(lbl_804CA194, 3), MotionTable(lbl_804CA1A0, 3)};
+    static UnkMotionTable_80195CE8 s_tables[2] = {UnkMotionTable_80195CE8(lbl_804CA194, 3), UnkMotionTable_80195CE8(lbl_804CA1A0, 3)};
     void *loader = fn_800122D4();
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 10);
@@ -466,7 +466,7 @@ void GunRobot::vfDisp_0x64() {
     m_render = fn_802CDB08(slot, s_tables[m_params.BodyType], model, motion);
     void *data = fn_802CD420(m_render.get());
     if (data != 0) {
-        fn_80415808(data, 0x19, OnModelUpdate, this);
+        fn_80415808(data, 0x19, fn_801963D0, this);
     }
 }
 
@@ -492,7 +492,7 @@ void GunRobot::vfDisp_0x10(float dt) {
             m_effect.lock()->Stop();
         }
     } else if (m_effect.expired()) {
-        m_effect = fn_801A1E8C(GetPosition(), &lbl_805E07A0, 0x88);
+        m_effect = fn_801A1E8C(fn_8017C690(), &lbl_805E07A0, 0x88);
         fn_8019AA40(this, 0x601E, 1);
     }
     field_0x2E5 = 0;
@@ -522,7 +522,7 @@ bool GunRobot::vfDisp_0x44(int *command) {
     switch (*command) {
     case 14:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
-        fn_8034DE08(8, GetPosition(), -2);
+        fn_8034DE08(8, fn_8017C690(), -2);
         fn_8019AA40(this, 0x601C, 1);
         return true;
     case 13:
@@ -609,7 +609,7 @@ int GunRobot::vf_0x254() {
 void GunRobot::vfStat_0x38() {
     if (m_params.AppearType != 0 || m_params.AppearType == 2) {
         void *key = m_ctrl->vfCtrl_0x10();
-        if (!m_enemy->field_0xA8.Contains(key)) {
+        if (!m_enemy->field_0xA8.fn_801A68C0(key)) {
             if (m_weapon != 0) {
                 fn_801AA830(m_weapon);
             }
@@ -638,7 +638,7 @@ void GunRobot::vfStat_0x38() {
 }
 
 /* The AppearType (called by GunRobotAI; name inferred). */
-int GunRobot::GetAppearType() {
+int GunRobot::fn_801954DC() {
     return m_params.AppearType;
 }
 
@@ -675,7 +675,7 @@ int GunRobot::vf_0x250() {
 }
 
 bool GunRobot::fn_8019531C() {
-    if (vfStat_0x24() == vfPara_0x58() && field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (vfStat_0x24() == vfPara_0x58() && field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         return true;
     }
     return false;
@@ -684,21 +684,21 @@ bool GunRobot::fn_8019531C() {
 GunRobotTask::GunRobotTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<GunRobot, GunRobotAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E7D08;
 }
 
 GunRobotTask::~GunRobotTask() {}
 
-void GunRobotTask::LoadFiles() {
+void GunRobotTask::fn_80194FC4() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 10, new ResourceOneFile("enemy/GunRobotData.one", false));
 }
 
-void GunRobotTask::DropFiles() {
+void GunRobotTask::fn_80194F9C() {
     fn_800127F8(fn_800122D4(), 10);
 }
 
-void GunRobotTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void GunRobotTask::fn_80194F44(UnkPlacement_800C9CD0 *placement) {
     new GunRobotTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -767,13 +767,13 @@ static GadgetParamDesc lbl_80536F44[] = {
 };
 
 GadgetClassDesc lbl_805373A4 = {
-    "GUN_ROBOT", GunRobotTask::LoadFiles, GunRobotTask::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunRobotTask::Instantiate), 0, 0, 0x68, 2,
+    "GUN_ROBOT", GunRobotTask::fn_80194FC4, GunRobotTask::fn_80194F9C,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunRobotTask::fn_80194F44), 0, 0, 0x68, 2,
     0, 5, lbl_80536F44,
 };
 
 /* Always false for the Robot (meaning unknown); retail has it ahead of the label callback. */
-bool GunRobot::vfStat_0xC8() {
+bool GunRobot::vf_0xC8() {
     return 0;
 }
 

@@ -110,7 +110,7 @@ extern UnkStage_8003A840 *lbl_805EDFBC;
 TBlockManage *lbl_8051CE88[4] = {0, 0, 0, 0};
 UnkHandle_80045A98 lbl_80571484[4];
 
-const char *TBlockManage::s_taskName = "TBlockManage";
+const char *TBlockManage::lbl_805E3748 = "TBlockManage";
 
 /* Forgets the managers' handles. */
 extern "C" void fn_8003AE90(void) {
@@ -131,12 +131,12 @@ HandleUser::HandleUser() {
 
 TBlockManage::TBlockManage(Task *parent, int player, const char *path, const Vec3f *position)
     : Task(parent), field_0x40(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E3748;
     fn_80045A64(*this);
     m_data = 0;
     m_player = player;
     m_position = position;
-    Open(path);
+    fn_8003AC4C(path);
     UnkHandle_80045A98 *handle = (UnkHandle_80045A98 *)GetHandle();
     lbl_80571484[player].m_serial = handle->m_serial;
     lbl_80571484[player].m_index = handle->m_index;
@@ -146,7 +146,7 @@ TBlockManage::TBlockManage(Task *parent, int player, const char *path, const Vec
 }
 
 TBlockManage::~TBlockManage() {
-    Release();
+    fn_8003AB08();
     fn_800459CC(*this);
     lbl_8051CE88[m_player] = 0;
 }
@@ -156,8 +156,8 @@ extern "C" void fn_8003ACA8(TBlockManage *self, const Vec3f *position) {
     self->m_position = position;
 }
 
-bool TBlockManage::Open(const char *path) {
-    Release();
+bool TBlockManage::fn_8003AC4C(const char *path) {
+    fn_8003AB08();
     if (path != 0) {
         return fn_8003AB68(this, (UnkBlockData_8003AB68 *)fn_8004509C(fn_800371D8(), path, 0));
     }
@@ -189,7 +189,7 @@ extern "C" bool fn_8003AB68(TBlockManage *self, UnkBlockData_8003AB68 *data) {
     return true;
 }
 
-void TBlockManage::Release() {
+void TBlockManage::fn_8003AB08() {
     if (m_data != 0) {
         fn_80049B34(m_data);
         m_data = 0;
@@ -259,7 +259,7 @@ void TBlockManage::fn_8003A8AC() {
             shown[id] = 0;
             break;
         default:
-            if (IsInside(&box->m_min, &box->m_max, m_position)) {
+            if (fn_8003A550(&box->m_min, &box->m_max, m_position)) {
                 shown[id] = 1;
             }
             break;
@@ -334,7 +334,7 @@ void TBlockManage::fn_8003A6B4() {
     }
 }
 
-bool TBlockManage::IsInside(const Vec3f *min, const Vec3f *max, const Vec3f *position) {
+bool TBlockManage::fn_8003A550(const Vec3f *min, const Vec3f *max, const Vec3f *position) {
     if (position == 0) {
         const Vec3f *camera = fn_80010244(fn_80009548(), 0);
         if (camera->x < min->x) {
@@ -399,7 +399,7 @@ extern "C" bool fn_8003A4FC(TBlockManage *self, int id) {
 }
 
 /* Whether a block's land is being loaded. */
-bool TBlockManage::IsLoading(int id) {
+bool TBlockManage::fn_8003A4C0(int id) {
     UnkLandBlock_8003A840 *block = m_blocks[id];
     if (block != 0) {
         switch (block->m_state) {
@@ -427,7 +427,7 @@ extern "C" s32 fn_8003A380(const TBlockManage *self, s16 **ids, const Vec3f *pos
         /* The manager is const here (retail loads m_data above the prologue's register moves and
          * keeps the loop's copy of it in the first register after the parameters'), which
          * IsInside's name is not. */
-        if (const_cast<TBlockManage *>(self)->IsInside(&box->m_min, &box->m_max, position) &&
+        if (const_cast<TBlockManage *>(self)->fn_8003A550(&box->m_min, &box->m_max, position) &&
             !found[id]) {
             found[id] = 1;
             count++;
@@ -478,7 +478,7 @@ extern "C" bool fn_80039EDC(const boost::weak_ptr<TBlockManage::forBlockCheck> &
     boost::shared_ptr<TBlockManage::forBlockCheck> check = block.lock();
     if (check.get() != 0) {
         for (int i = 0; i < check->m_count; i++) {
-            if (manage->IsLoading(check->m_ids[i])) {
+            if (manage->fn_8003A4C0(check->m_ids[i])) {
                 return true;
             }
         }

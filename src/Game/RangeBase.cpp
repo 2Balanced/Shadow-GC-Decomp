@@ -41,13 +41,13 @@ RangeBase::~RangeBase() {}
 
 // fn_80029178: update rotation flags
 void RangeBase::fn_80029178() {
-    const Fn8040CopyVector3 &extent = GetExtent();
+    const Fn8040CopyVector3 &extent = vf_0x0C();
     if (extent.x == 0.0f && extent.y == 0.0f && extent.z == 0.0f) {
         field_0x18 = 0;
     } else {
         field_0x18 = 1;
     }
-    const Vec3f *rotation = GetBaseRotation();
+    const Vec3f *rotation = vf_0x10();
     if (rotation->x != 0.0f) {
         field_0x18 |= lbl_805F19C8;
     }
@@ -142,10 +142,10 @@ void fn_80028CA4(RangeBase *shape) {
 
 } // extern "C"
 
-void RangeBase::DebugDraw() {}
+void RangeBase::vf_0x44() {}
 
-void RangeBase::Reset() {}
+void RangeBase::vf_0x40() {}
 
-s32 RangeBase::GetRotationOrder() {
+s32 RangeBase::vf_0x14() {
     return 0;
 }

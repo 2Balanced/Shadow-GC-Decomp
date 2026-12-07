@@ -47,13 +47,13 @@ class TBGRead : public SonicteamUSA::System::Thread {
   public:
     TBGRead(UnkReadRequest_80045044 *request, UnkFile_8047A178 *file);
     virtual ~TBGRead();
-    virtual bool Run();
+    virtual bool vf_0x0C();
 
     /* Leaves the task that finishes the request. */
-    void Notify();
+    void fn_800456C4();
 
     /* The number of read threads running. */
-    static s32 s_count;
+    static s32 lbl_805EE138;
 
     /* 0x32C */ u32 field_0x32C;
     /* 0x330 */ UnkReadRequest_80045044 m_request;
@@ -69,9 +69,9 @@ class TFileControlAsycManager : public Task {
     virtual ~TFileControlAsycManager();
     virtual void Tick(float dt);
 
-    static void Start(TBGRead *owner, UnkReadRequest_80045044 *request, UnkFile_8047A178 *file);
+    static void fn_80045868(TBGRead *owner, UnkReadRequest_80045044 *request, UnkFile_8047A178 *file);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3858;
 
     /* 0x28 */ UnkReadRequest_80045044 m_request;
     /* 0x40 */ UnkFile_8047A178 *m_file;
@@ -79,10 +79,10 @@ class TFileControlAsycManager : public Task {
 };
 SIZE_ASSERT(TFileControlAsycManager, 0x48);
 
-const char *TFileControlAsycManager::s_taskName = "TFileControlAsycManager";
-const char *TBGReadManager::s_taskName = "TBGReadManager";
+const char *TFileControlAsycManager::lbl_805E3858 = "TFileControlAsycManager";
+const char *TBGReadManager::lbl_805E385C = "TBGReadManager";
 
-s32 TBGRead::s_count;
+s32 TBGRead::lbl_805EE138;
 /* Whether reading is paused. */
 // lbl_805EE13C: paused
 static u8 lbl_805EE13C;
@@ -96,7 +96,7 @@ TFileControlAsycManager::TFileControlAsycManager(TBGRead *owner, Task *parent,
                                                  UnkReadRequest_80045044 *request,
                                                  UnkFile_8047A178 *file)
     : Task(parent), m_owner(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E3858;
     m_flags |= 0x100;
     m_request = *request;
     m_file = file;
@@ -104,7 +104,7 @@ TFileControlAsycManager::TFileControlAsycManager(TBGRead *owner, Task *parent,
     m_flags |= 0x8000;
 }
 
-void TFileControlAsycManager::Start(TBGRead *owner, UnkReadRequest_80045044 *request,
+void TFileControlAsycManager::fn_80045868(TBGRead *owner, UnkReadRequest_80045044 *request,
                                     UnkFile_8047A178 *file) {
     new TFileControlAsycManager(owner, fn_800371D8()->m_task, request, file);
 }
@@ -129,18 +129,18 @@ TBGRead::TBGRead(UnkReadRequest_80045044 *request, UnkFile_8047A178 *file) : Thr
     strcpy(m_path, request->m_path);
     m_request = *request;
     m_file = file;
-    s_count++;
+    lbl_805EE138++;
 }
 
 TBGRead::~TBGRead() {
-    s_count--;
+    lbl_805EE138--;
 }
 
-void TBGRead::Notify() {
-    TFileControlAsycManager::Start(this, &m_request, m_file);
+void TBGRead::fn_800456C4() {
+    TFileControlAsycManager::fn_80045868(this, &m_request, m_file);
 }
 
-bool TBGRead::Run() {
+bool TBGRead::vf_0x0C() {
     UnkThreadQueue_8032CCFC *queue = fn_8032BAE0();
     if (queue != 0) {
         fn_8037847C(queue);
@@ -150,13 +150,13 @@ bool TBGRead::Run() {
         m_request.m_size =
             fn_80045128(fn_800371D8(), file, &m_request.m_data, m_request.m_size, 0x2000);
     }
-    Notify();
+    fn_800456C4();
     return false;
 }
 
 TBGReadManager::TBGReadManager() : Task(fn_800371D8()->m_task) {
     m_loading = false;
-    m_name = s_taskName;
+    m_name = lbl_805E385C;
     m_flags |= 0x100;
     memset(lbl_805731E0, 0, sizeof(lbl_805731E0));
     lbl_805EE13C = 0;
@@ -186,7 +186,7 @@ bool fn_800454F8(UnkReadRequest_80045044 *request, s32 queue) {
 }
 
 void TBGReadManager::Tick(float dt) {
-    if (TBGRead::s_count != 0 || lbl_805EE13C != 0) {
+    if (TBGRead::lbl_805EE138 != 0 || lbl_805EE13C != 0) {
         return;
     }
     s32 queue = 0;

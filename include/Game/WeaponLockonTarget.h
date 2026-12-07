@@ -21,11 +21,11 @@ class LockonTarget {
 #ifdef WEAPON_LOCKON_TARGET_MEMBERS
     /* Sets the target to follow (0x80061054). Game/WeaponLockonBase.cpp defines it out of line
      * among the other members, where retail emits it. */
-    void SetTarget(const boost::weak_ptr<Target> &target);
+    void fn_80061054(const boost::weak_ptr<Target> &target);
 #else
     /* Sets the target to follow (0x80061054; defined out of line in Game/WeaponLockonBase.cpp, a
      * weak copy here). */
-    void SetTarget(const boost::weak_ptr<Target> &target) {
+    void fn_80061054(const boost::weak_ptr<Target> &target) {
         m_target = target;
     }
 #endif

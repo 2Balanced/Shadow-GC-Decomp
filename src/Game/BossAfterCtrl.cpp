@@ -36,7 +36,7 @@ class BossAfterCtrl::Impl {
   public:
     Impl(BossVarParam *param);
     ~Impl() {}
-    void Tick(float dt);
+    void fn_801F1D1C(float dt);
 
     /* 0x0 */ BossVarParam *m_param;
 };
@@ -44,7 +44,7 @@ SIZE_ASSERT(BossAfterCtrl::Impl, 0x4);
 
 BossAfterCtrl::Impl::Impl(BossVarParam *param) : m_param(param) {}
 
-void BossAfterCtrl::Impl::Tick(float dt) {
+void BossAfterCtrl::Impl::fn_801F1D1C(float dt) {
     PooledList<BossCtrlUnit>::iterator it(m_param->m_units->Head());
     while (it != m_param->m_units->End()) {
         s32 kind = (*it)->m_kind;
@@ -68,5 +68,5 @@ BossAfterCtrl::BossAfterCtrl(Task *parent, BossVarParam *param) : Task(parent), 
 BossAfterCtrl::~BossAfterCtrl() {}
 
 void BossAfterCtrl::Tick(float dt) {
-    m_impl->Tick(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_801F1D1C(lbl_8057D6A0.m_frameTime);
 }

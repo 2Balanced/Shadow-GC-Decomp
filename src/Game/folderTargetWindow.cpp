@@ -35,7 +35,7 @@ class UnkPlayerManager_8006D6A8 {
 extern "C" {
 /* The scene list at path of project, and a scene of a scene list by name (see
  * Game/folderPause.cpp). */
-UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::CProject *project, const char *path, void *factory);
+UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::UnkCProject_8003E808 *project, const char *path, void *factory);
 RCPtr<CScene> fn_8036F470(void *object, const char *name);
 /* Whether a scene's queued motions have all been played (see Game/CsdSceneSet.h). */
 bool fn_8003DBB0(TPjsSceneTour *scene);
@@ -102,20 +102,20 @@ inline s32 PanelPlayer(int index) {
  * the constructor, GC/2.7 loads a second zero (wave 41, probes/Game_folderTargetWindow_W41.py). */
 inline void ResetPanels(folderTargetWindow *self) {
     for (int i = 0; i < 2; i++) {
-        self->m_panels[i].m_scene.Reset();
+        self->m_panels[i].m_scene.fn_8003D9B0();
         self->m_panels[i].m_state = 0;
         self->m_panels[i].m_selected = 0;
     }
 }
 
-folderTargetWindow::folderTargetWindow(Chao::CSD::CProject *project) {
-    InitScenes(project);
+folderTargetWindow::folderTargetWindow(Chao::CSD::UnkCProject_8003E808 *project) {
+    fn_800BC4D0(project);
     ResetPanels(this);
 }
 
 folderTargetWindow::~folderTargetWindow() {}
 
-void folderTargetWindow::InitScenes(Chao::CSD::CProject *project) {
+void folderTargetWindow::fn_800BC4D0(Chao::CSD::UnkCProject_8003E808 *project) {
     m_sceneList = fn_8036D2FC(project, "Root/TargetWindow", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
         for (int i = 0; i < 2; i++) {
@@ -149,7 +149,7 @@ inline int CountBusyPanels(folderTargetWindow *self) {
     int i;
     int busy = 0;
     for (i = 0; i < 2; i++) {
-        busy += self->m_panels[i].m_scene.Update(false);
+        busy += self->m_panels[i].m_scene.fn_8003D914(false);
     }
     return busy;
 }
@@ -157,12 +157,12 @@ inline int CountBusyPanels(folderTargetWindow *self) {
 /* Copy propagation is off for this function: with the mission's player read into a named local,
  * retail loads the pause player into r0 and the mission's into r3 (wave 41). */
 #pragma opt_propagation off
-bool folderTargetWindow::Update() {
+bool folderTargetWindow::fn_800BC0C0() {
     int i;
     for (i = 0; i < 2; i++) {
         /* Not original: the panel's address written out, so that it is computed as retail does
          * (the index's offset plus the array's, then this). */
-        Panel *panel = (Panel *)((u8 *)this + 4 + i * sizeof(Panel));
+        UnkPanel_800BC694 *panel = (UnkPanel_800BC694 *)((u8 *)this + 4 + i * sizeof(UnkPanel_800BC694));
         boost::shared_ptr<Mission::Mission> mission = fn_800740E4(fn_8006D6A8(), PanelPlayer(i)).lock();
         if (mission) {
             if (mission->GetFlag()) {
@@ -224,7 +224,7 @@ bool folderTargetWindow::Update() {
                     }
                 }
                 if (panel->m_selected && panel->m_counting) {
-                    m_panels[i].m_scene.Play(lbl_805224F0[i].m_open, 1);
+                    m_panels[i].m_scene.fn_8003DA58(lbl_805224F0[i].m_open, 1);
                     m_panels[i].m_state = 1;
                 }
                 break;
@@ -244,7 +244,7 @@ bool folderTargetWindow::Update() {
                     }
                 }
                 if (!panel->m_selected || !panel->m_counting) {
-                    m_panels[i].m_scene.Play(lbl_805224F0[i].m_close, 1);
+                    m_panels[i].m_scene.fn_8003DA58(lbl_805224F0[i].m_close, 1);
                     m_panels[i].m_state = 3;
                 }
                 break;
@@ -279,7 +279,7 @@ void folderTargetWindow::fn_800BC004(float scale) {
     }
 }
 
-void folderTargetWindow::Draw() {
+void folderTargetWindow::fn_800BBF9C() {
     for (int i = 0; i < 2; i++) {
         switch (m_panels[i].m_state) {
         case 0:

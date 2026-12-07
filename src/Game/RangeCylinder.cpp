@@ -121,7 +121,7 @@ Vec3f fn_8040CFB8(const Vec3f *a, const Vec3f *b); /* a x b */
 void fn_8040CE04(Vec3f *v, const Vec3f *other);
 void fn_8040CE38(Vec3f *v, float scale);
 void fn_8040CE60(Vec3f *v); /* sets v to zero */
-void fn_8040CC6C(Vec2f *v); /* normalizes v */
+void fn_8040CC6C(UnkVec2f_8000A9E8 *v); /* normalizes v */
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *direction);
 Mtx34f fn_8040B0C0(float angle);
@@ -147,10 +147,10 @@ float fn_8040CE74(Vec3f *v); /* normalizes v */
 Vec3f fn_8040D044(const Vec3f *v, float angle);
 void fn_8003B8F4(const Vec3f *direction, float *a, float *b);
 bool fn_8003B03C(float *root0, float *root1, float *root2, float *root3, float a, float b, float c, float d);
-float fn_8040CD20(const Vec2f *a, const Vec2f *b);  /* a . b */
-Vec2f fn_8040CC38(const Vec2f *a, const Vec2f *b);  /* a + b */
-Vec2f fn_8040CC1C(const Vec2f *v, float scale);
-float fn_8040CCD4(const Vec2f *v);                  /* |v|^2 */
+float fn_8040CD20(const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b);  /* a . b */
+UnkVec2f_8000A9E8 fn_8040CC38(const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b);  /* a + b */
+UnkVec2f_8000A9E8 fn_8040CC1C(const UnkVec2f_8000A9E8 *v, float scale);
+float fn_8040CCD4(const UnkVec2f_8000A9E8 *v);                  /* |v|^2 */
 }
 
 /* A point and a normal (a plane), built by the out-of-line fn_8001C4B8. */
@@ -256,21 +256,21 @@ inline float Dot(const Fn8040CopyVector3 &a, const Vec3f &b) {
 void fn_80031568(float *s, float *c, float angle);
 void fn_80031504(float *s, float *c, float y, float x);
 
-/* Vec2f sums and products (each calls another inline function, so GC/2.7 keeps them out of line). */
-inline Vec2f Vec2Add(const Vec2f &a, const Vec2f &b) {
+/* UnkVec2f_8000A9E8 sums and products (each calls another inline function, so GC/2.7 keeps them out of line). */
+inline UnkVec2f_8000A9E8 Vec2Add(const UnkVec2f_8000A9E8 &a, const UnkVec2f_8000A9E8 &b) {
     return fn_8040CC38(&a, &b);
 }
 
-inline Vec2f Vec2Scale(const Vec2f &v, float scale) {
+inline UnkVec2f_8000A9E8 Vec2Scale(const UnkVec2f_8000A9E8 &v, float scale) {
     return fn_8040CC1C(&v, scale);
 }
 
-inline Vec2f operator+(const Vec2f &a, const Vec2f &b) {
+inline UnkVec2f_8000A9E8 operator+(const UnkVec2f_8000A9E8 &a, const UnkVec2f_8000A9E8 &b) {
     return Vec2Add(a, b);
 }
 
 /* v * scale (other units call it by this name). */
-extern "C" inline Vec2f fn_80033934(const Vec2f *v, float scale) {
+extern "C" inline UnkVec2f_8000A9E8 fn_80033934(const UnkVec2f_8000A9E8 *v, float scale) {
     return Vec2Scale(*v, scale);
 }
 
@@ -310,8 +310,8 @@ RangeCylinder::RangeCylinder(const UnkColliShapeDesc_80037668 *desc, const Vec3f
     : RangeBase(3, *position, desc->field_0x8, desc->field_0xC, owner),
       m_cylinder(*reinterpret_cast<const UnkCylinder_80034854 *>(desc->field_0x4)) {
     fn_80029178();
-    Update(position, rotation, order);
-    UpdateBounds();
+    vf_0x50(position, rotation, order);
+    vf_0x58();
 }
 
 RangeCylinder::~RangeCylinder() {}
@@ -326,7 +326,7 @@ bool RangeCylinder::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, Un
         bool hit = false;
         if (theirs != 0) {
             float radius;
-            other->GetSize(&radius, 0, 0);
+            other->vf_0x18(&radius, 0, 0);
             RangeFloat4 sphere;
             hit = vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&sphere),
                                       reinterpret_cast<const Vec3f *>(&other->m_position), radius),
@@ -376,7 +376,7 @@ bool RangeCylinder::fn_800342C4(const UnkDebugLine_80020A20 *line, UnkColliConta
                 }
                 return true;
             }
-            return HitSide(line, result);
+            return fn_80033960(line, result);
         }
         return false;
     } else if (along > fn_8040CF90(reinterpret_cast<const Vec3f *>(&axis), reinterpret_cast<const Vec3f *>(&axis))) {
@@ -394,11 +394,11 @@ bool RangeCylinder::fn_800342C4(const UnkDebugLine_80020A20 *line, UnkColliConta
                 }
                 return true;
             }
-            return HitSide(line, result);
+            return fn_80033960(line, result);
         }
         return false;
     }
-    return HitSide(line, result);
+    return fn_80033960(line, result);
 }
 
 bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF00 *result) {
@@ -535,7 +535,7 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
     }
 }
 
-bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
+bool RangeCylinder::fn_80033960(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
     Fn8040CopyVector3 direction(((VectorSubtractFn)fn_8040CD74)(&line->m_end, &line->m_start));
     Fn8040CopyVector3 start(fn_8040B67C(&m_inverse, &line->m_start));
     Fn8040CopyVector3 move(fn_8040B618(&m_inverse, reinterpret_cast<const Vec3f *>(&direction)));
@@ -546,7 +546,7 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                 result->SetPosition(line->m_start);
                 result->m_distance = 0.0f;
                 result->field_0x10 = 0.0f;
-                Vec2f flat(start.x, start.y);
+                UnkVec2f_8000A9E8 flat(start.x, start.y);
                 fn_8040CC6C(&flat);
                 Vec3f normal(flat.x, flat.y, 0.0f);
                 result->fn_8002B278(fn_8040CEE8(&fn_8040B618(&m_matrix, &normal)));
@@ -583,7 +583,7 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                     result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                     result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&move));
                     result->field_0x10 = result->fn_8002B270();
-                    Vec2f flat(hit.x, hit.y);
+                    UnkVec2f_8000A9E8 flat(hit.x, hit.y);
                     fn_8040CC6C(&flat);
                     hit.x = flat.x;
                     hit.y = flat.y;
@@ -602,14 +602,14 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
 
 /* The squared distance from the origin to the segment from point along direction (2D). */
 // fn_80033840: distance sq 2 d
-float fn_80033840(const Vec2f *point, const Vec2f *direction) {
+float fn_80033840(const UnkVec2f_8000A9E8 *point, const UnkVec2f_8000A9E8 *direction) {
     float along = -fn_8040CD20(point, direction);
     if (along > 0.0f) {
         float lengthSq = fn_8040CD20(direction, direction);
         if (along >= lengthSq) {
             return fn_8040CCD4(&Vec2Add(*point, *direction));
         }
-        Vec2f closest = *point + fn_80033934(direction, along / lengthSq);
+        UnkVec2f_8000A9E8 closest = *point + fn_80033934(direction, along / lengthSq);
         return fn_8040CCD4(&closest);
     }
     return fn_8040CCD4(point);
@@ -783,9 +783,9 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
         (height < z - radius - 0.001f && height < end.z - radius - 0.001f)) {
         return false;
     }
-    Vec2f start2(start.x, start.y);
+    UnkVec2f_8000A9E8 start2(start.x, start.y);
     bound = 0.001f + (sphere->m_radius + m_cylinder.m_radius);
-    Vec2f direction2(direction.x, direction.y);
+    UnkVec2f_8000A9E8 direction2(direction.x, direction.y);
     if (fn_80033840(&start2, &direction2) > bound * bound) {
         return false;
     }
@@ -795,9 +795,9 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
         return true;
     }
     bound = m_cylinder.m_radius * m_cylinder.m_radius;
-    Vec2f from(start.x, start.y);
+    UnkVec2f_8000A9E8 from(start.x, start.y);
     if (fn_8040CCD4(&from) <= bound) {
-        Vec2f to(end.x, end.y);
+        UnkVec2f_8000A9E8 to(end.x, end.y);
         if (fn_8040CCD4(&to) <= bound) {
             if (direction.z < 0.0f) {
                 return fn_800333D8(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
@@ -819,7 +819,7 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
     } else {
     bound = 0.001f + (sphere->m_radius + m_cylinder.m_radius);
     bound = bound * bound;
-    Vec2f flat(start.x, start.y);
+    UnkVec2f_8000A9E8 flat(start.x, start.y);
     if (fn_8040CCD4(&flat) >= bound) {
         float t0;
         float t1;
@@ -900,31 +900,31 @@ bool RangeCylinder::fn_80032B54(const UnkSphere_8004E6CC *sphere, Vec3f *move, c
     return false;
 }
 
-void RangeCylinder::Update(const Vec3f *position, const Vec3f *rotation, s32 order) {
+void RangeCylinder::vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 order) {
     fn_8040C148(&m_matrix, &((TranslationFn)fn_8040B034)(position));
     fn_8001E070(&m_matrix, rotation, order);
-    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&GetExtent())));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&vf_0x0C())));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
-    UpdateLine();
+    fn_8003286C();
 }
 
-void RangeCylinder::SetMatrix(Mtx34f *matrix) {
+void RangeCylinder::vf_0x54(Mtx34f *matrix) {
     fn_8040C148(&m_matrix, &fn_8001E044(matrix, &((TranslationFn)fn_8040B034)(
-                                                    reinterpret_cast<const Vec3f *>(&GetExtent()))));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+                                                    reinterpret_cast<const Vec3f *>(&vf_0x0C()))));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
-    UpdateLine();
+    fn_8003286C();
 }
 
-void RangeCylinder::UpdateLine() {
-    RangeAxis axis(0.0f, 0.0f, GetHalfHeight());
+void RangeCylinder::fn_8003286C() {
+    RangeAxis axis(0.0f, 0.0f, fn_80032914());
     axis = fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&axis));
     AssignVector(m_line.m_start, ((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<const Vec3f *>(&m_position),
                                                                   reinterpret_cast<const Vec3f *>(&axis)));
@@ -933,28 +933,28 @@ void RangeCylinder::UpdateLine() {
     AssignVector(*reinterpret_cast<Vec3f *>(&m_axis), fn_8040CEE8(reinterpret_cast<const Vec3f *>(&axis)));
 }
 
-void RangeCylinder::UpdateBounds() {
+void RangeCylinder::vf_0x58() {
     float r = m_cylinder.m_radius;
     float h = m_cylinder.m_halfHeight;
     m_margin = fn_8000FEE4(h * h + r * r);
 }
 
-void RangeCylinder::SetScale(const Vec3f *scale) {
-    Fn8040CopyVector3 offset(GetExtent());
+void RangeCylinder::vf_0x24(const Vec3f *scale) {
+    Fn8040CopyVector3 offset(vf_0x0C());
     offset.x = offset.x * scale->x;
     offset.y = offset.y * scale->y;
     offset.z = offset.z * scale->z;
-    SetOffset(reinterpret_cast<const Vec3f *>(&offset));
+    vf_0x1C(reinterpret_cast<const Vec3f *>(&offset));
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     } else {
-        UpdateLine();
+        fn_8003286C();
     }
-    SetSize(scale->x * m_cylinder.m_radius, 0.0f, scale->z * m_cylinder.m_halfHeight);
+    vf_0x28(scale->x * m_cylinder.m_radius, 0.0f, scale->z * m_cylinder.m_halfHeight);
 }
 
-void RangeCylinder::GetSize(float *x, float *y, float *z) {
+void RangeCylinder::vf_0x18(float *x, float *y, float *z) {
     if (x != 0) {
         *x = m_cylinder.m_radius;
     }
@@ -963,10 +963,10 @@ void RangeCylinder::GetSize(float *x, float *y, float *z) {
     }
 }
 
-void RangeCylinder::SetSize(float x, float y, float z) {
+void RangeCylinder::vf_0x28(float x, float y, float z) {
     m_cylinder.m_radius = x;
     m_cylinder.m_halfHeight = z;
-    UpdateBounds();
+    vf_0x58();
 }
 
 extern "C" bool fn_800325D8(RangeBase *self, RangeBase *other) {
@@ -999,7 +999,7 @@ extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other) {
                      fn_8040B618(&rotation.m, &((VectorSubtractFn)fn_8040CD74)(
                                                   reinterpret_cast<const Vec3f *>(&box->m_position),
                                                   reinterpret_cast<const Vec3f *>(&cylinder->m_position))));
-        fn_8040BAC4(&rotation.m, box->GetMatrix());
+        fn_8040BAC4(&rotation.m, box->fn_8002A674());
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
@@ -1100,7 +1100,7 @@ extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
                      fn_8040B618(&rotation.m, &((VectorSubtractFn)fn_8040CD74)(
                                                   reinterpret_cast<const Vec3f *>(&b->m_position),
                                                   reinterpret_cast<const Vec3f *>(&a->m_position))));
-        fn_8040BAC4(&rotation.m, &fn_8001E044(b->GetMatrix(), &fn_8040B0C0(angleB)));
+        fn_8040BAC4(&rotation.m, &fn_8001E044(b->fn_80031EE4(), &fn_8040B0C0(angleB)));
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
@@ -1262,7 +1262,7 @@ extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
                      fn_8040B618(&rotation.m, &((VectorSubtractFn)fn_8040CD74)(
                                                   reinterpret_cast<const Vec3f *>(&b->m_position),
                                                   reinterpret_cast<const Vec3f *>(&a->m_position))));
-        fn_8040BAC4(&rotation.m, &fn_8001E044(b->GetMatrix(), &fn_8040B0C0(angleB)));
+        fn_8040BAC4(&rotation.m, &fn_8001E044(b->fn_800314FC(), &fn_8040B0C0(angleB)));
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
@@ -1322,41 +1322,41 @@ extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
     return false;
 }
 
-void RangeCylinder::Reset() {}
+void RangeCylinder::vf_0x40() {}
 
-void RangeCylinder::SetBaseRotation(const Vec3f *rotation) {
+void RangeCylinder::vf_0x20(const Vec3f *rotation) {
     m_cylinder.m_rotation.x = rotation->x;
     m_cylinder.m_rotation.y = rotation->y;
     m_cylinder.m_rotation.z = rotation->z;
     fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-void RangeCylinder::SetOffset(const Vec3f *offset) {
+void RangeCylinder::vf_0x1C(const Vec3f *offset) {
     m_cylinder.m_center = fn_8001DFE8(offset);
     fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-s32 RangeCylinder::GetRotationOrder() {
+s32 RangeCylinder::vf_0x14() {
     return m_cylinder.field_0x20;
 }
 
-const Vec3f *RangeCylinder::GetBaseRotation() {
+const Vec3f *RangeCylinder::vf_0x10() {
     return &m_cylinder.m_rotation;
 }
 
-Fn8040CopyVector3 RangeCylinder::GetExtent() {
+Fn8040CopyVector3 RangeCylinder::vf_0x0C() {
     return ((VectorCopyFn)fn_800169F8)(&m_cylinder.m_center);
 }
 
-Vec3f RangeCylinder::GetRotation() {
+Vec3f RangeCylinder::vf_0x08() {
     if (!m_owner.expired()) {
         boost::shared_ptr<CharaColliBase> owner(m_owner);
         owner->vf_0x7C();

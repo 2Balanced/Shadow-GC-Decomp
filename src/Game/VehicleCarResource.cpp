@@ -26,7 +26,7 @@ UnkCarResource_801B9950::UnkCarResource_801B9950() {
     m_loaded = false;
 }
 
-bool UnkCarResource_801B9950::Load() {
+bool UnkCarResource_801B9950::fn_801B98F0() {
     if (m_loaded) {
         return false;
     }
@@ -36,7 +36,7 @@ bool UnkCarResource_801B9950::Load() {
     return true;
 }
 
-void UnkCarResource_801B9950::Reset() {
+void UnkCarResource_801B9950::fn_801B98E4() {
     m_loaded = false;
 }
 

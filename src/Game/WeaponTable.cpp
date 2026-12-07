@@ -21,7 +21,7 @@ void fn_800690E0(void);
 }
 
 /* A zero vector (see Game/PJSCameraTargetInfo.cpp). */
-extern Vec2f lbl_805F1358;
+extern UnkVec2f_8000A9E8 lbl_805F1358;
 
 /* The records of the weapon types (defined by the types' units; Game/GunBattery.cpp's two have
  * their own struct there). */
@@ -290,10 +290,10 @@ float fn_8005B8DC(int type) {
 }
 
 /* The type's pick-up size. */
-Vec2f fn_8005B898(int type) {
+UnkVec2f_8000A9E8 fn_8005B898(int type) {
     UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
-        return Vec2f(info->field_0x10, info->field_0x14);
+        return UnkVec2f_8000A9E8(info->field_0x10, info->field_0x14);
     }
     return lbl_805F1358;
 }

@@ -132,14 +132,14 @@ extern "C" void fn_801A27E4(UnkObject_801A2AF4 *counter) {
             u16 type = fn_800C9D24(owner);
             if (type >= 100 && type < 150) {
                 if (type == 100) {
-                    SoldierParam params;
+                    UnkSoldierParam_8018ED00 params;
                     fn_800C9DBC(owner, &params, sizeof(params));
                     if (params.AppearType != 5) {
                         count++;
                         counter->m_placedOfKind[0]++;
                     }
                 } else if (type == 0x91) {
-                    BkLarvaParams params;
+                    UnkBkLarvaParams_8018A3D4 params;
                     fn_800C9DBC(owner, &params, sizeof(params));
                     counter->m_placedOfKind[2] += params.Num;
                     count += params.Num;
@@ -175,7 +175,7 @@ extern "C" void fn_801A2674(UnkObject_801A2AF4 *counter) {
                             count++;
                         }
                     } else {
-                        SoldierParam params;
+                        UnkSoldierParam_8018ED00 params;
                         fn_800C9DBC(owner, &params, sizeof(params));
                         if (params.AppearType != 5) {
                             count++;
@@ -188,7 +188,7 @@ extern "C" void fn_801A2674(UnkObject_801A2AF4 *counter) {
                             count += data->m_remaining;
                         }
                     } else {
-                        BkLarvaParams params;
+                        UnkBkLarvaParams_8018A3D4 params;
                         fn_800C9DBC(owner, &params, sizeof(params));
                         count += params.Num;
                     }
@@ -213,7 +213,7 @@ extern "C" void fn_801A2574(UnkObject_801A2AF4 *counter, u32 flags, int kind) {
         boost::weak_ptr<CharInfo> partner = fn_8007488C(manager, fn_800747E0(manager));
         boost::shared_ptr<CharInfo> info = partner.lock();
         if (info.get() != 0) {
-            info->PushCommand(
+            info->vf_0x10(
                 new Player::Npc::EnemyDeadByPlayerCommand(kind, counter->m_destroyedByPlayer[kind]));
         }
     }
@@ -301,8 +301,8 @@ extern "C" void fn_801A2150(UnkObject_801A2AF4 *counter, UnkPlacement_800C9CD0 *
         u8 group = 0;
         if (owner != 0) {
             fn_800C9E60(owner, &group);
-            UnkMapB_801A2AF4::Tree::Iterator it = counter->m_mapB.find(group);
-            if (it != counter->m_mapB.end()) {
+            UnkMapB_801A2AF4::Tree::Iterator it = counter->m_mapB.fn_801A22D0(group);
+            if (it != counter->m_mapB.fn_801A2270()) {
                 fn_800C9D24(owner);
                 if (flags & 2) {
                     counter->m_destroyed[kind]--;

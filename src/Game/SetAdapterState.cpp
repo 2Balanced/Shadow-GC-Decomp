@@ -72,7 +72,7 @@ struct UnkFlags_80014E04 {
  * (bit 0: placements are being shown; meaning inferred). */
 // lbl_805EE6C8: view margin
 static float lbl_805EE6C8 = DynamicFloat(50.0f);
-static UnkFlags_80014E04 s_flags;
+static UnkFlags_80014E04 lbl_805EE6CC;
 
 /* The set manager (a function-local static object). */
 // lbl_805EE6D0: set manager initialized
@@ -229,7 +229,7 @@ void fn_800C9AD4(UnkPlacement_800C9CD0 *owner) {
 }
 
 bool fn_800C9A64(UnkPlacement_800C9CD0 *owner) {
-    if (fn_80014E34(&s_flags.m_bits, 0) && !(owner->m_record->m_flags & 0x8000)) {
+    if (fn_80014E34(&lbl_805EE6CC.m_bits, 0) && !(owner->m_record->m_flags & 0x8000)) {
         return true;
     }
     if (owner->m_record->m_flags & 4) {
@@ -302,7 +302,7 @@ void fn_800C97F8(UnkPlacement_800C9CD0 *owner, const boost::shared_ptr<CharInfo>
 void fn_800C973C(UnkPlacement_800C9CD0 *owner, CharCommand *command) {
     if (command) {
         if (boost::shared_ptr<CharInfo> chara = owner->m_chara.lock()) {
-            chara->PushCommand(command);
+            chara->vf_0x10(command);
             return;
         }
         delete command;
@@ -310,19 +310,19 @@ void fn_800C973C(UnkPlacement_800C9CD0 *owner, CharCommand *command) {
 }
 
 void fn_800C9718(void) {
-    fn_80014E10(&s_flags.m_bits);
+    fn_80014E10(&lbl_805EE6CC.m_bits);
 }
 
 void fn_800C96F4(void) {
-    fn_80014E10(&s_flags.m_bits);
+    fn_80014E10(&lbl_805EE6CC.m_bits);
 }
 
 void fn_800C96CC(void) {
-    fn_80014E1C(&s_flags.m_bits, 0);
+    fn_80014E1C(&lbl_805EE6CC.m_bits, 0);
 }
 
 void fn_800C96A4(void) {
-    fn_8006127C(&s_flags.m_bits, 0);
+    fn_8006127C(&lbl_805EE6CC.m_bits, 0);
 }
 
 void fn_800C9690(UnkPlacement_800C9CD0 *owner) {

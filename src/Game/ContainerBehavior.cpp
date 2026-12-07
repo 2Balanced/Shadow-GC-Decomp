@@ -142,14 +142,14 @@ extern "C" void fn_800F9000(ContainerBehavior *behavior) {
     }
 
     if (behavior->m_handle.get() != 0) {
-        behavior->m_handle->m_collider->SetCharInfo((CharInfo *)&behavior->m_motion.m_position);
-        behavior->m_handle->m_collider->SetRotation(&behavior->m_motion.m_rotation);
+        behavior->m_handle->m_collider->vf_0x3C((CharInfo *)&behavior->m_motion.m_position);
+        behavior->m_handle->m_collider->vf_0x40(&behavior->m_motion.m_rotation);
         float height = 0.5f * (behavior->m_motion.m_position.y - behavior->m_motion.m_groundY);
         if (height > 0.0f) {
-            behavior->m_handle->m_collider->SetSize(10.0f, height, 10.0f, -2);
+            behavior->m_handle->m_collider->vf_0x48(10.0f, height, 10.0f, -2);
         }
         Vec3f offset(0.0f, -height, 0.0f);
-        behavior->m_handle->m_collider->SetOffset(&offset, -2);
+        behavior->m_handle->m_collider->vf_0x4C(&offset, -2);
     }
 }
 
@@ -161,7 +161,7 @@ extern "C" void fn_800F8FC4(ContainerBehavior *behavior, const Vec3f *position,
 }
 
 /* The ground probe's filter (name inferred; meaning of the fields unknown). */
-static bool IsGround(UnkCollision_80021E24 *hit) {
+static bool fn_800F8FAC(UnkCollision_80021E24 *hit) {
     return hit->field_0x8 != hit->field_0x10;
 }
 
@@ -185,7 +185,7 @@ static int fn_800F8D2C(ContainerBehavior *behavior, const Vec3f *start,
     if (model.get() != 0) {
         fn_80020A20(segment, start, end);
         void *object;
-        UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, IsGround,
+        UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, fn_800F8FAC,
                                                  fn_80161614(model.get(), 0).lock().get());
         if (hit != 0) {
             object = hit->m_object;

@@ -97,7 +97,7 @@ class EnemyWeapon {
 /* EnemyTarget (class name from RTTI; see Game/EnemyTarget.cpp). */
 class EnemyTarget {
   public:
-    void TurnOff();
+    void fn_80319964();
 };
 
 extern "C" {
@@ -107,9 +107,9 @@ void fn_8019A954(Enemy *enemy, u16 sound, int arg);
 float fn_8019B184(Enemy *enemy, const Vec3f *direction);
 /* The squared distance from the enemy to target (behaviour inferred). */
 float fn_8019B200(Enemy *enemy, void *target);
-void fn_801989D4(SoldierCommonBase *soldier, SoldierParam *params, Vec3f *position);
+void fn_801989D4(SoldierCommonBase *soldier, UnkSoldierParam_8018ED00 *params, Vec3f *position);
 void fn_8017CA2C(Enemy *enemy);
-boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const EnemyMotionTable &table, int arg);
+boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const UnkEnemyMotionTable_801A7D90 &table, int arg);
 /* The status object's calls (behaviour unknown). */
 void fn_801A9578(EnemyCharaColliModule *status, u32 flags);
 void fn_801A9844(EnemyCharaColliModule *status, int arg1, int arg2);
@@ -130,15 +130,15 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DE08(int pattern, const Vec3f *
 int fn_801A2064(void);
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* v turned about y by angle. */
 Vec3f fn_8040D0AC(const Vec3f *v, float angle);
 }
 
 /* A motion table built in place (not original; as in BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -250,7 +250,7 @@ void GunSoldierBase::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -388,14 +388,14 @@ void GunSoldierBase::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
         m_params.WeaponType = 0;
     }
     if (m_appearType == 4) {
-        GetPosition()->x += m_params.Pos1_X;
-        GetPosition()->y += m_params.Pos1_WaitSec;
-        GetPosition()->z += m_params.Pos1_Z;
+        fn_8017C690()->x += m_params.Pos1_X;
+        fn_8017C690()->y += m_params.Pos1_WaitSec;
+        fn_8017C690()->z += m_params.Pos1_Z;
     }
 }
 
 void GunSoldierBase::vfStat_0x38() {
-    if (m_appearType == 4 && !field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (m_appearType == 4 && !field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         if (m_weapon != 0) {
             fn_801AA830(m_weapon);
         }
@@ -411,12 +411,12 @@ void GunSoldierBase::vfStat_0x38() {
 }
 
 void GunSoldierBase::vfDisp_0x64() {
-    EnemyMotionEntry entries[2] = {{4, -1}, {3, 30}};
+    UnkEnemyMotionEntry_80195CE8 entries[2] = {{4, -1}, {3, 30}};
     void *loader = fn_800122D4();
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 7);
     void *motion = fn_80012608(loader, slot, 8);
-    m_render = fn_802CDB08(slot, MotionTable(entries, 2), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(entries, 2), model, motion);
 }
 
 void GunSoldierBase::vfStat_0x08() {
@@ -424,7 +424,7 @@ void GunSoldierBase::vfStat_0x08() {
     if (m_appearType == 5) {
         field_0x7C = 0.0f;
         EnemyStatusCommon::field_0x90.Set(lbl_805E7E30);
-        m_target->TurnOff();
+        m_target->fn_80319964();
         vfDisp_0x58(false);
     }
 }
@@ -434,7 +434,7 @@ void GunSoldierBase::vfStat_0x10() {
     vf_0x29C();
 }
 
-int GunSoldierBase::vfStat_0xB8() {
+int GunSoldierBase::vf_0xB8() {
     int result = 0x4F;
     if (m_params.HaveShield != 0) {
         result = 0x50;
@@ -467,7 +467,7 @@ void GunSoldierBase::vfStat_0xA0() {
     vfDisp_0x58(false);
 }
 
-void GunSoldierBase::vfStat_0xA4() {
+void GunSoldierBase::vf_0xA4() {
     m_contacted = 1;
     m_appearType = 0;
     vfDisp_0x58(true);
@@ -484,7 +484,7 @@ void GunSoldierBase::vfStat_0x0C() {
 void GunSoldierBase::vfDisp_0x08() {
     EnemyDispCommon::vfDisp_0x08();
     if (m_shield.expired() && field_0x270) {
-        m_shield = CreateShield();
+        m_shield = fn_801972D4();
     }
     if (m_weapon == 0 && m_weaponType != 0) {
         m_weapon = new EnemyWeapon(fn_8017D014(this), lbl_804CAC58[GetWeaponType()]);
@@ -493,14 +493,14 @@ void GunSoldierBase::vfDisp_0x08() {
 
 void GunSoldierBase::vfDisp_0x10(float dt) {
     EnemyWalkerCommon::vfDisp_0x10(dt);
-    if (field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         if (!m_hintShown) {
             if (m_appearType == 5) {
-                m_hint.Show(3);
+                m_hint.fn_802FA9C0(3);
             } else if (m_contacted) {
-                m_hint.Show(4);
+                m_hint.fn_802FA9C0(4);
             } else {
-                m_hint.Show(2);
+                m_hint.fn_802FA9C0(2);
             }
             m_hintShown = 1;
         }
@@ -510,10 +510,10 @@ void GunSoldierBase::vfDisp_0x10(float dt) {
             int type = m_points[field_0x280].field_0x14;
             if (type == 0) {
                 m_hintApproach = 1;
-                m_hint.Show(0);
+                m_hint.fn_802FA9C0(0);
             } else if (type == 1) {
                 m_hintApproach = 1;
-                m_hint.Show(1);
+                m_hint.fn_802FA9C0(1);
             }
         }
         m_hintShown = 0;
@@ -554,7 +554,7 @@ bool GunSoldierBase::vfDisp_0x44(int *command) {
         fn_8017CA2C(this);
         break;
     case 2:
-        fn_8034DE08(10, GetPosition(), -2);
+        fn_8034DE08(10, fn_8017C690(), -2);
         fn_8019AA40(this, 0x600C, 1);
         break;
     }
@@ -735,7 +735,7 @@ void GunSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
                                       reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]))) <
                 0.5f * lbl_805FAD38) {
                 param.m_result = 5;
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
                 fn_8019AA40(this, 0x6074, 1);
                 return;
             }
@@ -750,7 +750,7 @@ void GunSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
                 field_0x270 = 0;
             } else {
                 fn_8019AA40(this, 0x6074, 1);
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
             }
         }
         EnemyStatusCommon::vfStat_0x70(param);
@@ -765,10 +765,10 @@ void GunSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
 }
 
 /* The shield's motion table. */
-static const EnemyMotionEntry lbl_805F5610[] = {{2, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F5610[] = {{2, -1}};
 
-boost::weak_ptr<EnemyShield> GunSoldierBase::CreateShield() {
-    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, MotionTable(lbl_805F5610, 1), 0x1C);
+boost::weak_ptr<EnemyShield> GunSoldierBase::fn_801972D4() {
+    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, UnkMotionTable_80195CE8(lbl_805F5610, 1), 0x1C);
     return shield;
 }
 
@@ -942,18 +942,18 @@ static GadgetParamDesc lbl_805383A0[] = {
     {0},
 };
 
-const char *GunSoldier::GunSoldier::s_taskName = "GunSoldier";
+const char *GunSoldier::GunSoldier::lbl_805E7E34 = "GunSoldier";
 
 GadgetClassDesc lbl_80538760 = {
-    "GUN_SOLDIER", GunSoldier::GunSoldier::LoadFiles, GunSoldier::GunSoldier::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunSoldier::GunSoldier::Instantiate), 0, 0,
+    "GUN_SOLDIER", GunSoldier::GunSoldier::fn_80196B04, GunSoldier::GunSoldier::fn_80196ADC,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunSoldier::GunSoldier::fn_80196A84), 0, 0,
     0x64, 2, 0, 5, lbl_805383A0,
 };
 
 GunSoldier::GunSoldier::GunSoldier(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<GunSoldierBase, GunSoldierAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E7E34;
     vf_0x2A0();
 }
 
@@ -961,18 +961,18 @@ GunSoldier::GunSoldier::~GunSoldier() {
     vf_0x29C();
 }
 
-void GunSoldier::GunSoldier::LoadFiles() {
+void GunSoldier::GunSoldier::fn_80196B04() {
     char path[0x20];
     sprintf(path, "enemy/GunSoldierData_%s.one", lbl_80538338[fn_801A2064()]);
     void *loader = fn_800122D4();
     fn_8001299C(loader, 7, new ResourceOneFile(path, false));
 }
 
-void GunSoldier::GunSoldier::DropFiles() {
+void GunSoldier::GunSoldier::fn_80196ADC() {
     fn_800127F8(fn_800122D4(), 7);
 }
 
-void GunSoldier::GunSoldier::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void GunSoldier::GunSoldier::fn_80196A84(UnkPlacement_800C9CD0 *placement) {
     new GunSoldier(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 

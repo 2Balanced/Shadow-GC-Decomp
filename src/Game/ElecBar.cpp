@@ -434,14 +434,14 @@ class ElecBar : public Gadget {
   public:
     ElecBar(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecBar();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     /* Updates the bars and draws the gadget's box (the debug counterpart of Behave,
      * inferred). */
     virtual void fn_800CBC1C(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801523DC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters, and derives the bars' timing. */
@@ -460,7 +460,7 @@ class ElecBar : public Gadget {
     void fn_801526AC();
     void fn_8015245C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6408;
 
     /* Member names are inferred. */
     /* 0x30 */ ElecBarParams m_params;
@@ -482,15 +482,15 @@ class ElecBarSub {
     ~ElecBarSub();
 
     /* Method names are inferred. */
-    void Tick(float dt);
+    void fn_80150E80(float dt);
     /* Copies the gadget's position and rotation. */
     void fn_80150E24();
     /* Places the model, the line and the collider at the bar's way out. */
-    void UpdateMatrix();
+    void fn_80150C54();
     /* The command unit's callback: remembers or forgets the character riding the bar. */
-    void OnCommand(CharCommand &command);
+    void fn_80150BE0(CharCommand &command);
     /* The collider's callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80150A60(ColliDetectArgs &args);
     /* Not called anywhere (see its definition). */
     float IndexToFloat(int index);
 
@@ -509,15 +509,15 @@ class ElecBarSub {
 SIZE_ASSERT(ElecBarSub, 0x38);
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct ElecBarHitContext {
-    ElecBarHitContext() {}
+struct UnkElecBarHitContext_80150B4C {
+    UnkElecBarHitContext_80150B4C() {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ boost::weak_ptr<Line> m_line;
 };
-SIZE_ASSERT(ElecBarHitContext, 0x10);
+SIZE_ASSERT(UnkElecBarHitContext_80150B4C, 0x10);
 
-const char *ElecBar::s_taskName = "ElecBar";
+const char *ElecBar::lbl_805E6408 = "ElecBar";
 
 /* The labels of the type parameter. */
 // lbl_805E640C: type labels
@@ -525,7 +525,7 @@ static const char *lbl_805E640C[2] = {"type< Vertical   >", "type< Horizontal >"
 
 ElecBar::ElecBar(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E6408;
     LoadFromOwner(owner);
     m_barCount = m_params.numberOfBars;
     fn_801526AC();
@@ -535,14 +535,14 @@ ElecBar::~ElecBar() {
     fn_8015245C();
 }
 
-void ElecBar::Behave(float dt) {
+void ElecBar::vf_0x10(float dt) {
     __set<ElecBarSub *>::iterator it;
     for (it = m_bars.begin(); it != m_bars.end(); it++) {
-        (*it)->Tick(dt);
+        (*it)->fn_80150E80(dt);
     }
 }
 
-void ElecBar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecBar::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
     __set<ElecBarSub *>::iterator it;
     for (it = m_bars.begin(); it != m_bars.end(); it++) {
@@ -558,7 +558,7 @@ void ElecBar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
 void ElecBar::fn_800CBC1C(float dt) {
     __set<ElecBarSub *>::iterator it;
     for (it = m_bars.begin(); it != m_bars.end(); it++) {
-        (*it)->Tick(dt);
+        (*it)->fn_80150E80(dt);
     }
 
     Vec3f center;
@@ -603,7 +603,7 @@ extern "C" void fn_80152434(void) {
 
 extern "C" void fn_80152430(void) {}
 
-void ElecBar::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecBar::fn_801523DC(UnkPlacement_800C9CD0 *owner) {
     new ElecBar(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -638,13 +638,13 @@ static GadgetParamDesc lbl_8052A580[] = {
 };
 
 GadgetClassDesc lbl_8052A6E8 = {
-    "ELEC_BAR", fn_80152434, fn_80152430, ElecBar::Instantiate, 0, 0, 0x7D3, 1, 0, 10, lbl_8052A580,
+    "ELEC_BAR", fn_80152434, fn_80152430, ElecBar::fn_801523DC, 0, 0, 0x7D3, 1, 0, 10, lbl_8052A580,
 };
 
 /* Hands the bar's line to a player whose two parts are close enough to it (name inferred; as in
  * CatchStick.cpp). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    ElecBarHitContext *context = static_cast<ElecBarHitContext *>(user);
+static void fn_80152164(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkElecBarHitContext_80150B4C *context = static_cast<UnkElecBarHitContext_80150B4C *>(user);
 
     if (hit.get() != 0 && context != 0) {
         if (fn_800B7828(hit)) {
@@ -676,7 +676,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
                     return;
                 }
             }
-            hit->PushCommand(new Player::TouchLineCommand(context->m_chara, context->m_line, 4));
+            hit->vf_0x10(new Player::TouchLineCommand(context->m_chara, context->m_line, 4));
         }
     }
 }
@@ -688,7 +688,7 @@ ElecBarSub::ElecBarSub(ElecBar *parent) : m_parent(parent) {
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ElecBarSub::OnCommand, this, _1)));
+                    boost::bind(&ElecBarSub::fn_80150BE0, this, _1)));
     m_model = new GadgetModelInfo(1, "BAR.BIN");
     m_model->fn_80162A68(0, 0);
     fn_8016239C(m_model, "mat1");
@@ -698,12 +698,12 @@ ElecBarSub::ElecBarSub(ElecBar *parent) : m_parent(parent) {
         fn_800C78D4(fn_80021B08(), m_chara, 0x40000, 10, 0, 0.5f * (10.0f * m_parent->m_params.scale),
                     2.0f, &lbl_805E07A0, &rotation, 0);
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(m_handle.get(), boost::bind(&ElecBarSub::OnColliDetect, this, _1));
+    fn_800F5980(m_handle.get(), boost::bind(&ElecBarSub::fn_80150A60, this, _1));
     m_chara->m_rotation.x = m_chara->m_rotation.z = 0.0f;
     m_line = boost::shared_ptr<Line>(new Line());
     m_height = 0.0f;
     m_state = 3;
-    UpdateMatrix();
+    fn_80150C54();
 }
 
 ElecBarSub::~ElecBarSub() {
@@ -713,7 +713,7 @@ ElecBarSub::~ElecBarSub() {
     }
 }
 
-void ElecBarSub::Tick(float dt) {
+void ElecBarSub::fn_80150E80(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -737,7 +737,7 @@ void ElecBarSub::Tick(float dt) {
     } else if (m_phase < m_parent->m_params.movingSecond) {
         if (m_state != 1) {
             m_handle->EnableContacts();
-            fn_800F5980(m_handle.get(), boost::bind(&ElecBarSub::OnColliDetect, this, _1));
+            fn_800F5980(m_handle.get(), boost::bind(&ElecBarSub::fn_80150A60, this, _1));
             UnkMaterialAnim_801621F0 *material1 = fn_801621F0(m_model, "mat1");
             UnkMaterialAnim_801621F0 *material2 = fn_801621F0(m_model, "mat2");
             SetColor(material1, 0xFF);
@@ -759,7 +759,7 @@ void ElecBarSub::Tick(float dt) {
             m_handle->DisableContacts();
             boost::shared_ptr<CharInfo> rider = m_rider.lock();
             if (rider.get() != 0) {
-                rider->PushCommand(new Player::StartActionCommand(4));
+                rider->vf_0x10(new Player::StartActionCommand(4));
             }
             UnkMaterialAnim_801621F0 *material1 = fn_801621F0(m_model, "mat1");
             UnkMaterialAnim_801621F0 *material2 = fn_801621F0(m_model, "mat2");
@@ -769,7 +769,7 @@ void ElecBarSub::Tick(float dt) {
         m_state = 2;
     }
 
-    UpdateMatrix();
+    fn_80150C54();
     fn_8015BE9C(m_handle.get(), dt);
 }
 
@@ -779,7 +779,7 @@ void ElecBarSub::fn_80150E24() {
     CopyRotation(m_chara->m_rotation, m_parent->m_rotation);
 }
 
-void ElecBarSub::UpdateMatrix() {
+void ElecBarSub::fn_80150C54() {
     Mtx34f matrix;
     Vec3f start(5.0f, 0.0f, 0.0f);
     Vec3f end(-5.0f, 0.0f, 0.0f);
@@ -808,10 +808,10 @@ void ElecBarSub::UpdateMatrix() {
     if (m_model != 0) {
         m_model->fn_801633DC(&matrix);
     }
-    m_handle->m_collider->SetOffset(&offset, -2);
+    m_handle->m_collider->vf_0x4C(&offset, -2);
 }
 
-void ElecBarSub::OnCommand(CharCommand &command) {
+void ElecBarSub::fn_80150BE0(CharCommand &command) {
     u32 type = command.TypeId();
     if (type == 0xB) {
         RideCommand *ride = dynamic_cast<RideCommand *>(&command);
@@ -823,12 +823,12 @@ void ElecBarSub::OnCommand(CharCommand &command) {
     }
 }
 
-void ElecBarSub::OnColliDetect(ColliDetectArgs &args) {
-    ElecBarHitContext context;
+void ElecBarSub::fn_80150A60(ColliDetectArgs &args) {
+    UnkElecBarHitContext_80150B4C context;
 
     context.m_chara = m_chara;
     context.m_line = m_line;
-    fn_8015AA84(args, HitCharacter, &context);
+    fn_8015AA84(args, fn_80152164, &context);
 }
 
 /* Not called anywhere: the linker strips it from the game. Retail pools the int-to-float constant

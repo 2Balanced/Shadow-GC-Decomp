@@ -77,21 +77,21 @@ class SecretDisk : public Gadget {
   public:
     SecretDisk(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SecretDisk();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the disk under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F9DE8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation and restarts the disk (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_802F9F38(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the positioned object (name inferred). */
-    void UpdatePosition();
+    void fn_802F9EB8();
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_802F9E6C(ColliDetectArgs &args);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECBF8;
+    static const char *lbl_805ECBFC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -108,28 +108,28 @@ SIZE_ASSERT(SecretDisk::SecretDisk, 0x58);
 
 namespace SecretDisk {
 
-const char *SecretDisk::s_fileName = "SECRETDISK.BIN";
-const char *SecretDisk::s_taskName = "SecretDisk";
+const char *SecretDisk::lbl_805ECBF8 = "SECRETDISK.BIN";
+const char *SecretDisk::lbl_805ECBFC = "SecretDisk";
 
 SecretDisk::SecretDisk(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECBFC;
     m_chara = fn_8015CD90(0x40, 4);
-    LoadFromOwner(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_802F9F38(owner);
+    m_model = fn_8015F800(1, lbl_805ECBF8);
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&SecretDisk::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&SecretDisk::fn_802F9E6C, this, _1));
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
     fn_80160A84(m_model.get(), 0, 1);
     m_sound = fn_802B4254(2, 0);
     fn_802B4510(m_sound.px, 1);
-    UpdatePosition();
+    fn_802F9EB8();
 }
 
 SecretDisk::~SecretDisk() {}
 
-void SecretDisk::Behave(float dt) {
+void SecretDisk::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -167,24 +167,24 @@ void SecretDisk::Behave(float dt) {
     }
     }
 
-    UpdatePosition();
+    fn_802F9EB8();
 }
 
-void SecretDisk::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdatePosition();
+void SecretDisk::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802F9F38(owner);
+    fn_802F9EB8();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-void SecretDisk::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SecretDisk::fn_802F9F38(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
 }
 
-void SecretDisk::UpdatePosition() {
+void SecretDisk::fn_802F9EB8() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -200,7 +200,7 @@ void SecretDisk::UpdatePosition() {
     }
 }
 
-void SecretDisk::OnColliDetect(ColliDetectArgs &args) {
+void SecretDisk::fn_802F9E6C(ColliDetectArgs &args) {
     if (m_state == 1 && fn_8015AC84(args)) {
         m_state = 2;
     }
@@ -209,14 +209,14 @@ void SecretDisk::OnColliDetect(ColliDetectArgs &args) {
 } // namespace SecretDisk
 
 extern "C" void fn_802F9E44(void) {
-    fn_8006B474(SecretDisk::SecretDisk::s_fileName, 1);
+    fn_8006B474(SecretDisk::SecretDisk::lbl_805ECBF8, 1);
 }
 
 extern "C" void fn_802F9E40(void) {}
 
 namespace SecretDisk {
 
-void SecretDisk::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SecretDisk::fn_802F9DE8(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SecretDisk(parent, owner);
 }
@@ -224,6 +224,6 @@ void SecretDisk::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace SecretDisk
 
 GadgetClassDesc lbl_8055A5BC = {
-    "SECRET DISK", fn_802F9E44, fn_802F9E40, SecretDisk::SecretDisk::Instantiate, 0, 0, 0x1453, 1, 0, 10,
+    "SECRET DISK", fn_802F9E44, fn_802F9E40, SecretDisk::SecretDisk::fn_802F9DE8, 0, 0, 0x1453, 1, 0, 10,
     0,
 };

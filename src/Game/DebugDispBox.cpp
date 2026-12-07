@@ -15,12 +15,12 @@ DebugDispBox::DebugDispBox(const Vec3f &center, const Vec3f &size, const Vec3f &
     m_axis = axis;
 }
 
-void DebugDispBox::Draw() {
-    Render(fn_800169F8(&m_box.m_center), fn_800169F8(&m_box.m_size), m_box.m_rotation, m_color,
+void DebugDispBox::vf_0x0C() {
+    fn_802E2080(fn_800169F8(&m_box.m_center), fn_800169F8(&m_box.m_size), m_box.m_rotation, m_color,
            m_axis);
 }
 
-void DebugDispBox::Render(const Vec3f &center, const Vec3f &size, const Vec3f &rotation,
+void DebugDispBox::fn_802E2080(const Vec3f &center, const Vec3f &size, const Vec3f &rotation,
                           const UnkColor_8040D2D8 &color, int axis) {
     RpClump *clump;
     Mtx34f matrix;

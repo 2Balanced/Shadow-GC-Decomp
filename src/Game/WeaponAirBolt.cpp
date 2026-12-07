@@ -11,14 +11,14 @@
 
 using Effect::System::EffectElement;
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 
 /* A kind of shot (see Game/ArkCannon.cpp): the function at 0x8 fires one and the float at 0x10 is
  * its range (names inferred). */
 struct UnkBulletType_8051DD8C {
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ u32 field_0x4;
-    /* 0x08 */ void (*fire)(ShotInfo *info);
+    /* 0x08 */ void (*fire)(UnkShotInfo_80051D10 *info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float range;
 };
@@ -28,7 +28,7 @@ extern UnkBulletType_8051DD8C lbl_8051DD8C;
 extern "C" {
 /* Builds the shot of a weapon from a muzzle matrix toward a locked target (see
  * Game/WeaponWormShooter.cpp). */
-ShotInfo fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
+UnkShotInfo_80051D10 fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
                      const boost::shared_ptr<LockonTarget> &target);
 /* Sets the colour of a lock-on weapon's target marks, and whether it is locking on (behaviour
  * inferred; see Game/WeaponSpecialSatelliteLaser.cpp). */
@@ -67,7 +67,7 @@ AirBolt::~AirBolt() {
     }
 }
 
-void AirBolt::Tick(float dt) {
+void AirBolt::vf_0x10(float dt) {
     fn_8005FAF0();
     fn_8005F854(&m_muzzles[6], lbl_8051DD8C.range);
     fn_8005FACC(dt);
@@ -86,7 +86,7 @@ void AirBolt::Tick(float dt) {
 
 float AirBolt::vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index) {
     const UnkMatrix_800B1304 *muzzle = &m_muzzles[index];
-    lbl_8051DD8C.fire(&(ShotInfo &)fn_800690E4(this, muzzle, target));
+    lbl_8051DD8C.fire(&(UnkShotInfo_80051D10 &)fn_800690E4(this, muzzle, target));
     fn_802CCDDC(muzzle);
     fn_8005F878(1);
     return 0.25f;
@@ -103,7 +103,7 @@ void AirBolt::fn_802CCDDC(const Mtx34f *muzzle) {
     fn_801D53C4(fn_80053164(), 0x201E, &position, 0, 1, 0, 0);
 }
 
-boost::shared_ptr<WeaponLockonBase> AirBolt::Create(const boost::weak_ptr<CharInfo> &owner,
+boost::shared_ptr<WeaponLockonBase> AirBolt::fn_802CCC04(const boost::weak_ptr<CharInfo> &owner,
                                                     const UnkMatrix_800B1304 *muzzles) {
     boost::shared_ptr<WeaponLockonBase> weapon(new AirBolt(owner, muzzles));
     return weapon;

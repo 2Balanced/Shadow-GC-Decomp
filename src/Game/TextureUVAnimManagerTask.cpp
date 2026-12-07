@@ -39,19 +39,19 @@ void fn_80039B94(RpClump *clump, float dt, float frame);
 }
 
 /* A clump the manager animates and how often its name was added (struct name unknown). */
-struct UnkUVAnimClump {
+struct UnkUVAnimClump_801EB5CC {
     /* 0x0 */ RpClump *m_clump;
     /* 0x4 */ s32 m_count;
 
     /* An empty destructor: written out, the pair's destructor is called out of line from the tree
      * (retail calls it there). */
-    ~UnkUVAnimClump() {}
+    ~UnkUVAnimClump_801EB5CC() {}
 };
 
 /* The manager of the clumps whose UV animations play (class name unknown; see Game/HintRing.cpp). */
 class UnkUVAnimManager_801EB994 {
   public:
-    typedef std::map<std::string, UnkUVAnimClump> ClumpMap;
+    typedef std::map<std::string, UnkUVAnimClump_801EB5CC> ClumpMap;
 
     UnkUVAnimManager_801EB994();
     ~UnkUVAnimManager_801EB994();
@@ -81,11 +81,11 @@ class TextureUVAnimManagerTask : public Task {
     virtual ~TextureUVAnimManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8DB8;
 };
 SIZE_ASSERT(TextureUVAnimManagerTask, 0x28);
 
-const char *TextureUVAnimManagerTask::s_taskName = "TextureUVAnimManagerTask";
+const char *TextureUVAnimManagerTask::lbl_805E8DB8 = "TextureUVAnimManagerTask";
 
 /* Not called anywhere: the linker strips it from the game. Retail's .rodata has the allocation
  * failure message before the tree's length error, the order of a unit that uses it before the
@@ -117,7 +117,7 @@ struct UnkUVAnimClumpValue {
         /* 0x4 */ s32 m_count;
     };
 
-    UnkUVAnimClumpValue(const std::string &name, const UnkUVAnimClump &entry) : first(name) {
+    UnkUVAnimClumpValue(const std::string &name, const UnkUVAnimClump_801EB5CC &entry) : first(name) {
         second.m_clump = entry.m_clump;
         second.m_count = entry.m_count;
     }
@@ -132,7 +132,7 @@ bool fn_801EB660(UnkUVAnimManager_801EB994 *manager, const std::string &name, Rp
         (*it).second.m_count++;
         return false;
     }
-    UnkUVAnimClump entry;
+    UnkUVAnimClump_801EB5CC entry;
     entry.m_clump = clump;
     entry.m_count = 1;
     if (false) {
@@ -155,7 +155,7 @@ void fn_801EB550(UnkUVAnimManager_801EB994 *manager, const std::string &name) {
 }
 
 TextureUVAnimManagerTask::TextureUVAnimManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8DB8;
 }
 
 TextureUVAnimManagerTask::~TextureUVAnimManagerTask() {}

@@ -123,9 +123,9 @@ CollisionResultList *fn_800CFDE4(const boost::shared_ptr<CollisionResultList> *h
 }
 
 /* The current request on the camera unit of a screen (out of line here). */
-inline boost::shared_ptr<CameraRequest> GetCurrentRequest(UnkCameraManager_80009548 *manager,
+inline boost::shared_ptr<CameraRequest> fn_801CCC34(UnkCameraManager_80009548 *manager,
                                                           int index) {
-    return fn_8000D0F0(manager, index)->GetCurrentRequest();
+    return fn_8000D0F0(manager, index)->fn_80270950();
 }
 
 /* The game sets these in __sinit rather than in .sdata, as an initializer that is not a constant
@@ -140,11 +140,11 @@ static const float lbl_805EF92C = DynamicFloat(15.0f);
 // lbl_805EF930: fade near
 static const float lbl_805EF930 = DynamicFloat(6.0f);
 
-const char *StageCameraPostProcess::s_taskName = "StageCameraPostProcess";
+const char *StageCameraPostProcess::lbl_805E87A8 = "StageCameraPostProcess";
 
 StageCameraPostProcess::StageCameraPostProcess(Task *parent, StageCameraManager *manager)
     : Task(parent), m_manager(manager), m_enabled(false), m_playerFaded(false) {
-    m_name = s_taskName;
+    m_name = lbl_805E87A8;
     m_hidden.clear();
     m_blocking.clear();
     m_hidden.reserve(8);
@@ -153,12 +153,12 @@ StageCameraPostProcess::StageCameraPostProcess(Task *parent, StageCameraManager 
 
 StageCameraPostProcess::~StageCameraPostProcess() {}
 
-void StageCameraPostProcess::Reset() {
+void StageCameraPostProcess::fn_801CCC7C() {
     if (m_playerFaded) {
         boost::shared_ptr<CharInfo> chara =
-            fn_800A8C54(fn_80074194(), m_manager->GetPlayer()).lock();
+            fn_800A8C54(fn_80074194(), m_manager->fn_801C94D4()).lock();
         if (chara.get() != 0) {
-            chara->PushCommand(new SetTransparentCommand(false, 1.0f, m_manager->GetPlayer()));
+            chara->vf_0x10(new SetTransparentCommand(false, 1.0f, m_manager->fn_801C94D4()));
         }
         m_playerFaded = false;
     }
@@ -166,7 +166,7 @@ void StageCameraPostProcess::Reset() {
          it != m_hidden.end(); ++it) {
         boost::shared_ptr<CharInfo> chara = it->lock();
         if (chara.get() != 0) {
-            chara->PushCommand(new SetTransparentCommand(false, 1.0f, m_manager->GetPlayer()));
+            chara->vf_0x10(new SetTransparentCommand(false, 1.0f, m_manager->fn_801C94D4()));
         }
     }
     m_hidden.clear();
@@ -179,10 +179,10 @@ void StageCameraPostProcess::Reset() {
 #pragma opt_loop_invariants off
 void StageCameraPostProcess::Tick(float dt) {
     if (m_enabled) {
-        int player = m_manager->GetPlayer();
+        int player = m_manager->fn_801C94D4();
         boost::shared_ptr<CharInfo> chara = fn_800A8C54(fn_80074194(), player).lock();
         if (chara.get() != 0) {
-            boost::shared_ptr<CameraRequest> request = GetCurrentRequest(fn_80009548(), player);
+            boost::shared_ptr<CameraRequest> request = fn_801CCC34(fn_80009548(), player);
             if (request.get() != 0 && request->m_priority >= 0 && request->m_priority <= 0x400) {
                 std::vector<boost::weak_ptr<CharInfo> >::iterator last;
                 const Vec3f *eye = fn_80010244(fn_80009548(), player);
@@ -196,10 +196,10 @@ void StageCameraPostProcess::Tick(float dt) {
                     } else {
                         alpha = (distance - lbl_805EF930) / (lbl_805EF92C - lbl_805EF930);
                     }
-                    chara->PushCommand(new SetTransparentCommand(true, alpha, player));
+                    chara->vf_0x10(new SetTransparentCommand(true, alpha, player));
                     m_playerFaded = true;
                 } else if (m_playerFaded) {
-                    chara->PushCommand(new SetTransparentCommand(false, 1.0f, player));
+                    chara->vf_0x10(new SetTransparentCommand(false, 1.0f, player));
                     m_playerFaded = false;
                 }
                 {
@@ -220,7 +220,7 @@ void StageCameraPostProcess::Tick(float dt) {
                 }
                 last = m_hidden.end();
                 m_hidden.erase(std::remove_if(m_hidden.begin(), m_hidden.end(),
-                                              boost::bind(&StageCameraPostProcess::Restore, this, _1)),
+                                              boost::bind(&StageCameraPostProcess::fn_801CC2FC, this, _1)),
                                last);
                 s32 index;
                 std::vector<boost::shared_ptr<CharInfo> >::iterator it;
@@ -233,7 +233,7 @@ void StageCameraPostProcess::Tick(float dt) {
                         }
                     }
                     if (hidden == m_hidden.end()) {
-                        (*it)->PushCommand(new SetTransparentCommand(true, 0.4f, index));
+                        (*it)->vf_0x10(new SetTransparentCommand(true, 0.4f, index));
                         m_hidden.push_back(boost::weak_ptr<CharInfo>(*it));
                     }
                 }
@@ -244,13 +244,13 @@ void StageCameraPostProcess::Tick(float dt) {
 }
 #pragma opt_loop_invariants reset
 
-bool StageCameraPostProcess::Restore(boost::weak_ptr<CharInfo> hidden) {
+bool StageCameraPostProcess::fn_801CC2FC(boost::weak_ptr<CharInfo> hidden) {
     boost::shared_ptr<CharInfo> chara = hidden.lock();
     if (chara.get() != 0) {
         std::vector<boost::shared_ptr<CharInfo> >::iterator it =
             std::find(m_blocking.begin(), m_blocking.end(), chara);
         if (it == m_blocking.end()) {
-            chara->PushCommand(new SetTransparentCommand(false, 1.0f, m_manager->GetPlayer()));
+            chara->vf_0x10(new SetTransparentCommand(false, 1.0f, m_manager->fn_801C94D4()));
             return true;
         }
         return false;

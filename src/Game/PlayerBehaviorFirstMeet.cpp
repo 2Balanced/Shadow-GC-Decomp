@@ -74,25 +74,25 @@ class FirstMeet : public Behavior {
     FirstMeet(const boost::shared_ptr<PlayerBase> &player);
     virtual ~FirstMeet();
     virtual bool vf_0x0C();
-    virtual void Enter();
-    virtual void Leave();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_801FBEB8(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_801FBEB4();
 
     /* Method names are inferred. */
     bool fn_801FCBC0();
-    void Begin();
-    void End();
-    void StartCamera();
-    void OnSwitch(CameraModeUser::SwitchEventArgs &args);
-    void OnUpdate(CameraModeUser::UpdateEventArgs &args);
-    void Apply();
+    void fn_801FCB4C();
+    void fn_801FCAFC();
+    void fn_801FC614();
+    void fn_801FC040(CameraModeUser::SwitchEventArgs &args);
+    void fn_801FC020(CameraModeUser::UpdateEventArgs &args);
+    void fn_801FBF00();
 
-    static const char *s_name;
+    static const char *lbl_805E9120;
 
     /* 0x1C */ boost::shared_ptr<Npc::Npc> m_npc;
     /* 0x24 */ UnkCameraData_80012510 *m_data;
@@ -108,9 +108,9 @@ SIZE_ASSERT(FirstMeet, 0x44);
 // lbl_804EBE00: camera paths
 static const s32 lbl_804EBE00[20] = {-1, 10, 12, 8, 10, 6, 6, 10, 12, 10, 12, 13, 6, -1, -1};
 
-const char *FirstMeet::s_name = "FirstMeet";
+const char *FirstMeet::lbl_805E9120 = "FirstMeet";
 
-FirstMeet::FirstMeet(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x24) {
+FirstMeet::FirstMeet(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E9120, 0x24) {
     m_npc = boost::dynamic_pointer_cast<Npc::Npc>(player);
     m_data = 0;
 }
@@ -121,19 +121,19 @@ bool FirstMeet::vf_0x0C() {
     return true;
 }
 
-void FirstMeet::Enter() {
+void FirstMeet::vf_0x10() {
     m_active = 0;
 }
 
-void FirstMeet::Leave() {
-    End();
+void FirstMeet::vf_0x14() {
+    fn_801FCAFC();
 }
 
 void FirstMeet::vf_0x18(CharCommand *command) {}
 
-void FirstMeet::Update(float dt) {
+void FirstMeet::vf_0x1C(float dt) {
     if (!m_active && fn_801FCBC0()) {
-        Begin();
+        fn_801FCB4C();
     }
     fn_80079720(m_player.get());
     fn_8009728C(&m_player, 0);
@@ -155,15 +155,15 @@ bool FirstMeet::fn_801FCBC0() {
     return false;
 }
 
-void FirstMeet::Begin() {
+void FirstMeet::fn_801FCB4C() {
     m_active = 1;
     fn_80175EEC(fn_80074470(), 4, 0);
     m_player.get()->m_motion->vf_0x10(0x2E, 0.0f);
-    StartCamera();
+    fn_801FC614();
     fn_80204240(reinterpret_cast<UnkNpcFields_8032D0FC *>(m_npc.get())->m_kind);
 }
 
-void FirstMeet::End() {
+void FirstMeet::fn_801FCAFC() {
     if (m_active) {
         m_active = 0;
         fn_801CEAD4(&m_handle);
@@ -172,7 +172,7 @@ void FirstMeet::End() {
     }
 }
 
-void FirstMeet::StartCamera() {
+void FirstMeet::fn_801FC614() {
     void *loader = fn_800122D4();
     void *resource = fn_80078C4C(m_npc.get());
     s32 index = lbl_804EBE00[reinterpret_cast<UnkNpcFields_8032D0FC *>(m_npc.get())->m_kind];
@@ -184,10 +184,10 @@ void FirstMeet::StartCamera() {
     if (m_mode.get() != 0) {
         fn_800A6A24(&m_mode.get()->m_onSwitch,
                     &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                        boost::bind(&FirstMeet::OnSwitch, this, _1)));
+                        boost::bind(&FirstMeet::fn_801FC040, this, _1)));
         fn_800A673C(&m_mode.get()->m_onUpdate,
                     &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                        boost::bind(&FirstMeet::OnUpdate, this, _1)));
+                        boost::bind(&FirstMeet::fn_801FC020, this, _1)));
     }
     if (m_data != 0) {
         m_time = m_data->m_startTime;
@@ -195,16 +195,16 @@ void FirstMeet::StartCamera() {
     m_handle = fn_801CED24(boost::shared_ptr<CameraMode>(m_mode), 0, 0, 0, 0, 0, 1);
 }
 
-void FirstMeet::OnSwitch(CameraModeUser::SwitchEventArgs &args) {
-    Apply();
+void FirstMeet::fn_801FC040(CameraModeUser::SwitchEventArgs &args) {
+    fn_801FBF00();
 }
 
-void FirstMeet::OnUpdate(CameraModeUser::UpdateEventArgs &args) {
-    Apply();
+void FirstMeet::fn_801FC020(CameraModeUser::UpdateEventArgs &args) {
+    fn_801FBF00();
 }
 
 /* Places the camera mode on the path, at the NPC (name inferred). */
-void FirstMeet::Apply() {
+void FirstMeet::fn_801FBF00() {
     if (m_data != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -219,15 +219,15 @@ void FirstMeet::Apply() {
     }
 }
 
-Behavior *FirstMeet::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *FirstMeet::fn_801FBEB8(const boost::shared_ptr<PlayerBase> &player) {
     return new FirstMeet(player);
 }
 
-void FirstMeet::Release() {}
+void FirstMeet::fn_801FBEB4() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds FirstMeet by (0x804FA558; keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804EC024 = {
-    Player::Behavior::FirstMeet::Create, Player::Behavior::FirstMeet::Release, 0};
+    Player::Behavior::FirstMeet::fn_801FBEB8, Player::Behavior::FirstMeet::fn_801FBEB4, 0};

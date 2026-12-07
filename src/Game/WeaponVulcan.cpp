@@ -15,7 +15,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -28,7 +28,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -53,7 +53,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804AE860[] = {
     {0x75, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804AE878[] = {
     {-1, 0x2328, 0x3D, 0x64, lbl_804AE860, 2},
 };
 
@@ -61,7 +61,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F2278[] = {0x2329, 0x2332};
 
 // lbl_804AE890: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AE890 = {s_effects, 1, lbl_805F2278, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804AE890 = {lbl_804AE878, 1, lbl_805F2278, 2};
 
 // lbl_804AE8A0: item effects
 static const UnkWeaponEffect_80063428 lbl_804AE8A0[] = {
@@ -82,16 +82,16 @@ class Vulcan : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804AE890);
     }
     virtual ~Vulcan();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Sets the model's state and plays the firing sound and effects. */
-    void PlayFireEffect();
+    void fn_800697B4();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_80069694(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_80069654();
 };
 SIZE_ASSERT(Vulcan, 0x3C);
 
@@ -109,31 +109,31 @@ Vulcan::~Vulcan() {
     delete m_model;
 }
 
-void Vulcan::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void Vulcan::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void Vulcan::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void Vulcan::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float Vulcan::Fire(const Vec3f *aim) {
+float Vulcan::vf_0x30(const Vec3f *aim) {
     fn_80051C34(5, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_800697B4();
     fn_8005EB94(1);
     return 1.0f / 12.0f;
 }
 
-float Vulcan::FireAt(const Vec3f *aim, const Vec3f *target) {
+float Vulcan::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(5, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_800697B4();
     fn_8005EB94(1);
     return 1.0f / 12.0f;
 }
 
-void Vulcan::PlayFireEffect() {
+void Vulcan::fn_800697B4() {
     m_model->fn_80063258(1);
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
@@ -146,7 +146,7 @@ void Vulcan::PlayFireEffect() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_80069750() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x3D, 0);
     fn_8006B50C(0x64, 0);
@@ -155,24 +155,24 @@ static void Initialize() {
     fn_8005B760(5);
 }
 
-static void Finalize() {
+static void fn_80069718() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(5);
 }
 
-Weapon::WeaponBase *Weapon::Vulcan::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::Vulcan::fn_80069694(const boost::weak_ptr<CharInfo> &owner) {
     return new Vulcan(owner);
 }
 
-Weapon::Item *Weapon::Vulcan::CreateItem() {
+Weapon::Item *Weapon::Vulcan::fn_80069654() {
     return new Item(&lbl_804AE8B8);
 }
 
 UnkWeaponTaskInfo lbl_8051F978 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00CC0400, 0, 0,
+    s_taskName, fn_80069750, fn_80069718, 0, 0, 0x80, 0x00CC0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F99C = {
-    s_taskName, Weapon::Vulcan::Instantiate, Weapon::Vulcan::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::Vulcan::fn_80069694, Weapon::Vulcan::fn_80069654, 0, Span(1.0f), Span(5.0f),
     0x28, 3, 0x2002, 0.5f, 0.3f, 0,
 };

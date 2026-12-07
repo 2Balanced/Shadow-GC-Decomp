@@ -52,7 +52,7 @@ struct UnkPlayerRecord_800A849C {
 /* A player's recent states (Game/PlayerHistory.cpp). */
 class UnkPlayerHistory_800A82C8 {
   public:
-    UnkPlayerRecord_800A849C *Get(int back);
+    UnkPlayerRecord_800A849C *fn_800A82C8(int back);
 };
 
 /* The NPC managers (class name unknown; constructor 0x80075070, destructor 0x80074FD4): its byte
@@ -220,7 +220,7 @@ class UnkTimers_8006FC34 {
     UnkTimers_8006FC34();
     ~UnkTimers_8006FC34();
     /* Adds count timers at 0. */
-    void Add(int count);
+    void fn_8006FAC0(int count);
     float &operator[](int index);
     /* Never called (it emits the vector's element access before operator[]). */
     float &Get(int index);
@@ -278,19 +278,19 @@ class NpcSonicType : public ControlBase {
     /* Moves the NPC along with the player, replaying its moves. */
     void fn_8006E014(float dt);
     /* Walks the NPC towards its destination. */
-    void Walk();
+    void fn_8006E4B8();
     void fn_8006E61C();
-    void Move(float dt);
-    void UpdateIdle(float dt);
+    void fn_8006E654(float dt);
+    void fn_8006E6B0(float dt);
     void fn_8006E774(float dt);
-    void UpdateAttack(float dt);
-    void UpdateState(float dt);
-    void UpdateDestination();
+    void fn_8006E984(float dt);
+    void fn_8006EE70(float dt);
+    void fn_8006EEF0();
     void fn_8006F238(float dt);
     void fn_8006F41C(float dt);
-    void UpdateTargets(float dt);
+    void fn_8006F494(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3EE8;
 
     /* 0x14 */ UnkTimers_8006FC34 m_timers;
     /* 0x20 */ s32 m_targetKind;
@@ -356,7 +356,7 @@ void WatchJump::Tick(float dt) {
         if (m_delay <= 0.0f) {
             m_delay = 0.0f;
             if (fn_80014E34(&Fields(m_npc.get())->m_flags, 1)) {
-                m_npc->PushCommand(new Player::StartJumpCommand(4));
+                m_npc->vf_0x10(new Player::StartJumpCommand(4));
                 m_phase++;
             } else {
                 m_flags |= 1;
@@ -367,7 +367,7 @@ void WatchJump::Tick(float dt) {
         m_time -= dt;
         if (m_time <= 0.0f) {
             m_time = 0.0f;
-            m_npc->PushCommand(new Player::EndJumpCommand(4));
+            m_npc->vf_0x10(new Player::EndJumpCommand(4));
             m_flags |= 1;
         }
         if (fn_8006CD78(Fields(m_npc.get())->m_stateBits, 2)) {
@@ -387,7 +387,7 @@ AttackJump::AttackJump(AttackJump **slot, const shared_ptr<Npc> &npc, const weak
     m_phase = 0;
     if (!fn_80014E34(&Fields(m_npc.get())->m_flags, 2) || !m_homing) {
         if (fn_80014E34(&Fields(m_npc.get())->m_flags, 1)) {
-            m_npc->PushCommand(new Player::StartJumpCommand(4));
+            m_npc->vf_0x10(new Player::StartJumpCommand(4));
         } else {
             m_flags |= 1;
         }
@@ -408,14 +408,14 @@ void AttackJump::Tick(float dt) {
     if (m_time >= 0.0f) {
         m_time -= dt;
         if (m_time <= 0.0f) {
-            m_npc->PushCommand(new Player::EndJumpCommand(4));
+            m_npc->vf_0x10(new Player::EndJumpCommand(4));
             m_flags |= 1;
             return;
         }
     }
     if (fn_800B7B58(m_npc)) {
         if (m_homing) {
-            m_npc->PushCommand(new Player::HomingAttackCommand(m_target, 4));
+            m_npc->vf_0x10(new Player::HomingAttackCommand(m_target, 4));
         }
         m_flags |= 1;
     }
@@ -429,7 +429,7 @@ UnkTimers_8006FC34::UnkTimers_8006FC34() {
 
 UnkTimers_8006FC34::~UnkTimers_8006FC34() {}
 
-void UnkTimers_8006FC34::Add(int count) {
+void UnkTimers_8006FC34::fn_8006FAC0(int count) {
     while (count-- > 0) {
         float zero = 0.0f;
         m_values.push_back(zero);
@@ -448,16 +448,16 @@ namespace {
 
 /* The limits of the timers (retail keeps the zero in .sdata, hence explicit_zero_data). */
 #pragma explicit_zero_data on
-float s_one = 1.0f;
-float s_zero = 0.0f;
+float lbl_805E3EE0 = 1.0f;
+float lbl_805E3EE4 = 0.0f;
 #pragma explicit_zero_data reset
 
-const char *NpcSonicType::s_taskName = "NpcSonicType";
+const char *NpcSonicType::lbl_805E3EE8 = "NpcSonicType";
 
-NpcSonicType::NpcSonicType(const shared_ptr<PlayerBase> &player) : ControlBase(player, s_taskName, 2) {
+NpcSonicType::NpcSonicType(const shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E3EE8, 2) {
     fn_80014E04(&m_flags);
     m_npc = boost::dynamic_pointer_cast<Npc>(m_player);
-    m_timers.Add(3);
+    m_timers.fn_8006FAC0(3);
     m_targetKind = 0;
     m_attackJump = 0;
 }
@@ -489,11 +489,11 @@ void NpcSonicType::vf_0x14(float dt) {
         fn_8009EBA4(m_npc->m_task, &Player::Control::InitializeArgs(0));
         return;
     }
-    UpdateTargets(dt);
+    fn_8006F494(dt);
     fn_8006F238(dt);
-    UpdateDestination();
-    UpdateState(dt);
-    Move(dt);
+    fn_8006EEF0();
+    fn_8006EE70(dt);
+    fn_8006E654(dt);
     fn_8006F754()->SetActive(true);
 }
 
@@ -501,20 +501,20 @@ void NpcSonicType::vf_0x14(float dt) {
  * loaded as in retail, and copy propagation is off for the function, which keeps retail's
  * registers with it there (wave 41, probes/Game_NpcControlSonicType_W41.py). */
 #pragma opt_propagation off
-void NpcSonicType::UpdateTargets(float dt) {
+void NpcSonicType::fn_8006F494(float dt) {
     shared_ptr<Target> target = Fields(m_npc.get())->m_aim->vf_0x28().lock();
     fn_8006127C(&m_flags, 2);
     if (target && m_state != 3) {
         int kind = 0;
         if (target->m_flags & 0x18) {
             float distance =
-                fn_8040D180(&(const Vec3f &)target->GetPosition(&m_npc->m_position), &m_npc->m_position);
+                fn_8040D180(&(const Vec3f &)target->vf_0x08(&m_npc->m_position), &m_npc->m_position);
             if (distance < 2500.0f) {
                 kind = 2;
             }
         } else if (target->m_flags & 0x600000) {
             float distance =
-                fn_8040D180(&(const Vec3f &)target->GetPosition(&m_npc->m_position), &m_npc->m_position);
+                fn_8040D180(&(const Vec3f &)target->vf_0x08(&m_npc->m_position), &m_npc->m_position);
             if (distance < target->m_radius * target->m_radius) {
                 kind = 2;
             }
@@ -522,7 +522,7 @@ void NpcSonicType::UpdateTargets(float dt) {
             if (Fields(m_npc.get())->m_kind != 9 && fn_8006F754()->field_0xC &&
                 fn_8020D2A8(fn_80073A08(m_npc.get())) != 1) {
                 float distance =
-                    fn_8040D180(&(const Vec3f &)target->GetPosition(&m_npc->m_position), &m_npc->m_position);
+                    fn_8040D180(&(const Vec3f &)target->vf_0x08(&m_npc->m_position), &m_npc->m_position);
                 if (distance < 10000.0f) {
                     kind = 1;
                     fn_80014E1C(&m_flags, 2);
@@ -533,13 +533,13 @@ void NpcSonicType::UpdateTargets(float dt) {
             if (i != kind) {
                 float &timer = m_timers[i];
                 timer -= dt;
-                timer = fn_80070494(timer, s_zero);
+                timer = fn_80070494(timer, lbl_805E3EE4);
             }
         }
         if (kind != 0) {
             float &timer = m_timers[kind];
             timer += dt;
-            timer = fn_800704AC(timer, s_one);
+            timer = fn_800704AC(timer, lbl_805E3EE0);
             if (timer >= 1.0f) {
                 m_target = target;
                 m_targetKind = kind;
@@ -557,7 +557,7 @@ void NpcSonicType::fn_8006F41C(float dt) {
     for (int i = 0; i < 3; i++) {
         float &timer = m_timers[i];
         timer -= dt;
-        timer = fn_80070494(timer, s_zero);
+        timer = fn_80070494(timer, lbl_805E3EE4);
     }
 }
 
@@ -565,8 +565,8 @@ void NpcSonicType::fn_8006F41C(float dt) {
 void NpcSonicType::fn_8006F238(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
     if (fn_80073708(m_npc.get()) && leader) {
-        UnkPlayerRecord_800A849C *now = Fields(leader.get())->m_history->Get(0);
-        UnkPlayerRecord_800A849C *before = Fields(leader.get())->m_history->Get(1);
+        UnkPlayerRecord_800A849C *now = Fields(leader.get())->m_history->fn_800A82C8(0);
+        UnkPlayerRecord_800A849C *before = Fields(leader.get())->m_history->fn_800A82C8(1);
         if (fn_8006CD78(now->m_stateBits, 4) && !fn_8006CD78(before->m_stateBits, 4)) {
             float delay;
             switch (m_state) {
@@ -590,9 +590,9 @@ void NpcSonicType::fn_8006F238(float dt) {
     }
 }
 
-void NpcSonicType::UpdateDestination() {
+void NpcSonicType::fn_8006EEF0() {
     if (fn_801E7094(&m_target)) {
-        fn_800091D0(&m_destination, &(const Vec3f &)m_target.lock()->GetPosition(&m_npc->m_position));
+        fn_800091D0(&m_destination, &(const Vec3f &)m_target.lock()->vf_0x08(&m_npc->m_position));
         return;
     }
     if (fn_80073708(m_npc.get())) {
@@ -635,13 +635,13 @@ void NpcSonicType::UpdateDestination() {
     fn_800091D0(&m_destination, &m_home);
 }
 
-void NpcSonicType::UpdateState(float dt) {
+void NpcSonicType::fn_8006EE70(float dt) {
     if (fn_801E7094(&m_target)) {
-        UpdateAttack(dt);
+        fn_8006E984(dt);
     } else if (fn_80073708(m_npc.get())) {
         fn_8006E774(dt);
     } else {
-        UpdateIdle(dt);
+        fn_8006E6B0(dt);
     }
 }
 
@@ -655,7 +655,7 @@ void NpcSonicType::UpdateState(float dt) {
  * temporaries) and writes to its player parameter, which keeps the inlined argument in a
  * variable loaded first: tools/colsim.py on the traced graph wanted exactly that numbering
  * (player, table, kind). The temporary's address then goes straight to r5 as in retail. */
-void NpcSonicType::UpdateAttack(float dt) {
+void NpcSonicType::fn_8006E984(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)Sub(&m_destination, &m_npc->m_position));
     Vec3f across;
@@ -703,7 +703,7 @@ void NpcSonicType::UpdateAttack(float dt) {
                     if (vertical >= 20.0f) {
                         fn_8006127C(&m_flags, 3);
                     } else if (horizontal < 30.0f) {
-                        m_npc->PushCommand(new Player::StartAttackCommand(4));
+                        m_npc->vf_0x10(new Player::StartAttackCommand(4));
                         m_state = 1;
                     }
                 }
@@ -768,14 +768,14 @@ void NpcSonicType::fn_8006E774(float dt) {
     }
     case 3:
     default:
-        if (fn_8040CF2C(&Fields(leader.get())->m_history->Get(0)->field_0x0) < 0.9f) {
+        if (fn_8040CF2C(&Fields(leader.get())->m_history->fn_800A82C8(0)->field_0x0) < 0.9f) {
             m_state = 2;
         }
         break;
     }
 }
 
-void NpcSonicType::UpdateIdle(float dt) {
+void NpcSonicType::fn_8006E6B0(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)Sub(&m_destination, &m_npc->m_position));
     fn_8040F990(0, &offset, &offset, &(const Vec3f &)fn_80079698(m_npc.get()));
@@ -799,7 +799,7 @@ void NpcSonicType::UpdateIdle(float dt) {
     }
 }
 
-void NpcSonicType::Move(float dt) {
+void NpcSonicType::fn_8006E654(float dt) {
     switch (m_state) {
     case 0:
         break;
@@ -807,7 +807,7 @@ void NpcSonicType::Move(float dt) {
         fn_8006E61C();
         break;
     case 2:
-        Walk();
+        fn_8006E4B8();
         break;
     case 3:
         fn_8006E014(dt);
@@ -818,11 +818,11 @@ void NpcSonicType::Move(float dt) {
 // fn_8006E61C: walk if idle
 void NpcSonicType::fn_8006E61C() {
     if (m_npc && !m_attackJump) {
-        Walk();
+        fn_8006E4B8();
     }
 }
 
-void NpcSonicType::Walk() {
+void NpcSonicType::fn_8006E4B8() {
     if (!m_npc) {
         return;
     }
@@ -845,7 +845,7 @@ void NpcSonicType::Walk() {
     if (fn_8040CF2C(&direction) < speed * speed) {
         fn_800091D0(&direction, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&direction), speed));
     }
-    m_npc->PushCommand(new AccelerateInputCommand(direction, 4));
+    m_npc->vf_0x10(new AccelerateInputCommand(direction, 4));
 }
 
 /* The limits of the follow rate (in .sdata, as above). */
@@ -859,7 +859,7 @@ float lbl_805E3EF0 = 1.0f;
 // fn_8006E014: follow move
 void NpcSonicType::fn_8006E014(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
-    if (!m_npc->IsWeaponHidden() && leader) {
+    if (!m_npc->vf_0x3C() && leader) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)Sub(&leader->m_position, &m_npc->m_position));
     float facing =
@@ -869,23 +869,23 @@ void NpcSonicType::fn_8006E014(float dt) {
         rate += 0.5f;
         rate = fn_80070460(rate, lbl_805E3EEC, lbl_805E3EF0);
         rate = pow(rate, 0.5);
-        UnkPlayerRecord_800A849C *record = Fields(leader.get())->m_history->Get(0);
+        UnkPlayerRecord_800A849C *record = Fields(leader.get())->m_history->fn_800A82C8(0);
         if (fn_8006CD78(Fields(m_npc.get())->m_stateBits, 2) && fn_8006CD78(record->m_stateBits, 2)) {
             Vec3f velocity;
             fn_800091EC(&velocity,
                         &(const Vec3f &)Sub(&record->field_0x24, &Fields(leader.get())->field_0x100));
             fn_8040CE38(&velocity, rate);
-            m_npc->PushCommand(new AccelerateCommand(velocity, 4));
+            m_npc->vf_0x10(new AccelerateCommand(velocity, 4));
             fn_80093BA0(&shared_ptr<PlayerBase>(m_npc), &(const Vec3f &)fn_8040CEE8(&velocity), 10.0f * dt);
         } else {
-            m_npc->PushCommand(new AccelerateInputCommand(record->field_0x0, 4));
+            m_npc->vf_0x10(new AccelerateInputCommand(record->field_0x0, 4));
         }
         if (fn_8006CD78(Fields(m_npc.get())->m_stateBits, 2) &&
             !fn_80014E34(&Fields(m_npc.get())->field_0xA4, 0)) {
             Vec3f toDestination;
             fn_800091EC(&toDestination, &(const Vec3f &)Sub(&m_destination, &m_npc->m_position));
             fn_8040F990(0, &toDestination, &toDestination, &(const Vec3f &)fn_80079698(m_npc.get()));
-            m_npc->PushCommand(new AccelerateCommand(fn_8040CDA8(&toDestination, 25.0f), 4));
+            m_npc->vf_0x10(new AccelerateCommand(fn_8040CDA8(&toDestination, 25.0f), 4));
         }
     }
     }
@@ -893,7 +893,7 @@ void NpcSonicType::fn_8006E014(float dt) {
 
 // fn_8006DE7C: face leader
 void NpcSonicType::fn_8006DE7C(const shared_ptr<PlayerBase> &leader) {
-    if (!m_npc->IsWeaponHidden() && leader) {
+    if (!m_npc->vf_0x3C() && leader) {
     Vec3f direction;
     fn_800091EC(&direction,
                 &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)Sub(&leader->m_position, &m_npc->m_position)));
@@ -913,7 +913,7 @@ void NpcSonicType::fn_8006DE7C(const shared_ptr<PlayerBase> &leader) {
     if (fn_80014E34(&m_flags, 0)) {
         Vec3f turn;
         fn_800091EC(&turn, &(const Vec3f &)fn_8040CDA8(&direction, 0.1f));
-        m_npc->PushCommand(new AccelerateInputCommand(turn, 4));
+        m_npc->vf_0x10(new AccelerateInputCommand(turn, 4));
     }
     }
 }

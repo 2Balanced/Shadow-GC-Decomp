@@ -22,7 +22,7 @@ using Player::PlayerBase;
 class Target {
   public:
     /* The point to aim at, as seen from a position (vtable slot 0x8). */
-    virtual Vec3f GetPosition(const Vec3f *from);
+    virtual Vec3f vf_0x08(const Vec3f *from);
 
     /* 0x04 */ u8 field_0x4[0x28 - 0x4];
     /* 0x28 */ boost::weak_ptr<CharInfo> m_owner; /* the character the target belongs to */
@@ -72,7 +72,7 @@ class Approach : public ControlBase {
     virtual void Leave(int nextId);
     virtual void vf_0x14(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E47E8;
 
     /* 0x14 */ s32 m_kind;
     /* 0x18 */ boost::weak_ptr<Target> m_target;
@@ -81,9 +81,9 @@ class Approach : public ControlBase {
 };
 SIZE_ASSERT(Approach, 0x2C);
 
-const char *Approach::s_name = "Approach";
+const char *Approach::lbl_805E47E8 = "Approach";
 
-Approach::Approach(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, s_name, 1) {}
+Approach::Approach(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E47E8, 1) {}
 
 Approach::~Approach() {}
 
@@ -119,23 +119,23 @@ void Approach::vf_0x14(float dt) {
     PlayerBase *player = m_player.get();
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((SubtractFn)fn_8040CD74)(
-                                &(const Vec3f &)target->GetPosition(&player->m_position),
+                                &(const Vec3f &)target->vf_0x08(&player->m_position),
                                 &player->m_position));
     direction.y = 0.0f;
     fn_8040CE74(&direction);
     float facing = fn_8040CF90(&direction, &(const Vec3f &)fn_800796DC(m_player.get()));
     fn_8040CE38(&direction, 0.5f);
-    m_player->PushCommand(new AccelerateInputCommand(direction, 1));
+    m_player->vf_0x10(new AccelerateInputCommand(direction, 1));
     if (facing >= 0.966f) {
         boost::shared_ptr<CharInfo> touched =
             fn_80095A10(Fields(m_player.get())->m_colli).lock();
         if (touched == owner) {
             switch (m_kind) {
             case 1:
-                m_player->PushCommand(new PickupObjectCommand(m_target, 2));
+                m_player->vf_0x10(new PickupObjectCommand(m_target, 2));
                 break;
             case 2:
-                m_player->PushCommand(new TurnOverCommand(m_target, 2));
+                m_player->vf_0x10(new TurnOverCommand(m_target, 2));
                 break;
             }
             fn_8009EBA4(Fields(m_player.get())->m_controller, &InitializeArgs(0));

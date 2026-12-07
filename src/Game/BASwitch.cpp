@@ -138,29 +138,29 @@ class BASwitch : public Gadget {
   public:
     BASwitch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BASwitch();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80301F6C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and switch id and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80302C24(UnkPlacement_800C9CD0 *owner);
     /* Places the models, the positioned object and the target (name inferred). */
-    void UpdatePosition();
+    void fn_80302B38();
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80302A64(AttackCallbackParam &param);
     /* Flips the switch (name inferred). */
     void fn_803028B0();
     /* Loads the three models and their particles (name inferred). */
-    void LoadModels();
+    void fn_80302410();
     /* Shows look 1 (off) or 2 (on) (name inferred). */
-    void SetLook(int look);
+    void fn_80302068(int look);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80301FF0(CharCommand &command);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECD68;
+    static const char *lbl_805ECD6C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -175,38 +175,38 @@ class BASwitch : public Gadget {
 };
 SIZE_ASSERT(BASwitch, 0x88);
 
-const char *BASwitch::s_fileName = "BASWITCH.BIN";
-const char *BASwitch::s_taskName = "BASwitch";
+const char *BASwitch::lbl_805ECD68 = "BASWITCH.BIN";
+const char *BASwitch::lbl_805ECD6C = "BASwitch";
 
 BASwitch::BASwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECD6C;
     m_chara = fn_8015CD90(0x8B, 4);
     fn_8015CF7C(m_chara.px);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&BASwitch::OnCommand, this, _1)));
-    ReadPlacement(owner);
-    LoadModels();
+                    boost::bind(&BASwitch::fn_80301FF0, this, _1)));
+    fn_80302C24(owner);
+    fn_80302410();
     m_sound = fn_802B4254(0, 0);
     fn_802B4510(m_sound.px, 1);
     m_target = fn_801E7128(m_chara, 0x80);
     if (fn_80301E1C(m_switchId)) {
         fn_801690D0(fn_800CB69C(), m_switchId, 1);
         fn_801608AC(m_models[0].px, 0, 2);
-        SetLook(2);
+        fn_80302068(2);
     } else {
         fn_801690D0(fn_800CB69C(), m_switchId, 0);
         fn_801608AC(m_models[0].px, 0, 1);
-        SetLook(1);
+        fn_80302068(1);
     }
-    UpdatePosition();
+    fn_80302B38();
 }
 
 BASwitch::~BASwitch() {
     fn_801E7108(&m_target);
 }
 
-void BASwitch::Behave(float dt) {
+void BASwitch::vf_0x10(float dt) {
     if (m_flags2.Test(1) && fn_80160040(m_models[0].px, 0)) {
         fn_801D54F4(fn_80053164(), 0x793A, m_chara.px, 0, 1);
         m_flags2.Clear(1);
@@ -235,15 +235,15 @@ void BASwitch::Behave(float dt) {
     case 2:
         break;
     }
-    UpdatePosition();
+    fn_80302B38();
 }
 
-void BASwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void BASwitch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80302C24(owner);
+    fn_80302B38();
 }
 
-void BASwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BASwitch::fn_80302C24(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -252,7 +252,7 @@ void BASwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags2.Clear();
 }
 
-void BASwitch::UpdatePosition() {
+void BASwitch::fn_80302B38() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -277,7 +277,7 @@ void BASwitch::UpdatePosition() {
     }
 }
 
-void BASwitch::OnAttack(AttackCallbackParam &param) {
+void BASwitch::fn_80302A64(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_timer > 0.0f) {
         return;
@@ -300,7 +300,7 @@ void BASwitch::fn_803028B0() {
     if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
         fn_801690D0(fn_800CB69C(), m_switchId, 0);
         fn_80160A84(m_models[0].px, 0, 1);
-        SetLook(1);
+        fn_80302068(1);
         boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), 0).lock();
         if (player.px != 0) {
             player->AddCount(-1, 0);
@@ -309,7 +309,7 @@ void BASwitch::fn_803028B0() {
     } else {
         fn_801690D0(fn_800CB69C(), m_switchId, 1);
         fn_80160A84(m_models[0].px, 0, 2);
-        SetLook(2);
+        fn_80302068(2);
         boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), 0).lock();
         if (player.px != 0) {
             player->AddCount(1, 0);
@@ -320,12 +320,12 @@ void BASwitch::fn_803028B0() {
     fn_801D54F4(fn_80053164(), 0x7939, m_chara.px, 0, 1);
 }
 
-void BASwitch::LoadModels() {
-    m_models[0] = fn_8015F800(1, s_fileName);
+void BASwitch::fn_80302410() {
+    m_models[0] = fn_8015F800(1, lbl_805ECD68);
     m_models[0]->fn_80162A68(0, 0);
-    m_models[1] = fn_8015F800(1, s_fileName);
+    m_models[1] = fn_8015F800(1, lbl_805ECD68);
     fn_801629D8(m_models[1].px, "blue", 0);
-    m_models[2] = fn_8015F800(1, s_fileName);
+    m_models[2] = fn_8015F800(1, lbl_805ECD68);
     fn_801629D8(m_models[2].px, "red", 0);
     m_models[0]->fn_80160C28(0);
     m_models[0]->fn_8015FF60();
@@ -334,7 +334,7 @@ void BASwitch::LoadModels() {
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&BASwitch::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&BASwitch::fn_80302A64, this, _1));
     }
     for (int i = 0; i < 3; i++) {
         if (m_models[i].px != 0) {
@@ -349,7 +349,7 @@ void BASwitch::LoadModels() {
     }
 }
 
-void BASwitch::SetLook(int look) {
+void BASwitch::fn_80302068(int look) {
     switch (look) {
     case 1:
         if (m_models[1].px != 0) {
@@ -382,7 +382,7 @@ void BASwitch::SetLook(int look) {
     }
 }
 
-void BASwitch::OnCommand(CharCommand &command) {
+void BASwitch::fn_80301FF0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14:
         if (!m_flags2.Test(0)) {
@@ -398,35 +398,35 @@ void BASwitch::OnCommand(CharCommand &command) {
 } // namespace BASwitch
 
 extern "C" void fn_80301FC8(void) {
-    fn_8006B474(BASwitch::BASwitch::s_fileName, 1);
+    fn_8006B474(BASwitch::BASwitch::lbl_805ECD68, 1);
 }
 
 extern "C" void fn_80301FC4(void) {}
 
 namespace BASwitch {
 
-void BASwitch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BASwitch::fn_80301F6C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BASwitch(parent, owner);
 }
 
 /* One entry of the BA switch state table: a switch id (-1 when free) and whether it is on, with
  * copies a save point keeps (struct and member names inferred). */
-struct SwitchState {
-    SwitchState();
+struct UnkSwitchState_80301F10 {
+    UnkSwitchState_80301F10();
 
     /* 0x0 */ s32 m_id;
     /* 0x4 */ s32 m_savedId;
     /* 0x8 */ bool m_on;
     /* 0x9 */ bool m_savedOn;
 };
-SIZE_ASSERT(SwitchState, 0xC);
+SIZE_ASSERT(UnkSwitchState_80301F10, 0xC);
 
 } // namespace BASwitch
 
 /* The BA switch states (name inferred). */
 // lbl_80584CE0: switch states
-static BASwitch::SwitchState lbl_80584CE0[4];
+static BASwitch::UnkSwitchState_80301F10 lbl_80584CE0[4];
 
 extern "C" {
 void fn_80301CD0(void);
@@ -446,7 +446,7 @@ void fn_80301F2C(void) {
 }
 }
 
-BASwitch::SwitchState::SwitchState() {
+BASwitch::UnkSwitchState_80301F10::UnkSwitchState_80301F10() {
     m_id = m_savedId = -1;
     m_on = m_savedOn = false;
 }
@@ -531,7 +531,7 @@ void fn_80301CD0(void) {
     }
 }
 
-/* Stage callbacks (in a stage table in .rodata): each clears or restores the table. */
+/* UnkStage_801E1A24 callbacks (in a stage table in .rodata): each clears or restores the table. */
 int fn_80301CAC(void) {
     fn_80301ED4();
     return 1;
@@ -554,5 +554,5 @@ int fn_80301C40(void) {
 }
 
 GadgetClassDesc lbl_8055AD78 = {
-    "BA Switch", fn_80301FC8, fn_80301FC4, BASwitch::BASwitch::Instantiate, 0, 0, 0x1900, 1, 0, 10, 0,
+    "BA Switch", fn_80301FC8, fn_80301FC4, BASwitch::BASwitch::fn_80301F6C, 0, 0, 0x1900, 1, 0, 10, 0,
 };

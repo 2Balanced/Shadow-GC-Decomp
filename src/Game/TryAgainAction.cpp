@@ -64,7 +64,7 @@ namespace StageAction {
 
 TryAgainAction::TryAgainAction() {
     m_state = 0;
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     fn_80203970(lbl_8057D6A0.field_0xA8, 1);
     lbl_8057D6A0.field_0x1C = 0.0f;
@@ -76,12 +76,12 @@ TryAgainAction::TryAgainAction() {
 TryAgainAction::~TryAgainAction() {
     lbl_8057D6A0.field_0x1C = 1.0f;
     fn_801FAAA4(fn_80109D64());
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 0;
     fn_802E3B3C();
 }
 
-void TryAgainAction::Execute() {
+void TryAgainAction::vf_0x08() {
     if (lbl_8057D6A0.field_0x125) {
         UnkObject_800BB74C *object = fn_800BB74C();
         object->field_0x9C = 0;

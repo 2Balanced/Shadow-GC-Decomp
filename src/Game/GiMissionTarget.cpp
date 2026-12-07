@@ -152,7 +152,7 @@ class GiMissionTargetImpl {
     GiMissionTargetImpl(int kind, int inverted);
     ~GiMissionTargetImpl();
     /* The Render's draw callback. */
-    void Draw(RednerDrawArgs &args);
+    void fn_802B4680(RednerDrawArgs &args);
 
     void SetNearDistance(float distance) {
         m_near = distance;
@@ -237,7 +237,7 @@ inline void Fill3(float *values, float value) {
 
 /* Sets the fade's other channels to 1 (name inferred). It calls inline functions, so GC/2.7 keeps
  * it out of line, as retail has it. */
-inline void ResetFade(UnkClumpFade_80027D5C *fade) {
+inline void fn_802B4E84(UnkClumpFade_80027D5C *fade) {
     Fill2(fade->field_0x10, 1.0f);
     Fill3(fade->field_0x18, 1.0f);
 }
@@ -251,7 +251,7 @@ GiMissionTargetImpl::GiMissionTargetImpl(int kind, int inverted)
 
 
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiMissionTargetImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiMissionTargetImpl::fn_802B4680, this, _1));
     m_clump = 0;
     m_frame = 0;
     m_fade = 0;
@@ -279,7 +279,7 @@ GiMissionTargetImpl::GiMissionTargetImpl(int kind, int inverted)
             m_fade = fade;
             if (m_fade != 0) {
                 m_fade->m_color[3] = 0.8f;
-                ResetFade(m_fade);
+                fn_802B4E84(m_fade);
                 fn_80038198(m_clump, m_fade);
             }
         }
@@ -301,7 +301,7 @@ GiMissionTargetImpl::~GiMissionTargetImpl() {
     }
 }
 
-void GiMissionTargetImpl::Draw(RednerDrawArgs &args) {
+void GiMissionTargetImpl::fn_802B4680(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible == 0) {
         return;
     }

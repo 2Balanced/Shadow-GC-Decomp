@@ -29,7 +29,7 @@ class EffectParticleExecUnit {
     EffectParticleExecUnit(const UnkParticle3DDesc_80427EC8 *desc, UnkEffectPool_8042A344 *pool);
     virtual ~EffectParticleExecUnit();
     /* Turns commands into executors until a wait (0x804281D4). */
-    void ParseCommands();
+    void fn_804281D4();
 
 #ifdef EFFECT_SYSTEM_FULL
     /* Particles live in the effect system's current pool. */
@@ -71,15 +71,15 @@ class EffectParticle : public EffectElement {
                    EffectManager *manager);
 #endif
     virtual ~EffectParticle();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Turns commands into executors until a wait (0x80427970). */
-    void ParseCommands();
+    void fn_80427970();
     /* Emits this update's particles (0x804272E8), and moves them and runs their commands
      * (0x80426FF4). */
-    void Generate(float dt);
-    void Move(float dt);
+    void fn_804272E8(float dt);
+    void fn_80426FF4(float dt);
 #else
     /* 0x054 */ u8 field_0x54[0xFC - 0x54];
 #endif

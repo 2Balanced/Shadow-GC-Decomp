@@ -41,14 +41,14 @@ class RangeTriangle : public RangeBase {
     const Vec3f *fn_80035E2C();
     Vec3f fn_80035F0C(int index);
 
-    virtual Vec3f GetRotation();
-    virtual RANGE_EXTENT GetExtent();
-    virtual const Vec3f *GetBaseRotation();
-    virtual void GetSize(float *x, float *y, float *z);
-    virtual void SetOffset(const Vec3f *offset);
-    virtual void SetBaseRotation(const Vec3f *rotation);
-    virtual void SetScale(const Vec3f *scale);
-    virtual void SetSize(float x, float y, float z);
+    virtual Vec3f vf_0x08();
+    virtual RANGE_EXTENT vf_0x0C();
+    virtual const Vec3f *vf_0x10();
+    virtual void vf_0x18(float *x, float *y, float *z);
+    virtual void vf_0x1C(const Vec3f *offset);
+    virtual void vf_0x20(const Vec3f *rotation);
+    virtual void vf_0x24(const Vec3f *scale);
+    virtual void vf_0x28(float x, float y, float z);
     virtual ~RangeTriangle();
     virtual bool vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
@@ -56,9 +56,9 @@ class RangeTriangle : public RangeBase {
     virtual bool vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x48(RangeBase *other);
     virtual bool vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs);
-    virtual void Update(const Vec3f *position, const Vec3f *rotation, s32 arg);
-    virtual void SetMatrix(Mtx34f *matrix);
-    virtual void UpdateBounds();
+    virtual void vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg);
+    virtual void vf_0x54(Mtx34f *matrix);
+    virtual void vf_0x58();
     virtual void vf_0x60();
 
     /* 0x2C */ RangeTriangle *m_prev;

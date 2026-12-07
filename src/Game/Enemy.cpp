@@ -71,7 +71,7 @@ bool fn_801A6944(UnkEnemyArea_8018A374 *area, const Vec3f *point);
  * inferred). */
 float fn_8040E99C(float angle);
 float fn_80016260(float x, float z);
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 /* Vector helpers (see AdjustCosRot.cpp and BlackBullCtrlUnit.cpp). */
 Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040D0AC(const Vec3f *v, float angle);
@@ -109,7 +109,7 @@ inline float Radians(float degrees) {
 /* The distance from the enemy to point on the ground plane (name inferred). */
 extern "C" float fn_8019B298(Enemy *enemy, const Vec3f *point) {
     Vec3f offset;
-    ConstructVector(&offset, *enemy->GetPosition());
+    ConstructVector(&offset, *enemy->fn_8017C690());
     fn_8040CE04(&offset, point);
     offset.y = 0.0f;
     return fn_8040CF50(&offset);
@@ -118,7 +118,7 @@ extern "C" float fn_8019B298(Enemy *enemy, const Vec3f *point) {
 /* The distance from the enemy to point (name inferred). */
 extern "C" float fn_8019B24C(Enemy *enemy, const Vec3f *point) {
     Vec3f offset;
-    ConstructVector(&offset, *enemy->GetPosition());
+    ConstructVector(&offset, *enemy->fn_8017C690());
     fn_8040CE04(&offset, point);
     return fn_8040CF50(&offset);
 }
@@ -126,7 +126,7 @@ extern "C" float fn_8019B24C(Enemy *enemy, const Vec3f *point) {
 /* The squared distance from the enemy to point (name inferred). */
 extern "C" float fn_8019B200(Enemy *enemy, const Vec3f *point) {
     Vec3f offset;
-    ConstructVector(&offset, *enemy->GetPosition());
+    ConstructVector(&offset, *enemy->fn_8017C690());
     fn_8040CE04(&offset, point);
     return fn_8040CF2C(&offset);
 }
@@ -155,7 +155,7 @@ extern "C" void fn_8019B0F8(Enemy *enemy, const Vec3f *rotation) {
 
 /* Turns the enemy's facing (field_0x84) toward direction (name inferred). */
 extern "C" void fn_8019B0B0(Enemy *enemy, const Vec3f *direction) {
-    Vec2f angles = fn_8040F760(direction);
+    UnkVec2f_8000A9E8 angles = fn_8040F760(direction);
     enemy->field_0x84.x = angles.x;
     enemy->field_0x84.y = angles.y;
     enemy->field_0x84.z = 0.0f;
@@ -175,11 +175,11 @@ extern "C" void fn_8019B000(Enemy *enemy, Vec3f *point, float range) {
 /* The character in reach of the enemy (field_0x40, the nearest character); true when it is in
  * the enemy's area (behaviour inferred). */
 inline bool InArea(UnkEnemyArea_8018A374 *area, void *key) {
-    return area->Contains(key);
+    return area->fn_801A68C0(key);
 }
 
 extern "C" bool fn_8019AF04(Enemy *enemy) {
-    Vec3f *position = enemy->GetPosition();
+    Vec3f *position = enemy->fn_8017C690();
     boost::weak_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), position);
     boost::shared_ptr<CharInfo> chara(target.lock());
     if (chara.get() != 0 && InArea(&enemy->field_0xA8, chara.operator->())) {
@@ -202,7 +202,7 @@ bool Enemy::vf_0x0C() {
         return true;
     }
     Vec3f direction;
-    ConstructVector(&direction, ((VectorSubtractFn)fn_8040CD74)(&field_0x6C, GetPosition()));
+    ConstructVector(&direction, ((VectorSubtractFn)fn_8040CD74)(&field_0x6C, fn_8017C690()));
     direction.y = 0.0f;
     fn_8019B0B0(this, &direction);
     if (vf_0x10()) {

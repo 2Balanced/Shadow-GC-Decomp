@@ -139,25 +139,25 @@ class GravityChangeZone : public Gadget {
   public:
     GravityChangeZone(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GravityChangeZone();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80247F34(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, gravity and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80247CF4(UnkPlacement_800C9CD0 *owner);
     /* Places the two models. */
-    void RebuildTransform();
+    void fn_80247C68();
     /* Shows the look that matches the stage's current gravity. */
-    void UpdateLook();
+    void fn_80247BFC();
     /* Shows look 1 (another gravity is current) or 2 (this one is). */
-    void SetLook(int look);
+    void fn_80247B68(int look);
     /* The zone model's collision callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80247B24(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA178;
 
     /* Member names are inferred. */
     /* 0x30 */ s32 m_gravity;
@@ -172,27 +172,27 @@ class GravityChangeZone : public Gadget {
 };
 SIZE_ASSERT(GravityChangeZone, 0x68);
 
-const char *GravityChangeZone::s_taskName = "GravityChangeZone";
+const char *GravityChangeZone::lbl_805EA178 = "GravityChangeZone";
 
 GravityChangeZone::GravityChangeZone(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_gravity(0), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA178;
     m_effect.reset();
     m_chara = fn_8015CD90(0x67, 4);
-    ReadPlacement(owner);
+    fn_80247CF4(owner);
     m_model = fn_8015F800(1, "GRAVITYCHANGESWITCH.BIN");
     m_zone = fn_8015F800(1, "GRAVITYCHANGEZONE.BIN");
     m_zone->fn_80162A68(0, 0);
     fn_80161FC8(m_zone.get(), 0, m_chara);
-    fn_800D0B64(m_zone->field_0x4, boost::bind(&GravityChangeZone::OnColliDetect, this, _1));
+    fn_800D0B64(m_zone->field_0x4, boost::bind(&GravityChangeZone::fn_80247B24, this, _1));
     {
         boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> collider =
             fn_80161614(m_zone.get(), 0).lock();
         if (collider) {
-            collider->SetAttributes(0x140100, -1);
+            collider->vf_0x58(0x140100, -1);
         }
     }
-    UpdateLook();
+    fn_80247BFC();
     m_particles = fn_80166AF4();
     UnkParticleAttach_80169D00 ref;
     ref.ctrl = m_particles;
@@ -220,11 +220,11 @@ extern "C" void fn_80247F88(void) {
     fn_80293AE4();
 }
 
-void GravityChangeZone::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeZone::fn_80247F34(UnkPlacement_800C9CD0 *owner) {
     new GravityChangeZone(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GravityChangeZone::Behave(float dt) {
+void GravityChangeZone::vf_0x10(float dt) {
     m_model->fn_80162FB0(dt);
     m_zone->fn_80162FB0(dt);
     if (m_particles) {
@@ -242,13 +242,13 @@ void GravityChangeZone::Behave(float dt) {
         fn_801D54F4(fn_80053164(), 0x773B, m_chara.get(), 0, 1);
         m_flags.Clear(0);
     } else {
-        UpdateLook();
+        fn_80247BFC();
     }
 }
 
-void GravityChangeZone::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void GravityChangeZone::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80247CF4(owner);
+    fn_80247C68();
     m_model->fn_80162EF4();
     m_zone->fn_80162EF4();
     m_zone->fn_8016108C();
@@ -260,7 +260,7 @@ void GravityChangeZone::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 1.0f);
 }
 
-void GravityChangeZone::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeZone::fn_80247CF4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_gravity, sizeof(m_gravity));
@@ -268,7 +268,7 @@ void GravityChangeZone::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_look = 0;
 }
 
-void GravityChangeZone::RebuildTransform() {
+void GravityChangeZone::fn_80247C68() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -280,36 +280,36 @@ void GravityChangeZone::RebuildTransform() {
     m_zone->fn_801633DC(&matrix);
 }
 
-void GravityChangeZone::UpdateLook() {
+void GravityChangeZone::fn_80247BFC() {
     if (m_gravity == fn_80293AC8()) {
         if (m_look != 2) {
-            SetLook(2);
+            fn_80247B68(2);
         }
     } else {
         if (m_look != 1) {
-            SetLook(1);
+            fn_80247B68(1);
         }
     }
 }
 
-void GravityChangeZone::SetLook(int look) {
+void GravityChangeZone::fn_80247B68(int look) {
     m_model->fn_80162804();
     switch (look) {
     case 1:
         m_model->fn_80162A68(0, 0);
-        RebuildTransform();
+        fn_80247C68();
         fn_801612B8(m_zone.get());
         break;
     case 2:
         m_model->fn_80162A68(1, 0);
-        RebuildTransform();
+        fn_80247C68();
         fn_801612E0(m_zone.get());
         break;
     }
     m_look = look;
 }
 
-void GravityChangeZone::OnColliDetect(ColliDetectArgs &args) {
+void GravityChangeZone::fn_80247B24(ColliDetectArgs &args) {
     if (fn_8015D2EC(args.m_contacts)) {
         m_flags.Set(0);
     }
@@ -321,6 +321,6 @@ static GadgetParamDesc lbl_80548AA4[] = {
 };
 
 GadgetClassDesc lbl_80548AF4 = {
-    "GravityChangeZone", fn_80247FA8, fn_80247F88, GravityChangeZone::Instantiate, 0, 0, 0x14B5, 1, 0,
+    "GravityChangeZone", fn_80247FA8, fn_80247F88, GravityChangeZone::fn_80247F34, 0, 0, 0x14B5, 1, 0,
     10, lbl_80548AA4,
 };

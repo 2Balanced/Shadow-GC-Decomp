@@ -84,7 +84,7 @@ class BlockChange : public Task {
     virtual void Tick(float dt);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800ED98C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and parameters (name inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
@@ -93,9 +93,9 @@ class BlockChange : public Task {
     }
 
     /* Switches the blocks for every player touching the collider (name inferred). */
-    void Behave(float dt);
+    void fn_800ED560(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5330;
 
     /* Member names are inferred; the parameters' from the parameter table. */
     /* 0x28 */ Vec3f m_position;
@@ -109,18 +109,18 @@ class BlockChange : public Task {
 };
 SIZE_ASSERT(BlockChange, 0x60);
 
-const char *BlockChange::s_taskName = "BlockChange";
+const char *BlockChange::lbl_805E5330 = "BlockChange";
 
 extern "C" void fn_800ED9E4(void) {}
 
 extern "C" void fn_800ED9E0(void) {}
 
-void BlockChange::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BlockChange::fn_800ED98C(UnkPlacement_800C9CD0 *owner) {
     new BlockChange(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 BlockChange::BlockChange(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E5330;
     if (owner != 0) {
         m_owner = owner;
         fn_800C9CD0(m_owner, this);
@@ -140,7 +140,7 @@ BlockChange::~BlockChange() {
     }
 }
 
-void BlockChange::Behave(float dt) {
+void BlockChange::fn_800ED560(float dt) {
     UnkColliContacts_8001EE04 *contacts =
         reinterpret_cast<UnkColliContacts_8001EE04 *>(reinterpret_cast<u8 *>(m_collider.get()) + 0xC);
     UnkColliContactIter_8001EDFC it;
@@ -181,8 +181,8 @@ void BlockChange::Tick(float dt) {
         if (fn_800C9D0C(m_owner) && fn_800C9D14(m_owner)) {
             fn_800C9F14(m_owner, &m_position);
             LoadFromOwner(m_owner);
-            m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_position));
-            m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+            m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_position));
+            m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
             fn_800C9CF8(m_owner);
         }
         if (fn_800C9A64(m_owner)) {
@@ -194,7 +194,7 @@ void BlockChange::Tick(float dt) {
             return;
         }
     }
-    Behave(dt);
+    fn_800ED560(dt);
 }
 
 GadgetParamDesc lbl_80524A94[] = {
@@ -209,6 +209,6 @@ GadgetParamDesc lbl_80524A94[] = {
 };
 
 GadgetClassDesc lbl_80524BD4 = {
-    "BlockChange", fn_800ED9E4, fn_800ED9E0, BlockChange::Instantiate, 0, 0, 0x59, 1, 0, 10,
+    "BlockChange", fn_800ED9E4, fn_800ED9E0, BlockChange::fn_800ED98C, 0, 0, 0x59, 1, 0, 10,
     lbl_80524A94,
 };

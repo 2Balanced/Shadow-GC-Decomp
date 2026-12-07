@@ -31,9 +31,9 @@ class PickupCharInfo : public CharInfo {
      * from a function1 is a function of its own (class name unknown; the first copy is the BOMB
      * unit's, 0x800F03D4). The function1 is a member, not a base: the class's destructor
      * (0x801E431C) destroys it as a complete object. */
-    class GrabCallback {
+    class UnkGrabCallback_800F03D4 {
       public:
-        GrabCallback &operator=(const boost::function1<void, SetGrabPositionArgs &> &f) {
+        UnkGrabCallback_800F03D4 &operator=(const boost::function1<void, SetGrabPositionArgs &> &f) {
             m_function = f;
             return *this;
         }
@@ -46,7 +46,7 @@ class PickupCharInfo : public CharInfo {
     /* 0x801E429C */
     virtual ~PickupCharInfo();
     /* Passes command to the command unit (0x801E424C). */
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
 
     /* Sets the word at 0x5C (meaning unknown; 4 for a bomb). */
     void fn_8007876C(s32 kind) {
@@ -55,7 +55,7 @@ class PickupCharInfo : public CharInfo {
 
     /* 0x64 */ boost::shared_ptr<CharCommandUnit> m_commandUnit;
     /* 0x6C */ boost::shared_ptr<Target> m_target;
-    /* 0x74 */ GrabCallback m_grabCallback;
+    /* 0x74 */ UnkGrabCallback_800F03D4 m_grabCallback;
 };
 SIZE_ASSERT(PickupCharInfo, 0x80);
 

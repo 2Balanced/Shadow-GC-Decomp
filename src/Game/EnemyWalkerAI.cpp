@@ -32,7 +32,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 
 EnemyAIState_EnemyWalkerAI_ReturnHome::EnemyAIState_EnemyWalkerAI_ReturnHome() : m_ai(0) {}
 
-void EnemyAIState_EnemyWalkerAI_ReturnHome::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyWalkerAI_ReturnHome::vf_0x0C(EnemyBaseAI *ai) {
     EnemyWalkerAI *owner = dynamic_cast<EnemyWalkerAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -41,7 +41,7 @@ void EnemyAIState_EnemyWalkerAI_ReturnHome::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyWalkerAI_ReturnHomeDash::EnemyAIState_EnemyWalkerAI_ReturnHomeDash() : m_ai(0) {}
 
-void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::vf_0x0C(EnemyBaseAI *ai) {
     EnemyWalkerAI *owner = dynamic_cast<EnemyWalkerAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -51,7 +51,7 @@ void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::SetOwner(EnemyBaseAI *ai) {
 EnemyAIState_EnemyWalkerAI_WaitAction_Standing::EnemyAIState_EnemyWalkerAI_WaitAction_Standing()
     : m_ai(0) {}
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::vf_0x0C(EnemyBaseAI *ai) {
     EnemyWalkerAI *owner = dynamic_cast<EnemyWalkerAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -61,7 +61,7 @@ void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::SetOwner(EnemyBaseAI *ai) {
 EnemyAIState_EnemyWalkerAI_WaitAction_Moving::EnemyAIState_EnemyWalkerAI_WaitAction_Moving()
     : m_ai(0) {}
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::vf_0x0C(EnemyBaseAI *ai) {
     EnemyWalkerAI *owner = dynamic_cast<EnemyWalkerAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -70,7 +70,7 @@ void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyWalkerAI_Caution::EnemyAIState_EnemyWalkerAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_EnemyWalkerAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyWalkerAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     EnemyWalkerAI *owner = dynamic_cast<EnemyWalkerAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -87,39 +87,39 @@ void EnemyWalkerAI::vfAI_0x44() {
     fn_8019F944(&m_stateMachine, GetCautionState());
 }
 
-void EnemyAIState_EnemyWalkerAI_ReturnHome::Enter() {
+void EnemyAIState_EnemyWalkerAI_ReturnHome::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_EnemyWalkerAI_ReturnHome::Update() {
+void EnemyAIState_EnemyWalkerAI_ReturnHome::vf_0x14() {
     if (m_ai->m_body->vf_0x0C()) {
         m_ai->vfAI_0x3C();
     }
 }
 
-void EnemyAIState_EnemyWalkerAI_ReturnHome::Exit() {}
+void EnemyAIState_EnemyWalkerAI_ReturnHome::vf_0x18() {}
 
-void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::Enter() {
+void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vf_0x254(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::Update() {
+void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::vf_0x14() {
     if (m_ai->m_body->vf_0x0C()) {
         m_ai->vfAI_0x3C();
     }
 }
 
-void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::Exit() {}
+void EnemyAIState_EnemyWalkerAI_ReturnHomeDash::vf_0x18() {}
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::Enter() {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::vf_0x10() {
     m_ai->m_step = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::Update() {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::vf_0x14() {
     if (fn_8019AF04(m_ai->m_body)) {
         m_ai->vfAI_0x44();
         return;
@@ -159,9 +159,9 @@ void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::Update() {
     }
 }
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::Exit() {}
+void EnemyAIState_EnemyWalkerAI_WaitAction_Standing::vf_0x18() {}
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::Enter() {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::vf_0x10() {
     m_ai->m_step = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x4C(), true);
     if (m_ai->m_body->vf_0x250() == 3) {
@@ -173,7 +173,7 @@ void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::Enter() {
                 reinterpret_cast<const Vec3f *>(&(const Fn8040CopyVector3 &)m_ai->m_body->vf_0x244(m_ai->m_point)));
 }
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::Update() {
+void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::vf_0x14() {
     if (fn_8019AF04(m_ai->m_body)) {
         m_ai->vfAI_0x44();
         return;
@@ -231,23 +231,23 @@ void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::Update() {
     }
 }
 
-void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::Exit() {}
+void EnemyAIState_EnemyWalkerAI_WaitAction_Moving::vf_0x18() {}
 
-void EnemyAIState_EnemyWalkerAI_Caution::Enter() {
+void EnemyAIState_EnemyWalkerAI_Caution::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x54(), true);
     m_ai->SetTimer(1.0f);
 }
 
-void EnemyAIState_EnemyWalkerAI_Caution::Update() {
+void EnemyAIState_EnemyWalkerAI_Caution::vf_0x14() {
     fn_8019B0B0(m_ai->m_enemy, reinterpret_cast<const Vec3f *>(fn_8019F65C(&m_ai->m_target)));
     m_ai->m_enemy->vf_0x10();
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->vfAI_0x3C();
     } else if (m_ai->IsTimeUp()) {
         m_ai->vfAI_0x48();
     }
 }
 
-void EnemyAIState_EnemyWalkerAI_Caution::Exit() {}
+void EnemyAIState_EnemyWalkerAI_Caution::vf_0x18() {}
 

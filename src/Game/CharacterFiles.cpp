@@ -44,11 +44,11 @@ const char *lbl_8054D928[] = {
     "character/shadow2pcnng.one",
 };
 
-CharacterFile::CharacterFile() : m_handle(-1), m_refCount(0), m_acquired(false) {}
+UnkCharacterFile_8027ACEC::UnkCharacterFile_8027ACEC() : m_handle(-1), m_refCount(0), m_acquired(false) {}
 
-CharacterFile::~CharacterFile() {}
+UnkCharacterFile_8027ACEC::~UnkCharacterFile_8027ACEC() {}
 
-void CharacterFile::Load() {
+void UnkCharacterFile_8027ACEC::fn_8027ADC0() {
     if (m_handle == -1) {
         void *loader = fn_800122D4();
         m_handle = fn_800128D8(loader, new ResourceOneFile(lbl_8054D928[m_index], false));
@@ -56,7 +56,7 @@ void CharacterFile::Load() {
     m_refCount++;
 }
 
-void CharacterFile::Unload() {
+void UnkCharacterFile_8027ACEC::fn_8027AD6C() {
     m_refCount--;
     if (m_refCount <= 0) {
         fn_800127F8(fn_800122D4(), m_handle);
@@ -64,33 +64,33 @@ void CharacterFile::Unload() {
     }
 }
 
-void CharacterFile::Acquire() {
+void UnkCharacterFile_8027ACEC::fn_8027AD2C() {
     if (!m_acquired) {
-        Load();
+        fn_8027ADC0();
         m_acquired = true;
     }
 }
 
-void CharacterFile::Release() {
+void UnkCharacterFile_8027ACEC::fn_8027ACEC() {
     if (m_acquired) {
-        Unload();
+        fn_8027AD6C();
         m_acquired = false;
     }
 }
 
-CharacterFileTable::CharacterFileTable() {
+UnkCharacterFileTable_8027AB54::UnkCharacterFileTable_8027AB54() {
     for (int i = 0; i < 20; i++) {
         m_files[i].m_index = i;
     }
 }
 
-CharacterFileManager::CharacterFileManager() : m_table(new CharacterFileTable) {}
+UnkCharacterFileManager_8027A9A8::UnkCharacterFileManager_8027A9A8() : m_table(new UnkCharacterFileTable_8027AB54) {}
 
-CharacterFileManager::~CharacterFileManager() {}
+UnkCharacterFileManager_8027A9A8::~UnkCharacterFileManager_8027A9A8() {}
 
-bool CharacterFileManager::IsLoaded(int index) {
+bool UnkCharacterFileManager_8027A9A8::fn_8027AAA4(int index) {
     void *loader = fn_800122D4();
-    s32 handle = GetHandle(index);
+    s32 handle = fn_8027AB1C(index);
     switch (fn_80012408(loader, handle)) {
     case 3:
         return true;
@@ -100,26 +100,26 @@ bool CharacterFileManager::IsLoaded(int index) {
     }
 }
 
-void CharacterFileManager::Load(int index) {
-    m_table->m_files[index].Load();
+void UnkCharacterFileManager_8027A9A8::fn_8027AA78(int index) {
+    m_table->m_files[index].fn_8027ADC0();
 }
 
-void CharacterFileManager::Unload(int index) {
-    m_table->m_files[index].Unload();
+void UnkCharacterFileManager_8027A9A8::fn_8027AA4C(int index) {
+    m_table->m_files[index].fn_8027AD6C();
 }
 
-void CharacterFileManager::Acquire(int index) {
-    m_table->m_files[index].Acquire();
+void UnkCharacterFileManager_8027A9A8::fn_8027AA20(int index) {
+    m_table->m_files[index].fn_8027AD2C();
 }
 
-void CharacterFileManager::Release(int index) {
-    m_table->m_files[index].Release();
+void UnkCharacterFileManager_8027A9A8::fn_8027A9F4(int index) {
+    m_table->m_files[index].fn_8027ACEC();
 }
 
 // fn_8027A9A8: release all
-void CharacterFileManager::fn_8027A9A8() {
+void UnkCharacterFileManager_8027A9A8::fn_8027A9A8() {
     for (int i = 0; i < 20; i++) {
-        m_table->m_files[i].Release();
+        m_table->m_files[i].fn_8027ACEC();
     }
 }
 
@@ -130,12 +130,12 @@ extern "C" s32 fn_8027A994(int type) {
 /* The character tasks' set-up and clean-up (names inferred). */
 // fn_8027A960: acquire character
 static void fn_8027A960(int index) {
-    fn_80078C88()->Acquire(index);
+    fn_80078C88()->fn_8027AA20(index);
 }
 
 // fn_8027A92C: release character
 static void fn_8027A92C(int index) {
-    fn_80078C88()->Release(index);
+    fn_80078C88()->fn_8027A9F4(index);
 }
 
 // fn_8027A908: initialize sonic

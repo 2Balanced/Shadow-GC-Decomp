@@ -169,12 +169,12 @@ class BombBlast : public Task {
     virtual void Tick(float dt);
 
     /* Creates the blast under task layer 11 (name inferred). */
-    static void Instantiate(const Vec3f &position);
+    static void fn_800ED9E8(const Vec3f &position);
 
     /* The callback of the blast's attack collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800EDE34(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5378;
 
     /* Member names are inferred. */
     /* 0x28 */ Vec3f m_position;
@@ -191,24 +191,24 @@ class Bomb : public GadgetPickup::PickupBase {
     Bomb(const boost::weak_ptr<CharInfo> &owner);
     virtual ~Bomb();
     virtual void SetPosition(const Vec3f &position, const Vec3f &rotation);
-    virtual void Init(UnkPlacement_800C9CD0 *owner);
-    virtual void Tick(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual void SetPlacement(const Vec3f &position, const Vec3f &rotation);
-    virtual bool IsDone(GadgetPickup::PickupFlags *request);
+    virtual void vf_0x34(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x38(float dt);
+    virtual void vf_0x3C(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x40(const Vec3f &position, const Vec3f &rotation);
+    virtual bool vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request);
 
     /* Creates a bomb from an owner (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800EDD34(UnkPlacement_800C9CD0 *owner);
     /* Spawns a bomb for owner at position, finished once out of range (name inferred). */
-    static void Spawn(const Vec3f &position, const Vec3f &rotation,
+    static void fn_800EDA3C(const Vec3f &position, const Vec3f &rotation,
                       const boost::weak_ptr<CharInfo> &owner, float range);
 
     /* Method names are inferred. */
-    void UpdateFlight(float dt);
-    void OnAttack(AttackCallbackParam &param);
-    void UpdateCarried();
-    void OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_800EE814(float dt);
+    void fn_800EE95C(AttackCallbackParam &param);
+    void fn_800EEA30();
+    void fn_800EEAB0(PickupCharInfo::SetGrabPositionArgs &args);
+    void fn_800EEAF8(CharCommand &command);
 
     /* Member names are inferred. */
     /* 0x6C */ u32 field_0x6C;
@@ -225,13 +225,13 @@ class Bomb : public GadgetPickup::PickupBase {
     /* 0xB0 */ Vec3f m_lastPosition;
     /* 0xBC */ Mtx34f m_handMatrix;
     /* 0xEC */ boost::weak_ptr<CharInfo> m_owner;
-    /* 0xF4 */ GadgetPickup::PickupFlags m_flags; /* 0 flying, 1 picked up, 2 done, 3 thrown, 4 hit
+    /* 0xF4 */ GadgetPickup::UnkPickupFlags_800EF008 m_flags; /* 0 flying, 1 picked up, 2 done, 3 thrown, 4 hit
                                                      test */
-    /* 0xF8 */ GadgetPickup::PickupFlags m_hitFlags;
+    /* 0xF8 */ GadgetPickup::UnkPickupFlags_800EF008 m_hitFlags;
 };
 SIZE_ASSERT(Bomb, 0xFC);
 
-const char *BombBlast::s_taskName = "BombBlast";
+const char *BombBlast::lbl_805E5378 = "BombBlast";
 
 Bomb::Bomb() : PickupBase(0xE) {
     fn_801DC984(this, "Bomb");
@@ -245,23 +245,23 @@ Bomb::~Bomb() {
     if (!m_owner.expired()) {
         boost::shared_ptr<CharInfo> owner = m_owner.lock();
         if (owner.get() != 0) {
-            owner->PushCommand(new UseCommand(m_pickup));
+            owner->vf_0x10(new UseCommand(m_pickup));
         }
     }
 }
 
-void Bomb::Init(UnkPlacement_800C9CD0 *owner) {
+void Bomb::vf_0x34(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
     m_hitFlags.Set(1);
     m_pickup = boost::shared_ptr<PickupCharInfo>(new PickupCharInfo(0xE));
     fn_800729B0(&m_pickup->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Bomb::OnCommand, this, _1)));
+                    boost::bind(&Bomb::fn_800EEAF8, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x880, 30.0f);
     fn_801DC984(m_pickup.get(), "Bomb");
     m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
-        boost::bind(&Bomb::OnSetGrabPosition, this, _1));
+        boost::bind(&Bomb::fn_800EEAB0, this, _1));
     m_model = fn_8015F800(0, "BOMB.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_pickup);
@@ -269,16 +269,16 @@ void Bomb::Init(UnkPlacement_800C9CD0 *owner) {
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&Bomb::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&Bomb::fn_800EE95C, this, _1));
     }
     m_state = 0;
     m_switchId = 0;
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
 }
 
-void Bomb::Tick(float dt) {
+void Bomb::vf_0x38(float dt) {
     if (m_flags.Test(0)) {
-        UpdateFlight(dt);
+        fn_800EE814(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -310,19 +310,19 @@ void Bomb::Tick(float dt) {
     case 2: {
         boost::shared_ptr<CharInfo> carrier = m_carrier.lock();
         if (carrier.get() != 0) {
-            carrier->PushCommand(new ReadyCommand(m_pickup));
+            carrier->vf_0x10(new ReadyCommand(m_pickup));
         }
         m_state = 3;
         break;
     }
     case 3:
-        UpdateCarried();
+        fn_800EEA30();
         break;
     case 4:
         SetPosition(m_pickup->m_position, m_pickup->m_rotation);
         break;
     case 5:
-        BombBlast::Instantiate(m_pickup->m_position);
+        BombBlast::fn_800ED9E8(m_pickup->m_position);
         if (boost::shared_ptr<CharInfo> attacker = m_attacker.lock()) {
             fn_8020642C(attacker, 0x11);
         }
@@ -338,7 +338,7 @@ void Bomb::Tick(float dt) {
     fn_801E413C(m_pickup.get(), m_pickup.get());
 }
 
-bool Bomb::IsDone(GadgetPickup::PickupFlags *request) {
+bool Bomb::vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request) {
     if (request->Test(0) && m_flags.Test(1)) {
         return true;
     }
@@ -348,7 +348,7 @@ bool Bomb::IsDone(GadgetPickup::PickupFlags *request) {
     return false;
 }
 
-void Bomb::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Bomb::vf_0x3C(UnkPlacement_800C9CD0 *owner) {
     if (m_pickup.get() != 0) {
         fn_800C9F14(owner, &m_pickup->m_position);
         fn_800C9ED4(owner, &m_pickup->m_rotation);
@@ -359,7 +359,7 @@ void Bomb::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
 }
 
-void Bomb::SetPlacement(const Vec3f &position, const Vec3f &rotation) {
+void Bomb::vf_0x40(const Vec3f &position, const Vec3f &rotation) {
     if (m_pickup.get() != 0) {
         fn_800091D0(&m_pickup->m_position, &position);
         CopyRotation(m_pickup->m_rotation, rotation);
@@ -384,7 +384,7 @@ void Bomb::SetPosition(const Vec3f &position, const Vec3f &rotation) {
     }
 }
 
-void Bomb::OnCommand(CharCommand &command) {
+void Bomb::fn_800EEAF8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x11:
         if (m_state == 1 && !m_flags.Test(1)) {
@@ -442,14 +442,14 @@ void Bomb::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void Bomb::OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args) {
+void Bomb::fn_800EEAB0(PickupCharInfo::SetGrabPositionArgs &args) {
     fn_8040C148(&m_handMatrix, args.m_matrix);
     if (m_state == 3) {
-        UpdateCarried();
+        fn_800EEA30();
     }
 }
 
-void Bomb::UpdateCarried() {
+void Bomb::fn_800EEA30() {
     fn_800091D0(&m_pickup->m_position, &(const Vec3f &)fn_800496F8(&m_handMatrix));
     PickupBase::SetPosition(m_pickup->m_position, m_pickup->m_rotation);
     Mtx34f matrix;
@@ -458,7 +458,7 @@ void Bomb::UpdateCarried() {
     m_model->fn_801633DC(&matrix);
 }
 
-void Bomb::OnAttack(AttackCallbackParam &param) {
+void Bomb::fn_800EE95C(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (collision->m_flags & 2) {
@@ -474,7 +474,7 @@ void Bomb::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void Bomb::UpdateFlight(float dt) {
+void Bomb::fn_800EE814(float dt) {
     if (m_flags.Test(3)) {
         AddVector(m_pickup->field_0x24, fn_800091A4(&m_direction, m_speed));
     }
@@ -496,7 +496,7 @@ void Bomb::UpdateFlight(float dt) {
 }
 
 BombBlast::BombBlast(Task *parent, const Vec3f &position) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E5378;
     AssignVector(m_position, position);
     boost::shared_ptr<CharaColliBase> collider = fn_800C7EA8(
         fn_80021B08(), &m_position, 0x40000, 0xF, 0, lbl_805EE698, &lbl_805E07A0, 1.0f);
@@ -531,9 +531,9 @@ void BombBlast::Tick(float dt) {
                     collision->m_power = 4.0f;
                     collision->m_flags = 0x200;
                     collision->m_hitCallback =
-                        AttackCallback(boost::bind(&BombBlast::OnAttack, this, _1));
+                        AttackCallback(boost::bind(&BombBlast::fn_800EDE34, this, _1));
                 }
-                m_handle->m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+                m_handle->m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
             }
         }
         break;
@@ -548,7 +548,7 @@ void BombBlast::Tick(float dt) {
             m_radius = 50.0f;
         }
         if (m_handle.get() != 0) {
-            m_handle->m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+            m_handle->m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
         }
         break;
     case 3:
@@ -560,7 +560,7 @@ void BombBlast::Tick(float dt) {
     }
 }
 
-void BombBlast::OnAttack(AttackCallbackParam &param) {}
+void BombBlast::fn_800EDE34(AttackCallbackParam &param) {}
 
 extern "C" void fn_800EDE08(void) {
     fn_8006B474("BOMB.BIN", 1);
@@ -568,32 +568,32 @@ extern "C" void fn_800EDE08(void) {
 
 extern "C" void fn_800EDE04(void) {}
 
-void Bomb::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Bomb::fn_800EDD34(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new Bomb());
-    pickup->Init(owner);
-    pickup->ReloadPlacement(owner);
+    pickup->vf_0x34(owner);
+    pickup->vf_0x3C(owner);
     new GadgetPickup::SetPickupBaseTask(parent, owner, pickup);
 }
 
-void Bomb::Spawn(const Vec3f &position, const Vec3f &rotation,
+void Bomb::fn_800EDA3C(const Vec3f &position, const Vec3f &rotation,
                  const boost::weak_ptr<CharInfo> &owner, float range) {
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new Bomb(owner));
-    pickup->Init(0);
-    pickup->SetPlacement(position, rotation);
+    pickup->vf_0x34(0);
+    pickup->vf_0x40(position, rotation);
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     GadgetPickup::PickupBaseTask *task = new GadgetPickup::PickupBaseTask(parent, pickup);
     task->fn_80168798(range);
 }
 
-void BombBlast::Instantiate(const Vec3f &position) {
+void BombBlast::fn_800ED9E8(const Vec3f &position) {
     new BombBlast(fn_801EB304(fn_8001C4F8(), 11), position);
 }
 
 } // namespace Bomb
 
 GadgetClassDesc lbl_80524C78 = {
-    "BOMB", Bomb::fn_800EDE08, Bomb::fn_800EDE04, Bomb::Bomb::Instantiate, 0, 0, 0xD, 1, 0, 10, 0,
+    "BOMB", Bomb::fn_800EDE08, Bomb::fn_800EDE04, Bomb::Bomb::fn_800EDD34, 0, 0, 0xD, 1, 0, 10, 0,
 };

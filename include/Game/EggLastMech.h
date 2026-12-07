@@ -60,35 +60,35 @@ class EggLastMechAIStateBase {
      * every unit that includes this header). */
     inline virtual ~EggLastMechAIStateBase();
     virtual void Enter(EggLastMech *mech, int arg) = 0;
-    virtual void Tick(EggLastMech *mech) = 0;
-    virtual void Exit(EggLastMech *mech) = 0;
-    virtual int GetId() = 0;
+    virtual void vf_0x10(EggLastMech *mech) = 0;
+    virtual void vf_0x14(EggLastMech *mech) = 0;
+    virtual int vf_0x18() = 0;
 };
 
 /* The AI state machine (class name unknown; layout from its allocation and use here). */
-class EggLastMechAI {
+class UnkEggLastMechAI_802FD008 {
   public:
-    EggLastMechAI(EggLastMech *mech) : m_mech(mech), m_state(0), m_prevState(0), m_lock(0), m_busy(0) {}
+    UnkEggLastMechAI_802FD008(EggLastMech *mech) : m_mech(mech), m_state(0), m_prevState(0), m_lock(0), m_busy(0) {}
     /* Declared: retail's delete keeps the null test that an empty destructor leaves. */
-    ~EggLastMechAI() {}
+    ~UnkEggLastMechAI_802FD008() {}
 
     /* Updates the current state (name inferred). */
     void Tick() {
         if (m_state != 0) {
             m_busy = 1;
-            m_state->Tick(m_mech);
+            m_state->vf_0x10(m_mech);
             m_busy = 0;
         }
     }
     /* Whether the current state's id is id (name inferred). */
     bool IsState(int id) {
-        if (m_state != 0 && m_state->GetId() == id) {
+        if (m_state != 0 && m_state->vf_0x18() == id) {
             return true;
         }
         return false;
     }
 
-    void ChangeState(EggLastMechAIStateBase *state, int arg);
+    void fn_802FD008(EggLastMechAIStateBase *state, int arg);
 
     /* 0x00 */ EggLastMech *m_mech;
     /* 0x04 */ EggLastMechAIStateBase *m_state;
@@ -96,7 +96,7 @@ class EggLastMechAI {
     /* 0x0C */ s32 m_lock; /* while nonzero, states change only from inside an update */
     /* 0x10 */ u8 m_busy;
 };
-SIZE_ASSERT(EggLastMechAI, 0x14);
+SIZE_ASSERT(UnkEggLastMechAI_802FD008, 0x14);
 
 /* The helper objects defined in other units (class names unknown; sizes from their allocations).
  * They take the EggLastMech they serve. */
@@ -192,14 +192,14 @@ class EggLastMechCamera {
     /* The time left of the current mode, whether it finished, ending it, and starting mode at
      * position and rotation. */
     float fn_803127CC();
-    bool HasEnded();
-    void End();
-    void Start(int mode, const Vec3f *position, const Vec3f *rotation);
-    void Tick(float dt);
-    bool IsPlayerAway();
-    void OnSwitch(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
-    void OnUpdate(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
-    void Apply();
+    bool fn_8031280C();
+    void fn_80312814();
+    void fn_8031309C(int mode, const Vec3f *position, const Vec3f *rotation);
+    void fn_803129C4(float dt);
+    bool fn_80312888();
+    void fn_803127AC(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
+    void fn_8031278C(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
+    void fn_803126EC();
 
     /* 0x00 */ EggLastMech *m_mech;
     /* 0x04 */ UnkCameraCtrl_8031A268 *m_ctrl;
@@ -281,7 +281,7 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
     virtual ~EggLastMech();
 
     /* Creates the boss for task (name inferred). */
-    static boost::shared_ptr<EggLastMech> Instantiate(Task *task);
+    static boost::shared_ptr<EggLastMech> fn_802FD8D8(Task *task);
 
     /* A weak pointer to this boss (name inferred). */
     boost::weak_ptr<EggLastMech> fn_802FB430() {
@@ -292,7 +292,7 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
         return shared_from_this();
     }
     /* The player character (name inferred). */
-    boost::weak_ptr<CharInfo> GetPlayer() {
+    boost::weak_ptr<CharInfo> fn_802FB1B8() {
         return m_player;
     }
 
@@ -308,30 +308,30 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
         return m_slot;
     }
 
-    void Init(UnkPlacement_800C9CD0 *owner);
+    void fn_802FD414(UnkPlacement_800C9CD0 *owner);
     void fn_802FD384();
     void fn_802FD2F8();
-    void Tick(float dt);
-    void ChangeState(EggLastMechAIStateBase *state, int arg);
+    void fn_802FD098(float dt);
+    void fn_802FCFE4(EggLastMechAIStateBase *state, int arg);
     void fn_802FCFD0();
     void fn_802FCFBC();
     void fn_802FCEDC(int result);
     bool fn_802FCE60();
-    void OnCommand(CharCommand &command);
+    void fn_802FCD20(CharCommand &command);
     void fn_802FCB10();
     void fn_802FC574();
     void fn_802FBDE4();
-    void OnAttackHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttackEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttacked(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802FBA28(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802FBA24(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802FB8DC(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802FB7BC(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void fn_802FB670(EnemyMotionEventArg &arg);
-    void PlaySound(int arg);
+    void fn_802FB618(int arg);
     void fn_802FB644(int arg);
-    void *GetMotion();
+    void *fn_802FB5F4();
     void SetMotion(int arg);
     Fn8040CopyVector3 fn_802FB504();
-    void Fire(int type, int index);
+    void fn_802FADB4(int type, int index);
     void fn_802FACE8(int arg);
     bool fn_802FAC7C();
 
@@ -341,7 +341,7 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
     /* 0xD0 */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_collider;
     /* 0xD8 */ boost::shared_ptr<Target> m_target;
     /* 0xE0 */ boost::weak_ptr<CharInfo> m_player;
-    /* 0xE8 */ EggLastMechAI *m_ai;
+    /* 0xE8 */ UnkEggLastMechAI_802FD008 *m_ai;
     /* 0xEC */ UnkSlot_803142C0 *m_slot;
     /* 0xF0 */ UnkPart_8032D6FC *m_partF0;
     /* 0xF4 */ EggLastMechCamera *m_partF4;

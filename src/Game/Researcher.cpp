@@ -128,7 +128,7 @@ class ResearcherCharInfo : public GadgetCharInfo {
 
     /* Creates a ResearcherCharInfo of character type type and sets its word at 0x5C to kind (name
      * inferred; compare fn_8015CD90). */
-    static boost::shared_ptr<GadgetCharInfo> Instantiate(int type, s32 kind);
+    static boost::shared_ptr<GadgetCharInfo> fn_803194EC(int type, s32 kind);
 };
 SIZE_ASSERT(ResearcherCharInfo, 0x6C);
 
@@ -141,22 +141,22 @@ class Researcher : public Gadget {
   public:
     Researcher(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Researcher();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80318D5C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and type (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80318B24(UnkPlacement_800C9CD0 *owner);
     /* Sets up the model of the current type and its particles (name inferred). */
-    void SetupModel();
+    void fn_803189C0();
     /* Places the model and the target (name inferred). */
-    void RebuildTransform();
+    void fn_80318954();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_803187B4(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805ED148;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -171,9 +171,9 @@ class Researcher : public Gadget {
 };
 SIZE_ASSERT(Researcher, 0x68);
 
-const char *Researcher::s_taskName = "Researcher";
+const char *Researcher::lbl_805ED148 = "Researcher";
 
-boost::shared_ptr<GadgetCharInfo> ResearcherCharInfo::Instantiate(int type, s32 kind) {
+boost::shared_ptr<GadgetCharInfo> ResearcherCharInfo::fn_803194EC(int type, s32 kind) {
     boost::shared_ptr<GadgetCharInfo> info =
         boost::shared_ptr<GadgetCharInfo>(new ResearcherCharInfo(type));
     fn_8007876C(info.operator->(), kind);
@@ -182,13 +182,13 @@ boost::shared_ptr<GadgetCharInfo> ResearcherCharInfo::Instantiate(int type, s32 
 
 Researcher::Researcher(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
-    m_chara = ResearcherCharInfo::Instantiate(0x5C, 4);
+    m_name = lbl_805ED148;
+    m_chara = ResearcherCharInfo::fn_803194EC(0x5C, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Researcher::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&Researcher::fn_803187B4, this, _1)));
+    fn_80318B24(owner);
     m_model = fn_8015F800(1, "RESEARCHER.BIN");
     m_target = fn_801E7128(m_chara, 0xA000);
     m_sound = fn_802B4254(2, 0);
@@ -200,7 +200,7 @@ Researcher::Researcher(Task *parent, UnkPlacement_800C9CD0 *owner)
         fn_802B44C8(m_sound.px, &(const Vec3f &)((VectorAddFn)fn_8040CDD0)(
                                     &m_chara->m_position, &offset));
     }
-    SetupModel();
+    fn_803189C0();
 }
 
 Researcher::~Researcher() {}
@@ -211,7 +211,7 @@ extern "C" void fn_80318DB4(void) {
 
 extern "C" void fn_80318DB0(void) {}
 
-void Researcher::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Researcher::fn_80318D5C(UnkPlacement_800C9CD0 *owner) {
     new Researcher(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -221,11 +221,11 @@ static GadgetParamDesc lbl_8055C1A4[] = {
 };
 
 GadgetClassDesc lbl_8055C1F4 = {
-    "Researcher", fn_80318DB4, fn_80318DB0, Researcher::Instantiate, 0, 0, 0x1005, 1, 0, 10,
+    "Researcher", fn_80318DB4, fn_80318DB0, Researcher::fn_80318D5C, 0, 0, 0x1005, 1, 0, 10,
     lbl_8055C1A4,
 };
 
-void Researcher::Behave(float dt) {
+void Researcher::vf_0x10(float dt) {
     switch (m_state) {
     case 1:
         m_timer -= dt;
@@ -255,43 +255,43 @@ void Researcher::Behave(float dt) {
         }
         break;
     }
-    RebuildTransform();
+    fn_80318954();
     m_model->fn_80162FB0(dt);
     if (m_particles.get() != 0) {
         fn_8016761C(m_particles.px, dt);
     }
 }
 
-void Researcher::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Researcher::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     ResearcherParams old = m_params;
-    ReadPlacement(owner);
+    fn_80318B24(owner);
     if (m_params.type != old.type) {
         m_model->fn_80162804();
         m_model->fn_80161880();
         m_model->fn_801604FC();
         m_state = 0;
         m_timer = 0.0f;
-        SetupModel();
+        fn_803189C0();
     }
-    RebuildTransform();
+    fn_80318954();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void Researcher::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Researcher::fn_80318B24(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_timer = 0.0f;
 }
 
-void Researcher::SetupModel() {
+void Researcher::fn_803189C0() {
     m_model->fn_80162A68(m_params.type, 1);
     m_model->fn_80160C28(m_params.type);
     m_model->fn_8015FF60();
     fn_80161BD8(m_model.get(), 0, m_chara, m_params.type);
     fn_80160A84(m_model.get(), m_params.type, 1);
-    RebuildTransform();
+    fn_80318954();
     m_particles = fn_80166AF4();
 
     UnkParticleAttach_80169D00 attach;
@@ -299,7 +299,7 @@ void Researcher::SetupModel() {
     fn_8015FA78(m_model.get(), fn_80169D00, &attach);
 }
 
-void Researcher::RebuildTransform() {
+void Researcher::fn_80318954() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -309,7 +309,7 @@ void Researcher::RebuildTransform() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void Researcher::OnCommand(CharCommand &command) {
+void Researcher::fn_803187B4(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x10:
         if (m_state == 0) {

@@ -19,7 +19,7 @@ struct UnkScreen_8000DCC0 {
     /* 0x08 */ u8 field_0x8[0x60 - 0x8];
     /* 0x60 */ RwRaster *m_raster;
     /* 0x64 */ RwRaster *m_zRaster;
-    /* 0x68 */ Vec2f m_viewWindow;
+    /* 0x68 */ UnkVec2f_8000A9E8 m_viewWindow;
 };
 
 extern "C" {
@@ -41,7 +41,7 @@ class UnkScreenHolder_8000DCC0 {
     UnkScreenHolder_8000DCC0();
     ~UnkScreenHolder_8000DCC0();
 
-    void Create();
+    void fn_802717C0();
     /* Destroys the camera and its rasters. */
     void Destroy() {
         if (m_camera != 0) {
@@ -72,7 +72,7 @@ class UnkScreenHolder_8000DCC0 {
     void fn_80271A68();
     void fn_80271BA8(int player);
     void fn_80271D28(int viewport);
-    void SetLayout(int layout);
+    void fn_80271D84(int layout);
     void fn_80271DB0();
 
     /* 0x00 */ UnkScreen_8000DCC0 *m_camera;
@@ -82,9 +82,9 @@ class UnkScreenHolder_8000DCC0 {
     /* 0x10 */ RwRaster *m_ownRaster;
     /* 0x14 */ std::vector<boost::shared_ptr<SonicteamUSA::System::Camera::CameraScreen> > m_screens;
     /* 0x20 */ int m_layout;
-    /* 0x24 */ Vec2f m_viewWindow;
+    /* 0x24 */ UnkVec2f_8000A9E8 m_viewWindow;
     /* 0x2C */ u32 field_0x2C;
-    /* 0x30 */ Vec2f m_cameraWindow;
+    /* 0x30 */ UnkVec2f_8000A9E8 m_cameraWindow;
     /* 0x38 */ Mtx34f m_placement;
 };
 SIZE_ASSERT(UnkScreenHolder_8000DCC0, 0x68);

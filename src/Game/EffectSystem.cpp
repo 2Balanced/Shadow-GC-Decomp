@@ -98,7 +98,7 @@ UnkEffectPool_8042A344::UnkEffectPool_8042A344(u32 size, s32 count) {
         m_stride += 0x10 - (m_stride & 0xF);
     }
     if (count != 0) {
-        m_buffer = lbl_805E1508->Allocate(m_stride * count);
+        m_buffer = lbl_805E1508->vf_0x10(m_stride * count);
     } else {
         m_buffer = 0;
     }
@@ -128,7 +128,7 @@ UnkEffectPool_8042A344::UnkEffectPool_8042A344(u32 size, s32 count) {
 
 UnkEffectPool_8042A344::~UnkEffectPool_8042A344() {
     if (m_buffer != 0) {
-        lbl_805E1508->Free(m_buffer);
+        lbl_805E1508->vf_0x14(m_buffer);
     }
 }
 

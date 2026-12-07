@@ -57,24 +57,24 @@ class TVehicleCar : public TVehicleBase {
   public:
     TVehicleCar(int kind);
     virtual ~TVehicleCar();
-    virtual void SetPlacement(const Vec3f *position, const Vec3f *rotation);
-    virtual void GetSeat(Vec3f *position, Vec3f *rotation);
-    virtual void OnCommand(CharCommand *command);
-    virtual void Tick(float dt);
+    virtual void vf_0x30(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x34(Vec3f *position, Vec3f *rotation);
+    virtual void vf_0x3C(CharCommand *command);
+    virtual void vf_0x44(float dt);
     virtual void OnGetOn();
-    virtual void OnGetOff();
+    virtual void vf_0x4C();
     virtual bool vf_0x5C();
 
-    void Reset();
-    void Release();
-    void LoadMotion();
-    void CreateModel(int row);
+    void fn_801B91A4();
+    void fn_801B9184();
+    void fn_801B90FC();
+    void fn_801B90C0(int row);
     void fn_801B9078();
-    void CreatePart(int index);
+    void fn_801B8F04(int index);
     void fn_801B8E90();
     void fn_801B8CEC(int row, int index);
     void fn_801B8C68(int row);
-    void DestroyParts();
+    void fn_801B8BB4();
     void fn_801B8AFC(int row);
 
     /* 0x09C */ s32 m_started;

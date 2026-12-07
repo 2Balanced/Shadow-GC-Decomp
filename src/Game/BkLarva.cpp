@@ -130,7 +130,7 @@ void fn_8004EAEC(Task *task, int *count);
 /* The area of the generator: setting it up from the placement, and keeping a character inside
  * it (behaviours inferred). */
 void fn_801A69FC(UnkEnemyArea_8018A374 *area, const Vec3f *position, const Vec3f *rotation,
-                 const BkLarvaParams *params);
+                 const UnkBkLarvaParams_8018A3D4 *params);
 bool fn_801A69A0(UnkEnemyArea_8018A374 *area, CharInfo *charInfo);
 /* The motions the larvae share (see BossCtrlUnit.h). */
 _stMtnPlayWork *fn_8041B908(void *data, int arg1);
@@ -205,7 +205,7 @@ bool fn_8021C958(const boost::shared_ptr<CharInfo> &attacker);
 boost::weak_ptr<CharInfo> fn_801DADFC(VacuumCommand *command);
 void fn_8028CFC4(VacuumCommand *command, const boost::shared_ptr<EnemyRender> &render,
                  const Vec3f *position, const Vec3f *rotation, int arg4);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void fn_802CD68C(EnemyRender *render, int arg1, float arg2);
 /* The debug print. */
@@ -251,8 +251,8 @@ inline float RadToDeg(float radians) {
 }
 
 /* A motion table built in place (not original; as in BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -266,7 +266,7 @@ struct MotionTable : public EnemyMotionTable {
 #define PUSH(chara) (reinterpret_cast<EnemyCharInfo *>(chara)->field_0x9C)
 
 /* The motions all larvae play, and the number of generators (names inferred). */
-static _stMtnPlayWork *s_motions[5];
+static _stMtnPlayWork *lbl_805809B8[5];
 // lbl_805EF654: generators
 static s32 lbl_805EF654;
 // lbl_805EF658: last frame
@@ -300,23 +300,23 @@ void SetEnemyBase::Tick(float dt) {
             return;
         }
     }
-    Behave(dt);
+    vf_0x10(dt);
 }
 
-const char *BkLarva::s_taskName = "BkLarva";
-const char *SetEnemyBase::s_taskName = "SetEnemyBase";
+const char *BkLarva::lbl_805E7670 = "BkLarva";
+const char *SetEnemyBase::lbl_805E7674 = "SetEnemyBase";
 
 /* The motion table of the model a vacuum takes away (in .sdata2). */
-static const EnemyMotionEntry lbl_805F5198[] = {{3, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F5198[] = {{3, -1}};
 
 BkLarva::BkLarva(BkLarvaGenerator *generator, s32 index) : Task(generator), m_generator(generator) {
-    m_name = s_taskName;
+    m_name = lbl_805E7670;
     m_index = index;
     m_motion = index % 5;
     m_timer = fn_8040EE90();
     m_chara = fn_801A0030(0xA2);
     fn_8019FD64(reinterpret_cast<EnemyCharInfo *>(m_chara.get()),
-                boost::bind(&BkLarva::OnCommand, this, _1));
+                boost::bind(&BkLarva::fn_8018A6D0, this, _1));
     m_target = fn_801E7128(boost::weak_ptr<CharInfo>(m_chara), 0x20C80);
     m_target->Activate();
     if (fn_8020D1E8() & 4) {
@@ -327,9 +327,9 @@ BkLarva::BkLarva(BkLarvaGenerator *generator, s32 index) : Task(generator), m_ge
     }
     fn_801A3CA4(&m_model, 0x10, 3, 0);
     /* A named node: retail moves the call's result through r0. */
-    Mtx34f *node = fn_80415E70(s_motions[m_motion], 10);
+    Mtx34f *node = fn_80415E70(lbl_805809B8[m_motion], 10);
     fn_80016390(reinterpret_cast<RwMatrix *>(m_frame), node);
-    Place();
+    fn_8018B3F0();
     m_collider = fn_800C7DEC(fn_80021B08(), boost::weak_ptr<CharInfo>(m_chara), 0, 5, 0,
                              Vec3f(0.0f, 6.0f, 0.0f), 6.0f);
     m_collider->SetField2C(1);
@@ -340,9 +340,9 @@ BkLarva::BkLarva(BkLarvaGenerator *generator, s32 index) : Task(generator), m_ge
         *reinterpret_cast<s32 *>(attackPtr->field_0x3C) = 1;
         attackPtr->m_flags = 1;
         attackPtr->field_0x54 = 1;
-        attackPtr->m_hitCallback = AttackCallback(boost::bind(&BkLarva::OnHit, this, _1));
+        attackPtr->m_hitCallback = AttackCallback(boost::bind(&BkLarva::fn_8018A644, this, _1));
         attackPtr->field_0x55 = 1;
-        attackPtr->m_attackCallback = AttackCallback(boost::bind(&BkLarva::OnAttacked, this, _1));
+        attackPtr->m_attackCallback = AttackCallback(boost::bind(&BkLarva::fn_8018A41C, this, _1));
     }
     if (m_generator->m_params.AppearType == 1) {
         fn_80038FC0(fn_801A378C(&m_model));
@@ -364,7 +364,7 @@ BkLarva::~BkLarva() {
     }
 }
 
-void BkLarva::Place() {
+void BkLarva::fn_8018B3F0() {
     float range = m_generator->m_params.AppearRange;
     float distance = range * fn_8040EE90();
     float height = 0.0f;
@@ -381,7 +381,7 @@ void BkLarva::Place() {
     fn_8040CE60(&m_chara->field_0x18);
 }
 
-void BkLarva::Move(float dt) {
+void BkLarva::fn_8018B12C(float dt) {
     Vec3f previous;
     fn_800091EC(&previous, &m_chara->m_position);
     AddVector(m_chara->m_position, fn_800091A4(&m_chara->field_0x18, dt));
@@ -397,7 +397,7 @@ void BkLarva::Move(float dt) {
      * out of line. */
     UnkEnemyInfo_8017D014 *chara = m_chara.get();
     Vec3f position = chara->m_position;
-    Mtx34f *node = fn_80415E70(s_motions[m_motion], 10);
+    Mtx34f *node = fn_80415E70(lbl_805809B8[m_motion], 10);
     fn_80016390(reinterpret_cast<RwMatrix *>(m_frame), node);
     RwMatrix *matrix = &fn_801A3750(&m_model)->modelling;
     *matrix = *reinterpret_cast<RwMatrix *>(m_frame);
@@ -492,7 +492,7 @@ void BkLarva::Tick(float dt) {
         m_timer = 0.5f;
         m_falling = 1;
         m_target->Deactivate();
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
         if (m_loop.get() != 0) {
             fn_802B4510(m_loop.get(), 0);
         }
@@ -522,7 +522,7 @@ void BkLarva::Tick(float dt) {
         }
         break;
     }
-    Move(dt);
+    fn_8018B12C(dt);
     if (m_loop.get() != 0 && fn_802B4548(m_loop.get())) {
         const Vec3f &position =
             fn_8040CDD0(&m_chara->m_position, &(const Vec3f &)Vec3f(0.0f, 10.0f, 0.0f));
@@ -533,7 +533,7 @@ void BkLarva::Tick(float dt) {
 
 /* An entry of the larvae a larva touches: how hard it pushes and from where (struct name
  * inferred). */
-struct UnkLarvaContact {
+struct UnkLarvaContact_8018AB60 {
     /* 0x0 */ float m_weight;
     /* 0x4 */ Vec3f m_offset;
 };
@@ -546,7 +546,7 @@ void BkLarva::fn_8018A92C() {
             reinterpret_cast<UnkColliContacts_8001EE04 *>(reinterpret_cast<u8 *>(collider) + 0xC);
         if (contacts != 0 && contacts->m_count > 0) {
             UnkColliContactNode_800587A0 *it = fn_8001EE04(contacts);
-            static UnkLarvaContact s_contacts[16];
+            static UnkLarvaContact_8018AB60 s_contacts[16];
             /* Retail has the guard of an initialized static but no initial store: the store below
              * makes it dead. */
             static s32 s_count = 0;
@@ -584,7 +584,7 @@ void BkLarva::fn_8018A92C() {
     }
 }
 
-void BkLarva::OnCommand(CharCommand &command) {
+void BkLarva::fn_8018A6D0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14: {
         VacuumCommand *vacuum = static_cast<VacuumCommand *>(&command);
@@ -592,7 +592,7 @@ void BkLarva::OnCommand(CharCommand &command) {
         void *model = fn_80012684(loader, 0x10, 4);
         void *motion = reinterpret_cast<void *>(fn_80012608(loader, 0x10, 5));
         boost::shared_ptr<EnemyRender> render =
-            fn_802CDB08(0x10, MotionTable(lbl_805F5198, 1), model, motion);
+            fn_802CDB08(0x10, UnkMotionTable_80195CE8(lbl_805F5198, 1), model, motion);
         if (render.get() != 0) {
             fn_802CD68C(render.get(), 1, 30.0f);
             fn_8028CFC4(vacuum, render, &m_chara->m_position, &m_chara->m_rotation, 1);
@@ -612,21 +612,21 @@ void BkLarva::OnCommand(CharCommand &command) {
     }
     command.Flags() |= 2;
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(m_chara));
+        command.vf_0x0C(boost::weak_ptr<CharInfo>(m_chara));
     }
     if (!(command.Flags() & 2)) {
         fn_803A953C("Command isn't Received ! : (%d)%s\n",
-                    *reinterpret_cast<const u16 *>(command.field_0x4), command.GetName());
+                    *reinterpret_cast<const u16 *>(command.field_0x4), command.vf_0x14());
     }
 }
 
-void BkLarva::OnHit(AttackCallbackParam &param) {
+void BkLarva::fn_8018A644(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> attacker = param.m_attacker.lock()->m_owner.lock();
     fn_800091D0(&HIT_DIRECTION(param), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                            &HIT_POSITION(param), &attacker->m_position));
 }
 
-void BkLarva::OnAttacked(AttackCallbackParam &param) {
+void BkLarva::fn_8018A41C(AttackCallbackParam &param) {
     param.m_result = 1;
     Vec3f velocity(0.0f, 0.0f, 0.0f);
     if (m_generator->m_up.y > 0.8f) {
@@ -662,17 +662,17 @@ void BkLarva::OnAttacked(AttackCallbackParam &param) {
     m_state = 4;
 }
 
-const char *BkLarvaGenerator::s_taskName = "BkLarvaGenerator";
+const char *BkLarvaGenerator::lbl_805E7688 = "BkLarvaGenerator";
 
 BkLarvaGenerator::BkLarvaGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
     : SetEnemyBase(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), field_0x13C(20.0f), m_spawned(0),
       m_soundCount(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E7688;
     m_chara = fn_801A0030(0xA2);
     fn_800C97F8(m_owner, boost::shared_ptr<CharInfo>(m_chara));
     fn_800C985C(m_owner);
     fn_8019FD64(reinterpret_cast<EnemyCharInfo *>(m_chara.get()),
-                boost::bind(&BkLarvaGenerator::OnCommand, this, _1));
+                boost::bind(&BkLarvaGenerator::fn_80189610, this, _1));
     m_state = 0;
     m_playerInArea = 0;
     if (lbl_805EF654 == 0) {
@@ -685,12 +685,12 @@ BkLarvaGenerator::BkLarvaGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
                 fn_80416E20(work, 0, 12.0f * i);
                 fn_80416DC8(work, 0, 1.0f + (0.2f * fn_8040EE90() - 0.1f));
                 fn_80417568(work, motion);
-                s_motions[i] = work;
+                lbl_805809B8[i] = work;
             }
         }
     }
     lbl_805EF654++;
-    ReadPlacement(m_owner);
+    fn_8018962C(m_owner);
 }
 
 BkLarvaGenerator::~BkLarvaGenerator() {
@@ -703,7 +703,7 @@ BkLarvaGenerator::~BkLarvaGenerator() {
     fn_8004EE88(this);
     if (--lbl_805EF654 == 0) {
         for (int i = 4; i >= 0; i--) {
-            fn_8041B884(s_motions[i]);
+            fn_8041B884(lbl_805809B8[i]);
         }
     }
 }
@@ -725,7 +725,7 @@ void BkLarvaGenerator::fn_80189A4C() {
     }
 }
 
-void BkLarvaGenerator::Behave(float dt) {
+void BkLarvaGenerator::vf_0x10(float dt) {
     s32 index; /* declared here, it gets retail's register */
     fn_80189A4C();
     switch (m_state) {
@@ -768,15 +768,15 @@ void BkLarvaGenerator::Behave(float dt) {
             boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
             boost::shared_ptr<CharInfo> playerPtr = player.lock();
             if (playerPtr.get() != 0) {
-                m_playerInArea = m_area.Contains(playerPtr.get());
+                m_playerInArea = m_area.fn_801A68C0(playerPtr.get());
             }
         }
         if (lbl_805EF658 != *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90])) {
             lbl_805EF658 = *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]);
             float step = 60.0f * dt + 1e-6f;
             for (int i = 0; i < 5; i++) {
-                fn_80416DC8(s_motions[i], 0, step);
-                fn_80415EA4(s_motions[i]);
+                fn_80416DC8(lbl_805809B8[i], 0, step);
+                fn_80415EA4(lbl_805809B8[i]);
             }
         }
         int count = 0;
@@ -789,14 +789,14 @@ void BkLarvaGenerator::Behave(float dt) {
     }
 }
 
-void BkLarvaGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BkLarvaGenerator::vf_0x14(UnkPlacement_800C9CD0 *owner) {
     fn_8004EE88(this);
-    ReadPlacement(owner);
+    fn_8018962C(owner);
     m_spawned = 0;
     m_state = 0;
 }
 
-void BkLarvaGenerator::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BkLarvaGenerator::fn_8018962C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -819,7 +819,7 @@ void BkLarvaGenerator::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_8040C148(&m_inverse, &(const Mtx34f &)fn_8040BEF8(&m_matrix));
 }
 
-void BkLarvaGenerator::OnCommand(CharCommand &command) {
+void BkLarvaGenerator::fn_80189610(CharCommand &command) {
     if (command.TypeId() == 0x19) {
         command.Flags() |= 2;
     }
@@ -856,7 +856,7 @@ extern "C" void fn_80189504(void) {
     fn_800127F8(fn_800122D4(), 0x10);
 }
 
-void BkLarvaGenerator::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BkLarvaGenerator::fn_801894B0(UnkPlacement_800C9CD0 *owner) {
     new BkLarvaGenerator(fn_801EB304(fn_8001C4F8(), 0xE), owner);
 }
 
@@ -877,6 +877,6 @@ static GadgetParamDesc lbl_8053063C[] = {
 
 GadgetClassDesc lbl_8053081C = {
     "BK_LARVA", fn_8018952C, fn_80189504,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkLarvaGenerator::Instantiate), 0, 0, 0x91,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkLarvaGenerator::fn_801894B0), 0, 0, 0x91,
     2, 0, 5, lbl_8053063C,
 };

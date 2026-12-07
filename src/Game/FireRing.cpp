@@ -132,23 +132,23 @@ class FireRing : public Gadget {
   public:
     FireRing(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FireRing();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the ring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801352A4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation and rearms the ring (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80135680(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_801355F4();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8013553C(AttackCallbackParam &param);
     /* The collision callbacks of the front and back colliders (names inferred). */
     void fn_8013547C(ColliDetectArgs &args);
     void fn_80135328(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5FC8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -164,8 +164,8 @@ class FireRing : public Gadget {
 };
 
 /* What the collision callbacks pass to the per-character hit function (name inferred). */
-struct FireRingHitContext {
-    FireRingHitContext() : m_hit(false) {}
+struct UnkFireRingHitContext_801353F8 {
+    UnkFireRingHitContext_801353F8() : m_hit(false) {}
 
     /* 0x0 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x8 */ bool m_hit;
@@ -174,16 +174,16 @@ struct FireRingHitContext {
 } // namespace FireRing
 
 SIZE_ASSERT(FireRing::FireRing, 0x70);
-SIZE_ASSERT(FireRing::FireRingHitContext, 0xC);
+SIZE_ASSERT(FireRing::UnkFireRingHitContext_801353F8, 0xC);
 
 namespace FireRing {
 
-const char *FireRing::s_taskName = "FireRing";
+const char *FireRing::lbl_805E5FC8 = "FireRing";
 
 /* Records the character a collider touched (name inferred). Retail emits it after the constructor
  * and its template instances, so it is defined before the constructor. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    FireRingHitContext *context = static_cast<FireRingHitContext *>(user);
+static void fn_80136884(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkFireRingHitContext_801353F8 *context = static_cast<UnkFireRingHitContext_801353F8 *>(user);
 
     if (context != 0) {
         context->m_character = hit;
@@ -193,9 +193,9 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 
 FireRing::FireRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_touchFlags);
-    m_name = s_taskName;
+    m_name = lbl_805E5FC8;
     m_chara = fn_8015CB88(0x1A, 4, "FireRing");
-    LoadFromOwner(m_owner);
+    fn_80135680(m_owner);
     m_model = fn_8015F800(1, "FIRERING.BIN");
     fn_801629D8(m_model.get(), "ring", 0);
     m_model->fn_80161F08("ring", m_chara);
@@ -203,7 +203,7 @@ FireRing::FireRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
         target->field_0x54 = 0;
         target->field_0x55 = 1;
-        target->m_attackCallback = AttackCallback(boost::bind(&FireRing::OnAttack, this, _1));
+        target->m_attackCallback = AttackCallback(boost::bind(&FireRing::fn_8013553C, this, _1));
     }
 
     {
@@ -224,12 +224,12 @@ FireRing::FireRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
         fn_800F5980(&m_back->m_onContact, boost::bind(&FireRing::fn_80135328, this, _1));
     }
 
-    RebuildTransform();
+    fn_801355F4();
 }
 
 FireRing::~FireRing() {}
 
-void FireRing::Behave(float dt) {
+void FireRing::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -289,9 +289,9 @@ void FireRing::Behave(float dt) {
     }
 }
 
-void FireRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void FireRing::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80135680(owner);
+    fn_801355F4();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
         fn_8015BE64(m_front.get());
@@ -299,7 +299,7 @@ void FireRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void FireRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void FireRing::fn_80135680(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
@@ -307,7 +307,7 @@ void FireRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_80014E10(&m_touchFlags);
 }
 
-void FireRing::RebuildTransform() {
+void FireRing::fn_801355F4() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -320,7 +320,7 @@ void FireRing::RebuildTransform() {
     }
 }
 
-void FireRing::OnAttack(AttackCallbackParam &param) {
+void FireRing::fn_8013553C(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if ((attacker->m_flags & 0x10) == 0) {
@@ -337,9 +337,9 @@ void FireRing::OnAttack(AttackCallbackParam &param) {
 
 // fn_8013547C: on front colli detect
 void FireRing::fn_8013547C(ColliDetectArgs &args) {
-    FireRingHitContext context;
+    UnkFireRingHitContext_801353F8 context;
 
-    fn_8015AE44(args, HitCharacter, &context);
+    fn_8015AE44(args, fn_80136884, &context);
     if (context.m_hit) {
         if (fn_80014E34(&m_touchFlags, 2)) {
             if (fn_80014E34(&m_touchFlags, 1)) {
@@ -356,9 +356,9 @@ void FireRing::fn_8013547C(ColliDetectArgs &args) {
 
 // fn_80135328: on back colli detect
 void FireRing::fn_80135328(ColliDetectArgs &args) {
-    FireRingHitContext context;
+    UnkFireRingHitContext_801353F8 context;
 
-    fn_8015AE44(args, HitCharacter, &context);
+    fn_8015AE44(args, fn_80136884, &context);
     if (context.m_hit) {
         if (fn_80014E34(&m_touchFlags, 2)) {
             if (fn_80014E34(&m_touchFlags, 0)) {
@@ -382,10 +382,10 @@ extern "C" void fn_801352FC(void) {
 
 extern "C" void fn_801352F8(void) {}
 
-void FireRing::FireRing::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FireRing::FireRing::fn_801352A4(UnkPlacement_800C9CD0 *owner) {
     new FireRing(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80528B74 = {
-    "FIRE_RING", fn_801352FC, fn_801352F8, FireRing::FireRing::Instantiate, 0, 0, 0xC85, 1, 0, 10, 0,
+    "FIRE_RING", fn_801352FC, fn_801352F8, FireRing::FireRing::fn_801352A4, 0, 0, 0xC85, 1, 0, 10, 0,
 };

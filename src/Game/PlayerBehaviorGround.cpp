@@ -143,23 +143,23 @@ class Ground : public Behavior {
     Ground(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Ground();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_80082C00(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80082BFC();
 
     void fn_80082C48();
     void fn_80082CC8();
-    void ReleasePath();
-    void SetPath(const UnkCircuitTarget_800ABCE8 &path);
+    void fn_80082D4C();
+    void fn_80082D9C(const UnkCircuitTarget_800ABCE8 &path);
     int fn_80082DF0(const Vec3f *input);
     void fn_80082F04(float dt);
-    void Slide(float dt);
-    void Run(float dt);
+    void fn_80082FF4(float dt);
+    void fn_800831D8(float dt);
 
     /* velocity scaled down to the slide's top speed from speed (an inline helper: the game reads
      * the top speed again after the out-of-line operator-> call). */
@@ -167,10 +167,10 @@ class Ground : public Behavior {
         fn_8040CE38(&velocity, lbl_805EE418 / speed);
     }
 
-    static const char *s_name;
+    static const char *lbl_805E4248;
     // lbl_805EE410: stop speed
     static float lbl_805EE410;
-    static float s_fastSpeed;
+    static float lbl_805EE414;
     // lbl_805EE418: slide speed
     static float lbl_805EE418;
 
@@ -185,7 +185,7 @@ class Ground : public Behavior {
 };
 SIZE_ASSERT(Ground, 0x40);
 
-const char *Ground::s_name = "Ground";
+const char *Ground::lbl_805E4248 = "Ground";
 
 /* The speeds below which the player stops, above which it counts as fast, and the top speed of a
  * slide (names inferred). The game sets them in __sinit rather than in .sdata, as an initializer
@@ -195,10 +195,10 @@ inline float DynamicFloat(float value) {
     return value;
 }
 float Ground::lbl_805EE410 = DynamicFloat(1.0f - 0.8f);
-float Ground::s_fastSpeed = DynamicFloat(200.0f);
+float Ground::lbl_805EE414 = DynamicFloat(200.0f);
 float Ground::lbl_805EE418 = DynamicFloat(30.0f);
 
-Ground::Ground(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 1) {
+Ground::Ground(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4248, 1) {
     fn_80082CC8();
     m_speed = m_minSpeed;
     m_turnRate = 2.0f;
@@ -213,7 +213,7 @@ void Ground::vf_0x18(CharCommand *command) {
             SetLoopPathCommand *path = dynamic_cast<SetLoopPathCommand *>(command);
             if (path != 0 && fn_80014E34(&m_player.get()->field_0xA4, 0) &&
                 fn_80014E34(&m_player.get()->m_flags, 0)) {
-                SetPath(path->m_path);
+                fn_80082D9C(path->m_path);
             }
             command->Flags() |= 2;
             break;
@@ -232,7 +232,7 @@ bool Ground::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Ground::Enter(int prevId, const InitializeArgs &args) {
+void Ground::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80082CC8();
     if (static_cast<const InitializeArgsGround &>(args).m_fullSpeed) {
         m_speed = m_maxSpeed;
@@ -254,7 +254,7 @@ void Ground::Enter(int prevId, const InitializeArgs &args) {
     fn_8007684C(&m_path);
 }
 
-void Ground::Leave(int nextId) {
+void Ground::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 3);
     fn_80076CC8(m_player.get()->m_stateBits, 0x1A);
@@ -269,14 +269,14 @@ void Ground::Leave(int nextId) {
     if (m_player.get()->m_motion != 0) {
         fn_800AA700(m_player.get()->m_motion, 0);
     }
-    ReleasePath();
+    fn_80082D4C();
     fn_800A2C98(reinterpret_cast<void *>(m_player.get()->field_0x23C));
 }
 
-void Ground::Update(float dt) {
+void Ground::vf_0x1C(float dt) {
     fn_80082CC8();
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->fn_8023AEDC()) {
-        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->GetWeapon();
+        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->vf_0x18();
         float recoil = 0.0f;
         if (weapon.get() != 0) {
             recoil = weapon->vf_0x28();
@@ -286,10 +286,10 @@ void Ground::Update(float dt) {
     }
     switch (m_mode) {
     case 0:
-        Run(dt);
+        fn_800831D8(dt);
         break;
     case 1:
-        Slide(dt);
+        fn_80082FF4(dt);
         break;
     case 2:
     case 3:
@@ -318,7 +318,7 @@ void Ground::Update(float dt) {
         }
     } else {
         speedSq = fn_8040CF2C(&m_player.get()->field_0x18);
-        if (speedSq > s_fastSpeed * s_fastSpeed) {
+        if (speedSq > lbl_805EE414 * lbl_805EE414) {
             fn_80014E1C(&m_player.get()->m_flags, 4);
         } else {
             fn_8006127C(&m_player.get()->m_flags, 4);
@@ -336,11 +336,11 @@ void Ground::Update(float dt) {
 }
 
 /* Running: the input pushes the player, faster the straighter it points ahead. */
-void Ground::Run(float dt) {
+void Ground::fn_800831D8(float dt) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x3C)) {
         m_mode = 1;
         m_step = 0;
-        Slide(dt);
+        fn_80082FF4(dt);
         return;
     }
     switch (m_step) {
@@ -360,7 +360,7 @@ void Ground::Run(float dt) {
             fn_800091D0(&input, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&pathForward),
                                                             fn_8040CF50(&input)));
         } else {
-            ReleasePath();
+            fn_80082D4C();
         }
     }
     int mode = fn_80082DF0(&input);
@@ -502,11 +502,11 @@ void Ground::Run(float dt) {
 }
 
 /* Sliding down a slope: the input pushes the player at a fixed speed, up to a top speed. */
-void Ground::Slide(float dt) {
+void Ground::fn_80082FF4(float dt) {
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x3C)) {
         m_mode = 0;
         m_step = 0;
-        Run(dt);
+        fn_800831D8(dt);
         return;
     }
     switch (m_step) {
@@ -543,7 +543,7 @@ void Ground::Slide(float dt) {
 void Ground::fn_80082F04(float dt) {
     switch (m_step) {
     case 0: {
-        m_player.get()->m_sound->StopVoice(7);
+        m_player.get()->m_sound->vf_0x14(7);
         fn_80076CA8(m_player.get()->m_stateBits, 0x1A);
         int motion = 0xA;
         PlayerMotion *playerMotion = m_player.get()->m_motion;
@@ -590,13 +590,13 @@ int Ground::fn_80082DF0(const Vec3f *input) {
     return 2;
 }
 
-void Ground::SetPath(const UnkCircuitTarget_800ABCE8 &path) {
+void Ground::fn_80082D9C(const UnkCircuitTarget_800ABCE8 &path) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x31);
     m_path = path;
     fn_800ABAA4(&m_path, 0);
 }
 
-void Ground::ReleasePath() {
+void Ground::fn_80082D4C() {
     if (fn_8007646C(&m_path)) {
         fn_80076CC8(m_player.get()->m_stateBits, 0x31);
         fn_8007684C(&m_path);
@@ -653,15 +653,15 @@ void Ground::fn_80082C48() {
     }
 }
 
-Behavior *Ground::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Ground::fn_80082C00(const boost::shared_ptr<PlayerBase> &player) {
     return new Ground(player);
 }
 
-void Ground::Release() {}
+void Ground::fn_80082BFC() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Ground by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0000 = {
-    Player::Behavior::Ground::Create, Player::Behavior::Ground::Release, 0};
+    Player::Behavior::Ground::fn_80082C00, Player::Behavior::Ground::fn_80082BFC, 0};

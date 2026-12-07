@@ -140,23 +140,23 @@ class ContainerWeapon : public GadgetPickup::PickupBase {
     ContainerWeapon();
     virtual ~ContainerWeapon();
     virtual void SetPosition(const Vec3f &position, const Vec3f &rotation);
-    virtual void Init(UnkPlacement_800C9CD0 *owner);
-    virtual void Tick(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool IsDone(GadgetPickup::PickupFlags *request);
+    virtual void vf_0x34(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x38(float dt);
+    virtual void vf_0x3C(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request);
 
     /* Creates a container from an owner (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800FCA88(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void ReleaseModel();
-    void SetupModel(int model);
-    void UpdateFlight(float dt);
-    void OnAttack(AttackCallbackParam &param);
-    void BreakModel();
-    void UpdateCarried();
-    void OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_800FCCEC();
+    void fn_800FD010(int model);
+    void fn_800FD35C(float dt);
+    void fn_800FD49C(AttackCallbackParam &param);
+    void fn_800FD570();
+    void fn_800FD5C4();
+    void fn_800FD644(PickupCharInfo::SetGrabPositionArgs &args);
+    void fn_800FD68C(CharCommand &command);
 
     /* The reward of breaking each model (name inferred). */
     int GetReward() {
@@ -179,9 +179,9 @@ class ContainerWeapon : public GadgetPickup::PickupBase {
     /* 0xB4 */ Vec3f m_direction;
     /* 0xC0 */ Vec3f m_lastPosition;
     /* 0xCC */ Mtx34f m_handMatrix;
-    /* 0xFC */ GadgetPickup::PickupFlags m_flags; /* 0 flying, 1 picked up, 2 done, 3 dropped, 4 hit
+    /* 0xFC */ GadgetPickup::UnkPickupFlags_800EF008 m_flags; /* 0 flying, 1 picked up, 2 done, 3 dropped, 4 hit
                                                      test */
-    /* 0x100 */ GadgetPickup::PickupFlags m_hitFlags;
+    /* 0x100 */ GadgetPickup::UnkPickupFlags_800EF008 m_hitFlags;
 };
 SIZE_ASSERT(ContainerWeapon, 0x104);
 
@@ -191,27 +191,27 @@ ContainerWeapon::ContainerWeapon() : PickupBase(4) {
 
 ContainerWeapon::~ContainerWeapon() {}
 
-void ContainerWeapon::Init(UnkPlacement_800C9CD0 *owner) {
+void ContainerWeapon::vf_0x34(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
     m_hitFlags.Set(1);
     m_pickup = boost::shared_ptr<PickupCharInfo>(new PickupCharInfo(4));
     fn_800729B0(&m_pickup->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ContainerWeapon::OnCommand, this, _1)));
+                    boost::bind(&ContainerWeapon::fn_800FD68C, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x80, 30.0f);
     fn_801DC984(m_pickup.get(), "ContainerWeapon");
     m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
-        boost::bind(&ContainerWeapon::OnSetGrabPosition, this, _1));
+        boost::bind(&ContainerWeapon::fn_800FD644, this, _1));
     m_variant = m_params.kind;
-    SetupModel(m_variant);
+    fn_800FD010(m_variant);
     m_state = 0;
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
 }
 
-void ContainerWeapon::Tick(float dt) {
+void ContainerWeapon::vf_0x38(float dt) {
     if (m_flags.Test(0)) {
-        UpdateFlight(dt);
+        fn_800FD35C(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -240,13 +240,13 @@ void ContainerWeapon::Tick(float dt) {
     case 2: {
         boost::shared_ptr<CharInfo> carrier = m_carrier.lock();
         if (carrier.get() != 0) {
-            carrier->PushCommand(new ReadyCommand(m_pickup));
+            carrier->vf_0x10(new ReadyCommand(m_pickup));
         }
         m_state = 3;
         break;
     }
     case 3:
-        UpdateCarried();
+        fn_800FD5C4();
         break;
     case 4:
         m_flags.Set(2);
@@ -255,7 +255,7 @@ void ContainerWeapon::Tick(float dt) {
         SetPosition(m_pickup->m_position, m_pickup->m_rotation);
         break;
     case 7:
-        BreakModel();
+        fn_800FD570();
         fn_8033E828(2, m_params.weapon, &m_pickup->m_position, &m_pickup->m_rotation);
         if (boost::shared_ptr<CharInfo> attacker = m_attacker.lock()) {
             fn_8020642C(attacker, GetReward());
@@ -269,7 +269,7 @@ void ContainerWeapon::Tick(float dt) {
     fn_801E413C(m_pickup.get(), m_pickup.get());
 }
 
-bool ContainerWeapon::IsDone(GadgetPickup::PickupFlags *request) {
+bool ContainerWeapon::vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request) {
     if (request->Test(0) && m_flags.Test(1)) {
         return true;
     }
@@ -279,7 +279,7 @@ bool ContainerWeapon::IsDone(GadgetPickup::PickupFlags *request) {
     return false;
 }
 
-void ContainerWeapon::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ContainerWeapon::vf_0x3C(UnkPlacement_800C9CD0 *owner) {
     int model = m_params.kind;
 
     if (m_pickup.get() != 0) {
@@ -289,9 +289,9 @@ void ContainerWeapon::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     if (model != m_params.kind) {
-        ReleaseModel();
+        fn_800FCCEC();
         m_variant = m_params.kind;
-        SetupModel(m_variant);
+        fn_800FD010(m_variant);
     }
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
     m_state = 0;
@@ -314,7 +314,7 @@ void ContainerWeapon::SetPosition(const Vec3f &position, const Vec3f &rotation) 
     }
 }
 
-void ContainerWeapon::OnCommand(CharCommand &command) {
+void ContainerWeapon::fn_800FD68C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x11:
         if (m_state == 1 && !m_flags.Test(1)) {
@@ -388,14 +388,14 @@ void ContainerWeapon::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void ContainerWeapon::OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args) {
+void ContainerWeapon::fn_800FD644(PickupCharInfo::SetGrabPositionArgs &args) {
     fn_8040C148(&m_handMatrix, args.m_matrix);
     if (m_state == 3) {
-        UpdateCarried();
+        fn_800FD5C4();
     }
 }
 
-void ContainerWeapon::UpdateCarried() {
+void ContainerWeapon::fn_800FD5C4() {
     fn_800091D0(&m_pickup->m_position, &(const Vec3f &)fn_800496F8(&m_handMatrix));
     PickupBase::SetPosition(m_pickup->m_position, m_pickup->m_rotation);
     Mtx34f matrix;
@@ -404,11 +404,11 @@ void ContainerWeapon::UpdateCarried() {
     m_model->fn_801633DC(&matrix);
 }
 
-void ContainerWeapon::BreakModel() {
+void ContainerWeapon::fn_800FD570() {
     fn_8033E644(m_model, m_params.kind, &m_pickup->m_position, &m_pickup->m_rotation);
 }
 
-void ContainerWeapon::OnAttack(AttackCallbackParam &param) {
+void ContainerWeapon::fn_800FD49C(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (collision->m_flags & 2) {
@@ -424,7 +424,7 @@ void ContainerWeapon::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void ContainerWeapon::UpdateFlight(float dt) {
+void ContainerWeapon::fn_800FD35C(float dt) {
     if (m_flags.Test(3)) {
         AddVector(m_pickup->field_0x24, fn_800091A4(&m_direction, m_speed));
     }
@@ -445,7 +445,7 @@ void ContainerWeapon::UpdateFlight(float dt) {
     fn_8040CE60(&m_pickup->field_0x24);
 }
 
-void ContainerWeapon::SetupModel(int model) {
+void ContainerWeapon::fn_800FD010(int model) {
     m_model = fn_8015F9D8(0, 0xCE);
     m_model->fn_80162A68(model, 1);
     m_model->fn_80161F08("col", m_pickup);
@@ -454,11 +454,11 @@ void ContainerWeapon::SetupModel(int model) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
         collision->m_attackCallback =
-            AttackCallback(boost::bind(&ContainerWeapon::OnAttack, this, _1));
+            AttackCallback(boost::bind(&ContainerWeapon::fn_800FD49C, this, _1));
     }
 }
 
-void ContainerWeapon::ReleaseModel() {
+void ContainerWeapon::fn_800FCCEC() {
     m_behavior.reset();
     m_model->fn_80161880();
     m_model->fn_80162804();
@@ -472,12 +472,12 @@ extern "C" void fn_800FCCC4(void) {
 
 extern "C" void fn_800FCCC0(void) {}
 
-void Container::ContainerWeapon::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Container::ContainerWeapon::fn_800FCA88(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new ContainerWeapon());
-    pickup->Init(owner);
-    pickup->ReloadPlacement(owner);
+    pickup->vf_0x34(owner);
+    pickup->vf_0x3C(owner);
     new GadgetPickup::SetPickupBaseTask(parent, owner, pickup);
 }
 
@@ -506,6 +506,6 @@ static GadgetParamDesc lbl_8052582C[] = {
 };
 
 GadgetClassDesc lbl_805258A4 = {
-    "WEAPON_CONTAINER", fn_800FCCC4, fn_800FCCC0, Container::ContainerWeapon::Instantiate, 0, 0, 0xC, 1,
+    "WEAPON_CONTAINER", fn_800FCCC4, fn_800FCCC0, Container::ContainerWeapon::fn_800FCA88, 0, 0, 0xC, 1,
     0, 10, lbl_8052582C,
 };

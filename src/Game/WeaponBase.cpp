@@ -22,7 +22,7 @@ WeaponBase::WeaponBase(const boost::weak_ptr<CharInfo> &owner, int type, int arg
 
 WeaponBase::~WeaponBase() {}
 
-void WeaponBase::SetTransform(const Vec3f *position, const Vec3f *rotation) {
+void WeaponBase::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
     AssignVector(m_position, *position);
     m_rotation = *rotation;
 }
@@ -42,13 +42,13 @@ extern "C" void fn_8005CF90(const Weapon::WeaponBase *weapon, Vec3f *position, V
 
 namespace Weapon {
 
-void WeaponBase::Show() {
+void WeaponBase::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
 }
 
-void WeaponBase::Hide() {
+void WeaponBase::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -72,6 +72,6 @@ float WeaponBase::vf_0x28() {
     return fn_8005B8DC(m_type);
 }
 
-void WeaponBase::Tick(float dt) {}
+void WeaponBase::vf_0x10(float dt) {}
 
 } // namespace Weapon

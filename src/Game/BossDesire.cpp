@@ -30,7 +30,7 @@ DesireBase::DesireBase(const char *name, int arg) {
 
 DesireBase::~DesireBase() {}
 
-void DesireBase::Begin() {}
+void DesireBase::vf_0x10() {}
 
 } // namespace Desire
 } // namespace Boss

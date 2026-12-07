@@ -1,7 +1,7 @@
 /* TFogSet (class name from RTTI): the task that fades the camera's fog towards the fog areas a
  * player's active blocks are in. The stage's fog table (stgNNNN/stgNNNN.fog: 24 areas, each with a
  * block mask, a fog start and end, a type and, for type 1, a density and a colour; see
- * Game/FogTable.h) is loaded once into a static FogTable. Each frame the task averages the areas whose blocks are on and moves the
+ * Game/FogTable.h) is loaded once into a static UnkFogTable_8016A108. Each frame the task averages the areas whose blocks are on and moves the
  * camera's fog 2% of the way there. File name from the class; all other names are inferred.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first). */
@@ -92,18 +92,18 @@ class TFogSet : public Task {
     void fn_8016A3A4(u8 *active);
     void fn_8016A35C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6718;
 
     /* 0x28 */ s32 m_player;
     /* 0x2C */ u8 m_first;
 };
 SIZE_ASSERT(TFogSet, 0x30);
 
-const char *TFogSet::s_taskName = "TFogSet";
+const char *TFogSet::lbl_805E6718 = "TFogSet";
 
 TFogSet::TFogSet(Task *parent, int player) : Task(parent), m_first(true) {
-    m_name = s_taskName;
-    FogTable::Get()->Load();
+    m_name = lbl_805E6718;
+    UnkFogTable_8016A108::fn_8016A4C8()->fn_8016A288();
     m_player = player;
     fn_80485550(fn_8000DCC0()->m_camera, 1.0f);
     fn_8048560C(fn_8000DCC0()->m_camera, 30000.0f);
@@ -112,12 +112,12 @@ TFogSet::TFogSet(Task *parent, int player) : Task(parent), m_first(true) {
 }
 
 TFogSet::~TFogSet() {
-    FogTable::Get()->Release();
+    UnkFogTable_8016A108::fn_8016A4C8()->fn_8016A240();
     fn_8016A35C();
 }
 
 void TFogSet::Tick(float dt) {
-    if (FogTable::Get()->m_state == FogTable::STATE_LOADED && FogTable::Get()->m_disabled == 0) {
+    if (UnkFogTable_8016A108::fn_8016A4C8()->m_state == UnkFogTable_8016A108::STATE_LOADED && UnkFogTable_8016A108::fn_8016A4C8()->m_disabled == 0) {
         u8 active[kFogAreaCount];
         fn_8016A3A4(active);
         int colored = 0;
@@ -141,7 +141,7 @@ void TFogSet::Tick(float dt) {
         int blue = color.blue;
         for (int i = 0; i < kFogAreaCount; i++) {
             if (active[i]) {
-                FogArea *area = &FogTable::Get()->m_areas[i];
+                FogArea *area = &UnkFogTable_8016A108::fn_8016A4C8()->m_areas[i];
                 sumStart += area->m_start;
                 sumEnd += area->m_end;
                 switch (area->m_type) {
@@ -199,12 +199,12 @@ void TFogSet::Tick(float dt) {
     }
 }
 
-FogTable *FogTable::Get() {
-    if (s_instance == 0) {
-        static FogTable s_table;
-        s_instance = &s_table;
+UnkFogTable_8016A108 *UnkFogTable_8016A108::fn_8016A4C8() {
+    if (lbl_805EF250 == 0) {
+        static UnkFogTable_8016A108 s_table;
+        lbl_805EF250 = &s_table;
     }
-    return s_instance;
+    return lbl_805EF250;
 }
 
 // fn_8016A3A4: get active areas
@@ -222,7 +222,7 @@ void TFogSet::fn_8016A3A4(u8 *active) {
         int k;
         for (int j = 0; j < kFogAreaCount; j++) {
             for (k = 0; k < 4; k++) {
-                if (on[k] & FogTable::Get()->m_areas[j].m_blocks[k]) {
+                if (on[k] & UnkFogTable_8016A108::fn_8016A4C8()->m_areas[j].m_blocks[k]) {
                     active[j] = true;
                     break;
                 }

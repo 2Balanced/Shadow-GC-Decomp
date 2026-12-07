@@ -52,16 +52,16 @@ namespace Parts {
  * here. */
 class Body {
   public:
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D6214(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                   const Mtx34f *parentMatrix);
 };
 class HPGauge {
   public:
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
+    static PartsBase *fn_802DA638(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
 };
 class CameraControl {
   public:
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
+    static PartsBase *fn_80322590(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
 };
 
 } // namespace Parts
@@ -77,7 +77,7 @@ extern const Info lbl_80507268;
 extern const Info lbl_805015B4;
 } // namespace Behavior
 
-static const Behavior::Info *s_behaviors[7] = {
+static const Behavior::Info *lbl_80558CA8[7] = {
     0,
     &Behavior::lbl_80501798,
     &Behavior::lbl_8050CCF0,
@@ -95,7 +95,7 @@ class Executer::Impl {
     /* Names inferred. */
     boost::shared_ptr<Behavior::BehaviorBase> fn_802DA5D8(int id);
     bool fn_802DA29C(const Behavior::InitializeArgs &args);
-    void UpdateMatrix();
+    void fn_802DA228();
 
     /* 0x00 */ boost::shared_ptr<Diablon> m_owner;
     /* 0x08 */ Mtx34f m_matrix;
@@ -127,7 +127,7 @@ namespace Diablon {
 
 // fn_802DA5D8: create behavior
 boost::shared_ptr<Behavior::BehaviorBase> Executer::Impl::fn_802DA5D8(int id) {
-    const Behavior::Info *info = s_behaviors[id];
+    const Behavior::Info *info = lbl_80558CA8[id];
     if (info != 0 && info->create != 0) {
         return info->create(m_owner);
     }
@@ -140,16 +140,16 @@ boost::shared_ptr<Behavior::BehaviorBase> Executer::Impl::fn_802DA5D8(int id) {
  * two functions stay at about 98-99%. */
 inline void SetUpBehaviors(Executer::Impl *impl) {
     for (u32 i = 0; i < 7; i++) {
-        if (s_behaviors[i] != 0 && s_behaviors[i]->setup != 0) {
-            s_behaviors[i]->setup(impl);
+        if (lbl_80558CA8[i] != 0 && lbl_80558CA8[i]->setup != 0) {
+            lbl_80558CA8[i]->setup(impl);
         }
     }
 }
 
 inline void TearDownBehaviors(Executer::Impl *impl) {
     for (u32 i = 0; i < 7; i++) {
-        if (s_behaviors[i] != 0 && s_behaviors[i]->teardown != 0) {
-            s_behaviors[i]->teardown(impl);
+        if (lbl_80558CA8[i] != 0 && lbl_80558CA8[i]->teardown != 0) {
+            lbl_80558CA8[i]->teardown(impl);
         }
     }
 }
@@ -161,7 +161,7 @@ Executer::Impl::Impl(const boost::shared_ptr<Diablon> &owner) : m_owner(owner) {
 
 Executer::Impl::~Impl() {
     if (m_current.get() != 0) {
-        m_current->End(7);
+        m_current->vf_0x10(7);
         m_current.reset();
     }
     TearDownBehaviors(this);
@@ -177,16 +177,16 @@ bool Executer::Impl::fn_802DA29C(const Behavior::InitializeArgs &args) {
     int previous = m_current.get() != 0 ? m_current.get()->GetId() : 7;
     int nextId = next.get() != 0 ? next.get()->field_0x10 : 7;
     if (m_current.get() != 0) {
-        m_current.get()->End(nextId);
+        m_current.get()->vf_0x10(nextId);
     }
     m_current = next;
     if (m_current.get() != 0) {
-        m_current.get()->Begin(previous, args);
+        m_current.get()->vf_0x0C(previous, args);
     }
     return true;
 }
 
-void Executer::Impl::UpdateMatrix() {
+void Executer::Impl::fn_802DA228() {
     Mtx34f translation;
     SetTranslationMtx(&translation, m_owner->m_position);
     fn_8040C148(&m_matrix, &translation);
@@ -205,10 +205,10 @@ Executer::~Executer() {
     m_impl->m_owner->m_executer = 0;
 }
 
-void Executer::Start() {
-    Parts::Body::Instantiate(m_impl->m_owner->m_rootPart, m_impl->m_owner, &m_impl->m_matrix);
-    Parts::HPGauge::Instantiate(m_impl->m_owner->m_rootPart, m_impl->m_owner);
-    Parts::CameraControl::Instantiate(m_impl->m_owner->m_rootPart, m_impl->m_owner);
+void Executer::fn_802DA06C() {
+    Parts::Body::fn_802D6214(m_impl->m_owner->m_rootPart, m_impl->m_owner, &m_impl->m_matrix);
+    Parts::HPGauge::fn_802DA638(m_impl->m_owner->m_rootPart, m_impl->m_owner);
+    Parts::CameraControl::fn_80322590(m_impl->m_owner->m_rootPart, m_impl->m_owner);
 }
 
 void Executer::Tick(float dt) {
@@ -219,7 +219,7 @@ void Executer::Tick(float dt) {
         boost::shared_ptr<Behavior::BehaviorBase> current = m_impl->m_current;
         current->Tick(frameTime);
     }
-    m_impl->UpdateMatrix();
+    m_impl->fn_802DA228();
     m_impl->m_owner->m_rootPart->fn_802D5FB0(frameTime);
 }
 

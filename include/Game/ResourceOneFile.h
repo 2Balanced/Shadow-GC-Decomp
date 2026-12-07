@@ -21,8 +21,8 @@
  * bone file (.BON, .BOP), 2 a motion (.MTN, .MTP), 3 a clump (.DFF), 4 the texture dictionary
  * (.TXD), 5 a UV animation (.UVA), 6 a .PTB/.CCL file, 7 a .SNB file, 8 an .ADB file, 9 an .EFD
  * file. */
-struct ResourceOneFileEntry {
-    ResourceOneFileEntry();
+struct UnkResourceOneFileEntry_80014550 {
+    UnkResourceOneFileEntry_80014550();
 
     /* 0x00 */ char m_name[0x20];
     /* 0x20 */ void *m_data;
@@ -33,15 +33,15 @@ struct ResourceOneFileEntry {
     /* 0x34 */ u32 m_motion;
     /* 0x38 */ u32 m_size;
 };
-SIZE_ASSERT(ResourceOneFileEntry, 0x3C);
+SIZE_ASSERT(UnkResourceOneFileEntry_80014550, 0x3C);
 
 class ResourceOneFile : public Resource {
   public:
     ResourceOneFile(const char *fileName, bool flag);
     virtual ~ResourceOneFile();
-    virtual void Load();
-    virtual bool Release();
-    virtual int GetState();
+    virtual void vf_0x0C();
+    virtual bool vf_0x10();
+    virtual int vf_0x14();
     virtual void *GetData(int index);
     virtual void *GetData(const char *name);
     virtual void *GetHierarchy(int index);
@@ -50,16 +50,16 @@ class ResourceOneFile : public Resource {
     virtual u32 GetMotion(const char *name);
     virtual void *vf_0x30(int index);
     virtual void *vf_0x34(const char *name);
-    virtual int GetIndex(const char *name);
+    virtual int vf_0x38(const char *name);
     virtual u32 GetSize(int index);
     virtual u32 GetSize(const char *name);
 
-    bool Unload();
-    bool LoadFiles(struct UnkOneFile_8004CFB0 *file);
+    bool fn_800139C0();
+    bool fn_80013C30(struct UnkOneFile_8004CFB0 *file);
 
     /* 0x04 */ int m_state;
     /* 0x08 */ std::string m_fileName;
-    /* 0x14 */ ResourceOneFileEntry *m_entries;
+    /* 0x14 */ UnkResourceOneFileEntry_80014550 *m_entries;
     /* 0x18 */ int m_entryCount;
     /* 0x1C */ u32 m_flags;
     /* 0x20 */ struct UnkOneFile_8004CFB0 *m_file;

@@ -54,15 +54,15 @@ class Stick : public WeaponStickBase {
         m_trail = 0;
     }
     virtual ~Stick();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void SwingHeld();
-    virtual void SwingReleased();
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
 
     /* Moves the blade to the model's tip and root, and the trail's points with it. */
-    void UpdateBlade();
+    void fn_800672DC();
     /* Ends the trail. */
     void EndTrail() {
         if (m_trail != 0) {
@@ -709,18 +709,18 @@ Stick::~Stick() {
     EndTrail();
 }
 
-void Stick::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void Stick::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void Stick::Tick(float dt) {
-    WeaponStickBase::Tick(dt);
+void Stick::vf_0x10(float dt) {
+    WeaponStickBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
-    UpdateBlade();
+    fn_800672DC();
 }
 
-void Stick::Show() {
+void Stick::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
@@ -730,7 +730,7 @@ void Stick::Show() {
     m_hidden = false;
 }
 
-void Stick::Hide() {
+void Stick::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -740,21 +740,21 @@ void Stick::Hide() {
     m_hidden = true;
 }
 
-void Stick::SwingHeld() {
+void Stick::vf_0x30() {
     if (m_trail == 0 && !m_hidden) {
         UnkColor_8040D2EC color(0x80, 0x20, 0);
         m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &color);
-        UpdateBlade();
+        fn_800672DC();
     }
-    WeaponStickBase::SwingHeld();
+    WeaponStickBase::vf_0x30();
 }
 
-void Stick::SwingReleased() {
+void Stick::vf_0x34() {
     EndTrail();
-    WeaponStickBase::SwingReleased();
+    WeaponStickBase::vf_0x34();
 }
 
-void Stick::UpdateBlade() {
+void Stick::fn_800672DC() {
     Vec3f tip;
     fn_800091EC(&tip, &(const Vec3f &)fn_8040FB08(m_model->fn_80063234(0)));
     Vec3f root;

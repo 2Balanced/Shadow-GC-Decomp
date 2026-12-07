@@ -36,20 +36,20 @@ class CharaColliBody : public CharaColliBaseCharInfo {
     CharaColliBody(const UnkColliShapeDesc_80037668 *shape, const Vec3f *position, const Vec3f *rotation,
                    s32 arg, u16 type, u16 typeArg, boost::weak_ptr<CharInfo> info);
 
-    virtual u16 GetShapeCount();
+    virtual u16 vf_0x08();
     virtual Vec3f *vf_0x14();
     virtual Vec3f *vf_0x18();
     virtual s32 vf_0x24();
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x28(int index) const;
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x2C(u32 id) const;
-    virtual u32 GetAttributes(int arg) const;
+    virtual u32 vf_0x30(int arg) const;
     virtual u32 vf_0x34(u32 id) const;
-    virtual void SetCharInfo(CharInfo *info);
-    virtual void SetRotation(const Vec3f *rotation);
-    virtual void SetScale(const Vec3f *scale);
-    virtual void SetDebugColor(const UnkColor_8040D2D8 *color);
+    virtual void vf_0x3C(CharInfo *info);
+    virtual void vf_0x40(const Vec3f *rotation);
+    virtual void vf_0x44(const Vec3f *scale);
+    virtual void vf_0x50(const UnkColor_8040D2D8 *color);
     virtual void vf_0x54(const boost::weak_ptr<CharaColliBase> &owner);
-    virtual void SetAttributes(u32 attributes, int arg1);
+    virtual void vf_0x58(u32 attributes, int arg1);
     virtual void vf_0x5C(u32 attributes, u32 id);
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x60(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result,
                                              Filter filter, u32 arg);
@@ -59,7 +59,7 @@ class CharaColliBody : public CharaColliBaseCharInfo {
                                              Filter filter, u32 arg);
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x6C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
                                              UnkColliContact_8001FF00 *result, Filter filter, u32 arg);
-    virtual void Reset();
+    virtual void vf_0x70();
     virtual void vf_0x74();
     virtual ~CharaColliBody();
     virtual void vf_0x7C();
@@ -84,8 +84,8 @@ class CharaColliBodyCharInfo : public CharaColliBody {
     CharaColliBodyCharInfo(boost::weak_ptr<CharInfo> info, const UnkColliShapeDesc_80037668 *shape, u16 type,
                            u16 typeArg);
 
-    virtual void SetCharInfo(CharInfo *info);
-    virtual void SetRotation(const Vec3f *rotation);
+    virtual void vf_0x3C(CharInfo *info);
+    virtual void vf_0x40(const Vec3f *rotation);
     virtual ~CharaColliBodyCharInfo();
     virtual void vf_0x88();
 };

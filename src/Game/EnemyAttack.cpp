@@ -81,38 +81,38 @@ inline s32 GetField3C(CharaColliAttack *attack) {
 EnemyAttack::EnemyAttack() : m_type(-1) {}
 
 EnemyAttack::~EnemyAttack() {
-    Release();
+    fn_802DC000();
 }
 
-void EnemyAttack::Set(const Desc &desc, CharInfo *info) {
+void EnemyAttack::fn_802DC764(const UnkDesc_802B01B0 &desc, CharInfo *info) {
     if (m_type != desc.m_type) {
         m_type = desc.m_type;
-        Release();
-        Create(desc);
-        SetCharInfo(info);
+        fn_802DC000();
+        fn_802DC324(desc);
+        fn_802DBFC8(info);
     } else {
-        SetCharInfo(info);
+        fn_802DBFC8(info);
     }
     m_set = 1;
 }
 
-void EnemyAttack::Update() {
+void EnemyAttack::fn_802DC724() {
     if (!m_set) {
-        Reset();
+        fn_802DC6FC();
     }
     m_set = 0;
 }
 
-void EnemyAttack::Reset() {
+void EnemyAttack::fn_802DC6FC() {
     m_type = -1;
-    Release();
+    fn_802DC000();
 }
 
 /* Retail loads the 1.0f argument of fn_80054DD0 before desc.m_damage: the float parameter stands
  * before the damage in the callee's declaration (as in Game/AttackObject.cpp and
  * Game/PlayerAttack.cpp); the registers are the same either way. */
-void EnemyAttack::Create(const Desc &desc) {
-    Release();
+void EnemyAttack::fn_802DC324(const UnkDesc_802B01B0 &desc) {
+    fn_802DC000();
     UnkColliShape_800C86A8 shape = lbl_805055A8;
     shape.field_0x0 = desc.field_0x8;
     shape.field_0x4 = desc.field_0xC;
@@ -121,24 +121,24 @@ void EnemyAttack::Create(const Desc &desc) {
     m_attack = fn_800C4374(fn_80021B08(), m_collider);
     if (boost::shared_ptr<CharaColliAttack> attack = m_attack.lock()) {
         fn_80054DD0(attack.get(), 4, 1.0f, desc.m_damage,
-                    AttackCallback(boost::bind(&EnemyAttack::OnHit, this, _1)),
-                    AttackCallback(boost::bind(&EnemyAttack::OnHitEnd, this, _1)));
+                    AttackCallback(boost::bind(&EnemyAttack::fn_802DBEF4, this, _1)),
+                    AttackCallback(boost::bind(&EnemyAttack::fn_802DBE54, this, _1)));
     }
 }
 
-void EnemyAttack::Release() {
+void EnemyAttack::fn_802DC000() {
     if (m_collider.get() != 0) {
         fn_800C78B0(fn_80021B08(), &m_collider);
     }
 }
 
-void EnemyAttack::SetCharInfo(CharInfo *info) {
+void EnemyAttack::fn_802DBFC8(CharInfo *info) {
     if (m_collider.get() != 0) {
-        m_collider->SetCharInfo(info);
+        m_collider->vf_0x3C(info);
     }
 }
 
-void EnemyAttack::OnHit(AttackCallbackParam &param) {
+void EnemyAttack::fn_802DBEF4(AttackCallbackParam &param) {
     Vec3f direction;
     boost::shared_ptr<CharInfo> chara = param.m_attacker.lock()->m_owner.lock();
     fn_8040CD74(&direction, &GetHitPoint(param), &chara->m_position);
@@ -149,7 +149,7 @@ void EnemyAttack::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void EnemyAttack::OnHitEnd(AttackCallbackParam &param) {
+void EnemyAttack::fn_802DBE54(AttackCallbackParam &param) {
     if (param.m_result & 1) {
         if (boost::shared_ptr<CharaColliAttack> attack = m_attack.lock()) {
             fn_800532F8(attack.get(), GetOther(param));

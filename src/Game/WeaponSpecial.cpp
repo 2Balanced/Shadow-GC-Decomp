@@ -3,20 +3,20 @@
  * functions last-defined first). */
 #include "Game/WeaponSpecial.h"
 
-void WeaponSpecial::Initialize() {
-    WeaponSpecialKatana::Initialize();
+void UnkWeaponSpecial_80275AC4::Initialize() {
+    UnkWeaponSpecialKatana_80275D14::Initialize();
     WeaponSpecialSatelliteLaser::Initialize();
-    WeaponSpecialVacuumEgg::Initialize();
-    WeaponSpecialOmochaoGun::Initialize();
-    WeaponSpecialHealCannon::Initialize();
-    WeaponSpecialShadowRifle::Initialize();
+    UnkWeaponSpecialVacuumEgg_8027734C::Initialize();
+    UnkWeaponSpecialOmochaoGun_802763AC::Initialize();
+    UnkWeaponSpecialHealCannon_80275984::Initialize();
+    UnkWeaponSpecialShadowRifle_80276EBC::Initialize();
 }
 
-void WeaponSpecial::Finalize() {
-    WeaponSpecialKatana::Finalize();
+void UnkWeaponSpecial_80275AC4::Finalize() {
+    UnkWeaponSpecialKatana_80275D14::Finalize();
     WeaponSpecialSatelliteLaser::Finalize();
-    WeaponSpecialVacuumEgg::Finalize();
-    WeaponSpecialOmochaoGun::Finalize();
-    WeaponSpecialHealCannon::Finalize();
-    WeaponSpecialShadowRifle::Finalize();
+    UnkWeaponSpecialVacuumEgg_8027734C::Finalize();
+    UnkWeaponSpecialOmochaoGun_802763AC::Finalize();
+    UnkWeaponSpecialHealCannon_80275984::Finalize();
+    UnkWeaponSpecialShadowRifle_80276EBC::Finalize();
 }

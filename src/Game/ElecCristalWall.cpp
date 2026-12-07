@@ -136,25 +136,25 @@ class ElecCristalWall : public Gadget {
   public:
     ElecCristalWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCristalWall();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the wall under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F8C84(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation (turned upright for a vertical wall), the
      * parameters and the circuit id into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801F8F5C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at m_position, turned by m_rotation and the character info's rotation
      * (name inferred). */
-    void RebuildTransform();
+    void fn_801F8EDC();
     /* The attack callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_801F8DF4(AttackCallbackParam &param);
     /* Breaks the model into pieces (name inferred). */
-    void Break();
+    void fn_801F8D08();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9068;
 
     /* 0x30 */ ElecCristalWallParams m_params;
     /* 0x3C */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -172,7 +172,7 @@ class ElecCristalWall : public Gadget {
 };
 SIZE_ASSERT(ElecCristalWall, 0x90);
 
-const char *ElecCristalWall::s_taskName = "ElecCristalWall";
+const char *ElecCristalWall::lbl_805E9068 = "ElecCristalWall";
 
 /* The colours the wall fades through as it wears (meaning inferred). */
 static UnkColor_8040D2D8 lbl_805EFB74(0xFF, 0x00, 0x00, 0x00);
@@ -182,7 +182,7 @@ static UnkColor_8040D2D8 lbl_805EFB80(0xFF, 0x33, 0x00, 0x00);
 
 ElecCristalWall::ElecCristalWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_spin(0.0f, 0.0f, 0.0f), m_rotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E9068;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(0x58, 4, "ElecCristalWall");
     m_model = new GadgetModelInfo(1, "WALL.BIN");
@@ -192,10 +192,10 @@ ElecCristalWall::ElecCristalWall(Task *parent, UnkPlacement_800C9CD0 *owner)
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80096B64(collision.get(), 1, boost::bind(&ElecCristalWall::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&ElecCristalWall::fn_801F8DF4, this, _1));
     }
 
-    ReadPlacement(m_owner);
+    fn_801F8F5C(m_owner);
     m_state = 0;
     m_hits = 6;
     switch (fn_8040EA90(3)) {
@@ -212,7 +212,7 @@ ElecCristalWall::ElecCristalWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_spin.x = lbl_805FAD38 * ((u32)fn_8040EA90(2) != 0 ? 1.0f : -1.0f);
     m_spin.y = lbl_805FAD38 * ((u32)fn_8040EA90(2) != 0 ? 1.0f : -1.0f);
     m_spin.z = lbl_805FAD38 * ((u32)fn_8040EA90(2) != 0 ? 1.0f : -1.0f);
-    RebuildTransform();
+    fn_801F8EDC();
 }
 
 ElecCristalWall::~ElecCristalWall() {
@@ -222,7 +222,7 @@ ElecCristalWall::~ElecCristalWall() {
     }
 }
 
-void ElecCristalWall::Behave(float dt) {
+void ElecCristalWall::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -276,7 +276,7 @@ void ElecCristalWall::Behave(float dt) {
     }
     case 5:
         if (m_hits <= 0) {
-            Break();
+            fn_801F8D08();
             fn_8015A794(this);
             m_flags |= 1;
             return;
@@ -284,7 +284,7 @@ void ElecCristalWall::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_801F8EDC();
     if (m_flashTime > 0.0f) {
         m_flashTime -= dt;
         if (m_flashTime < 0.0f) {
@@ -308,10 +308,10 @@ void ElecCristalWall::Behave(float dt) {
     }
 }
 
-void ElecCristalWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCristalWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801F8F5C(owner);
     m_state = 0;
-    RebuildTransform();
+    fn_801F8EDC();
     if (m_model != 0) {
         m_model->fn_80162EF4();
     }
@@ -340,7 +340,7 @@ void ElecCristalWall::fn_800CBC1C() {
     }
 }
 
-void ElecCristalWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCristalWall::fn_801F8F5C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     if (m_params.type == 1) {
@@ -354,7 +354,7 @@ void ElecCristalWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9E60(owner, &field_0x48);
 }
 
-void ElecCristalWall::RebuildTransform() {
+void ElecCristalWall::fn_801F8EDC() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -366,7 +366,7 @@ void ElecCristalWall::RebuildTransform() {
     }
 }
 
-void ElecCristalWall::OnAttack(AttackCallbackParam &param) {
+void ElecCristalWall::fn_801F8DF4(AttackCallbackParam &param) {
     if (0.0f == m_flashTime && m_state == 4) {
         UnkMaterialAnim_801621F0 *animation = fn_801621F0(m_model, "mat");
         if (animation != 0) {
@@ -389,7 +389,7 @@ void ElecCristalWall::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void ElecCristalWall::Break() {
+void ElecCristalWall::fn_801F8D08() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 1);
         if (part != 0) {
@@ -411,7 +411,7 @@ extern "C" void fn_801F8CDC(void) {
 
 extern "C" void fn_801F8CD8(void) {}
 
-void ElecCristalWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCristalWall::fn_801F8C84(UnkPlacement_800C9CD0 *owner) {
     new ElecCristalWall(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -440,6 +440,6 @@ GadgetParamDesc lbl_80542424[] = {
 };
 
 GadgetClassDesc lbl_805424C4 = {
-    "ELEC_WALL", fn_801F8CDC, fn_801F8CD8, ElecCristalWall::Instantiate, 0, 0, 0x7D7, 1, 0, 10,
+    "ELEC_WALL", fn_801F8CDC, fn_801F8CD8, ElecCristalWall::fn_801F8C84, 0, 0, 0x7D7, 1, 0, 10,
     lbl_80542424,
 };

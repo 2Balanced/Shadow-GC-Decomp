@@ -2,7 +2,7 @@
 #define GAME_BOSSROOTTASK_H
 
 /* The bosses' task classes (class names from RTTI). Each boss (DevilDoom, BlackDoom, the
- * BlackBull, HeavyDog and EggMeca stages, ...) is a BossRootTask that owns a BossVarParam with its
+ * BlackBull, UnkHeavyDog_805F7558 and EggMeca stages, ...) is a BossRootTask that owns a BossVarParam with its
  * state (see Game/BossCtrlUnit.h). Member names and meanings are inferred. */
 
 #include "Game/CharCommandUnit.h"
@@ -24,10 +24,10 @@ class BossRootTask : public Task {
     virtual ~BossRootTask();
     virtual void Tick(float dt);
     /* Sets the boss up (slot 0x10, pure in BossRootTask). */
-    virtual void Init() = 0;
+    virtual void vf_0x10() = 0;
 
     /* "BossRootTask", the task name the constructor stores (Game/BossRootTask.cpp). */
-    static const char *s_taskName;
+    static const char *lbl_805EAC80;
 
     /* 0x28 */ UnkPlacement_800C9CD0 *m_owner;
     /* 0x2C */ BossVarParam *m_param;
@@ -69,7 +69,7 @@ class BossCharInfo : public CharInfo {
     virtual ~BossCharInfo();
     /* Gives command to the command unit, or deletes it when there is none (as GadgetCharInfo
      * does). Defined inline in Game/BlackBull0210.cpp, which emits the linked copy. */
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
 
     /* 0x64 */ boost::shared_ptr<CharCommandUnit> m_commandUnit;
 };

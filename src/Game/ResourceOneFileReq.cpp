@@ -122,12 +122,12 @@ struct RwTexDictionary;
 
 namespace Chao {
 namespace CSD {
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in
  * Game/AdvCsdCache.cpp). */
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -138,7 +138,7 @@ class CProject {
 } // namespace CSD
 } // namespace Chao
 
-using Chao::CSD::CProject;
+using Chao::CSD::UnkCProject_8003E808;
 
 extern "C" {
 /* String helpers: case-insensitive compare of n characters, copy of at most n characters, and
@@ -203,7 +203,7 @@ void *fn_80013BC4(void);
 void *fn_8004FE88(void *resources, void *data);
 void fn_8004FE00(void *resources, void *data);
 /* Loads a CSD project from a file image (Game/csdmProject.cpp). */
-int fn_8036DB70(CProject *project, const void *file, u32 size, const char *directory);
+int fn_8036DB70(UnkCProject_8003E808 *project, const void *file, u32 size, const char *directory);
 }
 
 /* A list of textures that no clump has claimed yet (names inferred): the head's m_prev is the last
@@ -232,7 +232,7 @@ inline void RemoveTexture(UnkTextureNode *list, RwTexture *texture) {
 }
 
 /* The archive index of a request. */
-inline int GetRequestIndex(UnkOneFile_8004CFB0 *file, const ResourceRequest &request) {
+inline int GetRequestIndex(UnkOneFile_8004CFB0 *file, const UnkResourceRequest_80069B24 &request) {
     return (request.m_flags & 1) ? fn_8004C910(file, request.m_name) : request.m_index;
 }
 
@@ -268,7 +268,7 @@ inline bool HasExtension(const char *name, const char *ext) {
 extern u8 lbl_8056D748[];
 
 /* The global request list (name unknown; other units refer to it by this address name). */
-std::vector<ResourceRequest> lbl_80575EE4;
+std::vector<UnkResourceRequest_80069B24> lbl_80575EE4;
 
 extern "C" {
 
@@ -338,8 +338,8 @@ void fn_8006B5A0(void) {
 
 /* Requests entry index of the next archive. */
 void fn_8006B50C(int index, int type) {
-    ResourceRequest request(index, type);
-    ResourceRequest *it = std::find(lbl_80575EE4.begin(), lbl_80575EE4.end(), request);
+    UnkResourceRequest_80069B24 request(index, type);
+    UnkResourceRequest_80069B24 *it = std::find(lbl_80575EE4.begin(), lbl_80575EE4.end(), request);
     if (it == lbl_80575EE4.end()) {
         lbl_80575EE4.push_back(request);
     }
@@ -347,8 +347,8 @@ void fn_8006B50C(int index, int type) {
 
 /* Requests the entry of the next archive with the given name. */
 void fn_8006B474(const char *name, int type) {
-    ResourceRequest request(name, type);
-    ResourceRequest *it = std::find(lbl_80575EE4.begin(), lbl_80575EE4.end(), request);
+    UnkResourceRequest_80069B24 request(name, type);
+    UnkResourceRequest_80069B24 *it = std::find(lbl_80575EE4.begin(), lbl_80575EE4.end(), request);
     if (it == lbl_80575EE4.end()) {
         lbl_80575EE4.push_back(request);
     }
@@ -361,16 +361,16 @@ ResourceOneFileReq::ResourceOneFileReq(const char *fileName, void *list) {
     m_state = 0;
     m_entries = 0;
     m_entryCount = 0;
-    int count = static_cast<std::vector<ResourceRequest> *>(list)->size();
+    int count = static_cast<std::vector<UnkResourceRequest_80069B24> *>(list)->size();
     m_requests.reserve(0x200);
     for (int i = 0; i < count; i++) {
-        m_requests.push_back((*static_cast<std::vector<ResourceRequest> *>(list))[i]);
+        m_requests.push_back((*static_cast<std::vector<UnkResourceRequest_80069B24> *>(list))[i]);
     }
 }
 
 ResourceOneFileReq::~ResourceOneFileReq() {}
 
-void ResourceOneFileReq::Load() {
+void ResourceOneFileReq::vf_0x0C() {
     switch (m_state) {
     case 0: {
         UnkOneFile_8004CFB0 *file = new UnkOneFile_8004CFB0;
@@ -382,9 +382,9 @@ void ResourceOneFileReq::Load() {
             if (m_entryCount <= 0) {
                 break;
             }
-            m_entries = new ResourceOneFileReqEntry[m_entryCount];
+            m_entries = new UnkResourceOneFileReqEntry_8006B184[m_entryCount];
             fn_8006A114(file);
-            LoadFiles(file);
+            fn_8006A298(file);
             fn_8004CF68(file, 1);
         }
         m_state = 3;
@@ -397,11 +397,11 @@ void ResourceOneFileReq::Load() {
     }
 }
 
-bool ResourceOneFileReq::Release() {
-    return Unload();
+bool ResourceOneFileReq::vf_0x10() {
+    return fn_80069EC8();
 }
 
-int ResourceOneFileReq::GetState() {
+int ResourceOneFileReq::vf_0x14() {
     return m_state;
 }
 
@@ -430,7 +430,7 @@ void *ResourceOneFileReq::GetData(const char *name) {
     return 0;
 }
 
-int ResourceOneFileReq::GetIndex(const char *name) {
+int ResourceOneFileReq::vf_0x38(const char *name) {
     for (int i = 0; i < m_entryCount; i++) {
         if (strcmp(m_entries[i].m_name, name) == 0) {
             return i + 2;
@@ -496,7 +496,7 @@ u32 ResourceOneFileReq::GetSize(const char *name) {
 }
 
 /* Loads the requested entries other than .BIN files by their extension. */
-bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
+bool ResourceOneFileReq::fn_8006A298(UnkOneFile_8004CFB0 *file) {
     UnkTextureNode *textures = 0;
     int index0;
     UnkOneFileEntry_8004CA28 *info0;
@@ -523,7 +523,7 @@ bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
         }
     }
 
-    for (ResourceRequest *request = m_requests.begin(); request != m_requests.end(); ++request) {
+    for (UnkResourceRequest_80069B24 *request = m_requests.begin(); request != m_requests.end(); ++request) {
         if (request->m_type == 1) {
             continue;
         }
@@ -593,7 +593,7 @@ bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
             m_entries[slot].m_size = info->m_size;
         } else if (HasExtension(info->m_name, ".SNCP") || HasExtension(info->m_name, ".GNCP") ||
                    HasExtension(info->m_name, ".XNCP")) {
-            CProject *project = new CProject;
+            UnkCProject_8003E808 *project = new UnkCProject_8003E808;
             void *data = fn_8004C358(file, index, 0, 0);
             if (data != 0) {
                 fn_8036DB70(project, data, info->m_size, 0);
@@ -618,7 +618,7 @@ bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
 // fn_8006A114: load bin files
 bool ResourceOneFileReq::fn_8006A114(UnkOneFile_8004CFB0 *file) {
     UnkOneFileEntry_8004CA28 *info;
-    for (ResourceRequest *request = m_requests.begin(); request != m_requests.end(); ++request) {
+    for (UnkResourceRequest_80069B24 *request = m_requests.begin(); request != m_requests.end(); ++request) {
         if (request->m_type != 1) {
             continue;
         }
@@ -647,12 +647,12 @@ bool ResourceOneFileReq::fn_8006A114(UnkOneFile_8004CFB0 *file) {
 }
 
 /* Frees the loaded entries; the texture dictionaries last. */
-bool ResourceOneFileReq::Unload() {
+bool ResourceOneFileReq::fn_80069EC8() {
     if (m_entryCount <= 0) {
         return true;
     }
     for (int i = m_entryCount - 1; i >= 0; i--) {
-        ResourceOneFileReqEntry &entry = m_entries[i];
+        UnkResourceOneFileReqEntry_8006B184 &entry = m_entries[i];
         switch (entry.m_type) {
         case 1:
             fn_804107EC(entry.m_hierarchy);
@@ -692,7 +692,7 @@ bool ResourceOneFileReq::Unload() {
             break;
         case 9:
             if (entry.m_data != 0) {
-                delete static_cast<CProject *>(entry.m_data);
+                delete static_cast<UnkCProject_8003E808 *>(entry.m_data);
             }
             break;
         case 10:
@@ -734,19 +734,19 @@ void ResourceOneFileReq::fn_80069C7C(UnkBinData_8040E61C *data, UnkOneFile_8004C
         if (node->m_file0 != 0) {
             int index = fn_8004C910(file, node->m_file0);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
         if (node->m_file1 != 0) {
             int index = fn_8004C910(file, node->m_file1);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
         if (node->m_file2 != 0) {
             int index = fn_8004C910(file, node->m_file2);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
     }
@@ -754,7 +754,7 @@ void ResourceOneFileReq::fn_80069C7C(UnkBinData_8040E61C *data, UnkOneFile_8004C
         if (data->m_refs[ref].m_file != 0) {
             int index = fn_8004C910(file, data->m_refs[ref].m_file);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
     }
@@ -763,13 +763,13 @@ void ResourceOneFileReq::fn_80069C7C(UnkBinData_8040E61C *data, UnkOneFile_8004C
         if (part->m_file0 != 0) {
             int index = fn_8004C910(file, part->m_file0);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
         if (part->m_file1 != 0) {
             int index = fn_8004C910(file, part->m_file1);
             if (index != -1) {
-                Request(index);
+                fn_80069AA0(index);
             }
         }
     }
@@ -788,9 +788,9 @@ void ResourceOneFileReq::fn_80069C7C(UnkBinData_8040E61C *data, UnkOneFile_8004C
 }
 
 /* Requests entry index of this archive. */
-void ResourceOneFileReq::Request(int index) {
-    ResourceRequest request(index, 0);
-    ResourceRequest *it = std::find(m_requests.begin(), m_requests.end(), request);
+void ResourceOneFileReq::fn_80069AA0(int index) {
+    UnkResourceRequest_80069B24 request(index, 0);
+    UnkResourceRequest_80069B24 *it = std::find(m_requests.begin(), m_requests.end(), request);
     if (it == m_requests.end()) {
         m_requests.push_back(request);
     }

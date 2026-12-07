@@ -17,8 +17,8 @@ class GadgetCharCollision;
 
 /* The placement and fall of a ContainerBehavior (struct name unknown; its constructor is out of
  * line at 0x800F9570). Member names inferred. */
-struct ContainerBehaviorMotion {
-    ContainerBehaviorMotion()
+struct UnkContainerBehaviorMotion_800F9570 {
+    UnkContainerBehaviorMotion_800F9570()
         : m_position(0.0f, 0.0f, 0.0f), m_rotation(0.0f, 0.0f, 0.0f), m_fallSpeed(0.0f),
           m_groundY(0.0f) {}
 
@@ -40,7 +40,7 @@ class ContainerBehavior {
     /* 0x04 */ boost::weak_ptr<GadgetModelInfo> m_model;
     /* 0x0C */ boost::shared_ptr<TBlockManage::forBlockCheck> m_block;
     /* 0x14 */ boost::shared_ptr<GadgetCharCollision> m_handle;
-    /* 0x1C */ ContainerBehaviorMotion m_motion;
+    /* 0x1C */ UnkContainerBehaviorMotion_800F9570 m_motion;
     /* 0x3C */ u32 m_flags;  /* bit 0: landed */
     /* 0x40 */ bool m_falling; /* still looking for the ground */
 };

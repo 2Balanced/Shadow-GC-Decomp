@@ -21,7 +21,7 @@ bool fn_80014E34(u32 *flags, int bit);
 
 namespace BKTankController {
 
-class TankPath;
+class UnkTankPath_80322114;
 
 /* The flag word at 0x44 (struct name unknown; bit 0: the tank is stopped). */
 struct ControllerFlags {
@@ -54,16 +54,16 @@ class Controller : public Task {
     virtual void Tick(float dt);
 
     /* The command callback of the controller's character info. */
-    void OnCommand(CharCommand &command);
+    void fn_80321388(CharCommand &command);
 
     /* 0x28 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x30 */ boost::shared_ptr<PathObject> m_object;
-    /* 0x38 */ TankPath *m_path;
+    /* 0x38 */ UnkTankPath_80322114 *m_path;
     /* 0x3C */ s32 m_state;
     /* 0x40 */ float m_timer; /* the tank waits while it runs */
     /* 0x44 */ ControllerFlags m_flags;
 
-    static const char *s_taskName;
+    static const char *lbl_805ED2D8;
 };
 SIZE_ASSERT(Controller, 0x48);
 

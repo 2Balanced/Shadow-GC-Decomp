@@ -5,8 +5,8 @@
 #include <dolphin/types.h>
 #include "size_assert.h"
 
-class MemoryCard;
-class MemoryCardFile;
+class UnkMemoryCard_8029A228;
+class UnkMemoryCardFile_8029B93C;
 
 /* TMemoryCardCtrl (class name from RTTI): the task that drives the memory card in slot A (its
  * methods lie at 0x80298D88-0x8029A078; see Game/MemoryCardCtrl.cpp). A caller starts one request
@@ -30,8 +30,8 @@ class TMemoryCardCtrl : public Task {
     void fn_80299780(int step);
     void fn_8029986C(int step);
 
-    /* 0x028 */ MemoryCard *m_card;
-    /* 0x02C */ MemoryCardFile *m_file;
+    /* 0x028 */ UnkMemoryCard_8029A228 *m_card;
+    /* 0x02C */ UnkMemoryCardFile_8029B93C *m_file;
     /* 0x030 */ char m_fileName[0x80];
     /* 0x0B0 */ u8 *m_image;     /* the whole file as written to the card */
     /* 0x0B4 */ u8 *m_slotImages; /* optional: one file image per slot, read by request 6 */

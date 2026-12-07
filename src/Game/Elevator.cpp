@@ -127,31 +127,31 @@ class Elevator : public Gadget {
   public:
     Elevator(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Elevator();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the elevator under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80147AD8(UnkPlacement_800C9CD0 *owner);
 
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_8014821C(CharCommand &command);
     /* True once the player is at least "range" away horizontally (name inferred). */
-    bool IsPlayerAway();
+    bool fn_80148248();
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_80148360();
     /* Copies the owner's position, rotation, parameters and switch id, and rests the elevator at
      * its start (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801483CC(UnkPlacement_800C9CD0 *owner);
     /* Shows the model entry m_params.model and sets up its collision and sounds (name inferred). */
-    void SetupModel();
+    void fn_80147EC8();
     /* Drops the model entry (name inferred). */
-    void ReleaseModel();
+    void fn_80147BA4();
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80147B60(ColliDetectArgs &args);
 
-    static const char *s_fileName; /* (name inferred) */
-    static const char *s_taskName;
+    static const char *lbl_805E62C0; /* (name inferred) */
+    static const char *lbl_805E62C4;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -176,33 +176,33 @@ SIZE_ASSERT(Elevator::Elevator, 0x88);
 
 namespace Elevator {
 
-const char *Elevator::s_fileName = "ELEVATOR.BIN";
-const char *Elevator::s_taskName = "Elevator";
+const char *Elevator::lbl_805E62C0 = "ELEVATOR.BIN";
+const char *Elevator::lbl_805E62C4 = "Elevator";
 
 Elevator::Elevator(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_touchFlags);
-    m_name = s_taskName;
+    m_name = lbl_805E62C4;
     m_chara = fn_8015CD90(0x24, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Elevator::OnCommand, this, _1)));
-    LoadFromOwner(m_owner);
+                    boost::bind(&Elevator::fn_8014821C, this, _1)));
+    fn_801483CC(m_owner);
     m_shownModel = m_params.model;
-    m_model = fn_8015F800(1, s_fileName);
-    m_table = fn_80012700(fn_800122D4(), 1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805E62C0);
+    m_table = fn_80012700(fn_800122D4(), 1, lbl_805E62C0);
     if (!fn_80208BB8(m_table, m_params.model)) {
         fn_8015A794(this);
         m_flags |= 1;
         return;
     }
-    SetupModel();
-    RebuildTransform();
+    fn_80147EC8();
+    fn_80148360();
 }
 
 Elevator::~Elevator() {}
 
-void Elevator::Behave(float dt) {
+void Elevator::vf_0x10(float dt) {
     fn_8006127C(&m_touchFlags, 0);
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -239,12 +239,12 @@ void Elevator::Behave(float dt) {
         }
         break;
     case 3:
-        if (IsPlayerAway()) {
+        if (fn_80148248()) {
             m_state = 4;
         }
         break;
     case 5:
-        if (IsPlayerAway()) {
+        if (fn_80148248()) {
             m_state = 4;
             break;
         }
@@ -269,7 +269,7 @@ void Elevator::Behave(float dt) {
                 fn_801D53C4(fn_80053164(), m_loopSound, 0, this, 2, 0, lbl_805F4A80);
             }
         }
-        RebuildTransform();
+        fn_80148360();
         break;
     case 4:
         if (m_params.distance < 0.0f) {
@@ -291,25 +291,25 @@ void Elevator::Behave(float dt) {
                 fn_801D53C4(fn_80053164(), m_loopSound, 0, this, 2, 0, lbl_805F4A80);
             }
         }
-        RebuildTransform();
+        fn_80148360();
         break;
     }
 }
 
-void Elevator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Elevator::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 model = m_params.model;
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_801483CC(owner);
+    fn_80148360();
     if (m_model.get() != 0) {
         if (m_params.model != model) {
             m_particle.reset();
-            ReleaseModel();
+            fn_80147BA4();
             if (!fn_80208BB8(m_table, m_params.model)) {
                 return;
             }
             m_shownModel = m_params.model;
-            SetupModel();
+            fn_80147EC8();
         }
 
         Vec3f top;
@@ -327,7 +327,7 @@ void Elevator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Elevator::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Elevator::fn_801483CC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -336,7 +336,7 @@ void Elevator::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800091D0(&m_start, &m_chara->m_position);
 }
 
-void Elevator::RebuildTransform() {
+void Elevator::fn_80148360() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -347,7 +347,7 @@ void Elevator::RebuildTransform() {
     }
 }
 
-bool Elevator::IsPlayerAway() {
+bool Elevator::fn_80148248() {
     boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), &m_chara->m_position);
 
     if (boost::shared_ptr<CharInfo> info = player.lock()) {
@@ -366,7 +366,7 @@ bool Elevator::IsPlayerAway() {
     return false;
 }
 
-void Elevator::OnCommand(CharCommand &command) {
+void Elevator::fn_8014821C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 2 || m_state == 4) {
@@ -376,14 +376,14 @@ void Elevator::OnCommand(CharCommand &command) {
     }
 }
 
-void Elevator::SetupModel() {
+void Elevator::fn_80147EC8() {
     m_entry = fn_80208978(m_table, m_params.model);
     fn_801629D8(m_model.get(), fn_802087D8(m_entry.get()), 0);
 
     const char *collision = fn_802087BC(m_entry.get());
     if (collision != 0) {
         m_model->fn_80161F08(collision, m_chara);
-        fn_800D0B64(m_model->field_0x4, boost::bind(&Elevator::OnColliDetect, this, _1));
+        fn_800D0B64(m_model->field_0x4, boost::bind(&Elevator::fn_80147B60, this, _1));
     }
 
     const char *sound = fn_80208768(m_entry.get());
@@ -406,13 +406,13 @@ void Elevator::SetupModel() {
     }
 }
 
-void Elevator::ReleaseModel() {
+void Elevator::fn_80147BA4() {
     m_model->fn_80161880();
     m_model->fn_80162804();
     m_entry.reset();
 }
 
-void Elevator::OnColliDetect(ColliDetectArgs &args) {
+void Elevator::fn_80147B60(ColliDetectArgs &args) {
     if (fn_8015AC84(args)) {
         fn_80014E1C(&m_touchFlags, 0);
     }
@@ -426,7 +426,7 @@ extern "C" void fn_80147B34(void) {
 
 extern "C" void fn_80147B30(void) {}
 
-void Elevator::Elevator::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Elevator::Elevator::fn_80147AD8(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Elevator(parent, owner);
 }
@@ -440,6 +440,6 @@ static GadgetParamDesc lbl_80529BE8[] = {
 };
 
 GadgetClassDesc lbl_80529CB0 = {
-    "ELEVATOR", fn_80147B34, fn_80147B30, Elevator::Elevator::Instantiate, 0, 0, 0x1132, 1, 0, 10,
+    "ELEVATOR", fn_80147B34, fn_80147B30, Elevator::Elevator::fn_80147AD8, 0, 0, 0x1132, 1, 0, 10,
     lbl_80529BE8,
 };

@@ -113,7 +113,7 @@ extern "C" void fn_801C067C(TVehicleBase *vehicle, const boost::shared_ptr<Chara
             switch (chara->fn_802380AC()) {
             case 0x34:
                 if (fn_8005B81C(chara.get()->field_0x34)) {
-                    chara.get()->PushCommand(new UseCommand(vehicle->fn_800E8CD4()));
+                    chara.get()->vf_0x10(new UseCommand(vehicle->fn_800E8CD4()));
                 }
                 break;
             }

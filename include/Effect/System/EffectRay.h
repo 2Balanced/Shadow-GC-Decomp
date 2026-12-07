@@ -25,7 +25,7 @@ class EffectRayExecUnit {
     EffectRayExecUnit(const UnkRayDesc_804298D4 *desc, UnkEffectPool_8042A344 *pool);
     virtual ~EffectRayExecUnit();
     /* Turns commands into executors until a wait (0x80429B48). */
-    void ParseCommands();
+    void fn_80429B48();
 
 #ifdef EFFECT_SYSTEM_FULL
     /* Rays live in the effect system's current pool. */
@@ -59,18 +59,18 @@ class EffectRayExecUnit {
 class EffectRay : public EffectElement {
   public:
     virtual ~EffectRay();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
 #ifdef EFFECT_ELEMENT_FULL
     /* 0x804298D4; the description is not const: the constructor keeps its loads behind the
      * stores before them (Game/EffectRayRW3.cpp casts). */
     EffectRay(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info, EffectManager *manager);
     /* Turns commands into executors until a wait (0x804293B4). */
-    void ParseCommands();
+    void fn_804293B4();
     /* Emits this update's rays (0x80428DFC), and moves them and runs their commands
      * (0x80428B20). */
-    void Generate(float dt);
-    void Move(float dt);
+    void fn_80428DFC(float dt);
+    void fn_80428B20(float dt);
 
     /* 0x0FC */ EffectRayExecUnit *m_head; /* the first ray */
     /* 0x100 */ EffectRayExecUnit *m_tail;

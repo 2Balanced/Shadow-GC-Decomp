@@ -40,7 +40,7 @@ void fn_800C9D68(UnkPlacement_800C9CD0 *owner, const void *params, int size);
 /* Returns vector normalised (behaviour inferred). */
 Vec3f fn_8040CEE8(const Vec3f &vector);
 /* Converts a direction into two angles (behaviour inferred). */
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 /* Marks the gadget for removal (behaviour inferred). */
 void fn_8015A794(Gadget *gadget);
 /* Acts on the character info that target holds; id selects what (behaviour inferred). */
@@ -78,12 +78,12 @@ template <> class __list_imp<void *> {
 };
 } // namespace std
 
-const char *ElecSecurityCodeGenerator::s_taskName = "ElecSecurityCodeGenerator";
+const char *ElecSecurityCodeGenerator::lbl_805E6500 = "ElecSecurityCodeGenerator";
 
 /* Created by the load hook and destroyed by the unload hook. */
 static UnkGadgetRegistry_80260E48 *lbl_805EF198;
 
-UnkPtrListPosition_8001B674 ElecSecurityCodeList::EraseNode(UnkPtrListPosition_8001B674 where) {
+UnkPtrListPosition_8001B674 UnkElecSecurityCodeList_8015711C::fn_80158554(UnkPtrListPosition_8001B674 where) {
     ElecSecurityCodeLink *node = where.node;
 
     where.node = where.node->next;
@@ -96,85 +96,85 @@ UnkPtrListPosition_8001B674 ElecSecurityCodeList::EraseNode(UnkPtrListPosition_8
     return where;
 }
 
-ElecSecurityCodeList::ElecSecurityCodeList() {
+UnkElecSecurityCodeList_8015711C::UnkElecSecurityCodeList_8015711C() {
     fn_8001BE04(this);
 }
 
 ElecSecurityCodeGenerator::ElecSecurityCodeGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6500;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(0x57, 4, "ElecSecurityCodeGenerator");
     m_modelIndex = m_params.type;
     m_model = 0;
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_80157DAC(m_owner);
+    fn_80157D50();
     m_state = 0;
     fn_80260CE8(lbl_805EF198, owner);
 }
 
-ElecSecurityCodeList::~ElecSecurityCodeList() {
+UnkElecSecurityCodeList_8015711C::~UnkElecSecurityCodeList_8015711C() {
     fn_8001B5B8(this, 0);
 }
 
 /* The model is not deleted here, unlike in the other gadgets (as in retail). */
 ElecSecurityCodeGenerator::~ElecSecurityCodeGenerator() {
-    ElecSecurityCodeList::iterator it;
+    UnkElecSecurityCodeList_8015711C::iterator it;
 
-    for (it = m_codes.begin(); it != m_codes.end(); it++) {
+    for (it = m_codes.fn_801582D0(); it != m_codes.fn_801581BC(); it++) {
         delete *it;
     }
     fn_80260C18(lbl_805EF198, m_owner);
 }
 
-ElecSecurityCodeList::iterator::iterator() {}
+UnkElecSecurityCodeList_8015711C::iterator::iterator() {}
 
-ElecSecurityCodeList::iterator ElecSecurityCodeList::begin() {
+UnkElecSecurityCodeList_8015711C::iterator UnkElecSecurityCodeList_8015711C::fn_801582D0() {
     return iterator(fn_8001B6B0(this));
 }
 
-ElecSecurityCode *&ElecSecurityCodeList::iterator::operator*() const {
+ElecSecurityCode *&UnkElecSecurityCodeList_8015711C::iterator::operator*() const {
     return static_cast<ElecSecurityCodeNode *>(m_node)->code;
 }
 
-ElecSecurityCodeList::iterator::iterator(const iterator &other) : m_node(other.m_node) {}
+UnkElecSecurityCodeList_8015711C::iterator::iterator(const iterator &other) : m_node(other.m_node) {}
 
-ElecSecurityCodeList::iterator::operator UnkPtrListPosition_8001B674() const {
+UnkElecSecurityCodeList_8015711C::iterator::operator UnkPtrListPosition_8001B674() const {
     return UnkPtrListPosition_8001B674(m_node);
 }
 
-ElecSecurityCodeList::iterator ElecSecurityCodeList::erase(iterator where) {
-    return iterator(EraseNode(where));
+UnkElecSecurityCodeList_8015711C::iterator UnkElecSecurityCodeList_8015711C::fn_80158250(iterator where) {
+    return iterator(fn_80158554(where));
 }
 
-ElecSecurityCodeList::iterator ElecSecurityCodeList::iterator::operator++(int) {
+UnkElecSecurityCodeList_8015711C::iterator UnkElecSecurityCodeList_8015711C::iterator::operator++(int) {
     iterator old(*this);
 
     m_node = m_node->next;
     return old;
 }
 
-ElecSecurityCodeList::iterator::iterator(const UnkPtrListPosition_8001B674 &position)
+UnkElecSecurityCodeList_8015711C::iterator::iterator(const UnkPtrListPosition_8001B674 &position)
     : m_node(position.node) {}
 
-ElecSecurityCodeList::iterator ElecSecurityCodeList::end() {
+UnkElecSecurityCodeList_8015711C::iterator UnkElecSecurityCodeList_8015711C::fn_801581BC() {
     return iterator(fn_8001B674(this));
 }
 
-bool ElecSecurityCodeList::iterator::operator!=(const iterator &other) const {
+bool UnkElecSecurityCodeList_8015711C::iterator::operator!=(const iterator &other) const {
     return m_node != other.m_node;
 }
 
-void ElecSecurityCodeGenerator::Behave(float dt) {
+void ElecSecurityCodeGenerator::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
-        if (IsWithinReach()) {
+        if (fn_80157C78()) {
             boost::shared_ptr<CharInfo> nearest =
                 fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
-            Vec2f angles =
+            UnkVec2f_8000A9E8 angles =
                 fn_8040F760(fn_8040CEE8(nearest->m_position - m_chara->m_position));
 
-            m_codes.push_back(new ElecSecurityCode(m_modelIndex, m_chara.get(), this, angles, 0));
+            m_codes.fn_8015711C(new ElecSecurityCode(m_modelIndex, m_chara.get(), this, angles, 0));
             m_state = 1;
         }
         break;
@@ -195,13 +195,13 @@ void ElecSecurityCodeGenerator::Behave(float dt) {
             fn_8015A794(this);
             m_flags |= 1;
         } else {
-            ElecSecurityCodeList::iterator it;
+            UnkElecSecurityCodeList_8015711C::iterator it;
 
             /* As in retail, the iterator also advances past the element after an erased one. */
-            for (it = m_codes.begin(); it != m_codes.end(); it++) {
-                if (!(*it)->Tick(dt)) {
+            for (it = m_codes.fn_801582D0(); it != m_codes.fn_801581BC(); it++) {
+                if (!(*it)->fn_80156C78(dt)) {
                     delete *it;
-                    it = m_codes.erase(it);
+                    it = m_codes.fn_80158250(it);
                 }
             }
         }
@@ -209,8 +209,8 @@ void ElecSecurityCodeGenerator::Behave(float dt) {
     }
 }
 
-void ElecSecurityCodeGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecSecurityCodeGenerator::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80157DAC(owner);
     if (m_model != 0 && m_params.type != m_modelIndex) {
         m_model->fn_80162804();
         m_modelIndex = m_params.type;
@@ -226,19 +226,19 @@ void ElecSecurityCodeGenerator::fn_800CBC1C() {
         m_modelIndex = m_params.type;
         m_model->fn_80162A68(m_modelIndex, 0);
     }
-    RebuildTransform();
+    fn_80157D50();
     m_model->fn_80162EF4();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.range);
 }
 
-void ElecSecurityCodeGenerator::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecSecurityCodeGenerator::fn_80157DAC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     fn_800C9E60(owner, &field_0x58);
 }
 
-void ElecSecurityCodeGenerator::RebuildTransform() {
+void ElecSecurityCodeGenerator::fn_80157D50() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -248,7 +248,7 @@ void ElecSecurityCodeGenerator::RebuildTransform() {
     }
 }
 
-bool ElecSecurityCodeGenerator::IsWithinReach() {
+bool ElecSecurityCodeGenerator::fn_80157C78() {
     boost::shared_ptr<CharInfo> nearest =
         fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
 
@@ -272,7 +272,7 @@ extern "C" void fn_80157C04(void) {
     delete lbl_805EF198;
 }
 
-void ElecSecurityCodeGenerator::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecSecurityCodeGenerator::fn_80157BB0(UnkPlacement_800C9CD0 *owner) {
     new ElecSecurityCodeGenerator(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -283,6 +283,6 @@ static GadgetParamDesc lbl_8052AA78[] = {
 };
 
 GadgetClassDesc lbl_8052AAF0 = {
-    "ELEC_SECURITY", fn_80157C2C, fn_80157C04, ElecSecurityCodeGenerator::Instantiate, 0, 0, 0x7D4, 1, 0,
+    "ELEC_SECURITY", fn_80157C2C, fn_80157C04, ElecSecurityCodeGenerator::fn_80157BB0, 0, 0, 0x7D4, 1, 0,
     10, lbl_8052AA78,
 };

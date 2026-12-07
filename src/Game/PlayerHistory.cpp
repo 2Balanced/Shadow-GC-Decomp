@@ -56,7 +56,7 @@ struct UnkPlayerRecord_800A849C {
         fn_80014E04(&m_flags);
     }
     ~UnkPlayerRecord_800A849C() {}
-    void Set(Player::PlayerBase *player);
+    void fn_800A849C(Player::PlayerBase *player);
 
     /* 0x00 */ Vec3f field_0x0;
     /* 0x0C */ Vec3f m_position;
@@ -73,7 +73,7 @@ struct UnkPlayerRecord_800A849C {
 };
 SIZE_ASSERT(UnkPlayerRecord_800A849C, 0x70);
 
-void UnkPlayerRecord_800A849C::Set(Player::PlayerBase *player) {
+void UnkPlayerRecord_800A849C::fn_800A849C(Player::PlayerBase *player) {
     fn_800091D0(&field_0x0, &Fields(player)->field_0xB8);
     fn_800091D0(&m_position, &Fields(player)->m_position);
     fn_800091D0(&m_velocity, &Fields(player)->m_velocity);
@@ -96,7 +96,7 @@ class UnkPlayerHistory_800A82C8 {
     ~UnkPlayerHistory_800A82C8();
     void fn_800A82EC();
     void fn_800A82E8();
-    UnkPlayerRecord_800A849C *Get(int back);
+    UnkPlayerRecord_800A849C *fn_800A82C8(int back);
 
     /* 0x00 */ Player::PlayerBase *m_player;
     /* 0x04 */ UnkPlayerRecord_800A849C *m_records;
@@ -129,13 +129,13 @@ void UnkPlayerHistory_800A82C8::fn_800A82EC() {
     if (m_index >= 120) {
         m_index = 0;
     }
-    m_records[m_index].Set(m_player);
+    m_records[m_index].fn_800A849C(m_player);
 }
 
 // fn_800A82E8: nothing
 void UnkPlayerHistory_800A82C8::fn_800A82E8() {}
 
-UnkPlayerRecord_800A849C *UnkPlayerHistory_800A82C8::Get(int back) {
+UnkPlayerRecord_800A849C *UnkPlayerHistory_800A82C8::fn_800A82C8(int back) {
     int index = m_index - back;
     if (index < 0) {
         index += 120;

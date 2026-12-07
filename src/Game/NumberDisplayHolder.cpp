@@ -34,9 +34,9 @@ class UnkDisplayHolder_80353AB0 {
     UnkDisplayHolder_80353AB0();
 
     /* Drops the display and the dictionary. */
-    bool Release();
+    bool fn_80353808();
     /* Loads the dictionary and the display; false when the dictionary is missing. */
-    bool Load();
+    bool fn_803538BC();
 
     /* 0x0 */ boost::shared_ptr<TGiNumberDisplay> m_display;
     /* 0x8 */ void *field_0x8; /* the texture dictionary */
@@ -46,14 +46,14 @@ SIZE_ASSERT(UnkDisplayHolder_80353AB0, 0xC);
 UnkDisplayHolder_80353AB0::UnkDisplayHolder_80353AB0() : field_0x8(0) {}
 
 extern "C" void fn_80353A90(UnkDisplayHolder_80353AB0 *holder) {
-    holder->Load();
+    holder->fn_803538BC();
 }
 
 extern "C" void fn_80353A70(UnkDisplayHolder_80353AB0 *holder) {
-    holder->Release();
+    holder->fn_80353808();
 }
 
-bool UnkDisplayHolder_80353AB0::Load() {
+bool UnkDisplayHolder_80353AB0::fn_803538BC() {
     field_0x8 = fn_80039650(fn_80014534(), "number.txd");
     if (field_0x8 == 0) {
         return false;
@@ -64,7 +64,7 @@ bool UnkDisplayHolder_80353AB0::Load() {
     return true;
 }
 
-bool UnkDisplayHolder_80353AB0::Release() {
+bool UnkDisplayHolder_80353AB0::fn_80353808() {
     m_display.reset();
     if (field_0x8 != 0) {
         fn_802E0600(field_0x8);

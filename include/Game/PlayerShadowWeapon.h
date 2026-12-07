@@ -29,7 +29,7 @@ class ControlWeaponBase {
     ControlWeaponBase(ShadowWeapon *owner) : m_owner(owner) {}
     virtual ~ControlWeaponBase() {}
     /* Per-frame work (name inferred). */
-    virtual void Update(float dt) = 0;
+    virtual void vf_0x0C(float dt) = 0;
 
     /* 0x4 */ ShadowWeapon *m_owner;
 };
@@ -79,9 +79,9 @@ class ShadowWeapon : public WeaponBase {
     virtual ~ShadowWeapon();
     virtual void Tick(float dt);
     virtual void fn_8023B29C(int type, int ammo);
-    virtual void GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
-    virtual boost::shared_ptr<Weapon::WeaponBase> GetWeapon();
-    virtual int GetWeaponType();
+    virtual void vf_0x14(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
+    virtual boost::shared_ptr<Weapon::WeaponBase> vf_0x18();
+    virtual int vf_0x1C();
     virtual int fn_8023B178();
     virtual float fn_8023B138();
     virtual void fn_8023B0E8();
@@ -97,16 +97,16 @@ class ShadowWeapon : public WeaponBase {
     virtual bool fn_8023AEB4();
 
     /* Creates Shadow's weapon slot (0x80239FB0). */
-    static WeaponBase *Create(Task *parent, const boost::shared_ptr<PlayerBase> &player);
+    static WeaponBase *fn_80239FB0(Task *parent, const boost::shared_ptr<PlayerBase> &player);
 
     /* The motion's inverse-kinematics callback: aims the arm at the weapon's sight. */
-    void OnIK(IKEventArgs &args);
+    void fn_8023A000(IKEventArgs &args);
     /* Drops the weapon and its control. */
     void fn_8023A10C();
     void fn_8023A248(int type, int ammo);
-    void SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
+    void fn_8023A5A8(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
     /* Places the weapon at the hand. */
-    void UpdateTransform();
+    void fn_8023AA28();
     /* Whether the weapon may be used: always with infinite ammo, else while ammo is left. */
     bool fn_8023AAB4();
     void fn_8023AB30(int count);

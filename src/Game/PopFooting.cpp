@@ -48,7 +48,7 @@ inline float DynamicFloat(float value) {
 }
 // lbl_805EFE68: depth
 static const float lbl_805EFE68 = DynamicFloat(80.0f);
-static const float s_speed = DynamicFloat(10.0f);
+static const float lbl_805EFE6C = DynamicFloat(10.0f);
 
 namespace PopFooting {
 
@@ -86,22 +86,22 @@ class SetPopFooting : public Gadget {
   public:
     SetPopFooting(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetPopFooting();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8022BC28(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters and resets the state. */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8022BDCC(UnkPlacement_800C9CD0 *owner);
     /* Places both models at their character infos. */
-    void RebuildTransform();
+    void fn_8022BD5C();
     /* Moves the footing to its offset below its place. */
     void fn_8022BCB0();
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805E9BD8;
+    static const char *lbl_805E9BDC;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;     /* the footing */
     /* 0x38 */ boost::shared_ptr<GadgetCharInfo> m_baseChara; /* its base */
@@ -118,27 +118,27 @@ class SetPopFooting : public Gadget {
 };
 SIZE_ASSERT(SetPopFooting, 0x80);
 
-const char *SetPopFooting::s_fileName = "POPFOOTING.BIN";
-const char *SetPopFooting::s_taskName = "SetPopFooting";
+const char *SetPopFooting::lbl_805E9BD8 = "POPFOOTING.BIN";
+const char *SetPopFooting::lbl_805E9BDC = "SetPopFooting";
 
 SetPopFooting::SetPopFooting(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9BDC;
     m_chara = fn_8015CD90(0x7A, 4);
     m_baseChara = fn_8015CD90(0x7A, 4);
-    LoadPlacement(owner);
+    fn_8022BDCC(owner);
     m_modelIndex = m_params.model;
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805E9BD8);
     m_model->fn_80162A68(m_modelIndex, 0);
-    m_baseModel = fn_8015F800(1, s_fileName);
+    m_baseModel = fn_8015F800(1, lbl_805E9BD8);
     m_baseModel->fn_80162A68(m_modelIndex + 1000, 0);
     fn_80161FC8(m_model.px, m_modelIndex, boost::weak_ptr<CharInfo>(m_chara));
     fn_80161FC8(m_baseModel.px, m_modelIndex + 1000, boost::weak_ptr<CharInfo>(m_baseChara));
-    RebuildTransform();
+    fn_8022BD5C();
 }
 
 SetPopFooting::~SetPopFooting() {}
 
-void SetPopFooting::Behave(float dt) {
+void SetPopFooting::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -162,7 +162,7 @@ void SetPopFooting::Behave(float dt) {
         }
         break;
     case 2:
-        m_offset += s_speed * dt;
+        m_offset += lbl_805EFE6C * dt;
         if (m_offset > 0.0f) {
             m_offset = 0.0f;
             m_state = 3;
@@ -178,7 +178,7 @@ void SetPopFooting::Behave(float dt) {
         }
         break;
     case 4:
-        m_offset -= s_speed * dt;
+        m_offset -= lbl_805EFE6C * dt;
         if (m_offset < -lbl_805EFE68) {
             m_offset = -lbl_805EFE68;
             m_state = 1;
@@ -190,27 +190,27 @@ void SetPopFooting::Behave(float dt) {
         break;
     }
     fn_8022BCB0();
-    RebuildTransform();
+    fn_8022BD5C();
 }
 
-void SetPopFooting::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetPopFooting::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8022BDCC(owner);
+    fn_8022BD5C();
     if (m_params.model != m_modelIndex) {
         m_model->fn_80161880();
         m_model->fn_80162804();
         m_baseModel->fn_80162804();
         m_modelIndex = m_params.model;
-        m_model = fn_8015F800(1, s_fileName);
+        m_model = fn_8015F800(1, lbl_805E9BD8);
         m_model->fn_80162A68(m_modelIndex, 0);
-        m_baseModel = fn_8015F800(1, s_fileName);
+        m_baseModel = fn_8015F800(1, lbl_805E9BD8);
         m_baseModel->fn_80162A68(m_modelIndex + 1000, 0);
         fn_80161FC8(m_model.px, m_modelIndex, boost::weak_ptr<CharInfo>(m_chara));
         fn_80161FC8(m_baseModel.px, m_modelIndex + 1000, boost::weak_ptr<CharInfo>(m_baseChara));
     }
 }
 
-void SetPopFooting::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetPopFooting::fn_8022BDCC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -223,7 +223,7 @@ void SetPopFooting::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
 }
 
-void SetPopFooting::RebuildTransform() {
+void SetPopFooting::fn_8022BD5C() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.px, &matrix);
@@ -259,7 +259,7 @@ extern "C" void fn_8022BC80(void) {}
 
 namespace PopFooting {
 
-void SetPopFooting::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetPopFooting::fn_8022BC28(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetPopFooting(parent, owner);
 }
@@ -274,6 +274,6 @@ static GadgetParamDesc lbl_80546B00[] = {
 };
 
 GadgetClassDesc lbl_80546BA0 = {
-    "POP FOOTING", fn_8022BC84, fn_8022BC80, PopFooting::SetPopFooting::Instantiate, 0, 0, 0x13F0, 1,
+    "POP FOOTING", fn_8022BC84, fn_8022BC80, PopFooting::SetPopFooting::fn_8022BC28, 0, 0, 0x13F0, 1,
     0, 10, lbl_80546B00,
 };

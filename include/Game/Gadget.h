@@ -27,7 +27,7 @@ class Gadget : public Task {
     virtual void Tick(float dt);
 
     /* The object's own frame update, called while its record exists. */
-    virtual void Behave(float dt) = 0;
+    virtual void vf_0x10(float dt) = 0;
 
     /* An empty slot in Gadget itself (0x800CBC1C). Most overrides take nothing; ELEC_BAR's
      * (0x80152810) uses a float argument, the frame time. A unit with such an override defines
@@ -39,12 +39,12 @@ class Gadget : public Task {
 #endif
 
     /* Picks up parameters that were changed on the record (for example by the stage editor). */
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner) = 0;
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner) = 0;
 
-    virtual bool HasEnded();
+    virtual bool vf_0x1C();
 
     /* "Gadget", the task name the constructor stores (the pointer is at 0x805E6598). */
-    static const char *s_taskName;
+    static const char *lbl_805E6598;
 
     /* 0x28 */ UnkPlacement_800C9CD0 *m_owner;
     /* 0x2C */ u32 field_0x2C;

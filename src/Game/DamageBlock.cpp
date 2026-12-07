@@ -35,19 +35,19 @@ class DamageBlock : public Gadget {
   public:
     DamageBlock(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DamageBlock();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the block under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8014304C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8014313C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_801430D0();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6220;
 
     /* 0x30 */ s32 m_modelIndex; /* the variant the model shows */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -57,18 +57,18 @@ class DamageBlock : public Gadget {
 };
 SIZE_ASSERT(DamageBlock, 0x48);
 
-const char *DamageBlock::s_taskName = "DamageBlock";
+const char *DamageBlock::lbl_805E6220 = "DamageBlock";
 
 DamageBlock::DamageBlock(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6220;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x21, 4);
     m_modelIndex = m_params.kind;
     m_model = new GadgetModelInfo(1, "DAMAGEBLOCK.BIN");
     m_model->fn_80162A68(m_modelIndex, 0);
     fn_80161FC8(m_model, m_modelIndex, m_chara);
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_8014313C(m_owner);
+    fn_801430D0();
 }
 
 DamageBlock::~DamageBlock() {
@@ -78,14 +78,14 @@ DamageBlock::~DamageBlock() {
     }
 }
 
-void DamageBlock::Behave(float dt) {
+void DamageBlock::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void DamageBlock::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void DamageBlock::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8014313C(owner);
     if (m_model != 0) {
         if (m_params.kind != m_modelIndex) {
             int count = fn_8015FF44(m_model);
@@ -104,18 +104,18 @@ void DamageBlock::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             m_params.kind = m_modelIndex;
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
-        RebuildTransform();
+        fn_801430D0();
         m_model->fn_8016108C();
     }
 }
 
-void DamageBlock::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void DamageBlock::fn_8014313C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void DamageBlock::RebuildTransform() {
+void DamageBlock::fn_801430D0() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -132,7 +132,7 @@ extern "C" void fn_801430A4(void) {
 
 extern "C" void fn_801430A0(void) {}
 
-void DamageBlock::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DamageBlock::fn_8014304C(UnkPlacement_800C9CD0 *owner) {
     new DamageBlock(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -142,6 +142,6 @@ static GadgetParamDesc lbl_805297A8[] = {
 };
 
 GadgetClassDesc lbl_805297F8 = {
-    "DAMAGE BLOCK", fn_801430A4, fn_801430A0, DamageBlock::Instantiate, 0, 0, 0x1134, 1, 0, 10,
+    "DAMAGE BLOCK", fn_801430A4, fn_801430A0, DamageBlock::fn_8014304C, 0, 0, 0x1134, 1, 0, 10,
     lbl_805297A8,
 };

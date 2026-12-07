@@ -81,7 +81,7 @@ class ExternalOption : public PlayerObject {
   public:
     ExternalOption(const boost::shared_ptr<PlayerBase> &player, int type);
     virtual ~ExternalOption();
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     virtual void vf_0x14();
     virtual bool vf_0x18();
     virtual bool vf_0x1C();
@@ -99,7 +99,7 @@ class InternalOption : public PlayerObject {
   public:
     InternalOption(const boost::shared_ptr<PlayerBase> &player, int type);
     virtual ~InternalOption();
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     virtual void vf_0x14();
     virtual bool vf_0x18() {
         return true;
@@ -142,7 +142,7 @@ InternalOption::InternalOption(const boost::shared_ptr<PlayerBase> &player, int 
 
 InternalOption::~InternalOption() {}
 
-void InternalOption::PushCommand(CharCommand *command) {
+void InternalOption::vf_0x10(CharCommand *command) {
     Slots(m_player.get())->PushCommand(command);
 }
 
@@ -174,7 +174,7 @@ ExternalOption::ExternalOption(const boost::shared_ptr<PlayerBase> &player, int 
 
 ExternalOption::~ExternalOption() {}
 
-void ExternalOption::PushCommand(CharCommand *command) {
+void ExternalOption::vf_0x10(CharCommand *command) {
     Slots(m_player.get())->PushCommand(command);
 }
 
@@ -191,7 +191,7 @@ extern "C" void vf_0x14__Q26Player14ExternalOptionFv(Player::ExternalOption *opt
             return;
         }
     }
-    command->Reject(boost::weak_ptr<CharInfo>(option->m_player));
+    command->vf_0x0C(boost::weak_ptr<CharInfo>(option->m_player));
 }
 
 namespace Player {

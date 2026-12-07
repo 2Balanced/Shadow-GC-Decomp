@@ -64,21 +64,21 @@ class SetCloseWall : public Gadget {
   public:
     SetCloseWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetCloseWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802289D8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters and places the halves (name
      * inferred). */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80228B34(UnkPlacement_800C9CD0 *owner);
     /* Places the models at the halves (name inferred). */
-    void RebuildTransform();
+    void fn_80228A84();
     /* Starts closing on a command of type 11 (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80228A60(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9B58;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara[2];
     /* 0x40 */ boost::shared_ptr<GadgetModelInfo> m_model[2];
@@ -90,34 +90,34 @@ class SetCloseWall : public Gadget {
 };
 SIZE_ASSERT(SetCloseWall, 0x78);
 
-const char *SetCloseWall::s_taskName = "SetCloseWall";
+const char *SetCloseWall::lbl_805E9B58 = "SetCloseWall";
 
 SetCloseWall::SetCloseWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E9B58;
     m_chara[0] = fn_8015CD90(0x7B, 4);
     m_chara[1] = fn_8015CD90(0x7B, 4);
     fn_8015CF7C(m_chara[0].px);
     fn_800729B0(&m_chara[0]->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SetCloseWall::OnCommand, this, _1)));
+                    boost::bind(&SetCloseWall::fn_80228A60, this, _1)));
     fn_8015CF7C(m_chara[1].px);
     fn_800729B0(&m_chara[1]->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SetCloseWall::OnCommand, this, _1)));
-    LoadPlacement(owner);
+                    boost::bind(&SetCloseWall::fn_80228A60, this, _1)));
+    fn_80228B34(owner);
     m_model[0] = fn_8015F800(1, "CLOSEWALL.BIN");
     m_model[0]->fn_80162A68(0, 0);
     m_model[1] = fn_8015F800(1, "CLOSEWALL.BIN");
     m_model[1]->fn_80162A68(0, 0);
     fn_80161FC8(m_model[0].px, 0, boost::weak_ptr<CharInfo>(m_chara[0]));
     fn_80161FC8(m_model[1].px, 0, boost::weak_ptr<CharInfo>(m_chara[1]));
-    RebuildTransform();
+    fn_80228A84();
 }
 
 SetCloseWall::~SetCloseWall() {}
 
-void SetCloseWall::Behave(float dt) {
+void SetCloseWall::vf_0x10(float dt) {
     if (m_model[0].px != 0) {
         m_model[0]->fn_80162FB0(dt);
     }
@@ -152,15 +152,15 @@ void SetCloseWall::Behave(float dt) {
     case 3:
         break;
     }
-    RebuildTransform();
+    fn_80228A84();
 }
 
-void SetCloseWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetCloseWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80228B34(owner);
+    fn_80228A84();
 }
 
-void SetCloseWall::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetCloseWall::fn_80228B34(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -180,7 +180,7 @@ void SetCloseWall::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_chara[1]->m_rotation = m_rotation;
 }
 
-void SetCloseWall::RebuildTransform() {
+void SetCloseWall::fn_80228A84() {
     if (m_model[0].px != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -197,7 +197,7 @@ void SetCloseWall::RebuildTransform() {
     }
 }
 
-void SetCloseWall::OnCommand(CharCommand &command) {
+void SetCloseWall::fn_80228A60(CharCommand &command) {
     switch (command.TypeId()) {
     case 11:
         if (m_state == 1) {
@@ -217,7 +217,7 @@ extern "C" void fn_80228A30(void) {}
 
 namespace CloseWall {
 
-void SetCloseWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetCloseWall::fn_802289D8(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetCloseWall(parent, owner);
 }
@@ -231,6 +231,6 @@ static GadgetParamDesc lbl_80546850[] = {
 };
 
 GadgetClassDesc lbl_805468C8 = {
-    "CLOSE WALL", fn_80228A34, fn_80228A30, CloseWall::SetCloseWall::Instantiate, 0, 0, 0x1773, 1, 0,
+    "CLOSE WALL", fn_80228A34, fn_80228A30, CloseWall::SetCloseWall::fn_802289D8, 0, 0, 0x1773, 1, 0,
     10, lbl_80546850,
 };

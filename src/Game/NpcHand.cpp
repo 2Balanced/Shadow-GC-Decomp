@@ -104,7 +104,7 @@ struct UnkHandPair_80071620 {
     }
     ~UnkHandPair_80071620();
     /* Puts the models into the world of their stage area. */
-    void Show();
+    void fn_80071620();
     /* Takes the models out of their world. */
     void Hide() {
         if (m_shown) {
@@ -132,16 +132,16 @@ class UnkNpcHandImpl_80071508 {
   public:
     UnkNpcHandImpl_80071508(const shared_ptr<Npc> &npc);
     ~UnkNpcHandImpl_80071508();
-    void Tick();
-    void AddClumps(UnkClumpList_8006CAE4 *list);
-    void SetPose(int pose);
-    void Load(void *model, const int *parts, int count, void *skeleton);
-    void Show();
-    void Hide();
+    void fn_80071438();
+    void fn_800713D8(UnkClumpList_8006CAE4 *list);
+    void fn_80071324(int pose);
+    void fn_800711D4(void *model, const int *parts, int count, void *skeleton);
+    void fn_800711A8();
+    void fn_80071128();
     /* Puts the current pair on the hand nodes of the NPC's motion. */
-    void Update();
+    void fn_80070F28();
     /* Drops every pair. */
-    void Clear();
+    void fn_80070E58();
 
     /* 0x00 */ shared_ptr<Npc> m_npc;
     /* 0x08 */ std::vector<UnkHandPair_80071620> m_hands;
@@ -173,7 +173,7 @@ UnkHandPair_80071620::~UnkHandPair_80071620() {
     Hide();
 }
 
-void UnkHandPair_80071620::Show() {
+void UnkHandPair_80071620::fn_80071620() {
     if (!m_shown) {
         for (int i = 0; i < 2; i++) {
             if (m_clumps[i]) {
@@ -197,30 +197,30 @@ UnkNpcHandImpl_80071508::UnkNpcHandImpl_80071508(const shared_ptr<Npc> &npc) : m
 }
 
 UnkNpcHandImpl_80071508::~UnkNpcHandImpl_80071508() {
-    Clear();
+    fn_80070E58();
 }
 
-void UnkNpcHandImpl_80071508::Tick() {
-    Update();
+void UnkNpcHandImpl_80071508::fn_80071438() {
+    fn_80070F28();
 }
 
-void UnkNpcHandImpl_80071508::AddClumps(UnkClumpList_8006CAE4 *list) {
+void UnkNpcHandImpl_80071508::fn_800713D8(UnkClumpList_8006CAE4 *list) {
     for (int i = 0; i < 2; i++) {
         fn_8006CAE4(list, &m_hands[m_pose].m_clumps[i]);
     }
 }
 
-void UnkNpcHandImpl_80071508::SetPose(int pose) {
+void UnkNpcHandImpl_80071508::fn_80071324(int pose) {
     if (pose < (int)m_hands.size()) {
         m_hands[m_pose].Hide();
         m_pose = pose;
-        m_hands[m_pose].Show();
-        Update();
+        m_hands[m_pose].fn_80071620();
+        fn_80070F28();
     }
 }
 
-void UnkNpcHandImpl_80071508::Load(void *model, const int *parts, int count, void *skeleton) {
-    Clear();
+void UnkNpcHandImpl_80071508::fn_800711D4(void *model, const int *parts, int count, void *skeleton) {
+    fn_80070E58();
     m_hands.reserve(count);
     void *loader = fn_800122D4();
     for (int i = 0; i < count; i++) {
@@ -233,15 +233,15 @@ void UnkNpcHandImpl_80071508::Load(void *model, const int *parts, int count, voi
     }
 }
 
-void UnkNpcHandImpl_80071508::Show() {
-    m_hands[m_pose].Show();
+void UnkNpcHandImpl_80071508::fn_800711A8() {
+    m_hands[m_pose].fn_80071620();
 }
 
-void UnkNpcHandImpl_80071508::Hide() {
+void UnkNpcHandImpl_80071508::fn_80071128() {
     m_hands[m_pose].Hide();
 }
 
-void UnkNpcHandImpl_80071508::Update() {
+void UnkNpcHandImpl_80071508::fn_80070F28() {
     PlayerMotion *motion = reinterpret_cast<UnkNpcFields_80070F28 *>(m_npc.get())->m_motion;
     if (motion) {
         static float s_angles[2] = {fn_8000AB90(180.0f), fn_8000AB90(90.0f)};
@@ -266,7 +266,7 @@ void UnkNpcHandImpl_80071508::Update() {
     }
 }
 
-void UnkNpcHandImpl_80071508::Clear() {
+void UnkNpcHandImpl_80071508::fn_80070E58() {
     while (m_hands.size() != 0) {
         UnkHandPair_80071620 *hand = m_hands.begin();
         hand->Hide();
@@ -282,27 +282,27 @@ NpcHand::NpcHand(Task *parent, const shared_ptr<Npc> &npc)
 NpcHand::~NpcHand() {}
 
 void NpcHand::Tick(float dt) {
-    m_impl->Tick();
+    m_impl->fn_80071438();
 }
 
-void NpcHand::AddClumps(UnkClumpList_8006CAE4 *list) {
-    m_impl->AddClumps(list);
+void NpcHand::fn_80070CD0(UnkClumpList_8006CAE4 *list) {
+    m_impl->fn_800713D8(list);
 }
 
-void NpcHand::SetPose(int pose) {
-    m_impl->SetPose(pose);
+void NpcHand::fn_80070CAC(int pose) {
+    m_impl->fn_80071324(pose);
 }
 
-void NpcHand::Load(void *model, const int *parts, int count, void *skeleton) {
-    m_impl->Load(model, parts, count, skeleton);
+void NpcHand::fn_80070C88(void *model, const int *parts, int count, void *skeleton) {
+    m_impl->fn_800711D4(model, parts, count, skeleton);
 }
 
-void NpcHand::Show() {
-    m_impl->Show();
+void NpcHand::fn_80070C64() {
+    m_impl->fn_800711A8();
 }
 
-void NpcHand::Hide() {
-    m_impl->Hide();
+void NpcHand::fn_80070C40() {
+    m_impl->fn_80071128();
 }
 
 } // namespace Npc

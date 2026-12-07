@@ -4,7 +4,7 @@
  * player's hits, a target the player locks on to, an AI state machine (EggLastMechAIStateBase
  * states), and five helper objects defined in other units (one of them a slot machine whose
  * result starts the boss's "fever" states; meanings inferred). Hits lower its health (150): below
- * 75 it changes state, at 0 it ends; the first hit shows a boss hint (EnemyHint). Its motion
+ * 75 it changes state, at 0 it ends; the first hit shows a boss hint (UnkEnemyHint_802FA9C0). Its motion
  * events fire homing shots at the player. File name inferred from the class. Names marked
  * "(name inferred)" are not original. Definitions are in reverse address order (deferred inlining
  * emits functions last-defined first). The unit's code reaches its .data through a pooled base
@@ -81,7 +81,7 @@ inline Player::PlayerTargetBase *GetPlayerTarget(Player::PlayerBase *player) {
 struct UnkBulletType_8051DDDC {
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ u32 field_0x4;
-    /* 0x08 */ void (*fire)(Weapon::ShotInfo *info);
+    /* 0x08 */ void (*fire)(Weapon::UnkShotInfo_80051D10 *info);
 };
 /* EggLastMech's homing shot */
 extern UnkBulletType_8051DDDC lbl_8051DDDC;
@@ -163,7 +163,7 @@ boost::weak_ptr<CharInfo> fn_800B75DC(const boost::weak_ptr<CharInfo> &player);
 boost::weak_ptr<Target> fn_80206574(Player::PlayerTargetBase *target);
 
 /* EnemyRender's methods (behaviour inferred). */
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void *fn_802CD420(EnemyRender *render);
 Vec3f fn_802CD508(EnemyRender *render, int bone);
@@ -300,10 +300,10 @@ static const s32 lbl_8050A9D0[8] = {4, 5, 6, 7, 8, 9, 10, -1};
 /* Shows the hint of slot result (name inferred). */
 // fn_802FDAC8: show result hint
 static void fn_802FDAC8(int result) {
-    EnemyHint::fn_802FAB88(lbl_8050A9D0[result]);
+    UnkEnemyHint_802FA9C0::fn_802FAB88(lbl_8050A9D0[result]);
 }
 
-boost::shared_ptr<EggLastMech> EggLastMech::Instantiate(Task *task) {
+boost::shared_ptr<EggLastMech> EggLastMech::fn_802FD8D8(Task *task) {
     boost::shared_ptr<EggLastMech> mech = boost::shared_ptr<EggLastMech>(new EggLastMech(task));
     return mech;
 }
@@ -354,7 +354,7 @@ EggLastMech::~EggLastMech() {
     fn_800BE2EC(0);
 }
 
-void EggLastMech::Init(UnkPlacement_800C9CD0 *owner) {
+void EggLastMech::fn_802FD414(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_802FCB10();
@@ -362,10 +362,10 @@ void EggLastMech::Init(UnkPlacement_800C9CD0 *owner) {
     fn_802FBDE4();
     m_target = fn_801E7128(fn_802FB430(), 0x800);
     m_target->TurnOn();
-    m_ai = new EggLastMechAI(this);
+    m_ai = new UnkEggLastMechAI_802FD008(this);
     m_ai->m_state = fn_803124BC();
     m_ai->m_prevState = fn_803124BC();
-    m_ai->ChangeState(fn_80311C5C(), 0);
+    m_ai->fn_802FD008(fn_80311C5C(), 0);
     m_partF4 = new EggLastMechCamera(this);
     m_slot = new UnkSlot_803142C0(this);
     m_partF0 = new UnkPart_8032D6FC(this);
@@ -383,7 +383,7 @@ void EggLastMech::fn_802FD384() {
         if (event == -1 || m_events.Test(event)) {
             fn_802FCEDC(result);
         } else {
-            ChangeState(fn_803123E8(), event);
+            fn_802FCFE4(fn_803123E8(), event);
         }
     }
 }
@@ -396,11 +396,11 @@ void EggLastMech::fn_802FD2F8() {
         if (m_sound != 0) {
             fn_80336DF4(m_sound, 5);
         }
-        ChangeState(fn_8031017C(), 0);
+        fn_802FCFE4(fn_8031017C(), 0);
     }
 }
 
-void EggLastMech::Tick(float dt) {
+void EggLastMech::fn_802FD098(float dt) {
     if (fn_802DFA00()) {
         m_health = 0.0f;
     }
@@ -413,10 +413,10 @@ void EggLastMech::Tick(float dt) {
     }
     if (!m_hintShown && m_health < 150.0f) {
         m_hintShown = 1;
-        EnemyHint::fn_802FAB88(1);
+        UnkEnemyHint_802FA9C0::fn_802FAB88(1);
     }
     fn_802FD2F8();
-    EggLastMechAI *ai = m_ai;
+    UnkEggLastMechAI_802FD008 *ai = m_ai;
     if (ai != 0) {
         ai->Tick();
     }
@@ -446,19 +446,19 @@ void EggLastMech::Tick(float dt) {
     fn_80356400(position, Vec3f(0.0f, 1.0f, 0.0f), 25.0f);
 }
 
-void EggLastMechAI::ChangeState(EggLastMechAIStateBase *state, int arg) {
+void UnkEggLastMechAI_802FD008::fn_802FD008(EggLastMechAIStateBase *state, int arg) {
     if (m_lock == 0 || m_busy != 0) {
         if (m_state != 0) {
             m_prevState = m_state;
-            m_state->Exit(m_mech);
+            m_state->vf_0x14(m_mech);
             m_state = state;
             m_state->Enter(m_mech, arg);
         }
     }
 }
 
-void EggLastMech::ChangeState(EggLastMechAIStateBase *state, int arg) {
-    m_ai->ChangeState(state, arg);
+void EggLastMech::fn_802FCFE4(EggLastMechAIStateBase *state, int arg) {
+    m_ai->fn_802FD008(state, arg);
 }
 
 // fn_802FCFD0: lock state
@@ -497,9 +497,9 @@ void EggLastMech::fn_802FCEDC(int result) {
         break;
     }
     if (state != 0) {
-        ChangeState(fn_80311060(), (int)state);
+        fn_802FCFE4(fn_80311060(), (int)state);
     } else {
-        ChangeState(fn_80311AE4(), 0);
+        fn_802FCFE4(fn_80311AE4(), 0);
     }
 }
 
@@ -511,30 +511,30 @@ bool EggLastMech::fn_802FCE60() {
     return false;
 }
 
-void EggLastMech::OnCommand(CharCommand &command) {
+void EggLastMech::fn_802FCD20(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17:
         command.Flags() |= 2;
         break;
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(fn_802FCE30());
+        command.vf_0x0C(fn_802FCE30());
     }
     if (!(command.Flags() & 2)) {
         /* The type is read directly, not through TypeId: retail loads it after the GetName
          * call. */
         fn_803A953C("EggLastMech Command isn't Received ! : (%d)%s\n",
-                    *reinterpret_cast<const u16 *>(command.field_0x4), command.GetName());
+                    *reinterpret_cast<const u16 *>(command.field_0x4), command.vf_0x14());
     }
 }
 
 // fn_802FCB10: setup command
 void EggLastMech::fn_802FCB10() {
-    fn_8019FD64(this, boost::bind(&EggLastMech::OnCommand, this, _1));
+    fn_8019FD64(this, boost::bind(&EggLastMech::fn_802FCD20, this, _1));
 }
 
 /* EggLastMech's motions (values from .rodata). */
-static const EnemyMotionEntry s_motions[8] = {
+static const UnkEnemyMotionEntry_80195CE8 lbl_8050AA9C[8] = {
     {0x9, -1},     {0xA, 0x1389}, {0xB, 0x1389}, {0xE, 0x1389},
     {0xC, 0x1389}, {0x4, 0x1389}, {0x6, 0x1389}, {0x8, 0x1389},
 };
@@ -543,8 +543,8 @@ static const EnemyMotionEntry s_motions[8] = {
 void EggLastMech::fn_802FC574() {
     void *model = fn_80012684(fn_800122D4(), 0x16, 0xF);
     void *motion = fn_80012608(fn_800122D4(), 0x16, 0x19);
-    EnemyMotionTable table;
-    table.entries = s_motions;
+    UnkEnemyMotionTable_801A7D90 table;
+    table.entries = lbl_8050AA9C;
     table.count = 8;
     m_render = fn_802CDB08(0x16, table, model, motion);
     if (m_render.get() != 0) {
@@ -566,14 +566,14 @@ void EggLastMech::fn_802FBDE4() {
         m_collider->SetField2C(1);
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
         if (boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock()) {
-            fn_80054DD0(attackPtr.get(), 1, 1, 1.0f, boost::bind(&EggLastMech::OnAttackHit, this, _1),
-                        boost::bind(&EggLastMech::OnAttackEnd, this, _1));
-            fn_80096B64(attackPtr.get(), 1, boost::bind(&EggLastMech::OnAttacked, this, _1));
+            fn_80054DD0(attackPtr.get(), 1, 1, 1.0f, boost::bind(&EggLastMech::fn_802FBA28, this, _1),
+                        boost::bind(&EggLastMech::fn_802FBA24, this, _1));
+            fn_80096B64(attackPtr.get(), 1, boost::bind(&EggLastMech::fn_802FB8DC, this, _1));
         }
     }
 }
 
-void EggLastMech::OnAttackHit(AttackCallbackParam &param) {
+void EggLastMech::fn_802FBA28(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> owner = param.m_attacker.lock()->m_owner.lock();
     if (owner.get() != 0) {
         if (field_0x114 > 0.0f && owner->field_0x5C == 1) {
@@ -587,9 +587,9 @@ void EggLastMech::OnAttackHit(AttackCallbackParam &param) {
     fn_8040CE60(&Param(param).m_offset);
 }
 
-void EggLastMech::OnAttackEnd(AttackCallbackParam &param) {}
+void EggLastMech::fn_802FBA24(AttackCallbackParam &param) {}
 
-void EggLastMech::OnAttacked(AttackCallbackParam &param) {
+void EggLastMech::fn_802FB8DC(AttackCallbackParam &param) {
     UnkAttackSource *source = Param(param).m_source;
     fn_8040CE38(&field_0x18, 0.5f);
     if (!fn_80053538(&param) && (param.m_attacker.lock()->m_flags & 0xA10)) {
@@ -604,7 +604,7 @@ void EggLastMech::OnAttacked(AttackCallbackParam &param) {
         fn_80336B58(m_sound, 0x7F36);
     }
     if (param.m_result == 1) {
-        OnDamage(param);
+        fn_802FB7BC(param);
         Vec3f angles;
         fn_800091EC(&angles, &lbl_805E07A0);
         fn_8003B9E8(&Param(param).m_direction, &angles.x, &angles.y);
@@ -615,7 +615,7 @@ void EggLastMech::OnAttacked(AttackCallbackParam &param) {
     }
 }
 
-void EggLastMech::OnDamage(AttackCallbackParam &param) {
+void EggLastMech::fn_802FB7BC(AttackCallbackParam &param) {
     float health = m_health;
     if ((m_health -= param.m_damage) < 0.0f) {
         m_health = 0.0f;
@@ -627,7 +627,7 @@ void EggLastMech::OnDamage(AttackCallbackParam &param) {
     fn_8040CE38(&field_0x18, 0.5f);
     if (!m_events.Test(1) && m_health < 75.0f) {
         fn_8034DE08(0xC, &m_position, -2);
-        ChangeState(fn_80312274(), 1);
+        fn_802FCFE4(fn_80312274(), 1);
     } else {
         fn_80336888(m_task, fn_801A3634(fn_802CD5AC(m_render.get()), 0), 1.0f, 0.0f, 0.0f, 1.0f);
     }
@@ -650,7 +650,7 @@ void EggLastMech::fn_802FB670(EnemyMotionEventArg &arg) {
                 break;
             }
             case 2:
-                Fire(m_slot->m_line.m_shotType, data->value);
+                fn_802FADB4(m_slot->m_line.m_shotType, data->value);
                 break;
             }
         }
@@ -681,23 +681,23 @@ void EggLastMech::fn_802FB644(int arg) {
     }
 }
 
-void EggLastMech::PlaySound(int arg) {
+void EggLastMech::fn_802FB618(int arg) {
     if (m_sound != 0) {
         fn_80336D38(m_sound, arg);
     }
 }
 
-void *EggLastMech::GetMotion() {
+void *EggLastMech::fn_802FB5F4() {
     return fn_802CD588(m_render.get());
 }
 
 void EggLastMech::SetMotion(int arg) {
-    fn_801A46E4(GetMotion(), arg);
+    fn_801A46E4(fn_802FB5F4(), arg);
 }
 
 // fn_802FB504: get player offset
 Fn8040CopyVector3 EggLastMech::fn_802FB504() {
-    if (boost::shared_ptr<CharInfo> player = GetPlayer().lock()) {
+    if (boost::shared_ptr<CharInfo> player = fn_802FB1B8().lock()) {
         return Subtract(player->m_position, m_position);
     }
     return reinterpret_cast<const Fn8040CopyVector3 &>(lbl_805E07A0);
@@ -707,33 +707,33 @@ Fn8040CopyVector3 EggLastMech::fn_802FB504() {
 // lbl_8050AC48: shot bones
 static const s32 lbl_8050AC48[6] = {0x13BB, 0x13C5, 0x13BC, 0x13C6, 0x13BD, 0x13C7};
 
-void EggLastMech::Fire(int type, int index) {
+void EggLastMech::fn_802FADB4(int type, int index) {
     boost::weak_ptr<CharInfo> owner;
     boost::weak_ptr<Target> target;
     if (type == 1) {
         owner = fn_802FB430();
-        boost::shared_ptr<CharInfo> player = GetPlayer().lock();
+        boost::shared_ptr<CharInfo> player = fn_802FB1B8().lock();
         boost::shared_ptr<Player::PlayerBase> base =
             boost::dynamic_pointer_cast<Player::PlayerBase>(player);
         if (base.get() != 0 && GetPlayerTarget(base.get()) != 0) {
             target = fn_80206574(GetPlayerTarget(base.get()));
         }
     } else {
-        owner = fn_800B75DC(GetPlayer());
+        owner = fn_800B75DC(fn_802FB1B8());
         target = m_target;
     }
     if (!owner.expired() && !target.expired()) {
         boost::shared_ptr<Weapon::LockonTarget> lockon =
             boost::shared_ptr<Weapon::LockonTarget>(new Weapon::LockonTarget());
         if (lockon.get() != 0) {
-            lockon->SetTarget(target);
+            lockon->fn_80061054(target);
             lockon->fn_80060F70();
             Mtx34f *bone = fn_802CD560(m_render.get(), lbl_8050AC48[index]);
             Vec3f position;
             fn_8040FAA0(&position, bone);
             Vec3f direction(0.0f, 0.0f, 1.0f);
             fn_800091D0(&direction, &(const Vec3f &)fn_8040B618(bone, &direction));
-            Weapon::ShotInfo info(owner, lockon, type == 1 ? 1 : 0, position, direction, lbl_805E07A0);
+            Weapon::UnkShotInfo_80051D10 info(owner, lockon, type == 1 ? 1 : 0, position, direction, lbl_805E07A0);
             lbl_8051DDDC.fire(&info);
             fn_80336B58(m_sound, 0x201E);
             fn_801D560C(fn_80053164(), 0x201D, 0, 0);

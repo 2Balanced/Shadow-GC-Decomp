@@ -1,4 +1,4 @@
-/* NowLoadingScreen (class name inferred; see Game/NowLoading.h): the "Now Loading" screen that
+/* UnkNowLoadingScreen_801E26C8 (class name inferred; see Game/NowLoading.h): the "Now Loading" screen that
  * CNowLoadingThread draws while a stage without a title loads. File name from the class; names
  * marked "(inferred)" are not original. Definitions are in reverse address order (deferred inlining
  * emits functions last-defined first).
@@ -45,16 +45,16 @@ u64 fn_80051A94(void);
 /* CSD projects (see Game/TGi.h). */
 void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
-int fn_8036E114(Chao::CSD::CProject *resource, const char *file);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-void fn_8036DA1C(Chao::CSD::CProject *project, float dt);
-void fn_8036D94C(Chao::CSD::CProject *project);
+int fn_8036E114(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+void fn_8036DA1C(Chao::CSD::UnkCProject_8003E808 *project, float dt);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
 }
 
 /* The project of the "Now Loading" screen, before its language suffix. */
-static const char s_projectName[] = "csdFiles/Loading";
+static const char lbl_804FF618[] = "csdFiles/Loading";
 
-NowLoadingScreen::NowLoadingScreen() {
+UnkNowLoadingScreen_801E26C8::UnkNowLoadingScreen_801E26C8() {
     m_time = 0.0f;
 }
 
@@ -62,10 +62,10 @@ NowLoadingScreen::NowLoadingScreen() {
  * register the suffix is loaded into), which GC/2.7 gives only to a named language local that
  * propagation does not fold back (wave 40, probes/Game_NowLoading.py rerun with the pragma). */
 #pragma opt_propagation off
-bool NowLoadingScreen::Load() {
+bool UnkNowLoadingScreen_801E26C8::fn_802BE410() {
     char path[0x20];
     s32 language = lbl_8057D6A0.m_language;
-    sprintf(path, "%s%s", s_projectName, lbl_8051D528[language]);
+    sprintf(path, "%s%s", lbl_804FF618, lbl_8051D528[language]);
     m_loaded = fn_8036E114(&m_project, fn_800423B8(fn_8003F8D4(), path, 0)) != 0;
     if (m_loaded) {
         fn_8036D598(&m_project, 0);
@@ -74,7 +74,7 @@ bool NowLoadingScreen::Load() {
 }
 #pragma opt_propagation reset
 
-bool NowLoadingScreen::Update() {
+bool UnkNowLoadingScreen_801E26C8::fn_802BE374() {
     if (m_loaded) {
         float time = 1e-6f * fn_80051A94();
         fn_8036DA1C(&m_project, 1.0f / lbl_8057D6A0.m_frameRate);

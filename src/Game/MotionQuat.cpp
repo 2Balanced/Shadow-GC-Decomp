@@ -14,13 +14,13 @@ float sin(float x);
 extern "C" {
 float fn_8000FEE4(float value); /* square root */
 
-void fn_80420B60(Mtx34f *m, const Quatf *q);
-void fn_804208EC(Quatf *q, const Mtx34f *m);
-int fn_80420724(Quatf *out, const Quatf *to, const Quatf *from, float t);
+void fn_80420B60(Mtx34f *m, const UnkQuatf_801B1DD4 *q);
+void fn_804208EC(UnkQuatf_801B1DD4 *q, const Mtx34f *m);
+int fn_80420724(UnkQuatf_801B1DD4 *out, const UnkQuatf_801B1DD4 *to, const UnkQuatf_801B1DD4 *from, float t);
 }
 
 /* m becomes the rotation q describes, with no translation. */
-void fn_80420B60(Mtx34f *m, const Quatf *q) {
+void fn_80420B60(Mtx34f *m, const UnkQuatf_801B1DD4 *q) {
     float x = q->x;
     float y = q->y;
     float z = q->z;
@@ -40,7 +40,7 @@ void fn_80420B60(Mtx34f *m, const Quatf *q) {
 }
 
 /* q becomes the rotation of m's 3x3 part. */
-void fn_804208EC(Quatf *q, const Mtx34f *m) {
+void fn_804208EC(UnkQuatf_801B1DD4 *q, const Mtx34f *m) {
     float trace = m->values[0][0] + m->values[1][1] + m->values[2][2] + 1.0f;
 
     if (trace < 1.0f) {
@@ -88,7 +88,7 @@ void fn_804208EC(Quatf *q, const Mtx34f *m) {
 }
 
 /* out becomes the rotation t of the way from from to to (the shorter way round); always 1. */
-int fn_80420724(Quatf *out, const Quatf *to, const Quatf *from, float t) {
+int fn_80420724(UnkQuatf_801B1DD4 *out, const UnkQuatf_801B1DD4 *to, const UnkQuatf_801B1DD4 *from, float t) {
     float tx = to->x;
     float ty = to->y;
     float tz = to->z;

@@ -21,14 +21,14 @@
  *   in declaration order (with the float first it loads f1 first, 3 rows; waves 40 and 43 found
  *   no local, cast-free spelling that moves the loads), and SplitPatternFrame hands the same
  *   three values back through pointers in that order (index, pattern, frac in r3, r4, r5).
- * - CObserver<CNode>::RemoveSubject, which the destructor takes the address of, is generated with
+ * - UnkCObserver_80365054<CNode>::RemoveSubject, which the destructor takes the address of, is generated with
  *   the members of the class template instances, and GC/2.7 emits those template by template in
  *   the order the class templates were first declared. Game/CsdScene.h reads <map> after the
- *   observer templates here (CSD_MAP_AFTER_OBSERVER), so the order is the list's, CObserver's,
+ *   observer templates here (CSD_MAP_AFTER_OBSERVER), so the order is the list's, UnkCObserver_80365054's,
  *   the tree's, which puts RemoveSubject between the list's members and the tree's as in retail
  *   (with <map> read first it came after the tree's, which waves 42 and 43 took for "the very end
  *   of the unit"; probes/Game_csdmNode_W43K2.py, its variants compared by function order). With
- *   CPtrList<CNode>::remove generated earlier (an unused caller, or out-of-class definitions) it
+ *   UnkCPtrList_80365094<CNode>::remove generated earlier (an unused caller, or out-of-class definitions) it
  *   comes ahead of every template member instead, and a direct call from an ordinary function
  *   puts it behind that function.
  * Wave 40 and 43 probes: probes/Game_csdmNode_R2.py, _R3.py and _W43.py (the load order). */
@@ -47,13 +47,13 @@
 namespace Chao {
 namespace CSD {
 
-void fn_803609D4(SCast *cast);
+void fn_803609D4(UnkSCast_8035CDCC *cast);
 
 template <class S, class O>
-CSubject<S, O>::~CSubject() {}
+UnkCSubject_803652BC<S, O>::~UnkCSubject_803652BC() {}
 
-CNode::CNode(SCastInfo *info, const RCPtr<unsigned char> *data, CMotionPalette *palette, const SNameIndex2 *entry,
-             CScene *scene, CFontList *fontList)
+CNode::CNode(UnkSCastInfo_8035CDCC *info, const RCPtr<unsigned char> *data, UnkCMotionPalette_8036706C *palette, const UnkSNameIndex2_80366468 *entry,
+             CScene *scene, UnkCFontList_80364538 *fontList)
     : m_fontList(0) {
     Set(info, *data);
     m_pool = (SNodePool *)fn_80360564(sizeof(SNodePool), "csdmNode.cpp", 0x33);
@@ -63,19 +63,19 @@ CNode::CNode(SCastInfo *info, const RCPtr<unsigned char> *data, CMotionPalette *
     m_name = entry->m_name;
     m_scene = scene;
     if (fontList != 0) {
-        m_fontList = new (m_pool->m_fontList) CFontList(fontList);
+        m_fontList = new (m_pool->m_fontList) UnkCFontList_80364538(fontList);
     }
 }
 
 CNode::~CNode() {
-    Notify(&CNodeObserver::RemoveSubject, GetSubject());
+    Notify(&UnkCNodeObserver_803655F0::RemoveSubject, GetSubject());
     m_observers.clear();
     if (m_pattern != 0) {
-        m_pattern->~CMotionPattern();
+        m_pattern->~UnkCMotionPattern_80365A40();
         m_pattern = 0;
     }
     if (m_fontList != 0) {
-        m_fontList->~CFontList();
+        m_fontList->~UnkCFontList_80364538();
         m_fontList = 0;
     }
     fn_80360528(m_pool);
@@ -85,14 +85,14 @@ extern "C" void fn_8036AEE0(CNode *node, s32 value) {
     node->m_resource->field_0x8 = (void *)value;
 }
 
-extern "C" SVec2 fn_8036AE98(const CNode *node) {
-    const u64 &value = node->m_pattern->GetPosition();
-    SVec2 position = *(const SVec2 *)&value;
+extern "C" UnkSVec2_8035E9B4 fn_8036AE98(const CNode *node) {
+    const u64 &value = node->m_pattern->fn_80369DCC();
+    UnkSVec2_8035E9B4 position = *(const UnkSVec2_8035E9B4 *)&value;
     fn_80361BB8(&position.m_x, &position.m_y);
     return position;
 }
 
-extern "C" void fn_8036AE70(CNode *node, const SVec2 *position) {
+extern "C" void fn_8036AE70(CNode *node, const UnkSVec2_8035E9B4 *position) {
     node->SetPosition(position->m_x, position->m_y);
 }
 
@@ -102,8 +102,8 @@ void CNode::SetPosition(float x, float y) {
 }
 
 // fn_8036ADC0: get node attribute
-void fn_8036ADC0(CValue *out, const CNode *node, s32 attr) {
-    const SCastInfo *info = node->m_resource;
+void fn_8036ADC0(UnkCValue_8035C414 *out, const CNode *node, s32 attr) {
+    const UnkSCastInfo_8035CDCC *info = node->m_resource;
     if (info->m_attributes == fn_8035C574()) {
         *out = info->m_values[attr];
     } else {
@@ -111,24 +111,24 @@ void fn_8036ADC0(CValue *out, const CNode *node, s32 attr) {
     }
 }
 
-s32 CNode::GetHide() const {
-    return m_pattern->GetHide();
+s32 CNode::fn_8036AD9C() const {
+    return m_pattern->fn_80369690();
 }
 
 extern "C" void fn_8036AD78(CNode *node, s32 hide) {
     node->fn_80365B74(hide);
 }
 
-float CNode::GetRotation() const {
-    return m_pattern->GetRotation();
+float CNode::fn_8036AD54() const {
+    return m_pattern->fn_80369630();
 }
 
 extern "C" void fn_8036AD14(CNode *node, s32 pattern) {
     node->SetPatternFrame(fn_8035C770(pattern, pattern, 0.0f));
 }
 
-u32 CNode::GetColor() const {
-    return m_pattern->GetColor();
+u32 CNode::fn_8036ACF0() const {
+    return m_pattern->fn_80369460();
 }
 
 extern "C" void fn_8036ACCC(CNode *node, const u32 *color) {
@@ -139,8 +139,8 @@ extern "C" void fn_8036ACA8(CNode *node) {
     node->m_pattern->fn_80369368();
 }
 
-u32 CNode::GetCornerColor(s32 corner) const {
-    return m_pattern->GetCornerColor(corner);
+u32 CNode::fn_8036AC84(s32 corner) const {
+    return m_pattern->fn_803691B4(corner);
 }
 
 extern "C" void fn_8036AC60(CNode *node, s32 corner, const u32 *color) {
@@ -151,13 +151,13 @@ extern "C" void fn_8036AC3C(CNode *node, s32 corner) {
     node->m_pattern->fn_8036908C(corner);
 }
 
-s32 CNode::GetParam(s32 index) const {
-    return m_pattern->GetParam(index);
+s32 CNode::fn_8036AC18(s32 index) const {
+    return m_pattern->fn_80369010(index);
 }
 
 // fn_8036A954: notify observers
 void CNode::fn_8036A954() {
-    Notify(&CNodeObserver::OnUpdate, this);
+    Notify(&UnkCNodeObserver_803655F0::OnUpdate, this);
     FunctorList::iterator it = m_functors.begin();
     while (it != m_functors.end()) {
         if (!(*it->Get())(this)) {
@@ -168,13 +168,13 @@ void CNode::fn_8036A954() {
     }
 }
 
-void CNode::SetFontList(const CFontList *fontList) {
+void CNode::fn_8036A8E0(const UnkCFontList_80364538 *fontList) {
     if (m_fontList != 0) {
-        m_fontList->~CFontList();
+        m_fontList->~UnkCFontList_80364538();
         m_fontList = 0;
     }
     if (fontList != 0) {
-        m_fontList = new (m_pool->m_fontList) CFontList(fontList);
+        m_fontList = new (m_pool->m_fontList) UnkCFontList_80364538(fontList);
     }
 }
 
@@ -187,7 +187,7 @@ void CNode::Unused(s32 attr, const RCPtr<CNode> &node) {
     LinkMap::value_type link(attr, node);
 }
 
-void CNode::Update() {
+void CNode::fn_8036A728() {
     LinkMap::iterator it;
     for (it = m_links.begin(); it != m_links.end(); ++it) {
         fn_8036A44C(it);
@@ -198,7 +198,7 @@ void CNode::Update() {
 void CNode::fn_8036A44C(LinkMap::iterator &link) {
     switch ((*link).first) {
     case 0:
-        fn_80365B74(link->second->GetHide());
+        fn_80365B74(link->second->fn_8036AD9C());
         break;
     case 1:
         fn_8036A3B8((*link).second->fn_8036A408());
@@ -207,7 +207,7 @@ void CNode::fn_8036A44C(LinkMap::iterator &link) {
         fn_8036A320((*link).second->fn_8036A370());
         break;
     case 3:
-        SetRotation(link->second->GetRotation());
+        SetRotation(link->second->fn_8036AD54());
         break;
     case 4:
         SetScaleX(link->second->fn_8036A2F0());
@@ -216,39 +216,39 @@ void CNode::fn_8036A44C(LinkMap::iterator &link) {
         SetScaleY(link->second->fn_8036A29C());
         break;
     case 6:
-        CopyPatternFrame(link->second->m_pattern->GetPattern());
+        CopyPatternFrame(link->second->m_pattern->fn_80369308());
         break;
     case 7:
-        SetColor(link->second->GetColor());
+        SetColor(link->second->fn_8036ACF0());
         break;
     case 8:
-        SetCornerColor(0, link->second->GetCornerColor(0));
+        SetCornerColor(0, link->second->fn_8036AC84(0));
         break;
     case 9:
-        SetCornerColor(1, link->second->GetCornerColor(1));
+        SetCornerColor(1, link->second->fn_8036AC84(1));
         break;
     case 10:
-        SetCornerColor(2, link->second->GetCornerColor(2));
+        SetCornerColor(2, link->second->fn_8036AC84(2));
         break;
     case 11:
-        SetCornerColor(3, link->second->GetCornerColor(3));
+        SetCornerColor(3, link->second->fn_8036AC84(3));
         break;
     case 12:
-        SetParam(0, link->second->GetParam(0));
+        SetParam(0, link->second->fn_8036AC18(0));
         break;
     case 13:
-        SetParam(1, link->second->GetParam(1));
+        SetParam(1, link->second->fn_8036AC18(1));
         break;
     case 14:
-        SetParam(2, link->second->GetParam(2));
+        SetParam(2, link->second->fn_8036AC18(2));
         break;
     }
 }
 
 // fn_8036A408: get x
 float CNode::fn_8036A408() const {
-    const u64 &value = m_pattern->GetPosition();
-    SVec2 position = *(const SVec2 *)&value;
+    const u64 &value = m_pattern->fn_80369DCC();
+    UnkSVec2_8035E9B4 position = *(const UnkSVec2_8035E9B4 *)&value;
     fn_80361BB8(&position.m_x, &position.m_y);
     return position.m_x;
 }
@@ -263,8 +263,8 @@ void CNode::fn_8036A3B8(float x) {
 
 // fn_8036A370: get y
 float CNode::fn_8036A370() const {
-    const u64 &value = m_pattern->GetPosition();
-    SVec2 position = *(const SVec2 *)&value;
+    const u64 &value = m_pattern->fn_80369DCC();
+    UnkSVec2_8035E9B4 position = *(const UnkSVec2_8035E9B4 *)&value;
     fn_80361BB8(&position.m_x, &position.m_y);
     return position.m_y;
 }
@@ -306,12 +306,12 @@ extern "C" void fn_8036A278(CNode *node, float scale) {
 
 /* Rebuilds the scene's run-time state with the cast's own matrix mode, and has the pattern placed
  * again. */
-void CNode::Refresh() {
+void CNode::fn_8036A20C() {
     u32 mode = m_resource->m_mode;
     m_resource->m_mode = mode & ~0xC00;
     m_scene->fn_8036450C();
     m_resource->m_mode = mode;
-    SCast *cast = m_pattern->m_resource;
+    UnkSCast_8035CDCC *cast = m_pattern->m_resource;
     cast->m_changed &= ~0x200000;
     cast->m_changed &= ~0x80000;
     fn_803609D4(cast);

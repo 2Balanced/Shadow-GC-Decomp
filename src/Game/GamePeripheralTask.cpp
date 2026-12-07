@@ -121,7 +121,7 @@ struct UnkPadStick_8040DD24 {
  * the pad's with the main stick's directions added (names inferred). */
 struct UnkPadState_8040DD24 {
     UnkPadState_8040DD24();
-    void Clear();
+    void fn_8040DCE8();
 
     /* 0x00 */ u32 m_down;
     /* 0x04 */ u32 m_up;
@@ -134,7 +134,7 @@ SIZE_ASSERT(UnkPadState_8040DD24, 0x28);
 
 /* A pad of the pad manager (class name unknown; see Game/ProgressiveModeCheck.cpp). */
 struct UnkPad_8040DB6C {
-    const UnkPadState_8040DD24 &GetState() const {
+    const UnkPadState_8040DD24 &fn_80333094() const {
         return m_state;
     }
 
@@ -169,9 +169,9 @@ struct UnkPads_80051734 {
     UnkPads_80051734();
     ~UnkPads_80051734();
     bool fn_80349800(u32 pad, u32 mask, int delay, int interval);
-    void Update();
-    void Reset();
-    void Init();
+    void fn_8034997C();
+    void fn_80349F24();
+    void fn_80349F28();
 
     /* Whether all of mask, or all of its pad or stick part, was pressed on pad. */
     bool IsPressed(u32 pad, u32 mask) {
@@ -257,7 +257,7 @@ UnkPads_80051734::~UnkPads_80051734() {
     m_initialized = 0;
 }
 
-void UnkPads_80051734::Init() {
+void UnkPads_80051734::fn_80349F28() {
     if (m_initialized != 1) {
         m_initialized = 1;
         {
@@ -281,7 +281,7 @@ void UnkPads_80051734::Init() {
     }
 }
 
-void UnkPads_80051734::Reset() {}
+void UnkPads_80051734::fn_80349F24() {}
 
 inline s16 NextCount(s16 count, u32 held) {
     if (held) {
@@ -292,12 +292,12 @@ inline s16 NextCount(s16 count, u32 held) {
     return count;
 }
 
-void UnkPads_80051734::Update() {
+void UnkPads_80051734::fn_8034997C() {
     for (int i = 0; i < 2; i++) {
         if (m_pads[i] != 0) {
             u32 up = m_states[i].m_up;
             u32 down = m_states[i].m_down;
-            m_states[i] = m_pads[i]->GetState();
+            m_states[i] = m_pads[i]->fn_80333094();
             if (m_states[i].m_down & 0x20) {
                 m_states[i].m_down |= 0x800;
             }
@@ -355,7 +355,7 @@ void UnkPads_80051734::Update() {
     }
     if (m_player1Pad >= 2 || m_player2Pad >= 2) {
         UnkPadState_8040DD24 &either = m_states[3];
-        either.Clear();
+        either.fn_8040DCE8();
         for (int i = 0; i < 2; i++) {
             if (i != m_player1Pad && i != m_player2Pad) {
                 either.m_down |= m_states[i].m_down;
@@ -436,5 +436,5 @@ GamePeripheralTask::~GamePeripheralTask() {}
 
 void GamePeripheralTask::Tick(float dt) {
     fn_8040D9EC(fn_80009208());
-    fn_80051734()->Update();
+    fn_80051734()->fn_8034997C();
 }

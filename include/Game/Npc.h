@@ -52,7 +52,7 @@ class Npc : public PlayerBase {
 #endif
     virtual void vf_0x34();
     virtual void vf_0x38();
-    virtual bool IsWeaponHidden();
+    virtual bool vf_0x3C();
 
 #ifdef NPC_IMPLEMENTATION
     /* The NPC's state (Game/Npc.cpp; class name unknown). */
@@ -78,8 +78,8 @@ class ShowCommand : public NpcCommand {
     ShowCommand(int arg0, int arg1);
     virtual ~ShowCommand();
 #ifdef CHARCOMMAND_IMPLEMENTATION
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
-    virtual const char *GetName();
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
+    virtual const char *vf_0x14();
 #endif
 
     /* 0x14 */ u32 field_0x14;
@@ -92,8 +92,8 @@ class HideCommand : public NpcCommand {
     HideCommand();
     virtual ~HideCommand();
 #ifdef CHARCOMMAND_IMPLEMENTATION
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
-    virtual const char *GetName();
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
+    virtual const char *vf_0x14();
 #endif
 };
 
@@ -105,9 +105,9 @@ class EnemyDeadByPlayerCommand : public NpcCommand {
     EnemyDeadByPlayerCommand(int kind, int count);
     virtual ~EnemyDeadByPlayerCommand();
 #ifdef CHARCOMMAND_IMPLEMENTATION
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
     virtual std::string vf_0x10() const;
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 #endif
 
     /* 0x14 */ s32 m_kind;

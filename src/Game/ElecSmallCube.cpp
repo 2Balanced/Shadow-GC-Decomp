@@ -70,30 +70,30 @@ class ElecSmallCube : public Gadget {
   public:
     ElecSmallCube(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecSmallCube();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the cube under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8021AD3C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8021B1B0(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_8021B140();
     /* Moves the character info's rotation from m_spinStart towards m_spinGoal and picks a
      * new target when the turn is over (name inferred). */
-    void AdvanceSpin(float dt);
+    void fn_8021AEC0(float dt);
     /* Picks a random new target rotation near m_spinStart, turned further about one random axis
      * (name inferred). */
     void ChooseSpinTarget();
     /* The attack collision's callback: marks the cube hit (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8021AEAC(AttackCallbackParam &param);
     /* Spawns the break effect of the model's part 1 (name inferred). */
-    void Shatter();
+    void fn_8021ADC0();
     /* An unused out-of-line copy of ChooseSpinTarget (name inferred; see its definition). */
     void ChooseSpinTargetOutOfLine();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9840;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_model;
@@ -105,7 +105,7 @@ class ElecSmallCube : public Gadget {
 };
 SIZE_ASSERT(ElecSmallCube, 0x60);
 
-const char *ElecSmallCube::s_taskName = "ElecSmallCube";
+const char *ElecSmallCube::lbl_805E9840 = "ElecSmallCube";
 
 inline void ElecSmallCube::ChooseSpinTarget() {
     m_spinGoal.x = fn_8040EC80(0.1f * -lbl_805FAD38, 0.1f * lbl_805FAD38);
@@ -138,7 +138,7 @@ ElecSmallCube::ElecSmallCube(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_spinGoal.x = 0.0f;
     m_spinGoal.y = 0.0f;
     m_spinGoal.z = 0.0f;
-    m_name = s_taskName;
+    m_name = lbl_805E9840;
     m_chara = fn_8015CB88(0x58, 4, "ElecSmallCube");
     m_model = new GadgetModelInfo(1, "SMALLROLLCUBE.BIN");
     m_model->fn_80162A68(0, 0);
@@ -146,10 +146,10 @@ ElecSmallCube::ElecSmallCube(Task *parent, UnkPlacement_800C9CD0 *owner)
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80096B64(collision.get(), 1, boost::bind(&ElecSmallCube::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&ElecSmallCube::fn_8021AEAC, this, _1));
     }
 
-    ReadPlacement(m_owner);
+    fn_8021B1B0(m_owner);
     switch (fn_8040EA90(3)) {
     case 0:
         m_chara->field_0x30 = 0;
@@ -169,7 +169,7 @@ ElecSmallCube::ElecSmallCube(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_spinStart.z = fn_8040EC80(-lbl_805FAD38, lbl_805FAD38);
 
     ChooseSpinTarget();
-    RebuildTransform();
+    fn_8021B140();
 }
 
 ElecSmallCube::~ElecSmallCube() {
@@ -179,40 +179,40 @@ ElecSmallCube::~ElecSmallCube() {
     }
 }
 
-void ElecSmallCube::Behave(float dt) {
+void ElecSmallCube::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 
     switch (m_state) {
     case 0:
-        AdvanceSpin(dt);
+        fn_8021AEC0(dt);
         break;
     case 1:
-        Shatter();
+        fn_8021ADC0();
         fn_8015A794(this);
         m_flags |= 1;
         return;
     }
 
-    RebuildTransform();
+    fn_8021B140();
 }
 
-void ElecSmallCube::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void ElecSmallCube::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8021B1B0(owner);
+    fn_8021B140();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecSmallCube::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecSmallCube::fn_8021B1B0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecSmallCube::RebuildTransform() {
+void ElecSmallCube::fn_8021B140() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -223,7 +223,7 @@ void ElecSmallCube::RebuildTransform() {
     }
 }
 
-void ElecSmallCube::AdvanceSpin(float dt) {
+void ElecSmallCube::fn_8021AEC0(float dt) {
     float t;
 
     m_timer += dt;
@@ -262,12 +262,12 @@ void ElecSmallCube::ChooseSpinTargetOutOfLine() {
     ChooseSpinTarget();
 }
 
-void ElecSmallCube::OnAttack(AttackCallbackParam &param) {
+void ElecSmallCube::fn_8021AEAC(AttackCallbackParam &param) {
     param.m_result = 3;
     m_state = 1;
 }
 
-void ElecSmallCube::Shatter() {
+void ElecSmallCube::fn_8021ADC0() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 1);
         if (part != 0) {
@@ -289,10 +289,10 @@ extern "C" void fn_8021AD94(void) {
 
 extern "C" void fn_8021AD90(void) {}
 
-void ElecSmallCube::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecSmallCube::fn_8021AD3C(UnkPlacement_800C9CD0 *owner) {
     new ElecSmallCube(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_8054588C = {
-    "ELEC_SMALLCUBE", fn_8021AD94, fn_8021AD90, ElecSmallCube::Instantiate, 0, 0, 0x7E4, 1, 0, 10, 0,
+    "ELEC_SMALLCUBE", fn_8021AD94, fn_8021AD90, ElecSmallCube::fn_8021AD3C, 0, 0, 0x7E4, 1, 0, 10, 0,
 };

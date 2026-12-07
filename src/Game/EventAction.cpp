@@ -141,6 +141,6 @@ EventAction::~EventAction() {
     lbl_8057D6A0.m_hudVisible = m_hudVisible;
 }
 
-void EventAction::Execute() {}
+void EventAction::vf_0x08() {}
 
 } // namespace StageAction

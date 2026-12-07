@@ -41,9 +41,9 @@ class Sound : public SoundBase {
     virtual ~Sound();
     /* Plays sound index of the first list, stops voice index, and plays voice index (names
      * inferred). */
-    virtual void PlaySound(s32 index, s32 arg);
-    virtual void StopVoice(s32 index);
-    virtual UnkSoundHandle_801D3DC8 PlayVoice(s32 index, s32 arg);
+    virtual void vf_0x10(s32 index, s32 arg);
+    virtual void vf_0x14(s32 index);
+    virtual UnkSoundHandle_801D3DC8 vf_0x18(s32 index, s32 arg);
 
     /* 0x38 */ UnkSoundTable_80305BF0 *m_table;
     /* 0x3C */ u32 pad_0x3C; /* the class size is a multiple of 8 */
@@ -52,19 +52,19 @@ SIZE_ASSERT(Sound, 0x40);
 
 Sound::~Sound() {}
 
-void Sound::PlaySound(s32 index, s32 arg) {
+void Sound::vf_0x10(s32 index, s32 arg) {
     if (m_table->m_sounds[index].m_present) {
         fn_802DBD4C(this, m_table, index, arg);
     }
 }
 
-void Sound::StopVoice(s32 index) {
+void Sound::vf_0x14(s32 index) {
     if (m_table->m_voices[index].m_present) {
         fn_802DBD1C(this, m_table, index);
     }
 }
 
-UnkSoundHandle_801D3DC8 Sound::PlayVoice(s32 index, s32 arg) {
+UnkSoundHandle_801D3DC8 Sound::vf_0x18(s32 index, s32 arg) {
     if (m_table->m_voices[index].m_present) {
         return fn_802DBC8C(this, m_table, index, arg);
     }

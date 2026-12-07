@@ -29,10 +29,10 @@ namespace Chao {
 namespace CSD {
 
 /* Game/csdFileSystem.cpp */
-void GetDirectory(char *buffer, u32 size);
-void SetDirectory(const char *path);
-u32 LoadFile(const char *name);
-u32 LoadFile(void *out, const char *name);
+void fn_80361738(char *buffer, u32 size);
+void fn_80361768(const char *path);
+u32 fn_803619C8(const char *name);
+u32 fn_80361998(void *out, const char *name);
 
 /* The registered texture lists by type. */
 #pragma pool_data on
@@ -43,12 +43,12 @@ static std::map<u32, CTexList *> *s_prototypes;
 // fn_80361F30: load tex list
 s32 fn_80361F30(CTexList *texList, const void *data, u32 size, const char *directory) {
     char saved[0x100];
-    GetDirectory(saved, 0x100);
+    fn_80361738(saved, 0x100);
     if (directory != 0) {
-        SetDirectory(directory);
+        fn_80361768(directory);
     }
     s32 result = texList->Load(data, size);
-    SetDirectory(saved);
+    fn_80361768(saved);
     return result;
 }
 
@@ -61,10 +61,10 @@ using namespace Chao::CSD;
 extern "C" s32 fn_80361FB0(CTexList *texList, const char *path) {
     char saved[0x100];
     char directory[0x100];
-    u32 size = LoadFile(path);
+    u32 size = fn_803619C8(path);
     void *data = fn_80360564(size, "csdTexList.cpp", 0x89);
-    LoadFile(data, path);
-    GetDirectory(saved, 0x100);
+    fn_80361998(data, path);
+    fn_80361738(saved, 0x100);
     const char *separator = fn_803AC864(path, '/');
     if (separator == 0) {
         separator = fn_803AC864(path, '\\');
@@ -73,11 +73,11 @@ extern "C" s32 fn_80361FB0(CTexList *texList, const char *path) {
         u32 length = separator - path;
         fn_803ACABC(directory, path, length);
         directory[length] = 0;
-        SetDirectory(directory);
+        fn_80361768(directory);
     }
     s32 result = texList->Load(data, size);
     fn_80360528(data);
-    SetDirectory(saved);
+    fn_80361768(saved);
     return result;
 }
 

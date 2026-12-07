@@ -101,7 +101,7 @@ struct UnkMatrix_80325384 : public Mtx34f {
 void fn_80031568(float *s, float *c, float angle);
 
 extern "C" {
-float fn_8040CA84(const Quatf *q);
+float fn_8040CA84(const UnkQuatf_801B1DD4 *q);
 void fn_8040CE74(Vec3f *v);
 float fn_8040CF90(const Vec3f *a, const Vec3f *b);
 void fn_8040CFB8(Vec3f *out, const Vec3f *a, const Vec3f *b);
@@ -110,14 +110,14 @@ void fn_8040B07C(Mtx34f *m, const Vec3f *scale);
 UnkMatrixValues_805E0720 fn_8040B0C0(float radians);
 UnkMatrixValues_805E0720 fn_8040B138(float radians);
 UnkMatrixValues_805E0720 fn_8040B1B0(float radians);
-UnkMatrixValues_805E0720 fn_8040B228(const Quatf *q);
+UnkMatrixValues_805E0720 fn_8040B228(const UnkQuatf_801B1DD4 *q);
 UnkMatrixValues_805E0720 fn_8040B33C(const Vec3f *eye, const Vec3f *up, const Vec3f *target);
 void fn_8040B4D0(Mtx34f *out, const Mtx34f *m);
 void fn_8040B52C(Mtx34f *m, float x, float y, float z);
 Vec3f fn_8040B618(const Mtx34f *m, const Vec3f *v);
 Vec3f fn_8040B67C(const Mtx34f *m, const Vec3f *v);
 void fn_8040B790(Mtx34f *m, const Vec3f *scale);
-void fn_8040B8C0(Mtx34f *m, const Quatf *q);
+void fn_8040B8C0(Mtx34f *m, const UnkQuatf_801B1DD4 *q);
 UnkMatrixValues_805E0720 fn_8040B8FC(const Mtx34f *a, const Mtx34f *b);
 void fn_8040BAC4(Mtx34f *m, const Mtx34f *other);
 void fn_8040BCD4(Mtx34f *m);
@@ -291,7 +291,7 @@ UnkMatrixValues_805E0720 fn_8040B8FC(const Mtx34f *a, const Mtx34f *b) {
         M(a, 2, 0) * M(b, 0, 3) + M(a, 2, 1) * M(b, 1, 3) + M(a, 2, 2) * M(b, 2, 3) + M(a, 2, 3));
 }
 
-void fn_8040B8C0(Mtx34f *m, const Quatf *q) {
+void fn_8040B8C0(Mtx34f *m, const UnkQuatf_801B1DD4 *q) {
     fn_8040BAC4(m, &(const Mtx34f &)fn_8040B228(q));
 }
 
@@ -374,7 +374,7 @@ UnkMatrixValues_805E0720 fn_8040B33C(const Vec3f *eye, const Vec3f *up, const Ve
                                     z.z, -fn_8040CF90(eye, V(z)));
 }
 
-UnkMatrixValues_805E0720 fn_8040B228(const Quatf *q) {
+UnkMatrixValues_805E0720 fn_8040B228(const UnkQuatf_801B1DD4 *q) {
     float s = 2.0f / fn_8040CA84(q);
     float xs = q->x * s;
     float ys = q->y * s;

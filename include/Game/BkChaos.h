@@ -49,8 +49,8 @@ SIZE_ASSERT(BkChaosParam, 0x34);
 
 #ifdef BK_CHAOS_UNIT
 /* The chibis (Game/BkChaos.cpp declares the list). */
-class ChibiList;
-#define BK_CHAOS_CHIBI_LIST ChibiList
+class UnkChibiList_802AF998;
+#define BK_CHAOS_CHIBI_LIST UnkChibiList_802AF998
 #endif
 
 /* BkChaos::BkChaos (class name from RTTI; vtable 0x80556F84): the chaos's body. The declaration
@@ -62,7 +62,7 @@ class BkChaos : public EnemyFlyerCommon {
     virtual void vfStat_0x10();
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
 #ifdef ENEMY_STAT_SLOT_ARGS
     virtual void vfStat_0x98(const boost::shared_ptr<CharInfo> &attacker);
 #else

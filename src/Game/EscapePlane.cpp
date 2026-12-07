@@ -208,22 +208,22 @@ class SetEscapePlane : public PathObject {
     SetEscapePlane();
     virtual ~SetEscapePlane();
     virtual void Tick(float dt);
-    virtual void Init();
+    virtual void vf_0x10();
     virtual void vf_0x14();
-    virtual void UpdateMatrix();
-    virtual bool HasEnded();
-    virtual boost::weak_ptr<CharInfo> GetCharInfo();
+    virtual void vf_0x18();
+    virtual bool vf_0x1C();
+    virtual boost::weak_ptr<CharInfo> vf_0x20();
     virtual void vf_0x24();
     virtual void vf_0x28();
 
     /* Forgets the frames and removes the targets. */
     void fn_802552A4();
     /* Finds the target frames and creates the targets. */
-    void FindFrames();
+    void fn_80255310();
     /* Moves to stage stage (0-3) as the health drops. */
-    void ChangeStage(int stage);
+    void fn_802553E8(int stage);
     /* The attack collision's callback. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80255674(AttackCallbackParam &param);
 
     /* 0x04 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x0C */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -239,11 +239,11 @@ class SetEscapePlane : public PathObject {
     /* 0x44 */ RwFrame *m_frames[3];
     /* 0x50 */ boost::shared_ptr<Target> m_targets[3];
 
-    static const char *s_fileName;
+    static const char *lbl_805EA450;
 };
 SIZE_ASSERT(SetEscapePlane, 0x68);
 
-const char *SetEscapePlane::s_fileName = "ESCAPEPLANE.BIN";
+const char *SetEscapePlane::lbl_805EA450 = "ESCAPEPLANE.BIN";
 
 SetEscapePlane::SetEscapePlane() : m_health(800.0f) {}
 
@@ -251,11 +251,11 @@ SetEscapePlane::~SetEscapePlane() {
     fn_802552A4();
 }
 
-void SetEscapePlane::Init() {
+void SetEscapePlane::vf_0x10() {
     m_chara = fn_8015CD90(0x7F, 4);
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805EA450);
     m_model->fn_80162A68(0, 0);
-    m_model2 = fn_8015F800(1, s_fileName);
+    m_model2 = fn_8015F800(1, lbl_805EA450);
     m_model2->fn_80162A68(2, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
@@ -263,12 +263,12 @@ void SetEscapePlane::Init() {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
         collision->m_attackCallback =
-            AttackCallback(boost::bind(&SetEscapePlane::OnAttack, this, _1));
+            AttackCallback(boost::bind(&SetEscapePlane::fn_80255674, this, _1));
     }
-    FindFrames();
+    fn_80255310();
     m_sound = fn_802B4254(0, 1);
     fn_802B4510(m_sound.get(), 1);
-    UpdateMatrix();
+    vf_0x18();
     m_timer = 0.0f;
     m_hitCooldown = 0.0f;
     m_state = 0;
@@ -308,7 +308,7 @@ void SetEscapePlane::Tick(float dt) {
         break;
     case 2:
         if (m_health < 600.0f) {
-            ChangeStage(0);
+            fn_802553E8(0);
             m_state = 3;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -318,7 +318,7 @@ void SetEscapePlane::Tick(float dt) {
         break;
     case 3:
         if (m_health < 400.0f) {
-            ChangeStage(1);
+            fn_802553E8(1);
             m_state = 4;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -328,7 +328,7 @@ void SetEscapePlane::Tick(float dt) {
         break;
     case 4:
         if (m_health < 200.0f) {
-            ChangeStage(2);
+            fn_802553E8(2);
             m_state = 5;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -338,7 +338,7 @@ void SetEscapePlane::Tick(float dt) {
         break;
     case 5:
         if (m_health <= 0.0f) {
-            ChangeStage(3);
+            fn_802553E8(3);
             m_state = 6;
         }
         break;
@@ -363,7 +363,7 @@ void SetEscapePlane::Tick(float dt) {
     }
 }
 
-void SetEscapePlane::UpdateMatrix() {
+void SetEscapePlane::vf_0x18() {
     if (m_model2.get() != 0) {
         Mtx34f matrix;
         fn_8040B6F8(&matrix);
@@ -393,7 +393,7 @@ void SetEscapePlane::UpdateMatrix() {
     }
 }
 
-bool SetEscapePlane::HasEnded() {
+bool SetEscapePlane::vf_0x1C() {
     return m_flags.Test(0);
 }
 
@@ -415,7 +415,7 @@ void SetEscapePlane::vf_0x28() {
     }
 }
 
-void SetEscapePlane::OnAttack(AttackCallbackParam &param) {
+void SetEscapePlane::fn_80255674(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitCooldown > 0.0f) {
         return;
@@ -440,15 +440,15 @@ void SetEscapePlane::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void SetEscapePlane::ChangeStage(int stage) {
+void SetEscapePlane::fn_802553E8(int stage) {
     switch (stage) {
     case 0:
         m_smoke.reset();
         fn_802552A4();
         m_model->fn_80162804();
         m_model->fn_80162A68(1, 0);
-        FindFrames();
-        UpdateMatrix();
+        fn_80255310();
+        vf_0x18();
         if (m_model.get() != 0) {
             m_smoke = fn_80166AF4();
             UnkParticleAttach_80169D00 attach;
@@ -505,7 +505,7 @@ void SetEscapePlane::ChangeStage(int stage) {
     m_flags.Set(1);
 }
 
-void SetEscapePlane::FindFrames() {
+void SetEscapePlane::fn_80255310() {
     UnkFrameSearch_80169E8C search;
     for (int i = 0; i < 3; i++) {
         search.id = lbl_80549B10[i];
@@ -572,7 +572,7 @@ extern "C" void fn_80254F88(void) {
 extern "C" void fn_80254F84(void) {}
 
 /* Retail emits this between the type's hooks and the path hooks below. */
-boost::weak_ptr<CharInfo> EscapePlane::SetEscapePlane::GetCharInfo() {
+boost::weak_ptr<CharInfo> EscapePlane::SetEscapePlane::vf_0x20() {
     return m_chara;
 }
 

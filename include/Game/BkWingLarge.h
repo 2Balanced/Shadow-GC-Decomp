@@ -19,15 +19,15 @@
 #include "size_assert.h"
 
 /* The large wing's parameters (struct name unknown). */
-struct BkWingLargeParam : public FlyerParam {
-    BkWingLargeParam() {
-        Reset();
+struct UnkBkWingLargeParam_80190770 : public UnkFlyerParam_801907A8 {
+    UnkBkWingLargeParam_80190770() {
+        fn_801907A8();
         Type = 0;
     }
 
     /* 0x38 */ u32 Type; /* bits 0-3 and 4-7 select variants (meanings unknown) */
 };
-SIZE_ASSERT(BkWingLargeParam, 0x3C);
+SIZE_ASSERT(UnkBkWingLargeParam_80190770, 0x3C);
 
 /* BkWingLargeBase (class name from RTTI; vtable 0x80533530): the large wing's body. The
  * declaration order of the overrides sets the order of the slots appended to the vtable. */
@@ -45,8 +45,8 @@ class BkWingLargeBase : public FlyerCommonBase {
     /* Set the status's motion from vfPara_0x58 and vfPara_0x48 (behaviour inferred). */
     virtual void vf_0x244();
     virtual void vf_0x248();
-    virtual int vfStat_0xB8();
-    virtual int vfStat_0xC4();
+    virtual int vf_0xB8();
+    virtual int vf_0xC4();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x10(float dt);
     virtual void vfDisp_0x50();
@@ -68,7 +68,7 @@ class BkWingLargeBase : public FlyerCommonBase {
         return 0.0f;
     }
 
-    /* 0x310 */ BkWingLargeParam m_params;
+    /* 0x310 */ UnkBkWingLargeParam_80190770 m_params;
     /* 0x34C */ UnkSoundHandle_801D3DC8 m_sound;
 };
 
@@ -104,11 +104,11 @@ class BkWingLarge : public EnemyTemplate<BkWingLargeBase, BkWingLargeAI> {
     virtual ~BkWingLarge();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_8018FC3C(UnkPlacement_800C9CD0 *placement);
+    static void fn_8018FCBC();
+    static void fn_8018FC94();
 
-    static const char *s_taskName;
+    static const char *lbl_805E7818;
 };
 SIZE_ASSERT(BkWingLarge, 0x430);
 
@@ -116,13 +116,13 @@ SIZE_ASSERT(BkWingLarge, 0x430);
  * fires, a FlyingObject run by its own Task. */
 class BkWingLargeAirCutter : public FlyingObject, public Task {
   public:
-    BkWingLargeAirCutter(const FlyingObjectMotion *motion, const AttackObjectParam *param);
+    BkWingLargeAirCutter(const UnkFlyingObjectMotion_80190D0C *motion, const UnkAttackObjectParam_80190D0C *param);
     virtual ~BkWingLargeAirCutter();
     virtual bool vf_0x20();
     virtual void Tick(float dt);
 
     /* Fires one from position with rotation (name inferred). */
-    static BkWingLargeAirCutter *Create(const Vec3f *position, const Vec3f *rotation);
+    static BkWingLargeAirCutter *fn_80190EC8(const Vec3f *position, const Vec3f *rotation);
 
     /* 0xD0 */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
     /* 0xD8 */ Vec3f m_effectRotation;

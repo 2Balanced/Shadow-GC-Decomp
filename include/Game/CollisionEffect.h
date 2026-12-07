@@ -7,7 +7,7 @@
 #include "size_assert.h"
 
 /* The state of a CollisionEffect (class name unknown; defined in Game/GroundEffectTracker.cpp). */
-class CollisionEffectImpl;
+class UnkCollisionEffectImpl_80344598;
 
 /* CollisionEffect (class name from the RTTI of its shared_ptr control block,
  * boost::detail::sp_counted_base_impl<CollisionEffect *, boost::checked_deleter<CollisionEffect>>):
@@ -20,7 +20,7 @@ class CollisionEffect {
     CollisionEffect();
     ~CollisionEffect();
 
-    /* 0x0 */ boost::scoped_ptr<CollisionEffectImpl> m_impl;
+    /* 0x0 */ boost::scoped_ptr<UnkCollisionEffectImpl_80344598> m_impl;
 };
 SIZE_ASSERT(CollisionEffect, 0x4);
 

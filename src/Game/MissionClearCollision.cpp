@@ -79,18 +79,18 @@ class MissionClearCollision : public Gadget {
   public:
     MissionClearCollision(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~MissionClearCollision();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802318D4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters into the gadget. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802316DC(UnkPlacement_800C9CD0 *owner);
     /* Draws the sphere in the color of its side. */
-    void DebugDraw();
+    void fn_8023169C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9CC8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ struct {
@@ -101,13 +101,13 @@ class MissionClearCollision : public Gadget {
 };
 SIZE_ASSERT(MissionClearCollision, 0x48);
 
-const char *MissionClearCollision::s_taskName = "MissionClearCollision";
+const char *MissionClearCollision::lbl_805E9CC8 = "MissionClearCollision";
 
 MissionClearCollision::MissionClearCollision(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9CC8;
     m_chara = fn_8015CD90(0x85, 4);
-    ReadPlacement(owner);
+    fn_802316DC(owner);
     if (m_params.side != 1) {
         m_sound = fn_802B4254(m_params.side, 0);
         fn_802B4510(m_sound.get(), 1);
@@ -123,11 +123,11 @@ extern "C" void fn_8023192C(void) {}
 
 extern "C" void fn_80231928(void) {}
 
-void MissionClearCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void MissionClearCollision::fn_802318D4(UnkPlacement_800C9CD0 *owner) {
     new MissionClearCollision(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void MissionClearCollision::Behave(float dt) {
+void MissionClearCollision::vf_0x10(float dt) {
     boost::shared_ptr<CharInfo> character = fn_800A8C54(fn_80074194(), 0).lock();
     if (character.get() != 0) {
         Vec3f offset;
@@ -147,18 +147,18 @@ void MissionClearCollision::Behave(float dt) {
     }
 }
 
-void MissionClearCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    DebugDraw();
+void MissionClearCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802316DC(owner);
+    fn_8023169C();
 }
 
-void MissionClearCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void MissionClearCollision::fn_802316DC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void MissionClearCollision::DebugDraw() {
+void MissionClearCollision::fn_8023169C() {
     fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)lbl_80547068[m_params.side],
                 m_params.radius);
 }
@@ -170,6 +170,6 @@ static GadgetParamDesc lbl_80547074[] = {
 };
 
 GadgetClassDesc lbl_805470EC = {
-    "MissionClearCollision", fn_8023192C, fn_80231928, MissionClearCollision::Instantiate, 0, 0,
+    "MissionClearCollision", fn_8023192C, fn_80231928, MissionClearCollision::fn_802318D4, 0, 0,
     0x2595, 1, 0, 10, lbl_80547074,
 };

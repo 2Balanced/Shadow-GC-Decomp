@@ -37,15 +37,15 @@ class DarkHammer : public WeaponStickBase {
   public:
     DarkHammer(const boost::weak_ptr<CharInfo> &owner);
     virtual ~DarkHammer();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void SwingHeld();
-    virtual void SwingReleased();
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
 
     /* Moves the blade and the trail's points to the model's tip and root. */
-    void UpdateBlade();
+    void fn_802F1350();
     /* Ends the trail. */
     void EndTrail() {
         if (m_trail != 0) {
@@ -54,8 +54,8 @@ class DarkHammer : public WeaponStickBase {
         }
     }
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_802F1270(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_802F1230();
 
     /* 0x3C */ Vec3f m_lastPosition;
     /* 0x48 */ Vec3f m_lastRotation;
@@ -75,7 +75,7 @@ static const UnkWeaponEffectSub_80063428 lbl_8050922C[] = {
     {0x6D, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_80509238[] = {
     {-1, 0x2328, 0x1C, -1, 0, 0},
     {0x233C, -1, 0x1D, 0x5E, lbl_8050922C, 1},
 };
@@ -84,7 +84,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F93C0[] = {0x233C, 0x233D};
 
 // lbl_80509268: effect set
-static const UnkWeaponEffectSet_80063428 lbl_80509268 = {s_effects, 2, lbl_805F93C0, 2};
+static const UnkWeaponEffectSet_80063428 lbl_80509268 = {lbl_80509238, 2, lbl_805F93C0, 2};
 
 // lbl_80509278: item effects
 static const UnkWeaponEffect_80063428 lbl_80509278[] = {
@@ -118,20 +118,20 @@ DarkHammer::~DarkHammer() {
     EndTrail();
 }
 
-void DarkHammer::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void DarkHammer::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
     fn_800091D0(&m_lastPosition, position);
     m_lastRotation = *rotation;
 }
 
-void DarkHammer::Tick(float dt) {
-    WeaponStickBase::Tick(dt);
+void DarkHammer::vf_0x10(float dt) {
+    WeaponStickBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
-    UpdateBlade();
+    fn_802F1350();
 }
 
-void DarkHammer::Show() {
+void DarkHammer::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
@@ -141,7 +141,7 @@ void DarkHammer::Show() {
     m_hidden = false;
 }
 
-void DarkHammer::Hide() {
+void DarkHammer::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -151,21 +151,21 @@ void DarkHammer::Hide() {
     m_hidden = true;
 }
 
-void DarkHammer::SwingHeld() {
+void DarkHammer::vf_0x30() {
     if (m_trail == 0 && !m_hidden) {
         UnkColor_8040D2EC color(0x80, 0x20, 0);
         m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &color);
-        UpdateBlade();
+        fn_802F1350();
     }
-    WeaponStickBase::SwingHeld();
+    WeaponStickBase::vf_0x30();
 }
 
-void DarkHammer::SwingReleased() {
+void DarkHammer::vf_0x34() {
     EndTrail();
-    WeaponStickBase::SwingReleased();
+    WeaponStickBase::vf_0x34();
 }
 
-void DarkHammer::UpdateBlade() {
+void DarkHammer::fn_802F1350() {
     Vec3f tip;
     fn_800091EC(&tip, &(const Vec3f &)fn_8040FB08(m_model->fn_80063234(0)));
     Vec3f root;
@@ -196,11 +196,11 @@ extern "C" void fn_802F12B8(void) {
     fn_803A953C("%s::Finalize\n", s_taskName);
 }
 
-Weapon::WeaponBase *Weapon::DarkHammer::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::DarkHammer::fn_802F1270(const boost::weak_ptr<CharInfo> &owner) {
     return new DarkHammer(owner);
 }
 
-Weapon::Item *Weapon::DarkHammer::CreateItem() {
+Weapon::Item *Weapon::DarkHammer::fn_802F1230() {
     return new Item(&lbl_805092A8);
 }
 
@@ -209,6 +209,6 @@ UnkWeaponTaskInfo lbl_80559DB0 = {
 };
 
 UnkWeaponTypeInfo lbl_80559DD4 = {
-    s_taskName, Weapon::DarkHammer::Instantiate, Weapon::DarkHammer::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::DarkHammer::fn_802F1270, Weapon::DarkHammer::fn_802F1230, 0, Span(1.0f), Span(5.0f),
     6, 3, 0x2001, 0.0f, 0.0f, 0,
 };

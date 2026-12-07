@@ -16,7 +16,7 @@ class GadgetCharInfo : public CharInfo {
     /* 0x8015D1C8; derived classes pass their character type. */
     GadgetCharInfo(int type);
     virtual ~GadgetCharInfo(); /* 0x8015D160 */
-    virtual void PushCommand(CharCommand *command); /* 0x8015D0E0 */
+    virtual void vf_0x10(CharCommand *command); /* 0x8015D0E0 */
 
     /* Writes the word at offset 0x50 of CharInfo (purpose unknown). */
     void SetField50(s32 value) {

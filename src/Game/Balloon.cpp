@@ -101,8 +101,8 @@ void fn_8040CFF8(Vec3f *result, const Vec3f *value);
 namespace Balloon {
 
 /* What the hit functions pass to GiveItem (name inferred; as in SetItem.cpp). */
-struct BalloonHitContext {
-    BalloonHitContext() : m_item(0), m_given(false) {}
+struct UnkBalloonHitContext_800E67B0 {
+    UnkBalloonHitContext_800E67B0() : m_item(0), m_given(false) {}
 
     /* 0x00 */ Vector3 m_position;
     /* 0x0C */ int m_item;
@@ -119,7 +119,7 @@ class VacuumBalloon : public VacuumObject {
 
     /* Starts a VacuumBalloon for the model and item at position and rotation, and a task for it
      * (name inferred). */
-    static void Start(VacuumCommand &command, boost::shared_ptr<GadgetModelInfo> model, int item,
+    static void fn_800E63E8(VacuumCommand &command, boost::shared_ptr<GadgetModelInfo> model, int item,
                       const Vec3f &position, const Vec3f &rotation);
 
     /* 0x08 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -142,26 +142,26 @@ class Balloon : public Gadget {
   public:
     Balloon(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Balloon();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the balloon under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800E6A6C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* The command unit's callback: a vacuum pulls the balloon in. */
-    void OnCommand(CharCommand &command);
+    void fn_800E6AF0(CharCommand &command);
     /* Places the model at the character info's translation, turned about the Y axis, and the
      * target with it. */
-    void RebuildTransform();
+    void fn_800E6BE8();
     /* Copies the owner's position, rotation and parameters. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800E6C68(UnkPlacement_800C9CD0 *owner);
     /* The attack callback of the model's collision. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800E6CC8(AttackCallbackParam &param);
     /* The model collision's callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_800E6E7C(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5228;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -176,20 +176,20 @@ class Balloon : public Gadget {
 
 } // namespace Balloon
 
-SIZE_ASSERT(Balloon::BalloonHitContext, 0x14);
+SIZE_ASSERT(Balloon::UnkBalloonHitContext_800E67B0, 0x14);
 SIZE_ASSERT(Balloon::VacuumBalloon, 0x14);
 SIZE_ASSERT(Balloon::Balloon, 0x80);
 
 /* How small the balloon gets as a vacuum pulls it in (name inferred). */
-static const float s_minScale = lbl_805F72B0 / 15.0f;
+static const float lbl_805EE89C = lbl_805F72B0 / 15.0f;
 
 namespace Balloon {
 
-const char *Balloon::s_taskName = "Balloon";
+const char *Balloon::lbl_805E5228 = "Balloon";
 
 /* Gives hit the context's item unless it was already given (name inferred; as in SetItem.cpp). */
-static void GiveItem(boost::shared_ptr<CharInfo> hit, void *user) {
-    BalloonHitContext *context = static_cast<BalloonHitContext *>(user);
+static void fn_800E8438(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkBalloonHitContext_800E67B0 *context = static_cast<UnkBalloonHitContext_800E67B0 *>(user);
 
     if (!context->m_given) {
         static const int s_items[8] = {0, 0, 0, 1, 2, 3, 4, 9};
@@ -210,25 +210,25 @@ static void GiveItem(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 Balloon::Balloon(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5228;
     m_chara = fn_8015CD90(8, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Balloon::OnCommand, this, _1)));
+                    boost::bind(&Balloon::fn_800E6AF0, this, _1)));
     m_model = fn_8015F9D8(0, 0xC2);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&Balloon::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&Balloon::fn_800E6E7C, this, _1));
     boost::weak_ptr<CharaColliAttack> attack = fn_80161334(m_model.get(), "col");
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&Balloon::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&Balloon::fn_800E6CC8, this, _1));
     }
     m_target = fn_801E7128(m_chara, 0x880);
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800E6C68(m_owner);
+    fn_800E6BE8();
     m_state = 0;
 }
 
@@ -236,7 +236,7 @@ Balloon::~Balloon() {
     fn_801E7108(&m_target);
 }
 
-void Balloon::Behave(float dt) {
+void Balloon::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -324,12 +324,12 @@ void Balloon::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_800E6BE8();
 }
 
-void Balloon::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Balloon::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800E6C68(owner);
+    fn_800E6BE8();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
         if (m_params.type == 2) {
@@ -346,18 +346,18 @@ void Balloon::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Balloon::OnColliDetect(ColliDetectArgs &args) {
-    BalloonHitContext context;
+void Balloon::fn_800E6E7C(ColliDetectArgs &args) {
+    UnkBalloonHitContext_800E67B0 context;
 
     context.m_position = AsVector3(m_chara->m_position);
     context.m_item = m_params.item;
-    fn_8015AA84(args, GiveItem, &context);
+    fn_8015AA84(args, fn_800E8438, &context);
     if (context.m_given) {
         m_state = 4;
     }
 }
 
-void Balloon::OnAttack(AttackCallbackParam &param) {
+void Balloon::fn_800E6CC8(AttackCallbackParam &param) {
     if (m_state == 1 || m_state == 2 || m_state == 3) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if ((collision->m_flags & 0x240) == 0) {
@@ -370,11 +370,11 @@ void Balloon::OnAttack(AttackCallbackParam &param) {
             boost::weak_ptr<CharaColliAttack> attack = param.m_attacker;
             if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
                 if (boost::shared_ptr<CharInfo> attacker = collision->m_owner.lock()) {
-                    BalloonHitContext context;
+                    UnkBalloonHitContext_800E67B0 context;
 
                     context.m_position = AsVector3(m_chara->m_position);
                     context.m_item = m_params.item;
-                    GiveItem(attacker, &context);
+                    fn_800E8438(attacker, &context);
                 }
             }
         }
@@ -384,14 +384,14 @@ void Balloon::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void Balloon::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Balloon::fn_800E6C68(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void Balloon::RebuildTransform() {
+void Balloon::fn_800E6BE8() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -405,13 +405,13 @@ void Balloon::RebuildTransform() {
     }
 }
 
-void Balloon::OnCommand(CharCommand &command) {
+void Balloon::fn_800E6AF0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14: { /* VacuumCommand */
         VacuumCommand &vacuum = static_cast<VacuumCommand &>(command);
         if (m_model.get() != 0) {
             m_model->fn_80161880();
-            VacuumBalloon::Start(vacuum, m_model, m_params.item, m_chara->m_position,
+            VacuumBalloon::fn_800E63E8(vacuum, m_model, m_params.item, m_chara->m_position,
                                  m_chara->m_rotation);
             m_model.reset();
         }
@@ -429,7 +429,7 @@ extern "C" void fn_800E6AC8(void) {
 
 extern "C" void fn_800E6AC4(void) {}
 
-void Balloon::Balloon::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Balloon::Balloon::fn_800E6A6C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Balloon(parent, owner);
 }
@@ -499,7 +499,7 @@ void VacuumBalloon::Tick(float dt) {
         Vec3f rotation = fn_80238248(this);
         float progress = fn_8023800C();
         progress = fn_80070460(progress, 0.0f, 1.0f);
-        float scale = 1.0f - (1.0f - s_minScale) * progress;
+        float scale = 1.0f - (1.0f - lbl_805EE89C) * progress;
         Mtx34f matrix;
 
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -516,16 +516,16 @@ void VacuumBalloon::Tick(float dt) {
 void VacuumBalloon::fn_80238180() {
     boost::shared_ptr<CharInfo> character = fn_80238058(this).lock();
     if (character.get() != 0) {
-        BalloonHitContext context;
+        UnkBalloonHitContext_800E67B0 context;
 
         context.m_position = AsVector3(fn_802382B0(this));
         context.m_item = m_item;
         context.m_given = false;
-        GiveItem(character, &context);
+        fn_800E8438(character, &context);
     }
 }
 
-void VacuumBalloon::Start(VacuumCommand &command, boost::shared_ptr<GadgetModelInfo> model, int item,
+void VacuumBalloon::fn_800E63E8(VacuumCommand &command, boost::shared_ptr<GadgetModelInfo> model, int item,
                           const Vec3f &position, const Vec3f &rotation) {
     VacuumBalloon *balloon = new VacuumBalloon(command, model, item);
     boost::shared_ptr<VacuumObject> object = boost::shared_ptr<VacuumObject>(balloon);
@@ -550,6 +550,6 @@ static GadgetParamDesc lbl_805245C8[] = {
 };
 
 GadgetClassDesc lbl_80524708 = {
-    "BALLOON", fn_800E6AC8, fn_800E6AC4, Balloon::Balloon::Instantiate, 0, 0, 0x13, 1, 0, 10,
+    "BALLOON", fn_800E6AC8, fn_800E6AC4, Balloon::Balloon::fn_800E6A6C, 0, 0, 0x13, 1, 0, 10,
     lbl_805245C8,
 };

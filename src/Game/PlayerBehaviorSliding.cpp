@@ -97,24 +97,24 @@ class Sliding : public Behavior {
     Sliding(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Sliding();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008D83C(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008D838();
 
-    bool CanStand();
-    bool ChangeHeight(bool lower);
-    void StopEffect();
-    void StartEffect();
+    bool fn_8008D888();
+    bool fn_8008D8C4(bool lower);
+    void fn_8008D960();
+    void fn_8008D9B0();
     void fn_8008DA10();
     void fn_8008DA84(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E4450;
 
     /* 0x1C */ float m_height; /* the player's height before the slide */
     /* 0x20 */ s32 m_mode;     /* 0 sliding, 1 standing up */
@@ -122,7 +122,7 @@ class Sliding : public Behavior {
 };
 SIZE_ASSERT(Sliding, 0x28);
 
-const char *Sliding::s_name = "Sliding";
+const char *Sliding::lbl_805E4450 = "Sliding";
 
 /* The height the slide lowers the player to and the change per frame (names inferred). The game
  * sets them in __sinit rather than in .sbss, as an initializer that is not a constant expression
@@ -133,7 +133,7 @@ inline float DynamicFloat(float value) {
 static const float s_lowHeight = DynamicFloat(2.0f);
 static const float s_heightStep = DynamicFloat(10.0f);
 
-Sliding::Sliding(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 7) {}
+Sliding::Sliding(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4450, 7) {}
 
 Sliding::~Sliding() {}
 
@@ -141,7 +141,7 @@ bool Sliding::vf_0x0C(int prevId, const InitializeArgs &args) {
     return prevId != 7;
 }
 
-void Sliding::Enter(int prevId, const InitializeArgs &args) {
+void Sliding::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_80076CA8(m_player.get()->m_stateBits, 7);
     fn_80014E1C(&m_player.get()->m_flags, 1);
@@ -150,22 +150,22 @@ void Sliding::Enter(int prevId, const InitializeArgs &args) {
     m_height = m_player.get()->field_0x274;
     m_mode = 0;
     m_endCount = 0;
-    m_player.get()->m_sound->StopVoice(9);
-    StartEffect();
+    m_player.get()->m_sound->vf_0x14(9);
+    fn_8008D9B0();
 }
 
-void Sliding::Leave(int nextId) {
+void Sliding::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 7);
     fn_8006127C(&m_player.get()->m_flags, 1);
     SetHeight(m_player.operator->(), m_height);
-    StopEffect();
+    fn_8008D960();
 }
 
 void Sliding::vf_0x18(CharCommand *command) {
     switch (command->TypeId()) {
     case 0x104:
-        if (CanStand()) {
+        if (fn_8008D888()) {
             Vec3f direction;
             fn_800091EC(&direction,
                         &(const Vec3f &)Subtract(
@@ -178,15 +178,15 @@ void Sliding::vf_0x18(CharCommand *command) {
         command->Flags() |= 2;
         break;
     case 0x113:
-        if (!CanStand()) {
-            m_player.get()->m_sound->StopVoice(0);
+        if (!fn_8008D888()) {
+            m_player.get()->m_sound->vf_0x14(0);
             command->Flags() |= 2;
         }
         break;
     }
 }
 
-void Sliding::Update(float dt) {
+void Sliding::vf_0x1C(float dt) {
     switch (m_mode) {
     case 0:
         fn_8008DA84(dt);
@@ -217,7 +217,7 @@ void Sliding::Update(float dt) {
 
 // fn_8008DA84: update slide
 void Sliding::fn_8008DA84(float dt) {
-    ChangeHeight(true);
+    fn_8008D8C4(true);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
         /* On a slope the velocity turns with the player: into the old rotation's frame, then out
          * of the new one's. */
@@ -253,8 +253,8 @@ void Sliding::fn_8008DA84(float dt) {
         m_endCount++;
     }
     if (m_endCount > 0 && fn_8040CF2C(&m_player.get()->field_0x18) < 22500.0f) {
-        if (CanStand()) {
-            StopEffect();
+        if (fn_8008D888()) {
+            fn_8008D960();
             m_player.get()->m_motion->vf_0x10(0, 5.0f);
             m_mode = 1;
         } else {
@@ -267,7 +267,7 @@ void Sliding::fn_8008DA84(float dt) {
 
 // fn_8008DA10: update stand
 void Sliding::fn_8008DA10() {
-    if (ChangeHeight(false)) {
+    if (fn_8008D8C4(false)) {
         fn_800A7F14(m_player.get()->m_behaviors,
                     &(const InitializeArgs &)InitializeArgsGround(false));
     }
@@ -275,20 +275,20 @@ void Sliding::fn_8008DA10() {
     fn_8009728C(&m_player, 0);
 }
 
-void Sliding::StartEffect() {
+void Sliding::fn_8008D9B0() {
     fn_800A2D54(reinterpret_cast<void *>(m_player.get()->field_0x23C),
                 s_lowHeight - 0.099999994f);
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
     fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 6);
 }
 
-void Sliding::StopEffect() {
+void Sliding::fn_8008D960() {
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
 }
 
-bool Sliding::ChangeHeight(bool lower) {
+bool Sliding::fn_8008D8C4(bool lower) {
     bool reached = false;
     float height = m_player.get()->field_0x274;
     if (lower) {
@@ -308,21 +308,21 @@ bool Sliding::ChangeHeight(bool lower) {
     return reached;
 }
 
-bool Sliding::CanStand() {
+bool Sliding::fn_8008D888() {
     return fn_80096D3C(&m_player, 2.0f * m_height - m_player.get()->field_0x274);
 }
 
 void Sliding::vf_0x20() {}
 
-Behavior *Sliding::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Sliding::fn_8008D83C(const boost::shared_ptr<PlayerBase> &player) {
     return new Sliding(player);
 }
 
-void Sliding::Release() {}
+void Sliding::fn_8008D838() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Sliding by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0D08 = {
-    Player::Behavior::Sliding::Create, Player::Behavior::Sliding::Release, 0};
+    Player::Behavior::Sliding::fn_8008D83C, Player::Behavior::Sliding::fn_8008D838, 0};

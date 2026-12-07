@@ -40,7 +40,7 @@ void fn_801D82EC(void);
 void fn_801D830C(void);
 void fn_801D83AC(void);
 /* The audible distance of an entry and the distance of a source (behaviours inferred). */
-float fn_801D9BCC(UnkSoundBankEntry *entry);
+float fn_801D9BCC(UnkSoundBankEntry_801D5678 *entry);
 float fn_801D9964(void *source);
 /* Records the song being played (behaviour inferred). */
 void *fn_800BB74C(void);
@@ -126,7 +126,7 @@ void IAudio::vf_0x10() {}
 
 void IAudio::vf_0x0C() {}
 
-void UnkSound_80053164::Init() {
+void UnkSound_80053164::fn_801D6858() {
     m_audio = new AudioGCN;
     fn_801D83AC();
     m_channels = new UnkSoundChannel_801D98FC[0x2B];
@@ -252,7 +252,7 @@ UnkSound_80053164::UnkSound_80053164() {
 
 UnkSound_80053164::~UnkSound_80053164() {}
 
-void UnkSound_80053164::Update(float dt) {
+void UnkSound_80053164::fn_801D6094(float dt) {
     m_timer -= dt;
     if (m_timer <= 0.0f) {
         m_timer = 0.0f;
@@ -261,7 +261,7 @@ void UnkSound_80053164::Update(float dt) {
     fn_801D82EC();
 }
 
-void IAudio::Update() {}
+void IAudio::vf_0x14() {}
 
 // fn_801D5ED0: update channels
 void UnkSound_80053164::fn_801D5ED0() {
@@ -289,7 +289,7 @@ void UnkSound_80053164::fn_801D5ED0() {
         channel++;
     }
     if (m_audio != 0) {
-        m_audio->Update();
+        m_audio->vf_0x14();
     }
 }
 
@@ -349,7 +349,7 @@ UnkSoundChannel_801D98FC *UnkSound_80053164::fn_801D5B74(int id, u8 priority, vo
     }
     if (m_banks != 0) {
         UnkSoundChannel_801D98FC *channel;
-        UnkSoundBankEntry *entry = m_banks->fn_801D852C(id);
+        UnkSoundBankEntry_801D5678 *entry = m_banks->fn_801D852C(id);
         if (entry == 0) {
             return 0;
         }
@@ -421,7 +421,7 @@ inline void ReleaseVoice(IAudio *audio, s8 group, u8 voice) {
     }
 }
 // fn_801D5678: find free channel
-s8 UnkSound_80053164::fn_801D5678(UnkSoundBankEntry *entry, u8 priority) {
+s8 UnkSound_80053164::fn_801D5678(UnkSoundBankEntry_801D5678 *entry, u8 priority) {
     if (entry == 0) {
         return -1;
     }
@@ -809,19 +809,19 @@ class AudioManagerTask : public Task {
     virtual ~AudioManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8AF0;
 };
 SIZE_ASSERT(AudioManagerTask, 0x28);
 
-const char *AudioManagerTask::s_taskName = "AudioManagerTask";
+const char *AudioManagerTask::lbl_805E8AF0 = "AudioManagerTask";
 
 AudioManagerTask::AudioManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8AF0;
     m_flags |= 0x100;
 }
 
 AudioManagerTask::~AudioManagerTask() {}
 
 void AudioManagerTask::Tick(float dt) {
-    fn_80053164()->Update(dt);
+    fn_80053164()->fn_801D6094(dt);
 }

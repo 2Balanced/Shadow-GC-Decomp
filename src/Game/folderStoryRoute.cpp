@@ -99,7 +99,7 @@ extern UnkSaveHolder_801E559C *lbl_805EE014;
 extern "C" {
 /* The scene list at path of project, and a scene of a scene list by name (see
  * Game/folderPause.cpp). */
-UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::CProject *project, const char *path, void *factory);
+UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::UnkCProject_8003E808 *project, const char *path, void *factory);
 RCPtr<CScene> fn_8036F470(void *object, const char *name);
 /* Whether a scene's queued motions have all been played (see Game/CsdSceneSet.h). */
 bool fn_8003DBB0(TPjsSceneTour *scene);
@@ -216,7 +216,7 @@ static const char *s_rodataPool[] = {
 static const u32 lbl_805F2FBC = 0x5499DBC0;
 // lbl_805F2FC0: unreached color
 static const u32 lbl_805F2FC0 = 0x96969680;
-static const u32 s_storyColor = 0xFFFFFFC0;
+static const u32 lbl_805F2FC4 = 0xFFFFFFC0;
 // lbl_805F2FC8: unplayed color
 static const u32 lbl_805F2FC8 = 0x828296FF;
 
@@ -249,17 +249,17 @@ extern "C" bool fn_800BBDD8(const UnkFlags_801E5810 *flags, int bit) {
 /* Retail loads the manager's player and cursor into two registers before storing either: the
  * player is passed on to InitScenes (in r5), which does not read it, as in folderPause's
  * constructor (wave 41; the earlier struct-copy, local and setter shapes all left 2 rows). */
-folderStoryRoute::folderStoryRoute(Chao::CSD::CProject *project) : m_check(0) {
+folderStoryRoute::folderStoryRoute(Chao::CSD::UnkCProject_8003E808 *project) : m_check(0) {
     TPauseManager *manager = fn_800BADE8();
     m_managerState = manager->m_state;
     s32 player = manager->m_player;
     s32 cursor = manager->m_cursor;
     m_player = player;
     m_cursor = cursor;
-    InitScenes(project, player);
-    m_route.Reset();
-    m_stages.Reset();
-    m_icons.Reset();
+    fn_800BBA1C(project, player);
+    m_route.fn_8003D9B0();
+    m_stages.fn_8003D9B0();
+    m_icons.fn_8003D9B0();
     m_state = 0;
 }
 
@@ -267,7 +267,7 @@ SavedataAnalyzer::StoryCheck::~StoryCheck() {}
 
 folderStoryRoute::~folderStoryRoute() {}
 
-void folderStoryRoute::InitScenes(Chao::CSD::CProject *project, s32 player) {
+void folderStoryRoute::fn_800BBA1C(Chao::CSD::UnkCProject_8003E808 *project, s32 player) {
     m_sceneList = fn_8036D2FC(project, "Root/StoryRoute", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
         m_route.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "StoryRoute"));
@@ -281,7 +281,7 @@ void folderStoryRoute::fn_800BB7A4() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     for (int i = 0; i < 32; i++) {
         const UnkStoryStage_800BB7A4 *entry = &lbl_804B4738[i];
-        RCPtr<CNode> node = fn_803666B4(m_stages.GetScene().Get(), entry->m_node);
+        RCPtr<CNode> node = fn_803666B4(m_stages.fn_8003CBEC().Get(), entry->m_node);
         if (node != RCPtr<CNode>(0)) {
             if (entry->m_ending == -1) {
                 int count = save->m_history.m_count;
@@ -324,11 +324,11 @@ extern "C" UnkSaveData_800BB74C *fn_800BB74C(void) {
     return &lbl_805EE014->m_current;
 }
 
-void folderStoryRoute::UpdateLines() {
+void folderStoryRoute::fn_800BB3B4() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     for (int i = 0; i < 55; i++) {
         const UnkStoryLine_800BB3B4 *entry = &lbl_804B4AE0[i];
-        RCPtr<CNode> node = fn_803666B4(m_route.GetScene().Get(), entry->m_node);
+        RCPtr<CNode> node = fn_803666B4(m_route.fn_8003CBEC().Get(), entry->m_node);
         if (node != RCPtr<CNode>(0)) {
             if (entry->m_ending == -1) {
                 if (save->m_history.m_stages[entry->m_stage].m_missions[entry->m_mission].m_cleared) {
@@ -365,10 +365,10 @@ void folderStoryRoute::UpdateLines() {
         if (prev != -1) {
             char name[16];
             sprintf(name, "line%3d-%3d", prev, id);
-            RCPtr<CNode> node = fn_803666B4(m_route.GetScene().Get(), name);
+            RCPtr<CNode> node = fn_803666B4(m_route.fn_8003CBEC().Get(), name);
             if (node != RCPtr<CNode>(0)) {
                 for (int corner = 0; corner < 4; corner++) {
-                    fn_8036AC60(node.Get(), corner, &s_storyColor);
+                    fn_8036AC60(node.Get(), corner, &lbl_805F2FC4);
                 }
             }
         }
@@ -385,9 +385,9 @@ void folderStoryRoute::fn_800BAF94() {
         const UnkStageInfo_804C4A18 *next = StageInfo(info->m_missions[i].field_0x0);
         if (lbl_8057D6A0.field_0xA8 >= 600) {
             RCPtr<CNode> node;
-            node = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][0]);
+            node = fn_803666B4(m_icons.fn_8003CBEC().Get(), lbl_805224D8[i][0]);
             fn_8036AD78(node.Get(), 1);
-            node = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][1]);
+            node = fn_803666B4(m_icons.fn_8003CBEC().Get(), lbl_805224D8[i][1]);
             fn_8036AD78(node.Get(), 1);
         } else {
             if (next->m_flags & 1) {
@@ -396,13 +396,13 @@ void folderStoryRoute::fn_800BAF94() {
             if (next != 0) {
                 char name[16];
                 sprintf(name, "%04d", next->m_id);
-                RCPtr<CNode> position = fn_803666B4(m_icons.GetScene().Get(), name);
+                RCPtr<CNode> position = fn_803666B4(m_icons.fn_8003CBEC().Get(), name);
                 if (position != RCPtr<CNode>(0)) {
                     RCPtr<CNode> icon;
-                    icon = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][0]);
+                    icon = fn_803666B4(m_icons.fn_8003CBEC().Get(), lbl_805224D8[i][0]);
                     UnkCsdPosition_8036AE98 xy = fn_8036AE98(position.Get());
                     fn_8036AE70(icon.Get(), &xy);
-                    icon = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][1]);
+                    icon = fn_803666B4(m_icons.fn_8003CBEC().Get(), lbl_805224D8[i][1]);
                     UnkCsdPosition_8036AE98 xy2 = fn_8036AE98(position.Get());
                     UnkCsdPosition_8036AE98 xy3 = fn_8036AE98(position.Get());
                     icon.Get()->SetPosition(2.0f + xy2.x, 2.0f + xy3.y);
@@ -412,17 +412,17 @@ void folderStoryRoute::fn_800BAF94() {
     }
 }
 
-bool folderStoryRoute::Update() {
+bool folderStoryRoute::fn_800BADF0() {
     switch (m_state) {
     case 0:
         if (lbl_805EF9F4->m_state == 4) {
             m_managerState = lbl_805EF9F4->m_state;
             fn_801ABDB8(&m_check);
-            m_route.Play("Open", 1);
-            m_stages.Play("SRIconsOpen", 1);
-            m_icons.Play("SRIconsOpen", 1);
+            m_route.fn_8003DA58("Open", 1);
+            m_stages.fn_8003DA58("SRIconsOpen", 1);
+            m_icons.fn_8003DA58("SRIconsOpen", 1);
             fn_800BB7A4();
-            UpdateLines();
+            fn_800BB3B4();
             fn_800BAF94();
             m_state = 1;
         }
@@ -435,9 +435,9 @@ bool folderStoryRoute::Update() {
     case 2:
         if (lbl_805EF9F4->m_state != 4) {
             m_managerState = lbl_805EF9F4->m_state;
-            m_route.Play("Close", 1);
-            m_stages.Play("SRIconsClose", 1);
-            m_icons.Play("SRIconsClose", 1);
+            m_route.fn_8003DA58("Close", 1);
+            m_stages.fn_8003DA58("SRIconsClose", 1);
+            m_icons.fn_8003DA58("SRIconsClose", 1);
             m_state = 3;
         }
         break;
@@ -448,9 +448,9 @@ bool folderStoryRoute::Update() {
         }
         break;
     }
-    int busy = m_route.Update(false);
-    busy += m_stages.Update(false);
-    busy += m_icons.Update(false);
+    int busy = m_route.fn_8003D914(false);
+    busy += m_stages.fn_8003D914(false);
+    busy += m_icons.fn_8003D914(false);
     return busy != 0;
 }
 

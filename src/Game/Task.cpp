@@ -20,7 +20,7 @@ struct UnkObject_805EE1E0 {
 extern "C" {
 UnkTimer_8040ABC8 *fn_8040AC3C(UnkTimer_8040ABC8 *timer);
 void fn_8040AC00(UnkTimer_8040ABC8 *timer, int free);
-TaskTime fn_8040ABC8(UnkTimer_8040ABC8 *timer);
+UnkTaskTime_8004EE64 fn_8040ABC8(UnkTimer_8040ABC8 *timer);
 
 void fn_8004EA40(void);
 void fn_8004EA88(void);
@@ -88,7 +88,7 @@ inline void UnlinkTask(Task *task) {
 
 Task::Task(Task *parent) {
     m_flags = 0;
-    m_time = TaskTime(0);
+    m_time = UnkTaskTime_8004EE64(0);
     m_parentTask = parent;
     m_firstChild = 0;
     m_name = s_taskName;
@@ -112,8 +112,8 @@ void fn_8004EE88(Task *task) {
 
 /* Ticks task, timing the call. */
 void fn_8004EDAC(Task *task, float dt) {
-    TaskTime start;
-    TaskTime end;
+    UnkTaskTime_8004EE64 start;
+    UnkTaskTime_8004EE64 end;
     start = fn_8040ABC8(lbl_805EE1E4);
     task->Tick(dt);
     end = fn_8040ABC8(lbl_805EE1E4);

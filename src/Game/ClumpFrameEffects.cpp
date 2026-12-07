@@ -64,29 +64,29 @@ static const UnkFrameEffect lbl_8050D888[3] = {
 };
 
 /* An effect and the frame matrix it follows. */
-struct UnkFrameEffectEntry {
+struct UnkFrameEffectEntry_80328570 {
     /* 0x0 */ boost::weak_ptr<EffectElement> m_effect;
     /* 0x8 */ RwMatrix *m_ltm;
     /* 0xC */ Mtx34f *m_matrix;
 };
 
 // lbl_80584F5C: entries
-static UnkFrameEffectEntry lbl_80584F5C[128];
+static UnkFrameEffectEntry_80328570 lbl_80584F5C[128];
 
 /* The number of effects the last Attach started. */
-static s32 s_count;
+static s32 lbl_805F0B50;
 
 class UnkFrameEffects_803284B4 {
   public:
     UnkFrameEffects_803284B4();
-    void Start();
-    void End();
-    void Clear();
-    s32 Attach(RpClump *clump);
-    void Tick();
+    void fn_80328474();
+    void fn_80328494();
+    void fn_80328384();
+    s32 fn_80328344(RpClump *clump);
+    void fn_80328290();
 
     static RwFrame *fn_803281B0(RwFrame *frame, void *data);
-    static bool Add(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm, Mtx34f *matrix);
+    static bool fn_803280E8(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm, Mtx34f *matrix);
 };
 
 UnkFrameEffects_803284B4::UnkFrameEffects_803284B4() {
@@ -95,15 +95,15 @@ UnkFrameEffects_803284B4::UnkFrameEffects_803284B4() {
     }
 }
 
-void UnkFrameEffects_803284B4::End() {
-    Clear();
+void UnkFrameEffects_803284B4::fn_80328494() {
+    fn_80328384();
 }
 
-void UnkFrameEffects_803284B4::Start() {
-    Clear();
+void UnkFrameEffects_803284B4::fn_80328474() {
+    fn_80328384();
 }
 
-void UnkFrameEffects_803284B4::Clear() {
+void UnkFrameEffects_803284B4::fn_80328384() {
     for (int i = 0; i < 128; i++) {
         boost::shared_ptr<EffectElement> effect(lbl_80584F5C[i].m_effect.lock());
         if (effect) {
@@ -119,13 +119,13 @@ void UnkFrameEffects_803284B4::Clear() {
     }
 }
 
-s32 UnkFrameEffects_803284B4::Attach(RpClump *clump) {
-    s_count = 0;
+s32 UnkFrameEffects_803284B4::fn_80328344(RpClump *clump) {
+    lbl_805F0B50 = 0;
     fn_8048752C((RwFrame *)clump->object.parent, fn_803281B0, 0);
-    return s_count;
+    return lbl_805F0B50;
 }
 
-void UnkFrameEffects_803284B4::Tick() {
+void UnkFrameEffects_803284B4::fn_80328290() {
     for (int i = 0; i < 128; i++) {
         boost::shared_ptr<EffectElement> effect(lbl_80584F5C[i].m_effect.lock());
         if (effect && lbl_80584F5C[i].m_matrix != 0 && lbl_80584F5C[i].m_ltm != 0) {
@@ -145,14 +145,14 @@ RwFrame *UnkFrameEffects_803284B4::fn_803281B0(RwFrame *frame, void *data) {
             RwMatrix *ltm = RwFrameGetLTM(frame);
             matrix = new Mtx34f;
             fn_8040C148(matrix, &RefM(fn_800635A4(ltm)));
-            Add(fn_801D2C28(entry->m_kind, matrix, entry->m_effect, 0), ltm, matrix);
-            s_count++;
+            fn_803280E8(fn_801D2C28(entry->m_kind, matrix, entry->m_effect, 0), ltm, matrix);
+            lbl_805F0B50++;
         }
     }
     return frame;
 }
 
-bool UnkFrameEffects_803284B4::Add(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm,
+bool UnkFrameEffects_803284B4::fn_803280E8(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm,
                                    Mtx34f *matrix) {
     for (int i = 0; i < 128; i++) {
         boost::shared_ptr<EffectElement> current(lbl_80584F5C[i].m_effect.lock());

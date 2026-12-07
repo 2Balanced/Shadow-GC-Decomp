@@ -119,13 +119,13 @@ class UnkScreenShimmer_80436D48 {
   public:
     UnkScreenShimmer_80436D48(EffectManager *manager, const UnkScreenShimmerParams_804370D4 *params);
     ~UnkScreenShimmer_80436D48();
-    UnkScreenShimmerParams_804370D4 GetParams() const;
+    UnkScreenShimmerParams_804370D4 fn_80436A28() const;
     void SetParams(const UnkScreenShimmerParams_804370D4 &params);
     void SetParams(const UnkScreenShimmerParams_804370D4 *params);
     void Rebuild();
     void fn_804364A0();
-    void Update(float dt);
-    void Draw();
+    void fn_80436128(float dt);
+    void fn_8043597C();
 
     /* 0x00 */ EffectManager *m_manager;
     /* 0x04 */ RwRaster *m_raster;    /* the frame buffer copy (a sub-raster) */
@@ -180,13 +180,13 @@ extern "C" void fn_80437044(EffectManager *manager) {
 
 extern "C" void fn_80437018(EffectManager *manager, float dt) {
     if (ManagerFields(manager)->m_shimmer != 0) {
-        ManagerFields(manager)->m_shimmer->Update(dt);
+        ManagerFields(manager)->m_shimmer->fn_80436128(dt);
     }
 }
 
 extern "C" void fn_80436FEC(EffectManager *manager) {
     if (ManagerFields(manager)->m_shimmer != 0) {
-        ManagerFields(manager)->m_shimmer->Draw();
+        ManagerFields(manager)->m_shimmer->fn_8043597C();
     }
 }
 
@@ -198,7 +198,7 @@ extern "C" void fn_80436FC0(EffectManager *manager, const UnkScreenShimmerParams
 
 extern "C" UnkScreenShimmerParams_804370D4 fn_80436F2C(EffectManager *manager) {
     if (ManagerFields(manager)->m_shimmer != 0) {
-        return ManagerFields(manager)->m_shimmer->GetParams();
+        return ManagerFields(manager)->m_shimmer->fn_80436A28();
     }
     UnkScreenShimmerParams_804370D4 params(false, 0xFF, 0, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0, 0.0f,
                                            0.0f, 0.0f, 0.0f, 1.0f);
@@ -301,7 +301,7 @@ void UnkScreenShimmer_80436D48::SetParams(const UnkScreenShimmerParams_804370D4 
     }
 }
 
-UnkScreenShimmerParams_804370D4 UnkScreenShimmer_80436D48::GetParams() const {
+UnkScreenShimmerParams_804370D4 UnkScreenShimmer_80436D48::fn_80436A28() const {
     return m_params;
 }
 
@@ -409,7 +409,7 @@ void UnkScreenShimmer_80436D48::fn_804364A0() {
     }
 }
 
-void UnkScreenShimmer_80436D48::Update(float dt) {
+void UnkScreenShimmer_80436D48::fn_80436128(float dt) {
     if (!m_params.m_enabled) {
         return;
     }
@@ -465,7 +465,7 @@ void UnkScreenShimmer_80436D48::Update(float dt) {
     }
 }
 
-void UnkScreenShimmer_80436D48::Draw() {
+void UnkScreenShimmer_80436D48::fn_8043597C() {
     if (!m_params.m_enabled) {
         return;
     }
@@ -521,7 +521,7 @@ void UnkScreenShimmer_80436D48::Draw() {
         m_width = size->w;
         m_height = size->h;
         fn_804364A0();
-        Update(0.0f);
+        fn_80436128(0.0f);
     }
     float uRange = u0[1] - u0[0];
     float vRange = v0[1] - v0[0];
@@ -647,7 +647,7 @@ EffectShimmerRW3::EffectShimmerRW3(const UnkEffectDesc_801D0AFC *desc, EffectLau
     m_quad[3].a = 0xFF;
     m_phaseX = m_phaseY = 0.0f;
     m_pointCount = (m_counts[0] + 1) * (m_counts[1] + 1);
-    m_points = static_cast<RwV3d *>(system->Allocate(m_pointCount * sizeof(RwV3d)));
+    m_points = static_cast<RwV3d *>(system->vf_0x10(m_pointCount * sizeof(RwV3d)));
     if (m_points == 0) {
         m_flags &= ~1;
         return;
@@ -668,7 +668,7 @@ EffectShimmerRW3::EffectShimmerRW3(const UnkEffectDesc_801D0AFC *desc, EffectLau
         m_vertexCount -= m_counts[1] - 1;
     }
     m_vertices = static_cast<UnkIm2DVertex_804342CC *>(
-        system->Allocate(m_vertexCount * sizeof(UnkIm2DVertex_804342CC)));
+        system->vf_0x10(m_vertexCount * sizeof(UnkIm2DVertex_804342CC)));
     if (m_vertices == 0) {
         m_flags &= ~1;
         return;
@@ -677,13 +677,13 @@ EffectShimmerRW3::EffectShimmerRW3(const UnkEffectDesc_801D0AFC *desc, EffectLau
     InitStrip(this, z);
     switch (*static_cast<const s32 *>(m_params)) {
     case 0:
-        m_waveX = static_cast<float *>(system->Allocate(m_counts[0] * sizeof(float) + 1));
+        m_waveX = static_cast<float *>(system->vf_0x10(m_counts[0] * sizeof(float) + 1));
         if (m_waveX == 0) {
             m_flags &= ~1;
             return;
         }
         m_size += m_counts[0] * sizeof(float) + 1;
-        m_waveY = static_cast<float *>(system->Allocate(m_counts[1] * sizeof(float) + 1));
+        m_waveY = static_cast<float *>(system->vf_0x10(m_counts[1] * sizeof(float) + 1));
         if (m_waveY == 0) {
             m_flags &= ~1;
             return;
@@ -697,23 +697,23 @@ EffectShimmerRW3::~EffectShimmerRW3() {
     EffectSystemRW3 *system = dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0());
     if (system != 0) {
         if (m_points != 0) {
-            system->Free(m_points);
+            system->vf_0x14(m_points);
         }
         if (m_vertices != 0) {
-            system->Free(m_vertices);
+            system->vf_0x14(m_vertices);
         }
         if (m_waveX != 0) {
-            system->Free(m_waveX);
+            system->vf_0x14(m_waveX);
         }
         if (m_waveY != 0) {
-            system->Free(m_waveY);
+            system->vf_0x14(m_waveY);
         }
     }
 }
 
 #pragma pool_data off
-void EffectShimmerRW3::Update(float dt) {
-    EffectShimmer::Update(dt);
+void EffectShimmerRW3::vf_0x0C(float dt) {
+    EffectShimmer::vf_0x0C(dt);
     if (!(m_flags & 1) || (m_flags & 4) || m_points == 0 || m_vertices == 0) {
         return;
     }
@@ -756,7 +756,7 @@ void EffectShimmerRW3::Update(float dt) {
 }
 
 #pragma pool_data on
-void EffectShimmerRW3::Draw() {
+void EffectShimmerRW3::vf_0x10() {
     if (!(m_flags & 1) || (m_flags & 8) || m_points == 0 || m_vertices == 0) {
         return;
     }

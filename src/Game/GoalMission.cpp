@@ -10,7 +10,7 @@ class GoalMission : public Mission {
   public:
     GoalMission(int id, int player);
     virtual ~GoalMission();
-    virtual int GetType();
+    virtual int vf_0x0C();
 };
 SIZE_ASSERT(GoalMission, 0x40);
 
@@ -18,7 +18,7 @@ GoalMission::GoalMission(int id, int player) : Mission(id, player) {}
 
 GoalMission::~GoalMission() {}
 
-int GoalMission::GetType() {
+int GoalMission::vf_0x0C() {
     return 1;
 }
 

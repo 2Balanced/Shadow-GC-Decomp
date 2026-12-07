@@ -19,18 +19,18 @@ class ElecSmallPillar : public Gadget {
   public:
     ElecSmallPillar(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecSmallPillar();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Spawns a small pillar on task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80230F98(UnkPlacement_800C9CD0 *owner);
 
     /* Takes position and rotation from the placement record. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802310A8(UnkPlacement_800C9CD0 *owner);
     /* Moves the model to the gadget's position and rotation. */
-    void RebuildTransform();
+    void fn_8023101C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9C88;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_model;
@@ -38,16 +38,16 @@ class ElecSmallPillar : public Gadget {
 };
 SIZE_ASSERT(ElecSmallPillar, 0x40);
 
-const char *ElecSmallPillar::s_taskName = "ElecSmallPillar";
+const char *ElecSmallPillar::lbl_805E9C88 = "ElecSmallPillar";
 
 ElecSmallPillar::ElecSmallPillar(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9C88;
     m_chara = fn_8015CB88(0x58, 4, "ElecSmallPillar");
     m_model = new GadgetModelInfo(1, "SMALLPILLAR.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_802310A8(m_owner);
+    fn_8023101C();
 }
 
 ElecSmallPillar::~ElecSmallPillar() {
@@ -57,28 +57,28 @@ ElecSmallPillar::~ElecSmallPillar() {
     }
 }
 
-void ElecSmallPillar::Behave(float dt) {
+void ElecSmallPillar::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
-    RebuildTransform();
+    fn_8023101C();
 }
 
-void ElecSmallPillar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void ElecSmallPillar::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802310A8(owner);
+    fn_8023101C();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecSmallPillar::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecSmallPillar::fn_802310A8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecSmallPillar::RebuildTransform() {
+void ElecSmallPillar::fn_8023101C() {
     if (m_model != 0) {
         Mtx34f world;
 
@@ -97,10 +97,10 @@ extern "C" void fn_80230FF0(void) {
 
 extern "C" void fn_80230FEC(void) {}
 
-void ElecSmallPillar::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecSmallPillar::fn_80230F98(UnkPlacement_800C9CD0 *owner) {
     new ElecSmallPillar(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80546F98 = {
-    "ELEC_SMALLPILLAR", fn_80230FF0, fn_80230FEC, ElecSmallPillar::Instantiate, 0, 0, 0x7E7, 1, 0, 10, 0,
+    "ELEC_SMALLPILLAR", fn_80230FF0, fn_80230FEC, ElecSmallPillar::fn_80230F98, 0, 0, 0x7E7, 1, 0, 10, 0,
 };

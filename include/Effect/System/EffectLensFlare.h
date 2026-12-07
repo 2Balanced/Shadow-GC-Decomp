@@ -19,7 +19,7 @@ class EffectLensFlare : public EffectElement {
                     EffectManager *manager);
 #endif
     virtual ~EffectLensFlare();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
 #ifdef EFFECT_ELEMENT_FULL
     /* 0x0FC */ u32 field_0xFC;

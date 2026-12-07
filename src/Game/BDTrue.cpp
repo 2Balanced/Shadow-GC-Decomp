@@ -56,19 +56,19 @@ class BDTrue : public Gadget {
   public:
     BDTrue(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BDTrue();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80303C74(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80303D88(UnkPlacement_800C9CD0 *owner);
     /* Places the model, turned to the camera's heading (name inferred). */
-    void UpdatePosition();
+    void fn_80303CF8();
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECDB8;
+    static const char *lbl_805ECDBC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -79,14 +79,14 @@ class BDTrue : public Gadget {
 };
 SIZE_ASSERT(BDTrue, 0x50);
 
-const char *BDTrue::s_fileName = "BDTRUE.BIN";
-const char *BDTrue::s_taskName = "BDTrue";
+const char *BDTrue::lbl_805ECDB8 = "BDTRUE.BIN";
+const char *BDTrue::lbl_805ECDBC = "BDTrue";
 
 BDTrue::BDTrue(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECDBC;
     m_chara = fn_8015CD90(0x8C, 4);
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_80303D88(owner);
+    m_model = fn_8015F800(1, lbl_805ECDB8);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
@@ -100,12 +100,12 @@ BDTrue::BDTrue(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     if (m_particle.px != 0) {
         fn_80167010(m_particle.px, -1);
     }
-    UpdatePosition();
+    fn_80303CF8();
 }
 
 BDTrue::~BDTrue() {}
 
-void BDTrue::Behave(float dt) {
+void BDTrue::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -121,24 +121,24 @@ void BDTrue::Behave(float dt) {
     case 2:
         break;
     }
-    UpdatePosition();
+    fn_80303CF8();
 }
 
-void BDTrue::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void BDTrue::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80303D88(owner);
+    fn_80303CF8();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-void BDTrue::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BDTrue::fn_80303D88(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
 }
 
-void BDTrue::UpdatePosition() {
+void BDTrue::fn_80303CF8() {
     if (m_model.px != 0) {
         Vec3f angles = fn_80109B80(fn_80009548(), 0);
         float heading = angles.y;
@@ -154,14 +154,14 @@ void BDTrue::UpdatePosition() {
 } // namespace BDTrue
 
 extern "C" void fn_80303CD0(void) {
-    fn_8006B474(BDTrue::BDTrue::s_fileName, 1);
+    fn_8006B474(BDTrue::BDTrue::lbl_805ECDB8, 1);
 }
 
 extern "C" void fn_80303CCC(void) {}
 
 namespace BDTrue {
 
-void BDTrue::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BDTrue::fn_80303C74(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BDTrue(parent, owner);
 }
@@ -169,5 +169,5 @@ void BDTrue::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace BDTrue
 
 GadgetClassDesc lbl_8055AEC0 = {
-    "BD True", fn_80303CD0, fn_80303CCC, BDTrue::BDTrue::Instantiate, 0, 0, 0x1B58, 1, 0, 10, 0,
+    "BD True", fn_80303CD0, fn_80303CCC, BDTrue::BDTrue::fn_80303C74, 0, 0, 0x1B58, 1, 0, 10, 0,
 };

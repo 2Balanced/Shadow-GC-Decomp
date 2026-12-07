@@ -56,21 +56,21 @@ CameraModeFixEye::CameraModeFixEye(UnkCameraOwner_8000E9BC *owner, int number)
 
 CameraModeFixEye::~CameraModeFixEye() {}
 
-void CameraModeFixEye::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFixEye::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     CameraTargetInfo *target = fn_801C0B98(fn_80009548(), field_0xA0);
     fn_8000A5D4(this, &m_eye, &target->m_position);
     fn_8000ACE4(reinterpret_cast<CameraModeUser *>(this), &target->field_0x30);
 }
 
-void CameraModeFixEye::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {}
+void CameraModeFixEye::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {}
 
 void CameraModeFixEye::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeFixEye::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFixEye::fn_801C0AE8(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFixEye(owner, number);
 }
 
-int CameraModeFixEye::GetModeId() {
+int CameraModeFixEye::vf_0x08() {
     return 7;
 }
 

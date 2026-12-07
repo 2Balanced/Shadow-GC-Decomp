@@ -62,7 +62,7 @@ namespace BossSonic {
 /* The executer's factory function (Game/BossSonicExecuter.cpp). */
 class BossSonicExecuter {
   public:
-    static BossSonicExecuter *Create(Task *parent, const shared_ptr<Npc> &npc,
+    static BossSonicExecuter *fn_80338F9C(Task *parent, const shared_ptr<Npc> &npc,
                                      const shared_ptr<BossSonicWork> &work);
 };
 
@@ -85,7 +85,7 @@ namespace Npc {
 namespace Sonic {
 class MotionImpl {
   public:
-    static Task *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static Task *fn_8006C0B0(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 } // namespace Sonic
 } // namespace Npc
@@ -132,13 +132,13 @@ inline float Value(float value) {
 
 /* The NPC's name, which is also its root task's (name inferred). As an array defined before the
  * class it comes first in .rodata, ahead of the RTTI names, as in retail. */
-static const char s_name[] = "BossSonic";
+static const char lbl_804FA158[] = "BossSonic";
 
 /* The two ranges the constructor sets (names inferred). They are const: the constructor loads the
  * first before its store to 0x5C, as in retail. */
 // lbl_805F0348: value 274
 static const float lbl_805F0348 = Value(5.0f);
-static const float s_range = Value(13000.0f);
+static const float lbl_805F034C = Value(13000.0f);
 
 /* Sets the NPC's range at 0x274 and passes it on (meaning inferred; the value stays in the
  * argument register for both). */
@@ -161,29 +161,29 @@ class BossSonic : public Npc {
     virtual void vf_0x30();
 
     /* Makes Boss Sonic and its AI's state; player is the character it fights. */
-    static shared_ptr<Npc> Create(const shared_ptr<CharInfo> &player);
-    void Init(const shared_ptr<BossSonic> &self, const shared_ptr<CharInfo> &player);
+    static shared_ptr<Npc> fn_802944D4(const shared_ptr<CharInfo> &player);
+    void fn_802940BC(const shared_ptr<BossSonic> &self, const shared_ptr<CharInfo> &player);
 
     /* 0x294 */ shared_ptr<BossSonicWork> m_work;
 };
 SIZE_ASSERT(BossSonic, 0x29C);
 
-shared_ptr<Npc> BossSonic::Create(const shared_ptr<CharInfo> &player) {
+shared_ptr<Npc> BossSonic::fn_802944D4(const shared_ptr<CharInfo> &player) {
     shared_ptr<BossSonic> boss = shared_ptr<BossSonic>(new BossSonic);
     boss->m_self = boss;
-    boss->Init(boss, player);
+    boss->fn_802940BC(boss, player);
     return boss;
 }
 
-BossSonic::BossSonic() : Npc(3, 0xD, s_name, 2) {
+BossSonic::BossSonic() : Npc(3, 0xD, lbl_804FA158, 2) {
     field_0x5C = 3;
     fn_80168798(this, lbl_805F0348);
-    fn_80073838(this, s_range);
+    fn_80073838(this, lbl_805F034C);
 }
 
 BossSonic::~BossSonic() {}
 
-void BossSonic::Init(const shared_ptr<BossSonic> &self, const shared_ptr<CharInfo> &player) {
+void BossSonic::fn_802940BC(const shared_ptr<BossSonic> &self, const shared_ptr<CharInfo> &player) {
     m_work = shared_ptr<BossSonicWork>(new BossSonicWork(self));
     m_work->m_player = player;
     vf_0x30();
@@ -193,14 +193,14 @@ void BossSonic::vf_0x30() {
     shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(m_self.lock());
     m_layerTask = fn_80075E30(fn_801EB304(fn_8001C4F8(), 7), npc);
     m_rootTask = new Task(fn_801EB304(fn_8001C4F8(), 13));
-    m_rootTask->m_name = s_name;
+    m_rootTask->m_name = lbl_804FA158;
     fn_800B8310(m_layerTask, m_self);
     PlayerBase::vf_0x30();
     m_target = new BossSonicTarget(npc);
     new Controller(m_layerTask, npc);
     fn_80094088(m_rootTask, npc);
-    BossSonicExecuter::Create(m_rootTask, npc, m_work);
-    ::Player::Npc::Sonic::MotionImpl::Create(m_rootTask, npc);
+    BossSonicExecuter::fn_80338F9C(m_rootTask, npc, m_work);
+    ::Player::Npc::Sonic::MotionImpl::fn_8006C0B0(m_rootTask, npc);
     new Attack(m_rootTask, npc);
     new Effect(m_rootTask, npc);
     fn_802DB7CC(m_rootTask, npc);
@@ -221,7 +221,7 @@ using Player::Npc::BossSonic::BossSonic;
 /* Creates Boss Sonic to fight player, registers it with the NPCs and starts its control 2 (name
  * inferred). */
 extern "C" weak_ptr<CharInfo> fn_80293C98(shared_ptr<CharInfo> player) {
-    shared_ptr<Npc> npc = BossSonic::Create(player);
+    shared_ptr<Npc> npc = BossSonic::fn_802944D4(player);
     if (npc) {
         fn_80074D94(fn_8006F754(), npc);
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));

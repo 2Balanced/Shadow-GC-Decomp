@@ -13,11 +13,11 @@ class Resource {
     Resource() {}
     virtual ~Resource() {}
     /* Loads the file (the first call does the work). */
-    virtual void Load() = 0;
+    virtual void vf_0x0C() = 0;
     /* Frees what Load loaded. */
-    virtual bool Release() = 0;
+    virtual bool vf_0x10() = 0;
     /* The load state (3 once loaded). */
-    virtual int GetState() = 0;
+    virtual int vf_0x14() = 0;
     /* The data of an entry. */
     virtual void *GetData(int index) = 0;
     virtual void *GetData(const char *name) = 0;
@@ -30,7 +30,7 @@ class Resource {
     virtual void *vf_0x30(int index) = 0;
     virtual void *vf_0x34(const char *name) = 0;
     /* The index of the entry with the given name, or -1. */
-    virtual int GetIndex(const char *name) = 0;
+    virtual int vf_0x38(const char *name) = 0;
     /* The size of an entry's file. */
     virtual u32 GetSize(int index) = 0;
     virtual u32 GetSize(const char *name) = 0;

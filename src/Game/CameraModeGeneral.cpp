@@ -163,7 +163,7 @@ bool fn_8000AD08(const Vec3f *a, const Vec3f *b);
 /* A point's screen position as seen by a camera placement in a viewport (behaviour inferred). */
 Vec3f fn_8000F57C(const UnkCameraState_8000AA70 *state, const Vec3f *point, int viewport);
 /* The scale of a viewport (see Game/ScreenViewport.cpp). */
-void fn_80272DB0(Vec2f *scale, s32 viewport);
+void fn_80272DB0(UnkVec2f_8000A9E8 *scale, s32 viewport);
 /* Cuts the blend into the mode (behaviour inferred). */
 void fn_8000EC44(UnkCameraSwitchArg_8000996C *arg, int arg1, int arg2);
 
@@ -194,10 +194,10 @@ Mtx34f fn_80049778(const Vec3f *axis, float angle);
 void fn_800498A0(Mtx34f *matrix, const Vec3f *axis, float angle);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 /* Two-float vectors: zero, a * scale, a - b and a += b. */
-void fn_8040CC5C(Vec2f *vector);
-Vec2f fn_80033934(const Vec2f *vector, float scale);
-Vec2f fn_8040CBF8(const Vec2f *a, const Vec2f *b);
-void fn_8040CD3C(Vec2f *vector, const Vec2f *value);
+void fn_8040CC5C(UnkVec2f_8000A9E8 *vector);
+UnkVec2f_8000A9E8 fn_80033934(const UnkVec2f_8000A9E8 *vector, float scale);
+UnkVec2f_8000A9E8 fn_8040CBF8(const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b);
+void fn_8040CD3C(UnkVec2f_8000A9E8 *vector, const UnkVec2f_8000A9E8 *value);
 
 /* The collision world, a sphere, a line, a sweep of a sphere and the hits of a line (see
  * Game/VehicleColliMove.cpp and Game/EggMecaCtrlUnit.cpp). */
@@ -237,7 +237,7 @@ float fn_8000AB90(float degrees);
 
 extern const float lbl_805FAD38; /* pi */
 /* A zero two-float vector (see Game/PJSCameraTargetInfo.cpp). */
-extern Vec2f lbl_805F1358;
+extern UnkVec2f_8000A9E8 lbl_805F1358;
 
 /* MSL's fabs for floats as the game has it: each level calls the next inline function, so (under
  * one-level deferred inlining) std::fabs and fabsf stay out of line (as in the stand-in <cmath>,
@@ -325,13 +325,13 @@ static const float lbl_805EF880 = DynamicFloat(2.0f);
 static const float lbl_805EF884 = DynamicFloat(7.0f);
 // lbl_805EF888: low distance
 static const float lbl_805EF888 = DynamicFloat(35.0f);
-static const float s_distance = DynamicFloat(60.0f);
+static const float lbl_805EF88C = DynamicFloat(60.0f);
 // lbl_805EF890: height
 static const float lbl_805EF890 = DynamicFloat(20.0f);
-static const float s_lowHeight = DynamicFloat(0.0f);
+static const float lbl_805EF894 = DynamicFloat(0.0f);
 /* The largest screen offset of the point looked at, and how fast it moves (names inferred). */
-static const Vec2f lbl_805EF898(0.3f, 0.4f);
-static const Vec2f lbl_805EF8A0(0.5f, 0.5f);
+static const UnkVec2f_8000A9E8 lbl_805EF898(0.3f, 0.4f);
+static const UnkVec2f_8000A9E8 lbl_805EF8A0(0.5f, 0.5f);
 // lbl_805EF8A8: offset min speed
 static const float lbl_805EF8A8 = DynamicFloat(0.0f);
 // lbl_805EF8AC: offset max speed
@@ -365,7 +365,7 @@ static const float lbl_805EF8DC = DynamicFloat(100.0f);
 static const float lbl_805EF8E0 = DynamicFloat(50.0f);
 // lbl_805EF8E4: still speed
 static const float lbl_805EF8E4 = DynamicFloat(500.0f);
-static const float s_radius = DynamicFloat(2.5f);
+static const float lbl_805EF8E8 = DynamicFloat(2.5f);
 
 /* The work object of CameraModeGeneral (class name unknown; names inferred). */
 class UnkGeneralCamera_801C4594 {
@@ -373,16 +373,16 @@ class UnkGeneralCamera_801C4594 {
     UnkGeneralCamera_801C4594(const UnkCameraOwner_8000E9BC *owner, CameraModeGeneral *mode,
                               int number);
 
-    void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    void fn_801C4344(UnkCameraSwitchArg_8000996C *arg);
     void ResetOffset();
     void fn_801C424C();
-    void Finish();
+    void fn_801C4150();
     void fn_801C40EC();
     void fn_801C409C();
     void fn_801C4070();
-    void Follow(float dt);
+    void fn_801C3F44(float dt);
     void fn_801C3AFC(float dt, Vec3f *eye, const Vec3f *from, const Vec3f *look);
-    void Stick(float dt);
+    void fn_801C3994(float dt);
     void fn_801C36FC(float dt, Vec3f *eye);
     bool fn_801C3534(float minDistance, const Vec3f *offset, const Vec3f *center);
     bool fn_801C33CC();
@@ -393,10 +393,10 @@ class UnkGeneralCamera_801C4594 {
     void fn_801C4304();
     /* An unused out-of-line copy of IsNearZero (see its definition). */
     bool IsTurnAxisZero();
-    void Free(float dt);
+    void fn_801C282C(float dt);
     void fn_801C2510(float dt);
     void fn_801C21D8(float dt);
-    void Tick();
+    void fn_801C21D4();
 
     void OnFlags(int flags) {
         if (flags & 1) {
@@ -451,12 +451,12 @@ class UnkGeneralCamera_801C4594 {
     /* 0x10C */ float m_turnSpeed;
     /* 0x110 */ float m_blockedTime;
     /* 0x114 */ float m_backTime;
-    /* 0x118 */ Vec2f m_offsetGoal;
-    /* 0x120 */ Vec2f m_offset;
-    /* 0x128 */ Vec2f m_screenPos;
+    /* 0x118 */ UnkVec2f_8000A9E8 m_offsetGoal;
+    /* 0x120 */ UnkVec2f_8000A9E8 m_offset;
+    /* 0x128 */ UnkVec2f_8000A9E8 m_screenPos;
     /* 0x130 */ float m_stickY;
     /* 0x134 */ float m_stickX;
-    /* 0x138 */ Vec2f m_stickRate;
+    /* 0x138 */ UnkVec2f_8000A9E8 m_stickRate;
     /* 0x140 */ UnkCopiedVector m_freeDirection;
     /* 0x14C */ float m_freeDistance;
 };
@@ -541,7 +541,7 @@ static float fn_801C47F4(float change, float current, float min, float max, floa
  * inferred). */
 // fn_801C4758: is on screen
 static bool fn_801C4758(const UnkCameraState_8000AA70 *state, const Vec3f *point,
-                       const Vec2f *limit, int viewport) {
+                       const UnkVec2f_8000A9E8 *limit, int viewport) {
     Vec3f screen;
     fn_800091EC(&screen, &(const Vec3f &)fn_8000F57C(state, point, viewport));
     UnkScreenHolder_8000DCC0 *holder = fn_8000DCC0();
@@ -556,9 +556,9 @@ UnkGeneralCamera_801C4594::UnkGeneralCamera_801C4594(const UnkCameraOwner_8000E9
                                                      CameraModeGeneral *mode, int number)
     : m_lookHeight((ModeArgs(owner)->m_flags & 1) ? &lbl_805EF884 : &ModeArgs(owner)->m_distance),
       m_lowDistance((ModeArgs(owner)->m_flags & 1) ? &lbl_805EF888 : &ModeArgs(owner)->m_height),
-      m_distanceParam((ModeArgs(owner)->m_flags & 1) ? &s_distance : &ModeArgs(owner)->field_0x54),
+      m_distanceParam((ModeArgs(owner)->m_flags & 1) ? &lbl_805EF88C : &ModeArgs(owner)->field_0x54),
       m_heightParam((ModeArgs(owner)->m_flags & 1) ? &lbl_805EF890 : &ModeArgs(owner)->field_0x58),
-      m_lowHeight((ModeArgs(owner)->m_flags & 1) ? &s_lowHeight : &ModeArgs(owner)->field_0x5C),
+      m_lowHeight((ModeArgs(owner)->m_flags & 1) ? &lbl_805EF894 : &ModeArgs(owner)->field_0x5C),
       m_number(number), m_target(0), m_mode(mode), m_status(0), m_flags(0), m_lastFlags(0),
       m_lookAt(lbl_805E07A0), m_distance(0.0f), m_height(0.0f), m_minHeight(*m_lowHeight),
       m_turnAxis(0.0f, 1.0f, 0.0f), m_turnSpeed(0.0f), m_blockedTime(0.0f), m_backTime(0.0f),
@@ -568,7 +568,7 @@ UnkGeneralCamera_801C4594::UnkGeneralCamera_801C4594(const UnkCameraOwner_8000E9
     m_target = fn_801C0B98(fn_80009548(), m_number);
 }
 
-void UnkGeneralCamera_801C4594::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void UnkGeneralCamera_801C4594::fn_801C4344(UnkCameraSwitchArg_8000996C *arg) {
     m_lastTarget = *m_target;
     fn_801C4070();
     m_blockedTime = m_backTime = 0.0f;
@@ -627,7 +627,7 @@ void UnkGeneralCamera_801C4594::fn_801C424C() {
     }
 }
 
-void UnkGeneralCamera_801C4594::Finish() {
+void UnkGeneralCamera_801C4594::fn_801C4150() {
     m_lastTarget = *m_target;
     fn_8000B21C(&m_lastFlags.m_bits, &m_flags.m_bits);
     fn_80014E10(&m_flags.m_bits);
@@ -654,7 +654,7 @@ void UnkGeneralCamera_801C4594::fn_801C4070() {
     fn_8000ACE4(reinterpret_cast<SonicteamUSA::System::Camera::CameraModeUser *>(&m_state), &Up());
 }
 
-void UnkGeneralCamera_801C4594::Follow(float dt) {
+void UnkGeneralCamera_801C4594::fn_801C3F44(float dt) {
     fn_801C409C();
     CameraMode *mode = m_mode;
     Vec3f eye;
@@ -662,7 +662,7 @@ void UnkGeneralCamera_801C4594::Follow(float dt) {
     if (!fn_80014E34(&m_flags.m_bits, 0)) {
         Vec3f to;
         fn_800091EC(&to, &eye);
-        if (fn_801C72B8(&m_mode->m_eye, &to, &eye, s_radius)) {
+        if (fn_801C72B8(&m_mode->m_eye, &to, &eye, lbl_805EF8E8)) {
             fn_80014E1C(&m_flags.m_bits, 2);
         }
     }
@@ -773,14 +773,14 @@ void UnkGeneralCamera_801C4594::fn_801C3AFC(float dt, Vec3f *eye, const Vec3f *f
     fn_800091D0(eye, &(const Vec3f &)fn_8040CDD0(&fn_800B7288(), &across));
 }
 
-void UnkGeneralCamera_801C4594::Stick(float dt) {
+void UnkGeneralCamera_801C4594::fn_801C3994(float dt) {
     if (fn_80014E34(&m_flags.m_bits, 1)) {
         Vec3f eye;
         fn_800091EC(&eye, &m_state.m_eye);
         fn_801C36FC(dt, &eye);
         Vec3f to;
         fn_800091EC(&to, &eye);
-        fn_801C72B8(&m_state.m_eye, &to, &eye, s_radius);
+        fn_801C72B8(&m_state.m_eye, &to, &eye, lbl_805EF8E8);
         float distance;
         float height;
         fn_801C4B18(&distance, &height, &eye, &fn_800B7288(), &Up());
@@ -854,7 +854,7 @@ bool UnkGeneralCamera_801C4594::fn_801C3534(float minDistance, const Vec3f *offs
     Vec3f eye;
     fn_800091EC(&eye, &(const Vec3f &)fn_8040CDD0(center, &direction));
     UnkSphere_80021C04 sphere;
-    fn_80021C04(&sphere, center, s_radius);
+    fn_80021C04(&sphere, center, lbl_805EF8E8);
     Vec3f move;
     fn_800091EC(&move, &direction);
     boost::shared_ptr<CollisionResultList> hits(
@@ -906,7 +906,7 @@ void UnkGeneralCamera_801C4594::fn_801C3314(float dt) {
     Vec3f last;
     fn_800091EC(&last, &m_state.m_eye);
     fn_801C2DC8(dt);
-    if (fn_801C7920(&last, &m_state.m_eye, s_radius)) {
+    if (fn_801C7920(&last, &m_state.m_eye, lbl_805EF8E8)) {
         Vec3f offset;
         fn_800091EC(&offset,
                     &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_state.m_eye, &fn_800B7288()));
@@ -1038,7 +1038,7 @@ void UnkGeneralCamera_801C4594::fn_801C2BE8() {
     fn_801C4B18(&m_distance, &m_height, &m_state.m_eye, &fn_800B7288(), &Up());
 }
 
-void UnkGeneralCamera_801C4594::Free(float dt) {
+void UnkGeneralCamera_801C4594::fn_801C282C(float dt) {
     m_state = *fn_8000DA1C(m_mode);
     if (fn_80014E34(&m_flags.m_bits, 6)) {
         Vec3f eye;
@@ -1062,11 +1062,11 @@ void UnkGeneralCamera_801C4594::Free(float dt) {
     {
         boost::shared_ptr<CollisionResult> hit(fn_801C7C70(
             &fn_800B7288(), &(const Vec3f &)fn_8040CDD0(
-                           &m_state.m_eye, &(const Vec3f &)fn_8040CDA8(&direction, s_radius))));
+                           &m_state.m_eye, &(const Vec3f &)fn_8040CDA8(&direction, lbl_805EF8E8))));
         if (hit.get() != 0) {
             Vec3f point;
             fn_800091EC(&point, fn_8001E9BC(hit->m_object));
-            fn_8040CFF8(&point, &(const Vec3f &)fn_800091A4(&direction, -s_radius));
+            fn_8040CFF8(&point, &(const Vec3f &)fn_800091A4(&direction, -lbl_805EF8E8));
             Vec3f back;
             fn_800091EC(&back, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&point,
                                                                                &m_state.m_eye));
@@ -1081,7 +1081,7 @@ void UnkGeneralCamera_801C4594::Free(float dt) {
 }
 
 /* a - b for two-float vectors (Game/CameraScreenSet.cpp calls it by this name). */
-extern "C" Vec2f fn_801C2800(const Vec2f *a, const Vec2f *b) {
+extern "C" UnkVec2f_8000A9E8 fn_801C2800(const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b) {
     return fn_8040CBF8(a, b);
 }
 
@@ -1103,8 +1103,8 @@ void UnkGeneralCamera_801C4594::fn_801C2510(float dt) {
         } else {
             fn_8040CC5C(&m_offsetGoal);
         }
-        Vec2f change(fn_801C2800(&m_offsetGoal, &m_offset));
-        Vec2f limit(fn_80033934(&lbl_805EF8A0, dt));
+        UnkVec2f_8000A9E8 change(fn_801C2800(&m_offsetGoal, &m_offset));
+        UnkVec2f_8000A9E8 limit(fn_80033934(&lbl_805EF8A0, dt));
         change.x = fn_80070460(change.x, -limit.x, limit.x);
         change.y = fn_80070460(change.y, -limit.y, limit.y);
         fn_8040CD3C(&m_offset, &change);
@@ -1137,8 +1137,8 @@ bool UnkGeneralCamera_801C4594::IsTurnAxisZero() {
 }
 
 /* A camera placement's view window (Game/CameraScreenSet.cpp calls it by this name). */
-extern "C" const Vec2f *fn_801C2508(const UnkCameraState_8000AA70 *state) {
-    return reinterpret_cast<const Vec2f *>(state->field_0x1C);
+extern "C" const UnkVec2f_8000A9E8 *fn_801C2508(const UnkCameraState_8000AA70 *state) {
+    return reinterpret_cast<const UnkVec2f_8000A9E8 *>(state->field_0x1C);
 }
 
 // fn_801C21D8: frame
@@ -1146,7 +1146,7 @@ void UnkGeneralCamera_801C4594::fn_801C21D8(float dt) {
     int viewport = fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(fn_8000DCC0(), m_number);
     Vec3f screen;
     fn_800091EC(&screen, &(const Vec3f &)fn_8000F57C(&m_state, &fn_800B7288(), viewport));
-    Vec2f position(screen.x, screen.y);
+    UnkVec2f_8000A9E8 position(screen.x, screen.y);
     if (fn_8000B044(m_offset.x) && fn_8000B044(m_offset.y)) {
         fn_8000A5D4(AsMode(&m_state), &m_state.m_eye, &fn_800B7288());
         fn_8040CC5C(&position);
@@ -1156,17 +1156,17 @@ void UnkGeneralCamera_801C4594::fn_801C21D8(float dt) {
             fn_8000A5D4(AsMode(&m_state), &m_state.m_eye, &fn_800B7288());
             fn_8040CC5C(&position);
         } else {
-            const Vec2f *view = fn_801C2508(&m_state);
+            const UnkVec2f_8000A9E8 *view = fn_801C2508(&m_state);
             float windowX = view->x;
             float windowY = view->y;
-            Vec2f scale;
+            UnkVec2f_8000A9E8 scale;
             fn_80272DB0(&scale, viewport);
             windowX *= scale.x;
             windowY *= scale.y;
             Vec3f look;
             fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(&m_state));
             float length = fn_8040CF50(&look);
-            Vec2f delta(0.0f, 0.0f);
+            UnkVec2f_8000A9E8 delta(0.0f, 0.0f);
             if (std::fabs(screen.x) > m_offset.x) {
                 position.x = MinFloat(position.x, m_offset.x);
                 position.x = MaxFloat(position.x, -m_offset.x);
@@ -1201,7 +1201,7 @@ void UnkGeneralCamera_801C4594::fn_801C21D8(float dt) {
     m_screenPos = position;
 }
 
-void UnkGeneralCamera_801C4594::Tick() {}
+void UnkGeneralCamera_801C4594::fn_801C21D4() {}
 
 namespace PJSCamera {
 
@@ -1210,11 +1210,11 @@ CameraModeGeneral::CameraModeGeneral(UnkCameraOwner_8000E9BC *owner, int number)
 
 CameraModeGeneral::~CameraModeGeneral() {}
 
-CameraMode *CameraModeGeneral::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeGeneral::fn_801C200C(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeGeneral(owner, number);
 }
 
-void CameraModeGeneral::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeGeneral::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
     boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() == 0) {
@@ -1223,23 +1223,23 @@ void CameraModeGeneral::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     m_impl->fn_801C424C();
     m_impl->fn_801C40EC();
     if (fn_80014E34(&m_impl->m_status.m_bits, 2)) {
-        m_impl->Free(dt);
+        m_impl->fn_801C282C(dt);
     } else {
-        m_impl->Follow(dt);
-        m_impl->Stick(dt);
+        m_impl->fn_801C3F44(dt);
+        m_impl->fn_801C3994(dt);
         m_impl->fn_801C3314(dt);
         m_impl->fn_801C2C24(dt);
     }
     m_impl->fn_801C2BE8();
     m_impl->fn_801C2510(dt);
     m_impl->fn_801C21D8(dt);
-    m_impl->Tick();
-    m_impl->Finish();
+    m_impl->fn_801C21D4();
+    m_impl->fn_801C4150();
     *fn_8000DA1C(this) = m_impl->m_state;
 }
 
-void CameraModeGeneral::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
-    m_impl->OnSwitch(arg);
+void CameraModeGeneral::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
+    m_impl->fn_801C4344(arg);
     *fn_8000DA1C(this) = m_impl->m_state;
 }
 
@@ -1251,7 +1251,7 @@ void CameraModeGeneral::vf_0x18(int flags) {
     m_impl->OnFlags(flags);
 }
 
-int CameraModeGeneral::GetModeId() {
+int CameraModeGeneral::vf_0x08() {
     return 10;
 }
 

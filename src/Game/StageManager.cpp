@@ -133,9 +133,9 @@ SIZE_ASSERT(TStageKeyNoInput, 0x38);
 
 namespace Mission {
 /* The missions of the players (Game/Mission.cpp). */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    void Init(Task *parent, int stage);
+    void fn_8016E108(Task *parent, int stage);
 };
 } // namespace Mission
 
@@ -233,7 +233,7 @@ struct UnkStageData_800289B0 {
 class UnkVibrationManager_80177F38 {
   public:
     /* The manager fn_80177F38 made. */
-    static UnkVibrationManager_80177F38 *s_instance;
+    static UnkVibrationManager_80177F38 *lbl_805EF334;
 
     /* 0x00 */ u8 field_0x0[0x18];
 };
@@ -315,9 +315,9 @@ void *fn_80117514(void);
 Task **fn_80117578(void);
 void fn_802E5958(void *manager);
 void fn_802E597C(void *manager, const boost::weak_ptr<UnkHintTarget_801FB180> &target);
-void fn_80174544(StageActionManager *manager);
-void fn_80174504(StageActionManager *manager);
-void fn_80175F18(StageActionManager *manager);
+void fn_80174544(UnkStageActionManager_800744DC *manager);
+void fn_80174504(UnkStageActionManager_800744DC *manager);
+void fn_80175F18(UnkStageActionManager_800744DC *manager);
 void fn_803443CC(void);
 void fn_80344420(void);
 void fn_800C0388(void);
@@ -369,7 +369,7 @@ UnkStage_8003A840 *fn_8003A840(void);
 void fn_801D1E64(void *world);
 void fn_801E769C(Task *parent);
 void fn_80058A04(Task *parent);
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 void fn_8029773C(Task *parent);
 void *fn_800D51EC(void);
 void Start__22UnkStageTasks_800D51ECFv(void *manager);
@@ -424,7 +424,7 @@ UnkObject_801E67EC *lbl_805EF314;
 static UnkArchive_8004CFB0 *lbl_805EF318;
 // lbl_805EF31C: path data
 static void *lbl_805EF31C;
-StageManager *StageManager::s_instance;
+StageManager *StageManager::lbl_805EF320;
 // lbl_805EF324: path
 static UnkPath_8040E61C *lbl_805EF324;
 // lbl_805EF328: flag object
@@ -437,7 +437,7 @@ static s8 lbl_805EF32D;
 static boost::checked_deleter<TFogSet> lbl_805EF330;
 // lbl_805EF331: object initialized
 static s8 lbl_805EF331;
-UnkVibrationManager_80177F38 *UnkVibrationManager_80177F38::s_instance;
+UnkVibrationManager_80177F38 *UnkVibrationManager_80177F38::lbl_805EF334;
 
 // lbl_80580260: vibration record
 static u32 lbl_80580260[3];
@@ -470,7 +470,7 @@ StageManager::StageManager(s32 stageId, u8 replay)
     s32 *id = &lbl_8057D6A0.m_stageId;
     fn_802038B4(id, stageId);
     field_0x14 = 0;
-    s_instance = this;
+    lbl_805EF320 = this;
     fn_80178678()->m_value = replay;
     if (lbl_8057D6A0.field_0x126 || replay) {
         fn_802BEBE0(-1);
@@ -485,7 +485,7 @@ StageManager::StageManager(s32 stageId, u8 replay)
 
 StageManager::~StageManager() {
     fn_80203890(&lbl_8057D6A0.m_stageId);
-    s_instance = 0;
+    lbl_805EF320 = 0;
     fn_801D4C5C(fn_80053164());
     fn_802BEBE0(-1);
 }
@@ -507,7 +507,7 @@ extern "C" void fn_80178778(StageManager *manager) {
 int StageManager::Tick() {
     switch (m_state) {
     case 0:
-        if (Start()) {
+        if (fn_80178020()) {
             m_state = 2;
             fn_800BADE8()->SetField30(1);
             fn_80175EEC(fn_80074470(), 2, false);
@@ -516,17 +516,17 @@ int StageManager::Tick() {
         }
         break;
     case 1:
-        if (WaitLoad()) {
+        if (fn_80177FC8()) {
             m_state = 2;
             fn_800BADE8()->SetField30(1);
             fn_80175EEC(fn_80074470(), 2, false);
         }
         break;
     case 2:
-        Run();
+        fn_80177D88();
         break;
     case 3:
-        Finish();
+        fn_80177E04();
         return fn_80074470()->field_0x10;
     }
     return 1;
@@ -542,7 +542,7 @@ extern "C" UnkFlag_80178678 *fn_80178678(void) {
 
 /* Creates the stage's tasks and starts loading its data; true once the data is loaded (name
  * inferred). */
-bool StageManager::Start() {
+bool StageManager::fn_80178020() {
     s32 index;
     s32 stageId;
     fn_80178C54(fn_80079808(), 1);
@@ -593,7 +593,7 @@ bool StageManager::Start() {
     Task *layer15 = fn_801EB304(fn_8001C4F8(), 0xF);
     fn_801E769C(layer15);
     fn_80058A04(layer15);
-    fn_8006D6A8()->Init(layer15, state->field_0xAC);
+    fn_8006D6A8()->fn_8016E108(layer15, state->field_0xAC);
     fn_8029773C(layer15);
     fn_801EB304(fn_8001C4F8(), 3);
     field_0x14 = 0;
@@ -642,7 +642,7 @@ bool StageManager::Start() {
 }
 
 /* Retries loading the stage's data; true once it is loaded (name inferred). */
-bool StageManager::WaitLoad() {
+bool StageManager::fn_80177FC8() {
     if (fn_801774B4(true)) {
         lbl_8057D6A0.field_0x30 = 1.0f;
         lbl_8057D6A0.field_0x1C = 1.0f;
@@ -663,19 +663,19 @@ extern "C" void fn_80177FA4(Task **task) {
 
 /* The vibration manager (class name unknown). */
 extern "C" UnkVibrationManager_80177F38 *fn_80177F38(void) {
-    if (UnkVibrationManager_80177F38::s_instance == 0) {
+    if (UnkVibrationManager_80177F38::lbl_805EF334 == 0) {
         if (!lbl_805EF32D) {
             __register_global_object(__ct__28UnkVibrationManager_80177F38Fv(lbl_80580278),
                                      __dt__28UnkVibrationManager_80177F38Fv, lbl_80580260);
             lbl_805EF32D = 1;
         }
-        UnkVibrationManager_80177F38::s_instance = (UnkVibrationManager_80177F38 *)lbl_80580278;
+        UnkVibrationManager_80177F38::lbl_805EF334 = (UnkVibrationManager_80177F38 *)lbl_80580278;
     }
-    return UnkVibrationManager_80177F38::s_instance;
+    return UnkVibrationManager_80177F38::lbl_805EF334;
 }
 
 /* Tears the stage down (name inferred). */
-bool StageManager::Finish() {
+bool StageManager::fn_80177E04() {
     s32 stageId = lbl_8057D6A0.m_stageId;
     UnkStageInfo_804C4A18 *info = fn_80176C3C(fn_800B74B4(), stageId);
     if (info != 0 && info->m_callbacks[3] != 0) {
@@ -700,7 +700,7 @@ bool StageManager::Finish() {
     fn_801A2540(fn_80119178());
     fn_800CB820(fn_800C9B84());
     fn_800C8B80(fn_80021B08());
-    ReleasePath();
+    fn_80177494();
     fn_801773AC();
     fn_8034B3E4(fn_80177F38());
     fn_80411714();
@@ -714,7 +714,7 @@ bool StageManager::Finish() {
 }
 
 /* Runs the stage (name inferred). */
-bool StageManager::Run() {
+bool StageManager::fn_80177D88() {
     fn_80174544(fn_80074470());
     if (m_ended) {
         switch (fn_80074470()->m_prevState) {
@@ -745,19 +745,19 @@ extern "C" UnkObject_80177D1C *fn_80177D1C(void) {
 }
 
 extern "C" StageManager *fn_80177D14(void) {
-    return StageManager::s_instance;
+    return StageManager::lbl_805EF320;
 }
 
 extern "C" u8 fn_80177CF8(void) {
-    if (StageManager::s_instance != 0) {
-        return StageManager::s_instance->field_0x14;
+    if (StageManager::lbl_805EF320 != 0) {
+        return StageManager::lbl_805EF320->field_0x14;
     }
     return 0;
 }
 
 /* Whether the stage's data archive finished loading (meaning inferred). */
 extern "C" bool fn_80177CB8(void) {
-    if (StageManager::s_instance != 0 && lbl_805EF318 != 0) {
+    if (StageManager::lbl_805EF320 != 0 && lbl_805EF318 != 0) {
         return fn_8004CAF8(lbl_805EF318);
     }
     return false;
@@ -765,8 +765,8 @@ extern "C" bool fn_80177CB8(void) {
 
 /* The stage's message source (name inferred). */
 extern "C" boost::shared_ptr<UnkHintTarget_801FB180> fn_80177C80(void) {
-    if (StageManager::s_instance != 0) {
-        return StageManager::s_instance->m_message;
+    if (StageManager::lbl_805EF320 != 0) {
+        return StageManager::lbl_805EF320->m_message;
     }
     return boost::shared_ptr<UnkHintTarget_801FB180>();
 }
@@ -774,15 +774,15 @@ extern "C" boost::shared_ptr<UnkHintTarget_801FB180> fn_80177C80(void) {
 /* Replaces the stage's message source with the messages of name, or of the stage without one
  * (name inferred). */
 extern "C" boost::shared_ptr<UnkHintTarget_801FB180> fn_8017792C(const char *name) {
-    if (StageManager::s_instance != 0) {
+    if (StageManager::lbl_805EF320 != 0) {
         fn_801FAFFC(fn_80109D64());
-        StageManager::s_instance->m_message.reset();
+        StageManager::lbl_805EF320->m_message.reset();
         if (name != 0) {
             TMessageDisp *message = (TMessageDisp *)operator new(0x74);
             if (message != 0) {
                 message = fn_8004ABD0(message, name, 1);
             }
-            StageManager::s_instance->m_message =
+            StageManager::lbl_805EF320->m_message =
                 boost::shared_ptr<UnkHintTarget_801FB180>(message);
         } else {
             char stage[0x20];
@@ -791,23 +791,23 @@ extern "C" boost::shared_ptr<UnkHintTarget_801FB180> fn_8017792C(const char *nam
             if (message != 0) {
                 message = fn_8004ABD0(message, stage, 1);
             }
-            StageManager::s_instance->m_message =
+            StageManager::lbl_805EF320->m_message =
                 boost::shared_ptr<UnkHintTarget_801FB180>(message);
         }
         fn_801FB0BC(fn_80109D64(),
-                    boost::weak_ptr<UnkHintTarget_801FB180>(StageManager::s_instance->m_message));
+                    boost::weak_ptr<UnkHintTarget_801FB180>(StageManager::lbl_805EF320->m_message));
         fn_802E597C(fn_80117514(),
-                    boost::weak_ptr<UnkHintTarget_801FB180>(StageManager::s_instance->m_message));
-        return StageManager::s_instance->m_message;
+                    boost::weak_ptr<UnkHintTarget_801FB180>(StageManager::lbl_805EF320->m_message));
+        return StageManager::lbl_805EF320->m_message;
     }
-    StageManager::s_instance->m_message.reset();
+    StageManager::lbl_805EF320->m_message.reset();
     fn_802E5958(fn_80117514());
-    return StageManager::s_instance->m_message;
+    return StageManager::lbl_805EF320->m_message;
 }
 
 /* Drops the stage's message source (name inferred). */
 extern "C" void fn_8017786C(void) {
-    StageManager *manager = StageManager::s_instance;
+    StageManager *manager = StageManager::lbl_805EF320;
     fn_801FAFFC(fn_80109D64());
     if (manager->m_message) {
         manager->m_message.reset();
@@ -914,7 +914,7 @@ bool StageManager::fn_801774B4(bool async) {
     return true;
 }
 
-void StageManager::ReleasePath() {
+void StageManager::fn_80177494() {
     fn_8017743C();
 }
 

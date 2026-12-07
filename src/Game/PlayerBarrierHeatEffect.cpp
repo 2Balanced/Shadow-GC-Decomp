@@ -66,21 +66,21 @@ inline float Plain(float value) {
 }
 
 /* The radius of the attack sphere (name inferred). */
-static float s_radius = Plain(20.0f);
+static float lbl_805F0D44 = Plain(20.0f);
 
 namespace {
 
 class HeatEffect : public Task {
   public:
-    HeatEffect(Task *parent, Player::BarrierImpl *barrier);
+    HeatEffect(Task *parent, Player::UnkBarrierImpl_8033DDC0 *barrier);
     virtual ~HeatEffect();
     virtual void Tick(float dt);
 
-    void OnAttack(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
-    void Setup();
+    void fn_8034038C(AttackCallbackParam &param);
+    void fn_80340388(AttackCallbackParam &param);
+    void fn_8033FF6C();
     void fn_8033FC58();
-    void UpdatePosition();
+    void fn_8033FBF0();
 
     /* 0x28 */ boost::shared_ptr<Player::PlayerBase> m_player;
     /* 0x30 */ boost::shared_ptr<CharaColliBase> m_collider;
@@ -90,10 +90,10 @@ class HeatEffect : public Task {
 };
 SIZE_ASSERT(HeatEffect, 0x50);
 
-HeatEffect::HeatEffect(Task *parent, Player::BarrierImpl *barrier)
+HeatEffect::HeatEffect(Task *parent, Player::UnkBarrierImpl_8033DDC0 *barrier)
     : Task(parent), m_player(barrier->m_player) {
     m_name = "HeatEffect";
-    Setup();
+    fn_8033FF6C();
     fn_80076CA8(m_player->m_stateBits, 0x21);
 }
 
@@ -103,12 +103,12 @@ HeatEffect::~HeatEffect() {
 }
 
 void HeatEffect::Tick(float dt) {
-    UpdatePosition();
+    fn_8033FBF0();
     fn_80355260(&m_hits, 1);
     fn_8035511C(&m_hits);
 }
 
-void HeatEffect::OnAttack(AttackCallbackParam &param) {
+void HeatEffect::fn_8034038C(AttackCallbackParam &param) {
     if (!fn_80053538(param.field_0x8)) {
         if (fn_803553E8(&m_hits, param.field_0x8)) {
             param.field_0x8[0x30 - 0x8] = 1;
@@ -117,19 +117,19 @@ void HeatEffect::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void HeatEffect::OnAttackEnd(AttackCallbackParam &param) {}
+void HeatEffect::fn_80340388(AttackCallbackParam &param) {}
 
-void HeatEffect::Setup() {
+void HeatEffect::fn_8033FF6C() {
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &lbl_805E07A0, 0x40000, 3, 0,
-                             fn_800AADA4(m_player->m_charaSlots, 1), &lbl_805E07A0, s_radius);
+                             fn_800AADA4(m_player->m_charaSlots, 1), &lbl_805E07A0, lbl_805F0D44);
     m_collider->SetField2C(1);
     m_attack = fn_800C4374(manager, m_collider).lock();
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack) {
         fn_80054DD0(attack.get(), 3, 0x200, 1.0f,
-                    AttackCallback(boost::bind(&HeatEffect::OnAttack, this, _1)),
-                    AttackCallback(boost::bind(&HeatEffect::OnAttackEnd, this, _1)));
+                    AttackCallback(boost::bind(&HeatEffect::fn_8034038C, this, _1)),
+                    AttackCallback(boost::bind(&HeatEffect::fn_80340388, this, _1)));
         fn_800532F8(attack.get(),
                     fn_800959B0(*reinterpret_cast<void **>(m_player->field_0x244 + (0x248 - 0x244))));
     }
@@ -142,16 +142,16 @@ void HeatEffect::fn_8033FC58() {
     }
 }
 
-void HeatEffect::UpdatePosition() {
+void HeatEffect::fn_8033FBF0() {
     if (m_player->m_motion != 0 && m_collider.get() != 0) {
         Player::UnkMotionNode_800AA760 *node = fn_800AA760(m_player->m_motion, 1);
-        m_collider->SetCharInfo((CharInfo *)node->field_0x4);
+        m_collider->vf_0x3C((CharInfo *)node->field_0x4);
     }
 }
 
 } // namespace
 
 /* Creates the heat barrier's task under parent (called through Player::Barrier's kind table). */
-extern "C" Task *fn_8033FBA0(Task *parent, Player::BarrierImpl *barrier) {
+extern "C" Task *fn_8033FBA0(Task *parent, Player::UnkBarrierImpl_8033DDC0 *barrier) {
     return new HeatEffect(parent, barrier);
 }

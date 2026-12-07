@@ -18,7 +18,7 @@ class CharInfo;
 class LineTarget : public Target {
   public:
     LineTarget(const boost::weak_ptr<CharInfo> &owner, u32 flags);
-    virtual fn_80061F0C GetPosition(const Vec3f *from);
+    virtual fn_80061F0C vf_0x08(const Vec3f *from);
     virtual ~LineTarget();
 
     /* Sets the radius around the segment (name inferred). */

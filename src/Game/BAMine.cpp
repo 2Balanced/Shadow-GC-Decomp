@@ -126,27 +126,27 @@ class BAMine : public Gadget {
   public:
     BAMine(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BAMine();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802FFFDC(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_803003E8(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the target (name inferred). */
-    void UpdatePosition();
+    void fn_80300368();
     /* Drifts along the offset (name inferred). */
-    void Move(float dt);
+    void fn_803001A8(float dt);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80300060(CharCommand &command);
     /* The attack collision's callbacks: something touched the mine, and an attack (names
      * inferred). */
-    void OnTouch(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_803000E4(AttackCallbackParam &param);
+    void fn_803000FC(AttackCallbackParam &param);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECD10;
+    static const char *lbl_805ECD14;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -162,18 +162,18 @@ class BAMine : public Gadget {
 };
 SIZE_ASSERT(BAMine, 0x78);
 
-const char *BAMine::s_fileName = "BAMINE.BIN";
-const char *BAMine::s_taskName = "BAMine";
+const char *BAMine::lbl_805ECD10 = "BAMINE.BIN";
+const char *BAMine::lbl_805ECD14 = "BAMine";
 
 BAMine::BAMine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECD14;
     m_chara = fn_8015CD90(0x8E, 4);
     fn_8015CF7C(m_chara.px);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&BAMine::OnCommand, this, _1)));
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+                    boost::bind(&BAMine::fn_80300060, this, _1)));
+    fn_803003E8(owner);
+    m_model = fn_8015F800(1, lbl_805ECD10);
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.px, 0, m_chara);
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.px, 0);
@@ -181,19 +181,19 @@ BAMine::BAMine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
         collision->field_0x54 = 1;
         collision->m_kind = 1;
         collision->m_power = 1.0f;
-        collision->m_hitCallback = AttackCallback(boost::bind(&BAMine::OnTouch, this, _1));
+        collision->m_hitCallback = AttackCallback(boost::bind(&BAMine::fn_803000E4, this, _1));
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&BAMine::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&BAMine::fn_803000FC, this, _1));
     }
     m_target = fn_801E7128(m_chara, 0x880);
-    UpdatePosition();
+    fn_80300368();
 }
 
 BAMine::~BAMine() {
     fn_801E7108(&m_target);
 }
 
-void BAMine::Behave(float dt) {
+void BAMine::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -202,8 +202,8 @@ void BAMine::Behave(float dt) {
         m_state = 1;
         break;
     case 1:
-        Move(dt);
-        UpdatePosition();
+        fn_803001A8(dt);
+        fn_80300368();
         break;
     case 2:
         fn_8015A794(this);
@@ -218,9 +218,9 @@ void BAMine::Behave(float dt) {
     }
 }
 
-void BAMine::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void BAMine::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_803003E8(owner);
+    fn_80300368();
     Vec3f start;
     fn_800091EC(&start, &m_chara->m_position);
     Vec3f end(m_params.x, m_params.y, m_params.z);
@@ -229,7 +229,7 @@ void BAMine::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(fn_80020A20(segment, &start, &end), &lbl_805F06D8);
 }
 
-void BAMine::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BAMine::fn_803003E8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -248,7 +248,7 @@ void BAMine::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BAMine::UpdatePosition() {
+void BAMine::fn_80300368() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -262,7 +262,7 @@ void BAMine::UpdatePosition() {
     }
 }
 
-void BAMine::Move(float dt) {
+void BAMine::fn_803001A8(float dt) {
     if (!m_flags2.Test(0)) {
         m_time += dt;
         if (m_time > m_params.second) {
@@ -293,7 +293,7 @@ void BAMine::Move(float dt) {
     AssignVector(m_chara.px->m_position, fn_8040CDD0(&m_origin, &offset));
 }
 
-void BAMine::OnAttack(AttackCallbackParam &param) {
+void BAMine::fn_803000FC(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock()) {
@@ -306,13 +306,13 @@ void BAMine::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void BAMine::OnTouch(AttackCallbackParam &param) {
+void BAMine::fn_803000E4(AttackCallbackParam &param) {
     if (m_state == 1) {
         m_state = 3;
     }
 }
 
-void BAMine::OnCommand(CharCommand &command) {
+void BAMine::fn_80300060(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14:
         if (m_state == 1) {
@@ -329,14 +329,14 @@ void BAMine::OnCommand(CharCommand &command) {
 } // namespace BAMine
 
 extern "C" void fn_80300038(void) {
-    fn_8006B474(BAMine::BAMine::s_fileName, 1);
+    fn_8006B474(BAMine::BAMine::lbl_805ECD10, 1);
 }
 
 extern "C" void fn_80300034(void) {}
 
 namespace BAMine {
 
-void BAMine::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BAMine::fn_802FFFDC(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BAMine(parent, owner);
 }
@@ -352,6 +352,6 @@ static GadgetParamDesc lbl_8055AB34[] = {
 };
 
 GadgetClassDesc lbl_8055ABFC = {
-    "BA Mine", fn_80300038, fn_80300034, BAMine::BAMine::Instantiate, 0, 0, 0x17D5, 1, 0, 10,
+    "BA Mine", fn_80300038, fn_80300034, BAMine::BAMine::fn_802FFFDC, 0, 0, 0x17D5, 1, 0, 10,
     lbl_8055AB34,
 };

@@ -24,9 +24,9 @@ class SoundBase : public Task {
     virtual ~SoundBase();
     /* Plays sound index of the character's table, plays voice index, and plays voice index
      * returning its handle (names as in Game/PlayerNpcSound.cpp; meanings inferred). */
-    virtual void PlaySound(s32 index, s32 arg) = 0;
-    virtual void StopVoice(s32 index) = 0;
-    virtual UnkSoundHandle_801D3DC8 PlayVoice(s32 index, s32 arg) = 0;
+    virtual void vf_0x10(s32 index, s32 arg) = 0;
+    virtual void vf_0x14(s32 index) = 0;
+    virtual UnkSoundHandle_801D3DC8 vf_0x18(s32 index, s32 arg) = 0;
 
     /* Plays entry, offset by arg (0x802DBBE0; name inferred). */
     void fn_802DBBE0(const UnkSoundEntry_80305C50 *entry, int arg);

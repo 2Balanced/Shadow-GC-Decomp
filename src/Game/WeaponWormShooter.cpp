@@ -22,7 +22,7 @@
 #include "size_assert.h"
 
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -34,7 +34,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* The range of weapon type type (behaviour inferred from its use as the lock-on range). */
@@ -50,7 +50,7 @@ void fn_801D560C(void *sound, int id, int arg2, int arg3);
 /* The owner of a weapon (behaviour inferred). */
 boost::weak_ptr<CharInfo> fn_80065034(const Weapon::WeaponBase *weapon);
 /* Builds the shot of a weapon from a muzzle matrix toward a locked target (behaviour inferred). */
-ShotInfo fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
+UnkShotInfo_80051D10 fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
                      const boost::shared_ptr<LockonTarget> &target);
 }
 
@@ -65,8 +65,8 @@ class WormShooterBase : public Weapon::WeaponLockonBase {
                     const UnkWeaponEffectSet_80063428 *effects,
                     const UnkWeaponEffectSet_80063428 *markEffects);
     virtual ~WormShooterBase();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
     virtual bool vf_0x2C() {
         return 1;
     }
@@ -234,12 +234,12 @@ WormShooterBase::~WormShooterBase() {
     }
 }
 
-void WormShooterBase::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void WormShooterBase::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void WormShooterBase::Tick(float dt) {
+void WormShooterBase::vf_0x10(float dt) {
     fn_8005FAF0();
     m_model->fn_800632A0(dt);
     float range = fn_80051AC8(m_type);
@@ -265,13 +265,13 @@ void WormShooterBase::Tick(float dt) {
 }
 
 /* Plays the firing sound at the muzzle (name inferred; the type and owner are unused). */
-static void PlayFireSound(int type, const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner);
+static void fn_8027530C(int type, const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner);
 
 float WormShooterBase::vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index) {
     const Mtx34f *muzzle = m_model->fn_80063234(index + 1);
     m_fired = index + 1;
     fn_80051C34(m_type, fn_800690E4(this, muzzle, target));
-    PlayFireSound(m_type, muzzle, fn_80065034(this));
+    fn_8027530C(m_type, muzzle, fn_80065034(this));
     fn_8005F878(1);
     return 0.25f;
 }
@@ -280,7 +280,7 @@ void WormShooterBase::vf_0x30() {
     fn_801D560C(fn_80053164(), 0x2020, 0, 0);
 }
 
-static void PlayFireSound(int type, const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner) {
+static void fn_8027530C(int type, const Mtx34f *muzzle, const boost::weak_ptr<CharInfo> &owner) {
     Vec3f position;
 
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -317,7 +317,7 @@ static Weapon::Item *fn_802751C4() {
 
 // fn_80275174: worm fire effect
 static void fn_80275174(const Mtx34f *muzzle) {
-    PlayFireSound(0x15, muzzle, lbl_805EF980);
+    fn_8027530C(0x15, muzzle, lbl_805EF980);
 }
 
 /* WideWormShooter's callbacks (names inferred). */
@@ -350,7 +350,7 @@ static Weapon::Item *fn_8027502C() {
 
 // fn_80274FDC: wide fire effect
 static void fn_80274FDC(const Mtx34f *muzzle) {
-    PlayFireSound(0x16, muzzle, lbl_805EF980);
+    fn_8027530C(0x16, muzzle, lbl_805EF980);
 }
 
 /* BigWormShooter's callbacks (names inferred). */
@@ -383,7 +383,7 @@ static Weapon::Item *fn_80274E94() {
 
 // fn_80274E04: big fire effect
 static void fn_80274E04(const Mtx34f *muzzle) {
-    PlayFireSound(0x17, muzzle, lbl_805EF980);
+    fn_8027530C(0x17, muzzle, lbl_805EF980);
 }
 
 UnkWeaponTaskInfo lbl_8054D094 = {

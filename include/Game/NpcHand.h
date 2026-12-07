@@ -29,13 +29,13 @@ class NpcHand : public Task {
     virtual void Tick(float dt);
 
     /* Loads count hand models from the model resource (parts: their indices in it). */
-    void Load(void *model, const int *parts, int count, void *skeleton);
-    void Hide();
-    void Show();
+    void fn_80070C88(void *model, const int *parts, int count, void *skeleton);
+    void fn_80070C40();
+    void fn_80070C64();
     /* Selects the hands' pose for a motion. */
-    void SetPose(int pose);
+    void fn_80070CAC(int pose);
     /* Hands the hand models to a clump list. */
-    void AddClumps(UnkClumpList_8006CAE4 *list);
+    void fn_80070CD0(UnkClumpList_8006CAE4 *list);
 
 #ifdef NPCHAND_IMPLEMENTATION
     /* 0x28 */ boost::scoped_ptr<UnkNpcHandImpl_80071508> m_impl;

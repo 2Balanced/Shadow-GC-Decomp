@@ -47,8 +47,8 @@ class Implementor : public IKeyboardManagerImp {
   public:
     Implementor(int pad);
     virtual ~Implementor();
-    virtual bool Read(KeyboardState *keyboards, u32 count);
-    virtual void Flush();
+    virtual bool vf_0x0C(UnkKeyboardState_8040E04C *keyboards, u32 count);
+    virtual void vf_0x10();
 
     void fn_8040E3A0();
     void fn_8040E454(int button, u32 mask);
@@ -64,7 +64,7 @@ class Implementor : public IKeyboardManagerImp {
 
     /* 0x04 */ int m_pad;
     /* 0x08 */ Key m_keys[18];
-    /* 0xE0 */ KeyboardState m_state;
+    /* 0xE0 */ UnkKeyboardState_8040E04C m_state;
 };
 SIZE_ASSERT(Implementor, 0x100);
 
@@ -117,7 +117,7 @@ Implementor::Implementor(int pad) : m_pad(pad) {
 
 Implementor::~Implementor() {}
 
-bool Implementor::Read(KeyboardState *keyboards, u32 count) {
+bool Implementor::vf_0x0C(UnkKeyboardState_8040E04C *keyboards, u32 count) {
     UnkPad_8040DB6C *pad = fn_8040DB6C(fn_80009208(), m_pad);
     if (pad != 0) {
         u32 buttons = pad->m_state.m_down;
@@ -149,14 +149,14 @@ bool Implementor::Read(KeyboardState *keyboards, u32 count) {
     } else {
         Reset();
     }
-    memcpy(keyboards, &m_state, sizeof(KeyboardState));
+    memcpy(keyboards, &m_state, sizeof(UnkKeyboardState_8040E04C));
     for (u32 i = 1; i < count; i++) {
         keyboards[i].m_disconnected = 1;
     }
     return true;
 }
 
-void Implementor::Flush() {}
+void Implementor::vf_0x10() {}
 
 } // namespace Pad2Keyboard
 } // namespace Peripheral

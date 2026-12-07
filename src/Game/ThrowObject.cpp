@@ -85,7 +85,7 @@ Vec3f fn_8040CEE8(const Vec3f *vector);              /* normalised */
 Vec3f fn_8040CDA8(const Vec3f *vector, float scale); /* vector * scale */
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value); /* vector += value */
 /* A direction turned into the angles of a rotation (see BulletLaser.cpp). */
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 
 /* The collision world, a sphere from a centre and a radius, and the sweep of a sphere through the
  * world along velocity; it returns the hits that filter accepts, or null (see MeteorsHolder.cpp).
@@ -107,15 +107,15 @@ void fn_80026FB4(CollisionResultList *hits, int arg1);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* What the sweep's filter compares the candidates with (struct name invented; names inferred). */
-struct SweepFilter {
+struct UnkSweepFilter_8027DC44 {
     /* 0x0 */ u32 m_mask;                              /* the attributes that stop the sweep */
     /* 0x4 */ boost::shared_ptr<CharaColliBase> m_self; /* the collider the sweep ignores */
 };
 
 /* Accepts the candidates of the sweep: not the object's own collider, and of the others only those
  * with an attribute in the mask (name inferred). */
-static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
-    SweepFilter *filter = (SweepFilter *)candidate->m_data;
+static bool fn_8027DCC8(UnkCollisionCandidate_80021934 *candidate) {
+    UnkSweepFilter_8027DC44 *filter = (UnkSweepFilter_8027DC44 *)candidate->m_data;
     u32 mask = filter->m_mask;
     if (filter->m_self.get() != 0 && candidate->m_collider != 0 &&
         filter->m_self.get() == candidate->m_collider) {
@@ -129,7 +129,7 @@ static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
 
 /* Sweeps a sphere of radius from position along move, and moves position to where it stopped;
  * when it hit something, the hits go to the attack collision (name inferred). */
-static bool Sweep(Vec3f *position, const Vec3f *move, u32 mask, int arg,
+static bool fn_8027DAD0(Vec3f *position, const Vec3f *move, u32 mask, int arg,
                   const boost::shared_ptr<CharaColliBase> &self,
                   const boost::shared_ptr<CharaColliAttack> &attack, float radius) {
     void *world = fn_80020D40();
@@ -137,12 +137,12 @@ static bool Sweep(Vec3f *position, const Vec3f *move, u32 mask, int arg,
     fn_80021C04(&sphere, position, radius);
     Vec3f velocity;
     fn_800091EC(&velocity, move);
-    SweepFilter filter;
+    UnkSweepFilter_8027DC44 filter;
     filter.m_mask = mask;
     filter.m_self = self;
     CollisionResultList *hits;
     bool hit = false;
-    hits = fn_80021934(world, &sphere, &velocity, 3, arg, 0, AcceptHit, &filter, 0);
+    hits = fn_80021934(world, &sphere, &velocity, 3, arg, 0, fn_8027DCC8, &filter, 0);
     fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &velocity);
     if (hits != 0) {
         hit = true;
@@ -160,16 +160,16 @@ class ThrowObjectImpl {
     ~ThrowObjectImpl();
 
     /* Moves the object by dt (name inferred). */
-    void Move(float dt);
+    void fn_8027D994(float dt);
     /* Turns the rotation towards direction (name inferred). */
-    void UpdateRotation(const Vec3f &direction);
+    void fn_8027D928(const Vec3f &direction);
     /* Sweeps the last step; true when it hit something (name inferred). */
-    bool CheckHit(float dt);
+    bool fn_8027D844(float dt);
     /* Creates the attack collision for owner (name inferred). */
-    void SetupAttack(const boost::weak_ptr<CharInfo> &owner);
+    void fn_8027D574(const boost::weak_ptr<CharInfo> &owner);
     /* The attack collision's callbacks (names inferred). */
-    void OnAttackEnd(AttackCallbackParam &param);
-    void OnHit(AttackCallbackParam &param);
+    void fn_8027D1E8(AttackCallbackParam &param);
+    void fn_8027D240(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x00 */ boost::weak_ptr<CharaColliBase> m_collider;
@@ -197,26 +197,26 @@ ThrowObjectImpl::~ThrowObjectImpl() {
     }
 }
 
-void ThrowObjectImpl::Move(float dt) {
+void ThrowObjectImpl::fn_8027D994(float dt) {
     fn_804103E8(&m_position, &m_velocity, &m_acceleration, 0.0f, dt);
-    UpdateRotation(m_velocity);
+    fn_8027D928(m_velocity);
     m_distance += fn_8040D1B4(&m_position, &m_prevPosition);
 }
 
-void ThrowObjectImpl::UpdateRotation(const Vec3f &direction) {
+void ThrowObjectImpl::fn_8027D928(const Vec3f &direction) {
     if (!(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < 0.0001f)) {
-        Vec2f angles = fn_8040F760(direction);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(direction);
         m_rotation.x = angles.x;
         m_rotation.y = angles.y;
     }
 }
 
-bool ThrowObjectImpl::CheckHit(float dt) {
+bool ThrowObjectImpl::fn_8027D844(float dt) {
     Vec3f move;
     fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_position, &m_prevPosition));
     Vec3f position;
     fn_800091EC(&position, &m_prevPosition);
-    if (Sweep(&position, &move, 0xFFF3FFE7, 3, m_collider.lock(), m_attack, m_radius)) {
+    if (fn_8027DAD0(&position, &move, 0xFFF3FFE7, 3, m_collider.lock(), m_attack, m_radius)) {
         fn_800091D0(&m_position, &position);
         fn_800091D0(&m_velocity, &(const Vec3f &)fn_8040CDA8(&move, 1.0f / dt));
         return true;
@@ -224,19 +224,19 @@ bool ThrowObjectImpl::CheckHit(float dt) {
     return false;
 }
 
-void ThrowObjectImpl::SetupAttack(const boost::weak_ptr<CharInfo> &owner) {
-    m_attack = fn_8005A300(0, owner, 6.0f, boost::bind(&ThrowObjectImpl::OnHit, this, _1),
-                           boost::bind(&ThrowObjectImpl::OnAttackEnd, this, _1));
+void ThrowObjectImpl::fn_8027D574(const boost::weak_ptr<CharInfo> &owner) {
+    m_attack = fn_8005A300(0, owner, 6.0f, boost::bind(&ThrowObjectImpl::fn_8027D240, this, _1),
+                           boost::bind(&ThrowObjectImpl::fn_8027D1E8, this, _1));
 }
 
-void ThrowObjectImpl::OnHit(AttackCallbackParam &param) {
+void ThrowObjectImpl::fn_8027D240(AttackCallbackParam &param) {
     /* The direction and speed of the hit at 0x34 and 0x4C (meanings inferred; see BulletLaser.cpp). */
     fn_800091D0(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)),
                 &(const Vec3f &)fn_8040CEE8(&m_velocity));
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = fn_8040CF50(&m_velocity);
 }
 
-void ThrowObjectImpl::OnAttackEnd(AttackCallbackParam &param) {
+void ThrowObjectImpl::fn_8027D1E8(AttackCallbackParam &param) {
     if (m_attack.get() != 0) {
         /* What the attack hit at 0x8 (meaning inferred; see BulletLaser.cpp). */
         fn_800532F8(m_attack.get(), *reinterpret_cast<boost::weak_ptr<CharaColliAttack> *>(param.field_0x8));
@@ -265,11 +265,11 @@ ThrowObject::ThrowObject(const boost::weak_ptr<CharInfo> &thrower, const Vec3f &
     fn_800091D0(&m_impl->m_acceleration, &acceleration);
     m_impl->m_radius = radius;
     m_impl->m_range = range;
-    m_impl->UpdateRotation(velocity);
+    m_impl->fn_8027D928(velocity);
     if (!thrower.expired() && thrower.lock()->vf_0x24()) {
-        m_impl->SetupAttack(fn_800B75DC(thrower));
+        m_impl->fn_8027D574(fn_800B75DC(thrower));
     } else {
-        m_impl->SetupAttack(thrower);
+        m_impl->fn_8027D574(thrower);
     }
     m_impl->m_thrower = thrower;
 }
@@ -282,23 +282,23 @@ ThrowObject::~ThrowObject() {
 }
 
 void ThrowObject::Tick(float dt) {
-    m_impl->Move(dt);
-    if (m_impl->CheckHit(dt)) {
-        OnHit();
+    m_impl->fn_8027D994(dt);
+    if (m_impl->fn_8027D844(dt)) {
+        vf_0x14();
         m_flags |= 1;
     }
     if (m_impl->m_distance > m_impl->m_range) {
-        OnRangeEnd();
+        vf_0x10();
         m_flags |= 1;
     }
     fn_800091D0(&m_impl->m_prevPosition, &m_impl->m_position);
 }
 
-ThrowObjectPosition ThrowObject::GetPosition() {
+ThrowObjectPosition ThrowObject::fn_8027CE48() {
     return m_impl->m_position;
 }
 
-void ThrowObject::SetEffect(int id) {
+void ThrowObject::fn_8027CD80(int id) {
     if (!m_impl->m_effect.expired()) {
         m_impl->m_effect.lock()->Stop();
         m_impl->m_effect.reset();
@@ -306,9 +306,9 @@ void ThrowObject::SetEffect(int id) {
     m_impl->m_effect = fn_801D2BEC(0, &m_impl->m_position, &m_impl->m_rotation, id, 0);
 }
 
-void ThrowObject::OnRangeEnd() {}
+void ThrowObject::vf_0x10() {}
 
-void ThrowObject::OnHit() {}
+void ThrowObject::vf_0x14() {}
 
 // fn_8027CD50: get thrower
 boost::weak_ptr<CharInfo> ThrowObject::fn_8027CD50() {

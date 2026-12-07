@@ -39,13 +39,13 @@ s32 fn_80361F30(CTexList *texList, const void *data, u32 size, const char *direc
 
 using Chao::CSD::CTexList;
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in Game/TGi.h). */
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in Game/TGi.h). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -126,12 +126,12 @@ struct UnkBlockManage_8051CE88 {
 extern UnkBlockManage_8051CE88 *lbl_8051CE88[4];
 
 /* What the file system's load request takes (struct name unknown; as in Game/ResultTask.cpp). */
-struct Result2PRequest {
+struct UnkResult2PRequest_80350870 {
     /* 0x00 */ const char *m_path;
     /* 0x04 */ void *m_data;
     /* 0x08 */ u32 m_size;
     /* 0x0C */ void *m_user;
-    /* 0x10 */ void (*m_callback)(Result2PRequest *request);
+    /* 0x10 */ void (*m_callback)(UnkResult2PRequest_80350870 *request);
     /* 0x14 */ u32 field_0x14; /* not set here (the request is 0x18 bytes: Game/TBGRead.h) */
 };
 
@@ -163,18 +163,18 @@ const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* The file system, a load request to it, and the release of loaded data (as in
  * Game/ResultTask.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, Result2PRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkResult2PRequest_80350870 *request, int arg2);
 void fn_80049B34(void *data);
 /* CSD (behaviour inferred; see Game/TGi.h and Game/AdvCsdCache.cpp): a texture list of a type,
  * loading textures from memory into it, giving it to a project, loading a project from memory,
  * advancing and drawing a project, a scene by name, and the scene calls. */
 RCPtr<CTexList> fn_80362094(u32 type);
-void fn_8036C64C(Chao::CSD::CProject *project, const RCPtr<CTexList> &texList);
-void fn_8036DB70(Chao::CSD::CProject *project, void *data, u32 size, int arg3);
-void fn_8036DAD4(Chao::CSD::CProject *project);
-void fn_8036D94C(Chao::CSD::CProject *project);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
+void fn_8036C64C(Chao::CSD::UnkCProject_8003E808 *project, const RCPtr<CTexList> &texList);
+void fn_8036DB70(Chao::CSD::UnkCProject_8003E808 *project, void *data, u32 size, int arg3);
+void fn_8036DAD4(Chao::CSD::UnkCProject_8003E808 *project);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
 void fn_80367238(CScene *scene, const char *motion);
 void fn_80367140(CScene *scene, float speed);
 void fn_803659DC(CScene *scene, int arg1);
@@ -194,24 +194,24 @@ void fn_80173834(int arg0, float time);
 namespace StageAction {
 
 /* The load callbacks of the textures and of the project file (names inferred). */
-static void OnTexturesLoaded(Result2PRequest *request);
-static void fn_80350870(Result2PRequest *request);
+static void fn_80350898(UnkResult2PRequest_80350870 *request);
+static void fn_80350870(UnkResult2PRequest_80350870 *request);
 
 Result2PAction::Result2PAction() {
     fn_800A8D48(fn_80074194());
     fn_80203970(&lbl_8057D6A0.m_stageRecord, true);
     m_savedD1 = lbl_8057D6A0.field_0xD1;
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     m_render = fn_8004E24C(fn_80046178()->field_0x54);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Result2PAction::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Result2PAction::fn_803508C0, this, _1));
     m_project = 0;
-    Result2PRequest request;
+    UnkResult2PRequest_80350870 request;
     request.m_path = fn_800C02CC("csdFiles/2P_Result");
     request.m_data = 0;
     request.m_size = 0;
     request.m_user = this;
-    request.m_callback = OnTexturesLoaded;
+    request.m_callback = fn_80350898;
     fn_80045044(fn_800371D8(), &request, 1);
     m_texData = 0;
     m_texSize = 0;
@@ -284,12 +284,12 @@ Result2PAction::~Result2PAction() {
     }
 }
 
-void Result2PAction::Execute() {
+void Result2PAction::vf_0x08() {
     RCPtr<CScene> scene;
     if (m_project != 0) {
         fn_8036DAD4(m_project);
     } else if (m_texData != 0 && m_projectData != 0) {
-        m_project = new Chao::CSD::CProject;
+        m_project = new Chao::CSD::UnkCProject_8003E808;
         RCPtr<CTexList> texList = fn_80362094(0x2E525754);
         Chao::CSD::fn_80361F30(texList.Get(), m_texData, m_texSize, 0);
         fn_8036C64C(m_project, texList);
@@ -488,13 +488,13 @@ void Result2PAction::Execute() {
     }
 }
 
-void Result2PAction::Draw(RednerDrawArgs &args) {
+void Result2PAction::fn_803508C0(RednerDrawArgs &args) {
     if (m_project != 0) {
         fn_8036D94C(m_project);
     }
 }
 
-static void OnTexturesLoaded(Result2PRequest *request) {
+static void fn_80350898(UnkResult2PRequest_80350870 *request) {
     void *data = request->m_data;
     Result2PAction *action = (Result2PAction *)request->m_user;
     u32 size = request->m_size;
@@ -506,7 +506,7 @@ static void OnTexturesLoaded(Result2PRequest *request) {
 }
 
 // fn_80350870: on project loaded
-static void fn_80350870(Result2PRequest *request) {
+static void fn_80350870(UnkResult2PRequest_80350870 *request) {
     void *data = request->m_data;
     Result2PAction *action = (Result2PAction *)request->m_user;
     u32 size = request->m_size;

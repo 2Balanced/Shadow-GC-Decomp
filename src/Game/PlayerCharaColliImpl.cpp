@@ -128,6 +128,7 @@
 #include "Game/MathTypes.h"
 #include "Game/Player.h"
 #include "Game/PlayerMotionEvent.h"
+#include "Game/CollisionResultList.h"
 #include "boost/scoped_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
@@ -157,7 +158,7 @@ void fn_80014E1C(u32 *flags, int bit);
 void fn_8006127C(u32 *flags, int bit);
 bool fn_8006CD78(u32 *bits, int bit);
 float fn_8040D180(const void *a, const void *b); /* the distance between two positions */
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 float fn_8040CF50(const Vec3f *vector); /* length */
 Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b); /* a + b */
 Vec3f fn_8040CDA8(const Vec3f *vector, float scale);
@@ -218,8 +219,8 @@ inline Vec3f Scale(const Vec3f &vector, float scale) {
 
 /* The characters that belong to a player (Player::PlayerBase's word 0x254; see Player.h): two
  * slots it never collides with (meaning inferred). */
-struct UnkCharaSlots_800AADA4Fields {
-    bool Contains(const boost::shared_ptr<CharInfo> &chara) {
+struct UnkCharaSlots_800AADA4Fields_80095EC4 {
+    bool fn_80095EC4(const boost::shared_ptr<CharInfo> &chara) {
         if (m_slots[0] == chara) {
             return true;
         }
@@ -230,7 +231,7 @@ struct UnkCharaSlots_800AADA4Fields {
     /* 0x08 */ boost::shared_ptr<CharInfo> m_slots[2];
 };
 
-#define Slots(player) reinterpret_cast<UnkCharaSlots_800AADA4Fields *>((player)->m_charaSlots)
+#define Slots(player) reinterpret_cast<UnkCharaSlots_800AADA4Fields_80095EC4 *>((player)->m_charaSlots)
 
 /* The parts of AttackCallbackParam read here (layout as in Game/CharaColliAttack.h). */
 inline Vec3f &AttackDirection(AttackCallbackParam &param) {
@@ -254,17 +255,17 @@ class PlayerCharaColliImpl {
     PlayerCharaColliImpl(const boost::shared_ptr<PlayerBase> &player);
     ~PlayerCharaColliImpl();
 
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80095C24(AttackCallbackParam &param);
     boost::weak_ptr<CharaColliAttack> fn_80095F54() const;
-    boost::shared_ptr<CharaColliBase> GetBody() const;
+    boost::shared_ptr<CharaColliBase> fn_80095F78() const;
     boost::weak_ptr<CharInfo> fn_80095F9C() const;
     void fn_80095FC0();
-    void SetTarget(const boost::weak_ptr<CharInfo> &target);
-    void Update();
+    void fn_80095FE4(const boost::weak_ptr<CharInfo> &target);
+    void fn_80096008();
     int fn_8009643C() const;
     void fn_800964BC(bool attacking);
-    void TurnOff();
-    void TurnOn();
+    void fn_80096570();
+    void fn_800965A4();
 
     /* 0x00 */ boost::shared_ptr<PlayerBase> m_player;
     /* 0x08 */ boost::weak_ptr<CharInfo> m_nearest; /* the character found by Update */
@@ -433,7 +434,7 @@ extern "C" inline s32 fn_80099080(void *object) {
 
 /* The hits of a test (class name unknown; constructor 0x800270CC, destructor 0x80026FB4 and its
  * clear 0x80026A40; see Game/VehicleColliMove.cpp). */
-struct CollisionResultList;
+using SonicteamUSA::System::Collision::CollisionResultList;
 
 extern "C" {
 CollisionResultList *fn_800270CC(CollisionResultList *list);
@@ -491,9 +492,9 @@ struct UnkColliMoveContact_803334A4 {
     UnkColliMoveContact_803334A4();
     ~UnkColliMoveContact_803334A4();
 
-    void Set(const boost::weak_ptr<CharInfo> &charInfo, const boost::weak_ptr<CharaColliBase> &collider,
+    void fn_80333354(const boost::weak_ptr<CharInfo> &charInfo, const boost::weak_ptr<CharaColliBase> &collider,
              SonicteamUSA::System::Range::RangeBase *object);
-    void Reset();
+    void fn_80333314();
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -652,7 +653,7 @@ template <> inline void weak_ptr<CharaColliBaseCharInfo>::reset() {
 } // namespace boost
 
 /* Accepts a candidate hit of a collision test (name inferred). */
-static bool AcceptHit(const UnkPlayerColliCandidate_80099088 *candidate) {
+static bool fn_80099088(const UnkPlayerColliCandidate_80099088 *candidate) {
     CharaColliBase *collider;
     const UnkPlayerColliFilter_80097E74 *filter = candidate->m_filter;
     if (candidate->m_attributes & filter->m_exclude) {
@@ -724,7 +725,7 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
     CopyVector(best, lbl_805E07A0);
     float bestGrounds = 0.0f;
     if (contact != 0) {
-        contact->Reset();
+        contact->fn_80333314();
     }
     /* The filter's address as a local: the call's argument is then set up with the copies. */
     const UnkPlayerColliFilter_80097E74 *pf = &filter;
@@ -736,7 +737,7 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
         }
         Vec3f start;
         CopyVector(start, move);
-        hits = fn_80021934(world, &sphere, &move, 3, 2, previous, AcceptHit, pf, 0);
+        hits = fn_80021934(world, &sphere, &move, 3, 2, previous, fn_80099088, pf, 0);
         if (previous != 0) {
             fn_80026FB4(previous, 1);
             previous = 0;
@@ -825,14 +826,14 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
                     owner = fn_800586EC(charCollider.get());
                 }
                 if (contact != 0 && !owner.expired()) {
-                    contact->Set(owner, fn_800587A0(node), node->m_collider);
+                    contact->fn_80333354(owner, fn_800587A0(node), node->m_collider);
                 }
-                if (PlayerCollisionEventCallback(self).IsSet()) {
+                if (PlayerCollisionEventCallback(self).fn_8009904C()) {
                     Player::CollisionEventArgs args;
                     args.m_player = *player;
                     args.m_contact = node;
                     args.m_chara = owner;
-                    PlayerCollisionEventCallback(player->px).Call(args);
+                    PlayerCollisionEventCallback(player->px).fn_80098F8C(args);
                 }
             }
             if (pushes > 1.0f) {
@@ -951,7 +952,7 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;
         fn_80021C04(&sphere, reinterpret_cast<Vec3f *>(&point), reach);
-        hits = fn_80021CA4(world, &sphere, 1, 2, AcceptHit, self, &list);
+        hits = fn_80021CA4(world, &sphere, 1, 2, fn_80099088, self, &list);
         if (hits != 0) {
             object = fn_8002735C(hits)->m_object;
             if (fn_80097D0C(object) < radius) {
@@ -967,7 +968,7 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
         UnkColliContactIter_8001EDFC it(fn_8001EE04(&list));
         /* The object variable holds the filter for the contact loop (see Game/VehicleColliMove.cpp's
          * Settle): a later web of it takes the lis/addi without a copy. */
-        object = reinterpret_cast<void *>(AcceptHit);
+        object = reinterpret_cast<void *>(fn_80099088);
         for (; (node = it.m_node) != fn_8001EDEC(&list); fn_80027374(&it, 0)) {
             touched = node->m_object;
             Line line;
@@ -1061,7 +1062,7 @@ extern "C" float fn_800979E8(boost::shared_ptr<PlayerBase> *player, Vec3f *posit
         filter.m_ignore.insert(filter.m_ignore.end(), ignore->begin(), ignore->end());
     }
     void *object;
-    UnkColliContactNode_800587A0 *hit = fn_80021E24(fn_80020D40(), line, 3, arg10, AcceptHit, &filter);
+    UnkColliContactNode_800587A0 *hit = fn_80021E24(fn_80020D40(), line, 3, arg10, fn_80099088, &filter);
     if (hit != 0) {
         object = hit->m_object;
         float distance = fn_80097D0C(object);
@@ -1339,9 +1340,9 @@ PlayerCharaColliImpl::PlayerCharaColliImpl(const boost::shared_ptr<PlayerBase> &
     m_attack = fn_800C4374(manager, m_body);
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
-        fn_80096B64(attack.get(), 0, AttackCallback(boost::bind(&PlayerCharaColliImpl::OnAttack, this, _1)));
+        fn_80096B64(attack.get(), 0, AttackCallback(boost::bind(&PlayerCharaColliImpl::fn_80095C24, this, _1)));
     }
-    TurnOff();
+    fn_80096570();
 }
 
 PlayerCharaColliImpl::~PlayerCharaColliImpl() {
@@ -1350,12 +1351,12 @@ PlayerCharaColliImpl::~PlayerCharaColliImpl() {
     }
 }
 
-void PlayerCharaColliImpl::TurnOn() {
-    m_body->TurnOn(-1);
+void PlayerCharaColliImpl::fn_800965A4() {
+    m_body->vf_0x0C(-1);
 }
 
-void PlayerCharaColliImpl::TurnOff() {
-    m_body->TurnOff(-1);
+void PlayerCharaColliImpl::fn_80096570() {
+    m_body->vf_0x10(-1);
 }
 
 // fn_800964BC: set attacking
@@ -1389,7 +1390,7 @@ int PlayerCharaColliImpl::fn_8009643C() const {
  * manager r30, this r29). The distance call takes the player as px, read in place after the
  * candidate's get() (probes/Game_PlayerCharaColliImpl_W43b.py). */
 #pragma opt_dead_assignments off
-void PlayerCharaColliImpl::Update() {
+void PlayerCharaColliImpl::fn_80096008() {
     UnkColliContacts_8001EE04 *contacts;
     void *manager;
     fn_8006127C(&Fields(m_player.get())->m_touched, 5);
@@ -1408,7 +1409,7 @@ void PlayerCharaColliImpl::Update() {
              fn_80027374(&it, 0)) {
             boost::weak_ptr<CharaColliBase> hit = fn_800587A0(it.m_node);
             boost::shared_ptr<CharInfo> chara = fn_800C4568(manager, hit).lock();
-            if (chara.get() != 0 && !Slots(m_player.get())->Contains(chara)) {
+            if (chara.get() != 0 && !Slots(m_player.get())->fn_80095EC4(chara)) {
                 switch (chara->fn_802380AC()) {
                 case 0x72:
                     break;
@@ -1459,15 +1460,15 @@ void PlayerCharaColliImpl::Update() {
     Vec3f moved;
     fn_800091EC(&moved, &(const Vec3f &)Subtract(&m_player->m_position,
                                                    &Fields(m_player.get())->m_lastPosition));
-    Vec2f angles = fn_8040F760(moved);
+    UnkVec2f_8000A9E8 angles = fn_8040F760(moved);
     Vec3f rotation(angles.x, angles.y, 0.0f);
-    m_body->SetCharInfo(reinterpret_cast<CharInfo *>(&center));
-    m_body->SetRotation(&rotation);
-    m_body->SetSize(1.1f * RadiusOf(m_player.get()), 0.0f, fn_8040CF50(&moved) / 2.0f, -2);
+    m_body->vf_0x3C(reinterpret_cast<CharInfo *>(&center));
+    m_body->vf_0x40(&rotation);
+    m_body->vf_0x48(1.1f * RadiusOf(m_player.get()), 0.0f, fn_8040CF50(&moved) / 2.0f, -2);
 }
 #pragma opt_dead_assignments reset
 
-void PlayerCharaColliImpl::SetTarget(const boost::weak_ptr<CharInfo> &target) {
+void PlayerCharaColliImpl::fn_80095FE4(const boost::weak_ptr<CharInfo> &target) {
     m_target = target;
 }
 
@@ -1481,7 +1482,7 @@ boost::weak_ptr<CharInfo> PlayerCharaColliImpl::fn_80095F9C() const {
     return m_nearest;
 }
 
-boost::shared_ptr<CharaColliBase> PlayerCharaColliImpl::GetBody() const {
+boost::shared_ptr<CharaColliBase> PlayerCharaColliImpl::fn_80095F78() const {
     return m_body;
 }
 
@@ -1493,12 +1494,12 @@ boost::weak_ptr<CharaColliAttack> PlayerCharaColliImpl::fn_80095F54() const {
 /* Answers an attack that reaches the player's attack collision: attacks of the player itself, of
  * the characters that belong to it and of its own team are ignored (8); otherwise the player is
  * hurt (1). */
-void PlayerCharaColliImpl::OnAttack(AttackCallbackParam &param) {
+void PlayerCharaColliImpl::fn_80095C24(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock();
     if (attack.get() != 0) {
         boost::shared_ptr<CharInfo> owner = attack->m_owner.lock();
         if (owner.get() != 0) {
-            if (owner == m_player || Slots(m_player.get())->Contains(owner)) {
+            if (owner == m_player || Slots(m_player.get())->fn_80095EC4(owner)) {
                 param.m_result = 8;
                 return;
             }
@@ -1535,7 +1536,7 @@ void PlayerCharaColliImpl::OnAttack(AttackCallbackParam &param) {
         return;
     }
     if (param.m_damage > 0.0f) {
-        m_player->PushCommand(new DamageCommand(AttackDirection(param), 4, 10.0f));
+        m_player->vf_0x10(new DamageCommand(AttackDirection(param), 4, 10.0f));
     }
     param.m_result = 1;
 }
@@ -1550,11 +1551,11 @@ UnkPlayerPart_80095BD4::~UnkPlayerPart_80095BD4() {}
 extern "C" {
 
 void fn_80095AF4(UnkPlayerPart_80095BD4 *colli) {
-    colli->m_impl->TurnOn();
+    colli->m_impl->fn_800965A4();
 }
 
 void fn_80095AD0(UnkPlayerPart_80095BD4 *colli) {
-    colli->m_impl->TurnOff();
+    colli->m_impl->fn_80096570();
 }
 
 void fn_80095AAC(UnkPlayerPart_80095BD4 *colli, bool attacking) {
@@ -1562,11 +1563,11 @@ void fn_80095AAC(UnkPlayerPart_80095BD4 *colli, bool attacking) {
 }
 
 void fn_80095A88(UnkPlayerPart_80095BD4 *colli) {
-    colli->m_impl->Update();
+    colli->m_impl->fn_80096008();
 }
 
 void fn_80095A64(UnkPlayerPart_80095BD4 *colli, const boost::weak_ptr<CharInfo> &target) {
-    colli->m_impl->SetTarget(target);
+    colli->m_impl->fn_80095FE4(target);
 }
 
 void fn_80095A40(UnkPlayerPart_80095BD4 *colli) {
@@ -1578,7 +1579,7 @@ boost::weak_ptr<CharInfo> fn_80095A10(UnkPlayerPart_80095BD4 *colli) {
 }
 
 boost::shared_ptr<CharaColliBase> fn_800959E0(UnkPlayerPart_80095BD4 *colli) {
-    return colli->m_impl->GetBody();
+    return colli->m_impl->fn_80095F78();
 }
 
 boost::weak_ptr<CharaColliAttack> fn_800959B0(UnkPlayerPart_80095BD4 *colli) {

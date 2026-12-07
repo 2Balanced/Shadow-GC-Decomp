@@ -96,7 +96,7 @@ int fn_80172E24(const char *name) {
     return -1;
 }
 
-int UnkEventCharaList_80172D4C::GetPart(const char *name) {
+int UnkEventCharaList_80172D4C::fn_80172D90(const char *name) {
     int i;
     const char *base = fn_802DFAB4(fn_801702E4(), name);
     for (i = 1; i < 4; i++) {
@@ -117,10 +117,10 @@ UnkEventCharaList_80172D4C::UnkEventCharaList_80172D4C() {
 }
 
 UnkEventCharaList_80172D4C::~UnkEventCharaList_80172D4C() {
-    Clear();
+    fn_80172C98();
 }
 
-void UnkEventCharaList_80172D4C::Clear() {
+void UnkEventCharaList_80172D4C::fn_80172C98() {
     UnkEventCharaModel *model;
     for (int i = 0; i < 64; i++) {
         model = &m_models[i];
@@ -132,29 +132,29 @@ void UnkEventCharaList_80172D4C::Clear() {
     }
 }
 
-bool UnkEventCharaList_80172D4C::IsLoading() {
+bool UnkEventCharaList_80172D4C::fn_80172C30() {
     for (int i = 0; i < 64; i++) {
-        if (m_models[i].m_model != 0 && m_models[i].m_model->IsLoading()) {
+        if (m_models[i].m_model != 0 && m_models[i].m_model->fn_8016FEC4()) {
             return true;
         }
     }
     return false;
 }
 
-bool UnkEventCharaList_80172D4C::Load(UnkOneFile_8004CFB0 *archive, int index) {
+bool UnkEventCharaList_80172D4C::fn_801729F0(UnkOneFile_8004CFB0 *archive, int index) {
     const char *name = fn_8004CA28(archive, index);
     if (IsExtension(name, ".DFF")) {
-        UnkEventCharaModel *model = Find(name);
-        model->m_model->LoadClump(archive, index);
+        UnkEventCharaModel *model = fn_801726A0(name);
+        model->m_model->fn_80170730(archive, index);
         model->m_model->m_layer = lbl_804C39E0[fn_80172E24(name)].m_kind;
         model->m_model->m_brightness = lbl_804C39E0[fn_80172E24(name)].m_brightness;
     } else if (IsExtension(fn_8004CA28(archive, index), ".MTN")) {
-        UnkEventCharaModel *model = Find(name);
-        model->m_model->LoadMotion(archive, index, fn_80172868(name), fn_80329524(name));
+        UnkEventCharaModel *model = fn_801726A0(name);
+        model->m_model->fn_80170540(archive, index, fn_80172868(name), fn_80329524(name));
     } else if (IsExtension(fn_8004CA28(archive, index), ".BON")) {
-        Find(name)->m_model->fn_801703EC(archive, index);
+        fn_801726A0(name)->m_model->fn_801703EC(archive, index);
     } else if (IsExtension(fn_8004CA28(archive, index), ".DMA")) {
-        Find(name)->m_model->fn_8017061C(archive, index);
+        fn_801726A0(name)->m_model->fn_8017061C(archive, index);
     } else {
         return false;
     }
@@ -181,7 +181,7 @@ void UnkEventCharaList_80172D4C::fn_80172930() {
             target = 0;
         found:
             if (target != 0) {
-                model->m_model->Follow(target, 30);
+                model->m_model->fn_8016F7D0(target, 30);
             }
         }
     }
@@ -236,7 +236,7 @@ inline char *CopyCharaName(const char *name) {
 /* The character's kind is stored through m_models[free] (wave 53): its store then waits for the
  * address and GetPart's argument is set before this, as in retail (through model, the front end
  * moves this first). */
-UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
+UnkEventCharaModel *UnkEventCharaList_80172D4C::fn_801726A0(const char *name) {
     UnkEventCharaModel *model;
     int i;
     int free;
@@ -262,38 +262,38 @@ UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
     model = &m_models[free];
     strcpy(model->m_name, copy);
     m_models[free].m_chara = fn_80172E24(copy);
-    model->m_part = GetPart(copy);
+    model->m_part = fn_80172D90(copy);
     fn_80049B34(copy);
     m_models[free].m_model = new UnkEventModel_80170A9C(model->m_name, m_scene);
     return model;
 }
 
-void UnkEventCharaList_80172D4C::SetVisible(bool visible) {
+void UnkEventCharaList_80172D4C::fn_8017262C(bool visible) {
     for (int i = 0; i < 64; i++) {
         UnkEventCharaModel *model = &m_models[i];
         if (model->m_name[0] != 0 && model->m_model != 0) {
             if (visible) {
-                model->m_model->Show();
+                model->m_model->fn_8016F88C();
             } else {
-                model->m_model->Hide();
+                model->m_model->fn_8016F7F4();
             }
         }
     }
 }
 
-void UnkEventCharaList_80172D4C::Update(float time) {
+void UnkEventCharaList_80172D4C::fn_80172560(float time) {
     m_previousTime = m_time;
     m_time = time;
     for (int i = 0; i < 64; i++) {
         UnkEventCharaModel *model = &m_models[i];
         if (model->m_name[0] != 0 && model->m_model != 0 && model->m_part == 0) {
-            model->m_model->Update(m_previousTime, m_time);
+            model->m_model->fn_8016FAAC(m_previousTime, m_time);
         }
     }
     for (int i = 0; i < 64; i++) {
         UnkEventCharaModel *model = &m_models[i];
         if (model->m_name[0] != 0 && model->m_model != 0 && model->m_part != 0) {
-            model->m_model->Update(m_previousTime, m_time);
+            model->m_model->fn_8016FAAC(m_previousTime, m_time);
         }
     }
 }

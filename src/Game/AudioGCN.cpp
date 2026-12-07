@@ -137,7 +137,7 @@ AudioGCN::AudioGCN() {
             vf_0x58(0);
         }
     }
-    m_state.Start();
+    m_state.fn_801F1E24();
 }
 
 AudioGCN::~AudioGCN() {
@@ -221,7 +221,7 @@ bool AudioGCN::vf_0x1C(int group, int arg2) {
         }
         break;
     }
-    m_state.Start();
+    m_state.fn_801F1E24();
     return loaded;
 }
 
@@ -429,7 +429,7 @@ void UnkAudioState_801F1E24::fn_801F1E88() {
     m_current = 0;
 }
 
-void UnkAudioState_801F1E24::Start() {
+void UnkAudioState_801F1E24::fn_801F1E24() {
     if (!m_playing) {
         fn_8043F240(0, 0);
         fn_801F1E88();

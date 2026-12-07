@@ -37,11 +37,11 @@ class CameraModeStop : public CameraMode {
   public:
     CameraModeStop(UnkCameraOwner_8000E9BC *owner, int screen) : CameraMode(owner, screen) {}
 
-    static CameraMode *Create(UnkCameraOwner_8000E9BC *owner, int screen);
+    static CameraMode *fn_800092D4(UnkCameraOwner_8000E9BC *owner, int screen);
 
-    virtual int GetModeId();
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual int vf_0x08();
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
     virtual ~CameraModeStop();
 };
@@ -70,7 +70,7 @@ inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
 
 CameraModeStop::~CameraModeStop() {}
 
-void CameraModeStop::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {}
+void CameraModeStop::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {}
 
 extern "C" {
 
@@ -95,16 +95,16 @@ inline const UnkCameraState_8000AA70 *fn_80009370(UnkCameraManager_80009548 *man
 
 } // extern "C"
 
-void CameraModeStop::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeStop::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     fn_8000A544(fn_8000DA1C(this), fn_80009370(fn_80009548(), 0));
 }
 
 void CameraModeStop::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeStop::Create(UnkCameraOwner_8000E9BC *owner, int screen) {
+CameraMode *CameraModeStop::fn_800092D4(UnkCameraOwner_8000E9BC *owner, int screen) {
     return new CameraModeStop(owner, screen);
 }
 
-int CameraModeStop::GetModeId() {
+int CameraModeStop::vf_0x08() {
     return -0x400;
 }

@@ -190,15 +190,15 @@ class CityLaser {
 
     /* Method names are inferred. */
     /* Waits, counts down and fires. */
-    void Update(float dt);
+    void fn_800E10AC(float dt);
     /* Copies the owner's position and switch id again. */
-    void Reload(UnkPlacement_800C9CD0 *owner);
+    void fn_800E1050(UnkPlacement_800C9CD0 *owner);
     /* Leaves the current state and enters state: 1 counting down, 2 warming up, 3 firing, 4 done. */
-    void SetState(int state);
+    void fn_800E0C3C(int state);
     /* Places the model. */
-    void RebuildTransform();
+    void fn_800E0BEC();
     /* Draws the range and the beam. */
-    void DrawRange();
+    void fn_800E0A84();
 
     /* Sets off the mode's explosion at position. */
     void Explode(const Vec3f &position) {
@@ -236,19 +236,19 @@ class CityLaserHolder : public Gadget {
   public:
     CityLaserHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CityLaserHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11, with its laser (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800E091C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's parameters. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800E0590(UnkPlacement_800C9CD0 *owner);
     /* Creates a new laser. */
     void fn_800E05D8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5130;
 
     /* 0x30 */ boost::shared_ptr<CityLaser> m_laser;
     /* 0x38 */ CityLaserParams m_params;
@@ -256,7 +256,7 @@ class CityLaserHolder : public Gadget {
 };
 SIZE_ASSERT(CityLaserHolder, 0x48);
 
-const char *CityLaserHolder::s_taskName = "CityLaserHolder";
+const char *CityLaserHolder::lbl_805E5130 = "CityLaserHolder";
 
 CityLaser::CityLaser(CityLaserHolder *holder, UnkPlacement_800C9CD0 *owner)
     : m_holder(holder), m_mode(&lbl_804B8290[m_holder->m_params.mode]), m_state(0) {
@@ -273,14 +273,14 @@ CityLaser::CityLaser(CityLaserHolder *holder, UnkPlacement_800C9CD0 *owner)
 
 CityLaser::~CityLaser() {}
 
-void CityLaser::Update(float dt) {
+void CityLaser::fn_800E10AC(float dt) {
     switch (m_state) {
     case 0: {
         boost::shared_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588).lock();
         if (player.get() != 0) {
             Vector3 offset = Subtract(&player->m_position, &m_chara->m_position);
             if (fn_8040CF50(AsVec3f(offset)) < m_holder->m_params.length) {
-                SetState(1);
+                fn_800E0C3C(1);
             }
         }
         break;
@@ -289,16 +289,16 @@ void CityLaser::Update(float dt) {
         m_timer -= dt;
         if (m_timer < 0.0f) {
             if (m_holder->m_params.mode == 0) {
-                SetState(2);
+                fn_800E0C3C(2);
             } else {
-                SetState(3);
+                fn_800E0C3C(3);
             }
         }
         break;
     case 2: {
         boost::shared_ptr<_stMtnPlayWork> work = fn_801602B4(m_model.get(), 0).lock();
         if (work.get() != 0 && fn_80416F28(work.get(), 0, 3, 1) != 0) {
-            SetState(3);
+            fn_800E0C3C(3);
         }
         break;
     }
@@ -306,7 +306,7 @@ void CityLaser::Update(float dt) {
         boost::shared_ptr<_stMtnPlayWork> work = fn_801602B4(m_model.get(), 1).lock();
         if (work.get() != 0) {
             if (fn_80416F28(work.get(), 0, 3, 1) != 0) {
-                SetState(4);
+                fn_800E0C3C(4);
             } else {
                 UnkColliContacts_8001EE04 *contacts;
                 if (m_collider.get() != 0) {
@@ -369,15 +369,15 @@ void CityLaser::Update(float dt) {
     }
 }
 
-void CityLaser::Reload(UnkPlacement_800C9CD0 *owner) {
+void CityLaser::fn_800E1050(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9E60(owner, &m_switchId);
-    RebuildTransform();
-    DrawRange();
+    fn_800E0BEC();
+    fn_800E0A84();
     m_model->fn_80162EF4();
 }
 
-void CityLaser::SetState(int state) {
+void CityLaser::fn_800E0C3C(int state) {
     switch (m_state) {
     case 2:
         if (m_particle.get() != 0) {
@@ -407,7 +407,7 @@ void CityLaser::SetState(int state) {
         m_model->fn_80162A68(0, 0);
         m_model->fn_80160C28(0);
         m_model->fn_80160B18(0);
-        RebuildTransform();
+        fn_800E0BEC();
         m_particle = fn_80166AF4();
         {
             UnkParticleAttach_80169D00 attach;
@@ -430,7 +430,7 @@ void CityLaser::SetState(int state) {
                                  AsVec3f(rotation), halfLength, lbl_805EE864, 0);
         fn_801690D0(fn_800CB69C(), m_switchId, 1);
         Explode(m_chara->m_position);
-        RebuildTransform();
+        fn_800E0BEC();
         if (m_mode->particles) {
             m_particle = fn_80166AF4();
             UnkParticleAttach_80169D00 attach;
@@ -447,7 +447,7 @@ void CityLaser::SetState(int state) {
     m_state = state;
 }
 
-void CityLaser::RebuildTransform() {
+void CityLaser::fn_800E0BEC() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -455,7 +455,7 @@ void CityLaser::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void CityLaser::DrawRange() {
+void CityLaser::fn_800E0A84() {
     fn_802E0E84(&m_chara->m_position, reinterpret_cast<const UnkColor_8040D2D8 *>(&lbl_805F06D8),
                 m_holder->m_params.length);
     fn_802E0E84(&m_chara->m_position, &UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 50.0f);
@@ -476,8 +476,8 @@ void CityLaser::DrawRange() {
 }
 
 CityLaserHolder::CityLaserHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
-    ReadPlacement(owner);
+    m_name = lbl_805E5130;
+    fn_800E0590(owner);
 }
 
 CityLaserHolder::~CityLaserHolder() {}
@@ -488,14 +488,14 @@ extern "C" void fn_800E0984(void) {
 
 extern "C" void fn_800E0980(void) {}
 
-void CityLaserHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CityLaserHolder::fn_800E091C(UnkPlacement_800C9CD0 *owner) {
     CityLaserHolder *holder = new CityLaserHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
     holder->fn_800E05D8(owner);
 }
 
-void CityLaserHolder::Behave(float dt) {
+void CityLaserHolder::vf_0x10(float dt) {
     if (m_laser.get() != 0) {
-        m_laser->Update(dt);
+        m_laser->fn_800E10AC(dt);
         if (m_laser->m_state == 4) {
             fn_8015A794(this);
             m_flags |= 1;
@@ -503,14 +503,14 @@ void CityLaserHolder::Behave(float dt) {
     }
 }
 
-void CityLaserHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityLaserHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     CityLaserParams previous = m_params;
-    ReadPlacement(owner);
+    fn_800E0590(owner);
     if (previous.mode != m_params.mode) {
         fn_800E05D8(owner);
     }
     if (m_laser.get() != 0) {
-        m_laser->Reload(owner);
+        m_laser->fn_800E1050(owner);
     }
 }
 
@@ -519,7 +519,7 @@ void CityLaserHolder::fn_800E05D8(UnkPlacement_800C9CD0 *owner) {
     m_laser = boost::shared_ptr<CityLaser>(new CityLaser(this, owner));
 }
 
-void CityLaserHolder::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityLaserHolder::fn_800E0590(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.length = 10.0f * m_params.length;
 }
@@ -532,7 +532,7 @@ static GadgetParamDesc lbl_80524000[] = {
 };
 
 GadgetClassDesc lbl_805240A0 = {
-    "CityLaser", fn_800E0984, fn_800E0980, CityLaserHolder::Instantiate, 0, 0, 0x3EA, 1, 0, 10,
+    "CityLaser", fn_800E0984, fn_800E0980, CityLaserHolder::fn_800E091C, 0, 0, 0x3EA, 1, 0, 10,
     lbl_80524000,
 };
 

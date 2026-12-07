@@ -130,15 +130,15 @@ class UnkModel_802DB4D0 {
     ~UnkModel_802DB4D0();
 
     /* Names inferred. */
-    const Mtx34f *GetNodeMatrix(int index);
-    void Tick();
-    void LoadClump(const ModelDesc *desc);
-    void SetMotionNode(int node, int motion);
-    void PlayMotions(int motion, int next, float blend);
-    void UpdateFrame();
+    const Mtx34f *fn_802DB3FC(int index);
+    void fn_802DB3C8();
+    void fn_802DB2FC(const ModelDesc *desc);
+    void fn_802DB204(int node, int motion);
+    void fn_802DB03C(int motion, int next, float blend);
+    void fn_802DAF04();
     void fn_802DAE5C(const ModelDesc *desc);
-    void UpdateNodes();
-    void SetupNodes(const ModelDesc *desc);
+    void fn_802DADE8();
+    void fn_802DAC70(const ModelDesc *desc);
     void fn_802DABEC();
 
     void PlayMotion(int motion, float blend) {
@@ -235,9 +235,9 @@ UnkModel_802DB4D0::UnkModel_802DB4D0(const boost::shared_ptr<Diablon> &owner,
     m_motionCount = 0;
     m_motions = 0;
     m_nodeCount = 0;
-    LoadClump(desc);
+    fn_802DB2FC(desc);
     fn_802DAE5C(desc);
-    SetupNodes(desc);
+    fn_802DAC70(desc);
     PlayMotion(0, 0.0f);
 }
 
@@ -261,16 +261,16 @@ UnkModel_802DB4D0::~UnkModel_802DB4D0() {
     }
 }
 
-const Mtx34f *UnkModel_802DB4D0::GetNodeMatrix(int index) {
+const Mtx34f *UnkModel_802DB4D0::fn_802DB3FC(int index) {
     return &m_nodes[index].m_matrix;
 }
 
-void UnkModel_802DB4D0::Tick() {
-    UpdateFrame();
-    UpdateNodes();
+void UnkModel_802DB4D0::fn_802DB3C8() {
+    fn_802DAF04();
+    fn_802DADE8();
 }
 
-void UnkModel_802DB4D0::LoadClump(const ModelDesc *desc) {
+void UnkModel_802DB4D0::fn_802DB2FC(const ModelDesc *desc) {
     UnkStage_8003A840 *stage;
     void *manager = fn_800122D4();
     stage = fn_8003A840();
@@ -286,7 +286,7 @@ void UnkModel_802DB4D0::LoadClump(const ModelDesc *desc) {
     }
 }
 
-void UnkModel_802DB4D0::SetMotionNode(int node, int motion) {
+void UnkModel_802DB4D0::fn_802DB204(int node, int motion) {
     if (!fn_80014E34(&m_flags, kModelFlagQueued)) {
         if (fn_80014E34(&m_flags, kModelFlagBlending)) {
             fn_80416198(m_motion, 0);
@@ -301,7 +301,7 @@ void UnkModel_802DB4D0::SetMotionNode(int node, int motion) {
     }
 }
 
-void UnkModel_802DB4D0::PlayMotions(int motion, int next, float blend) {
+void UnkModel_802DB4D0::fn_802DB03C(int motion, int next, float blend) {
     PlayMotion(motion, blend);
     if (fn_804165D8(m_motion, 1, -1, -1) != 0) {
         fn_80417568(m_motion, m_motionBase + m_motions[next].m_id);
@@ -310,7 +310,7 @@ void UnkModel_802DB4D0::PlayMotions(int motion, int next, float blend) {
     }
 }
 
-void UnkModel_802DB4D0::UpdateFrame() {
+void UnkModel_802DB4D0::fn_802DAF04() {
     if (m_clump != 0 && m_parentMatrix != 0) {
         RwFrame *frame = fn_804872D8(m_clump->frame);
         if (m_motion != 0) {
@@ -344,13 +344,13 @@ void UnkModel_802DB4D0::fn_802DAE5C(const ModelDesc *desc) {
     }
 }
 
-void UnkModel_802DB4D0::UpdateNodes() {
+void UnkModel_802DB4D0::fn_802DADE8() {
     for (int i = 0; i < m_nodeCount; i++) {
         AssignMatrix(m_nodes[i].m_matrix, fn_802C8068(m_nodes[i].m_frame));
     }
 }
 
-void UnkModel_802DB4D0::SetupNodes(const ModelDesc *desc) {
+void UnkModel_802DB4D0::fn_802DAC70(const ModelDesc *desc) {
     m_nodeCount = desc->m_motionCount;
     m_nodes.reset(new Node[m_nodeCount]);
     for (int i = 0; i < m_nodeCount; i++) {
@@ -376,20 +376,20 @@ ModelBase::ModelBase(PartsBase *parent, const char *name, const boost::shared_pt
 ModelBase::~ModelBase() {}
 
 void ModelBase::Tick(float dt) {
-    m_model->Tick();
+    m_model->fn_802DB3C8();
     m_model->UpdateEvents();
 }
 
-void ModelBase::PlayMotion(int motion, float blend) {
+void ModelBase::fn_802DA880(int motion, float blend) {
     m_model->PlayMotion(motion, blend);
 }
 
-void ModelBase::SetMotionNode(int node, int motion) {
-    m_model->SetMotionNode(node, motion);
+void ModelBase::fn_802DA85C(int node, int motion) {
+    m_model->fn_802DB204(node, motion);
 }
 
-void ModelBase::PlayMotions(int motion, int next, float blend) {
-    m_model->PlayMotions(motion, next, blend);
+void ModelBase::fn_802DA838(int motion, int next, float blend) {
+    m_model->fn_802DB03C(motion, next, blend);
 }
 
 // fn_802DA80C: set motion speed
@@ -402,7 +402,7 @@ int ModelBase::fn_802DA800() {
     return m_model->m_motionIndex;
 }
 
-void *ModelBase::GetMotion() {
+void *ModelBase::fn_802DA7F4() {
     return m_model->m_motion;
 }
 
@@ -416,8 +416,8 @@ void ModelBase::fn_802DA7DC(const Mtx34f *matrix) {
     m_model->m_parentMatrix = matrix;
 }
 
-const Mtx34f *ModelBase::GetNodeMatrix(int index) {
-    return m_model->GetNodeMatrix(index);
+const Mtx34f *ModelBase::fn_802DA7B8(int index) {
+    return m_model->fn_802DB3FC(index);
 }
 
 // fn_802DA7AC: get model flags

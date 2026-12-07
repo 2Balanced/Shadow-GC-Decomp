@@ -167,9 +167,9 @@ class ElecFanDraw : public Task {
     virtual void Tick(float dt);
 
     /* The draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80265EB0(RednerDrawArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA784;
 
     /* 0x28 */ boost::shared_ptr<Render> m_render;
     /* 0x30 */ RpClump *m_clump;
@@ -194,47 +194,47 @@ class ElecFan : public Gadget {
   public:
     ElecFan(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecFan();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802666B0(UnkPlacement_800C9CD0 *owner);
 
     /* Catches the nearest character in the column and lifts it (name inferred). */
     void fn_80266734();
     /* Copies the owner's position, switch id and parameters (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80266AB0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA768;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::weak_ptr<CharInfo> m_target;
     /* 0x40 */ ElecFanParams m_params;
     /* 0x4C */ u8 m_switchId;
-    /* 0x50 */ GadgetPickup::PickupFlags m_flags; /* bit 0 caught this frame, bit 2 on */
+    /* 0x50 */ GadgetPickup::UnkPickupFlags_800EF008 m_flags; /* bit 0 caught this frame, bit 2 on */
     /* 0x54 */ u32 pad_0x54; /* the class size is a multiple of 8 */
 };
 SIZE_ASSERT(ElecFan, 0x58);
 
-const char *ElecFan::s_taskName = "ElecFan";
+const char *ElecFan::lbl_805EA768 = "ElecFan";
 
 ElecFan::ElecFan(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA768;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x10, 4);
-    ReadPlacement(m_owner);
+    fn_80266AB0(m_owner);
 }
 
 ElecFan::~ElecFan() {
     boost::shared_ptr<CharInfo> target = m_target.lock();
     if (target.get() != 0 && fn_800B7938(target)) {
-        target->PushCommand(new Player::StreamCommand(false, 4));
+        target->vf_0x10(new Player::StreamCommand(false, 4));
     }
 }
 
-void ElecFan::Behave(float dt) {
+void ElecFan::vf_0x10(float dt) {
     fn_8006127C(&m_flags.m_bits, 0);
     u8 id = m_switchId;
     if (id != 0) {
@@ -259,12 +259,12 @@ void ElecFan::Behave(float dt) {
         float distanceSq = offset.x * offset.x + offset.z * offset.z;
         if (distanceSq > m_params.radius * m_params.radius ||
             ((offset.y < 0.0f || m_params.height < offset.y) && fn_800B7AD0(target))) {
-            target->PushCommand(new Player::StreamCommand(false, 4));
+            target->vf_0x10(new Player::StreamCommand(false, 4));
             m_target.reset();
         } else if (m_params.height < offset.y) {
             Player::PlayerBase *player = dynamic_cast<Player::PlayerBase *>(target.get());
             if (player != 0) {
-                target->PushCommand(
+                target->vf_0x10(
                     new AccelerateCommand(fn_8040CDA8(GetPlayerVelocity(player), -30.0f), 4));
             }
         }
@@ -281,8 +281,8 @@ void ElecFan::Behave(float dt) {
     }
 }
 
-void ElecFan::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecFan::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80266AB0(owner);
 }
 
 void ElecFan::fn_800CBC1C() {
@@ -298,7 +298,7 @@ void ElecFan::fn_800CBC1C() {
     fn_802E0C60(&center, &rotation, 0, 0.5f * m_params.height, m_params.radius);
 }
 
-void ElecFan::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecFan::fn_80266AB0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9E60(owner, &m_switchId);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -315,8 +315,8 @@ void ElecFan::fn_80266734() {
                 float dx = target->m_position.x - m_chara->m_position.x;
                 if (dx * dx + dz * dz <= m_params.radius * m_params.radius) {
                     if (!fn_800B7938(target)) {
-                        target->PushCommand(new ClrVelocityCommand(4));
-                        target->PushCommand(new Player::StreamCommand(true, 4));
+                        target->vf_0x10(new ClrVelocityCommand(4));
+                        target->vf_0x10(new Player::StreamCommand(true, 4));
                     }
                     Vec3f acceleration(0.0f, 1.0f, 0.0f);
                     fn_8040CE38(&acceleration, m_params.power);
@@ -326,7 +326,7 @@ void ElecFan::fn_80266734() {
                     }
                     float top = 5.0f * std::cos(lbl_8057D6A0.field_0x98) + m_params.height;
                     fn_8040CE38(&acceleration, (top - above) / top);
-                    target->PushCommand(new AccelerateCommand(acceleration, 4));
+                    target->vf_0x10(new AccelerateCommand(acceleration, 4));
                     m_target = target;
                     m_flags.Set(0);
                     fn_801D53C4(fn_80053164(), 0x7245, 0, this, 2, 0, 5);
@@ -355,7 +355,7 @@ extern "C" void fn_80266708(void) {
 
 extern "C" void fn_80266704(void) {}
 
-void ElecFan::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecFan::fn_802666B0(UnkPlacement_800C9CD0 *owner) {
     new ElecFan(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -369,14 +369,14 @@ static GadgetParamDesc lbl_8054C120[] = {
 };
 
 GadgetClassDesc lbl_8054C1C0 = {
-    "ELEC_FAN", fn_80266708, fn_80266704, ElecFan::Instantiate, 0, 0, 0x7DA, 1, 0, 10, lbl_8054C120,
+    "ELEC_FAN", fn_80266708, fn_80266704, ElecFan::fn_802666B0, 0, 0, 0x7DA, 1, 0, 10, lbl_8054C120,
 };
 
 /* The streak's lifetime and the time its fading starts. */
 const float kStreakLife = 0.333333f;
 const float kStreakFade = 0.25f;
 
-const char *ElecFanDraw::s_taskName = "ElecFanDraw";
+const char *ElecFanDraw::lbl_805EA784 = "ElecFanDraw";
 
 ElecFanDraw::ElecFanDraw(Task *parent, const Vec3f &position, float angle, float radius,
                          float halfHeight)
@@ -385,10 +385,10 @@ ElecFanDraw::ElecFanDraw(Task *parent, const Vec3f &position, float angle, float
     m_halfHeight = halfHeight;
     fn_800091EC(&m_position, &position);
     m_angle = angle;
-    m_name = s_taskName;
+    m_name = lbl_805EA784;
     m_clump = (RpClump *)fn_80012700(fn_800122D4(), 1, "DE0403DENSIRYUU.DFF");
     m_render = fn_8004DFB0(fn_80046178()->field_0x28, "ElecFan");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecFanDraw::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecFanDraw::fn_80265EB0, this, _1));
     m_time = 0.0f;
     float top = 300.0f + halfHeight;
     m_boundRadius = fn_8000FEE4(radius * radius + top * top);
@@ -403,7 +403,7 @@ void ElecFanDraw::Tick(float dt) {
     }
 }
 
-void ElecFanDraw::Draw(RednerDrawArgs &args) {
+void ElecFanDraw::fn_80265EB0(RednerDrawArgs &args) {
     RwSphere sphere;
 
     sphere.radius = m_boundRadius;

@@ -58,27 +58,27 @@ class ElecSecurityCode {
     /* The second argument is read only for the position at its start (the generator passes its
      * character info; a splitting code passes the place of the new code). */
     ElecSecurityCode(int type, GadgetCharInfo *charInfo, ElecSecurityCodeGenerator *generator,
-                     const Vec2f &rotation, int kind);
+                     const UnkVec2f_8000A9E8 &rotation, int kind);
     ~ElecSecurityCode();
 
     /* Advances the code by dt; false once it is gone (name inferred). */
-    bool Tick(float dt);
+    bool fn_80156C78(float dt);
     /* Homes in on the nearest character, turning at most a fixed rate (name inferred). */
     void fn_80156A10(float dt);
     /* Flies a split code off to its side of the nearest character (name inferred). */
     void fn_8015685C(float dt);
     /* Moves the character info by its velocity, stopping at what it hits (name inferred). */
-    void Move(float dt);
+    void fn_80156770(float dt);
     /* Places the model and the target at the character info (name inferred). */
-    void RebuildTransform();
+    void fn_801566AC();
     /* Finds the type's three frames of the model and spins them (name inferred). */
     void fn_801564AC(float dt);
     /* Breaks the code into debris (name inferred). */
-    void Break();
+    void fn_801563C4();
     /* The callbacks of the model's attack collision (names inferred). */
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttackEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_80156344(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_80156340(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_80156314(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* Sets the scale for growth t (0 to 1): the code widens as it shortens (name inferred). */
     void SetScale(float t) {
@@ -97,7 +97,7 @@ class ElecSecurityCode {
     /* 0x038 */ RwMatrix m_frameMatrices[3];
     /* 0x0F8 */ float m_frameAngles[3];
     /* 0x104 */ ElecSecurityCodeGenerator *m_generator;
-    /* 0x108 */ Vec2f m_angles;
+    /* 0x108 */ UnkVec2f_8000A9E8 m_angles;
     /* 0x110 */ boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> m_attack;
     /* 0x118 */ s32 m_kind; /* 0 launched by the generator, 1 and 2 the halves of a split code */
 };
@@ -152,7 +152,7 @@ SIZE_ASSERT(UnkPtrList_8001B5B8, 0xC);
 /* The list of the codes a generator launched: a std::list of ElecSecurityCode pointers by its
  * shape (inferred). In the original its members are template instances emitted in the units that
  * use them first; their names are not known. */
-class ElecSecurityCodeList : public UnkPtrList_8001B5B8 {
+class UnkElecSecurityCodeList_8015711C : public UnkPtrList_8001B5B8 {
   public:
     class iterator {
       public:
@@ -169,16 +169,16 @@ class ElecSecurityCodeList : public UnkPtrList_8001B5B8 {
         /* 0x0 */ ElecSecurityCodeLink *m_node;
     };
 
-    ElecSecurityCodeList();
-    ~ElecSecurityCodeList();
+    UnkElecSecurityCodeList_8015711C();
+    ~UnkElecSecurityCodeList_8015711C();
 
-    iterator begin();
-    iterator end();
-    iterator erase(iterator where);
+    iterator fn_801582D0();
+    iterator fn_801581BC();
+    iterator fn_80158250(iterator where);
     /* Appends code (defined in Game/ElecSecurityCode.cpp, its first user). */
-    void push_back(ElecSecurityCode *const &code);
+    void fn_8015711C(ElecSecurityCode *const &code);
     /* Unlinks and frees the node at where and returns the next position (name inferred). */
-    UnkPtrListPosition_8001B674 EraseNode(UnkPtrListPosition_8001B674 where);
+    UnkPtrListPosition_8001B674 fn_80158554(UnkPtrListPosition_8001B674 where);
 };
 
 /* The two parameters the owner supplies (names from the parameter table). */
@@ -192,24 +192,24 @@ class ElecSecurityCodeGenerator : public Gadget {
   public:
     ElecSecurityCodeGenerator(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecSecurityCodeGenerator();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the generator under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80157BB0(UnkPlacement_800C9CD0 *owner);
 
     /* True when the nearest character info is within the range (name inferred). */
-    bool IsWithinReach();
+    bool fn_80157C78();
     /* Places the model at the character info's translation (name inferred). */
-    void RebuildTransform();
+    void fn_80157D50();
     /* Copies the owner's position, rotation, parameters and circuit id into the gadget (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80157DAC(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6500;
 
-    /* 0x30 */ ElecSecurityCodeList m_codes;
+    /* 0x30 */ UnkElecSecurityCodeList_8015711C m_codes;
     /* 0x3C */ boost::shared_ptr<CharInfo> field_0x3C; /* the character the last split code saw */
     /* 0x44 */ ElecSecurityCodeGeneratorParams m_params;
     /* 0x4C */ boost::shared_ptr<GadgetCharInfo> m_chara;

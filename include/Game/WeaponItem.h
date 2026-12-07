@@ -21,10 +21,10 @@ class Item {
     virtual ~Item();
     virtual void vf_0x0C(int arg);
     /* Per-frame work (slot 0x10). */
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
 
     /* The weapon type (name inferred). */
-    s32 TypeId() const {
+    s32 fn_8011FCD0() const {
         return m_type;
     }
 

@@ -102,7 +102,7 @@ float fn_8040CF90(const Vec3f *a, const Vec3f *b);          /* dot product */
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value);        /* vector += value */
 Mtx34f fn_8040BEF8(const Mtx34f *matrix);                   /* inverse */
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point); /* the point transformed */
-Vec2f fn_8040F664(const Vec3f &rotation);
+UnkVec2f_8000A9E8 fn_8040F664(const Vec3f &rotation);
 /* Splits vector along normal (see Game/AdjustCosRot.cpp). */
 void fn_8040F990(Vec3f *along, Vec3f *across, const Vec3f *vector, const Vec3f *normal);
 }
@@ -182,19 +182,19 @@ class Jump : public Behavior {
     Jump(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Jump();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800870DC(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800870D8();
 
     void fn_80087128();
 
-    static const char *s_name;
+    static const char *lbl_805E4328;
 
     /* 0x1C */ s32 m_step;
     /* 0x20 */ Vec3f m_direction;
@@ -206,7 +206,7 @@ class Jump : public Behavior {
 SIZE_ASSERT(Jump, 0x44);
 
 /* The characters' jumps (the record of kind 9 jumps lower, without a push or a curl). */
-static const UnkJumpParam_804B0558 s_params[] = {
+static const UnkJumpParam_804B0558 lbl_804B0558[] = {
     {100.0f, 270.0f, true}, {100.0f, 270.0f, true}, {100.0f, 270.0f, true},
     {100.0f, 270.0f, true}, {100.0f, 270.0f, true}, {100.0f, 270.0f, true},
     {100.0f, 270.0f, true}, {100.0f, 270.0f, true}, {100.0f, 270.0f, true},
@@ -216,9 +216,9 @@ static const UnkJumpParam_804B0558 s_params[] = {
     {100.0f, 270.0f, true}, {100.0f, 270.0f, true},
 };
 
-const char *Jump::s_name = "Jump";
+const char *Jump::lbl_805E4328 = "Jump";
 
-Jump::Jump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 5) {}
+Jump::Jump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4328, 5) {}
 
 Jump::~Jump() {}
 
@@ -244,7 +244,7 @@ bool Jump::vf_0x0C(int prevId, const InitializeArgs &args) {
  * returns a reference to non-const, so GC/2.7 leaves the read of the frame time behind the set-up
  * of the scaled gravity's result (mr r4,r3 before the lfs). */
 #pragma opt_propagation off
-void Jump::Enter(int prevId, const InitializeArgs &args) {
+void Jump::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsJump *jump = dynamic_cast<const InitializeArgsJump *>(&args);
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     fn_80076CA8(m_player.get()->m_stateBits, 4);
@@ -294,7 +294,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         m_flags.Set(2);
         AssignVector(m_turnTo, fn_80093FC0(&m_player));
         fn_800091D0(&m_turnTo, &(const Vec3f &)fn_800796DC(m_player.get()));
-        m_player.get()->m_sound->StopVoice(2);
+        m_player.get()->m_sound->vf_0x14(2);
         fn_8040F990(0, &m_player.get()->field_0x18, &m_player.get()->field_0x18, &m_direction);
         AddVector(m_player->field_0x18, fn_800091A4(&m_direction, 200.0f));
     } else if (prevId == 0x13) {
@@ -304,7 +304,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         m_flags.Clear(4);
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(&m_direction,
-                                                s_params[fn_8008769C(m_player.get())].m_speed));
+                                                lbl_804B0558[fn_8008769C(m_player.get())].m_speed));
     } else if (prevId == 7) {
         m_player.get()->m_motion->vf_0x10(7, 2.0f);
         fn_8040CE60(&m_player.get()->field_0x18);
@@ -313,7 +313,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         m_flags.Clear(0);
         m_holdTime = 0.0f;
         m_flags.Clear(4);
-        m_player.get()->m_sound->StopVoice(2);
+        m_player.get()->m_sound->vf_0x14(2);
     } else if (prevId == 0x1B) {
         m_flags.Clear(1);
         m_flags.Set(0);
@@ -326,7 +326,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         }
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(&m_direction,
-                                                s_params[fn_8008769C(m_player.get())].m_speed));
+                                                lbl_804B0558[fn_8008769C(m_player.get())].m_speed));
         m_player.get()->m_motion->vf_0x10(5, 2.0f);
     } else {
         Vec3f along;
@@ -343,10 +343,10 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
             m_flags.Set(3);
             fn_80076CA8(m_player.get()->m_stateBits, 0x38);
         }
-        m_player.get()->m_sound->StopVoice(1);
+        m_player.get()->m_sound->vf_0x14(1);
         fn_8040F990(0, &m_player.get()->field_0x18, &m_player.get()->field_0x18, &m_direction);
         AddVector(m_player->field_0x18,
-                  fn_800091A4(&m_direction, s_params[fn_8008769C(m_player.operator->())].m_speed));
+                  fn_800091A4(&m_direction, lbl_804B0558[fn_8008769C(m_player.operator->())].m_speed));
     }
     Vec3f gravity;
     fn_800091EC(&gravity, &(const Vec3f &)fn_80078D58(m_player.get()));
@@ -356,7 +356,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         AddVector(m_player->field_0x18, gravity);
     }
     m_wait = 10;
-    if (!s_params[fn_8008769C(m_player.get())].m_curl) {
+    if (!lbl_804B0558[fn_8008769C(m_player.get())].m_curl) {
         m_flags.Clear(0);
     }
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
@@ -373,7 +373,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
 }
 #pragma opt_propagation reset
 
-void Jump::Leave(int nextId) {
+void Jump::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 4);
     fn_8006127C(&m_player.get()->m_flags, 3);
@@ -391,7 +391,7 @@ void Jump::Leave(int nextId) {
     }
 }
 
-void Jump::Update(float dt) {
+void Jump::vf_0x1C(float dt) {
     if (fn_80014E34(&m_player.get()->m_flags, 7) &&
         !fn_8006CD78(m_player.get()->m_stateBits, 0x19)) {
         fn_8006127C(&m_player.get()->m_flags, 7);
@@ -399,7 +399,7 @@ void Jump::Update(float dt) {
     if (m_flags.Test(4) && m_holdTime >= 0.0f) {
         m_holdTime -= dt;
         AddVector(m_player->field_0x24,
-                  fn_800091A4(&m_direction, s_params[fn_8008769C(m_player.operator->())].m_push));
+                  fn_800091A4(&m_direction, lbl_804B0558[fn_8008769C(m_player.operator->())].m_push));
     }
     switch (m_step) {
     case 0:
@@ -471,7 +471,7 @@ void Jump::Update(float dt) {
                     &(const Vec3f &)fn_8040B67C(
                         &(const Mtx34f &)fn_8040BEF8(&FieldsOf(m_player.px)->m_matrix),
                         &(const Vec3f &)fn_80016284(&m_player.get()->field_0x18)));
-        Vec2f angles = fn_8040F664(velocity);
+        UnkVec2f_8000A9E8 angles = fn_8040F664(velocity);
         m_player.get()->m_rotation.x = angles.x;
         if (std::fabs(DotJumpUp(fn_8040CEE8(&velocity), m_player.px)) < 0.998f) {
             m_player.get()->m_rotation.y = angles.y;
@@ -495,15 +495,15 @@ void Jump::fn_80087128() {
 
 void Jump::vf_0x20() {}
 
-Behavior *Jump::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Jump::fn_800870DC(const boost::shared_ptr<PlayerBase> &player) {
     return new Jump(player);
 }
 
-void Jump::Release() {}
+void Jump::fn_800870D8() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Jump by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0694 = {
-    Player::Behavior::Jump::Create, Player::Behavior::Jump::Release, 0};
+    Player::Behavior::Jump::fn_800870DC, Player::Behavior::Jump::fn_800870D8, 0};

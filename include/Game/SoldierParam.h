@@ -6,8 +6,8 @@
 
 /* The parameters a soldier shares with the other soldiers (struct name unknown; its constructor
  * 0x8018ED00 is inline, also used by GunSoldier). Names repeat the stage editor's. */
-struct SoldierParam {
-    SoldierParam() {
+struct UnkSoldierParam_8018ED00 {
+    UnkSoldierParam_8018ED00() {
         Reset();
     }
 
@@ -62,6 +62,6 @@ struct SoldierParam {
     /* 0x54 */ float Pos2_WaitSec;
     /* 0x58 */ float Pos2_MoveSpeedRatio;
 };
-SIZE_ASSERT(SoldierParam, 0x5C);
+SIZE_ASSERT(UnkSoldierParam_8018ED00, 0x5C);
 
 #endif

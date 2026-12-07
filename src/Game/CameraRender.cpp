@@ -75,19 +75,19 @@ void fn_80045A64(HandleUser &user);
 /* Cleared by RenderStart's constructor (meaning unknown). */
 u8 lbl_805EF948;
 
-const char *CameraRender::s_taskName = "CameraRender";
-const char *CameraRenderClose::s_taskName = "CameraRenderClose";
-const char *RenderStart::s_taskName = "RenderStart";
-const char *RenderStop::s_taskName = "RenderStop";
+const char *CameraRender::lbl_805E8818 = "CameraRender";
+const char *CameraRenderClose::lbl_805E881C = "CameraRenderClose";
+const char *RenderStart::lbl_805E8820 = "RenderStart";
+const char *RenderStop::lbl_805E8824 = "RenderStop";
 
 CameraRender::CameraRender(Task *parent, int area) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8818;
     m_flags |= 0x100;
     fn_80045A64(*this);
     m_area = area;
 }
 
-void CameraRender::Render() {
+void CameraRender::fn_801D01B4() {
     fn_80046D58(fn_8003A840(), m_area, 0);
 }
 
@@ -97,7 +97,7 @@ void CameraRender::Tick(float dt) {
         fn_80462130(world, fn_8000DCC0()->m_camera);
     }
     fn_804854DC(fn_8000DCC0()->m_camera);
-    Render();
+    fn_801D01B4();
     if (world != 0) {
         world->m_flags |= 0x30;
         fn_80047DFC(fn_800289B0(), world);
@@ -105,7 +105,7 @@ void CameraRender::Tick(float dt) {
 }
 
 CameraRenderClose::CameraRenderClose(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E881C;
     m_flags |= 0x100;
     fn_80045A64(*this);
 }
@@ -119,7 +119,7 @@ void CameraRenderClose::Tick(float dt) {
 }
 
 RenderStart::RenderStart(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8820;
     m_flags |= 0x100;
     lbl_805EF948 = 0;
 }
@@ -140,7 +140,7 @@ void RenderStart::Tick(float dt) {
 }
 
 RenderStop::RenderStop(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8824;
     m_flags |= 0x100;
 }
 

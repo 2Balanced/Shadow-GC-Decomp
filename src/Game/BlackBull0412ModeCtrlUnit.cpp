@@ -446,7 +446,7 @@ void BlackBull0412ModeCtrlUnit_ATK_CHARGE::OnMotion(_stMtnCallbackParam &param) 
     Vec3f position;
     fn_800091EC(&position, &Ref(fn_8040FB08(&matrix)));
     if (CharaColliBase *collider = m_colliders[m_side].get()) {
-        collider->SetCharInfo((CharInfo *)&position);
+        collider->vf_0x3C((CharInfo *)&position);
     }
     m_side = 1 - m_side;
 }
@@ -778,7 +778,7 @@ int BlackBull0412ModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *BlackBull0412ModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *BlackBull0412ModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     case 2:

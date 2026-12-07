@@ -98,7 +98,7 @@ extern "C" {
 /* Builds the character info of a gadget type and loads a gadget model (see Game/GadgetUtil.h). */
 boost::shared_ptr<GadgetCharInfo> fn_8015CD90(int arg0, int arg1);
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
-/* Model helpers: hide (see Game/RainEffect.cpp), a part shown by name, the motion of a variant,
+/* UnkModel_801BAF44 helpers: hide (see Game/RainEffect.cpp), a part shown by name, the motion of a variant,
  * and its motion stopped and started (behaviour inferred). */
 void fn_80162790(GadgetModelInfo *model);
 bool fn_801629D8(GadgetModelInfo *model, const char *name, int animated);
@@ -199,18 +199,18 @@ class FallingStone {
     FallingStone(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 index);
     virtual ~FallingStone();
     /* The pole started to fall, landed, and the stone stops being dangerous. */
-    virtual void OnFallStart();
-    virtual void OnLanded();
-    virtual void OnRollEnd() {}
+    virtual void vf_0x0C();
+    virtual void vf_0x10();
+    virtual void vf_0x14() {}
     /* Breaks the stone into debris. */
-    virtual void Break() = 0;
+    virtual void vf_0x18() = 0;
     /* Moves what is attached to the stone along with it. */
-    virtual void UpdateAttachments() = 0;
+    virtual void vf_0x1C() = 0;
 
-    void Update(float dt, s32 state);
-    void Reload();
-    void UpdatePosition(float dt, s32 state);
-    void UpdateMatrix();
+    void fn_800DB4F8(float dt, s32 state);
+    void fn_800DB4AC();
+    void fn_800DB2B8(float dt, s32 state);
+    void fn_800DB218();
 
     /* 0x04 */ u32 m_index;
     /* 0x08 */ StonePole *m_pole;
@@ -227,10 +227,10 @@ class FallingStoneSoft : public FallingStone {
   public:
     FallingStoneSoft(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 index);
     virtual ~FallingStoneSoft();
-    virtual void Break();
-    virtual void UpdateAttachments();
+    virtual void vf_0x18();
+    virtual void vf_0x1C();
 
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800D9E34(AttackCallbackParam &param);
 };
 SIZE_ASSERT(FallingStoneSoft, 0x2C);
 
@@ -239,15 +239,15 @@ class FallingStoneHard : public FallingStone {
   public:
     FallingStoneHard(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 index);
     virtual ~FallingStoneHard();
-    virtual void OnFallStart();
-    virtual void OnLanded();
-    virtual void OnRollEnd();
-    virtual void Break();
-    virtual void UpdateAttachments();
+    virtual void vf_0x0C();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x1C();
 
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800DA71C(AttackCallbackParam &param);
+    void fn_800DA6B4(AttackCallbackParam &param);
+    void fn_800DA5B4(AttackCallbackParam &param);
     /* An unused out-of-line test of the health floor (name inferred; see its definition). */
     bool IsDestroyedOutOfLine();
 
@@ -263,32 +263,32 @@ class StonePole {
     StonePole(PoleHolder *holder, UnkPlacement_800C9CD0 *owner);
     virtual ~StonePole();
     /* The motion node a stone follows, and where a stone rolls off to. */
-    virtual int GetNodeId(u32 index) = 0;
-    virtual const Vec3f *GetDirection() = 0;
+    virtual int vf_0x0C(u32 index) = 0;
+    virtual const Vec3f *vf_0x10() = 0;
     /* Hooks for the kinds of pole. */
-    virtual void OnUpdate(float dt);
-    virtual void OnReload();
-    virtual void OnPlaced();
-    virtual void OnReset();
-    virtual void OnFall();
-    virtual void OnLanded();
+    virtual void vf_0x14(float dt);
+    virtual void vf_0x18();
+    virtual void vf_0x1C();
+    virtual void vf_0x20();
+    virtual void vf_0x24();
+    virtual void vf_0x28();
 
-    void Update(float dt);
-    void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void Reset();
-    void UpdateMatrix();
+    void fn_800D9280(float dt);
+    void fn_800D9150(UnkPlacement_800C9CD0 *owner);
+    void fn_800D9108(UnkPlacement_800C9CD0 *owner);
+    void fn_800D9060();
+    void fn_800D8F90();
     void fn_800D8E1C();
-    void RemoveBroken();
+    void fn_800D8DAC();
     void fn_800D8D14(u32 index);
-    void Fall();
-    void SetupCollision();
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800D8B78();
+    void fn_800D880C();
+    void fn_800D84D4(AttackCallbackParam &param);
     int fn_800D8390();
-    void DrawRange();
+    void fn_800D833C();
     FallingStone *fn_800D954C(u32 index);
-    void AddBroken(u32 index);
-    bool IsBroken(u32 index);
+    void fn_800D95EC(u32 index);
+    bool fn_800D9618(u32 index);
 
     /* 0x04 */ boost::shared_ptr<GadgetModelInfo> m_model;
     /* 0x0C */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -310,21 +310,21 @@ class PoleHolder : public Gadget {
   public:
     PoleHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~PoleHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800D7E20(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's parameters. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800D7C48(UnkPlacement_800C9CD0 *owner);
     /* Makes the pole of the parameters' kind. */
     void fn_800D762C(UnkPlacement_800C9CD0 *owner);
     PoleHolderParams *GetParams() {
         return &m_params;
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E4FA0;
 
     /* 0x30 */ boost::shared_ptr<StonePole> m_pole;
     /* 0x38 */ PoleHolderParams m_params;
@@ -351,32 +351,32 @@ FallingStone::FallingStone(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 in
 
 FallingStone::~FallingStone() {}
 
-void FallingStone::Update(float dt, s32 state) {
-    UpdatePosition(dt, state);
-    UpdateMatrix();
+void FallingStone::fn_800DB4F8(float dt, s32 state) {
+    fn_800DB2B8(dt, state);
+    fn_800DB218();
     m_model->fn_80162FB0(dt);
 }
 
-void FallingStone::Reload() {
-    UpdatePosition(0.0f, 0);
-    UpdateMatrix();
+void FallingStone::fn_800DB4AC() {
+    fn_800DB2B8(0.0f, 0);
+    fn_800DB218();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void FallingStone::UpdatePosition(float dt, s32 state) {
+void FallingStone::fn_800DB2B8(float dt, s32 state) {
     if (state != 3) {
         boost::shared_ptr<_stMtnPlayWork> work(m_pole->m_motion.lock());
         if (work.get() != 0) {
             Mtx34f matrix;
-            Mtx34f *node = fn_80415E70(work.get(), m_pole->GetNodeId(m_index));
+            Mtx34f *node = fn_80415E70(work.get(), m_pole->vf_0x0C(m_index));
             fn_80016370(&matrix, node);
             fn_80049690(m_chara.px, &matrix);
             fn_800493C4(&m_chara.px->m_rotation, &matrix);
         }
     } else if (m_pole->m_holder->m_params.type != 0) {
         Vec3f move;
-        fn_800091EC(&move, m_pole->GetDirection());
+        fn_800091EC(&move, m_pole->vf_0x10());
         fn_8040CE38(&move, dt);
         AssignVector(move, fn_8040D0AC(&move, m_pole->m_chara.px->m_rotation.y));
         m_chara->m_position += move;
@@ -392,14 +392,14 @@ void FallingStone::UpdatePosition(float dt, s32 state) {
         }
         if (m_distance > m_pole->m_holder->m_params.rollingDistance) {
             if (m_pole->m_holder->m_params.type == 1) {
-                Break();
+                vf_0x18();
             }
-            m_pole->AddBroken(m_index);
+            m_pole->fn_800D95EC(m_index);
         }
     }
 }
 
-void FallingStone::UpdateMatrix() {
+void FallingStone::fn_800DB218() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -408,7 +408,7 @@ void FallingStone::UpdateMatrix() {
         fn_8040B884(&matrix, m_chara.px->m_rotation.x);
         fn_8040B848(&matrix, m_chara.px->m_rotation.y);
         m_model->fn_801633DC(&matrix);
-        UpdateAttachments();
+        vf_0x1C();
     }
 }
 
@@ -426,13 +426,13 @@ FallingStoneHard::FallingStoneHard(UnkPlacement_800C9CD0 *owner, StonePole *pole
             attack->m_power = 1.0f;
             attack->m_kind = 4;
             attack->m_flags = 1;
-            attack->m_hitCallback = AttackCallback(boost::bind(&FallingStoneHard::OnHit, this, _1));
+            attack->m_hitCallback = AttackCallback(boost::bind(&FallingStoneHard::fn_800DA71C, this, _1));
             ATTACK_CALLBACK_28(attack.get()) =
-                AttackCallback(boost::bind(&FallingStoneHard::OnHitEnd, this, _1));
+                AttackCallback(boost::bind(&FallingStoneHard::fn_800DA6B4, this, _1));
             attack->field_0x55 = 1;
             *reinterpret_cast<u32 *>(attack->field_0x3C) = 0;
             attack->m_attackCallback =
-                AttackCallback(boost::bind(&FallingStoneHard::OnAttack, this, _1));
+                AttackCallback(boost::bind(&FallingStoneHard::fn_800DA5B4, this, _1));
         }
     }
 }
@@ -441,7 +441,7 @@ FallingStoneHard::~FallingStoneHard() {
     m_sound.fn_801D455C();
 }
 
-void FallingStoneHard::UpdateAttachments() {
+void FallingStoneHard::vf_0x1C() {
     if (m_target.get() != 0) {
         m_target.get()->fn_800CCE38(&m_chara.px->m_position);
     }
@@ -450,7 +450,7 @@ void FallingStoneHard::UpdateAttachments() {
     }
 }
 
-void FallingStoneHard::Break() {
+void FallingStoneHard::vf_0x18() {
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
     debris.model = fn_80012700(fn_800122D4(), 1, "CN0000ROLLOBJECTHEADBRK.DFF");
     debris.scale = 1.0f;
@@ -465,7 +465,7 @@ void FallingStoneHard::Break() {
     fn_801D54F4(fn_80053164(), 0x7332, m_chara.get(), 0, 1);
 }
 
-void FallingStoneHard::OnFallStart() {
+void FallingStoneHard::vf_0x0C() {
     boost::shared_ptr<CharaColliAttack> attack(m_attack.lock());
     if (attack.get() != 0) {
         attack->field_0x54 = 1;
@@ -475,21 +475,21 @@ void FallingStoneHard::OnFallStart() {
     }
 }
 
-void FallingStoneHard::OnLanded() {
+void FallingStoneHard::vf_0x10() {
     if (m_pole->m_holder->m_params.type == 1) {
         m_sound = fn_801D3DC8(0x7334, m_chara.get(), this);
     }
 }
 
-void FallingStoneHard::OnRollEnd() {
+void FallingStoneHard::vf_0x14() {
     boost::shared_ptr<CharaColliAttack> attack(m_attack.lock());
     if (attack.get() != 0) {
         attack->field_0x54 = 0;
     }
 }
 
-void FallingStoneHard::OnHit(AttackCallbackParam &param) {
-    fn_800091D0(VELOCITY(param), m_pole->GetDirection());
+void FallingStoneHard::fn_800DA71C(AttackCallbackParam &param) {
+    fn_800091D0(VELOCITY(param), m_pole->vf_0x10());
     fn_8040CE38(VELOCITY(param), 1.0f);
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = fn_8040CF50(VELOCITY(param));
     AssignVector(*VELOCITY(param), fn_8040D0AC(VELOCITY(param), m_pole->m_chara.px->m_rotation.y));
@@ -497,32 +497,32 @@ void FallingStoneHard::OnHit(AttackCallbackParam &param) {
     param.m_damage = 1.0f;
 }
 
-void FallingStoneHard::OnHitEnd(AttackCallbackParam &param) {
+void FallingStoneHard::fn_800DA6B4(AttackCallbackParam &param) {
     if (param.m_result & 1) {
-        if (!m_pole->IsBroken(m_index)) {
-            Break();
-            m_pole->AddBroken(m_index);
+        if (!m_pole->fn_800D9618(m_index)) {
+            vf_0x18();
+            m_pole->fn_800D95EC(m_index);
         }
     }
 }
 
-void FallingStoneHard::OnAttack(AttackCallbackParam &param) {
+void FallingStoneHard::fn_800DA5B4(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_pole->m_state == 0 && !fn_8000B044(param.m_damage)) {
-        m_pole->Fall();
+        m_pole->fn_800D8B78();
     }
     m_health -= param.m_damage;
     if (m_health < 0.0001f) {
         param.m_result = 3;
-        if (!m_pole->IsBroken(m_index)) {
+        if (!m_pole->fn_800D9618(m_index)) {
             {
                 boost::shared_ptr<CharInfo> attacker(fn_8015D570(param));
                 if (attacker.get() != 0) {
                     fn_8020642C(attacker, 0x40);
                 }
             }
-            Break();
-            m_pole->AddBroken(m_index);
+            vf_0x18();
+            m_pole->fn_800D95EC(m_index);
         }
     }
 }
@@ -538,16 +538,16 @@ FallingStoneSoft::FallingStoneSoft(UnkPlacement_800C9CD0 *owner, StonePole *pole
             attack->field_0x54 = 0;
             attack->field_0x55 = 1;
             attack->m_attackCallback =
-                AttackCallback(boost::bind(&FallingStoneSoft::OnAttack, this, _1));
+                AttackCallback(boost::bind(&FallingStoneSoft::fn_800D9E34, this, _1));
         }
     }
 }
 
 FallingStoneSoft::~FallingStoneSoft() {}
 
-void FallingStoneSoft::UpdateAttachments() {}
+void FallingStoneSoft::vf_0x1C() {}
 
-void FallingStoneSoft::Break() {
+void FallingStoneSoft::vf_0x18() {
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
     debris.model = fn_80012700(fn_800122D4(), 1, "CN0000ROLLOBJECTNMLBRK.DFF");
     debris.scale = 1.0f;
@@ -556,10 +556,10 @@ void FallingStoneSoft::Break() {
     fn_8015D93C(&debris);
 }
 
-void FallingStoneSoft::OnAttack(AttackCallbackParam &param) {
+void FallingStoneSoft::fn_800D9E34(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_pole->m_state == 0 && !fn_8000B044(param.m_damage)) {
-        m_pole->Fall();
+        m_pole->fn_800D8B78();
     }
 }
 
@@ -583,7 +583,7 @@ StonePole::StonePole(PoleHolder *holder, UnkPlacement_800C9CD0 *owner)
     m_chara.get()->field_0x30 = 1;
     m_model = fn_8015F800(1, "STONEPOLE.BIN");
     m_model->fn_80162A68(m_holder->m_params.type, 0);
-    SetupCollision();
+    fn_800D880C();
     m_model->fn_80160C28(m_holder->m_params.type);
     m_model->fn_80160B18(m_holder->m_params.type);
     m_motion = fn_801602B4(m_model.get(), m_holder->m_params.type);
@@ -592,8 +592,8 @@ StonePole::StonePole(PoleHolder *holder, UnkPlacement_800C9CD0 *owner)
         fn_80416F28(work.get(), 0, 7, 0);
     }
     fn_80416DC8(work.get(), 0, 0.0f);
-    LoadFromOwner(owner);
-    UpdateMatrix();
+    fn_800D9108(owner);
+    fn_800D8F90();
     fn_800D8E1C();
 }
 
@@ -603,7 +603,7 @@ StonePole::~StonePole() {
     }
 }
 
-bool StonePole::IsBroken(u32 index) {
+bool StonePole::fn_800D9618(u32 index) {
     if (!m_broken.empty()) {
         for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             if (*it == index) {
@@ -614,7 +614,7 @@ bool StonePole::IsBroken(u32 index) {
     return false;
 }
 
-void StonePole::AddBroken(u32 index) {
+void StonePole::fn_800D95EC(u32 index) {
     m_broken.push_back(index);
 }
 
@@ -629,14 +629,14 @@ FallingStone *StonePole::fn_800D954C(u32 index) {
     return 0;
 }
 
-void StonePole::OnLanded() {}
+void StonePole::vf_0x28() {}
 
-void FallingStone::OnLanded() {}
+void FallingStone::vf_0x10() {}
 
-void StonePole::OnUpdate(float dt) {}
+void StonePole::vf_0x14(float dt) {}
 
-void StonePole::Update(float dt) {
-    RemoveBroken();
+void StonePole::fn_800D9280(float dt) {
+    fn_800D8DAC();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
@@ -647,7 +647,7 @@ void StonePole::Update(float dt) {
             m_motionStopped = 1;
         }
         if (fn_800D8390()) {
-            Fall();
+            fn_800D8B78();
         }
     } else {
         if (m_collider.get() != 0) {
@@ -661,8 +661,8 @@ void StonePole::Update(float dt) {
                     if (m_holder->GetParams()->steps[i] == 0) {
                         FallingStone *stone = fn_800D954C(i);
                         if (stone != 0) {
-                            stone->Break();
-                            AddBroken(i);
+                            stone->vf_0x18();
+                            fn_800D95EC(i);
                         }
                     }
                 }
@@ -676,69 +676,69 @@ void StonePole::Update(float dt) {
                 m_state = 3;
                 fn_80160480(m_model.get(), m_holder->m_params.type);
                 m_motionStopped = 1;
-                OnLanded();
+                vf_0x28();
                 for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
                      it != m_stones.end(); it++) {
-                    it->get()->OnLanded();
+                    it->get()->vf_0x10();
                 }
             }
         }
     }
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
-        it->get()->Update(dt, m_state);
+        it->get()->fn_800DB4F8(dt, m_state);
     }
-    OnUpdate(dt);
+    vf_0x14(dt);
 }
 
-void StonePole::OnPlaced() {}
+void StonePole::vf_0x1C() {}
 
-void StonePole::OnReload() {}
+void StonePole::vf_0x18() {}
 
-void StonePole::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void StonePole::fn_800D9150(UnkPlacement_800C9CD0 *owner) {
     if (m_motionStopped) {
         fn_80160384(m_model.get(), m_holder->m_params.type);
         m_motionStopped = 0;
     }
     if (m_state > 0) {
-        Reset();
+        fn_800D9060();
         fn_800D8E1C();
     }
-    LoadFromOwner(owner);
-    UpdateMatrix();
-    OnPlaced();
+    fn_800D9108(owner);
+    fn_800D8F90();
+    vf_0x1C();
     m_model->fn_80162EF4();
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
-        it->get()->Reload();
+        it->get()->fn_800DB4AC();
     }
-    DrawRange();
+    fn_800D833C();
     m_model->fn_8016108C();
     if (m_collider.get() != 0) {
-        m_collider->Reset();
+        m_collider->vf_0x70();
     }
-    OnReload();
+    vf_0x18();
 }
 
-void StonePole::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void StonePole::fn_800D9108(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara.px->m_position);
     fn_800C9ED4(owner, &m_chara.px->m_rotation);
 }
 
-void StonePole::OnReset() {}
+void StonePole::vf_0x20() {}
 
-void StonePole::Reset() {
+void StonePole::fn_800D9060() {
     boost::shared_ptr<_stMtnPlayWork> work(m_motion.lock());
     fn_80416DC8(work.get(), 0, 0.0f);
     fn_80416E20(work.get(), 0, 0.0f);
-    SetupCollision();
-    OnReset();
+    fn_800D880C();
+    vf_0x20();
     m_state = 0;
     m_softBroken = 0;
     m_soundPlayed = 0;
 }
 
-void StonePole::UpdateMatrix() {
+void StonePole::fn_800D8F90() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_chara.px->m_position);
@@ -747,8 +747,8 @@ void StonePole::UpdateMatrix() {
     if (m_collider.get() != 0) {
         Vec3f center(0.0f, 0.5f * lbl_805EE7E0, 0.0f);
         center += m_chara->m_position;
-        m_collider->SetCharInfo((CharInfo *)&center);
-        m_collider->SetRotation(&m_chara.px->m_rotation);
+        m_collider->vf_0x3C((CharInfo *)&center);
+        m_collider->vf_0x40(&m_chara.px->m_rotation);
     }
 }
 
@@ -760,7 +760,7 @@ void StonePole::fn_800D8E1C() {
     }
 }
 
-void StonePole::RemoveBroken() {
+void StonePole::fn_800D8DAC() {
     if (!m_broken.empty()) {
         for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             fn_800D8D14(*it);
@@ -780,16 +780,16 @@ void StonePole::fn_800D8D14(u32 index) {
     }
 }
 
-void FallingStone::OnFallStart() {}
+void FallingStone::vf_0x0C() {}
 
-void StonePole::OnFall() {}
+void StonePole::vf_0x24() {}
 
-void StonePole::Fall() {
+void StonePole::fn_800D8B78() {
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
-        it->get()->OnFallStart();
+        it->get()->vf_0x0C();
     }
-    OnFall();
+    vf_0x24();
     fn_801D54F4(fn_80053164(), 0x7335, m_chara.get(), 0, 1);
     fn_80416DC8(m_motion.lock().get(), 0, 1.0f);
     fn_80160384(m_model.get(), m_holder->m_params.type);
@@ -812,7 +812,7 @@ bool FallingStoneHard::IsDestroyedOutOfLine() {
     return m_health < 0.0001f;
 }
 
-void StonePole::SetupCollision() {
+void StonePole::fn_800D880C() {
     if (m_collider.get() == 0) {
         s32 table = fn_80012700(fn_800122D4(), 1, "CN0000ROLLOBJECTNML.CCL");
         m_collider = fn_800C86A8(fn_80021B08(), table, &m_chara.px->m_position,
@@ -821,15 +821,15 @@ void StonePole::SetupCollision() {
         if (attack.get() != 0) {
             attack->field_0x54 = 0;
             attack->field_0x55 = 1;
-            attack->m_attackCallback = AttackCallback(boost::bind(&StonePole::OnAttack, this, _1));
+            attack->m_attackCallback = AttackCallback(boost::bind(&StonePole::fn_800D84D4, this, _1));
         }
     }
 }
 
-void StonePole::OnAttack(AttackCallbackParam &param) {
+void StonePole::fn_800D84D4(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state == 0 && !fn_8000B044(param.m_damage)) {
-        Fall();
+        fn_800D8B78();
     }
 }
 
@@ -856,7 +856,7 @@ int StonePole::fn_800D8390() {
     return true;
 }
 
-void StonePole::DrawRange() {
+void StonePole::fn_800D833C() {
     Vec3f rotation(0.5f * lbl_805FAD38, 0.0f, 0.0f);
     fn_802E0C60(&m_chara.px->m_position, &rotation, 0, m_holder->m_params.rangeHeight,
                 m_holder->m_params.rangeR);
@@ -876,73 +876,73 @@ class StonePoleFlat : public StonePole {
   public:
     StonePoleFlat(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {}
     virtual ~StonePoleFlat();
-    virtual int GetNodeId(u32 index) {
+    virtual int vf_0x0C(u32 index) {
         return lbl_804B7918[index];
     }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
+    virtual const Vec3f *vf_0x10() {
+        return reinterpret_cast<const Vec3f *>(&lbl_8057D87C);
     }
-    virtual void OnUpdate(float dt);
-    virtual void OnReload();
-    virtual void OnPlaced();
-    virtual void OnReset();
-    virtual void OnFall();
-    virtual void OnLanded();
+    virtual void vf_0x14(float dt);
+    virtual void vf_0x18();
+    virtual void vf_0x1C();
+    virtual void vf_0x20();
+    virtual void vf_0x24();
+    virtual void vf_0x28();
 
-    static Vector3 s_direction;
+    static Vector3 lbl_8057D87C;
 };
 
 /* StonePoleSlope (class name from RTTI). */
 class StonePoleSlope : public StonePole {
   public:
     StonePoleSlope(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
-        OnPlaced();
+        vf_0x1C();
     }
     virtual ~StonePoleSlope();
-    virtual int GetNodeId(u32 index) {
+    virtual int vf_0x0C(u32 index) {
         return lbl_804B792C[index];
     }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
+    virtual const Vec3f *vf_0x10() {
+        return reinterpret_cast<const Vec3f *>(&lbl_8057D888);
     }
-    virtual void OnUpdate(float dt);
-    virtual void OnPlaced();
-    virtual void OnLanded();
+    virtual void vf_0x14(float dt);
+    virtual void vf_0x1C();
+    virtual void vf_0x28();
 
-    static Vector3 s_direction;
+    static Vector3 lbl_8057D888;
 };
 
 /* StonePoleAir (class name from RTTI). */
 class StonePoleAir : public StonePole {
   public:
     StonePoleAir(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {
-        OnPlaced();
+        vf_0x1C();
     }
     virtual ~StonePoleAir();
-    virtual int GetNodeId(u32 index) {
+    virtual int vf_0x0C(u32 index) {
         return lbl_804B7940[index];
     }
-    virtual const Vec3f *GetDirection() {
-        return reinterpret_cast<const Vec3f *>(&s_direction);
+    virtual const Vec3f *vf_0x10() {
+        return reinterpret_cast<const Vec3f *>(&lbl_8057D894);
     }
-    virtual void OnPlaced();
-    virtual void OnLanded();
+    virtual void vf_0x1C();
+    virtual void vf_0x28();
 
-    static Vector3 s_direction;
+    static Vector3 lbl_8057D894;
 };
 
 /* Never used; it starts the unit's .bss (see Game/BlackBull0210.cpp). */
 // lbl_8057D840: unused
 static u8 lbl_8057D840[0x3C];
-Vector3 StonePoleFlat::s_direction = Vector3(0.0f, 0.0f, 0.0f);
-Vector3 StonePoleSlope::s_direction = Vector3(0.0f, -14.101201f, 68.6502f);
-Vector3 StonePoleAir::s_direction = Vector3(0.0f, -707.59344f, 0.0f);
+Vector3 StonePoleFlat::lbl_8057D87C = Vector3(0.0f, 0.0f, 0.0f);
+Vector3 StonePoleSlope::lbl_8057D888 = Vector3(0.0f, -14.101201f, 68.6502f);
+Vector3 StonePoleAir::lbl_8057D894 = Vector3(0.0f, -707.59344f, 0.0f);
 /* Never used; it ends the unit's .bss. */
 static u8 s_unused2[0xC8];
 
 StonePoleFlat::~StonePoleFlat() {}
 
-void StonePoleFlat::OnUpdate(float dt) {
+void StonePoleFlat::vf_0x14(float dt) {
     if (!m_stones.empty() && !m_soundPlayed) {
         UnkMotionFrames frames;
         fn_80415D40(m_motion.lock().get(), 0, &frames);
@@ -953,27 +953,27 @@ void StonePoleFlat::OnUpdate(float dt) {
     }
 }
 
-void StonePoleFlat::OnReload() {}
+void StonePoleFlat::vf_0x18() {}
 
-void StonePoleFlat::OnPlaced() {}
+void StonePoleFlat::vf_0x1C() {}
 
-void StonePoleFlat::OnReset() {}
+void StonePoleFlat::vf_0x20() {}
 
-void StonePoleFlat::OnFall() {}
+void StonePoleFlat::vf_0x24() {}
 
-void StonePoleFlat::OnLanded() {
+void StonePoleFlat::vf_0x28() {
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
-        it->get()->OnRollEnd();
+        it->get()->vf_0x14();
     }
     fn_80162790(m_model.get());
 }
 
 StonePoleSlope::~StonePoleSlope() {}
 
-void StonePoleSlope::OnPlaced() {}
+void StonePoleSlope::vf_0x1C() {}
 
-void StonePoleSlope::OnUpdate(float dt) {
+void StonePoleSlope::vf_0x14(float dt) {
     if (!m_stones.empty() && !m_soundPlayed) {
         UnkMotionFrames frames;
         fn_80415D40(m_motion.lock().get(), 0, &frames);
@@ -984,23 +984,23 @@ void StonePoleSlope::OnUpdate(float dt) {
     }
 }
 
-void StonePoleSlope::OnLanded() {
+void StonePoleSlope::vf_0x28() {
     fn_80162790(m_model.get());
 }
 
 StonePoleAir::~StonePoleAir() {}
 
-void StonePoleAir::OnPlaced() {}
+void StonePoleAir::vf_0x1C() {}
 
-void StonePoleAir::OnLanded() {
+void StonePoleAir::vf_0x28() {
     fn_80162790(m_model.get());
 }
 
-const char *PoleHolder::s_taskName = "PoleHolder";
+const char *PoleHolder::lbl_805E4FA0 = "PoleHolder";
 
 PoleHolder::PoleHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
-    LoadFromOwner(owner);
+    m_name = lbl_805E4FA0;
+    fn_800D7C48(owner);
 }
 
 PoleHolder::~PoleHolder() {}
@@ -1011,23 +1011,23 @@ extern "C" void fn_800D7E88(void) {
 
 extern "C" void fn_800D7E84(void) {}
 
-void PoleHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void PoleHolder::fn_800D7E20(UnkPlacement_800C9CD0 *owner) {
     PoleHolder *holder = new PoleHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
     holder->fn_800D762C(owner);
 }
 
-void PoleHolder::Behave(float dt) {
+void PoleHolder::vf_0x10(float dt) {
     if (m_pole.get() != 0) {
-        m_pole->Update(dt);
+        m_pole->fn_800D9280(dt);
         if (m_pole->m_stones.empty()) {
             m_flags |= 1;
         }
     }
 }
 
-void PoleHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void PoleHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     PoleHolderParams params = m_params;
-    LoadFromOwner(owner);
+    fn_800D7C48(owner);
     if (params.type != m_params.type || params.fallDir != m_params.fallDir) {
         fn_800D762C(owner);
     } else {
@@ -1038,10 +1038,10 @@ void PoleHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             }
         }
     }
-    m_pole->ReloadPlacement(owner);
+    m_pole->fn_800D9150(owner);
 }
 
-void PoleHolder::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void PoleHolder::fn_800D7C48(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.rangeR = 10.0f * m_params.rangeR;
     m_params.rangeHeight = 0.5f * (10.0f * m_params.rangeHeight);
@@ -1076,5 +1076,5 @@ static GadgetParamDesc lbl_8052365C[] = {
 };
 
 GadgetClassDesc lbl_8052383C = {
-    "STONE_POLE", fn_800D7E88, fn_800D7E84, PoleHolder::Instantiate, 0, 0, 0x837, 1, 0, 0x14, lbl_8052365C,
+    "STONE_POLE", fn_800D7E88, fn_800D7E84, PoleHolder::fn_800D7E20, 0, 0, 0x837, 1, 0, 0x14, lbl_8052365C,
 };

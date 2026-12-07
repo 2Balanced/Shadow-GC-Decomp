@@ -22,22 +22,22 @@ class TPjsSceneTour {
     /* (In Game/TPjsCsd.cpp the destructor and GetScene are inline, as the game emits them.) */
     ~TPjsSceneTour() {}
 
-    Chao::CSD::RCPtr<Chao::CSD::CScene> GetScene() const {
+    Chao::CSD::RCPtr<Chao::CSD::CScene> fn_8003CBEC() const {
         return m_scene;
     }
 #else
     ~TPjsSceneTour();
 
     /* The scene (fn_8003CBEC) and setting it (fn_800BAC10). */
-    Chao::CSD::RCPtr<Chao::CSD::CScene> GetScene() const;
+    Chao::CSD::RCPtr<Chao::CSD::CScene> fn_8003CBEC() const;
 #endif
     void fn_800BAC10(const Chao::CSD::RCPtr<Chao::CSD::CScene> &scene);
     /* Plays the queued motions; returns whether they have ended (fn_8003D914). */
-    bool Update(bool arg);
+    bool fn_8003D914(bool arg);
     /* Rewinds the scene to its first frame (fn_8003D9B0). */
-    void Reset();
+    void fn_8003D9B0();
     /* Queues motion (fn_8003DA58). */
-    void Play(const char *motion, int arg);
+    void fn_8003DA58(const char *motion, int arg);
 
 #ifdef TPJS_SCENE_TOUR_IMPL
     /* (Where TPJS_SCENE_TOUR_IMPL is defined, Game/TPjsCsd.cpp, the unit with the class's code: the

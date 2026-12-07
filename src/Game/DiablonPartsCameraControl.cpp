@@ -24,9 +24,9 @@ extern const float lbl_805FAD38; /* pi */
 
 extern "C" {
 /* The camera control (see EggLastMechCamera.cpp; behaviour inferred). */
-void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value);
+void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value);
 void fn_8031A0C4(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value);
-void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value);
+void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value);
 void fn_8031A10C(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value);
 void fn_8031A130(UnkCameraCtrl_8031A268 *ctrl, float dt);
 void fn_8031A164(UnkCameraCtrl_8031A268 *ctrl);
@@ -99,9 +99,9 @@ class CameraControl : public PartsBase {
     }
     virtual ~CameraControl();
     virtual void Tick(float dt);
-    virtual void OnAction(const Action &action);
+    virtual void vf_0x10(const Action &action);
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
+    static PartsBase *fn_80322590(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
 
     /* 0x24 */ s32 m_state;
     /* 0x28 */ UnkCameraCtrl_8031A268 *m_ctrl;
@@ -127,9 +127,9 @@ void CameraControl::Tick(float dt) {
             m_ctrl = new UnkCameraCtrl_8031A268(m_owner->m_target, boost::weak_ptr<CharInfo>(m_owner));
             new UpdateTask(&m_task, m_ctrl);
             fn_8031A10C(m_ctrl, &Vec3f(0.0f, 5.0f, 0.0f));
-            fn_8031A0E8(m_ctrl, &Vec2f(10.0f, 20.0f));
+            fn_8031A0E8(m_ctrl, &UnkVec2f_8000A9E8(10.0f, 20.0f));
             fn_8031A0C4(m_ctrl, &Vec3f(0.0f, 40.0f, 0.0f));
-            fn_8031A0A0(m_ctrl, &Vec2f(60.0f, 10.0f));
+            fn_8031A0A0(m_ctrl, &UnkVec2f_8000A9E8(60.0f, 10.0f));
             fn_8031A188(m_ctrl, 0);
             m_state++;
         }
@@ -148,14 +148,14 @@ void CameraControl::Tick(float dt) {
     }
 }
 
-void CameraControl::OnAction(const Action &action) {
+void CameraControl::vf_0x10(const Action &action) {
     switch (action.m_type) {
     case 15:
         break;
     case 16:
         if (m_ctrl != 0) {
             fn_8031A0C4(m_ctrl, &Vec3f(0.0f, 10.0f, 0.0f));
-            fn_8031A0A0(m_ctrl, &Vec2f(80.0f, 10.0f));
+            fn_8031A0A0(m_ctrl, &UnkVec2f_8000A9E8(80.0f, 10.0f));
         }
         break;
     case 17:
@@ -163,7 +163,7 @@ void CameraControl::OnAction(const Action &action) {
     }
 }
 
-PartsBase *CameraControl::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner) {
+PartsBase *CameraControl::fn_80322590(PartsBase *parent, const boost::shared_ptr<Diablon> &owner) {
     return new CameraControl(parent, owner);
 }
 

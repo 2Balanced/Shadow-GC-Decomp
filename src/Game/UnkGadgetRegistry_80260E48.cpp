@@ -30,14 +30,14 @@ inline UnkPlacement_800C9CD0 *NextOwner(UnkPlacement_800C9CD0 *owner) {
 }
 
 UnkGadgetRegistry_80260E48::UnkGadgetRegistry_80260E48(u16 typeId) {
-    Load(typeId);
+    fn_80260D58(typeId);
 }
 
 UnkGadgetRegistry_80260E48::~UnkGadgetRegistry_80260E48() {
     m_owners.clear();
 }
 
-void UnkGadgetRegistry_80260E48::Load(u16 typeId) {
+void UnkGadgetRegistry_80260E48::fn_80260D58(u16 typeId) {
     for (int layer = 1; layer < 0x100; layer++) {
         for (UnkPlacement_800C9CD0 *owner = fn_800CB560(fn_800C9B84(), layer); owner != 0;
              owner = NextOwner(owner)) {

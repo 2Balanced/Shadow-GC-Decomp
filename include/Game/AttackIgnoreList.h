@@ -50,7 +50,7 @@ template <> inline void weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAtt
 struct UnkAttackIgnoreNode_80053644 {
     UnkAttackIgnoreNode_80053644() : m_raw(0), m_prev(0), m_next(0), m_allocated(false) {}
 
-    boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> Get() const {
+    boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> fn_80054DA0() const {
         return m_value;
     }
 
@@ -71,7 +71,7 @@ struct UnkAttackIgnorePool_800535A4 {
     ~UnkAttackIgnorePool_800535A4();
 
     /* Gives node back to the pool. */
-    void Free(UnkAttackIgnoreNode_80053644 *node) {
+    void fn_8005A6CC(UnkAttackIgnoreNode_80053644 *node) {
         m_free->m_prev = node;
         node->m_next = m_free;
         node->m_prev = 0;
@@ -119,7 +119,7 @@ struct UnkAttackIgnoreList_80053340 {
         iterator(Node *node) : m_node(node) {}
 
         boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> operator*() const {
-            return m_node->Get();
+            return m_node->fn_80054DA0();
         }
         iterator operator++(int) {
             iterator previous = *this;
@@ -137,28 +137,28 @@ struct UnkAttackIgnoreList_80053340 {
     /* An empty list: its end node only. */
     UnkAttackIgnoreList_80053340() : m_pool(fn_8005A91C()) {
         Node *node;
-        NewNode(node);
+        fn_800535A4(node);
         node->m_raw = 0;
         m_head = m_tail = node;
         m_size = 0;
     }
     ~UnkAttackIgnoreList_80053340() {
-        Clear();
+        fn_8005A790();
         Node *node = m_head;
         if (!node->m_allocated) {
-            m_pool->Free(node);
+            m_pool->fn_8005A6CC(node);
         } else {
             delete node;
         }
     }
 
     /* Gives every node but the end node back. */
-    void Clear() {
+    void fn_8005A790() {
         Node *node = m_head;
         while (node != m_tail) {
             Node *next = node->m_next;
             if (!node->m_allocated) {
-                m_pool->Free(node);
+                m_pool->fn_8005A6CC(node);
             } else {
                 delete node;
             }
@@ -170,15 +170,15 @@ struct UnkAttackIgnoreList_80053340 {
     }
 #endif
 
-    Node *Head() const {
+    Node *fn_80054DC0() const {
         return m_head;
     }
-    Node *End() const {
+    Node *fn_80054D44() const {
         return m_tail;
     }
 
     /* Takes a node from the pool, or from the heap when the pool has none left. */
-    void NewNode(Node *&result) {
+    void fn_800535A4(Node *&result) {
         Node *node;
         UnkAttackIgnorePool_800535A4 *pool = m_pool;
         node = pool->m_free;
@@ -197,9 +197,9 @@ struct UnkAttackIgnoreList_80053340 {
         result = node;
     }
 
-    void PushFront(boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> value) {
+    void fn_80053340(boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> value) {
         Node *node;
-        NewNode(node);
+        fn_800535A4(node);
         node->m_prev = 0;
         node->m_value = value;
         if (value.lock()) {
@@ -226,7 +226,7 @@ SIZE_ASSERT(UnkAttackIgnoreList_80053340, 0x10);
 /* Makes attack ignore other (other units call it by its address). */
 extern "C" inline void fn_800532F8(SonicteamUSA::System::CharaColli::CharaColliAttack *attack,
                                    boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> other) {
-    reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&attack->field_0x44)->PushFront(other);
+    reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&attack->field_0x44)->fn_80053340(other);
 }
 
 /* Releases an attack collision: shared_ptr::reset (other units call it by its address). */

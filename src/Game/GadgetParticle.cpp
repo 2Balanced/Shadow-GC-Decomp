@@ -17,8 +17,8 @@
 
 using Effect::System::EffectElement;
 using GadgetParticle::GadgetParticleCtrl;
-using GadgetParticle::ParticleEntry;
-using GadgetParticle::ParticleEntryList;
+using GadgetParticle::UnkParticleEntry_80166C14;
+using GadgetParticle::UnkParticleEntryList_801677BC;
 
 /* The RenderWare types this unit touches (layouts from the accesses; RenderWare's headers are not
  * part of this project, as in TurnOver.cpp). */
@@ -125,10 +125,10 @@ inline void GetFrameMatrix(Mtx34f *out, RwFrame *frame) {
     out->values[2][3] = ltm->pos.z;
 }
 
-RpAtomic *GadgetParticleCtrl::AddAtomic(RpAtomic *atomic, void *data) {
-    ParticleEntryList *list = static_cast<ParticleEntryList *>(data);
+RpAtomic *GadgetParticleCtrl::fn_80167944(RpAtomic *atomic, void *data) {
+    UnkParticleEntryList_801677BC *list = static_cast<UnkParticleEntryList_801677BC *>(data);
     if (list != 0) {
-        ParticleEntry entry;
+        UnkParticleEntry_80166C14 entry;
         RpGeometry *geometry = atomic->geometry;
         if (geometry != 0) {
             s32 count = fn_80452B90(geometry);
@@ -170,20 +170,20 @@ RpAtomic *GadgetParticleCtrl::AddAtomic(RpAtomic *atomic, void *data) {
 
 GadgetParticleCtrl::GadgetParticleCtrl(RpClump *clump) {
     if (clump != 0) {
-        fn_80456C54(clump, AddAtomic, &m_entries);
+        fn_80456C54(clump, fn_80167944, &m_entries);
     }
 }
 
 GadgetParticleCtrl::~GadgetParticleCtrl() {
-    for (ParticleEntry *entry = m_entries.begin(); entry != m_entries.end(); entry++) {
-        entry->Retire();
+    for (UnkParticleEntry_80166C14 *entry = m_entries.begin(); entry != m_entries.end(); entry++) {
+        entry->fn_80166D90();
     }
     m_entries.clear();
 }
 
 /* Moves the following effects with their frames (name inferred). */
 void fn_8016761C(GadgetParticleCtrl *ctrl, float dt) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (entry->m_flags & 4) {
             boost::shared_ptr<EffectElement> effect(entry->m_effect.lock());
             if (effect && entry->m_frame != 0) {
@@ -197,7 +197,7 @@ void fn_8016761C(GadgetParticleCtrl *ctrl, float dt) {
 /* Starts a one-off effect at each entry the controller does not run (all, or those with ATTR_ID
  * id; name inferred). */
 void fn_80167448(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (!(entry->m_flags & 1) && (id == -1 || id == entry->m_attrId)) {
             Vec3f position(0.0f, 0.0f, 0.0f);
             Vec3f direction(0.0f, 0.0f, -1.0f);
@@ -224,7 +224,7 @@ void fn_80167448(GadgetParticleCtrl *ctrl, int id) {
 /* Starts the effects not running, whatever their flags, and has them follow their frames (name
  * inferred). */
 void fn_801672E4(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if ((id == -1 || id == entry->m_attrId) && entry->m_effect.expired()) {
             Vec3f position(0.0f, 0.0f, 0.0f);
             Vec3f direction(0.0f, 0.0f, -1.0f);
@@ -249,7 +249,7 @@ void fn_801672E4(GadgetParticleCtrl *ctrl, int id) {
 
 /* Starts the controller's effects not running, at their places (name inferred). */
 void fn_80167180(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if ((entry->m_flags & 1) && (id == -1 || id == entry->m_attrId) &&
             entry->m_effect.expired()) {
             Vec3f position(0.0f, 0.0f, 0.0f);
@@ -274,7 +274,7 @@ void fn_80167180(GadgetParticleCtrl *ctrl, int id) {
 
 /* Starts the controller's effects not running, following their frames (name inferred). */
 void fn_80167010(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if ((entry->m_flags & 1) && (id == -1 || id == entry->m_attrId) &&
             entry->m_effect.expired()) {
             Vec3f position(0.0f, 0.0f, 0.0f);
@@ -300,45 +300,45 @@ void fn_80167010(GadgetParticleCtrl *ctrl, int id) {
 
 /* Adds the entries of clump's atomics (name inferred). */
 void fn_80166FDC(GadgetParticleCtrl *ctrl, RpClump *clump) {
-    fn_80456C54(clump, GadgetParticleCtrl::AddAtomic, &ctrl->m_entries);
+    fn_80456C54(clump, GadgetParticleCtrl::fn_80167944, &ctrl->m_entries);
 }
 
 /* Stops every effect at once (name inferred). */
 void fn_80166F88(GadgetParticleCtrl *ctrl) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
-        entry->Stop();
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+        entry->fn_80166EE8();
     }
 }
 
 /* Stops the effects of the entries with ATTR_ID id at once (name inferred). */
 void fn_80166E84(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (entry->m_attrId == id) {
-            entry->Stop();
+            entry->fn_80166EE8();
         }
     }
 }
 
 /* Lets the effects of the entries with ATTR_ID id finish (name inferred). */
 void fn_80166E20(GadgetParticleCtrl *ctrl, int id) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (entry->m_attrId == id) {
-            entry->Retire();
+            entry->fn_80166D90();
         }
     }
 }
 
 /* Lets every effect finish and drops the entries (name inferred). */
 void fn_80166D14(GadgetParticleCtrl *ctrl) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
-        entry->Retire();
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+        entry->fn_80166D90();
     }
     ctrl->m_entries.clear();
 }
 
 /* Hides the running effects (name inferred). */
 void fn_80166C70(GadgetParticleCtrl *ctrl) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (boost::shared_ptr<EffectElement> effect = entry->m_effect.lock()) {
             effect->Hide();
         }
@@ -347,7 +347,7 @@ void fn_80166C70(GadgetParticleCtrl *ctrl) {
 
 /* Shows the running effects again (name inferred). */
 void fn_80166B70(GadgetParticleCtrl *ctrl) {
-    for (ParticleEntry *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
+    for (UnkParticleEntry_80166C14 *entry = ctrl->m_entries.begin(); entry != ctrl->m_entries.end(); entry++) {
         if (boost::shared_ptr<EffectElement> effect = entry->m_effect.lock()) {
             effect->Show();
         }

@@ -231,22 +231,22 @@ class DefenseSystem : public Gadget {
   public:
     DefenseSystem(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DefenseSystem();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802243B4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and switch id (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80224014(UnkPlacement_800C9CD0 *owner);
     /* Moves the model and the targets to the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_80223E28();
     /* Leaves state from and enters state to: 1 whole, 2 damaged, 3 destroyed (name inferred). */
-    void SetState(int from, int to);
+    void fn_80223848(int from, int to);
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80223414(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9A2C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -263,16 +263,16 @@ class DefenseSystem : public Gadget {
 };
 SIZE_ASSERT(DefenseSystem, 0x90);
 
-const char *DefenseSystem::s_taskName = "DefenseSystem";
+const char *DefenseSystem::lbl_805E9A2C = "DefenseSystem";
 
 DefenseSystemSetState::DefenseSystemSetState() : m_state(1), m_health(50.0f) {}
 
 
 DefenseSystem::DefenseSystem(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_setState(0), m_stateFlags(0), m_switchId(0), m_ringAngle(0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E9A2C;
     m_chara = fn_8015CD90(0x5F, 4);
-    ReadPlacement(owner);
+    fn_80224014(owner);
     m_target = fn_801E7128(m_chara, 0xA400);
     m_ringTargets.reserve(kRingTargetCount);
     for (u32 i = 0; i < kRingTargetCount; i++) {
@@ -293,7 +293,7 @@ DefenseSystem::DefenseSystem(Task *parent, UnkPlacement_800C9CD0 *owner)
     }
     m_setState = dynamic_cast<DefenseSystemSetState *>(owner->m_adapterState);
     m_humSound = fn_801D3E58(0x7730, &m_chara->m_position, this);
-    SetState(0, m_setState->m_state);
+    fn_80223848(0, m_setState->m_state);
 }
 
 DefenseSystem::~DefenseSystem() {
@@ -307,11 +307,11 @@ extern "C" void fn_8022440C(void) {
 
 extern "C" void fn_80224408(void) {}
 
-void DefenseSystem::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DefenseSystem::fn_802243B4(UnkPlacement_800C9CD0 *owner) {
     new DefenseSystem(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void DefenseSystem::Behave(float dt) {
+void DefenseSystem::vf_0x10(float dt) {
     if (m_stateFlags.Test(1)) {
         {
             UnkDebrisParam_8015F0B8 debris(m_chara, 0);
@@ -333,7 +333,7 @@ void DefenseSystem::Behave(float dt) {
         fn_802B4510(m_sound.px, 0);
         fn_801D54F4(fn_80053164(), 0x7732, m_chara.get(), 0, 1);
         fn_800C9B04(m_owner);
-        SetState(m_setState->m_state, 3);
+        fn_80223848(m_setState->m_state, 3);
         m_stateFlags.Clear(1);
         m_stateFlags.Clear(0);
         m_flags |= 1;
@@ -350,35 +350,35 @@ void DefenseSystem::Behave(float dt) {
             fn_8015D93C(&debris);
         }
         fn_801D54F4(fn_80053164(), 0x7732, m_chara.get(), 0, 1);
-        SetState(m_setState->m_state, 2);
+        fn_80223848(m_setState->m_state, 2);
         m_stateFlags.Clear(0);
     }
     m_ringAngle += dt * fn_8000AB90(12.0f);
-    RebuildTransform();
+    fn_80223E28();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void DefenseSystem::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void DefenseSystem::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80224014(owner);
     if (m_setState->m_state == 3) {
         m_setState->Reset();
-        SetState(3, m_setState->m_state);
+        fn_80223848(3, m_setState->m_state);
     }
-    RebuildTransform();
+    fn_80223E28();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void DefenseSystem::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void DefenseSystem::fn_80224014(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
 }
 
-void DefenseSystem::RebuildTransform() {
+void DefenseSystem::fn_80223E28() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -402,7 +402,7 @@ void DefenseSystem::RebuildTransform() {
     }
 }
 
-void DefenseSystem::SetState(int from, int to) {
+void DefenseSystem::fn_80223848(int from, int to) {
     switch (from) {
     case 1:
         if (m_particle.get() != 0) {
@@ -430,7 +430,7 @@ void DefenseSystem::SetState(int from, int to) {
         fn_8016082C(m_model.get(), 0);
         m_model->fn_8015FF60();
         m_model->fn_80160B18(0);
-        RebuildTransform();
+        fn_80223E28();
         m_particle = fn_80166AF4();
         {
             UnkParticleAttach_80169D00 attach;
@@ -441,13 +441,13 @@ void DefenseSystem::SetState(int from, int to) {
         fn_80161FC8(m_model.get(), 0, m_chara);
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&DefenseSystem::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&DefenseSystem::fn_80223414, this, _1));
         }
         break;
     }
     case 2: {
         m_model->fn_80162A68(1, 0);
-        RebuildTransform();
+        fn_80223E28();
         m_particle = fn_80166AF4();
         {
             UnkParticleAttach_80169D00 attach;
@@ -458,7 +458,7 @@ void DefenseSystem::SetState(int from, int to) {
         fn_80161FC8(m_model.get(), 1, m_chara);
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 1).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&DefenseSystem::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&DefenseSystem::fn_80223414, this, _1));
         }
         break;
     }
@@ -466,7 +466,7 @@ void DefenseSystem::SetState(int from, int to) {
     m_setState->m_state = to;
 }
 
-void DefenseSystem::OnAttack(AttackCallbackParam &param) {
+void DefenseSystem::fn_80223414(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_setState->m_state != 3) {
         m_setState->m_health -= param.m_damage;
@@ -489,5 +489,5 @@ void DefenseSystem::OnAttack(AttackCallbackParam &param) {
 }
 
 GadgetClassDesc lbl_80546334 = {
-    "DEFENSE_SYSTEM", fn_8022440C, fn_80224408, DefenseSystem::Instantiate, 0, 0, 0x1388, 1, 0, 10, 0,
+    "DEFENSE_SYSTEM", fn_8022440C, fn_80224408, DefenseSystem::fn_802243B4, 0, 0, 0x1388, 1, 0, 10, 0,
 };

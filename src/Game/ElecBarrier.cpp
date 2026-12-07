@@ -55,19 +55,19 @@ class ElecBarrier : public Gadget {
   public:
     ElecBarrier(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecBarrier();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the barrier under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802637CC(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation, circuit id and barrier type into the gadget (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802638DC(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_80263850();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA6D8;
 
     /* 0x30 */ s32 m_type; /* the "BarrierType" parameter */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -79,7 +79,7 @@ class ElecBarrier : public Gadget {
 };
 SIZE_ASSERT(ElecBarrier, 0x50);
 
-const char *ElecBarrier::s_taskName = "ElecBarrier";
+const char *ElecBarrier::lbl_805EA6D8 = "ElecBarrier";
 
 /* The colours the barrier fades through once its circuit is switched (meaning inferred). */
 static UnkColor_8040D2D8 lbl_805F0090(0xFF, 0x4C, 0x47, 0x00);
@@ -87,14 +87,14 @@ static UnkColor_8040D2D8 lbl_805F0094(0xFF, 0xFF, 0xFF, 0xFF);
 static UnkColor_8040D2D8 lbl_805F0098(0xFF, 0x00, 0x00, 0x00);
 
 ElecBarrier::ElecBarrier(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA6D8;
     fn_800C9DBC(owner, &m_type, sizeof(m_type));
     m_chara = fn_8015CB88(0x56, 4, "ElecBarrier");
     m_model = new GadgetModelInfo(1, "BARRIER.BIN");
     m_shownType = m_type;
     m_model->fn_80162A68(m_shownType, 0);
     fn_80162424(m_model, m_shownType);
-    ReadPlacement(m_owner);
+    fn_802638DC(m_owner);
     fn_80161FC8(m_model, m_shownType, m_chara);
 
     boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> collider = fn_80161614(m_model, m_shownType);
@@ -103,11 +103,11 @@ ElecBarrier::ElecBarrier(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
         switch (m_shownType) {
         case 0:
         case 1:
-            locked->SetAttributes(0x30302, -1);
+            locked->vf_0x58(0x30302, -1);
             break;
         case 2:
         default:
-            locked->SetAttributes(0x30301, -1);
+            locked->vf_0x58(0x30301, -1);
             break;
         }
     }
@@ -118,7 +118,7 @@ ElecBarrier::ElecBarrier(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
     }
 
     m_state = 0;
-    RebuildTransform();
+    fn_80263850();
 }
 
 ElecBarrier::~ElecBarrier() {
@@ -128,7 +128,7 @@ ElecBarrier::~ElecBarrier() {
     }
 }
 
-void ElecBarrier::Behave(float dt) {
+void ElecBarrier::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -160,13 +160,13 @@ void ElecBarrier::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80263850();
 }
 
-void ElecBarrier::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecBarrier::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802638DC(owner);
     m_state = 0;
-    RebuildTransform();
+    fn_80263850();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         if (m_type != m_shownType) {
@@ -184,14 +184,14 @@ void ElecBarrier::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void ElecBarrier::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecBarrier::fn_802638DC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &field_0x40);
     fn_800C9DBC(owner, &m_type, sizeof(m_type));
 }
 
-void ElecBarrier::RebuildTransform() {
+void ElecBarrier::fn_80263850() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -210,7 +210,7 @@ extern "C" void fn_80263824(void) {
 
 extern "C" void fn_80263820(void) {}
 
-void ElecBarrier::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecBarrier::fn_802637CC(UnkPlacement_800C9CD0 *owner) {
     new ElecBarrier(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -220,6 +220,6 @@ static GadgetParamDesc lbl_8054BEF8[] = {
 };
 
 GadgetClassDesc lbl_8054BF48 = {
-    "ELEC_BARRIER", fn_80263824, fn_80263820, ElecBarrier::Instantiate, 0, 0, 0x7D8, 1, 0, 10,
+    "ELEC_BARRIER", fn_80263824, fn_80263820, ElecBarrier::fn_802637CC, 0, 0, 0x7D8, 1, 0, 10,
     lbl_8054BEF8,
 };

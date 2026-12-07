@@ -146,18 +146,18 @@ class SetSeLoop : public Gadget {
   public:
     SetSeLoop(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetSeLoop();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8033CE94(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void SetupCollision();
-    void UpdateCollision();
+    void fn_8033CA14(UnkPlacement_800C9CD0 *owner);
+    void fn_8033C804();
+    void fn_8033C6E8();
 
-    static const char *s_taskName;
+    static const char *lbl_805ED6C8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -168,18 +168,18 @@ class SetSeLoop : public Gadget {
 };
 SIZE_ASSERT(SetSeLoop, 0x78);
 
-const char *SetSeLoop::s_taskName = "SetSeLoop";
+const char *SetSeLoop::lbl_805ED6C8 = "SetSeLoop";
 
 SetSeLoop::SetSeLoop(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ED6C8;
     m_chara = fn_8015CD90(0x96, 4);
-    LoadFromOwner(owner);
-    SetupCollision();
+    fn_8033CA14(owner);
+    fn_8033C804();
 }
 
 SetSeLoop::~SetSeLoop() {}
 
-void SetSeLoop::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetSeLoop::fn_8033CE94(UnkPlacement_800C9CD0 *owner) {
     new SetSeLoop(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -200,7 +200,7 @@ static s32 lbl_805ED6E0 = 0;
 #pragma explicit_zero_data reset
 
 #pragma opt_propagation off
-void SetSeLoop::Behave(float dt) {
+void SetSeLoop::vf_0x10(float dt) {
     SetSeLoop *self = this;
     if (UnkColliContacts_8001EE04 *contacts = reinterpret_cast<UnkColliContacts_8001EE04 *>(
             reinterpret_cast<u8 *>(self->m_collider.get()) + 0xC)) {
@@ -247,19 +247,19 @@ void SetSeLoop::Behave(float dt) {
 }
 #pragma opt_propagation reset
 
-void SetSeLoop::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetSeLoop::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     SetSeLoopParams old = m_params;
 
-    LoadFromOwner(owner);
+    fn_8033CA14(owner);
     if (m_params.rangeType != old.rangeType) {
-        SetupCollision();
+        fn_8033C804();
     } else {
-        m_collider->SetSize(m_params.colliParam0, m_params.colliParam1, m_params.colliParam2, -2);
+        m_collider->vf_0x48(m_params.colliParam0, m_params.colliParam1, m_params.colliParam2, -2);
     }
-    UpdateCollision();
+    fn_8033C6E8();
 }
 
-void SetSeLoop::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetSeLoop::fn_8033CA14(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -284,7 +284,7 @@ void SetSeLoop::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetSeLoop::SetupCollision() {
+void SetSeLoop::fn_8033C804() {
     m_collider.reset();
     switch (m_params.rangeType) {
     case 0:
@@ -307,8 +307,8 @@ void SetSeLoop::SetupCollision() {
     }
 }
 
-void SetSeLoop::UpdateCollision() {
-    m_collider->Reset();
+void SetSeLoop::fn_8033C6E8() {
+    m_collider->vf_0x70();
     if (m_params.type == 0) {
         UnkColor_8040D2D8 color = lbl_805F1378;
         color.r = 0x80;
@@ -376,5 +376,5 @@ static GadgetParamDesc lbl_8055D718[] = {
 };
 
 GadgetClassDesc lbl_8055D858 = {
-    "SET_SE_LOOP", 0, 0, SetSeLoop::Instantiate, 0, 0, 0x2597, 1, 0, 10, lbl_8055D718,
+    "SET_SE_LOOP", 0, 0, SetSeLoop::fn_8033CE94, 0, 0, 0x2597, 1, 0, 10, lbl_8055D718,
 };

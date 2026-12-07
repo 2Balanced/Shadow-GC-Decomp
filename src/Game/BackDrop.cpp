@@ -34,18 +34,18 @@ class BackDrop : public Gadget {
   public:
     BackDrop(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BackDrop();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8026B544(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8026B430(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_8026B3B0();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA858;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -53,12 +53,12 @@ class BackDrop : public Gadget {
 };
 SIZE_ASSERT(BackDrop, 0x40);
 
-const char *BackDrop::s_taskName = "BackDrop";
+const char *BackDrop::lbl_805EA858 = "BackDrop";
 
 BackDrop::BackDrop(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA858;
     m_chara = fn_8015CD90(0x6A, 4);
-    ReadPlacement(owner);
+    fn_8026B430(owner);
     m_model = fn_8015F800(1, "BACKDROP.BIN");
     m_model->fn_80162A68(0, 0);
 }
@@ -71,11 +71,11 @@ extern "C" void fn_8026B59C(void) {
 
 extern "C" void fn_8026B598(void) {}
 
-void BackDrop::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BackDrop::fn_8026B544(UnkPlacement_800C9CD0 *owner) {
     new BackDrop(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void BackDrop::Behave(float dt) {
+void BackDrop::vf_0x10(float dt) {
     m_chara->m_position.y += lbl_805F0118 * dt;
 
     Vec3f position;
@@ -83,22 +83,22 @@ void BackDrop::Behave(float dt) {
     if (m_chara->m_position.y - position.y > lbl_805F011C) {
         m_chara->m_position.y = position.y;
     }
-    RebuildTransform();
+    fn_8026B3B0();
     m_model->fn_80162FB0(dt);
 }
 
-void BackDrop::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void BackDrop::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8026B430(owner);
+    fn_8026B3B0();
     m_model->fn_80162EF4();
 }
 
-void BackDrop::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BackDrop::fn_8026B430(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void BackDrop::RebuildTransform() {
+void BackDrop::fn_8026B3B0() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -110,5 +110,5 @@ void BackDrop::RebuildTransform() {
 }
 
 GadgetClassDesc lbl_8054C790 = {
-    "BACKDROP", fn_8026B59C, fn_8026B598, BackDrop::Instantiate, 0, 0, 0x189C, 1, 0, 10, 0,
+    "BACKDROP", fn_8026B59C, fn_8026B598, BackDrop::fn_8026B544, 0, 0, 0x189C, 1, 0, 10, 0,
 };

@@ -87,6 +87,7 @@
 #include "Game/GeometryLine.h"
 #include "Game/TVehicleBase.h"
 #include "Game/MathTypes.h"
+#include "Game/CollisionResultList.h"
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
@@ -133,7 +134,7 @@ namespace System {
 namespace Range {
 class RangeBase {
   public:
-    virtual Vec3f GetRotation();
+    virtual Vec3f vf_0x08();
 
     /* 0x04 */ Vec3f m_position;
 };
@@ -151,7 +152,7 @@ inline float Span(float length) {
  * (names inferred). */
 // lbl_805F0C58: skin
 static float lbl_805F0C58 = Span(0.020000001f);
-static float s_radius = Span(7.0f);
+static float lbl_805F0C5C = Span(7.0f);
 
 /* The colliders the sweep skips: a std::list<boost::shared_ptr<CharaColliBase> > of the game's
  * library, whose instances are weak functions of the player's collision (0x80095000-0x80099658). */
@@ -224,7 +225,7 @@ struct UnkColliContactIter_8001EDFC {
 
 /* The hits of a sweep (see MeteorsHolder.cpp), and the hit list a line test fills (constructor
  * 0x800270CC; struct name unknown). */
-struct CollisionResultList;
+using SonicteamUSA::System::Collision::CollisionResultList;
 struct UnkHitList_800270CC;
 
 extern "C" {
@@ -361,11 +362,11 @@ struct UnkColliMoveContact_803334A4 {
     UnkColliMoveContact_803334A4();
     ~UnkColliMoveContact_803334A4();
 
-    bool IsValid() const;
-    void SetCharInfo(const boost::weak_ptr<CharInfo> &charInfo);
-    void Set(const boost::weak_ptr<CharInfo> &charInfo, const boost::weak_ptr<CharaColliBase> &collider,
+    bool fn_803333E8() const;
+    void fn_803333A4(const boost::weak_ptr<CharInfo> &charInfo);
+    void fn_80333354(const boost::weak_ptr<CharInfo> &charInfo, const boost::weak_ptr<CharaColliBase> &collider,
              SonicteamUSA::System::Range::RangeBase *object);
-    void Reset();
+    void fn_80333314();
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -402,13 +403,13 @@ class UnkVehicleColliMove_8033377C {
     UnkVehicleColliMove_8033377C(TVehicleBase *vehicle);
     ~UnkVehicleColliMove_8033377C();
 
-    bool Move(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
+    bool fn_80333590(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
     void fn_80333700(u8 track);
     /* Ticks the ground effect (name inferred). */
     void fn_80333708(float dt);
     void fn_80333568();
     bool fn_80333540();
-    bool IsOnGround();
+    bool fn_80333518();
     bool fn_803334F0();
 
     /* 0x00 */ Vec3f m_velocity;
@@ -421,7 +422,7 @@ class UnkVehicleColliMove_8033377C {
 SIZE_ASSERT(UnkVehicleColliMove_8033377C, 0x28);
 
 /* Accepts a candidate hit of the sweep (name inferred). */
-static bool AcceptHit(const UnkCollisionCandidate_80021934 *candidate) {
+static bool fn_80334314(const UnkCollisionCandidate_80021934 *candidate) {
     const UnkColliMoveFilter_80333AE4 *filter = candidate->m_filter;
     if (candidate->m_collider != 0) {
         if (!filter->m_owner.expired()) {
@@ -443,7 +444,7 @@ static bool AcceptHit(const UnkCollisionCandidate_80021934 *candidate) {
 
 /* Sweeps the sphere around position along velocity through the world, sliding along what it
  * touches; returns whether it stands on the ground (name inferred). */
-static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *velocity,
+static bool fn_80333B1C(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *velocity,
                   CollisionEffect *ground, UnkColliMoveContact_803334A4 *contact,
                   const UnkColliList_80095314 *ignore, int count) {
     void *object;
@@ -459,7 +460,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
     world = fn_80020D40();
     previous = 0;
     UnkSphere_80021C04 sphere;
-    fn_80021C04(&sphere, position, s_radius);
+    fn_80021C04(&sphere, position, lbl_805F0C5C);
     Vec3f move;
     fn_800091EC(&move, velocity);
     mode = 1;
@@ -494,7 +495,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
         again = false;
         Vec3f start;
         fn_800091EC(&start, &move);
-        hits = fn_80021934(world, &sphere, &move, 3, mode, previous, AcceptHit, self, 0);
+        hits = fn_80021934(world, &sphere, &move, 3, mode, previous, fn_80334314, self, 0);
         if (previous != 0) {
             fn_80026FB4(previous, 1);
             previous = 0;
@@ -502,7 +503,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
         fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &move);
         if (hits != 0) {
             if (contact != 0) {
-                contact->Reset();
+                contact->fn_80333314();
             }
             fn_8040CE60(normal);
             grounds = 0.0f;
@@ -553,7 +554,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
                                         boost::dynamic_pointer_cast<CharaColliBaseCharInfo>(collider);
                                     owner = fn_800586EC(charCollider.get());
                                     if (contact != 0 && !owner.expired()) {
-                                        contact->Set(owner, fn_800587A0(node), node->m_collider);
+                                        contact->fn_80333354(owner, fn_800587A0(node), node->m_collider);
                                     }
                                 }
                             }
@@ -642,7 +643,7 @@ static UnkCopyVector3_800091EC fn_803337EC(const Vec3f &position, const Vec3f &d
         UnkHitList_800270CC list;
         UnkSphere_80021C04 sphere;
         fn_80021C04(&sphere, reinterpret_cast<Vec3f *>(&point), reach);
-        hits = fn_80021CA4(world, &sphere, 1, 2, AcceptHit, self, &list);
+        hits = fn_80021CA4(world, &sphere, 1, 2, fn_80334314, self, &list);
         if (hits != 0) {
             object = fn_8002735C(hits)->m_object;
             if (fn_80097D0C(object) < distance) {
@@ -659,7 +660,7 @@ static UnkCopyVector3_800091EC fn_803337EC(const Vec3f &position, const Vec3f &d
         /* The object variable holds the filter for the contact loop: a second web of a declared
          * local, so the lis/addi lands in it with no copy and the address ranks among the locals
          * (wave 53; a local of its own stays a copy, 168 instructions). */
-        object = reinterpret_cast<void *>(AcceptHit);
+        object = reinterpret_cast<void *>(fn_80334314);
         for (; (node = it.m_node) != fn_8001EDEC(&list); fn_80027374(&it, 0)) {
             touched = node->m_object;
             Line line;
@@ -703,12 +704,12 @@ void UnkVehicleColliMove_8033377C::fn_80333700(u8 track) {
     m_trackGround = track;
 }
 
-bool UnkVehicleColliMove_8033377C::Move(Vec3f *position, Vec3f *velocity, bool ground,
+bool UnkVehicleColliMove_8033377C::fn_80333590(Vec3f *position, Vec3f *velocity, bool ground,
                                         UnkColliList_80095314 *ignore) {
     UnkColliMoveContact_803334A4 contact;
     Vec3f previous;
     CopyVector(previous, *position);
-    bool onGround = Sweep(&m_normal, m_vehicle, position, velocity, m_trackGround ? &m_ground : 0, &contact,
+    bool onGround = fn_80333B1C(&m_normal, m_vehicle, position, velocity, m_trackGround ? &m_ground : 0, &contact,
                           ignore, 8);
     fn_8006127C(&m_flags.m_bits, 2);
     if (ground) {
@@ -728,7 +729,7 @@ bool UnkVehicleColliMove_8033377C::Move(Vec3f *position, Vec3f *velocity, bool g
             fn_80014E1C(&m_flags.m_bits, 1);
         }
     }
-    fn_800091D0(position, reinterpret_cast<const Vec3f *>(&fn_803337EC(*position, Vec3f(0.0f, 1.0f, 0.0f), s_radius)));
+    fn_800091D0(position, reinterpret_cast<const Vec3f *>(&fn_803337EC(*position, Vec3f(0.0f, 1.0f, 0.0f), lbl_805F0C5C)));
     return onGround;
 }
 
@@ -742,7 +743,7 @@ bool UnkVehicleColliMove_8033377C::fn_80333540() {
     return fn_80014E34(&m_flags.m_bits, 2);
 }
 
-bool UnkVehicleColliMove_8033377C::IsOnGround() {
+bool UnkVehicleColliMove_8033377C::fn_80333518() {
     return fn_80014E34(&m_flags.m_bits, 0);
 }
 
@@ -757,21 +758,21 @@ UnkColliMoveContact_803334A4::UnkColliMoveContact_803334A4() : m_isCollider(0) {
 
 UnkColliMoveContact_803334A4::~UnkColliMoveContact_803334A4() {}
 
-bool UnkColliMoveContact_803334A4::IsValid() const {
+bool UnkColliMoveContact_803334A4::fn_803333E8() const {
     if (m_isCollider && m_collider.expired()) {
         return false;
     }
     return !m_chara.expired();
 }
 
-void UnkColliMoveContact_803334A4::SetCharInfo(const boost::weak_ptr<CharInfo> &charInfo) {
+void UnkColliMoveContact_803334A4::fn_803333A4(const boost::weak_ptr<CharInfo> &charInfo) {
     m_chara = charInfo;
     m_collider.reset();
     m_object = 0;
     m_isCollider = 0;
 }
 
-void UnkColliMoveContact_803334A4::Set(const boost::weak_ptr<CharInfo> &charInfo,
+void UnkColliMoveContact_803334A4::fn_80333354(const boost::weak_ptr<CharInfo> &charInfo,
                                        const boost::weak_ptr<CharaColliBase> &collider,
                                        SonicteamUSA::System::Range::RangeBase *object) {
     m_chara = charInfo;
@@ -780,7 +781,7 @@ void UnkColliMoveContact_803334A4::Set(const boost::weak_ptr<CharInfo> &charInfo
     m_isCollider = 1;
 }
 
-void UnkColliMoveContact_803334A4::Reset() {
+void UnkColliMoveContact_803334A4::fn_80333314() {
     m_chara.reset();
     m_object = 0;
     m_isCollider = 1;
@@ -815,7 +816,7 @@ extern "C" void fn_80333098(UnkColliMovePlacement_80333098 *placement, const Unk
         if (!contact->m_collider.expired()) {
             fn_80028CA4(contact->m_object);
             AssignVector(placement->m_position, contact->m_object->m_position);
-            placement->m_rotation = contact->m_object->GetRotation();
+            placement->m_rotation = contact->m_object->vf_0x08();
             placement->m_kind = fn_80028ECC(contact->m_object);
         }
     } else if (!contact->m_chara.expired()) {

@@ -129,24 +129,24 @@ class CityGadget : public Gadget {
   public:
     CityGadget(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CityGadget();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F6F30(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and looks up the type (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802F6C28(UnkPlacement_800C9CD0 *owner);
     /* Shows the model variant of the state and sets up its collision (name inferred). */
     void fn_802F68C4();
     /* Places and scales the model (name inferred). */
-    void RebuildTransform();
+    void fn_802F653C();
     /* Scales the model's collider (name inferred). */
-    void UpdateCollider();
+    void fn_802F6470();
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_802F6344(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ECB30;
 
     /* Member names are inferred. */
     /* 0x30 */ const CityGadgetType *m_type;
@@ -159,21 +159,21 @@ class CityGadget : public Gadget {
 };
 SIZE_ASSERT(CityGadget, 0x60);
 
-const char *CityGadget::s_taskName = "CityGadget";
+const char *CityGadget::lbl_805ECB30 = "CityGadget";
 
 CityGadget::CityGadget(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_type(0), m_setState(0), m_health(0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805ECB30;
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new CityGadgetState);
     }
     m_setState = static_cast<CityGadgetState *>(owner->m_adapterState);
     m_chara = fn_8015CD90(0x52, 4);
-    ReadPlacement(owner);
+    fn_802F6C28(owner);
     m_model = fn_8015F800(1, "CITYGADGET.BIN");
     fn_802F68C4();
-    RebuildTransform();
-    UpdateCollider();
+    fn_802F653C();
+    fn_802F6470();
 }
 
 CityGadget::~CityGadget() {}
@@ -184,11 +184,11 @@ extern "C" void fn_802F6F88(void) {
 
 extern "C" void fn_802F6F84(void) {}
 
-void CityGadget::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CityGadget::fn_802F6F30(UnkPlacement_800C9CD0 *owner) {
     new CityGadget(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void CityGadget::Behave(float dt) {
+void CityGadget::vf_0x10(float dt) {
     switch (m_setState->m_state) {
     case 1: {
         {
@@ -214,8 +214,8 @@ void CityGadget::Behave(float dt) {
             m_model->fn_80162A68(m_type->brokenVariant, 0);
             fn_80161FC8(m_model.get(), m_type->brokenVariant, m_chara);
             m_setState->m_state = 2;
-            RebuildTransform();
-            UpdateCollider();
+            fn_802F653C();
+            fn_802F6470();
         }
         break;
     }
@@ -223,22 +223,22 @@ void CityGadget::Behave(float dt) {
     m_model->fn_80162FB0(dt);
 }
 
-void CityGadget::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityGadget::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     CityGadgetParams params = m_params;
 
-    ReadPlacement(owner);
+    fn_802F6C28(owner);
     if (m_params.type != params.type) {
         m_model->fn_80162804();
         m_model->fn_80161880();
         m_setState->m_state = 0;
         fn_802F68C4();
     }
-    RebuildTransform();
+    fn_802F653C();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void CityGadget::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityGadget::fn_802F6C28(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -259,7 +259,7 @@ void CityGadget::fn_802F68C4() {
             boost::shared_ptr<CharaColliAttack> collision =
                 fn_80161428(m_model.get(), m_type->variant).lock();
             if (collision.get() != 0) {
-                fn_80096B64(collision.get(), 1, boost::bind(&CityGadget::OnAttack, this, _1));
+                fn_80096B64(collision.get(), 1, boost::bind(&CityGadget::fn_802F6344, this, _1));
             }
         }
         break;
@@ -270,7 +270,7 @@ void CityGadget::fn_802F68C4() {
     }
 }
 
-void CityGadget::RebuildTransform() {
+void CityGadget::fn_802F653C() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -283,18 +283,18 @@ void CityGadget::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void CityGadget::UpdateCollider() {
+void CityGadget::fn_802F6470() {
     boost::shared_ptr<CharaColliBase> collider =
         fn_80161614(m_model.get(), m_setState->m_state == 0 ? m_type->variant
                                                               : m_type->brokenVariant)
             .lock();
     if (collider.get() != 0) {
         Vec3f scale(m_params.scaleX, m_params.scaleY, m_params.scaleZ);
-        collider->SetScale(&scale);
+        collider->vf_0x44(&scale);
     }
 }
 
-void CityGadget::OnAttack(AttackCallbackParam &param) {
+void CityGadget::fn_802F6344(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_setState->m_state == 0) {
         boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock();
@@ -326,6 +326,6 @@ static GadgetParamDesc lbl_8055A24C[] = {
 };
 
 GadgetClassDesc lbl_8055A314 = {
-    "CITYGADGET", fn_802F6F88, fn_802F6F84, CityGadget::Instantiate, 0, 0, 0xFA4, 1, 0, 10,
+    "CITYGADGET", fn_802F6F88, fn_802F6F84, CityGadget::fn_802F6F30, 0, 0, 0xFA4, 1, 0, 10,
     lbl_8055A24C,
 };

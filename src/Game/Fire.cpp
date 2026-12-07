@@ -101,26 +101,26 @@ class Fire : public Gadget {
   public:
     Fire(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Fire();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the fire under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80103FE0(UnkPlacement_800C9CD0 *owner);
 
     /* The attack collision's two callbacks (names inferred). */
-    void OnHit(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80104040(AttackCallbackParam &param);
+    void fn_80104058(AttackCallbackParam &param);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80104170(CharCommand &command);
     /* Lets the effect wind down (name inferred). */
-    void StopEffect();
+    void fn_80104194();
     /* Moves the effect and the target to the fire (name inferred). */
-    void UpdateEffect();
+    void fn_80104210();
     /* Copies the owner's position, rotation and parameters, and resets the state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80104298(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5748;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -137,16 +137,16 @@ SIZE_ASSERT(Fire::Fire, 0x60);
 
 namespace Fire {
 
-const char *Fire::s_taskName = "Fire";
+const char *Fire::lbl_805E5748 = "Fire";
 
 Fire::Fire(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5748;
     m_chara = fn_8015CB88(0x1A, 4, "Fire");
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Fire::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&Fire::fn_80104170, this, _1)));
+    fn_80104298(owner);
     m_effect = fn_8015D794(&m_chara->m_position, 0xA6);
     {
         boost::shared_ptr<CharaColliBase> collider =
@@ -157,22 +157,22 @@ Fire::Fire(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
             target->field_0x54 = 1;
             target->m_kind = 1;
             target->m_power = 1.0f;
-            target->m_hitCallback = AttackCallback(boost::bind(&Fire::OnHit, this, _1));
+            target->m_hitCallback = AttackCallback(boost::bind(&Fire::fn_80104040, this, _1));
             target->field_0x55 = 1;
-            target->m_attackCallback = AttackCallback(boost::bind(&Fire::OnAttack, this, _1));
+            target->m_attackCallback = AttackCallback(boost::bind(&Fire::fn_80104058, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0x80);
     m_target->fn_80034B30(lbl_805EEB0C);
-    UpdateEffect();
+    fn_80104210();
 }
 
 Fire::~Fire() {
     fn_801E7108(&m_target);
-    StopEffect();
+    fn_80104194();
 }
 
-void Fire::Behave(float dt) {
+void Fire::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 
     switch (m_state) {
@@ -189,19 +189,19 @@ void Fire::Behave(float dt) {
     }
 }
 
-void Fire::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateEffect();
+void Fire::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80104298(owner);
+    fn_80104210();
 }
 
-void Fire::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Fire::fn_80104298(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void Fire::UpdateEffect() {
+void Fire::fn_80104210() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         fn_80425E4C(effect.get(), &m_chara->m_position);
@@ -211,20 +211,20 @@ void Fire::UpdateEffect() {
     }
 }
 
-void Fire::StopEffect() {
+void Fire::fn_80104194() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         effect->Retire();
     }
 }
 
-void Fire::OnCommand(CharCommand &command) {
+void Fire::fn_80104170(CharCommand &command) {
     if (m_state == 1 && command.TypeId() == 0x14) {
         m_state = 2;
     }
 }
 
-void Fire::OnAttack(AttackCallbackParam &param) {
+void Fire::fn_80104058(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (!(attacker->m_flags & 0x95)) {
@@ -242,7 +242,7 @@ void Fire::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void Fire::OnHit(AttackCallbackParam &param) {
+void Fire::fn_80104040(AttackCallbackParam &param) {
     if (m_state == 1) {
         m_state = 2;
     }
@@ -254,7 +254,7 @@ extern "C" void fn_8010403C(void) {}
 
 extern "C" void fn_80104038(void) {}
 
-void Fire::Fire::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Fire::Fire::fn_80103FE0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Fire(parent, owner);
 }
@@ -267,5 +267,5 @@ static GadgetParamDesc lbl_80525F04[] = {
 };
 
 GadgetClassDesc lbl_80525FA4 = {
-    "FIRE", fn_8010403C, fn_80104038, Fire::Fire::Instantiate, 0, 0, 0x34, 1, 0, 10, lbl_80525F04,
+    "FIRE", fn_8010403C, fn_80104038, Fire::Fire::fn_80103FE0, 0, 0, 0x34, 1, 0, 10, lbl_80525F04,
 };

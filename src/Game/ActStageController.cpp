@@ -77,7 +77,7 @@ class ActStageController : public Task {
     virtual ~ActStageController();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8AC0;
 };
 SIZE_ASSERT(ActStageController, 0x28);
 
@@ -112,7 +112,7 @@ static UnkStageSong lbl_8053CD58[] = {
     {-1, ""},
 };
 
-const char *ActStageController::s_taskName = "ActStageController";
+const char *ActStageController::lbl_805E8AC0 = "ActStageController";
 
 /* The stage, whether its song started, the hold flags (bit 0 holds the music off, bit 1 is held
  * by a jingle) and the song (names inferred). */
@@ -120,15 +120,15 @@ const char *ActStageController::s_taskName = "ActStageController";
 static s32 lbl_805EF958;
 // lbl_805EF95C: playing
 static u8 lbl_805EF95C;
-static UnkAudioFlags_805EF960 s_flags;
+static UnkAudioFlags_805EF960 lbl_805EF960;
 // lbl_805813D0: song
 static char lbl_805813D0[0x40];
 
 ActStageController::ActStageController(Task *parent, s32 stageId) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8AC0;
     lbl_805EF958 = stageId;
     lbl_805EF95C = 0;
-    fn_80014E10(&s_flags.m_bits);
+    fn_80014E10(&lbl_805EF960.m_bits);
     int stage = fn_80176C04(fn_800B74B4(), lbl_805EF958);
     const char *song = 0;
     s32 entry;
@@ -152,19 +152,19 @@ ActStageController::~ActStageController() {
     lbl_805EF958 = 0;
     lbl_805EF95C = 0;
     strcpy(lbl_805813D0, "");
-    fn_80014E10(&s_flags.m_bits);
+    fn_80014E10(&lbl_805EF960.m_bits);
 }
 
 void ActStageController::Tick(float dt) {
-    if (lbl_8057D6A0.field_0xC0 == 0 && !fn_80014E34(&s_flags.m_bits, 1) && !lbl_805EF95C &&
+    if (lbl_8057D6A0.field_0xC0 == 0 && !fn_80014E34(&lbl_805EF960.m_bits, 1) && !lbl_805EF95C &&
         strcmp(lbl_805813D0, "") != 0 && fn_80177CF8()) {
-        if (fn_80014E34(&s_flags.m_bits, 0)) {
+        if (fn_80014E34(&lbl_805EF960.m_bits, 0)) {
             fn_801D524C(fn_80053164(), lbl_805813D0);
         } else {
             fn_801D524C(fn_80053164(), lbl_805813D0);
         }
         lbl_805EF95C = 1;
-        fn_8006127C(&s_flags.m_bits, 0);
+        fn_8006127C(&lbl_805EF960.m_bits, 0);
     }
 }
 
@@ -176,12 +176,12 @@ extern "C" void fn_801D3980(Task *parent, s32 stageId) {
 /* Lets the stage music start again (name inferred). */
 extern "C" void fn_801D3950(void) {
     lbl_805EF95C = 0;
-    fn_80014E1C(&s_flags.m_bits, 0);
+    fn_80014E1C(&lbl_805EF960.m_bits, 0);
 }
 
 /* Holds the stage music off (name inferred). */
 extern "C" void fn_801D3928(void) {
-    fn_80014E1C(&s_flags.m_bits, 1);
+    fn_80014E1C(&lbl_805EF960.m_bits, 1);
 }
 
 /* Plays jingle (name inferred). */

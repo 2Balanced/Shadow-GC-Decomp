@@ -13,7 +13,7 @@ TimerGoalMission::TimerGoalMission(int id, int player, float time)
 
 TimerGoalMission::~TimerGoalMission() {}
 
-int TimerGoalMission::GetType() {
+int TimerGoalMission::vf_0x0C() {
     return 5;
 }
 

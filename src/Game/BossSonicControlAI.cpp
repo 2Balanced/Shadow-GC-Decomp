@@ -41,14 +41,14 @@ namespace BossSonic {
  * Game/BossSonicSubControlDodge.cpp). */
 class SubControlJump {
   public:
-    static void Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
+    static void fn_80337620(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
                        const boost::weak_ptr<Target> &target);
-    static void Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
+    static void fn_80337670(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
 };
 
 class SubControlDodge {
   public:
-    static void Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
+    static void fn_80339A6C(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
 };
 
 namespace Desire {
@@ -56,22 +56,22 @@ namespace Desire {
 /* The desires' factory functions (Game/BossSonicDesire*.cpp). */
 class Move {
   public:
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_80338394(const boost::shared_ptr<BossSonicWork> &work);
 };
 
 class Attack {
   public:
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_8033A000(const boost::shared_ptr<BossSonicWork> &work);
 };
 
 class CounterAttack {
   public:
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_80337BF8(const boost::shared_ptr<BossSonicWork> &work);
 };
 
 class Dodge {
   public:
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_80337FE4(const boost::shared_ptr<BossSonicWork> &work);
 };
 
 } // namespace Desire
@@ -103,7 +103,7 @@ using Player::Npc::Npc;
 using Player::Npc::BossSonic::BossSonicWork;
 using namespace Player::Npc::BossSonic;
 
-static const char *s_name = "BossSonicAI";
+static const char *lbl_805EB470 = "BossSonicAI";
 
 namespace {
 
@@ -132,7 +132,7 @@ class ControlAI : public Player::Control::ControlBase {
 SIZE_ASSERT(ControlAI, 0x30);
 
 ControlAI::ControlAI(const shared_ptr<Npc> &npc, const shared_ptr<BossSonicWork> &work)
-    : ControlBase(npc, s_name, 2), m_npc(npc), m_work(work) {
+    : ControlBase(npc, lbl_805EB470, 2), m_npc(npc), m_work(work) {
     fn_80294C18();
     field_0x1C = 0;
     m_jump = 0;
@@ -148,7 +148,7 @@ void ControlAI::vf_0x14(float dt) {
     if (lbl_8057D6A0.field_0xC8) {
         return;
     }
-    m_work->UpdateTarget();
+    m_work->fn_8033A5D4();
     if (m_work->m_target.expired()) {
         return;
     }
@@ -156,8 +156,8 @@ void ControlAI::vf_0x14(float dt) {
         return;
     }
     fn_80294BF0(dt);
-    if (m_work->m_mode.HasRequest()) {
-        m_work->m_mode.Apply();
+    if (m_work->m_mode.fn_8033A8CC()) {
+        m_work->m_mode.fn_8033A8B8();
         field_0x1C = 0;
     }
     switch (m_work->m_mode.Get()) {
@@ -170,17 +170,17 @@ void ControlAI::vf_0x14(float dt) {
     case 3: {
         shared_ptr<PlayerBase> target = boost::dynamic_pointer_cast<PlayerBase>(m_work->m_target.lock());
         if (target) {
-            SubControlJump::Create(&m_jump, m_work, fn_80206574(target->m_target));
+            SubControlJump::fn_80337620(&m_jump, m_work, fn_80206574(target->m_target));
             m_work->m_mode.Set(1);
         }
         break;
     }
     case 4:
-        SubControlJump::Create(&m_jump, m_work);
+        SubControlJump::fn_80337670(&m_jump, m_work);
         m_work->m_mode.Set(1);
         break;
     case 5:
-        SubControlDodge::Create(&m_dodge, m_work);
+        SubControlDodge::fn_80339A6C(&m_dodge, m_work);
         m_work->m_mode.Set(1);
         break;
     }
@@ -191,16 +191,16 @@ void ControlAI::vf_0x14(float dt) {
 
 // fn_80294C18: init desires
 void ControlAI::fn_80294C18() {
-    m_work->m_desires.Init(4);
-    m_work->m_desires.Set(0, Desire::Move::Instantiate(m_work));
-    m_work->m_desires.Set(1, Desire::Attack::Instantiate(m_work));
-    m_work->m_desires.Set(2, Desire::CounterAttack::Instantiate(m_work));
-    m_work->m_desires.Set(3, Desire::Dodge::Instantiate(m_work));
+    m_work->m_desires.fn_8033735C(4);
+    m_work->m_desires.fn_80337328(0, Desire::Move::fn_80338394(m_work));
+    m_work->m_desires.fn_80337328(1, Desire::Attack::fn_8033A000(m_work));
+    m_work->m_desires.fn_80337328(2, Desire::CounterAttack::fn_80337BF8(m_work));
+    m_work->m_desires.fn_80337328(3, Desire::Dodge::fn_80337FE4(m_work));
 }
 
 // fn_80294BF0: tick desires
 void ControlAI::fn_80294BF0(float dt) {
-    m_work->m_desires.Tick(dt);
+    m_work->m_desires.fn_803370C8(dt);
 }
 
 // fn_80294AD8: turn to target
@@ -216,7 +216,7 @@ void ControlAI::fn_80294AD8(float dt) {
     toTarget.y = 0.0f;
     fn_8040CE74(&toTarget);
     if (fn_8040CF90(&front, &toTarget) < 0.94f) {
-        m_npc->PushCommand(new AccelerateInputCommand(fn_8040CDA8(&toTarget, 0.1f), 4));
+        m_npc->vf_0x10(new AccelerateInputCommand(fn_8040CDA8(&toTarget, 0.1f), 4));
     }
 }
 
@@ -233,7 +233,7 @@ void ControlAI::fn_802949EC() {
     if (distance < m_work->m_params->field_0xD0) {
         m_work->m_mode.Set(1);
     }
-    m_npc->PushCommand(new AccelerateInputCommand(direction, 4));
+    m_npc->vf_0x10(new AccelerateInputCommand(direction, 4));
 }
 
 } // namespace

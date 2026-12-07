@@ -147,25 +147,25 @@ class GravityChangeSwitch : public Gadget {
   public:
     GravityChangeSwitch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GravityChangeSwitch();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80246D80(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, gravity and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80246B74(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the target. */
-    void RebuildTransform();
+    void fn_80246AE8();
     /* Shows the look that matches the stage's current gravity. */
-    void UpdateLook();
+    void fn_80246A7C();
     /* Shows look 1 (another gravity is current) or 2 (this one is). */
-    void SetLook(int look);
+    void fn_802469C0(int look);
     /* The model's collision callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8024697C(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA130;
 
     /* Member names are inferred. */
     /* 0x30 */ s32 m_gravity;
@@ -179,19 +179,19 @@ class GravityChangeSwitch : public Gadget {
 };
 SIZE_ASSERT(GravityChangeSwitch, 0x60);
 
-const char *GravityChangeSwitch::s_taskName = "GravityChangeSwitch";
+const char *GravityChangeSwitch::lbl_805EA130 = "GravityChangeSwitch";
 
 GravityChangeSwitch::GravityChangeSwitch(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_gravity(0), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA130;
     m_effect.reset();
     m_chara = fn_8015CD90(0x66, 4);
-    ReadPlacement(owner);
+    fn_80246B74(owner);
     m_target = fn_801E7128(m_chara, 0xA400);
     m_model = fn_8015F800(1, "GRAVITYCHANGESWITCH.BIN");
     fn_80161FC8(m_model.get(), 0, m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&GravityChangeSwitch::OnColliDetect, this, _1));
-    UpdateLook();
+    fn_800D0B64(m_model->field_0x4, boost::bind(&GravityChangeSwitch::fn_8024697C, this, _1));
+    fn_80246A7C();
 }
 
 GravityChangeSwitch::~GravityChangeSwitch() {
@@ -213,11 +213,11 @@ extern "C" void fn_80246DD4(void) {
     fn_80293AE4();
 }
 
-void GravityChangeSwitch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeSwitch::fn_80246D80(UnkPlacement_800C9CD0 *owner) {
     new GravityChangeSwitch(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GravityChangeSwitch::Behave(float dt) {
+void GravityChangeSwitch::vf_0x10(float dt) {
     m_model->fn_80162FB0(dt);
     if (m_flags.Test(0)) {
         if (m_effect.expired()) {
@@ -231,13 +231,13 @@ void GravityChangeSwitch::Behave(float dt) {
         }
         m_flags.Clear(0);
     } else {
-        UpdateLook();
+        fn_80246A7C();
     }
 }
 
-void GravityChangeSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void GravityChangeSwitch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80246B74(owner);
+    fn_80246AE8();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     Vec3f direction;
@@ -248,7 +248,7 @@ void GravityChangeSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 1.0f);
 }
 
-void GravityChangeSwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeSwitch::fn_80246B74(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_gravity, sizeof(m_gravity));
@@ -256,7 +256,7 @@ void GravityChangeSwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_look = 0;
 }
 
-void GravityChangeSwitch::RebuildTransform() {
+void GravityChangeSwitch::fn_80246AE8() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -268,30 +268,30 @@ void GravityChangeSwitch::RebuildTransform() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void GravityChangeSwitch::UpdateLook() {
+void GravityChangeSwitch::fn_80246A7C() {
     if (m_gravity == fn_80293AC8()) {
         if (m_look != 2) {
-            SetLook(2);
+            fn_802469C0(2);
         }
     } else {
         if (m_look != 1) {
-            SetLook(1);
+            fn_802469C0(1);
         }
     }
 }
 
-void GravityChangeSwitch::SetLook(int look) {
+void GravityChangeSwitch::fn_802469C0(int look) {
     m_model->fn_80162804();
     switch (look) {
     case 1:
         m_model->fn_80162A68(0, 0);
-        RebuildTransform();
+        fn_80246AE8();
         fn_801612B8(m_model.get());
         m_target->TurnOn();
         break;
     case 2:
         m_model->fn_80162A68(1, 0);
-        RebuildTransform();
+        fn_80246AE8();
         fn_801612E0(m_model.get());
         m_target->TurnOff();
         break;
@@ -299,7 +299,7 @@ void GravityChangeSwitch::SetLook(int look) {
     m_look = look;
 }
 
-void GravityChangeSwitch::OnColliDetect(ColliDetectArgs &args) {
+void GravityChangeSwitch::fn_8024697C(ColliDetectArgs &args) {
     if (fn_8015D2EC(args.m_contacts)) {
         m_flags.Set(0);
     }
@@ -311,6 +311,6 @@ static GadgetParamDesc lbl_805488B4[] = {
 };
 
 GadgetClassDesc lbl_80548904 = {
-    "GravityChangeSwitch", fn_80246DF4, fn_80246DD4, GravityChangeSwitch::Instantiate, 0, 0, 0x14B4, 1, 0,
+    "GravityChangeSwitch", fn_80246DF4, fn_80246DD4, GravityChangeSwitch::fn_80246D80, 0, 0, 0x14B4, 1, 0,
     10, lbl_805488B4,
 };

@@ -63,7 +63,7 @@ struct UnkCharEntry_801DD004 {
     UnkCharEntry_801DD004() : m_next(0), m_prev(0) {}
 
     bool fn_801DCAF4() const;
-    void Clear() {
+    void fn_801DCD6C() {
         m_info.reset();
     }
 
@@ -107,7 +107,7 @@ struct BombParam {
     /* 0x8 */ s32 effect;
 };
 
-BombParam s_params[] = {
+BombParam lbl_8053D570[] = {
     {Plain(25.0f), 0.5f, 15},
     {Plain(50.0f), 0.5f, 25},
     {Plain(100.0f), 0.5f, 0},
@@ -121,11 +121,11 @@ class Bomb : public Task {
     virtual ~Bomb();
     virtual void Tick(float dt);
 
-    void SetupAttack(const Vec3f *position, boost::weak_ptr<CharInfo> owner, float power);
-    void ReleaseCollider();
-    void UpdateCollider();
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_801DD710(const Vec3f *position, boost::weak_ptr<CharInfo> owner, float power);
+    void fn_801DD3FC();
+    void fn_801DD38C();
+    void fn_801DD1FC(AttackCallbackParam &param);
+    void fn_801DD158(AttackCallbackParam &param);
 
     /* 0x28 */ boost::shared_ptr<CharaColliBase> m_collider;
     /* 0x30 */ boost::weak_ptr<CharaColliAttack> m_attack;
@@ -145,52 +145,52 @@ Bomb::Bomb(Task *parent, const boost::weak_ptr<CharInfo> &owner, const Vec3f *po
     m_name = "CommonBomb";
     m_time = 0.0f;
     Vec3f direction(0.0f, 0.0f, 0.0f);
-    fn_801D2AFC(0, &m_position, &direction, s_params[m_type].effect, 0);
-    SetupAttack(&m_position, owner, power);
+    fn_801D2AFC(0, &m_position, &direction, lbl_8053D570[m_type].effect, 0);
+    fn_801DD710(&m_position, owner, power);
 }
 
 Bomb::~Bomb() {
-    ReleaseCollider();
+    fn_801DD3FC();
 }
 
 void Bomb::Tick(float dt) {
     m_time += dt;
-    if (m_time >= s_params[m_type].duration) {
+    if (m_time >= lbl_8053D570[m_type].duration) {
         m_flags |= 1;
     }
-    UpdateCollider();
+    fn_801DD38C();
 }
 
-void Bomb::SetupAttack(const Vec3f *position, boost::weak_ptr<CharInfo> owner, float power) {
+void Bomb::fn_801DD710(const Vec3f *position, boost::weak_ptr<CharInfo> owner, float power) {
     void *manager = fn_80021B08();
     if (m_collider.get() != 0) {
-        ReleaseCollider();
+        fn_801DD3FC();
     }
     m_collider = fn_800C7EA8(0.0f, manager, &lbl_805E07A0, 0x100000, 15, 0, owner, &lbl_805E07A0);
     m_attack = fn_800C4374(manager, m_collider);
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
-        fn_80054DD0(attack.get(), 4, 0x200, power, boost::bind(&Bomb::OnHit, this, _1),
-                    boost::bind(&Bomb::OnAttackEnd, this, _1));
+        fn_80054DD0(attack.get(), 4, 0x200, power, boost::bind(&Bomb::fn_801DD1FC, this, _1),
+                    boost::bind(&Bomb::fn_801DD158, this, _1));
     }
     /* Slot 0x3C, which takes the position here. */
-    m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(const_cast<Vec3f *>(position)));
-    UpdateCollider();
+    m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(const_cast<Vec3f *>(position)));
+    fn_801DD38C();
 }
 
-void Bomb::ReleaseCollider() {
+void Bomb::fn_801DD3FC() {
     if (m_collider.get() != 0) {
         m_collider.reset();
     }
 }
 
-void Bomb::UpdateCollider() {
+void Bomb::fn_801DD38C() {
     if (m_collider.get() != 0) {
-        m_collider->SetSize(m_time * s_params[m_type].radius / s_params[m_type].duration, 0.0f, 0.0f, -2);
+        m_collider->vf_0x48(m_time * lbl_8053D570[m_type].radius / lbl_8053D570[m_type].duration, 0.0f, 0.0f, -2);
     }
 }
 
-void Bomb::OnHit(AttackCallbackParam &param) {
+void Bomb::fn_801DD1FC(AttackCallbackParam &param) {
     if (fn_80053538(reinterpret_cast<const boost::weak_ptr<CharaColliAttack> *>(param.field_0x8))) {
         return;
     }
@@ -218,7 +218,7 @@ void Bomb::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void Bomb::OnAttackEnd(AttackCallbackParam &param) {
+void Bomb::fn_801DD158(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> attack;
     switch (param.m_result) {
     case 1:
@@ -284,7 +284,7 @@ extern "C" void fn_801DCCF4(UnkCharManager_800DDF20 *manager, boost::shared_ptr<
         UnkCharEntry_801DD004 *head = &manager->m_lists[info->field_0x5C];
         head->m_prev = entry->m_prev;
     }
-    entry->Clear();
+    entry->fn_801DCD6C();
 }
 
 /* Forgets the result of the last search (name inferred). */

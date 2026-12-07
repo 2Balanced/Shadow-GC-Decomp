@@ -47,7 +47,7 @@ inline float Radians(float degrees) {
 
 /* Sets the area up about position and rotation from a generator's parameters (name inferred). */
 extern "C" void fn_801A69FC(UnkEnemyArea_8018A374 *area, const Vec3f *position, const Vec3f *rotation,
-                            const BkLarvaParams *params) {
+                            const UnkBkLarvaParams_8018A3D4 *params) {
     fn_800091D0(&area->m_shape.field_0xC, position);
     area->m_shape.field_0x0.x = position->x;
     area->m_shape.field_0x0.z = position->z;
@@ -79,7 +79,7 @@ extern "C" u8 fn_801A6944(UnkEnemyArea_8018A374 *area, const Vec3f *point) {
     return fn_8040D180(&flat, &area->m_shape.field_0x0) < MoveRadiusSquared(area);
 }
 
-u8 UnkEnemyArea_8018A374::Contains(const void *key) {
+u8 UnkEnemyArea_8018A374::fn_801A68C0(const void *key) {
     const Vec3f *point = static_cast<const Vec3f *>(key);
     if (std::fabs(point->y - m_bounds.field_0xC.y) < m_bounds.field_0x18.z) {
         Vec3f flat(point->x, 0.0f, point->z);

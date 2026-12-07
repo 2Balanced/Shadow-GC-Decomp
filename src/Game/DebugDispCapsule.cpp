@@ -19,7 +19,7 @@ static const float lbl_80505A00[4][4] = {
     {1.0f, 0.0f, 0.0f, 0.0f},
     {0.0f, 0.0f, 0.0f, 0.0f},
 };
-static const char s_name[] = "DebugDispCapsule";
+static const char lbl_80505A40[] = "DebugDispCapsule";
 
 DebugDispCapsule::DebugDispCapsule(const Vec3f &center, const Vec3f &rotation,
                                    const UnkColor_8040D2D8 &color, int axis, float halfHeight,
@@ -28,12 +28,12 @@ DebugDispCapsule::DebugDispCapsule(const Vec3f &center, const Vec3f &rotation,
     m_axis = axis;
 }
 
-void DebugDispCapsule::Draw() {
-    Render(fn_800169F8(&m_capsule.m_center), m_capsule.m_halfHeight, m_capsule.m_radius,
+void DebugDispCapsule::vf_0x0C() {
+    fn_802E1CCC(fn_800169F8(&m_capsule.m_center), m_capsule.m_halfHeight, m_capsule.m_radius,
            m_capsule.m_rotation, m_color, m_axis);
 }
 
-void DebugDispCapsule::Render(const Vec3f &center, float halfHeight, float radius,
+void DebugDispCapsule::fn_802E1CCC(const Vec3f &center, float halfHeight, float radius,
                               const Vec3f &rotation, const UnkColor_8040D2D8 &color, int axis) {
     RpClump *clump;
     Mtx34f matrix;

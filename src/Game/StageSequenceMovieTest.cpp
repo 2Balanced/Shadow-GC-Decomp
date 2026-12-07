@@ -102,11 +102,11 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_80330330();
     /* The Render's draw callback: the file list, or the movie's status (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_8032FF4C(RednerDrawArgs &args);
     /* Lists the movie files (name inferred). */
-    void LoadFiles();
+    void fn_8032FE88();
 
     /* Ends the phase (name inferred). */
     void Retire() {
@@ -186,14 +186,14 @@ namespace StageSequence {
 namespace MovieTest {
 
 phaseImpl::phaseImpl() : m_done(0), m_state(0) {
-    LoadFiles();
+    fn_8032FE88();
     m_render = fn_8004E24C(fn_80046178()->field_0x40);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&phaseImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&phaseImpl::fn_8032FF4C, this, _1));
 }
 
 phaseImpl::~phaseImpl() {}
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_80330330() {
     if (m_done) {
         m_stage.reset();
         return false;
@@ -228,7 +228,7 @@ bool phaseImpl::Tick() {
     return false;
 }
 
-void phaseImpl::Draw(RednerDrawArgs &args) {
+void phaseImpl::fn_8032FF4C(RednerDrawArgs &args) {
     switch (m_state) {
     case 0:
         for (int i = 0; i < m_count; i++) {
@@ -266,7 +266,7 @@ void phaseImpl::Draw(RednerDrawArgs &args) {
     }
 }
 
-void phaseImpl::LoadFiles() {
+void phaseImpl::fn_8032FE88() {
     UnkDirEntry_80044EAC *entries;
     int count = fn_80044EAC(fn_800371D8(), &entries, lbl_805F9E50, 0);
     m_count = 0;
@@ -287,10 +287,10 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_80330330();
 }
 
-void Phase::Skip() {
+void Phase::vf_0x10() {
     m_impl->Retire();
 }
 

@@ -39,10 +39,10 @@ class Shoulder : public ModelBase {
     virtual void Tick(float dt);
 
     /* Names inferred. */
-    void Open();
-    void Close();
+    void fn_802D8810();
+    void fn_802D870C();
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D86B4(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                   const Mtx34f *node);
 
     /* 0x28 */ boost::weak_ptr<EffectElement> m_effect;
@@ -54,7 +54,7 @@ SIZE_ASSERT(Shoulder, 0x44);
 
 Shoulder::Shoulder(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *node)
     : ModelBase(parent, "Shoulder", owner, &lbl_80501E90, node) {
-    const Mtx34f *matrix = GetNodeMatrix(0);
+    const Mtx34f *matrix = fn_802DA7B8(0);
     m_effect = fn_802DC998(owner->field_0x6C, matrix, 5);
     m_state = 0;
 }
@@ -69,13 +69,13 @@ Shoulder::~Shoulder() {
     if (!m_openEffect2.expired()) {
         m_openEffect2.lock()->Retire();
     }
-    Close();
+    fn_802D870C();
 }
 
 void Shoulder::Tick(float dt) {
     switch (m_state) {
     case 0:
-        Close();
+        fn_802D870C();
         m_state++;
         break;
     case 1:
@@ -84,7 +84,7 @@ void Shoulder::Tick(float dt) {
         }
         break;
     case 100:
-        Open();
+        fn_802D8810();
         m_state++;
         break;
     case 101:
@@ -96,19 +96,19 @@ void Shoulder::Tick(float dt) {
     ModelBase::Tick(dt);
 }
 
-void Shoulder::Open() {
+void Shoulder::fn_802D8810() {
     if (fn_802DA800() != 1) {
-        PlayMotion(1, 0.0f);
+        fn_802DA880(1, 0.0f);
     }
-    const Mtx34f *matrix = GetNodeMatrix(0);
+    const Mtx34f *matrix = fn_802DA7B8(0);
     m_openEffect = fn_802DC998(m_owner->field_0x6C, matrix, 7);
     m_openEffect2 = fn_802DC998(m_owner->field_0x6C, matrix, 14);
     fn_801D54F4(fn_80053164(), 0x7E3E, m_owner.get(), 0, 1);
 }
 
-void Shoulder::Close() {
+void Shoulder::fn_802D870C() {
     if (fn_802DA800() != 0) {
-        PlayMotion(0, 0.0f);
+        fn_802DA880(0, 0.0f);
     }
     if (!m_openEffect.expired()) {
         m_openEffect.lock()->Stop();
@@ -121,7 +121,7 @@ void Shoulder::Close() {
     fn_801D54F4(fn_80053164(), 0x7E3F, m_owner.get(), 0, 1);
 }
 
-PartsBase *Shoulder::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *Shoulder::fn_802D86B4(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                  const Mtx34f *node) {
     return new Shoulder(parent, owner, node);
 }

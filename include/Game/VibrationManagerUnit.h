@@ -10,7 +10,7 @@ namespace Vibration {
 
 class Request;
 /* The requests and the server of one pad (class name unknown; Game/VibrationManagerUnit.cpp). */
-class ManagerUnitImpl;
+class UnkManagerUnitImpl_8034C85C;
 
 /* Vibration::ManagerUnit (class name from the RTTI of its shared_ptr control block): the vibration
  * of one pad, which the vibration manager (Game/VibrationManagerTask.cpp) keeps for each pad. Its
@@ -20,16 +20,16 @@ class ManagerUnit {
     ManagerUnit(int pad);
     ~ManagerUnit();
     /* Drops the requests and stops the motor. */
-    void Reset();
+    void fn_8034C7EC();
     /* Plays the requests for dt seconds; mode is the manager's state. */
-    void Update(float dt, int mode);
+    void fn_8034C7C8(float dt, int mode);
     /* The player the pad belongs to, or -1. */
-    void SetPlayer(int player);
-    void Add(boost::shared_ptr<Request> request);
-    void Remove(boost::shared_ptr<Request> request);
-    void Stop();
+    void fn_8034C7BC(int player);
+    void fn_8034C774(boost::shared_ptr<Request> request);
+    void fn_8034C72C(boost::shared_ptr<Request> request);
+    void fn_8034C708();
 
-    /* 0x0 */ boost::scoped_ptr<ManagerUnitImpl> m_impl;
+    /* 0x0 */ boost::scoped_ptr<UnkManagerUnitImpl_8034C85C> m_impl;
 };
 SIZE_ASSERT(ManagerUnit, 0x4);
 

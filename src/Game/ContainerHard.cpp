@@ -143,24 +143,24 @@ class ContainerHard : public GadgetPickup::PickupBase {
     ContainerHard();
     virtual ~ContainerHard();
     virtual void SetPosition(const Vec3f &position, const Vec3f &rotation);
-    virtual void Init(UnkPlacement_800C9CD0 *owner);
-    virtual void Tick(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool IsDone(GadgetPickup::PickupFlags *request);
+    virtual void vf_0x34(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x38(float dt);
+    virtual void vf_0x3C(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request);
 
     /* Creates a container from an owner (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800F9740(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void ReleaseModel();
-    void SetupModel(int model);
-    void ReleaseContent();
-    void UpdateFlight(float dt);
-    void OnAttack(AttackCallbackParam &param);
-    void BreakModel();
-    void UpdateCarried();
-    void OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_800F99A4();
+    void fn_800F9CC8(int model);
+    void fn_800FA014();
+    void fn_800FA048(float dt);
+    void fn_800FA188(AttackCallbackParam &param);
+    void fn_800FA25C();
+    void fn_800FA2B0();
+    void fn_800FA330(PickupCharInfo::SetGrabPositionArgs &args);
+    void fn_800FA378(CharCommand &command);
 
     /* The reward of breaking each model (name inferred). */
     int GetReward() {
@@ -192,9 +192,9 @@ class ContainerHard : public GadgetPickup::PickupBase {
     /* 0xB8 */ Vec3f m_direction;
     /* 0xC4 */ Vec3f m_lastPosition;
     /* 0xD0 */ Mtx34f m_handMatrix;
-    /* 0x100 */ GadgetPickup::PickupFlags m_flags; /* 0 flying, 1 picked up, 2 done, 3 dropped, 4 hit
+    /* 0x100 */ GadgetPickup::UnkPickupFlags_800EF008 m_flags; /* 0 flying, 1 picked up, 2 done, 3 dropped, 4 hit
                                                       test */
-    /* 0x104 */ GadgetPickup::PickupFlags m_hitFlags;
+    /* 0x104 */ GadgetPickup::UnkPickupFlags_800EF008 m_hitFlags;
 };
 SIZE_ASSERT(ContainerHard, 0x108);
 
@@ -204,27 +204,27 @@ ContainerHard::ContainerHard() : PickupBase(4) {
 
 ContainerHard::~ContainerHard() {}
 
-void ContainerHard::Init(UnkPlacement_800C9CD0 *owner) {
+void ContainerHard::vf_0x34(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
     m_hitFlags.Set(1);
     m_pickup = boost::shared_ptr<PickupCharInfo>(new PickupCharInfo(4));
     fn_800729B0(&m_pickup->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ContainerHard::OnCommand, this, _1)));
+                    boost::bind(&ContainerHard::fn_800FA378, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x80, 30.0f);
     fn_801DC984(m_pickup.get(), "ContainerHard");
     m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
-        boost::bind(&ContainerHard::OnSetGrabPosition, this, _1));
+        boost::bind(&ContainerHard::fn_800FA330, this, _1));
     m_variant = m_params.model;
-    SetupModel(m_variant);
+    fn_800F9CC8(m_variant);
     m_state = 0;
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
 }
 
-void ContainerHard::Tick(float dt) {
+void ContainerHard::vf_0x38(float dt) {
     if (m_flags.Test(0)) {
-        UpdateFlight(dt);
+        fn_800FA048(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -253,13 +253,13 @@ void ContainerHard::Tick(float dt) {
     case 2: {
         boost::shared_ptr<CharInfo> carrier = m_carrier.lock();
         if (carrier.get() != 0) {
-            carrier->PushCommand(new ReadyCommand(m_pickup));
+            carrier->vf_0x10(new ReadyCommand(m_pickup));
         }
         m_state = 3;
         break;
     }
     case 3:
-        UpdateCarried();
+        fn_800FA2B0();
         break;
     case 4:
         m_flags.Set(2);
@@ -268,8 +268,8 @@ void ContainerHard::Tick(float dt) {
         SetPosition(m_pickup->m_position, m_pickup->m_rotation);
         break;
     case 7:
-        BreakModel();
-        ReleaseContent();
+        fn_800FA25C();
+        fn_800FA014();
         if (boost::shared_ptr<CharInfo> attacker = m_attacker.lock()) {
             fn_8020642C(attacker, GetReward());
         }
@@ -282,7 +282,7 @@ void ContainerHard::Tick(float dt) {
     fn_801E413C(m_pickup.get(), m_pickup.get());
 }
 
-bool ContainerHard::IsDone(GadgetPickup::PickupFlags *request) {
+bool ContainerHard::vf_0x44(GadgetPickup::UnkPickupFlags_800EF008 *request) {
     if (request->Test(0) && m_flags.Test(1)) {
         return true;
     }
@@ -292,7 +292,7 @@ bool ContainerHard::IsDone(GadgetPickup::PickupFlags *request) {
     return false;
 }
 
-void ContainerHard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ContainerHard::vf_0x3C(UnkPlacement_800C9CD0 *owner) {
     int model = m_params.model;
 
     if (m_pickup.get() != 0) {
@@ -302,9 +302,9 @@ void ContainerHard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     if (model != m_params.model) {
-        ReleaseModel();
+        fn_800F99A4();
         m_variant = m_params.model;
-        SetupModel(m_variant);
+        fn_800F9CC8(m_variant);
     }
     SetPosition(m_pickup->m_position, m_pickup->m_rotation);
     m_state = 0;
@@ -327,7 +327,7 @@ void ContainerHard::SetPosition(const Vec3f &position, const Vec3f &rotation) {
     }
 }
 
-void ContainerHard::OnCommand(CharCommand &command) {
+void ContainerHard::fn_800FA378(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x11:
         if (m_state == 1 && !m_flags.Test(1)) {
@@ -402,14 +402,14 @@ void ContainerHard::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void ContainerHard::OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args) {
+void ContainerHard::fn_800FA330(PickupCharInfo::SetGrabPositionArgs &args) {
     fn_8040C148(&m_handMatrix, args.m_matrix);
     if (m_state == 3) {
-        UpdateCarried();
+        fn_800FA2B0();
     }
 }
 
-void ContainerHard::UpdateCarried() {
+void ContainerHard::fn_800FA2B0() {
     fn_800091D0(&m_pickup->m_position, &(const Vec3f &)fn_800496F8(&m_handMatrix));
     PickupBase::SetPosition(m_pickup->m_position, m_pickup->m_rotation);
     Mtx34f matrix;
@@ -418,11 +418,11 @@ void ContainerHard::UpdateCarried() {
     m_model->fn_801633DC(&matrix);
 }
 
-void ContainerHard::BreakModel() {
+void ContainerHard::fn_800FA25C() {
     fn_8033E644(m_model, m_params.model, &m_pickup->m_position, &m_pickup->m_rotation);
 }
 
-void ContainerHard::OnAttack(AttackCallbackParam &param) {
+void ContainerHard::fn_800FA188(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (collision->m_flags & 7) {
@@ -438,7 +438,7 @@ void ContainerHard::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void ContainerHard::UpdateFlight(float dt) {
+void ContainerHard::fn_800FA048(float dt) {
     if (m_flags.Test(3)) {
         AddVector(m_pickup->field_0x24, fn_800091A4(&m_direction, m_speed));
     }
@@ -459,11 +459,11 @@ void ContainerHard::UpdateFlight(float dt) {
     fn_8040CE60(&m_pickup->field_0x24);
 }
 
-void ContainerHard::ReleaseContent() {
+void ContainerHard::fn_800FA014() {
     fn_8033E828(m_params.select, m_params.value, &m_pickup->m_position, &m_pickup->m_rotation);
 }
 
-void ContainerHard::SetupModel(int model) {
+void ContainerHard::fn_800F9CC8(int model) {
     m_model = fn_8015F9D8(0, 0xCB);
     m_model->fn_80162A68(model, 1);
     m_model->fn_80161F08("col", m_pickup);
@@ -472,11 +472,11 @@ void ContainerHard::SetupModel(int model) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
         collision->m_attackCallback =
-            AttackCallback(boost::bind(&ContainerHard::OnAttack, this, _1));
+            AttackCallback(boost::bind(&ContainerHard::fn_800FA188, this, _1));
     }
 }
 
-void ContainerHard::ReleaseModel() {
+void ContainerHard::fn_800F99A4() {
     m_behavior.reset();
     m_model->fn_80161880();
     m_model->fn_80162804();
@@ -490,12 +490,12 @@ extern "C" void fn_800F997C(void) {
 
 extern "C" void fn_800F9978(void) {}
 
-void Container::ContainerHard::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Container::ContainerHard::fn_800F9740(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new ContainerHard());
-    pickup->Init(owner);
-    pickup->ReloadPlacement(owner);
+    pickup->vf_0x34(owner);
+    pickup->vf_0x3C(owner);
     new GadgetPickup::SetPickupBaseTask(parent, owner, pickup);
 }
 
@@ -550,6 +550,6 @@ static GadgetParamDesc lbl_805255B8[] = {
 };
 
 GadgetClassDesc lbl_80525658 = {
-    "HRD_CONTAINER", fn_800F997C, fn_800F9978, Container::ContainerHard::Instantiate, 0, 0, 0xA, 1, 0, 10,
+    "HRD_CONTAINER", fn_800F997C, fn_800F9978, Container::ContainerHard::fn_800F9740, 0, 0, 0xA, 1, 0, 10,
     lbl_805255B8,
 };

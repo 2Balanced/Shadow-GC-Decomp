@@ -13,7 +13,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -26,7 +26,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -49,7 +49,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804AD4BC[] = {
     {0x68, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804AD4C8[] = {
     {-1, 0x2328, 0xB, -1, 0, 0},
     {0x251C, -1, 0xC, 0x59, lbl_804AD4BC, 1},
 };
@@ -58,7 +58,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F1FE0[] = {0x2329};
 
 // lbl_804AD4F8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AD4F8 = {s_effects, 2, lbl_805F1FE0, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804AD4F8 = {lbl_804AD4C8, 2, lbl_805F1FE0, 1};
 
 // lbl_804AD508: item effects
 static const UnkWeaponEffect_80063428 lbl_804AD508[] = {
@@ -80,16 +80,16 @@ class LightShot : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD4F8);
     }
     virtual ~LightShot();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and effects. */
-    void PlayFireEffect();
+    void fn_8005F57C();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_8005F450(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_8005F410();
 };
 SIZE_ASSERT(LightShot, 0x3C);
 
@@ -107,31 +107,31 @@ LightShot::~LightShot() {
     delete m_model;
 }
 
-void LightShot::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void LightShot::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void LightShot::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void LightShot::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float LightShot::Fire(const Vec3f *aim) {
+float LightShot::vf_0x30(const Vec3f *aim) {
     fn_80051C34(8, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_8005F57C();
     fn_8005EB94(1);
     return 0.5f;
 }
 
-float LightShot::FireAt(const Vec3f *aim, const Vec3f *target) {
+float LightShot::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(8, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_8005F57C();
     fn_8005EB94(1);
     return 0.5f;
 }
 
-void LightShot::PlayFireEffect() {
+void LightShot::fn_8005F57C() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -142,7 +142,7 @@ void LightShot::PlayFireEffect() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_8005F50C() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0xB, 0);
     fn_8006B50C(0xC, 0);
@@ -152,24 +152,24 @@ static void Initialize() {
     fn_8005B760(8);
 }
 
-static void Finalize() {
+static void fn_8005F4D4() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(8);
 }
 
-Weapon::WeaponBase *Weapon::LightShot::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::LightShot::fn_8005F450(const boost::weak_ptr<CharInfo> &owner) {
     return new LightShot(owner);
 }
 
-Weapon::Item *Weapon::LightShot::CreateItem() {
+Weapon::Item *Weapon::LightShot::fn_8005F410() {
     return new Item(&lbl_804AD538);
 }
 
 UnkWeaponTaskInfo lbl_8051EC38 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00CF0400, 0, 0,
+    s_taskName, fn_8005F50C, fn_8005F4D4, 0, 0, 0x80, 0x00CF0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051EC5C = {
-    s_taskName, Weapon::LightShot::Instantiate, Weapon::LightShot::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::LightShot::fn_8005F450, Weapon::LightShot::fn_8005F410, 0, Span(1.0f), Span(5.0f),
     0x14, 3, 0x2003, 0.0f, 0.2f, 0,
 };

@@ -59,10 +59,10 @@ class EnemyAIState_GunSoldierAI_AppearHome : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_AppearHome();
     virtual ~EnemyAIState_GunSoldierAI_AppearHome() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -71,10 +71,10 @@ class EnemyAIState_GunSoldierAI_GoHome : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_GoHome();
     virtual ~EnemyAIState_GunSoldierAI_GoHome() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -83,10 +83,10 @@ class EnemyAIState_GunSoldierAI_Attack : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_Attack();
     virtual ~EnemyAIState_GunSoldierAI_Attack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -95,10 +95,10 @@ class EnemyAIState_GunSoldierAI_NearAttack : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_NearAttack();
     virtual ~EnemyAIState_GunSoldierAI_NearAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -107,10 +107,10 @@ class EnemyAIState_GunSoldierAI_ChaseTarget : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_ChaseTarget();
     virtual ~EnemyAIState_GunSoldierAI_ChaseTarget() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -119,10 +119,10 @@ class EnemyAIState_GunSoldierAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_Caution();
     virtual ~EnemyAIState_GunSoldierAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -131,10 +131,10 @@ class EnemyAIState_GunSoldierAI_Thanks : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_Thanks();
     virtual ~EnemyAIState_GunSoldierAI_Thanks() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -143,10 +143,10 @@ class EnemyAIState_GunSoldierAI_Hinshi : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_Hinshi();
     virtual ~EnemyAIState_GunSoldierAI_Hinshi() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -155,10 +155,10 @@ class EnemyAIState_GunSoldierAI_ToHinshi : public TEnemyAIState {
   public:
     EnemyAIState_GunSoldierAI_ToHinshi();
     virtual ~EnemyAIState_GunSoldierAI_ToHinshi() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunSoldierAI *m_ai;
 };
@@ -188,27 +188,27 @@ static inline TEnemyAIState *GetCautionState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetChaseTargetState() {
+static inline TEnemyAIState *fn_80187108() {
     static EnemyAIState_GunSoldierAI_ChaseTarget s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetNearAttackState() {
+static inline TEnemyAIState *fn_80187300() {
     static EnemyAIState_GunSoldierAI_NearAttack s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackState() {
+static inline TEnemyAIState *fn_80187E50() {
     static EnemyAIState_GunSoldierAI_Attack s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetGoHomeState() {
+static inline TEnemyAIState *fn_80186E50() {
     static EnemyAIState_GunSoldierAI_GoHome s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAppearHomeState() {
+static inline TEnemyAIState *fn_80187D40() {
     static EnemyAIState_GunSoldierAI_AppearHome s_state;
     return &s_state;
 }
@@ -226,7 +226,7 @@ static inline u32 RandomBit() {
 
 EnemyAIState_GunSoldierAI_ToHinshi::EnemyAIState_GunSoldierAI_ToHinshi() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_ToHinshi::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_ToHinshi::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -235,7 +235,7 @@ void EnemyAIState_GunSoldierAI_ToHinshi::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_Hinshi::EnemyAIState_GunSoldierAI_Hinshi() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_Hinshi::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_Hinshi::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -244,7 +244,7 @@ void EnemyAIState_GunSoldierAI_Hinshi::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_Thanks::EnemyAIState_GunSoldierAI_Thanks() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_Thanks::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_Thanks::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -253,7 +253,7 @@ void EnemyAIState_GunSoldierAI_Thanks::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_Caution::EnemyAIState_GunSoldierAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -262,7 +262,7 @@ void EnemyAIState_GunSoldierAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_ChaseTarget::EnemyAIState_GunSoldierAI_ChaseTarget() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_ChaseTarget::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_ChaseTarget::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -271,7 +271,7 @@ void EnemyAIState_GunSoldierAI_ChaseTarget::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_NearAttack::EnemyAIState_GunSoldierAI_NearAttack() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_NearAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_NearAttack::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -280,7 +280,7 @@ void EnemyAIState_GunSoldierAI_NearAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_Attack::EnemyAIState_GunSoldierAI_Attack() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_Attack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_Attack::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -289,7 +289,7 @@ void EnemyAIState_GunSoldierAI_Attack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_GoHome::EnemyAIState_GunSoldierAI_GoHome() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_GoHome::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_GoHome::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -298,7 +298,7 @@ void EnemyAIState_GunSoldierAI_GoHome::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunSoldierAI_AppearHome::EnemyAIState_GunSoldierAI_AppearHome() : m_ai(0) {}
 
-void EnemyAIState_GunSoldierAI_AppearHome::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunSoldierAI_AppearHome::vf_0x0C(EnemyBaseAI *ai) {
     GunSoldierAI *owner = dynamic_cast<GunSoldierAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -324,7 +324,7 @@ void GunSoldierAI::vfAI_0x38() {
         fn_8019F944(&m_stateMachine, GetMovingState());
         break;
     case 4:
-        ChangeState(::GunSoldier::GetAppearHomeState());
+        ChangeState(::GunSoldier::fn_80187D40());
         break;
     case 5:
         ChangeState(::GunSoldier::fn_80187C0C());
@@ -370,9 +370,9 @@ void GunSoldierAI::vfAI_0x44() {
 void GunSoldierAI::StartAttack() {
     int weapon = m_body->GetWeaponType();
     if (weapon == 0 || weapon == 1) {
-        ChangeState(::GunSoldier::GetChaseTargetState());
+        ChangeState(::GunSoldier::fn_80187108());
     } else {
-        ChangeState(::GunSoldier::GetAttackState());
+        ChangeState(::GunSoldier::fn_80187E50());
     }
 }
 
@@ -380,15 +380,15 @@ void GunSoldierAI::StartAttack() {
  * state's getter here, so the original called it from code that was dropped too; the call puts
  * the copy in the same place. */
 void GunSoldierAI_UnusedAppearHome(GunSoldierAI *ai) {
-    ai->ChangeState(GetAppearHomeState());
+    ai->ChangeState(fn_80187D40());
 }
 
-void EnemyAIState_GunSoldierAI_ToHinshi::Enter() {
+void EnemyAIState_GunSoldierAI_ToHinshi::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x60(), true);
 }
 
-void EnemyAIState_GunSoldierAI_ToHinshi::Update() {
+void EnemyAIState_GunSoldierAI_ToHinshi::vf_0x14() {
     if (m_ai->m_enemy->m_move->vfMove_0x10()) {
         m_ai->m_enemy->m_set->vfSet_0x18();
         m_ai->m_enemy->m_set->vfSet_0x10();
@@ -398,15 +398,15 @@ void EnemyAIState_GunSoldierAI_ToHinshi::Update() {
     }
 }
 
-void EnemyAIState_GunSoldierAI_ToHinshi::Exit() {
+void EnemyAIState_GunSoldierAI_ToHinshi::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_GunSoldierAI_Hinshi::Enter() {
+void EnemyAIState_GunSoldierAI_Hinshi::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->m_body->fn_801972A8();
-    m_ai->m_enemy->m_status->vfStat_0x80(false);
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, true);
+    m_ai->m_enemy->m_status->vf_0x80(false);
+    m_ai->m_enemy->m_status->vf_0x7C(false, true);
     if (m_ai->m_body->field_0x357) {
         m_ai->m_enemy->m_status->vfStat_0x20(9, true);
     } else {
@@ -415,31 +415,31 @@ void EnemyAIState_GunSoldierAI_Hinshi::Enter() {
     m_ai->SetTimer(fn_8040EC80(30.0f, 60.0f));
 }
 
-void EnemyAIState_GunSoldierAI_Hinshi::Update() {
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, true);
+void EnemyAIState_GunSoldierAI_Hinshi::vf_0x14() {
+    m_ai->m_enemy->m_status->vf_0x7C(false, true);
     if (m_ai->IsTimeUp()) {
         m_ai->SetTimer(fn_8040EC80(30.0f, 60.0f));
         fn_8019AA40(m_ai->m_enemy, 0x600F, 1);
     }
 }
 
-void EnemyAIState_GunSoldierAI_Hinshi::Exit() {
+void EnemyAIState_GunSoldierAI_Hinshi::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
-    m_ai->m_enemy->m_status->vfStat_0x7C(true, true);
-    m_ai->m_enemy->m_status->vfStat_0x80(true);
+    m_ai->m_enemy->m_status->vf_0x7C(true, true);
+    m_ai->m_enemy->m_status->vf_0x80(true);
     m_ai->m_body->fn_80197280();
 }
 
-void EnemyAIState_GunSoldierAI_Thanks::Enter() {
-    m_ai->m_enemy->m_status->vfStat_0xA8()->Set(13);
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, true);
+void EnemyAIState_GunSoldierAI_Thanks::vf_0x10() {
+    m_ai->m_enemy->m_status->vf_0xA8()->Set(13);
+    m_ai->m_enemy->m_status->vf_0x7C(false, true);
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->m_enemy->m_status->vfStat_0x20(13, true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunSoldierAI_Thanks::Update() {
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, true);
+void EnemyAIState_GunSoldierAI_Thanks::vf_0x14() {
+    m_ai->m_enemy->m_status->vf_0x7C(false, true);
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     switch (m_ai->m_step) {
     case 0:
@@ -450,7 +450,7 @@ void EnemyAIState_GunSoldierAI_Thanks::Update() {
         break;
     case 1: {
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->SetTimer(fn_8040EC80(5.0f, 15.0f));
             m_ai->m_step = 2;
         }
@@ -458,7 +458,7 @@ void EnemyAIState_GunSoldierAI_Thanks::Update() {
     }
     case 2: {
         void *key = m_ai->vfCtrl_0x10();
-        if (m_ai->m_enemy->field_0xA8.Contains(key) || m_ai->IsTimeUp()) {
+        if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key) || m_ai->IsTimeUp()) {
             m_ai->m_enemy->m_status->vfStat_0x20(13, true);
             m_ai->m_step = 0;
         }
@@ -467,61 +467,61 @@ void EnemyAIState_GunSoldierAI_Thanks::Update() {
     }
     if (m_ai->m_enemy->m_status->vfStat_0x4C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
-        m_ai->ChangeState(GetChaseTargetState());
+        m_ai->ChangeState(fn_80187108());
     }
 }
 
-void EnemyAIState_GunSoldierAI_Thanks::Exit() {
+void EnemyAIState_GunSoldierAI_Thanks::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
-    fn_8006127C(&m_ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 13);
-    m_ai->m_enemy->m_status->vfStat_0x7C(true, true);
+    fn_8006127C(&m_ai->m_enemy->m_status->vf_0xA8()->m_bits, 13);
+    m_ai->m_enemy->m_status->vf_0x7C(true, true);
 }
 
-void EnemyAIState_GunSoldierAI_Caution::Enter() {
+void EnemyAIState_GunSoldierAI_Caution::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x54(), true);
 }
 
-void EnemyAIState_GunSoldierAI_Caution::Update() {
+void EnemyAIState_GunSoldierAI_Caution::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     int weapon = m_ai->m_body->GetWeaponType();
     if (weapon == 0 || weapon == 1) {
-        m_ai->ChangeState(GetChaseTargetState());
+        m_ai->ChangeState(fn_80187108());
     } else if (m_ai->m_enemy->m_status->vfStat_0x28()) {
         m_ai->StartAttack();
     }
 }
 
-void EnemyAIState_GunSoldierAI_Caution::Exit() {}
+void EnemyAIState_GunSoldierAI_Caution::vf_0x18() {}
 
-void EnemyAIState_GunSoldierAI_ChaseTarget::Enter() {
+void EnemyAIState_GunSoldierAI_ChaseTarget::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
 }
 
-void EnemyAIState_GunSoldierAI_ChaseTarget::Update() {
+void EnemyAIState_GunSoldierAI_ChaseTarget::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
-        m_ai->ChangeState(GetGoHomeState());
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
+        m_ai->ChangeState(fn_80186E50());
     } else if (fn_8019F710(&m_ai->m_target) < 15.0f) {
-        m_ai->ChangeState(GetNearAttackState());
+        m_ai->ChangeState(fn_80187300());
     }
 }
 
-void EnemyAIState_GunSoldierAI_ChaseTarget::Exit() {}
+void EnemyAIState_GunSoldierAI_ChaseTarget::vf_0x18() {}
 
-void EnemyAIState_GunSoldierAI_NearAttack::Enter() {
+void EnemyAIState_GunSoldierAI_NearAttack::vf_0x10() {
     m_ai->m_body->field_0x344 = RandomBit();
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x58(), true);
 }
 
-void EnemyAIState_GunSoldierAI_NearAttack::Update() {
+void EnemyAIState_GunSoldierAI_NearAttack::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
-        m_ai->ChangeState(GetGoHomeState());
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
+        m_ai->ChangeState(fn_80186E50());
     } else if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         if (fn_8019F710(&m_ai->m_target) > 20.0f) {
-            m_ai->ChangeState(GetChaseTargetState());
+            m_ai->ChangeState(fn_80187108());
         } else {
             m_ai->m_body->field_0x344 = RandomBit();
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x58(), true);
@@ -529,9 +529,9 @@ void EnemyAIState_GunSoldierAI_NearAttack::Update() {
     }
 }
 
-void EnemyAIState_GunSoldierAI_NearAttack::Exit() {}
+void EnemyAIState_GunSoldierAI_NearAttack::vf_0x18() {}
 
-void EnemyAIState_GunSoldierAI_Attack::Enter() {
+void EnemyAIState_GunSoldierAI_Attack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
     m_ai->m_body->field_0x358 = 0;
@@ -539,7 +539,7 @@ void EnemyAIState_GunSoldierAI_Attack::Enter() {
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunSoldierAI_Attack::Update() {
+void EnemyAIState_GunSoldierAI_Attack::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
@@ -567,28 +567,28 @@ void EnemyAIState_GunSoldierAI_Attack::Update() {
         break;
     }
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
-        m_ai->ChangeState(GetGoHomeState());
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
+        m_ai->ChangeState(fn_80186E50());
     }
 }
 
-void EnemyAIState_GunSoldierAI_Attack::Exit() {
+void EnemyAIState_GunSoldierAI_Attack::vf_0x18() {
     m_ai->m_body->field_0x358 = 0;
     m_ai->m_enemy->m_disp->vfDisp_0x3C(true);
 }
 
-void EnemyAIState_GunSoldierAI_GoHome::Enter() {
+void EnemyAIState_GunSoldierAI_GoHome::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_GunSoldierAI_GoHome::Update() {
+void EnemyAIState_GunSoldierAI_GoHome::vf_0x14() {
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
+                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->fn_8017C690()));
     fn_8019F53C(&m_ai->m_turn, &direction);
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->ChangeState(GetCautionState());
     } else {
         direction.y = 0.0f;
@@ -598,17 +598,17 @@ void EnemyAIState_GunSoldierAI_GoHome::Update() {
     }
 }
 
-void EnemyAIState_GunSoldierAI_GoHome::Exit() {}
+void EnemyAIState_GunSoldierAI_GoHome::vf_0x18() {}
 
-void EnemyAIState_GunSoldierAI_AppearHome::Enter() {
+void EnemyAIState_GunSoldierAI_AppearHome::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_GunSoldierAI_AppearHome::Update() {
+void EnemyAIState_GunSoldierAI_AppearHome::vf_0x14() {
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
+                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->fn_8017C690()));
     fn_8019F53C(&m_ai->m_turn, &direction);
     direction.y = 0.0f;
     if (fn_8040CF50(&direction) < 10.0f) {
@@ -616,6 +616,6 @@ void EnemyAIState_GunSoldierAI_AppearHome::Update() {
     }
 }
 
-void EnemyAIState_GunSoldierAI_AppearHome::Exit() {}
+void EnemyAIState_GunSoldierAI_AppearHome::vf_0x18() {}
 
 } // namespace GunSoldier

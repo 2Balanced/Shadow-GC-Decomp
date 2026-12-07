@@ -18,8 +18,8 @@ extern "C" bool fn_80014E34(const u32 *flags, int bit);
 
 /* The flags of an area (struct name unknown; a 32-bit flag word, see Game/BKTankController.h).
  * Its copy constructor is out of line (0x801C7E80). */
-struct SetCameraFlags {
-    SetCameraFlags(const SetCameraFlags &flags);
+struct UnkSetCameraFlags_801C7E80 {
+    UnkSetCameraFlags_801C7E80(const UnkSetCameraFlags_801C7E80 &flags);
 
     bool Test(int bit) const {
         return fn_80014E34(&m_bits, bit);
@@ -30,17 +30,17 @@ struct SetCameraFlags {
 
 /* The shape of an area (class name unknown): a sphere, a box, a capsule, a cylinder or a flat box
  * (kinds 0 to 4; meanings inferred from the colliders made for them). */
-class SetCameraShape {
+class UnkSetCameraShape_801C7D3C {
   public:
-    SetCameraShape();
-    ~SetCameraShape();
+    UnkSetCameraShape_801C7D3C();
+    ~UnkSetCameraShape_801C7D3C();
 
-    Vec3f GetPosition() const;
-    Vec3f GetRotation() const {
+    Vec3f fn_801C7D3C() const;
+    Vec3f fn_801C8810() const {
         return Vec3f(m_rotX, m_rotY, m_rotZ);
     }
     /* The collider of the shape. */
-    boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> CreateCollision() const;
+    boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> fn_801C8470() const;
 
     /* 0x00 */ s32 m_kind;
     /* 0x04 */ float m_x;
@@ -51,28 +51,28 @@ class SetCameraShape {
     /* 0x18 */ float m_rotZ;
     /* 0x1C */ float m_size[3]; /* the radius first */
 };
-SIZE_ASSERT(SetCameraShape, 0x28);
+SIZE_ASSERT(UnkSetCameraShape_801C7D3C, 0x28);
 
 /* One area of the camera set data (class name unknown; 0xDC bytes, also its size in the file). */
-class SetCameraData {
+class UnkSetCameraData_801C7D58 {
   public:
-    ~SetCameraData();
+    ~UnkSetCameraData_801C7D58();
 
     /* 0x00 */ s32 field_0x0;
     /* 0x04 */ s32 m_modeKind; /* the camera mode made for the area */
     /* 0x08 */ s32 m_priority;
     /* 0x0C */ s32 m_blendKind;
-    /* 0x10 */ SetCameraFlags m_flags;
+    /* 0x10 */ UnkSetCameraFlags_801C7E80 m_flags;
     /* 0x14 */ s32 m_order;
     /* 0x18 */ s32 m_event;
-    /* 0x1C */ SetCameraShape m_shape;
+    /* 0x1C */ UnkSetCameraShape_801C7D3C m_shape;
     /* 0x44 */ UnkCameraModeArgs_8000EBB0 m_args;
     /* 0xB0 */ UnkCameraBlend_8000B2C0 m_blend;
 };
-SIZE_ASSERT(SetCameraData, 0xDC);
+SIZE_ASSERT(UnkSetCameraData_801C7D58, 0xDC);
 
 /* The head of stg%04d_cam.dat; the areas follow it. */
-struct SetCameraDataFile {
+struct UnkSetCameraDataFile_801C7FA0 {
     /* 0x00 */ u32 m_version;
     /* 0x04 */ u32 m_release;
     /* 0x08 */ u8 field_0x8[0x14 - 0x8];
@@ -87,19 +87,19 @@ class PJSCameraTargetInfo;
 
 /* A camera area in play (class name unknown; 0xC bytes, Game/SetCameraArea.cpp): its data and the
  * collider of its shape. */
-class SetCameraArea {
+class UnkSetCameraArea_801C88A8 {
   public:
-    SetCameraArea(SetCameraData *data);
-    ~SetCameraArea();
+    UnkSetCameraArea_801C88A8(UnkSetCameraData_801C7D58 *data);
+    ~UnkSetCameraArea_801C88A8();
     /* Whether chara is in the area (switch and up vector conditions first; a flat box area tests
      * the line from the player's part to the player, and only when line is set). */
-    bool Check(boost::shared_ptr<CharInfo> chara, const PJSCamera::PJSCameraTargetInfo *target,
+    bool fn_801C88A8(boost::shared_ptr<CharInfo> chara, const PJSCamera::PJSCameraTargetInfo *target,
                bool line);
 
-    /* 0x0 */ SetCameraData *m_data;
+    /* 0x0 */ UnkSetCameraData_801C7D58 *m_data;
     /* 0x4 */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_collision;
 };
-SIZE_ASSERT(SetCameraArea, 0xC);
+SIZE_ASSERT(UnkSetCameraArea_801C88A8, 0xC);
 
 /* SetCameraDataManager (class name from its debug message): loads a stage's camera set data. */
 class SetCameraDataManager {
@@ -107,26 +107,26 @@ class SetCameraDataManager {
     SetCameraDataManager(int stage);
     ~SetCameraDataManager();
     void RequestFileLoad();
-    SetCameraData *GetData(u32 index);
-    bool Load(const SetCameraDataFile *file);
-    void Clear();
+    UnkSetCameraData_801C7D58 *GetData(u32 index);
+    bool fn_801C7FA0(const UnkSetCameraDataFile_801C7FA0 *file);
+    void fn_801C7E8C();
 
     /* The number of areas and their range (out of line where used: Game/StageCameraManager.cpp;
      * names inferred). */
     int fn_801C9D14() {
         return m_data.size();
     }
-    SetCameraData **Begin() {
+    UnkSetCameraData_801C7D58 **fn_801C9CF0() {
         return m_data.begin();
     }
-    SetCameraData **End() {
+    UnkSetCameraData_801C7D58 **fn_801C9CCC() {
         return m_data.end();
     }
 
     /* 0x00 */ s32 m_stage;
     /* 0x04 */ s32 m_state; /* 2 once the file is loaded */
     /* 0x08 */ char m_fileName[0x20];
-    /* 0x28 */ std::vector<SetCameraData *> m_data;
+    /* 0x28 */ std::vector<UnkSetCameraData_801C7D58 *> m_data;
 };
 SIZE_ASSERT(SetCameraDataManager, 0x34);
 

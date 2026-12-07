@@ -129,13 +129,13 @@ struct fn_801E7410 {
 };
 
 /* Draws the text with the font texture. Its vertices are a triangle strip of one character. */
-class Font {
+class UnkFont_803424B0 {
   public:
-    Font(Context *context, RwTexDictionary *textures);
-    ~Font();
+    UnkFont_803424B0(Context *context, RwTexDictionary *textures);
+    ~UnkFont_803424B0();
 
-    void SetOffset(s32 x, s32 y);
-    void SetColor(const RwRGBA &color);
+    void fn_80342DB8(s32 x, s32 y);
+    void fn_80342D7C(const RwRGBA &color);
     void fn_80342CDC();
     void fn_80342B94(const Line *line);
     void fn_80342960(s32 *x, s32 y, u8 c);
@@ -162,7 +162,7 @@ class Font {
     /* 0x80 */ s32 m_offsetX;
     /* 0x84 */ s32 m_offsetY;
 };
-SIZE_ASSERT(Font, 0x88);
+SIZE_ASSERT(UnkFont_803424B0, 0x88);
 
 /* A run of pages that shows one movie. */
 struct MovieEntry {
@@ -178,8 +178,8 @@ class Movie {
     Movie(const Context *context);
     ~Movie();
 
-    void Update(Context *context);
-    void Draw(const Context *context);
+    void fn_80343730(Context *context);
+    void fn_8034369C(const Context *context);
     void fn_80343568(Context *context);
     void fn_80343228(s32 x, s32 y, float scale);
     void fn_8034306C(s32 x, s32 y, float scale);
@@ -198,15 +198,15 @@ class Text {
     Text(Context *context);
     ~Text();
 
-    s32 Update(Context *context);
-    void Tick(Context *context);
-    void Draw(Context *context);
-    static void OnLoaded(FogRequest *request);
+    s32 fn_80343CA0(Context *context);
+    void fn_80343C9C(Context *context);
+    void fn_803439D0(Context *context);
+    static void fn_80343908(UnkFogRequest_8016A108 *request);
 
-    /* 0x00 */ Font *m_font;
+    /* 0x00 */ UnkFont_803424B0 *m_font;
     /* 0x04 */ RwTexDictionary *m_textures;
     /* 0x08 */ s32 m_loaded;
-    /* 0x0C */ FogRequest m_request;
+    /* 0x0C */ UnkFogRequest_8016A108 m_request;
     /* 0x20 */ u32 field_0x20;
 };
 SIZE_ASSERT(Text, 0x24);

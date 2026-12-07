@@ -37,13 +37,13 @@ class NpcMotion : public PlayerMotion {
     virtual ~NpcMotion();
     /* Shows and hides the model, and loads the motion once the model's resource is ready (names
      * inferred from Player::Npc::EggMonitor::MotionImpl). */
-    virtual void Show() = 0;
-    virtual void Hide() = 0;
-    virtual void Load() = 0;
+    virtual void vf_0x3C() = 0;
+    virtual void vf_0x40() = 0;
+    virtual void vf_0x44() = 0;
 
     /* Creates and destroys a part of the model: a clump of the NPC's model resource kept on the
      * motion, in the NPC's world. */
-    static UnkClumpUpdater_80015A7C *CreatePart(boost::shared_ptr<PlayerBase> player,
+    static UnkClumpUpdater_80015A7C *fn_801FD030(boost::shared_ptr<PlayerBase> player,
                                                 _stMtnPlayWork *work, void *model, int index);
     static void fn_801FCFD4(UnkClumpUpdater_80015A7C *part);
 
@@ -52,11 +52,11 @@ class NpcMotion : public PlayerMotion {
     /* Places the motion and the model's matrices on the NPC. */
     void fn_801FD1C4(const Vec3f &offset);
     /* Finds the skeleton nodes (-1: the model's matrix, -2: the character's). */
-    void BindNodes(const int *nodes);
+    void fn_801FD348(const int *nodes);
     /* Loads the motion when the NPC's model resource is ready; whether it was. */
-    bool LoadWhenReady();
+    bool fn_801FD3F0();
     /* Shows or hides the model (hidden while the NPC is, and blinking); whether it is shown. */
-    bool UpdateVisibility();
+    bool fn_801FD4AC();
 
     /* 0x458 */ boost::shared_ptr<Npc> m_npc;
 };

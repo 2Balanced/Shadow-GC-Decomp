@@ -13,9 +13,9 @@ class CameraModeSetCamEdit : public PJSCameraMode {
   public:
     CameraModeSetCamEdit(UnkCameraOwner_8000E9BC *owner, int number);
     virtual ~CameraModeSetCamEdit();
-    virtual int GetModeId();
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual int vf_0x08();
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
 
     /* The two ways of moving: with the enabled controls, and freely. */
@@ -23,7 +23,7 @@ class CameraModeSetCamEdit : public PJSCameraMode {
     void fn_801C562C();
 
     /* Creates the mode for the camera factory (name inferred). */
-    static SonicteamUSA::System::Camera::CameraMode *Create(UnkCameraOwner_8000E9BC *owner,
+    static SonicteamUSA::System::Camera::CameraMode *fn_801C55DC(UnkCameraOwner_8000E9BC *owner,
                                                             int number);
 
     /* 0xAC */ Vec3f m_angles; /* x: pitch, y: yaw of the eye about the point looked at */

@@ -40,8 +40,8 @@ class UnkFogFilter_804386E4 {
     }
     void SetParams(const UnkFog_804388A4 *params);
     void SetParams(const UnkFog_804388A4 &params);
-    UnkFog_804388A4 GetParams() const;
-    void Draw();
+    UnkFog_804388A4 fn_80438658() const;
+    void fn_80437C40();
 
     /* 0x00 */ UnkFog_804388A4 m_params;
     /* 0x0C */ EffectManager *m_manager;
@@ -65,7 +65,7 @@ extern "C" void fn_80438974(EffectManager *manager) {
 
 extern "C" void fn_80438948(EffectManager *manager) {
     if (ManagerFields(manager)->m_fog != 0) {
-        ManagerFields(manager)->m_fog->Draw();
+        ManagerFields(manager)->m_fog->fn_80437C40();
     }
 }
 
@@ -77,7 +77,7 @@ extern "C" void fn_8043891C(EffectManager *manager, const UnkFog_804388A4 &fog) 
 
 extern "C" UnkFog_804388A4 fn_804388A4(EffectManager *manager) {
     if (ManagerFields(manager)->m_fog != 0) {
-        return ManagerFields(manager)->m_fog->GetParams();
+        return ManagerFields(manager)->m_fog->fn_80438658();
     }
     UnkFog_804388A4 fog(0, 0, 0);
     return fog;
@@ -142,12 +142,12 @@ void UnkFogFilter_804386E4::SetParams(const UnkFog_804388A4 &params) {
  * alias this). Turning the scheduler off for this function is a workaround that reproduces
  * retail's order; it is not evidence of how the original source was written. */
 #pragma scheduling off
-UnkFog_804388A4 UnkFogFilter_804386E4::GetParams() const {
+UnkFog_804388A4 UnkFogFilter_804386E4::fn_80438658() const {
     return m_params;
 }
 #pragma scheduling reset
 
-void UnkFogFilter_804386E4::Draw() {
+void UnkFogFilter_804386E4::fn_80437C40() {
     if (!m_params.m_on && !m_params.m_enabled) {
         return;
     }

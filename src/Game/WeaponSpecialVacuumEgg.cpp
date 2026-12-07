@@ -94,24 +94,24 @@ class VacuumEgg : public WeaponVacuumBase {
     VacuumEgg(const boost::weak_ptr<CharInfo> &owner, int type,
               const UnkWeaponEffectSet_80063428 *effects);
     virtual ~VacuumEgg();
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
     virtual bool vf_0x2C() {
         return true;
     }
-    virtual void StartVacuum();
-    virtual void StopVacuum();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
     virtual void vf_0x3C(int count);
-    virtual void LetGo(const Vec3f &velocity);
-    virtual const Mtx34f *GetMuzzle();
+    virtual void vf_0x40(const Vec3f &velocity);
+    virtual const Mtx34f *vf_0x44();
     virtual void vf_0x48(int ammo);
 
     /* Scales the model by the objects taken in. */
-    void UpdateScale();
+    void fn_80277578();
     /* Starts and stops the effect shown while pulling. */
-    void StartEffect();
-    void StopEffect();
+    void fn_802774D0();
+    void fn_80277464();
 
     /* 0x58 */ float m_scale;
     /* 0x5C */ s32 m_count; /* the objects taken in since the last batch */
@@ -126,7 +126,7 @@ SIZE_ASSERT(VacuumEgg, 0x98);
 } // namespace
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F76D8[] = {
     {-1, 0x2328, 0x54, -1, 0, 0},
     {0x251C, -1, 0x55, -1, 0, 0},
 };
@@ -135,7 +135,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7FD0[] = {0x2329, 0x251C};
 
 // lbl_804F7708: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F7708 = {s_effects, 2, lbl_805F7FD0, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804F7708 = {lbl_804F76D8, 2, lbl_805F7FD0, 2};
 
 // lbl_804F7718: item effects
 static const UnkWeaponEffect_80063428 lbl_804F7718[] = {
@@ -161,7 +161,7 @@ inline Vec3f Scale(const Vec3f &vector, float scale) {
 }
 
 /* How far the weapon looks for targets (name inferred). */
-static float s_range = Span(200.0f);
+static float lbl_805F01D0 = Span(200.0f);
 
 /* The objects still missing from the batch begun with ammo objects (zero when ammo fills whole
  * batches). */
@@ -219,8 +219,8 @@ VacuumEgg::~VacuumEgg() {
     m_sound.fn_801D455C();
 }
 
-void VacuumEgg::Tick(float dt) {
-    WeaponVacuumBase::Tick(dt);
+void VacuumEgg::vf_0x10(float dt) {
+    WeaponVacuumBase::vf_0x10(dt);
     if (m_model) {
         AssignVector(m_position, fn_8040FB08(m_model->fn_80063234(0)));
     }
@@ -228,7 +228,7 @@ void VacuumEgg::Tick(float dt) {
         m_timer = fn_80070494(m_timer - dt, 0.0f);
     }
     if (fn_80014E34(&m_flags.m_bits, 0) && !fn_80239E5C() && m_timer <= 0.0f) {
-        boost::weak_ptr<Target> target = FindTarget(s_range);
+        boost::weak_ptr<Target> target = fn_80239604(lbl_805F01D0);
         if (m_timer > 0.0f) {
             m_timer = fn_80070494(m_timer - dt, 0.0f);
         }
@@ -248,19 +248,19 @@ void VacuumEgg::Tick(float dt) {
                                     muzzle, &(const Vec3f &)Vec3f(0.0f, 0.0f, 1.0f)));
                     float distance = fn_8040CF50(&along);
                     if (distance < 7.0f) {
-                        info->PushCommand(new DamageCommand(fn_80016284(fn_8040CEE8(offset)), 4, 1.0f));
+                        info->vf_0x10(new DamageCommand(fn_80016284(fn_8040CEE8(offset)), 4, 1.0f));
                     } else {
-                        float strength = 1.0f - distance / s_range;
+                        float strength = 1.0f - distance / lbl_805F01D0;
                         strength = fn_80070460(strength, 0.0f, 1.0f);
                         strength = 500.0f * strength + 800.0f;
-                        info->PushCommand(new AccelerateCommand(Scale(fn_8040CEE8(offset), strength), 4));
+                        info->vf_0x10(new AccelerateCommand(Scale(fn_8040CEE8(offset), strength), 4));
                     }
                 } else {
                     boost::shared_ptr<WeaponVacuumBase> self =
                         boost::static_pointer_cast<WeaponVacuumBase>(m_self.lock());
                     /* Written as a conditional: "!test" or "test == 0" give other registers. */
                     int arg = fn_80014E34(&m_flags.m_bits, 2) ? 0 : 1;
-                    info->PushCommand(new VacuumCommand(locked, self, arg));
+                    info->vf_0x10(new VacuumCommand(locked, self, arg));
                     m_timer = 0.0625f;
                 }
             }
@@ -275,31 +275,31 @@ void VacuumEgg::Tick(float dt) {
     }
 }
 
-void VacuumEgg::Show() {
+void VacuumEgg::vf_0x14() {
     if (m_model) {
         m_model->fn_80063130();
     }
     m_hidden = false;
 }
 
-void VacuumEgg::Hide() {
+void VacuumEgg::vf_0x18() {
     if (m_model) {
         m_model->fn_80063154();
     }
     m_hidden = true;
 }
 
-void VacuumEgg::StartVacuum() {
-    WeaponVacuumBase::StartVacuum();
-    StartEffect();
+void VacuumEgg::vf_0x30() {
+    WeaponVacuumBase::vf_0x30();
+    fn_802774D0();
     m_timer = 0.0f;
     m_sound.fn_801D455C();
     m_sound = ((SoundAtPositionFn)fn_801D3DC8)(0xE02A, &m_position, this);
 }
 
-void VacuumEgg::StopVacuum() {
-    WeaponVacuumBase::StopVacuum();
-    StopEffect();
+void VacuumEgg::vf_0x34() {
+    WeaponVacuumBase::vf_0x34();
+    fn_80277464();
     m_sound.fn_801D455C();
 }
 
@@ -308,7 +308,7 @@ void VacuumEgg::vf_0x3C(int count) {
     fn_801D54F4(fn_80053164(), 0xE02B, &m_position, 0, 1);
     int size;
     int items;
-    GetBatch(TypeId(), size, items);
+    GetBatch(fn_8023B548(), size, items);
     m_count += count;
     if (m_count >= size) {
         m_count -= size;
@@ -319,42 +319,42 @@ void VacuumEgg::vf_0x3C(int count) {
                 if (command != 0) {
                     command = fn_8015F760(command, 6, 1, 1, 4);
                 }
-                info->PushCommand(command);
+                info->vf_0x10(command);
             }
             fn_801D54F4(fn_80053164(), 0xE02C, &m_position, 0, 1);
             fn_8005E418(m_model->fn_80063234(1), 0xB6, info);
         }
     }
-    UpdateScale();
+    fn_80277578();
 }
 
-void VacuumEgg::LetGo(const Vec3f &velocity) {
-    WeaponVacuumBase::LetGo(velocity);
+void VacuumEgg::vf_0x40(const Vec3f &velocity) {
+    WeaponVacuumBase::vf_0x40(velocity);
 }
 
-const Mtx34f *VacuumEgg::GetMuzzle() {
+const Mtx34f *VacuumEgg::vf_0x44() {
     return m_model->fn_80063234(0);
 }
 
 void VacuumEgg::vf_0x48(int ammo) {
     m_count = fn_80277FF4(m_type, ammo);
-    UpdateScale();
+    fn_80277578();
 }
 
-void VacuumEgg::UpdateScale() {
+void VacuumEgg::fn_80277578() {
     m_scale = 1.0f + 0.08f * m_count;
     Vec3f scale(m_scale, m_scale, m_scale);
     fn_800631FC(m_model, 1, &scale);
 }
 
-void VacuumEgg::StartEffect() {
+void VacuumEgg::fn_802774D0() {
     m_effect = fn_8005E468(m_model->fn_80063234(0), 0x13E, m_owner);
     if (m_hidden && !m_effect.expired()) {
         m_effect.lock()->Hide();
     }
 }
 
-void VacuumEgg::StopEffect() {
+void VacuumEgg::fn_80277464() {
     if (!m_effect.expired()) {
         m_effect.lock()->Kill();
         m_effect.reset();
@@ -371,29 +371,29 @@ void VacuumEggItem::vf_0x0C(int ammo) {
     fn_800631FC((UnkWeaponModel_80063428 *)field_0x4, 1, &scales);
 }
 
-void WeaponSpecialVacuumEgg::Initialize() {
+void UnkWeaponSpecialVacuumEgg_8027734C::Initialize() {
     fn_8006B50C(0x54, 0);
     fn_8006B50C(0x55, 0);
     fn_8005B760(0x3D);
     fn_8005B760(0x3E);
 }
 
-void WeaponSpecialVacuumEgg::Finalize() {}
+void UnkWeaponSpecialVacuumEgg_8027734C::Finalize() {}
 
 /* The records' callbacks (names inferred). */
-static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_802772F8(const boost::weak_ptr<CharInfo> &owner) {
     return new VacuumEgg(owner, 0x3D, &lbl_804F7708);
 }
 
-static Weapon::Item *CreateItem01() {
+static Weapon::Item *fn_802772A8() {
     return new VacuumEggItem(&lbl_804F7748);
 }
 
-static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80277254(const boost::weak_ptr<CharInfo> &owner) {
     return new VacuumEgg(owner, 0x3E, &lbl_804F7708);
 }
 
-static Weapon::Item *CreateItem02() {
+static Weapon::Item *fn_80277204() {
     return new VacuumEggItem(&lbl_804F7748);
 }
 
@@ -405,11 +405,11 @@ static const char *lbl_805EAB2C = "VacuumEgg02";
 
 /* The last field holds 1.0f (0x3F800000). */
 UnkWeaponTypeInfo lbl_8054D5B0 = {
-    lbl_805EAB28, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.5f, 1.0f,
+    lbl_805EAB28, fn_802772F8, fn_802772A8, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.5f, 1.0f,
     0x3F800000,
 };
 
 UnkWeaponTypeInfo lbl_8054D5E0 = {
-    lbl_805EAB2C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0x1E, 3, 0x2002, 0.5f, 1.0f,
+    lbl_805EAB2C, fn_80277254, fn_80277204, 0, Span(1.0f), Span(5.0f), 0x1E, 3, 0x2002, 0.5f, 1.0f,
     0x3F800000,
 };

@@ -61,10 +61,10 @@ class ElecFootingRotateObj {
     ~ElecFootingRotateObj();
 
     /* Names inferred. */
-    void Update(float dt);
-    void Reload();
-    void UpdatePosition();
-    void UpdateMatrix();
+    void fn_802DD43C(float dt);
+    void fn_802DD3F8();
+    void fn_802DD328();
+    void fn_802DD2B8();
 
     /* 0x00 */ u32 m_index;
     /* 0x04 */ ElecFootingRotate *m_parent;
@@ -93,18 +93,18 @@ class ElecFootingRotate : public Gadget {
   public:
     ElecFootingRotate(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecFootingRotate();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802DD234(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802DCE54(UnkPlacement_800C9CD0 *owner);
     /* Makes the platforms anew (name inferred). */
-    void CreateObjs();
+    void fn_802DCAF0();
 
-    static const char *s_taskName;
+    static const char *lbl_805EC528;
 
     /* 0x30 */ Vec3f m_position;
     /* 0x3C */ float m_angle; /* the circle's turn */
@@ -113,7 +113,7 @@ class ElecFootingRotate : public Gadget {
 };
 SIZE_ASSERT(ElecFootingRotate, 0x58);
 
-const char *ElecFootingRotate::s_taskName = "ElecFootingRotate";
+const char *ElecFootingRotate::lbl_805EC528 = "ElecFootingRotate";
 
 ElecFootingRotateObj::ElecFootingRotateObj(UnkPlacement_800C9CD0 *owner, ElecFootingRotate *parent,
                                            u32 index)
@@ -125,26 +125,26 @@ ElecFootingRotateObj::ElecFootingRotateObj(UnkPlacement_800C9CD0 *owner, ElecFoo
     m_model = fn_8015F800(1, "FOOTINGROTATE.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", boost::weak_ptr<CharInfo>(m_chara));
-    UpdatePosition();
-    UpdateMatrix();
+    fn_802DD328();
+    fn_802DD2B8();
 }
 
 ElecFootingRotateObj::~ElecFootingRotateObj() {}
 
-void ElecFootingRotateObj::Update(float dt) {
-    UpdatePosition();
-    UpdateMatrix();
+void ElecFootingRotateObj::fn_802DD43C(float dt) {
+    fn_802DD328();
+    fn_802DD2B8();
     m_model->fn_80162FB0(dt);
 }
 
-void ElecFootingRotateObj::Reload() {
-    UpdatePosition();
-    UpdateMatrix();
+void ElecFootingRotateObj::fn_802DD3F8() {
+    fn_802DD328();
+    fn_802DD2B8();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void ElecFootingRotateObj::UpdatePosition() {
+void ElecFootingRotateObj::fn_802DD328() {
     float angle = m_parent->m_angle + m_offset;
     Vec3f offset;
     Vec3f previous;
@@ -157,7 +157,7 @@ void ElecFootingRotateObj::UpdatePosition() {
                  ((VectorOpFn)fn_8040CD74)(&m_chara.px->m_position, &previous));
 }
 
-void ElecFootingRotateObj::UpdateMatrix() {
+void ElecFootingRotateObj::fn_802DD2B8() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -174,41 +174,41 @@ extern "C" void fn_802DD28C(void) {
 
 extern "C" void fn_802DD288(void) {}
 
-void ElecFootingRotate::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecFootingRotate::fn_802DD234(UnkPlacement_800C9CD0 *owner) {
     new ElecFootingRotate(fn_801EB304(fn_8001C4F8(), 0xB), owner);
 }
 
 ElecFootingRotate::ElecFootingRotate(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EC528;
     m_objs.clear();
-    ReadPlacement(owner);
-    CreateObjs();
+    fn_802DCE54(owner);
+    fn_802DCAF0();
 }
 
 ElecFootingRotate::~ElecFootingRotate() {}
 
-void ElecFootingRotate::Behave(float dt) {
+void ElecFootingRotate::vf_0x10(float dt) {
     m_angle += m_params.m_circleSpeed * dt;
     for (std::list<boost::shared_ptr<ElecFootingRotateObj> >::iterator it = m_objs.begin();
          it != m_objs.end(); it++) {
-        it->get()->Update(dt);
+        it->get()->fn_802DD43C(dt);
     }
 }
 
-void ElecFootingRotate::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecFootingRotate::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     u32 objNum = m_params.m_objNum;
-    ReadPlacement(owner);
+    fn_802DCE54(owner);
     if (objNum != m_params.m_objNum) {
-        CreateObjs();
+        fn_802DCAF0();
     }
     for (std::list<boost::shared_ptr<ElecFootingRotateObj> >::iterator it = m_objs.begin();
          it != m_objs.end(); it++) {
-        it->get()->Reload();
+        it->get()->fn_802DD3F8();
     }
 }
 
-void ElecFootingRotate::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecFootingRotate::fn_802DCE54(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_800C9ED4(owner, &rotation);
@@ -218,7 +218,7 @@ void ElecFootingRotate::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_params.m_circleSpeed = fn_8000AB90(m_params.m_circleSpeed);
 }
 
-void ElecFootingRotate::CreateObjs() {
+void ElecFootingRotate::fn_802DCAF0() {
     m_objs.clear();
     for (u32 i = 0; i < m_params.m_objNum; i++) {
         m_objs.push_back(boost::shared_ptr<ElecFootingRotateObj>(
@@ -234,6 +234,6 @@ static GadgetParamDesc lbl_80558DC0[] = {
 };
 
 GadgetClassDesc lbl_80558E60 = {
-    "ELEC_FOOTINGROTATE", fn_802DD28C, fn_802DD288, ElecFootingRotate::Instantiate, 0, 0, 0x7EB, 1,
+    "ELEC_FOOTINGROTATE", fn_802DD28C, fn_802DD288, ElecFootingRotate::fn_802DD234, 0, 0, 0x7EB, 1,
     0, 0x14, lbl_80558DC0,
 };

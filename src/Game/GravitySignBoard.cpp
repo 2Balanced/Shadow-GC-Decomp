@@ -102,19 +102,19 @@ class GravitySignBoard : public Gadget {
   public:
     GravitySignBoard(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GravitySignBoard();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8025907C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position and rotation and takes the current gravity's attitude. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80258E30(UnkPlacement_800C9CD0 *owner);
     /* Places the model with the gravity attitude applied to the owner's rotation. */
-    void RebuildTransform();
+    void fn_80258D48();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA500;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -144,17 +144,17 @@ void fn_80259310(Mtx34f *attitude, const Vec3f *up) {
     }
 }
 
-const char *GravitySignBoard::s_taskName = "GravitySignBoard";
+const char *GravitySignBoard::lbl_805EA500 = "GravitySignBoard";
 
 GravitySignBoard::GravitySignBoard(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_flags(0), m_timer(0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805EA500;
     m_chara = fn_8015CD90(0x69, 4);
-    ReadPlacement(owner);
+    fn_80258E30(owner);
     m_model = fn_8015F800(1, "GRAVITYSIGNBOARD.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
-    RebuildTransform();
+    fn_80258D48();
     m_sound = fn_801D3E58(0x7747, m_chara.get(), this);
 }
 
@@ -171,11 +171,11 @@ extern "C" void fn_802590D0(void) {
     fn_80293AE4();
 }
 
-void GravitySignBoard::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GravitySignBoard::fn_8025907C(UnkPlacement_800C9CD0 *owner) {
     new GravitySignBoard(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GravitySignBoard::Behave(float dt) {
+void GravitySignBoard::vf_0x10(float dt) {
     if (m_gravity != fn_80293AC8()) {
         m_flags.Set(0);
     }
@@ -196,15 +196,15 @@ void GravitySignBoard::Behave(float dt) {
         } else {
             fn_8040C148(&m_attitude, &(const Mtx34f &)fn_8040EFA4(&m_from, &m_to, m_timer / 0.5f));
         }
-        RebuildTransform();
+        fn_80258D48();
         break;
     }
     m_model->fn_80162FB0(dt);
 }
 
-void GravitySignBoard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void GravitySignBoard::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80258E30(owner);
+    fn_80258D48();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     Vec3f direction;
@@ -215,7 +215,7 @@ void GravitySignBoard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 1.0f);
 }
 
-void GravitySignBoard::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GravitySignBoard::fn_80258E30(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
@@ -223,7 +223,7 @@ void GravitySignBoard::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_80259310(&m_attitude, fn_80293B60(m_gravity));
 }
 
-void GravitySignBoard::RebuildTransform() {
+void GravitySignBoard::fn_80258D48() {
     Mtx34f matrix;
     Mtx34f placed;
 
@@ -241,6 +241,6 @@ void GravitySignBoard::RebuildTransform() {
 }
 
 GadgetClassDesc lbl_80549F40 = {
-    "GravitySignBoard", fn_802590F0, fn_802590D0, GravitySignBoard::Instantiate, 0, 0, 0x14B7, 1, 0,
+    "GravitySignBoard", fn_802590F0, fn_802590D0, GravitySignBoard::fn_8025907C, 0, 0, 0x14B7, 1, 0,
     10, 0,
 };

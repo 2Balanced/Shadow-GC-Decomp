@@ -85,19 +85,19 @@ class SomethingHang : public Behavior {
     SomethingHang(const boost::shared_ptr<PlayerBase> &player);
     virtual ~SomethingHang();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008E124(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008E120();
 
-    void Follow(float dt);
+    void fn_8008E16C(float dt);
     Vec3f fn_8008E2C8();
 
-    static const char *s_name;
+    static const char *lbl_805E4468;
 
     /* 0x1C */ boost::weak_ptr<CharInfo> m_target; /* the character hung from */
     /* 0x24 */ const Vec3f *m_position;            /* where the hands go */
@@ -107,7 +107,7 @@ class SomethingHang : public Behavior {
 };
 SIZE_ASSERT(SomethingHang, 0x34);
 
-const char *SomethingHang::s_name = "SomethingHang";
+const char *SomethingHang::lbl_805E4468 = "SomethingHang";
 
 /* Where the hands are above the player and behind it (names inferred; the values of
  * Game/PlayerBehaviorLineHang.cpp's level hang). The game sets them in __sinit rather than in
@@ -122,7 +122,7 @@ static float lbl_805EE4A8 = DynamicFloat(6.0f);
 static float lbl_805EE4AC = DynamicFloat(0.5f);
 
 SomethingHang::SomethingHang(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0xF) {}
+    : Behavior(player, lbl_805E4468, 0xF) {}
 
 SomethingHang::~SomethingHang() {}
 
@@ -133,7 +133,7 @@ bool SomethingHang::vf_0x0C(int prevId, const InitializeArgs &args) {
     return !fn_8006CD78(m_player.get()->m_stateBits, 0x1E);
 }
 
-void SomethingHang::Enter(int prevId, const InitializeArgs &args) {
+void SomethingHang::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsSomethingHang &hang = static_cast<const InitializeArgsSomethingHang &>(args);
     m_target = hang.m_target;
     m_position = hang.m_position;
@@ -148,11 +148,11 @@ void SomethingHang::Enter(int prevId, const InitializeArgs &args) {
     fn_8040CE60(&m_player.get()->field_0x18);
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> target = m_target.lock();
-        target->PushCommand(new RideCommand(m_player, m_player.get()->m_position));
+        target->vf_0x10(new RideCommand(m_player, m_player.get()->m_position));
     }
 }
 
-void SomethingHang::Leave(int nextId) {
+void SomethingHang::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x34);
     fn_80076CC8(m_player.get()->m_stateBits, 0xB);
     fn_8006127C(&m_player.get()->m_flags, 1);
@@ -163,10 +163,10 @@ void SomethingHang::Leave(int nextId) {
         switch (nextId) {
         case 0x1E:
         case 0x1F:
-            target->PushCommand(new CancelCommand(m_player.get()->m_self));
+            target->vf_0x10(new CancelCommand(m_player.get()->m_self));
             break;
         }
-        target->PushCommand(new LeaveCommand(m_player, m_player.get()->m_position));
+        target->vf_0x10(new LeaveCommand(m_player, m_player.get()->m_position));
     }
     FieldsOf(m_player.get())->m_hangWait = 0.25f;
 }
@@ -179,7 +179,7 @@ void SomethingHang::vf_0x18(CharCommand *command) {
     case 1: {
         boost::shared_ptr<CharInfo> target = m_target.lock();
         if (target) {
-            target->PushCommand(new AccelerateInputCommand(
+            target->vf_0x10(new AccelerateInputCommand(
                 static_cast<AccelerateInputCommand *>(command)->m_direction, 4));
         }
         break;
@@ -204,7 +204,7 @@ void SomethingHang::vf_0x18(CharCommand *command) {
     }
 }
 
-void SomethingHang::Update(float dt) {
+void SomethingHang::vf_0x1C(float dt) {
     if (m_target.expired()) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
         return;
@@ -220,10 +220,10 @@ void SomethingHang::Update(float dt) {
         if (m_blendTime <= 0.0f) {
             m_blendTime = 0.0f;
             boost::shared_ptr<CharInfo> target = m_target.lock();
-            target->PushCommand(new UseCommand(m_player.get()->m_self));
+            target->vf_0x10(new UseCommand(m_player.get()->m_self));
         }
     }
-    Follow(dt);
+    fn_8008E16C(dt);
     if (!fn_8000A950(dt)) {
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(
@@ -245,7 +245,7 @@ Vec3f SomethingHang::fn_8008E2C8() {
     return fn_8040B67C(&matrix, &offset);
 }
 
-void SomethingHang::Follow(float dt) {
+void SomethingHang::fn_8008E16C(float dt) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)Subtract(m_position, &(const Vec3f &)fn_8008E2C8()));
     if (0.0f == m_blendTime) {
@@ -261,15 +261,15 @@ void SomethingHang::Follow(float dt) {
     }
 }
 
-Behavior *SomethingHang::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *SomethingHang::fn_8008E124(const boost::shared_ptr<PlayerBase> &player) {
     return new SomethingHang(player);
 }
 
-void SomethingHang::Release() {}
+void SomethingHang::fn_8008E120() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds SomethingHang by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0D60 = {
-    Player::Behavior::SomethingHang::Create, Player::Behavior::SomethingHang::Release, 0};
+    Player::Behavior::SomethingHang::fn_8008E124, Player::Behavior::SomethingHang::fn_8008E120, 0};

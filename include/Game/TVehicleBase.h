@@ -45,7 +45,7 @@ class TVehicleBase : public CharInfo {
     TVehicleBase(void *arg);
     virtual ~TVehicleBase();
     /* 0x801B6B2C */
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     /* 0x801B6AB8, 0x801B6A44, 0x801B6A3C, 0x801B6A34, 0x801B69C0 */
     virtual bool vf_0x18();
     virtual bool vf_0x1C();
@@ -54,18 +54,18 @@ class TVehicleBase : public CharInfo {
     virtual bool vf_0x28();
     /* Places the vehicle (0x801B663C; meaning inferred from GunLift, which calls it with its
      * body's position and rotation). */
-    virtual void SetPlacement(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x30(const Vec3f *position, const Vec3f *rotation);
     /* Reads the seat's position and rotation; either may be null (0x801B657C; name inferred). */
-    virtual void GetSeat(Vec3f *position, Vec3f *rotation);
+    virtual void vf_0x34(Vec3f *position, Vec3f *rotation);
     /* Builds the vehicle's models and colliders (0x801B634C; name inferred). */
-    virtual void Setup();
+    virtual void vf_0x38();
     /* Takes a command sent to the vehicle (pure; name inferred). */
-    virtual void OnCommand(CharCommand *command) = 0;
+    virtual void vf_0x3C(CharCommand *command) = 0;
     /* Takes a collision hit (0x801B6348, empty; BirdBase and AirSaucer read the hit's object and
      * attack it; name unknown). */
     virtual void vf_0x40(UnkColliContactNode_800587A0 *const &hit);
     /* Per-frame work (pure; name inferred). */
-    virtual void Tick(float dt) = 0;
+    virtual void vf_0x44(float dt) = 0;
     /* A rider gets on and off (0x801B62C4, 0x801B6254; names inferred from GunLift). */
 #ifdef VEHICLE_GET_ON_RIDER
     /* Slot 0x48 with the rider its caller passes (Game/PlayerBehaviorDriveVehicle.cpp); the
@@ -74,7 +74,7 @@ class TVehicleBase : public CharInfo {
 #else
     virtual void OnGetOn();
 #endif
-    virtual void OnGetOff();
+    virtual void vf_0x4C();
     /* 0x801B624C, 0x801B6244 (meanings unknown; GunLift returns true from both). */
     virtual bool vf_0x50();
     virtual bool vf_0x54();

@@ -41,7 +41,7 @@ class BlackBull0210ModeCtrlUnit : public BlackBull0210CtrlUnit, public BossModeC
     BlackBull0210ModeCtrlUnit(BlackBull0210VarParam *owner);
     virtual ~BlackBull0210ModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 /* BlackBull0210CtrlUnit_FixLookCharCamera (class name from RTTI; vtable at 0x805471A0): keeps the
@@ -52,7 +52,7 @@ class BlackBull0210CtrlUnit_FixLookCharCamera : public BlackBull0210CtrlUnit,
     BlackBull0210CtrlUnit_FixLookCharCamera(BlackBull0210VarParam *param);
     virtual ~BlackBull0210CtrlUnit_FixLookCharCamera();
     virtual int Tick(float dt);
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 };
 
 /* BlackBull0210CtrlUnit_MoveMotion (class name from RTTI; vtable at 0x8054723C): picks the boss's

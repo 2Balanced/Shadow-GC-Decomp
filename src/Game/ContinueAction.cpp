@@ -48,7 +48,7 @@ class TStageInitalizeTask : public Task {
 
 namespace Mission {
 /* The missions of the stage (Game/Mission.cpp). */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
     void fn_8016DF7C();
 };
@@ -104,14 +104,14 @@ void fn_80074B58(UnkCharManager_8006F754 *manager);
 UnkStageData_80079808 *fn_80079808(void);
 UnkPlayerInfo_80178B5C *fn_80178B5C(UnkStageData_80079808 *data, int player);
 void fn_80178B80(UnkStageData_80079808 *data);
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 /* Puts the players at their checkpoints (Game/StageInitalizeTask.cpp). */
 void fn_80176E84(bool first);
 UnkCharaList_80074194 *fn_80074194(void);
 boost::weak_ptr<CharInfo> fn_800A8B74(UnkCharaList_80074194 *list, int id);
 /* Sends character a command (behaviour inferred). */
 void fn_800B7EF8(const boost::weak_ptr<CharInfo> &character);
-/* Stage resets (behaviour unknown). */
+/* UnkStage_801E1A24 resets (behaviour unknown). */
 void fn_80119178(void);
 void fn_801A24EC(void);
 void fn_800289B0(void);
@@ -125,7 +125,7 @@ namespace StageAction {
 ContinueAction::ContinueAction() {
     m_state = 0;
     m_timer = 0;
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     fn_80173878(0, 1, 1.0f);
     fn_80203970(&lbl_8057D6A0.m_stageRecord, true);
@@ -133,12 +133,12 @@ ContinueAction::ContinueAction() {
 }
 
 ContinueAction::~ContinueAction() {
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 0;
     lbl_8057D6A0.field_0x1C = 1.0f;
 }
 
-void ContinueAction::Execute() {
+void ContinueAction::vf_0x08() {
     switch (m_state) {
     case 0:
         if (fn_80044E10() == 1) {
@@ -199,7 +199,7 @@ void ContinueAction::Execute() {
 }
 
 /* The u8 cast keeps the comparison's byte mask (rlwinm ...,24,31) that retail has. */
-bool ContinueAction::IsDone() {
+bool ContinueAction::vf_0x0C() {
     return (u8)(m_state == 2);
 }
 

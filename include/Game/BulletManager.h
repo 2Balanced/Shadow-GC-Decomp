@@ -16,16 +16,16 @@ class BulletBase;
  * (Game/BulletBase.cpp); every bullet adds itself when it is built and removes itself when it is
  * destroyed. It only holds its list, behind a pointer (Game/BulletManagerTask.cpp, which defines
  * the class's functions). Method names are inferred. */
-class BulletManager {
+class UnkBulletManager_80058B5C {
   public:
-    BulletManager();
-    ~BulletManager();
+    UnkBulletManager_80058B5C();
+    ~UnkBulletManager_80058B5C();
     /* Adds and removes a bullet (0x80058B80 and 0x80058B5C). */
-    void Add(BulletBase *bullet);
-    void Remove(BulletBase *bullet);
+    void fn_80058B80(BulletBase *bullet);
+    void fn_80058B5C(BulletBase *bullet);
 
     /* The instance, set by fn_800522A8 when it first builds it. */
-    static BulletManager *s_instance;
+    static UnkBulletManager_80058B5C *lbl_805EE210;
 
 #ifdef BULLET_MANAGER_MEMBERS
     /* The members, seen only by Game/BulletManagerTask.cpp: boost::scoped_ptr is a template the
@@ -37,7 +37,7 @@ class BulletManager {
     /* 0x0 */ void *m_impl;
 #endif
 };
-SIZE_ASSERT(BulletManager, 0x4);
+SIZE_ASSERT(UnkBulletManager_80058B5C, 0x4);
 
 } // namespace Bullet
 } // namespace Weapon

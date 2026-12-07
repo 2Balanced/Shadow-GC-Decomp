@@ -437,7 +437,7 @@ void BlackDoomCtrlUnit_AttackCallback::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void BlackDoomCtrlUnit_AttackCallback::OnDamage(AttackCallbackParam &param) {
+void BlackDoomCtrlUnit_AttackCallback::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
         return;
@@ -636,7 +636,7 @@ BlackDoomCtrlUnit_FixLookCharCamera::BlackDoomCtrlUnit_FixLookCharCamera(BlackDo
 
 /* Whether the camera may follow: not while the boss is hidden, nor while the player is below the
  * boss and near it (meanings inferred). */
-bool BlackDoomCtrlUnit_FixLookCharCamera::IsEnabled() {
+bool BlackDoomCtrlUnit_FixLookCharCamera::vf_0x10() {
     Vec3f offset;
     fn_800091EC(&offset, &Ref(Sub(m_owner->m_target, m_owner->m_chara->m_position)));
     float height = offset.y;
@@ -793,7 +793,7 @@ BlackDoomCtrlUnit_Meteor::BlackDoomCtrlUnit_Meteor(BlackDoomVarParam *param,
     m_collider = fn_800C7EA8(manager, &m_position, 0, 4, 0, lbl_805EE698, &lbl_805E07A0, 8.0f);
     if (m_collider) {
         m_collider->SetField2C(1);
-        m_collider->SetCharInfo((CharInfo *)&m_position);
+        m_collider->vf_0x3C((CharInfo *)&m_position);
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(manager, m_collider);
         boost::shared_ptr<CharaColliAttack> collision(attack.lock());
         if (collision) {
@@ -856,7 +856,7 @@ int BlackDoomCtrlUnit_Meteor::Tick(float dt) {
     }
     fn_801D53C4(fn_80053164(), 0x8035, &m_position, this, 3, 0, 3);
     if (CharaColliBase *collider = m_collider.get()) {
-        collider->SetCharInfo((CharInfo *)&m_position);
+        collider->vf_0x3C((CharInfo *)&m_position);
     }
     if (Target *target = m_target.get()) {
         target->fn_800CCE38(&m_position);
@@ -871,7 +871,7 @@ void BlackDoomCtrlUnit_Meteor::OnHit(AttackCallbackParam &param) {
     m_hit = 1;
 }
 
-void BlackDoomCtrlUnit_Meteor::OnDamage(AttackCallbackParam &param) {
+void BlackDoomCtrlUnit_Meteor::vf_0x10(AttackCallbackParam &param) {
     Param(param).m_result = 1;
     m_hit = 1;
 }
@@ -991,7 +991,7 @@ void BlackDoomCtrlUnit_Boomerang::OnHit(AttackCallbackParam &param) {
 
 /* Plays the sound of motion attribute 0x5001's value, and keeps attribute 0x5000's (meanings
  * inferred). */
-void BlackDoomCtrlUnit_CheckMotionAttribute::OnAttribute(u16 attribute, int value) {
+void BlackDoomCtrlUnit_CheckMotionAttribute::vf_0x10(u16 attribute, int value) {
     switch (attribute) {
     case 0x5001:
         switch (*reinterpret_cast<int *>(value)) {

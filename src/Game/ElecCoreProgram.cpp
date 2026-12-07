@@ -189,31 +189,31 @@ class ElecCoreProgram : public Gadget {
   public:
     ElecCoreProgram(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCoreProgram();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the core under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F4498(UnkPlacement_800C9CD0 *owner);
 
     /* The character info's command callback; it ignores the commands (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801F4B14(CharCommand &command);
     /* The attack callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_801F451C(AttackCallbackParam &param);
     /* Scales frames 0 and 8 by the time since the core broke (name inferred). */
     void fn_801F4614();
     /* Turns frames 3 to 7 (name inferred). */
     void fn_801F493C(float dt);
     /* Places the model, the target and the sound object at the character info's position (name
      * inferred). */
-    void RebuildTransform();
+    void fn_801F4B18();
     /* Copies the owner's position and rotation into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801F4BD4(UnkPlacement_800C9CD0 *owner);
     /* State 0: pulses "mat1" and fades the hit flash of "mat2" (name inferred). */
-    void UpdateIdle(float dt);
+    void fn_801F4C68(float dt);
     /* State 1: fades the materials while the core breaks (name inferred). */
     void fn_801F4E60(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8F88;
 
     /* 0x030 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x038 */ GadgetModelInfo *m_model;
@@ -230,14 +230,14 @@ class ElecCoreProgram : public Gadget {
 };
 SIZE_ASSERT(ElecCoreProgram, 0x2E8);
 
-const char *ElecCoreProgram::s_taskName = "ElecCoreProgram";
+const char *ElecCoreProgram::lbl_805E8F88 = "ElecCoreProgram";
 
 /* Defined before the constructor: the original emits it after the constructor's template
  * instances. */
 
 /* Part callback: stores the frame of the part whose index is the one searched for, and stops the
  * walk once it has one (name inferred). */
-static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data) {
+static UnkModelPart_8015FA78 *fn_801F6240(UnkModelPart_8015FA78 *part, void *data) {
     ElecCoreProgramFrameSearch *search = static_cast<ElecCoreProgramFrameSearch *>(data);
 
     if (search != 0 && part->m_object != 0 && part->m_index == search->index) {
@@ -251,7 +251,7 @@ static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data)
 
 ElecCoreProgram::ElecCoreProgram(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E8F88;
     m_chara = fn_8015CB88(5, 4, "ElecCoreProgram");
     m_sound = fn_802B4254(0, 0);
     fn_802B4498(m_sound.px, 1200.0f);
@@ -259,7 +259,7 @@ ElecCoreProgram::ElecCoreProgram(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ElecCoreProgram::OnCommand, this, _1)));
+                    boost::bind(&ElecCoreProgram::fn_801F4B14, this, _1)));
     m_model = new GadgetModelInfo(1, "CORE.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
@@ -267,7 +267,7 @@ ElecCoreProgram::ElecCoreProgram(Task *parent, UnkPlacement_800C9CD0 *owner)
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80096B64(collision.get(), 0, boost::bind(&ElecCoreProgram::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 0, boost::bind(&ElecCoreProgram::fn_801F451C, this, _1));
     }
 
     fn_8016239C(m_model, "mat1");
@@ -279,12 +279,12 @@ ElecCoreProgram::ElecCoreProgram(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_8016239C(m_model, "mat4_4");
     fn_8016239C(m_model, "mat4_5");
     fn_8016239C(m_model, "mat5");
-    ReadPlacement(m_owner);
+    fn_801F4BD4(m_owner);
     m_state = 0;
     m_hits = 16;
     m_time = 0.0f;
     m_flashTime = 0.0f;
-    RebuildTransform();
+    fn_801F4B18();
 }
 
 ElecCoreProgram::~ElecCoreProgram() {
@@ -295,16 +295,16 @@ ElecCoreProgram::~ElecCoreProgram() {
     fn_801E7108(&m_target);
 }
 
-void ElecCoreProgram::Behave(float dt) {
+void ElecCoreProgram::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
-    RebuildTransform();
+    fn_801F4B18();
     fn_801F493C(dt);
 
     switch (m_state) {
     case 0:
-        UpdateIdle(dt);
+        fn_801F4C68(dt);
         break;
     case 1:
         if (m_time >= 1.0f) {
@@ -375,7 +375,7 @@ void ElecCoreProgram::fn_801F4E60(float dt) {
     }
 }
 
-void ElecCoreProgram::UpdateIdle(float dt) {
+void ElecCoreProgram::fn_801F4C68(float dt) {
     m_time += dt;
 
     static UnkColor_8040D2D8 color0(0xFE, 0x7F, 0x66, 0x00);
@@ -427,21 +427,21 @@ float WrapOutOfLine(float x, float period) {
     return Wrap(x, period);
 }
 
-void ElecCoreProgram::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void ElecCoreProgram::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801F4BD4(owner);
+    fn_801F4B18();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecCoreProgram::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCoreProgram::fn_801F4BD4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecCoreProgram::RebuildTransform() {
+void ElecCoreProgram::fn_801F4B18() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -464,7 +464,7 @@ void ElecCoreProgram::RebuildTransform() {
     }
 }
 
-void ElecCoreProgram::OnCommand(CharCommand &command) {}
+void ElecCoreProgram::fn_801F4B14(CharCommand &command) {}
 
 /* The tilts (about x and z) and the turning speed of the five turning frames (names inferred);
  * the speeds are set at startup. */
@@ -484,7 +484,7 @@ void ElecCoreProgram::fn_801F493C(float dt) {
         for (int i = 0; i < 5; i++) {
             search.index = i + 3;
             search.frame = 0;
-            fn_8015FA78(m_model, FindFrame, &search);
+            fn_8015FA78(m_model, fn_801F6240, &search);
             m_frames[search.index] = search.frame;
             m_frameMatrices[search.index] = search.frame->modelling;
             m_angles[search.index] += dt * lbl_80541F58[i][2];
@@ -503,12 +503,12 @@ void ElecCoreProgram::fn_801F4614() {
 
         search.index = 0;
         search.frame = 0;
-        fn_8015FA78(m_model, FindFrame, &search);
+        fn_8015FA78(m_model, fn_801F6240, &search);
         m_frames[0] = search.frame;
         m_frameMatrices[0] = search.frame->modelling;
         search.index = 8;
         search.frame = 0;
-        fn_8015FA78(m_model, FindFrame, &search);
+        fn_8015FA78(m_model, fn_801F6240, &search);
         m_frames[8] = search.frame;
         m_frameMatrices[8] = search.frame->modelling;
 
@@ -548,7 +548,7 @@ void ElecCoreProgram::fn_801F4614() {
     }
 }
 
-void ElecCoreProgram::OnAttack(AttackCallbackParam &param) {
+void ElecCoreProgram::fn_801F451C(AttackCallbackParam &param) {
     if (0.0f == m_flashTime && m_state == 0) {
         UnkMaterialAnim_801621F0 *mat2 = fn_801621F0(m_model, "mat2");
         if (mat2 != 0) {
@@ -579,10 +579,10 @@ extern "C" void fn_801F44F0(void) {
 
 extern "C" void fn_801F44EC(void) {}
 
-void ElecCoreProgram::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCoreProgram::fn_801F4498(UnkPlacement_800C9CD0 *owner) {
     new ElecCoreProgram(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80541F94 = {
-    "ELEC_CORE", fn_801F44F0, fn_801F44EC, ElecCoreProgram::Instantiate, 0, 0, 0x7DB, 1, 0, 10, 0,
+    "ELEC_CORE", fn_801F44F0, fn_801F44EC, ElecCoreProgram::fn_801F4498, 0, 0, 0x7DB, 1, 0, 10, 0,
 };

@@ -217,13 +217,13 @@ class FallBuilding {
 
     /* Method names are inferred. */
     /* The frame update. */
-    void Update(float dt);
+    void fn_800E2C48(float dt);
     /* Copies the owner's position, rotation and switch id. */
-    void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800E2BE4(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, turned about the Y axis. */
-    void RebuildTransform();
+    void fn_800E2B84();
     /* The attack callback of the collision nodes. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800E2A6C(AttackCallbackParam &param);
 
     /* 0x00 */ FallBuildingHolder *m_holder;
     /* 0x04 */ const FallBuildingDesc *m_desc;
@@ -260,16 +260,16 @@ class FallBuildingHolder : public Gadget {
   public:
     FallBuildingHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FallBuildingHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800E28C4(UnkPlacement_800C9CD0 *owner);
 
     /* Builds the building for the parameter (name inferred). */
-    void Create(UnkPlacement_800C9CD0 *owner);
+    void fn_800E2590(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5190;
 
     /* 0x30 */ boost::shared_ptr<FallBuilding> m_building;
     /* 0x38 */ FallBuildingParams m_params;
@@ -309,7 +309,7 @@ FallBuilding::FallBuilding(FallBuildingHolder *holder, UnkPlacement_800C9CD0 *ow
             boost::shared_ptr<CharaColliAttack> attack =
                 fn_80161428(m_model.get(), m_desc->node).lock();
             if (attack.get() != 0) {
-                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::OnAttack, this, _1));
+                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::fn_800E2A6C, this, _1));
             }
         }
         if (m_desc->node2 != -1) {
@@ -317,7 +317,7 @@ FallBuilding::FallBuilding(FallBuildingHolder *holder, UnkPlacement_800C9CD0 *ow
             boost::shared_ptr<CharaColliAttack> attack =
                 fn_80161428(m_model.get(), m_desc->node2).lock();
             if (attack.get() != 0) {
-                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::OnAttack, this, _1));
+                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::fn_800E2A6C, this, _1));
             }
         }
         if (m_desc->node3 != -1) {
@@ -325,7 +325,7 @@ FallBuilding::FallBuilding(FallBuildingHolder *holder, UnkPlacement_800C9CD0 *ow
             boost::shared_ptr<CharaColliAttack> attack =
                 fn_80161428(m_model.get(), m_desc->node3).lock();
             if (attack.get() != 0) {
-                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::OnAttack, this, _1));
+                fn_80096B64(attack.get(), 1, boost::bind(&FallBuilding::fn_800E2A6C, this, _1));
             }
         }
     } else {
@@ -338,12 +338,12 @@ FallBuilding::FallBuilding(FallBuildingHolder *holder, UnkPlacement_800C9CD0 *ow
         m_model->fn_80160B18(m_desc->motion);
         fn_80162790(m_model.get());
     }
-    RebuildTransform();
+    fn_800E2B84();
 }
 
 FallBuilding::~FallBuilding() {}
 
-void FallBuilding::Update(float dt) {
+void FallBuilding::fn_800E2C48(float dt) {
     switch (m_state) {
     case 0:
         if (!m_flags.Test(0) && fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
@@ -371,7 +371,7 @@ void FallBuilding::Update(float dt) {
                 fn_80161BD8(m_model.get(), m_desc->node2, m_chara, m_desc->motion);
             }
             m_model->fn_80160B18(m_desc->motion);
-            RebuildTransform();
+            fn_800E2B84();
             if (m_desc->debris != -1) {
                 UnkDebrisParam_8015F0B8 param(m_chara, 0);
                 UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model.get(), m_desc->debris);
@@ -443,15 +443,15 @@ void FallBuilding::Update(float dt) {
     }
 }
 
-void FallBuilding::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FallBuilding::fn_800E2BE4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
-    RebuildTransform();
+    fn_800E2B84();
     m_model->fn_80162EF4();
 }
 
-void FallBuilding::RebuildTransform() {
+void FallBuilding::fn_800E2B84() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -460,7 +460,7 @@ void FallBuilding::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void FallBuilding::OnAttack(AttackCallbackParam &param) {
+void FallBuilding::fn_800E2A6C(AttackCallbackParam &param) {
     if (m_state == 0 && !m_flags.Test(0) && fn_8015D4E4(param)) {
         boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock();
         if (attack.get() != 0 && (attack->m_flags & 0x10)) {
@@ -479,11 +479,11 @@ void FallBuilding::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-const char *FallBuildingHolder::s_taskName = "FallBuildingHolder";
+const char *FallBuildingHolder::lbl_805E5190 = "FallBuildingHolder";
 
 FallBuildingHolder::FallBuildingHolder(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5190;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
@@ -503,18 +503,18 @@ extern "C" void fn_800E292C(void) {
 
 extern "C" void fn_800E2928(void) {}
 
-void FallBuildingHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FallBuildingHolder::fn_800E28C4(UnkPlacement_800C9CD0 *owner) {
     FallBuildingHolder *holder = new FallBuildingHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->Create(owner);
+    holder->fn_800E2590(owner);
 }
 
-void FallBuildingHolder::Behave(float dt) {
+void FallBuildingHolder::vf_0x10(float dt) {
     if (m_building.get() != 0) {
-        m_building->Update(dt);
+        m_building->fn_800E2C48(dt);
     }
 }
 
-void FallBuildingHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FallBuildingHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     FallBuildingParams old = m_params;
 
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -523,14 +523,14 @@ void FallBuildingHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         fn_800C9D68(owner, &m_params, sizeof(m_params));
     }
     if (old.type != m_params.type) {
-        Create(owner);
+        fn_800E2590(owner);
     }
     if (m_building.get() != 0) {
-        m_building->ReloadPlacement(owner);
+        m_building->fn_800E2BE4(owner);
     }
 }
 
-void FallBuildingHolder::Create(UnkPlacement_800C9CD0 *owner) {
+void FallBuildingHolder::fn_800E2590(UnkPlacement_800C9CD0 *owner) {
     m_building = boost::shared_ptr<FallBuilding>(new FallBuilding(this, owner));
 }
 
@@ -540,6 +540,6 @@ static GadgetParamDesc lbl_80524188[] = {
 };
 
 GadgetClassDesc lbl_805241D8 = {
-    "FallBuilding", fn_800E292C, fn_800E2928, FallBuildingHolder::Instantiate, 0, 0, 0x3E9, 1, 0, 10,
+    "FallBuilding", fn_800E292C, fn_800E2928, FallBuildingHolder::fn_800E28C4, 0, 0, 0x3E9, 1, 0, 10,
     lbl_80524188,
 };

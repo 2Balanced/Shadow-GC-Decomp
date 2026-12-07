@@ -36,7 +36,7 @@ namespace GadgetPickup {
 // lbl_805EF238: range margin
 float lbl_805EF238 = Plain(50.0f);
 
-const char *SetPickupBaseTask::s_taskName = "SetPickupBaseTask";
+const char *SetPickupBaseTask::lbl_805E66C0 = "SetPickupBaseTask";
 
 void PickupBase::SetPosition(const Vec3f &position, const Vec3f &rotation) {
     fn_800091D0(&m_position, &position);
@@ -55,10 +55,10 @@ PickupBaseTask::PickupBaseTask(Task *parent, const boost::shared_ptr<PickupBase>
 PickupBaseTask::~PickupBaseTask() {}
 
 void PickupBaseTask::Tick(float dt) {
-    m_pickup->Tick(dt);
-    PickupFlags request;
+    m_pickup->vf_0x38(dt);
+    UnkPickupFlags_800EF008 request;
     request.Set(1);
-    if (m_pickup->IsDone(&request)) {
+    if (m_pickup->vf_0x44(&request)) {
         m_flags |= 1;
     }
     if (m_rangeSq > 0.0f && fn_80169BE4(m_pickup.get(), m_rangeSq)) {
@@ -68,15 +68,15 @@ void PickupBaseTask::Tick(float dt) {
 
 // fn_80168804: reset pickup
 void PickupBaseTask::fn_80168804(UnkPlacement_800C9CD0 *owner) {
-    m_pickup->ReloadPlacement(owner);
+    m_pickup->vf_0x3C(owner);
 }
 
 // fn_801687A4: is pickup done
 bool PickupBaseTask::fn_801687A4() {
-    PickupFlags request;
+    UnkPickupFlags_800EF008 request;
     request.Set(0);
     request.Set(1);
-    return m_pickup->IsDone(&request);
+    return m_pickup->vf_0x44(&request);
 }
 
 // fn_80168798: set range
@@ -87,9 +87,9 @@ void PickupBaseTask::fn_80168798(float range) {
 SetPickupBaseTask::SetPickupBaseTask(Task *parent, UnkPlacement_800C9CD0 *owner,
                                      const boost::shared_ptr<PickupBase> &pickup)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E66C0;
     m_task = new PickupBaseTask(0, pickup);
-    ReloadPlacement(owner);
+    vf_0x18(owner);
 }
 
 SetPickupBaseTask::~SetPickupBaseTask() {
@@ -100,7 +100,7 @@ SetPickupBaseTask::~SetPickupBaseTask() {
     }
 }
 
-void SetPickupBaseTask::Behave(float dt) {
+void SetPickupBaseTask::vf_0x10(float dt) {
     if (m_task != 0) {
         m_task->Tick(dt);
         if (m_task->fn_801687A4()) {
@@ -113,7 +113,7 @@ void SetPickupBaseTask::Behave(float dt) {
     }
 }
 
-void SetPickupBaseTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetPickupBaseTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     if (m_task != 0) {
         m_task->fn_80168804(owner);
         float range = 0.0f;

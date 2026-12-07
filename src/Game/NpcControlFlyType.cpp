@@ -34,7 +34,7 @@ struct UnkPlayerRecord_800A849C {
 /* The player's history (class name unknown; see Game/PlayerHistory.cpp). */
 class UnkPlayerHistory_800A82C8 {
   public:
-    UnkPlayerRecord_800A849C *Get(int back);
+    UnkPlayerRecord_800A849C *fn_800A82C8(int back);
 };
 
 /* The player's members read here (struct name unknown; Player::PlayerBase leaves them unmapped). */
@@ -91,10 +91,10 @@ class NpcFlyType : public ControlBase {
     virtual void Leave(int nextId);
     virtual void vf_0x14(float dt);
 
-    void Steer();
+    void fn_801F32B4();
     void fn_801F34EC();
 
-    static const char *s_taskName;
+    static const char *lbl_805E8EF0;
 
     /* 0x14 */ shared_ptr<Player::Npc::Npc> m_npc;
     /* 0x1C */ Vec3f m_goal;     /* the point the NPC flies to */
@@ -104,9 +104,9 @@ class NpcFlyType : public ControlBase {
 };
 SIZE_ASSERT(NpcFlyType, 0x34);
 
-const char *NpcFlyType::s_taskName = "NpcFlyType";
+const char *NpcFlyType::lbl_805E8EF0 = "NpcFlyType";
 
-NpcFlyType::NpcFlyType(const shared_ptr<PlayerBase> &player) : ControlBase(player, s_taskName, 2) {
+NpcFlyType::NpcFlyType(const shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E8EF0, 2) {
     m_npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(m_player);
     m_nearRange = lbl_804F1834[FieldsOf(m_player.get())->m_kind].m_flyNearRange;
     m_ahead = lbl_804F1834[FieldsOf(m_player.get())->m_kind].m_flyAhead;
@@ -124,7 +124,7 @@ void NpcFlyType::Leave(int nextId) {}
 void NpcFlyType::vf_0x14(float dt) {
     if (!fn_801F42C8(&m_player->m_self, m_player.get())) {
         fn_801F34EC();
-        Steer();
+        fn_801F32B4();
     }
 }
 
@@ -164,7 +164,7 @@ void NpcFlyType::fn_801F34EC() {
     }
 }
 
-void NpcFlyType::Steer() {
+void NpcFlyType::fn_801F32B4() {
     if (fn_80073708(m_npc.get())) {
         shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
         if (leader) {
@@ -176,10 +176,10 @@ void NpcFlyType::Steer() {
                 float rate = (facing - 0.26f) / 0.74f;
                 rate = fn_80070460(rate, 0.0f, 1.0f);
                 rate = pow(rate, 0.25);
-                UnkPlayerRecord_800A849C *record = FieldsOf(leader.px)->m_history->Get(0);
+                UnkPlayerRecord_800A849C *record = FieldsOf(leader.px)->m_history->fn_800A82C8(0);
                 Vec3f path;
                 fn_800091EC(&path, &(const Vec3f &)Subtract(&record->m_position, &FieldsOf(leader.px)->field_0x100));
-                m_player->PushCommand(new AccelerateCommand(fn_8040CDA8(&path, rate), 4));
+                m_player->vf_0x10(new AccelerateCommand(fn_8040CDA8(&path, rate), 4));
             }
             Vec3f direction;
             fn_800091EC(&direction, &(const Vec3f &)Subtract(&m_goal, &m_npc.get()->m_position));
@@ -191,7 +191,7 @@ void NpcFlyType::Steer() {
             if (fn_8040CF50(&toLeader) < m_nearRange) {
                 fn_8040CE38(&direction, 0.25f);
             }
-            m_player->PushCommand(new AccelerateInputCommand(direction, 4));
+            m_player->vf_0x10(new AccelerateInputCommand(direction, 4));
         }
     }
 }

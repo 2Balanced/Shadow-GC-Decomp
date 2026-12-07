@@ -67,7 +67,7 @@ inline void PartsBase::fn_802D5FB0(float dt) {
 // fn_802D5F24: send action
 inline void PartsBase::fn_802D5F24(const Action &action) {
     for (PartsBase *child = m_child; child != 0; child = child->m_next) {
-        child->OnAction(action);
+        child->vf_0x10(action);
         child->fn_802D5F24(action);
     }
 }
@@ -79,7 +79,7 @@ static void EmitTreeFunctions(PartsBase *part, const Action &action, float dt) {
     part->fn_802D5F24(action);
 }
 
-void PartsBase::OnAction(const Action &action) {}
+void PartsBase::vf_0x10(const Action &action) {}
 
 void PartsBase::Tick(float dt) {}
 

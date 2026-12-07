@@ -161,22 +161,22 @@ class ElecCoreWall : public Gadget {
   public:
     ElecCoreWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCoreWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the wall under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80264760(UnkPlacement_800C9CD0 *owner);
 
     /* The handle's callbacks: a touching character opens the wall, the end of the contact closes
      * it (names inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
-    void OnColliRelease(ColliDetectArgs &args);
+    void fn_80264838(ColliDetectArgs &args);
+    void fn_8026482C(ColliDetectArgs &args);
     /* The draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80264870(RednerDrawArgs &args);
     /* Copies the owner's position and rotation into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80264E88(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA738;
 
     /* 0x30 */ int m_state; /* 0 closed, 1 opening, 2 closing, 3 open (inferred; names inferred) */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -192,7 +192,7 @@ class ElecCoreWall : public Gadget {
 };
 SIZE_ASSERT(ElecCoreWall, 0x68);
 
-const char *ElecCoreWall::s_taskName = "ElecCoreWall";
+const char *ElecCoreWall::lbl_805EA738 = "ElecCoreWall";
 
 /* The angle of one of the 32 segments of the wall's circle. */
 static float lbl_805F00A4 = 2.0f * lbl_805FAD38 / 32.0f;
@@ -204,7 +204,7 @@ struct ElecCoreWallHitContext {
 
 /* Opens the wall when a character touches it (name inferred). Retail emits it after the
  * constructor and its template instances, so it is defined before the constructor. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_80265CBC(boost::shared_ptr<CharInfo> hit, void *user) {
     ElecCoreWallHitContext *context = static_cast<ElecCoreWallHitContext *>(user);
 
     if (hit.get() != 0 && context != 0) {
@@ -213,7 +213,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 ElecCoreWall::ElecCoreWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA738;
     m_chara = fn_8015CB88(0x58, 4, "ElecCoreWall");
     void *anim11 = fn_80012700(fn_800122D4(), 1, "DE0403COREWALL11.DMA");
     m_clump11 = (RpClump *)fn_80012700(fn_800122D4(), 1, "DE0403COREWALL11.DFF");
@@ -224,15 +224,15 @@ ElecCoreWall::ElecCoreWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
     fn_80037A80(m_clump11, anim11);
     fn_80037A80(m_clump21, anim21);
     m_render = fn_8004DFB0(fn_80046178()->field_0x28, "ElecCoreWall");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecCoreWall::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecCoreWall::fn_80264870, this, _1));
 
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7C34(fn_80021B08(), m_chara, Vec3f(900.0f, 1000.0f, 750.0f), 0x40000, 10,
                     0, &lbl_805E07A0, &lbl_805E07B8, 0);
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(&m_handle->m_onContact, boost::bind(&ElecCoreWall::OnColliDetect, this, _1));
-    fn_800F5980(&m_handle->m_onRelease, boost::bind(&ElecCoreWall::OnColliRelease, this, _1));
-    ReadPlacement(m_owner);
+    fn_800F5980(&m_handle->m_onContact, boost::bind(&ElecCoreWall::fn_80264838, this, _1));
+    fn_800F5980(&m_handle->m_onRelease, boost::bind(&ElecCoreWall::fn_8026482C, this, _1));
+    fn_80264E88(m_owner);
     m_openTime = 0.0f;
     field_0x64 = 0;
     field_0x60 = 0;
@@ -241,7 +241,7 @@ ElecCoreWall::ElecCoreWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
 
 ElecCoreWall::~ElecCoreWall() {}
 
-void ElecCoreWall::Behave(float dt) {
+void ElecCoreWall::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         break;
@@ -257,16 +257,16 @@ void ElecCoreWall::Behave(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 }
 
-void ElecCoreWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCoreWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80264E88(owner);
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetCharInfo(m_chara.get());
-        m_handle->m_collider->SetRotation(&m_chara->m_rotation);
+        m_handle->m_collider->vf_0x3C(m_chara.get());
+        m_handle->m_collider->vf_0x40(&m_chara->m_rotation);
         fn_8015BE64(m_handle.get());
     }
 }
 
-void ElecCoreWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCoreWall::fn_80264E88(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
@@ -295,7 +295,7 @@ static RpAtomic *fn_80264DF8(RpAtomic *atomic, void *data) {
     return atomic;
 }
 
-void ElecCoreWall::Draw(RednerDrawArgs &args) {
+void ElecCoreWall::fn_80264870(RednerDrawArgs &args) {
     RwV3d position = {0.0f, 0.0f, 0.0f};
     RwSphere sphere;
 
@@ -407,14 +407,14 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
     }
 }
 
-void ElecCoreWall::OnColliDetect(ColliDetectArgs &args) {
+void ElecCoreWall::fn_80264838(ColliDetectArgs &args) {
     ElecCoreWallHitContext context;
 
     context.m_wall = this;
-    fn_8015AA84(args, HitCharacter, &context);
+    fn_8015AA84(args, fn_80265CBC, &context);
 }
 
-void ElecCoreWall::OnColliRelease(ColliDetectArgs &args) {
+void ElecCoreWall::fn_8026482C(ColliDetectArgs &args) {
     m_state = 2;
 }
 
@@ -429,10 +429,10 @@ extern "C" void fn_802647B8(void) {
 
 extern "C" void fn_802647B4(void) {}
 
-void ElecCoreWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCoreWall::fn_80264760(UnkPlacement_800C9CD0 *owner) {
     new ElecCoreWall(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_8054C084 = {
-    "ELEC_COREWALL", fn_802647B8, fn_802647B4, ElecCoreWall::Instantiate, 0, 0, 0x7E9, 1, 0, 10, 0,
+    "ELEC_COREWALL", fn_802647B8, fn_802647B4, ElecCoreWall::fn_80264760, 0, 0, 0x7E9, 1, 0, 10, 0,
 };

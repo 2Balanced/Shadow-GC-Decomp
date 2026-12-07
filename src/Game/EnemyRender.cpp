@@ -29,13 +29,13 @@ class UnkModel_801A3E9C {
 
 /* The motion's event callback (class name unknown): an EnemyMotionCallback whose assignment and
  * reset are out of line in this unit. */
-class UnkEnemyMotionCallback : public EnemyMotionCallback {
+class UnkEnemyMotionCallback_801A4A48 : public EnemyMotionCallback {
   public:
-    UnkEnemyMotionCallback &operator=(const EnemyMotionCallback &callback) {
+    UnkEnemyMotionCallback_801A4A48 &operator=(const EnemyMotionCallback &callback) {
         EnemyMotionCallback::operator=(callback);
         return *this;
     }
-    void Reset() {
+    void fn_802CD250() {
         clear();
     }
 };
@@ -54,7 +54,7 @@ class UnkMotion_801A4D28 {
 
     /* 0x00 */ void *m_data;
     /* 0x04 */ u8 field_0x4[0x20 - 0x4];
-    /* 0x20 */ UnkEnemyMotionCallback m_callback;
+    /* 0x20 */ UnkEnemyMotionCallback_801A4A48 m_callback;
 };
 
 /* The game state (struct name unknown; see Game/BossCharaColli.cpp): the frame time at 0x24. */
@@ -68,7 +68,7 @@ extern "C" {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The model (behaviour inferred; see Game/ThrowBomb.cpp). */
-void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable *table, void *arg3);
+void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const UnkEnemyMotionTable_801A7D90 *table, void *arg3);
 void fn_801A3B58(UnkModel_801A3E9C *model);
 void fn_801A3AA0(UnkModel_801A3E9C *model);
 void fn_801A3AFC(UnkModel_801A3E9C *model);
@@ -119,11 +119,11 @@ class EnemyRender::Impl {
         fn_801A3B58(&m_model);
     }
 
-    void LoadModel(int slot, const EnemyMotionTable &table, void *arg);
-    void Update();
+    void fn_802CDF28(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *arg);
+    void fn_802CDEDC();
     void SetPosition(const Vec3f *position);
 
-    UnkMotion_801A4D28 *GetMotion();
+    UnkMotion_801A4D28 *fn_802CDE74();
     UnkMotion_801A4D28 *Motion() {
         return &m_motion;
     }
@@ -183,14 +183,14 @@ template <> inline void checked_delete<EnemyRender>(EnemyRender *x) {
 }
 } // namespace boost
 
-void EnemyRender::Impl::LoadModel(int slot, const EnemyMotionTable &table, void *arg) {
+void EnemyRender::Impl::fn_802CDF28(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *arg) {
     fn_801A3CE4(&m_model, slot, &table, arg);
     /* Compiles to nothing; retail keeps this in r31 across the call as such a statement makes
      * GC/2.7 do. */
     SetScale(m_scale);
 }
 
-void EnemyRender::Impl::Update() {
+void EnemyRender::Impl::fn_802CDEDC() {
     fn_801A4848(&m_motion, lbl_8057D6A0.m_dt * m_speed);
     fn_801A4934(&m_motion);
 }
@@ -203,7 +203,7 @@ void EnemyRender::Impl::SetPosition(const Vec3f *position) {
     fn_801A45E0(&m_motion, &delta);
 }
 
-UnkMotion_801A4D28 *EnemyRender::Impl::GetMotion() {
+UnkMotion_801A4D28 *EnemyRender::Impl::fn_802CDE74() {
     return &m_motion;
 }
 
@@ -213,14 +213,14 @@ EnemyRender::~EnemyRender() {}
 
 extern "C" {
 
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
-boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const EnemyMotionTable &table);
-void fn_802CD870(EnemyRender *render, int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const UnkEnemyMotionTable_801A7D90 &table);
+void fn_802CD870(EnemyRender *render, int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                  void *motion);
-void fn_802CD848(EnemyRender *render, int slot, const EnemyMotionTable &table);
+void fn_802CD848(EnemyRender *render, int slot, const UnkEnemyMotionTable_801A7D90 &table);
 
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion) {
     boost::shared_ptr<EnemyRender> render = boost::shared_ptr<EnemyRender>(new EnemyRender);
     if (render.get() != 0) {
@@ -230,7 +230,7 @@ boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &tab
     return boost::shared_ptr<EnemyRender>();
 }
 
-boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const EnemyMotionTable &table) {
+boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const UnkEnemyMotionTable_801A7D90 &table) {
     boost::shared_ptr<EnemyRender> render = boost::shared_ptr<EnemyRender>(new EnemyRender);
     if (render.get() != 0) {
         fn_802CD848(render.get(), slot, table);
@@ -239,23 +239,23 @@ boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const EnemyMotionTable &tab
     return boost::shared_ptr<EnemyRender>();
 }
 
-void fn_802CD870(EnemyRender *render, int slot, const EnemyMotionTable &table, void *model,
+void fn_802CD870(EnemyRender *render, int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                  void *motion) {
     render->m_impl->LoadMotion(model, motion);
     /* The game tests the address of the motion against null before it reads the motion's data. */
     EnemyRender::Impl *impl = render->m_impl.get();
     UnkMotion_801A4D28 *part = &impl->m_motion;
     if (part != 0) {
-        impl->LoadModel(slot, table, part->m_data);
+        impl->fn_802CDF28(slot, table, part->m_data);
     }
 }
 
-void fn_802CD848(EnemyRender *render, int slot, const EnemyMotionTable &table) {
-    render->m_impl->LoadModel(slot, table, 0);
+void fn_802CD848(EnemyRender *render, int slot, const UnkEnemyMotionTable_801A7D90 &table) {
+    render->m_impl->fn_802CDF28(slot, table, 0);
 }
 
 void fn_802CD824(EnemyRender *render, float dt) {
-    render->m_impl->Update();
+    render->m_impl->fn_802CDEDC();
 }
 
 void fn_802CD7E8(EnemyRender *render) {
@@ -346,7 +346,7 @@ void fn_802CD450(Vec3f *result, EnemyRender *render) {
 }
 
 void *fn_802CD420(EnemyRender *render) {
-    return render->m_impl->GetMotion()->GetData();
+    return render->m_impl->fn_802CDE74()->GetData();
 }
 
 void fn_802CD270(EnemyRender *render, const EnemyMotionCallback &callback) {
@@ -354,7 +354,7 @@ void fn_802CD270(EnemyRender *render, const EnemyMotionCallback &callback) {
 }
 
 void fn_802CD228(EnemyRender *render) {
-    render->m_impl->m_motion.m_callback.Reset();
+    render->m_impl->m_motion.m_callback.fn_802CD250();
 }
 
 void fn_802CD21C(EnemyRender *render, float speed) {

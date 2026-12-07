@@ -62,10 +62,10 @@ class EnemyAIState_GunBigfootAI_HoverAttack : public TEnemyAIState {
   public:
     EnemyAIState_GunBigfootAI_HoverAttack();
     virtual ~EnemyAIState_GunBigfootAI_HoverAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBigfootAI *m_ai;
 };
@@ -74,10 +74,10 @@ class EnemyAIState_GunBigfootAI_GunAttack : public TEnemyAIState {
   public:
     EnemyAIState_GunBigfootAI_GunAttack();
     virtual ~EnemyAIState_GunBigfootAI_GunAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBigfootAI *m_ai;
 };
@@ -86,10 +86,10 @@ class EnemyAIState_GunBigfootAI_WaitActAttack : public TEnemyAIState {
   public:
     EnemyAIState_GunBigfootAI_WaitActAttack();
     virtual ~EnemyAIState_GunBigfootAI_WaitActAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBigfootAI *m_ai;
 };
@@ -98,10 +98,10 @@ class EnemyAIState_GunBigfootAI_WaitHovering : public TEnemyAIState {
   public:
     EnemyAIState_GunBigfootAI_WaitHovering();
     virtual ~EnemyAIState_GunBigfootAI_WaitHovering() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBigfootAI *m_ai;
 };
@@ -110,10 +110,10 @@ class EnemyAIState_GunBigfootAI_WaitCrouching : public TEnemyAIState {
   public:
     EnemyAIState_GunBigfootAI_WaitCrouching();
     virtual ~EnemyAIState_GunBigfootAI_WaitCrouching() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBigfootAI *m_ai;
 };
@@ -138,7 +138,7 @@ static inline TEnemyAIState *fn_80185AD0() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetGunAttackState() {
+static inline TEnemyAIState *fn_80185714() {
     static EnemyAIState_GunBigfootAI_GunAttack s_state;
     return &s_state;
 }
@@ -151,7 +151,7 @@ static inline TEnemyAIState *fn_801857C0() {
 
 EnemyAIState_GunBigfootAI_WaitCrouching::EnemyAIState_GunBigfootAI_WaitCrouching() : m_ai(0) {}
 
-void EnemyAIState_GunBigfootAI_WaitCrouching::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBigfootAI_WaitCrouching::vf_0x0C(EnemyBaseAI *ai) {
     GunBigfootAI *owner = dynamic_cast<GunBigfootAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -160,7 +160,7 @@ void EnemyAIState_GunBigfootAI_WaitCrouching::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunBigfootAI_WaitHovering::EnemyAIState_GunBigfootAI_WaitHovering() : m_ai(0) {}
 
-void EnemyAIState_GunBigfootAI_WaitHovering::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBigfootAI_WaitHovering::vf_0x0C(EnemyBaseAI *ai) {
     GunBigfootAI *owner = dynamic_cast<GunBigfootAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -169,7 +169,7 @@ void EnemyAIState_GunBigfootAI_WaitHovering::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunBigfootAI_WaitActAttack::EnemyAIState_GunBigfootAI_WaitActAttack() : m_ai(0) {}
 
-void EnemyAIState_GunBigfootAI_WaitActAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBigfootAI_WaitActAttack::vf_0x0C(EnemyBaseAI *ai) {
     GunBigfootAI *owner = dynamic_cast<GunBigfootAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -178,7 +178,7 @@ void EnemyAIState_GunBigfootAI_WaitActAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunBigfootAI_GunAttack::EnemyAIState_GunBigfootAI_GunAttack() : m_ai(0) {}
 
-void EnemyAIState_GunBigfootAI_GunAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBigfootAI_GunAttack::vf_0x0C(EnemyBaseAI *ai) {
     GunBigfootAI *owner = dynamic_cast<GunBigfootAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -187,7 +187,7 @@ void EnemyAIState_GunBigfootAI_GunAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunBigfootAI_HoverAttack::EnemyAIState_GunBigfootAI_HoverAttack() : m_ai(0) {}
 
-void EnemyAIState_GunBigfootAI_HoverAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBigfootAI_HoverAttack::vf_0x0C(EnemyBaseAI *ai) {
     GunBigfootAI *owner = dynamic_cast<GunBigfootAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -212,7 +212,7 @@ void GunBigfootAI::vfAI_0x38() {
         ChangeState(::GunBigfoot::fn_80185950());
         break;
     case 2:
-        fn_8019F944(&m_stateMachine, GetGoHomeState());
+        fn_8019F944(&m_stateMachine, fn_8019BC58());
         break;
     case 3:
         ChangeState(::GunBigfoot::fn_80185AD0());
@@ -232,20 +232,20 @@ void GunBigfootAI::vfAI_0x48() {
     if (m_body->m_hovering) {
         ChangeState(::GunBigfoot::fn_801857C0());
     } else {
-        ChangeState(::GunBigfoot::GetGunAttackState());
+        ChangeState(::GunBigfoot::fn_80185714());
     }
 }
 
-void EnemyAIState_GunBigfootAI_WaitCrouching::Enter() {
+void EnemyAIState_GunBigfootAI_WaitCrouching::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(1, true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunBigfootAI_WaitCrouching::Update() {
+void EnemyAIState_GunBigfootAI_WaitCrouching::vf_0x14() {
     switch (m_ai->m_step) {
     case 0: {
         void *key = m_ai->vfCtrl_0x10();
-        if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->m_enemy->m_status->vfStat_0x20(6, true);
             m_ai->m_step++;
         }
@@ -259,14 +259,14 @@ void EnemyAIState_GunBigfootAI_WaitCrouching::Update() {
     }
 }
 
-void EnemyAIState_GunBigfootAI_WaitCrouching::Exit() {}
+void EnemyAIState_GunBigfootAI_WaitCrouching::vf_0x18() {}
 
-void EnemyAIState_GunBigfootAI_WaitHovering::Enter() {
+void EnemyAIState_GunBigfootAI_WaitHovering::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(4, true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
+void EnemyAIState_GunBigfootAI_WaitHovering::vf_0x14() {
     switch (m_ai->m_step) {
     case 0: {
         fn_8019B0F8(m_ai->m_enemy, &m_ai->m_enemy->field_0x60);
@@ -285,7 +285,7 @@ void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
             }
             Vec3f move;
             fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                   &m_ai->m_enemy->field_0x48, m_ai->m_enemy->GetPosition()));
+                                   &m_ai->m_enemy->field_0x48, m_ai->m_enemy->fn_8017C690()));
             float wave = width * std::sin(0.5f * m_ai->m_wave * lbl_805FAD38 / width);
             SubtractSide(&move, wave, m_ai->m_enemy->fn_80183EAC()->y);
             if (fn_8040CF50(&move) > 2.0f * step) {
@@ -295,7 +295,7 @@ void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
             AddVector(fn_80181F0C(m_ai->m_enemy), move);
         }
         void *key = m_ai->vfCtrl_0x10();
-        if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             if (m_ai->m_body->m_params.AppearType == 1) {
                 m_ai->m_enemy->m_status->vfStat_0x20(5, true);
                 m_ai->m_body->m_hovering = 0;
@@ -314,16 +314,16 @@ void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
     }
 }
 
-void EnemyAIState_GunBigfootAI_WaitHovering::Exit() {}
+void EnemyAIState_GunBigfootAI_WaitHovering::vf_0x18() {}
 
-void EnemyAIState_GunBigfootAI_WaitActAttack::Enter() {
+void EnemyAIState_GunBigfootAI_WaitActAttack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x58(), true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunBigfootAI_WaitActAttack::Update() {
+void EnemyAIState_GunBigfootAI_WaitActAttack::vf_0x14() {
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->vfAI_0x48();
         return;
     }
@@ -332,7 +332,7 @@ void EnemyAIState_GunBigfootAI_WaitActAttack::Update() {
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_enemy,
-                                                                    m_ai->m_enemy->GetPosition(),
+                                                                    m_ai->m_enemy->fn_8017C690(),
                                                                     30.0f));
             m_ai->m_step++;
         }
@@ -352,14 +352,14 @@ void EnemyAIState_GunBigfootAI_WaitActAttack::Update() {
     }
 }
 
-void EnemyAIState_GunBigfootAI_WaitActAttack::Exit() {}
+void EnemyAIState_GunBigfootAI_WaitActAttack::vf_0x18() {}
 
-void EnemyAIState_GunBigfootAI_GunAttack::Enter() {
+void EnemyAIState_GunBigfootAI_GunAttack::vf_0x10() {
     m_ai->m_body->fn_802875C8();
     m_ai->m_step = -1;
 }
 
-void EnemyAIState_GunBigfootAI_GunAttack::Update() {
+void EnemyAIState_GunBigfootAI_GunAttack::vf_0x14() {
     m_ai->m_body->fn_80184C20(fn_8040CDD0(
         (const Vec3f *)m_ai->vfCtrl_0x10(),
         &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -20.0f), m_ai->vfCtrl_0x18())));
@@ -380,7 +380,7 @@ void EnemyAIState_GunBigfootAI_GunAttack::Update() {
         break;
     case 1: {
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else if (m_ai->IsTimeUp()) {
             fn_8019B0B0(m_ai->m_enemy, fn_8019F65C(&m_ai->m_target));
@@ -397,19 +397,19 @@ void EnemyAIState_GunBigfootAI_GunAttack::Update() {
     }
 }
 
-void EnemyAIState_GunBigfootAI_GunAttack::Exit() {
+void EnemyAIState_GunBigfootAI_GunAttack::vf_0x18() {
     m_ai->m_body->m_aiming = 0;
 }
 
-void EnemyAIState_GunBigfootAI_HoverAttack::Enter() {
+void EnemyAIState_GunBigfootAI_HoverAttack::vf_0x10() {
     m_ai->m_body->m_aiming = 1;
     m_ai->SetTimer(1.0f);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
+void EnemyAIState_GunBigfootAI_HoverAttack::vf_0x14() {
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->vfAI_0x3C();
         return;
     }
@@ -444,7 +444,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             m_ai->m_enemy->m_status->vfStat_0x20(4, true);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_enemy,
-                                                                    m_ai->m_enemy->GetPosition(),
+                                                                    m_ai->m_enemy->fn_8017C690(),
                                                                     30.0f));
             m_ai->m_step++;
         }
@@ -464,7 +464,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
         } else {
             Vec3f move;
             fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                   &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
+                                   &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->fn_8017C690()));
             float step = m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->m_enemy->fn_8017C3B0();
             float distance = fn_8040CF50(&move);
             if (step > distance) {
@@ -479,7 +479,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
     }
 }
 
-void EnemyAIState_GunBigfootAI_HoverAttack::Exit() {
+void EnemyAIState_GunBigfootAI_HoverAttack::vf_0x18() {
     m_ai->m_body->m_aiming = 0;
 }
 

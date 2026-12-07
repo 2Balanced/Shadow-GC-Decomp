@@ -42,8 +42,8 @@ class CameraTargetInfo {
     }
 
     /* 0x3C holds the vtable pointer. */
-    virtual void Reset() = 0;
-    virtual void Assign(const CameraTargetInfo &other) = 0;
+    virtual void vf_0x08() = 0;
+    virtual void vf_0x0C(const CameraTargetInfo &other) = 0;
     virtual ~CameraTargetInfo();
 };
 

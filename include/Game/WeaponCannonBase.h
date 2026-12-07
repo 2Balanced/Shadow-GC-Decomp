@@ -21,13 +21,13 @@ class WeaponCannonBase : public WeaponBase {
     WeaponCannonBase(const boost::weak_ptr<CharInfo> &owner, int type,
                      const UnkWeaponEffectSet_80063428 *effects);
     virtual ~WeaponCannonBase();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
     /* Fires a shell from the muzzle, calls vf_0x38 and counts the shot; returns the time until the
      * next shot (meaning inferred). */
-    virtual float ReloadTime();
+    virtual float vf_0x30();
     /* Where a shell fired now would hit (meaning inferred from fn_80051AF0). */
-    virtual Bullet::HitResult AimHit();
+    virtual Bullet::HitResult vf_0x34();
     /* Plays the firing effects (meaning inferred from Game/WeaponSpecialHealCannon.cpp). */
     virtual void vf_0x38() = 0;
 

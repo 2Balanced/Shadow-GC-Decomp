@@ -13,7 +13,7 @@
  * pair of angles (Game/CameraState.cpp), and the word at 0x30 is set through fn_8000AAEC. */
 struct UnkCameraState_8000AA70 {
     UnkCameraState_8000AA70();
-    UnkCameraState_8000AA70(const Vec3f *eye, const Vec3f *target, float fov, const Vec2f *window);
+    UnkCameraState_8000AA70(const Vec3f *eye, const Vec3f *target, float fov, const UnkVec2f_8000A9E8 *window);
     ~UnkCameraState_8000AA70();
     UnkCameraState_8000AA70 &operator=(const UnkCameraState_8000AA70 &state);
 
@@ -45,7 +45,7 @@ struct UnkCameraState_80359164 {
  * member, so the parts are single floats (names inferred). */
 struct UnkCameraView_8000B4AC {
     UnkCameraView_8000B4AC();
-    UnkCameraView_8000B4AC(const Vec3f *eye, const Vec3f *target, float fov, const Vec2f *window);
+    UnkCameraView_8000B4AC(const Vec3f *eye, const Vec3f *target, float fov, const UnkVec2f_8000A9E8 *window);
     ~UnkCameraView_8000B4AC();
 
     /* 0x00 */ float m_eyeX;
@@ -83,7 +83,7 @@ struct UnkCameraModeArgs_8000EBB0 {
     UnkCameraModeArgs_8000EBB0();
     /* With a placement (eye, point looked at, field of view, window) and the flags (0x8000EB34;
      * Game/StageCameraManager.cpp makes one). */
-    UnkCameraModeArgs_8000EBB0(const Vec3f *eye, const Vec3f *target, float fov, const Vec2f *window,
+    UnkCameraModeArgs_8000EBB0(const Vec3f *eye, const Vec3f *target, float fov, const UnkVec2f_8000A9E8 *window,
                                u32 flags);
     UnkCameraModeArgs_8000EBB0(const UnkCameraModeArgs_8000EBB0 &args);
     ~UnkCameraModeArgs_8000EBB0();

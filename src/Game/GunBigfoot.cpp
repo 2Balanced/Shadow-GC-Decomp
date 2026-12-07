@@ -37,11 +37,11 @@ class GunBigfootTask : public EnemyTemplate<GunBigfoot, GunBigfootAI> {
     virtual ~GunBigfootTask();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80286F34(UnkPlacement_800C9CD0 *placement);
+    static void fn_80286FB4();
+    static void fn_80286F8C();
 
-    static const char *s_taskName;
+    static const char *lbl_805EADD8;
 };
 SIZE_ASSERT(GunBigfootTask, 0x390);
 
@@ -62,7 +62,7 @@ class UnkCameraManager_80009548;
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const Weapon::ShotInfo &info);
+    /* 0x08 */ void (*create)(const Weapon::UnkShotInfo_80051D10 &info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float m_reach;
 };
@@ -78,7 +78,7 @@ void fn_8017CA2C(Enemy *enemy);
 /* Resources and models (see BkSoldier.cpp). */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void *fn_802CD420(EnemyRender *render);
 void fn_80415808(void *motion, int id, void (*callback)(void *), void *data);
@@ -91,12 +91,12 @@ UnkCameraManager_80009548 *fn_80009548(void);
 void fn_8000D8EC(UnkCameraManager_80009548 *manager, int arg1, int arg2, float strength);
 /* Fires a bullet of type for a shot, and throws a weapon of type from position (see
  * BAGunShip.cpp). */
-void fn_80051C34(int type, const Weapon::ShotInfo *info);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *info);
 void fn_80221BA8(const Vec3f *position, const Vec3f *direction, const Vec3f *velocity, int type,
                  int arg);
 /* The target of a player character's target object (see ArkCannon.cpp). */
 boost::weak_ptr<Target> fn_80206574(Player::PlayerTargetBase *target);
-/* Model nodes, matrices and vectors (see GunRobot.cpp and BkWorm.cpp). */
+/* UnkModel_801BAF44 nodes, matrices and vectors (see GunRobot.cpp and BkWorm.cpp). */
 void fn_80016370(Mtx34f *matrix, void *node);
 void fn_800163F4(void *node, const Mtx34f *matrix);
 void fn_8040FAA0(Vec3f *translation, const Mtx34f *matrix);
@@ -104,7 +104,7 @@ Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *vector);
 Mtx34f fn_8040BEF8(const Mtx34f *matrix);
 void fn_8040BAC4(Mtx34f *matrix, const Mtx34f *other);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 Vec3f fn_8040CEE8(const Vec3f *v);
 /* out = a + b (as a function that returns its result, it is fn_8040CDD0 of AdjustCosRot.cpp). */
 void fn_8040CDD0(Vec3f *out, const Vec3f *a, const Vec3f *b);
@@ -119,8 +119,8 @@ struct UnkModelCallbackArg {
 };
 
 /* A motion table built in place (not original; as in BkWorm.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -157,11 +157,11 @@ static const MotionSequenceTable lbl_805F8300 = {lbl_804F85D0, 12};
 static const s32 lbl_805F8308[] = {5, 0x14};
 
 /* The model motion tables of the two WeaponTypes. */
-static const EnemyMotionEntry lbl_804F8630[2][2] = {{{3, -1}, {5, 0xC81}}, {{4, -1}, {5, 0xC81}}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804F8630[2][2] = {{{3, -1}, {5, 0xC81}}, {{4, -1}, {5, 0xC81}}};
 
 namespace GunBigfoot {
 
-const char *GunBigfootTask::s_taskName = "GunBigfoot";
+const char *GunBigfootTask::lbl_805EADD8 = "GunBigfoot";
 
 /* The model kinds of the two WeaponTypes in the walker's resource file (names inferred). */
 enum {
@@ -176,7 +176,7 @@ inline float ToRadians(float degrees) {
 
 /* The model's update callback: turns the upper body toward the aim point, at most 45 degrees to
  * the side (only while hovering) and 40 degrees down (behaviour inferred). */
-void GunBigfoot::OnModelUpdate(void *data) {
+void GunBigfoot::fn_8028821C(void *data) {
     UnkModelCallbackArg *arg = static_cast<UnkModelCallbackArg *>(data);
     float pitch = 0.0f;
     float yaw = pitch;
@@ -189,7 +189,7 @@ void GunBigfoot::OnModelUpdate(void *data) {
                                                         &(const Vec3f &)self->fn_802883DC()));
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&local));
-        Vec2f angles = fn_8040F760(&direction);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(&direction);
         pitch = angles.x;
         yaw = angles.y;
         if (!self->m_hovering) {
@@ -247,7 +247,7 @@ void GunBigfoot::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -277,7 +277,7 @@ void GunBigfoot::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     switch (m_params.AppearType) {
     case 2:
-        GetPosition()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
         break;
     case 1:
     case 4:
@@ -287,7 +287,7 @@ void GunBigfoot::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
 }
 
 void GunBigfoot::vfStat_0x38() {
-    if (m_params.AppearType == 2 && !field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (m_params.AppearType == 2 && !field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         m_status->vfStat_0x3C(true);
         m_status->vfStat_0x30(false);
     } else {
@@ -301,7 +301,7 @@ void GunBigfoot::vfStat_0xA0() {
     Vec3f velocity(0.0f, 40.0f, 0.0f);
     int type = m_params.WeaponType;
     Vec3f position;
-    fn_8040CDD0(&position, GetPosition(), &(const Vec3f &)Vec3f(0.0f, 30.0f, 0.0f));
+    fn_8040CDD0(&position, fn_8017C690(), &(const Vec3f &)Vec3f(0.0f, 30.0f, 0.0f));
     fn_80221BA8(&position, GetRotation(), &velocity, lbl_805F8308[type], -1);
 }
 
@@ -311,11 +311,11 @@ void GunBigfoot::vfDisp_0x64() {
     void *model =
         fn_80012684(loader, slot, m_params.WeaponType != 0 ? kModelMissile : kModelVulcan);
     void *motion = fn_80012608(loader, slot, 10);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_804F8630[m_params.WeaponType], 2), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_804F8630[m_params.WeaponType], 2), model, motion);
     if (m_render.get() != 0) {
         void *data = fn_802CD420(m_render.get());
         if (data != 0) {
-            fn_80415808(data, 0xC9E, OnModelUpdate, this);
+            fn_80415808(data, 0xC9E, fn_8028821C, this);
         }
     }
 }
@@ -339,17 +339,17 @@ void GunBigfoot::vfDisp_0x10(float dt) {
 void GunBigfoot::vfDisp_0x40(EnemyMotionEventArg &arg) {
     EnemyDispCommon::vfDisp_0x40(arg);
     if (arg.m_type == 0x5000 && arg.m_data->kind == 2 && arg.m_data->value == m_params.WeaponType) {
-        Fire();
+        fn_80287AB4();
     }
 }
 
-void GunBigfoot::Fire() {
+void GunBigfoot::fn_80287AB4() {
     switch (m_params.WeaponType) {
     case 0:
         fn_802879A0();
         break;
     case 1:
-        FireMissile();
+        fn_802875D8();
         break;
     }
 }
@@ -362,13 +362,13 @@ void GunBigfoot::fn_802879A0() {
         fn_8040FAA0(&position, matrix);
         Vec3f direction(0.0f, 0.0f, -1.0f);
         fn_800091D0(&direction, &(const Vec3f &)fn_8040B618(matrix, &direction));
-        Weapon::ShotInfo shot(fn_8017D014(m_enemy), true, position, direction, lbl_805E07A0);
+        Weapon::UnkShotInfo_80051D10 shot(fn_8017D014(m_enemy), true, position, direction, lbl_805E07A0);
         fn_80051C34(lbl_805F8308[m_params.WeaponType], &shot);
         fn_801D54F4(fn_80053164(), 0x200C, &position, 0, 1);
     }
 }
 
-void GunBigfoot::FireMissile() {
+void GunBigfoot::fn_802875D8() {
     Mtx34f *matrix = GetPartMatrix(m_tube + 0xCD0);
     if (matrix != 0) {
         Vec3f position;
@@ -378,18 +378,18 @@ void GunBigfoot::FireMissile() {
         boost::shared_ptr<Weapon::LockonTarget> target =
             boost::shared_ptr<Weapon::LockonTarget>(new Weapon::LockonTarget());
         if (target) {
-            boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), GetPosition());
+            boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), fn_8017C690());
             boost::shared_ptr<CharInfo> chara = player.lock();
             if (chara) {
                 boost::shared_ptr<Player::PlayerBase> base =
                     boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
                 if (base.get() != 0 && base->m_target != 0) {
-                    target->SetTarget(fn_80206574(base->m_target));
+                    target->fn_80061054(fn_80206574(base->m_target));
                     target->fn_80060F70();
                     fn_801D560C(fn_80053164(), 0x201D, 0, 0);
                 }
             }
-            Weapon::ShotInfo shot(fn_8017D014(m_enemy), target, true, position, direction,
+            Weapon::UnkShotInfo_80051D10 shot(fn_8017D014(m_enemy), target, true, position, direction,
                                   lbl_805E07A0);
             lbl_8051DDB4.create(shot);
         }
@@ -411,7 +411,7 @@ bool GunBigfoot::vfDisp_0x44(int *command) {
     switch (*command) {
     case 18:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
-        fn_8034DE08(8, GetPosition(), -2);
+        fn_8034DE08(8, fn_8017C690(), -2);
         fn_8019AA40(this, 0x601F, 1);
         return true;
     case 17:
@@ -467,7 +467,7 @@ void GunBigfoot::vfStat_0x70(AttackCallbackParam &param) {
     EnemyStatusCommon::vfStat_0x70(param);
 }
 
-int GunBigfoot::vfStat_0xB8() {
+int GunBigfoot::vf_0xB8() {
     int kind = 0x56;
     if (m_params.WeaponType <= 0) {
         kind = 0x55;
@@ -478,7 +478,7 @@ int GunBigfoot::vfStat_0xB8() {
 GunBigfootTask::GunBigfootTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<GunBigfoot, GunBigfootAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805EADD8;
 }
 
 GunBigfootTask::~GunBigfootTask() {}
@@ -513,16 +513,16 @@ extern "C" const char *fn_80287014(UnkLabelQuery_800CBC20 *query) {
 
 namespace GunBigfoot {
 
-void GunBigfootTask::LoadFiles() {
+void GunBigfootTask::fn_80286FB4() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 9, new ResourceOneFile("enemy/GunBigfootData.one", false));
 }
 
-void GunBigfootTask::DropFiles() {
+void GunBigfootTask::fn_80286F8C() {
     fn_800127F8(fn_800122D4(), 9);
 }
 
-void GunBigfootTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void GunBigfootTask::fn_80286F34(UnkPlacement_800C9CD0 *placement) {
     new GunBigfootTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -543,13 +543,13 @@ static GadgetParamDesc lbl_8054E6A4[] = {
 };
 
 GadgetClassDesc lbl_8054E85C = {
-    "GUN_BIGFOOT", GunBigfoot::GunBigfootTask::LoadFiles, GunBigfoot::GunBigfootTask::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunBigfoot::GunBigfootTask::Instantiate),
+    "GUN_BIGFOOT", GunBigfoot::GunBigfootTask::fn_80286FB4, GunBigfoot::GunBigfootTask::fn_80286F8C,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunBigfoot::GunBigfootTask::fn_80286F34),
     0, 0, 0x66, 2, 0, 5, lbl_8054E6A4,
 };
 
 /* Always false for the walker (meaning unknown); retail has it ahead of the stage editor's hooks. */
-bool GunBigfoot::GunBigfoot::vfStat_0xC8() {
+bool GunBigfoot::GunBigfoot::vf_0xC8() {
     return 0;
 }
 

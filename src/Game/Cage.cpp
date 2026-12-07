@@ -95,24 +95,24 @@ class Cage : public Gadget {
   public:
     Cage(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Cage();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the cage under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800F21CC(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_800F22BC(ColliDetectArgs &args);
     /* Places the model at the character info's translation and rotation, scaled by the parameters
      * (name inferred). */
-    void RebuildTransform();
+    void fn_800F249C();
     /* Copies the owner's position, rotation, parameters and switch id (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800F254C(UnkPlacement_800C9CD0 *owner);
     /* Scales the bounding spheres of the model's atomics by the largest scale parameter (name
      * inferred). */
     void fn_800F2254();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5438;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -124,13 +124,13 @@ class Cage : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct CageHitContext {
-    CageHitContext() : m_mode(0) {}
+struct UnkCageHitContext_800F23B8 {
+    UnkCageHitContext_800F23B8() : m_mode(0) {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ int m_mode; /* 0 binds the character, 1 releases it (inferred) */
 };
-SIZE_ASSERT(CageHitContext, 0xC);
+SIZE_ASSERT(UnkCageHitContext_800F23B8, 0xC);
 
 } // namespace Cage
 
@@ -163,19 +163,19 @@ static struct CageBrokenSizes {
 
 namespace Cage {
 
-const char *Cage::s_taskName = "Cage";
+const char *Cage::lbl_805E5438 = "Cage";
 
 /* The static callbacks are defined before the constructor: the original emits them after it. */
 
 /* Binds or releases hit, as the context says (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    CageHitContext *context = static_cast<CageHitContext *>(user);
+static void fn_800F3070(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkCageHitContext_800F23B8 *context = static_cast<UnkCageHitContext_800F23B8 *>(user);
 
     if (context != 0) {
         if (context->m_mode == 0) {
-            hit->PushCommand(new BindCommand(boost::weak_ptr<CharInfo>(context->m_chara)));
+            hit->vf_0x10(new BindCommand(boost::weak_ptr<CharInfo>(context->m_chara)));
         } else if (context->m_mode == 1) {
-            hit->PushCommand(new ReleaseCommand(boost::weak_ptr<CharInfo>(context->m_chara)));
+            hit->vf_0x10(new ReleaseCommand(boost::weak_ptr<CharInfo>(context->m_chara)));
         }
     }
 }
@@ -200,14 +200,14 @@ static UnkModelPart_8015FA78 *fn_800F2FD4(UnkModelPart_8015FA78 *part, void *dat
 }
 
 Cage::Cage(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5438;
     m_chara = fn_8015CB88(0x3A, 4, "Cage");
-    LoadFromOwner(m_owner);
+    fn_800F254C(m_owner);
     m_model = fn_8015F800(0, "CASE.BIN");
     m_modelIndex = m_params.model;
     m_model->fn_80162A68(m_modelIndex, 0);
     fn_80161FC8(m_model.get(), m_modelIndex, m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&Cage::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&Cage::fn_800F22BC, this, _1));
     m_model->fn_80160C28(m_modelIndex);
     m_model->fn_8015FF60();
 
@@ -217,12 +217,12 @@ Cage::Cage(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     Vec3f offset(0.0f, height, 0.0f);
     fn_80161740(m_model.get(), m_modelIndex, &offset, -2);
     fn_800F2254();
-    RebuildTransform();
+    fn_800F249C();
 }
 
 Cage::~Cage() {}
 
-void Cage::Behave(float dt) {
+void Cage::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -259,12 +259,12 @@ void Cage::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_800F249C();
 }
 
-void Cage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Cage::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800F254C(owner);
+    fn_800F249C();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         if (m_params.model != m_modelIndex) {
@@ -290,7 +290,7 @@ void Cage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Cage::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Cage::fn_800F254C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -298,7 +298,7 @@ void Cage::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void Cage::RebuildTransform() {
+void Cage::fn_800F249C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -313,18 +313,18 @@ void Cage::RebuildTransform() {
     }
 }
 
-void Cage::OnColliDetect(ColliDetectArgs &args) {
+void Cage::fn_800F22BC(ColliDetectArgs &args) {
     if (fn_8016904C(fn_800CB69C(), m_switchId) != 1) {
-        CageHitContext context;
+        UnkCageHitContext_800F23B8 context;
 
         context.m_chara = m_chara;
-        fn_8015B70C(args, HitCharacter, &context, 4);
+        fn_8015B70C(args, fn_800F3070, &context, 4);
     } else {
-        CageHitContext context;
+        UnkCageHitContext_800F23B8 context;
 
         context.m_chara = m_chara;
         context.m_mode = 1;
-        fn_8015B70C(args, HitCharacter, &context, 4);
+        fn_8015B70C(args, fn_800F3070, &context, 4);
     }
 }
 
@@ -351,7 +351,7 @@ extern "C" void fn_800F2228(void) {
 
 extern "C" void fn_800F2224(void) {}
 
-void Cage::Cage::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Cage::Cage::fn_800F21CC(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Cage(parent, owner);
 }
@@ -365,5 +365,5 @@ static GadgetParamDesc lbl_80524F04[] = {
 };
 
 GadgetClassDesc lbl_80524FCC = {
-    "CAGE", fn_800F2228, fn_800F2224, Cage::Cage::Instantiate, 0, 0, 7, 1, 0, 10, lbl_80524F04,
+    "CAGE", fn_800F2228, fn_800F2224, Cage::Cage::fn_800F21CC, 0, 0, 7, 1, 0, 10, lbl_80524F04,
 };

@@ -35,7 +35,7 @@ class Target {
     Target(const boost::weak_ptr<CharInfo> &owner, u32 flags); /* 0x801E7490 */
 
     /* Slot 0x08: where to aim at, seen from `from` (Target ignores it). */
-    virtual fn_80061F0C GetPosition(const Vec3f *from);
+    virtual fn_80061F0C vf_0x08(const Vec3f *from);
     virtual ~Target();
 
     /* The same position, not virtual (0x801E7410; no caller is known). */

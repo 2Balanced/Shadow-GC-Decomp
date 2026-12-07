@@ -22,7 +22,7 @@ namespace DoomsEye {
 /* The DoomsEye NPC's motion (Game/NpcDoomsEyeMotion.cpp; only its maker is declared here). */
 class MotionImpl {
   public:
-    static Task *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static Task *fn_801ECC98(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 } // namespace DoomsEye
 } // namespace Npc
@@ -36,7 +36,7 @@ shared_ptr<Player::Behavior::Factory> fn_80296A90(const shared_ptr<Npc> &npc);
 }
 
 /* The NPC's name, which is also its root task's (name inferred). */
-static const char s_name[] = "DoomsEye";
+static const char lbl_804EE9A8[] = "DoomsEye";
 
 /* The range the constructor sets at 0x274 (name inferred). */
 // lbl_805EFCF0: value 274
@@ -53,18 +53,18 @@ class NpcDoomsEye : public Npc {
     virtual void vf_0x30();
 
     /* Makes the NPC. */
-    static shared_ptr<Npc> Create();
+    static shared_ptr<Npc> fn_80210FA4();
 };
 SIZE_ASSERT(NpcDoomsEye, 0x294);
 
-shared_ptr<Npc> NpcDoomsEye::Create() {
+shared_ptr<Npc> NpcDoomsEye::fn_80210FA4() {
     shared_ptr<Npc> npc = shared_ptr<Npc>(new NpcDoomsEye);
     npc->m_self = npc;
     npc->vf_0x30();
     return npc;
 }
 
-NpcDoomsEye::NpcDoomsEye() : Npc(2, 0xC, s_name, 0) {
+NpcDoomsEye::NpcDoomsEye() : Npc(2, 0xC, lbl_804EE9A8, 0) {
     field_0x274 = lbl_805EFCF0;
     fn_80073820(this, 0.0f);
 }
@@ -75,14 +75,14 @@ void NpcDoomsEye::vf_0x30() {
     shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(m_self.lock());
     m_layerTask = fn_80075E30(fn_801EB304(fn_8001C4F8(), 7), npc);
     m_rootTask = new Task(fn_801EB304(fn_8001C4F8(), 13));
-    m_rootTask->m_name = s_name;
+    m_rootTask->m_name = lbl_804EE9A8;
     fn_800B8310(m_layerTask, m_self);
     PlayerBase::vf_0x30();
     m_target = new NpcTarget(npc);
     new Controller(m_layerTask, npc);
     fn_80094088(m_rootTask, npc);
-    FlyType::FlyTypeExecuter::Create(m_rootTask, npc);
-    DoomsEye::MotionImpl::Create(m_rootTask, npc);
+    FlyType::FlyTypeExecuter::fn_801EC2B8(m_rootTask, npc);
+    DoomsEye::MotionImpl::fn_801ECC98(m_rootTask, npc);
     new Attack(m_rootTask, npc);
     new Effect(m_rootTask, npc);
     fn_802DB6D0(m_rootTask, npc);
@@ -99,7 +99,7 @@ void NpcDoomsEye::vf_0x30() {
 
 /* Makes the DoomsEye NPC, registers it with the NPCs and starts its control 2 (name inferred). */
 extern "C" weak_ptr<CharInfo> fn_80210AD8(void) {
-    shared_ptr<Npc> npc = Player::Npc::DoomsEye::NpcDoomsEye::Create();
+    shared_ptr<Npc> npc = Player::Npc::DoomsEye::NpcDoomsEye::fn_80210FA4();
     if (npc) {
         fn_80074D94(fn_8006F754(), npc);
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));

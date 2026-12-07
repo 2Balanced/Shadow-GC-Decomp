@@ -122,7 +122,7 @@ struct UnkAttackParam_8052012C {
     /* 0x10 */ s32 m_slot;
 };
 
-static UnkAttackParam_8052012C s_params[12] = {
+static UnkAttackParam_8052012C lbl_8052012C[12] = {
     {5, Radius(5.0f), 1, 1.0f, 0},     {3, Radius(5.0f), 1, 1.0f, 0},    {9, Radius(5.0f), 1, 1.0f, 0},
     {7, Radius(5.0f), 1, 1.0f, 0},     {0, Radius(7.0f), 2, 2.0f, 0},    {11, Radius(7.0f), 4, 2.0f, 0},
     {11, Radius(8.0f), 4, 2.0f, 0},    {11, Radius(8.0f), 8, 2.0f, 0},   {2, Radius(15.0f), 1, 1.0f, 0},
@@ -134,7 +134,7 @@ namespace Player {
 /* The callback a behavior gives the attack (class name unknown). */
 class UnkAttackCallback_800786CC {
   public:
-    UnkAttackCallback_800786CC &Clear() {
+    UnkAttackCallback_800786CC &fn_80078678() {
         m_function.clear();
         return *this;
     }
@@ -142,10 +142,10 @@ class UnkAttackCallback_800786CC {
         m_function = f;
         return *this;
     }
-    bool IsSet() const {
-        return HasTarget();
+    bool fn_800785C4() const {
+        return fn_800785E4();
     }
-    bool HasTarget() const {
+    bool fn_800785E4() const {
         return !m_function.empty();
     }
     void operator()(AttackCallbackParam &param) {
@@ -161,19 +161,19 @@ class AttackImpl {
   public:
     AttackImpl(const shared_ptr<PlayerBase> &player);
     ~AttackImpl();
-    void Tick(float dt);
+    void fn_800787A8(float dt);
     /* Starts an attack of a kind, unless one of that kind runs. */
     void fn_8007876C(int kind);
     void fn_80078740();
-    void SetSize(float size);
-    void SetCallback(const AttackCallback &callback);
-    void ClearCallback();
-    void OnAttack(AttackCallbackParam &param);
-    void OnHit(AttackCallbackParam &param);
-    void Update();
-    void Start();
-    void Stop();
-    void SetNode(CharInfo *node);
+    void fn_800786FC(float size);
+    void fn_800786A8(const AttackCallback &callback);
+    void fn_80078654();
+    void fn_800785F8(AttackCallbackParam &param);
+    void fn_800784A4(AttackCallbackParam &param);
+    void fn_800783F8();
+    void fn_80077F64();
+    void fn_80077BC8();
+    void fn_80077B90(CharInfo *node);
     void SetPower(float power) {
         m_power = power;
     }
@@ -220,44 +220,44 @@ namespace Player {
 AttackImpl::AttackImpl(const shared_ptr<PlayerBase> &player) : m_player(player) {}
 
 AttackImpl::~AttackImpl() {
-    Stop();
+    fn_80077BC8();
 }
 
-void AttackImpl::Tick(float dt) {
-    Update();
+void AttackImpl::fn_800787A8(float dt) {
+    fn_800783F8();
 }
 
 // fn_8007876C: set kind
 void AttackImpl::fn_8007876C(int kind) {
     if (!m_collider || m_kind != kind) {
         m_kind = kind;
-        Start();
+        fn_80077F64();
     }
 }
 
 // fn_80078740: stop if active
 void AttackImpl::fn_80078740() {
     if (m_collider) {
-        Stop();
+        fn_80077BC8();
     }
 }
 
-void AttackImpl::SetSize(float size) {
+void AttackImpl::fn_800786FC(float size) {
     if (m_collider) {
-        m_collider->SetSize(size, 0.0f, 0.0f, -2);
+        m_collider->vf_0x48(size, 0.0f, 0.0f, -2);
     }
 }
 
-void AttackImpl::SetCallback(const AttackCallback &callback) {
+void AttackImpl::fn_800786A8(const AttackCallback &callback) {
     m_callback = callback;
 }
 
-void AttackImpl::ClearCallback() {
-    m_callback.Clear();
+void AttackImpl::fn_80078654() {
+    m_callback.fn_80078678();
 }
 
 /* Gives the hit the attack's power, knocking the target away from the player. */
-void AttackImpl::OnAttack(AttackCallbackParam &param) {
+void AttackImpl::fn_800785F8(AttackCallbackParam &param) {
     param.m_damage = m_power;
     fn_800091D0(reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]),
                 &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -265,39 +265,39 @@ void AttackImpl::OnAttack(AttackCallbackParam &param) {
 }
 
 /* Ignores the target from now on, rumbles the pad and calls back the behavior. */
-void AttackImpl::OnHit(AttackCallbackParam &param) {
+void AttackImpl::fn_800784A4(AttackCallbackParam &param) {
     if (param.m_result & 1) {
         shared_ptr<CharaColliAttack> attack = m_attack.lock();
         if (attack) {
             fn_800532F8(attack.get(), *reinterpret_cast<weak_ptr<CharaColliAttack> *>(param.field_0x8));
         }
-        if (s_params[m_kind].m_slot == 0) {
+        if (lbl_8052012C[m_kind].m_slot == 0) {
             fn_8034DF48(1, Fields(m_player.get())->m_pad);
         }
     }
-    if (m_callback.IsSet()) {
+    if (m_callback.fn_800785C4()) {
 
         m_callback(param);
     }
 }
 
 /* Keeps the collider and the effect on the attack's node. */
-void AttackImpl::Update() {
+void AttackImpl::fn_800783F8() {
     if (m_collider && Fields(m_player.get())->m_motion) {
-        UnkMotionNode_800AA760 *node = fn_800AA760(Fields(m_player.get())->m_motion, s_params[m_kind].m_node);
-        SetNode(reinterpret_cast<CharInfo *>(node->m_chara));
+        UnkMotionNode_800AA760 *node = fn_800AA760(Fields(m_player.get())->m_motion, lbl_8052012C[m_kind].m_node);
+        fn_80077B90(reinterpret_cast<CharInfo *>(node->m_chara));
         if (!m_effect.expired() && node->m_matrix) {
             fn_80425E68(m_effect.lock().get(), node->m_matrix);
         }
     }
 }
 
-void AttackImpl::Start() {
+void AttackImpl::fn_80077F64() {
     void *manager = fn_80021B08();
-    const UnkAttackParam_8052012C *param = &s_params[m_kind];
+    const UnkAttackParam_8052012C *param = &lbl_8052012C[m_kind];
     shared_ptr<CharaColliBase> previous(m_collider);
     if (m_collider) {
-        Stop();
+        fn_80077BC8();
     }
     m_collider = fn_800C7EA8(manager, &lbl_805E07A0, 0x40000, 3, 0,
                              fn_800AADA4(Fields(m_player.get())->m_charaSlots, param->m_slot), &lbl_805E07A0,
@@ -311,17 +311,17 @@ void AttackImpl::Start() {
             fn_80054C6C(attack.get(), fn_8005AFC0(info.get()));
         }
         fn_80054DD0(attack.get(), 3, param->m_power, param->m_kind,
-                    AttackCallback(boost::bind(&AttackImpl::OnAttack, this, _1)),
-                    AttackCallback(boost::bind(&AttackImpl::OnHit, this, _1)));
+                    AttackCallback(boost::bind(&AttackImpl::fn_800785F8, this, _1)),
+                    AttackCallback(boost::bind(&AttackImpl::fn_800784A4, this, _1)));
         m_power = param->m_power;
         fn_800532F8(attack.get(), fn_800959B0(Fields(m_player.get())->m_part));
     }
     fn_80095AAC(Fields(m_player.get())->m_part, true);
     fn_80076CA8(Fields(m_player.get())->m_stateBits, 0x1C);
-    Update();
+    fn_800783F8();
 }
 
-void AttackImpl::Stop() {
+void AttackImpl::fn_80077BC8() {
     if (m_collider) {
         m_collider.reset();
     }
@@ -335,9 +335,9 @@ void AttackImpl::Stop() {
     }
 }
 
-void AttackImpl::SetNode(CharInfo *node) {
+void AttackImpl::fn_80077B90(CharInfo *node) {
     if (m_collider) {
-        m_collider->SetCharInfo(node);
+        m_collider->vf_0x3C(node);
     }
 }
 
@@ -351,7 +351,7 @@ Attack::~Attack() {
 }
 
 void Attack::Tick(float dt) {
-    m_impl->Tick(dt);
+    m_impl->fn_800787A8(dt);
 }
 
 } // namespace Player
@@ -400,7 +400,7 @@ void fn_8007792C(Attack *attack) {
 }
 
 void fn_80077908(Attack *attack, float size) {
-    attack->m_impl->SetSize(size);
+    attack->m_impl->fn_800786FC(size);
 }
 
 /* Never called (the linker drops it): retail emits the out-of-line operator-> of the task's
@@ -411,11 +411,11 @@ void fn_AttackSetPowerUnused(Attack *attack, float power) {
 
 void fn_800778DC(Attack *attack, const AttackCallback &callback) {
 
-    attack->m_impl->SetCallback(callback);
+    attack->m_impl->fn_800786A8(callback);
 }
 
 void fn_800778B8(Attack *attack) {
-    attack->m_impl->ClearCallback();
+    attack->m_impl->fn_80078654();
 }
 
 } // extern "C"

@@ -155,25 +155,25 @@ class PowerDeviceCage : public Gadget {
   public:
     PowerDeviceCage(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~PowerDeviceCage();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800D3404(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800D22B8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info, turned about the Y axis. */
-    void RebuildTransform();
+    void fn_800D224C();
     /* Starts and stops what state shows. */
-    void EnterState(int state);
+    void fn_800D231C(int state);
     void fn_800D2510(int state);
     /* The model's collision callback, and the callback of its attack collision. */
-    void OnColliDetect(ColliDetectArgs &args);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800D2210(ColliDetectArgs &args);
+    void fn_800D216C(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E4E70;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -189,10 +189,10 @@ class PowerDeviceCage : public Gadget {
 };
 SIZE_ASSERT(PowerDeviceCage, 0x98);
 
-const char *PowerDeviceCage::s_taskName = "PowerDeviceCage";
+const char *PowerDeviceCage::lbl_805E4E70 = "PowerDeviceCage";
 
 /* The collision callback: marks the device touched (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_800D3488(boost::shared_ptr<CharInfo> hit, void *user) {
     PowerDeviceCage *self = static_cast<PowerDeviceCage *>(user);
 
     if (self != 0) {
@@ -206,28 +206,28 @@ extern "C" void fn_800D345C(void) {
 
 extern "C" void fn_800D3458(void) {}
 
-void PowerDeviceCage::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceCage::fn_800D3404(UnkPlacement_800C9CD0 *owner) {
     new PowerDeviceCage(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 PowerDeviceCage::PowerDeviceCage(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E4E70;
     m_chara = fn_8015CD90(0x2B, 4);
-    ReadPlacement(owner);
+    fn_800D22B8(owner);
     m_model = fn_8015F800(1, "POWERDEVICECAGE.BIN");
     m_model->fn_80162A68(m_params.model, 0);
     fn_80162424(m_model.get(), 0);
     fn_80162424(m_model.get(), 1);
     m_model->fn_80161F08("AllColli", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&PowerDeviceCage::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&PowerDeviceCage::fn_800D2210, this, _1));
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_80161334(m_model.get(), "AllColli").lock();
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 1, boost::bind(&PowerDeviceCage::OnAttack, this, _1));
+            fn_80096B64(attack.get(), 1, boost::bind(&PowerDeviceCage::fn_800D216C, this, _1));
         }
     }
-    RebuildTransform();
+    fn_800D224C();
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new PowerDeviceCageSetState);
     }
@@ -236,8 +236,8 @@ PowerDeviceCage::PowerDeviceCage(Task *parent, UnkPlacement_800C9CD0 *owner)
     } else {
         m_state = 0;
     }
-    EnterState(m_state);
-    RebuildTransform();
+    fn_800D231C(m_state);
+    fn_800D224C();
 }
 
 PowerDeviceCage::~PowerDeviceCage() {
@@ -245,13 +245,13 @@ PowerDeviceCage::~PowerDeviceCage() {
     m_inSound.fn_801D455C();
 }
 
-void PowerDeviceCage::Behave(float dt) {
+void PowerDeviceCage::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (m_flags.Test(0)) {
             fn_800D2510(m_state);
             m_state = 1;
-            EnterState(m_state);
+            fn_800D231C(m_state);
             fn_8000D664(fn_80009548(), 0, 4.0f, 1.0f, 20.0f);
             static_cast<PowerDeviceCageSetState *>(m_owner->m_adapterState)->m_in = 1;
             fn_800C985C(m_owner);
@@ -268,24 +268,24 @@ void PowerDeviceCage::Behave(float dt) {
     case 1:
         break;
     }
-    RebuildTransform();
+    fn_800D224C();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void PowerDeviceCage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceCage::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     PowerDeviceCageParams old = m_params;
 
-    ReadPlacement(owner);
+    fn_800D22B8(owner);
     if (m_params.model != old.model) {
         m_model->fn_80162804();
         m_model->fn_80162A68(m_params.model, 0);
         fn_800D2510(m_state);
-        EnterState(m_state);
+        fn_800D231C(m_state);
     }
-    RebuildTransform();
+    fn_800D224C();
     m_model->fn_8016108C();
     m_model->fn_80162EF4();
 }
@@ -304,7 +304,7 @@ void PowerDeviceCage::fn_800D2510(int state) {
     }
 }
 
-void PowerDeviceCage::EnterState(int state) {
+void PowerDeviceCage::fn_800D231C(int state) {
     switch (state) {
     case 1: {
         m_model->fn_80160BA0("CoreMtn");
@@ -338,14 +338,14 @@ void PowerDeviceCage::EnterState(int state) {
     }
 }
 
-void PowerDeviceCage::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void PowerDeviceCage::fn_800D22B8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     fn_800C9E60(owner, &m_switchId);
 }
 
-void PowerDeviceCage::RebuildTransform() {
+void PowerDeviceCage::fn_800D224C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -356,13 +356,13 @@ void PowerDeviceCage::RebuildTransform() {
     }
 }
 
-void PowerDeviceCage::OnColliDetect(ColliDetectArgs &args) {
+void PowerDeviceCage::fn_800D2210(ColliDetectArgs &args) {
     if (m_state == 0) {
-        fn_8015AA84(args, HitCharacter, this);
+        fn_8015AA84(args, fn_800D3488, this);
     }
 }
 
-void PowerDeviceCage::OnAttack(AttackCallbackParam &param) {
+void PowerDeviceCage::fn_800D216C(AttackCallbackParam &param) {
     if (fn_8015D4E4(param)) {
         boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock();
         if (attacker.get() != 0 && !(attacker->m_flags & 2)) {
@@ -378,6 +378,6 @@ static GadgetParamDesc lbl_80523040[] = {
 };
 
 GadgetClassDesc lbl_80523090 = {
-    "POWER_DEVICE_CAGE", fn_800D345C, fn_800D3458, PowerDeviceCage::Instantiate, 0, 0, 0x839, 1, 0,
+    "POWER_DEVICE_CAGE", fn_800D345C, fn_800D3458, PowerDeviceCage::fn_800D3404, 0, 0, 0x839, 1, 0,
     10, lbl_80523040,
 };

@@ -74,7 +74,7 @@ CameraModeFixLookChar::CameraModeFixLookChar(UnkCameraOwner_8000E9BC *owner, int
 
 CameraModeFixLookChar::~CameraModeFixLookChar() {}
 
-void CameraModeFixLookChar::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFixLookChar::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara = m_chara.lock();
     if (chara.get() != 0) {
         Vec3f target;
@@ -98,13 +98,13 @@ void CameraModeFixLookChar::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
             fn_8000A5D4(this, &(const Vec3f &)((VectorBinaryFn)fn_80093204)(&direction, &target),
                         &m_target);
             if (m_process.get() != 0) {
-                m_process->Process(this, &eye, watched.get());
+                m_process->vf_0x10(this, &eye, watched.get());
             }
         }
     }
 }
 
-void CameraModeFixLookChar::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeFixLookChar::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     u32 flags = arg->m_flags;
     if (flags & 4) {
         m_process.reset();
@@ -117,11 +117,11 @@ void CameraModeFixLookChar::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeFixLookChar::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeFixLookChar::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFixLookChar::fn_801FA718(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFixLookChar(owner, number);
 }
 
-int CameraModeFixLookChar::GetModeId() {
+int CameraModeFixLookChar::vf_0x08() {
     return 14;
 }
 

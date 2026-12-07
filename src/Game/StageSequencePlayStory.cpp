@@ -156,18 +156,18 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_802D1FC4();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_802D1AD8();
 
     /* The states (names inferred). */
     void fn_802D1F60();
     bool fn_802D1C5C();
-    bool StartStage();
-    bool PlayStage();
+    bool fn_802D1BA0();
+    bool fn_802D1B08();
     bool fn_802D13A8();
-    void PlayStaffroll();
-    bool WaitSave();
+    void fn_802D10C4();
+    bool fn_802D104C();
 
     /* Works out the next stage from the way the stage ended (name inferred). */
     bool fn_802D1970(int result);
@@ -250,7 +250,7 @@ phaseImpl::~phaseImpl() {
     fn_802E5958(fn_80117514());
 }
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_802D1FC4() {
     switch (m_state) {
     case 0:
         fn_802D1F60();
@@ -259,16 +259,16 @@ bool phaseImpl::Tick() {
     case 1:
         return fn_802D1C5C();
     case 2:
-        return StartStage();
+        return fn_802D1BA0();
     case 3:
-        return PlayStage();
+        return fn_802D1B08();
     case 4:
         return fn_802D13A8();
     case 5:
-        PlayStaffroll();
+        fn_802D10C4();
         return true;
     case 6:
-        return WaitSave();
+        return fn_802D104C();
     }
     return false;
 }
@@ -310,7 +310,7 @@ bool phaseImpl::fn_802D1C5C() {
     return true;
 }
 
-bool phaseImpl::StartStage() {
+bool phaseImpl::fn_802D1BA0() {
     if (!m_stage) {
         fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);
         m_stage = boost::shared_ptr<StageBase::Base>(new StageManager(m_stageId, 0));
@@ -321,7 +321,7 @@ bool phaseImpl::StartStage() {
     return true;
 }
 
-bool phaseImpl::PlayStage() {
+bool phaseImpl::fn_802D1B08() {
     int result = m_stage->Tick();
     switch (result) {
     case 1:
@@ -341,7 +341,7 @@ bool phaseImpl::PlayStage() {
     return false;
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_802D1AD8() {
     m_stage->vf_0x10();
 }
 
@@ -477,14 +477,14 @@ bool phaseImpl::fn_802D1118() {
     return started;
 }
 
-void phaseImpl::PlayStaffroll() {
+void phaseImpl::fn_802D10C4() {
     if (m_stage->Tick() == 8) {
         fn_802D1118();
         m_state = 6;
     }
 }
 
-bool phaseImpl::WaitSave() {
+bool phaseImpl::fn_802D104C() {
     if (m_saveTask != 0) {
         if (fn_802B8DF0(m_saveTask)) {
             m_saveTask->m_flags |= 1;
@@ -531,11 +531,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_802D1FC4();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_802D1AD8();
 }
 
 } // namespace PlayStory

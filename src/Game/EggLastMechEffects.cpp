@@ -64,7 +64,7 @@ struct UnkEffectEntry_80336C48 {
     s32 m_kind;
 };
 
-static const UnkEffectEntry_80336C48 s_effects[6] = {
+static const UnkEffectEntry_80336C48 lbl_8050FD68[6] = {
     {0x0D, 3}, {0x10, 3}, {0x98, 3}, {0x14, 3}, {0x17, 3}, {0x228, 0},
 };
 
@@ -152,7 +152,7 @@ void fn_80336D38(UnkSound_80336F48 *sound, int group) {
 /* Starts the effect of group on the bone of index, unless that effect already runs there (name
  * inferred). */
 void fn_80336C48(UnkSound_80336F48 *sound, int index, int group) {
-    const UnkEffectEntry_80336C48 &entry = s_effects[group];
+    const UnkEffectEntry_80336C48 &entry = lbl_8050FD68[group];
     boost::shared_ptr<EffectElement> effect = sound->m_effects[index].lock();
     if (!effect || reinterpret_cast<UnkEffectDef_80336C48 **>(effect.get())[0x44 / 4]->m_id != entry.m_id) {
         fn_80336B9C(sound, index);

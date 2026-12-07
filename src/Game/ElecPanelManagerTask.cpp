@@ -39,7 +39,7 @@ UnkElecPanelTables_801E6114::UnkElecPanelTables_801E6114() {
     m_task = 0;
 }
 
-void UnkElecPanelTables_801E6114::Load() {
+void UnkElecPanelTables_801E6114::fn_8025BE54() {
     for (int layer = 1; layer < 0x100; layer++) {
         for (UnkPlacement_800C9CD0 *owner = fn_800CB560(fn_800C9B84(), layer); owner != 0;
              owner = NextOwner(owner)) {
@@ -88,7 +88,7 @@ void UnkElecPanelTables_801E6114::fn_8025BAA8(u8 id) {
     m_changed.insert(id);
 }
 
-void UnkElecPanelTables_801E6114::Clear() {
+void UnkElecPanelTables_801E6114::fn_8025BA6C() {
     m_owners.clear();
     m_panels.clear();
     m_changed.clear();
@@ -96,7 +96,7 @@ void UnkElecPanelTables_801E6114::Clear() {
 
 typedef std::map<UnkPlacement_800C9CD0 *, ElecPanel *> PanelMap;
 
-void UnkElecPanelTables_801E6114::Update() {
+void UnkElecPanelTables_801E6114::fn_8025B4DC() {
     std::set<int>::const_iterator it;
     for (it = m_changed.begin(); it != m_changed.end(); it++) {
         int color = -1;
@@ -129,7 +129,7 @@ ElecPanelManagerTask::~ElecPanelManagerTask() {
 }
 
 void ElecPanelManagerTask::Tick(float dt) {
-    fn_801E6114()->Update();
+    fn_801E6114()->fn_8025B4DC();
 }
 
 #include <map_impl>

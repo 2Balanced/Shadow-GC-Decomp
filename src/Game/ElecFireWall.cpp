@@ -166,33 +166,33 @@ class ElecFireWall : public Gadget {
   public:
     ElecFireWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecFireWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the wall under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F65DC(UnkPlacement_800C9CD0 *owner);
 
     /* Places the model at the character info's translation, raised by m_height, turned about the
      * Y axis and scaled (name inferred). */
-    void RebuildTransform();
+    void fn_801F67F0();
     /* Copies the owner's position, rotation and parameters into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801F6890(UnkPlacement_800C9CD0 *owner);
     /* Advances *position and *velocity by dt under acceleration with drag (see ElecBlock.cpp;
      * name inferred). */
-    void Integrate(float *position, float *velocity, float acceleration, float drag, float dt);
+    void fn_801F68E8(float *position, float *velocity, float acceleration, float drag, float dt);
     /* True when the nearest character info is within the search range (name inferred). */
-    bool IsWithinReach();
+    bool fn_801F69E4();
     /* Passes the scale to the model and raises it by its scaled height (name inferred). */
-    void ResizeToScale();
+    void fn_801F6AC4();
     /* Scales the model's frame 1 vertically by m_frameScale (name inferred). */
     void fn_801F6BDC();
     /* The attack collider's callbacks: the first marks the wall hit (names inferred). */
-    void OnAttack(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_801F6764(AttackCallbackParam &param);
+    void fn_801F6760(AttackCallbackParam &param);
     /* Breaks the model into pieces and plays the breaking sound (name inferred). */
-    void Break();
+    void fn_801F6660();
 
-    static const char *s_taskName;
+    static const char *lbl_805E8FD8;
 
     /* 0x30 */ ElecFireWallParams m_params;
     /* 0x44 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -209,7 +209,7 @@ class ElecFireWall : public Gadget {
 };
 SIZE_ASSERT(ElecFireWall, 0xB8);
 
-const char *ElecFireWall::s_taskName = "ElecFireWall";
+const char *ElecFireWall::lbl_805E8FD8 = "ElecFireWall";
 
 /* The unscaled size of the wall (inferred from ResizeToScale). */
 static Vec3f lbl_80583B68(86.5f, 195.0f, 86.5f);
@@ -245,7 +245,7 @@ inline void MoveCapped(float *position, float *velocity, float acceleration, flo
 
 /* Part callback: stores the frame of the part whose index is the one searched for, and stops the
  * walk once it has one (name inferred). */
-static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data) {
+static UnkModelPart_8015FA78 *fn_801F7778(UnkModelPart_8015FA78 *part, void *data) {
     ElecFireWallFrameSearch *search = static_cast<ElecFireWallFrameSearch *>(data);
 
     if (search != 0 && part->m_object != 0 && part->m_index == search->index) {
@@ -258,7 +258,7 @@ static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data)
 }
 
 ElecFireWall::ElecFireWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E8FD8;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(0x56, 4, "ElecFireWall");
     m_model = new GadgetModelInfo(1, "FIREWALL.BIN");
@@ -266,15 +266,15 @@ ElecFireWall::ElecFireWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
     m_model->fn_80161F08("col", m_chara);
     m_attack = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> attack = m_attack.lock()) {
-        fn_80054DD0(attack.get(), 1, 1, boost::bind(&ElecFireWall::OnAttack, this, _1),
-                    boost::bind(&ElecFireWall::OnAttackEnd, this, _1), 1.0f);
+        fn_80054DD0(attack.get(), 1, 1, boost::bind(&ElecFireWall::fn_801F6764, this, _1),
+                    boost::bind(&ElecFireWall::fn_801F6760, this, _1), 1.0f);
     }
-    ReadPlacement(m_owner);
+    fn_801F6890(m_owner);
     m_height = m_params.initialY;
     if (m_height > -100.0f * m_params.scaleY) {
         m_height = -100.0f * m_params.scaleY;
     }
-    ResizeToScale();
+    fn_801F6AC4();
     if (0.0f == m_params.initialY) {
         m_state = 3;
     } else {
@@ -282,7 +282,7 @@ ElecFireWall::ElecFireWall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
     }
     m_speed = 0.0f;
     m_frameScale = 1.0f;
-    RebuildTransform();
+    fn_801F67F0();
 }
 
 ElecFireWall::~ElecFireWall() {
@@ -292,14 +292,14 @@ ElecFireWall::~ElecFireWall() {
     }
 }
 
-void ElecFireWall::Behave(float dt) {
+void ElecFireWall::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 
     switch (m_state) {
     case 0:
-        if (IsWithinReach()) {
+        if (fn_801F69E4()) {
             m_state = 1;
             fn_801D54F4(fn_80053164(), 0x723D, m_chara.get(), 0, 1);
         }
@@ -313,21 +313,21 @@ void ElecFireWall::Behave(float dt) {
         }
         break;
     case 2:
-        Integrate(&m_height, &m_speed, -1.0f * (m_height - -100.0f * m_params.scaleY), 25.0f, dt);
+        fn_801F68E8(&m_height, &m_speed, -1.0f * (m_height - -100.0f * m_params.scaleY), 25.0f, dt);
         if (std::fabs(m_speed) < 0.001667f) {
             m_height = -100.0f * m_params.scaleY;
             m_state = 3;
         }
         break;
     case 4:
-        Break();
+        fn_801F6660();
         fn_8015A794(this);
         m_flags |= 1;
         return;
     }
 
-    RebuildTransform();
-    ResizeToScale();
+    fn_801F67F0();
+    fn_801F6AC4();
     if (m_state != 4) {
         float low = -370.0f * m_params.scaleY;
         float height = m_height;
@@ -347,7 +347,7 @@ void ElecFireWall::fn_801F6BDC() {
 
         search.index = 1;
         search.frame = 0;
-        fn_8015FA78(m_model, FindFrame, &search);
+        fn_8015FA78(m_model, fn_801F7778, &search);
         m_frame = search.frame;
         m_frameMatrix = search.frame->modelling;
         if (m_frame != 0) {
@@ -360,20 +360,20 @@ void ElecFireWall::fn_801F6BDC() {
     }
 }
 
-void ElecFireWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecFireWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801F6890(owner);
     m_state = 0;
     m_height = m_params.initialY;
-    RebuildTransform();
+    fn_801F67F0();
     if (m_model != 0) {
         m_model->fn_80162EF4();
-        ResizeToScale();
+        fn_801F6AC4();
         m_model->fn_8016108C();
         fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.searchRange);
     }
 }
 
-void ElecFireWall::ResizeToScale() {
+void ElecFireWall::fn_801F6AC4() {
     float height = lbl_80583B68.y * m_params.scaleY;
 
     m_model->fn_801617D0(0, -2, lbl_80583B68.x * m_params.scaleX, height,
@@ -382,7 +382,7 @@ void ElecFireWall::ResizeToScale() {
     fn_80161740(m_model, 0, &offset, -2);
 }
 
-bool ElecFireWall::IsWithinReach() {
+bool ElecFireWall::fn_801F69E4() {
     boost::shared_ptr<CharInfo> nearest;
 
     nearest = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
@@ -397,7 +397,7 @@ bool ElecFireWall::IsWithinReach() {
     return false;
 }
 
-void ElecFireWall::Integrate(float *position, float *velocity, float acceleration, float drag,
+void ElecFireWall::fn_801F68E8(float *position, float *velocity, float acceleration, float drag,
                              float dt) {
     if (drag <= 0.0f) {
         float dv = acceleration * dt;
@@ -413,13 +413,13 @@ void ElecFireWall::Integrate(float *position, float *velocity, float acceleratio
     }
 }
 
-void ElecFireWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecFireWall::fn_801F6890(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void ElecFireWall::RebuildTransform() {
+void ElecFireWall::fn_801F67F0() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -433,7 +433,7 @@ void ElecFireWall::RebuildTransform() {
     }
 }
 
-void ElecFireWall::OnAttack(AttackCallbackParam &param) {
+void ElecFireWall::fn_801F6764(AttackCallbackParam &param) {
     fn_800091D0(&param.m_direction, &m_chara->field_0x18);
     param.m_length = fn_8040CF50(&param.m_direction);
     fn_8040CE74(&param.m_direction);
@@ -445,9 +445,9 @@ void ElecFireWall::OnAttack(AttackCallbackParam &param) {
     m_state = 4;
 }
 
-void ElecFireWall::OnAttackEnd(AttackCallbackParam &param) {}
+void ElecFireWall::fn_801F6760(AttackCallbackParam &param) {}
 
-void ElecFireWall::Break() {
+void ElecFireWall::fn_801F6660() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 3);
         if (part != 0) {
@@ -470,7 +470,7 @@ extern "C" void fn_801F6634(void) {
 
 extern "C" void fn_801F6630(void) {}
 
-void ElecFireWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecFireWall::fn_801F65DC(UnkPlacement_800C9CD0 *owner) {
     new ElecFireWall(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -484,6 +484,6 @@ static GadgetParamDesc lbl_80542128[] = {
 };
 
 GadgetClassDesc lbl_80542218 = {
-    "ELEC_FIREWALL", fn_801F6634, fn_801F6630, ElecFireWall::Instantiate, 0, 0, 0x7DF, 1, 0, 10,
+    "ELEC_FIREWALL", fn_801F6634, fn_801F6630, ElecFireWall::fn_801F65DC, 0, 0, 0x7DF, 1, 0, 10,
     lbl_80542128,
 };

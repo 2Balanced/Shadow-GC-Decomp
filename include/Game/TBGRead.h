@@ -48,7 +48,7 @@ class TBGReadManager : public Task {
     /* Registers or unregisters the task as loading. */
     void fn_80045348(bool loading);
 
-    static const char *s_taskName;
+    static const char *lbl_805E385C;
 
     /* 0x28 */ bool m_loading;
     /* 0x2C */ u32 field_0x2C;

@@ -16,7 +16,7 @@ DiablonDesireBase::DiablonDesireBase(const boost::shared_ptr<Diablon> &owner, co
 
 DiablonDesireBase::~DiablonDesireBase() {}
 
-void DiablonDesireBase::Begin() {}
+void DiablonDesireBase::vf_0x10() {}
 
 } // namespace Desire
 } // namespace Diablon

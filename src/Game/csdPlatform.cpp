@@ -1,5 +1,5 @@
-/* csdPlatform.cpp (file name inferred from the class CPlatformRW, which the library's assert
- * messages name, and its base CPlatform; the library's records name no file here): the platform
+/* csdPlatform.cpp (file name inferred from the class UnkCPlatformRW_80362DB0, which the library's assert
+ * messages name, and its base UnkCPlatform_80361E80; the library's records name no file here): the platform
  * layer the Chao CSD library draws and prints through, which the game installs, and the chunk
  * identifiers of the project file format, which the platform sets up. All names are inferred.
  * Code generation follows Game/csdLoader.cpp. */
@@ -61,7 +61,7 @@ u32 lbl_80585A10;
 u32 lbl_80585A14;
 
 // lbl_80585A18: platform
-static CPlatform *lbl_80585A18;
+static UnkCPlatform_80361E80 *lbl_80585A18;
 #pragma pool_data off
 
 // fn_80361CF8: terminate
@@ -100,7 +100,7 @@ namespace Chao {
 namespace CSD {
 
 // fn_80361E80: end platform
-void fn_80361E80(CPlatform *platform) {
+void fn_80361E80(UnkCPlatform_80361E80 *platform) {
     platform->m_beginCount--;
     if (platform->m_beginCount == 0) {
         platform->End();
@@ -108,7 +108,7 @@ void fn_80361E80(CPlatform *platform) {
 }
 
 // fn_80361EC4: begin platform
-void fn_80361EC4(CPlatform *platform) {
+void fn_80361EC4(UnkCPlatform_80361E80 *platform) {
     if (platform->m_beginCount == 0) {
         platform->Begin();
     }
@@ -116,12 +116,12 @@ void fn_80361EC4(CPlatform *platform) {
 }
 
 // fn_80361F14: get platform
-CPlatform *fn_80361F14() {
+UnkCPlatform_80361E80 *fn_80361F14() {
     return lbl_80585A18;
 }
 
 // fn_80361F24: set platform
-void fn_80361F24(CPlatform *platform) {
+void fn_80361F24(UnkCPlatform_80361E80 *platform) {
     lbl_80585A18 = platform;
 }
 

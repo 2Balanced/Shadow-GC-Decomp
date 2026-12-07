@@ -19,9 +19,9 @@ class CameraRender : public Task, public HandleUser {
     CameraRender(Task *parent, int area);
     virtual void Tick(float dt);
     /* Draws the area. */
-    void Render();
+    void fn_801D01B4();
 
-    static const char *s_taskName;
+    static const char *lbl_805E8818;
 
     /* 0x30 */ int m_area;
     /* 0x34 */ u8 field_0x34[0x98 - 0x34];
@@ -34,7 +34,7 @@ class CameraRenderClose : public Task, public HandleUser {
     CameraRenderClose(Task *parent);
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E881C;
 };
 SIZE_ASSERT(CameraRenderClose, 0x30);
 
@@ -44,7 +44,7 @@ class RenderStart : public Task {
     RenderStart(Task *parent);
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8820;
 };
 SIZE_ASSERT(RenderStart, 0x28);
 
@@ -54,7 +54,7 @@ class RenderStop : public Task {
     RenderStop(Task *parent);
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8824;
 };
 SIZE_ASSERT(RenderStop, 0x28);
 

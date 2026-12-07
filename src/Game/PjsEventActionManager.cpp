@@ -101,9 +101,9 @@ UnkHintManager_801FB180 *fn_80109D64();
 /* The frame effects (class name unknown; see Game/ClumpFrameEffects.cpp). */
 class UnkFrameEffects_803284B4 {
   public:
-    void Start();
-    void End();
-    void Clear();
+    void fn_80328474();
+    void fn_80328494();
+    void fn_80328384();
 };
 
 /* A scene of the event (class name from RTTI; Game/PjsEventActionScene.cpp). Only the members
@@ -158,11 +158,11 @@ void fn_8048560C(UnkCamera_8000DCC0 *camera, float farClip);
 /* The event's script (class name unknown): a function-local static object behind fn_80170D8C. */
 class UnkEventScript_80170D8C {
   public:
-    bool Load();
-    bool Unload();
-    int ShowHint(int id) const;
+    bool fn_8017411C();
+    bool fn_8017409C();
+    int fn_80173C70(int id) const;
 
-    static void OnLoaded(FogRequest *request);
+    static void fn_80173FA8(UnkFogRequest_8016A108 *request);
 
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ s32 m_state; /* 1 loading, 2 loaded */
@@ -209,7 +209,7 @@ void fn_802DFBCC(void *arg0);
 void fn_802DFC78(void *arg0);
 
 /* A load request to the file system, and the release of loaded data (see Game/FogTable.cpp). */
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, FogRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkFogRequest_8016A108 *request, int arg2);
 void fn_80049B34(void *data);
 /* Byte-swaps a value of size bytes (behaviour inferred). */
 void fn_80043D0C(void *value, int size);
@@ -285,7 +285,7 @@ extern "C" UnkEventScript_80170D8C *fn_80174228(UnkEventScript_80170D8C *script)
 /* The script's destructor. */
 extern "C" UnkEventScript_80170D8C *fn_801741E0(UnkEventScript_80170D8C *script, s16 flags) {
     if (script != 0) {
-        script->Unload();
+        script->fn_8017409C();
         if (flags > 0) {
             operator delete(script);
         }
@@ -294,15 +294,15 @@ extern "C" UnkEventScript_80170D8C *fn_801741E0(UnkEventScript_80170D8C *script,
 }
 
 /* Starts loading the event's script; the far clip plane goes out to 30000 meanwhile. */
-bool UnkEventScript_80170D8C::Load() {
+bool UnkEventScript_80170D8C::fn_8017411C() {
     sprintf(m_fileName, "event/event%04d.scr", lbl_805EF2A0);
-    FogRequest request;
+    UnkFogRequest_8016A108 request;
     request.m_path = m_fileName;
     request.m_data = 0;
     request.m_size = 0;
     request.m_user = this;
-    request.m_callback = OnLoaded;
-    FogTable::Get()->m_disabled = 1;
+    request.m_callback = fn_80173FA8;
+    UnkFogTable_8016A108::fn_8016A4C8()->m_disabled = 1;
     m_savedFarClip = fn_8000DCC0()->m_camera->m_farClip;
     fn_8048560C(fn_8000DCC0()->m_camera, 30000.0f);
     if (fn_80045044(fn_800371D8(), &request, 1)) {
@@ -315,9 +315,9 @@ bool UnkEventScript_80170D8C::Load() {
 }
 
 /* Releases the script and restores the far clip plane. */
-bool UnkEventScript_80170D8C::Unload() {
+bool UnkEventScript_80170D8C::fn_8017409C() {
     m_state = 0;
-    FogTable::Get()->m_disabled = 0;
+    UnkFogTable_8016A108::fn_8016A4C8()->m_disabled = 0;
     float farClip = m_savedFarClip;
     UnkCamera_8000DCC0 *camera = fn_8000DCC0()->m_camera;
     fn_8048560C(camera, farClip);
@@ -330,7 +330,7 @@ bool UnkEventScript_80170D8C::Unload() {
 }
 
 /* Called by the file system when the script is loaded: swaps it to the game's byte order. */
-void UnkEventScript_80170D8C::OnLoaded(FogRequest *request) {
+void UnkEventScript_80170D8C::fn_80173FA8(UnkFogRequest_8016A108 *request) {
     UnkEventScript_80170D8C *script = (UnkEventScript_80170D8C *)request->m_user;
     script->m_state = 2;
     script->m_data = (UnkEventScriptData_80173CD4 *)request->m_data;
@@ -406,7 +406,7 @@ extern "C" bool fn_80173CD4(const UnkEventScript_80170D8C *script, float time, f
     for (int i = 0; i < script->m_data->m_count; i++) {
         if ((float)cues[i].m_frame > prevTime && (float)cues[i].m_frame <= time) {
             if (cues[i].m_hint >= 0) {
-                script->ShowHint(cues[i].m_hint);
+                script->fn_80173C70(cues[i].m_hint);
             }
             PlaySound(cues[i].m_sound);
             PlayVoice(cues[i].m_voice);
@@ -435,7 +435,7 @@ extern "C" bool fn_80173CD4(const UnkEventScript_80170D8C *script, float time, f
 }
 
 /* Shows hint message id. */
-int UnkEventScript_80170D8C::ShowHint(int id) const {
+int UnkEventScript_80170D8C::fn_80173C70(int id) const {
     if (fn_80109D64()->field_0x24 != 0) {
         fn_801FAAA4(fn_80109D64());
         fn_801FAF00(fn_80109D64(), id, 0, 1, 0);
@@ -444,17 +444,17 @@ int UnkEventScript_80170D8C::ShowHint(int id) const {
     return 0;
 }
 
-const char *TPjsEventActionManager::s_taskName = "TPjsEventActionManager";
+const char *TPjsEventActionManager::lbl_805E6840 = "TPjsEventActionManager";
 
 TPjsEventActionManager::TPjsEventActionManager(Task *parent, int eventId) : Task(parent), m_skip(0), m_endCount(0), m_ended(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E6840;
     fn_800C9B84();
     fn_800CB4D8();
     fn_80172EE8(this);
     lbl_805EF2A0 = eventId;
     fn_80173908();
-    fn_80170D8C()->Load();
-    fn_8016F990()->End();
+    fn_80170D8C()->fn_8017411C();
+    fn_8016F990()->fn_80328494();
     fn_80328640();
     m_savedMode = lbl_8057D6A0.field_0x10;
     lbl_805EF2B5 = 1;
@@ -480,10 +480,10 @@ TPjsEventActionManager::TPjsEventActionManager(Task *parent, int eventId) : Task
 }
 
 TPjsEventActionManager::~TPjsEventActionManager() {
-    fn_80170D8C()->Unload();
-    fn_8016F990()->Start();
+    fn_80170D8C()->fn_8017409C();
+    fn_8016F990()->fn_80328474();
     fn_801723E0()->m_task = 0;
-    Release();
+    fn_801738E4();
     if (!m_ended || !lbl_8057D6A0.m_keepEventMusic) {
         fn_801D522C(fn_80053164());
         fn_801D50D4(fn_80053164());
@@ -529,7 +529,7 @@ void TPjsEventActionManager::fn_80173908() {
     }
 }
 
-void TPjsEventActionManager::Release() {
+void TPjsEventActionManager::fn_801738E4() {
     fn_802DFBCC(fn_801702E4());
 }
 
@@ -579,7 +579,7 @@ void TPjsEventActionManager::Tick(float dt) {
     }
     switch (m_state) {
     case 0:
-        if (CreateScene(m_scenes[m_nextScene++], 0)) {
+        if (fn_80172F9C(m_scenes[m_nextScene++], 0)) {
             m_state = 1;
             m_wait = 2;
             m_musicWait = 0;
@@ -663,7 +663,7 @@ void TPjsEventActionManager::Tick(float dt) {
     }
     case 4:
         if (m_nextScene < m_sceneCount) {
-            CreateScene(m_scenes[m_nextScene++], -1);
+            fn_80172F9C(m_scenes[m_nextScene++], -1);
         }
         m_state = 5;
         break;
@@ -677,7 +677,7 @@ void TPjsEventActionManager::Tick(float dt) {
             if (other != 0 && other->m_state != 7) {
                 break;
             }
-            fn_8016F990()->Clear();
+            fn_8016F990()->fn_80328384();
             lbl_805EF2AC[m_sceneIndex]->m_flags |= 1;
             lbl_805EF2AC[m_sceneIndex] = 0;
             m_endCount = 0;
@@ -746,7 +746,7 @@ void TPjsEventActionManager::Tick(float dt) {
     }
 }
 
-bool TPjsEventActionManager::CreateScene(int sceneNo, int slot) {
+bool TPjsEventActionManager::fn_80172F9C(int sceneNo, int slot) {
     if (slot < 0) {
         slot = (m_sceneIndex + 1) % 2;
     }

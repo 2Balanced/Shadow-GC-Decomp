@@ -18,7 +18,7 @@ class GadgetCommand : public CharCommand {
     GadgetCommand(int type, int arg) : CharCommand(type, arg) {}
 #endif
     virtual ~GadgetCommand();
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
 #ifdef GADGETCOMMAND_CTOR_NOT_INLINED
     /* The command type as CharCommand stores it. A unit whose code must call the constructor out

@@ -69,7 +69,7 @@ void fn_8019A954(Enemy *enemy, u16 sound, int arg);
 /* Resources and models. */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* Sound, rumble and a camera shake (behaviours inferred). */
 void *fn_80053164(void);
@@ -88,7 +88,7 @@ Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *vector);
 Vec3f fn_800496F8(const Mtx34f *matrix);
 /* Fires a bullet of type for a shot, and throws a weapon of type from position (see
  * BAGunShip.cpp). */
-void fn_80051C34(int type, const Weapon::ShotInfo *info);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *info);
 void fn_80221BA8(const Vec3f *position, const Vec3f *direction, const Vec3f *velocity, int type,
                  int arg);
 /* Whether the hit came from the player (behaviour inferred; see DiablonPartsBody.cpp). */
@@ -109,8 +109,8 @@ float fn_8000AB90(float degrees);
 
 /* A motion table built in place (not original; it gives retail's stack layout, as in
  * BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -159,7 +159,7 @@ static const MotionSequenceTable lbl_805F53F0 = {lbl_804C97E4, 6};
 static const char *const s_unusedName = "BkWormBase";
 
 /* The model's motion tables and model kinds, by weapon. */
-static const EnemyMotionEntry lbl_804C9820[] = {{3, -1}, {4, -1}, {5, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804C9820[] = {{3, -1}, {4, -1}, {5, -1}};
 static const s32 lbl_804C982C[] = {6, 7, 8};
 
 /* The rotation the worm's effects play with. */
@@ -167,7 +167,7 @@ static Vec3f lbl_80580D98(0.0f, fn_8000AB90(90.0f), 0.0f);
 
 BkWormBase::BkWormBase() : EnemyWalkerCommon(8) {
     m_enemy = this;
-    vfStat_0x80(false);
+    vf_0x80(false);
     EnemyMoveCommon::field_0x8[0x5C - 0x8] = 0;
     field_0x2B0 = fn_8040EC80(8.0f, 12.0f);
 }
@@ -179,20 +179,20 @@ BkWormBase::~BkWormBase() {
         effect->Stop();
     }
     for (int i = 0; i < 2; i++) {
-        StopEffect(i);
+        fn_80192744(i);
     }
     for (int i = 0; i < 6; i++) {
         m_lockons[i].reset();
     }
 }
 
-int BkWormBase::vfStat_0xB8() {
+int BkWormBase::vf_0xB8() {
     return 0x5C;
 }
 
 void BkWormBase::vfStat_0x38() {
-    void *key = m_enemy->GetPosition();
-    if (m_enemy->field_0xA8.Contains(key)) {
+    void *key = m_enemy->fn_8017C690();
+    if (m_enemy->field_0xA8.fn_801A68C0(key)) {
         vfStat_0x30(true);
     }
 }
@@ -220,7 +220,7 @@ void BkWormBase::vfDisp_0x64() {
     void *model = fn_80012684(loader, slot, lbl_804C982C[m_params.WeaponType]);
     void *motion = fn_80012608(loader, slot, 10);
     m_render =
-        fn_802CDB08(slot, MotionTable(&lbl_804C9820[m_params.WeaponType], 1), model, motion);
+        fn_802CDB08(slot, UnkMotionTable_80195CE8(&lbl_804C9820[m_params.WeaponType], 1), model, motion);
 }
 
 void BkWormBase::vfStat_0xA0() {
@@ -235,10 +235,10 @@ void BkWormBase::vfStat_0xA0() {
 void BkWormBase::vfDisp_0x10(float dt) {
     EnemyWalkerCommon::vfDisp_0x10(dt);
     if (!vfStat_0x58() && vfStat_0x4C() && !vfStat_0x60()) {
-        fn_801D54F4(fn_80053164(), 0x602A, m_enemy->GetPosition(), 0, 1);
+        fn_801D54F4(fn_80053164(), 0x602A, m_enemy->fn_8017C690(), 0, 1);
     } else {
         void *key = m_enemy->m_ctrl->vfCtrl_0x10();
-        if (m_enemy->field_0xA8.Contains(key)) {
+        if (m_enemy->field_0xA8.fn_801A68C0(key)) {
             if ((field_0x2B0 -= dt) < 0.0f) {
                 field_0x2B0 = fn_8040EC80(8.0f, 12.0f);
                 fn_8019A954(this, 0x6029, 1);
@@ -274,8 +274,8 @@ int EnemyParaFunc::vfPara_0x3C() {
 void BkWormBase::vfDisp_0x4C() {
     Mtx34f *matrix = GetPartMatrix(m_enemy->m_para->vfPara_0x3C());
     if (matrix != 0) {
-        fn_801D54F4(fn_80053164(), 0x6009, m_enemy->GetPosition(), 0, 1);
-        fn_801D54F4(fn_80053164(), 0x602B, m_enemy->GetPosition(), 0, 1);
+        fn_801D54F4(fn_80053164(), 0x6009, m_enemy->fn_8017C690(), 0, 1);
+        fn_801D54F4(fn_80053164(), 0x602B, m_enemy->fn_8017C690(), 0, 1);
         fn_801A1ED8(matrix, 0x6E);
     }
 }
@@ -287,12 +287,12 @@ bool BkWormBase::vfDisp_0x44(int *command) {
     switch (*command) {
     case 5:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
-        fn_8034DE08(8, GetPosition(), -2);
+        fn_8034DE08(8, fn_8017C690(), -2);
         fn_8019AA40(this, 0x6023, 1);
         if (*reinterpret_cast<s32 *>(&lbl_8057D6A0[0xA8]) == 0x259) {
-            fn_801A1F54(m_enemy->GetPosition(), &lbl_80580D98, 0x293);
+            fn_801A1F54(m_enemy->fn_8017C690(), &lbl_80580D98, 0x293);
         } else {
-            fn_801A1F54(m_enemy->GetPosition(), &lbl_80580D98, 0x85);
+            fn_801A1F54(m_enemy->fn_8017C690(), &lbl_80580D98, 0x85);
         }
         break;
     case 19:
@@ -307,8 +307,8 @@ bool BkWormBase::vfDisp_0x44(int *command) {
         break;
     case 10:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
-        fn_8034DE08(8, GetPosition(), -2);
-        StopEffect(1);
+        fn_8034DE08(8, fn_8017C690(), -2);
+        fn_80192744(1);
         fn_801D54F4(fn_80053164(), 0x6023, &m_enemy->field_0x6C, 0, 1);
         if (*reinterpret_cast<s32 *>(&lbl_8057D6A0[0xA8]) == 0x259) {
             fn_801A1F54(&m_enemy->field_0x6C, &lbl_80580D98, 0x293);
@@ -320,25 +320,25 @@ bool BkWormBase::vfDisp_0x44(int *command) {
     return true;
 }
 
-void BkWormBase::StartEffect(const Vec3f *position, int index) {
-    StopEffect(index);
+void BkWormBase::fn_801927CC(const Vec3f *position, int index) {
+    fn_80192744(index);
     m_effects[index] = fn_801A1F54(position, &lbl_80580D98, 0x83);
 }
 
-void BkWormBase::StopEffect(int index) {
+void BkWormBase::fn_80192744(int index) {
     boost::shared_ptr<EffectElement> effect(m_effects[index].lock());
     if (effect) {
         effect->Stop();
     }
 }
 
-void BkWormBase::Shoot(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &target, int type) {
+void BkWormBase::fn_80192608(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &target, int type) {
     if (matrix != 0) {
         Vec3f position;
         fn_8040FAA0(&position, matrix);
         Vec3f direction(0.0f, 0.0f, -1.0f);
         fn_800091D0(&direction, &(const Vec3f &)fn_8040B618(matrix, &direction));
-        Weapon::ShotInfo shot(fn_8017D014(m_enemy), target, true, position, direction,
+        Weapon::UnkShotInfo_80051D10 shot(fn_8017D014(m_enemy), target, true, position, direction,
                               lbl_805E07A0);
         fn_80051C34(type, &shot);
     }
@@ -358,7 +358,7 @@ void BkWormBase::fn_80192394() {
             boost::shared_ptr<Player::PlayerBase> base =
                 boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
             if (base.get() != 0 && base->m_target != 0) {
-                m_lockons[i].px->SetTarget(fn_80206574(base->m_target));
+                m_lockons[i].px->fn_80061054(fn_80206574(base->m_target));
                 m_lockons[i]->fn_80060F70();
             }
         }
@@ -372,7 +372,7 @@ void BkWormBase::fn_80192268() {
     for (int i = 0; i < weapon.count; i++) {
         Mtx34f *matrix = GetPartMatrix(weapon.parts[i]);
         if (matrix != 0) {
-            Shoot(matrix, m_lockons[i], weapon.type);
+            fn_80192608(matrix, m_lockons[i], weapon.type);
             m_lockons[i].reset();
             if (i & 1) {
                 fn_8019AA40(this, 0x6028, 1);
@@ -417,7 +417,7 @@ static float UnkConstantUser(float x) {
 BkWorm::BkWorm(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<BkWormBase, BkWormAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E7A40;
     vfPara_0x40(reinterpret_cast<int>(&lbl_805F53F0));
 }
 
@@ -428,7 +428,7 @@ void BkWorm::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(m_enemy->GetRotation());
-    vfDisp_0x38(m_enemy->GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(m_enemy->fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
     if (weapon != m_params.WeaponType) {
         vfDisp_0x64();
@@ -440,16 +440,16 @@ void BkWorm::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
 }
 
-void BkWorm::LoadFiles() {
+void BkWorm::fn_80191D78() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0xF, new ResourceOneFile("enemy/BkWormData.one", false));
 }
 
-void BkWorm::DropFiles() {
+void BkWorm::fn_80191D50() {
     fn_800127F8(fn_800122D4(), 0xF);
 }
 
-void BkWorm::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void BkWorm::fn_80191CF8(UnkPlacement_800C9CD0 *placement) {
     new BkWorm(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -468,12 +468,12 @@ static GadgetParamDesc lbl_8053492C[] = {
 };
 
 GadgetClassDesc lbl_80534AE4 = {
-    "BK_WORM", BkWorm::LoadFiles, BkWorm::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkWorm::Instantiate), 0, 0, 0x90, 2, 0, 5,
+    "BK_WORM", BkWorm::fn_80191D78, BkWorm::fn_80191D50,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkWorm::fn_80191CF8), 0, 0, 0x90, 2, 0, 5,
     lbl_8053492C,
 };
 
-const char *BkWorm::s_taskName = "BkWorm";
+const char *BkWorm::lbl_805E7A40 = "BkWorm";
 
 void BkWormBase::vfDisp_0x5C() {}
 

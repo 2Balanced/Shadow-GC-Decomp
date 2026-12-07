@@ -28,7 +28,7 @@ template <class T, class Creator> class Singleton {};
 
 using Chao::CSD::CMemoryAlloc;
 using Chao::CSD::CNode;
-using Chao::CSD::CProject;
+using Chao::CSD::UnkCProject_8003E808;
 using Chao::CSD::CScene;
 using Chao::CSD::CTexList;
 using Chao::CSD::RCPtr;
@@ -61,7 +61,7 @@ class TCsdSystem : public Sonicteam::System::Singleton<TCsdSystem, Sonicteam::Sy
     TCsdSystem();
     virtual ~TCsdSystem();
     virtual void *Allocate(u32 size);
-    virtual void Deallocate(void *p);
+    virtual void vf_0x10(void *p);
 };
 
 /* The handles the game uses where it has no scene, node, texture list or scene list (other units
@@ -88,7 +88,7 @@ void *TCsdSystem::Allocate(u32 size) {
     return fn_80049B90(size, 1);
 }
 
-void TCsdSystem::Deallocate(void *p) {
+void TCsdSystem::vf_0x10(void *p) {
     fn_80049B34(p);
 }
 
@@ -114,7 +114,7 @@ extern "C" const char *fn_8004237C(TCsdSystem *system, const char *name) {
 
 /* Loads project's textures from a texture archive file; false when there is none
  * (fn_800422A8). */
-extern "C" bool fn_800422A8(CProject *project, const char *file) {
+extern "C" bool fn_800422A8(UnkCProject_8003E808 *project, const char *file) {
     if (project != 0) {
         char *path = fn_80051810(file);
         if (FileExists(fn_800371D8(), path)) {
@@ -130,7 +130,7 @@ extern "C" bool fn_800422A8(CProject *project, const char *file) {
 }
 
 /* Loads project's textures from a texture dictionary already in memory (fn_800421BC). */
-extern "C" int fn_800421BC(CProject *project, void *dictionary) {
+extern "C" int fn_800421BC(UnkCProject_8003E808 *project, void *dictionary) {
     if (project != 0 && dictionary != 0) {
         RCPtr<CTexList> texList(fn_80362094('.RW2'));
         if (texList.Get()->Load(dictionary, 0) != 0) {

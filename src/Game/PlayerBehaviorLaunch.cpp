@@ -116,25 +116,25 @@ class Launch : public Behavior {
     Launch(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Launch();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800890B8(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800890B4();
 
-    static const char *s_name;
+    static const char *lbl_805E4390;
 
     /* 0x1C */ LaunchFlags m_flags;
     /* 0x20 */ Vec3f m_direction; /* where the launch started to go */
 };
 SIZE_ASSERT(Launch, 0x2C);
 
-const char *Launch::s_name = "Launch";
+const char *Launch::lbl_805E4390 = "Launch";
 
-Launch::Launch(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x17) {}
+Launch::Launch(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4390, 0x17) {}
 
 Launch::~Launch() {}
 
@@ -142,7 +142,7 @@ bool Launch::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Launch::Enter(int prevId, const InitializeArgs &args) {
+void Launch::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsLaunch &launch = static_cast<const InitializeArgsLaunch &>(args);
     m_flags.Reset();
     fn_800091D0(&m_direction, &(const Vec3f &)fn_8040CEE8(&m_player.get()->field_0x18));
@@ -170,7 +170,7 @@ void Launch::Enter(int prevId, const InitializeArgs &args) {
     }
 }
 
-void Launch::Leave(int nextId) {
+void Launch::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 0x40);
@@ -187,7 +187,7 @@ void Launch::Leave(int nextId) {
 
 void Launch::vf_0x18(CharCommand *command) {}
 
-void Launch::Update(float dt) {
+void Launch::vf_0x1C(float dt) {
     AddVector(m_player->field_0x24,
               fn_800091A4(&FieldsOf(m_player.operator->())->field_0xB8, 220.0f));
     fn_80079720(m_player.get());
@@ -230,15 +230,15 @@ void Launch::Update(float dt) {
     }
 }
 
-Behavior *Launch::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Launch::fn_800890B8(const boost::shared_ptr<PlayerBase> &player) {
     return new Launch(player);
 }
 
-void Launch::Release() {}
+void Launch::fn_800890B4() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Launch by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B08A0 = {
-    Player::Behavior::Launch::Create, Player::Behavior::Launch::Release, 0};
+    Player::Behavior::Launch::fn_800890B8, Player::Behavior::Launch::fn_800890B4, 0};

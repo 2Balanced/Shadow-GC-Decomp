@@ -129,23 +129,23 @@ class SecretDoor : public Gadget {
   public:
     SecretDoor(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SecretDoor();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the door under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011B5D0(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and byte setting and restarts the door (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8011B6A0(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's matrix (name inferred). */
-    void RebuildTransform();
+    void fn_8011B654();
     /* Removes up to count lock parts from the world, optionally with an effect and a sound (name
      * inferred). */
     void fn_8011B754(int count, bool showEffect);
 
-    static const char *s_fileName; /* (name inferred) */
-    static const char *s_taskName;
+    static const char *lbl_805E5B40; /* (name inferred) */
+    static const char *lbl_805E5B44;
 
     /* Member names and meanings from 0x40 on are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -160,8 +160,8 @@ class SecretDoor : public Gadget {
 };
 SIZE_ASSERT(SecretDoor, 0x60);
 
-const char *SecretDoor::s_fileName = "SECRETDOOR.BIN";
-const char *SecretDoor::s_taskName = "SecretDoor";
+const char *SecretDoor::lbl_805E5B40 = "SECRETDOOR.BIN";
+const char *SecretDoor::lbl_805E5B44 = "SecretDoor";
 
 /* Returns x squared (name inferred). */
 inline float Square(float x) {
@@ -214,21 +214,21 @@ extern "C" UnkModelPart_8015FA78 *fn_8011BC70(UnkModelPart_8015FA78 *part, void 
 
 SecretDoor::SecretDoor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E5B44;
     m_chara = fn_8015CD90(0x14, 4);
-    ReadPlacement(owner);
-    m_model = fn_8015F800(0, s_fileName);
+    fn_8011B6A0(owner);
+    m_model = fn_8015F800(0, lbl_805E5B40);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col0", m_chara);
     m_model->fn_80161F08("col1", m_chara);
     m_model->fn_80160BA0("mtn");
     m_model->fn_8015FF60();
-    RebuildTransform();
+    fn_8011B654();
 }
 
 SecretDoor::~SecretDoor() {}
 
-void SecretDoor::Behave(float dt) {
+void SecretDoor::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -300,7 +300,7 @@ void SecretDoor::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8011B654();
 }
 
 // fn_8011B754: remove locks
@@ -312,16 +312,16 @@ void SecretDoor::fn_8011B754(int count, bool showEffect) {
     fn_8015FA78(m_model.px, fn_8011BC70, &data);
 }
 
-void SecretDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void SecretDoor::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8011B6A0(owner);
+    fn_8011B654();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void SecretDoor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SecretDoor::fn_8011B6A0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &field_0x58);
@@ -330,7 +330,7 @@ void SecretDoor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void SecretDoor::RebuildTransform() {
+void SecretDoor::fn_8011B654() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -342,14 +342,14 @@ void SecretDoor::RebuildTransform() {
 } // namespace SecretDoor
 
 extern "C" void fn_8011B62C(void) {
-    fn_8006B474(SecretDoor::SecretDoor::s_fileName, 1);
+    fn_8006B474(SecretDoor::SecretDoor::lbl_805E5B40, 1);
 }
 
 extern "C" void fn_8011B628(void) {}
 
 namespace SecretDoor {
 
-void SecretDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SecretDoor::fn_8011B5D0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SecretDoor(parent, owner);
 }
@@ -357,5 +357,5 @@ void SecretDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace SecretDoor
 
 GadgetClassDesc lbl_80527158 = {
-    "SECRETDOOR", fn_8011B62C, fn_8011B628, SecretDoor::SecretDoor::Instantiate, 0, 0, 0x1E, 1, 0, 10, 0,
+    "SECRETDOOR", fn_8011B62C, fn_8011B628, SecretDoor::SecretDoor::fn_8011B5D0, 0, 0, 0x1E, 1, 0, 10, 0,
 };

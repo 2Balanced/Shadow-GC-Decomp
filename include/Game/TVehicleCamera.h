@@ -27,9 +27,9 @@ class TVehicleCamera {
     ~TVehicleCamera();
 
     /* The camera mode's events (names inferred). */
-    void OnSwitchIn(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
-    void OnSwitchOut(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
-    void Update(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
+    void fn_801B7948(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
+    void fn_801B7944(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
+    void fn_801B7790(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
 
     /* The distance of the eye (name inferred). An inline function in the original: retail loads it
      * in its place among the arguments. */

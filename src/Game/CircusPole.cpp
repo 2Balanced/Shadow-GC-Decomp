@@ -84,7 +84,7 @@ class UnkDeltaMorphAnimManager_801DE414 {
     UnkDeltaMorphAnimManager_801DE414();
     ~UnkDeltaMorphAnimManager_801DE414();
 
-    static UnkDeltaMorphAnimManager_801DE414 *s_cached;
+    static UnkDeltaMorphAnimManager_801DE414 *lbl_805EEEB0;
 
     /* 0x0 */ u8 field_0x0[0x14];
 };
@@ -113,30 +113,30 @@ inline UnkDeltaMorphAnimManager_801DE414 &DeltaMorphAnimManagerObject() {
 
 // fn_80130B2C: get delta morph anim manager
 inline UnkDeltaMorphAnimManager_801DE414 *fn_80130B2C() {
-    if (UnkDeltaMorphAnimManager_801DE414::s_cached == 0) {
-        UnkDeltaMorphAnimManager_801DE414::s_cached = &DeltaMorphAnimManagerObject();
+    if (UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0 == 0) {
+        UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0 = &DeltaMorphAnimManagerObject();
     }
-    return UnkDeltaMorphAnimManager_801DE414::s_cached;
+    return UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0;
 }
 
 class CircusPole : public Gadget {
   public:
     CircusPole(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CircusPole();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the pole under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80130780(UnkPlacement_800C9CD0 *owner);
 
     /* The draw callback: draws the top above and below the pole (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80130828(RednerDrawArgs &args);
     /* Places the model (name inferred). */
-    void RebuildTransform();
+    void fn_80130948();
     /* Copies the owner's position, rotation and parameter (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801309C8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5EF0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -146,12 +146,12 @@ class CircusPole : public Gadget {
 };
 SIZE_ASSERT(CircusPole, 0x50);
 
-const char *CircusPole::s_taskName = "CircusPole";
+const char *CircusPole::lbl_805E5EF0 = "CircusPole";
 
 CircusPole::CircusPole(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5EF0;
     m_chara = fn_8015CB88(0x42, 4, "CircusPole");
-    LoadFromOwner(owner);
+    fn_801309C8(owner);
     m_model = fn_8015F800(1, "CIRCUSPOLE.BIN");
     m_model->fn_80162A68(0, 0);
     void *anim = fn_80012700(fn_800122D4(), 1, "PR0302CIRCUSPOLETOP.DMA");
@@ -159,32 +159,32 @@ CircusPole::CircusPole(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
     fn_80037A80(m_top, anim);
     fn_801DE0EC(fn_80130B2C(), "CircusPole", m_top);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "CircusPole");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&CircusPole::Draw, this, _1));
-    RebuildTransform();
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&CircusPole::fn_80130828, this, _1));
+    fn_80130948();
 }
 
 CircusPole::~CircusPole() {
     fn_801DDFDC(fn_80130B2C(), "CircusPole");
 }
 
-void CircusPole::Behave(float dt) {
+void CircusPole::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void CircusPole::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void CircusPole::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801309C8(owner);
+    fn_80130948();
 }
 
-void CircusPole::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void CircusPole::fn_801309C8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_scaleY, sizeof(m_scaleY));
 }
 
-void CircusPole::RebuildTransform() {
+void CircusPole::fn_80130948() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -196,7 +196,7 @@ void CircusPole::RebuildTransform() {
     }
 }
 
-void CircusPole::Draw(RednerDrawArgs &args) {
+void CircusPole::fn_80130828(RednerDrawArgs &args) {
     RwSphere sphere;
 
     sphere.radius = 20.0f;
@@ -231,7 +231,7 @@ extern "C" void fn_801307D8(void) {
 
 extern "C" void fn_801307D4(void) {}
 
-void CircusPole::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CircusPole::fn_80130780(UnkPlacement_800C9CD0 *owner) {
     new CircusPole(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -241,7 +241,7 @@ static GadgetParamDesc lbl_805287B4[] = {
 };
 
 GadgetClassDesc lbl_80528804 = {
-    "CIRCUS_POLE", fn_801307D8, fn_801307D4, CircusPole::Instantiate, 0, 0, 0xC87, 1, 0, 10, lbl_805287B4,
+    "CIRCUS_POLE", fn_801307D8, fn_801307D4, CircusPole::fn_80130780, 0, 0, 0xC87, 1, 0, 10, lbl_805287B4,
 };
 
-UnkDeltaMorphAnimManager_801DE414 *UnkDeltaMorphAnimManager_801DE414::s_cached;
+UnkDeltaMorphAnimManager_801DE414 *UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0;

@@ -63,24 +63,24 @@ class ElecRollHexa : public Gadget {
   public:
     ElecRollHexa(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecRollHexa();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802670E0(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and rotate speed into the gadget. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802673E8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, raised by m_bob, and yaw. */
-    void RebuildTransform();
+    void fn_80267334();
     /* Advances m_time, turns the character info and updates the bob height. */
-    void UpdateMotion();
+    void fn_80267278();
     /* The attack collision's callback: marks the gadget hit. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80267264(AttackCallbackParam &param);
     /* Plays the break sound and spawns the break effect of the model's part 1. */
-    void Shatter();
+    void fn_80267164();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA7B0;
 
     /* 0x30 */ float m_rotateSpeed; /* the "RotateSpeed" parameter, degrees a second */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -92,10 +92,10 @@ class ElecRollHexa : public Gadget {
 };
 SIZE_ASSERT(ElecRollHexa, 0x50);
 
-const char *ElecRollHexa::s_taskName = "ElecRollHexa";
+const char *ElecRollHexa::lbl_805EA7B0 = "ElecRollHexa";
 
 ElecRollHexa::ElecRollHexa(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA7B0;
     fn_800C9DBC(owner, &m_rotateSpeed, sizeof(m_rotateSpeed));
     m_chara = fn_8015CB88(0x58, 4, "ElecRollHexa");
     m_model = new GadgetModelInfo(1, "ROLLHEXA.BIN");
@@ -104,11 +104,11 @@ ElecRollHexa::ElecRollHexa(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80096B64(collision.get(), 1, boost::bind(&ElecRollHexa::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&ElecRollHexa::fn_80267264, this, _1));
     }
 
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_802673E8(m_owner);
+    fn_80267334();
     m_state = 0;
     m_time = 0.0f;
 }
@@ -120,42 +120,42 @@ ElecRollHexa::~ElecRollHexa() {
     }
 }
 
-void ElecRollHexa::Behave(float dt) {
+void ElecRollHexa::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 
     switch (m_state) {
     case 0:
-        UpdateMotion();
+        fn_80267278();
         break;
     case 1:
-        Shatter();
+        fn_80267164();
         fn_8015A794(this);
         m_flags |= 1;
         return;
     }
 
-    RebuildTransform();
+    fn_80267334();
 }
 
-void ElecRollHexa::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdateMotion();
-    RebuildTransform();
+void ElecRollHexa::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802673E8(owner);
+    fn_80267278();
+    fn_80267334();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecRollHexa::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecRollHexa::fn_802673E8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_rotateSpeed, sizeof(m_rotateSpeed));
 }
 
-void ElecRollHexa::RebuildTransform() {
+void ElecRollHexa::fn_80267334() {
     if (m_model != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -171,18 +171,18 @@ void ElecRollHexa::RebuildTransform() {
     }
 }
 
-void ElecRollHexa::UpdateMotion() {
+void ElecRollHexa::fn_80267278() {
     m_time += lbl_8057D6A0.m_dt;
     m_chara->m_rotation.y = m_time * (m_rotateSpeed * (lbl_805FAD38 / 180.0f));
     m_bob = 2.5f * std::sin(2.0f * lbl_805FAD38 * ((m_time - 5.0f * (int)(m_time / 5.0f)) / 5.0f));
 }
 
-void ElecRollHexa::OnAttack(AttackCallbackParam &param) {
+void ElecRollHexa::fn_80267264(AttackCallbackParam &param) {
     param.m_result = 3;
     m_state = 1;
 }
 
-void ElecRollHexa::Shatter() {
+void ElecRollHexa::fn_80267164() {
     fn_801D560C(fn_80053164(), 0x7241, 0, 0);
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 1);
@@ -205,7 +205,7 @@ extern "C" void fn_80267138(void) {
 
 extern "C" void fn_80267134(void) {}
 
-void ElecRollHexa::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecRollHexa::fn_802670E0(UnkPlacement_800C9CD0 *owner) {
     new ElecRollHexa(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -215,6 +215,6 @@ static GadgetParamDesc lbl_8054C25C[] = {
 };
 
 GadgetClassDesc lbl_8054C2AC = {
-    "ELEC_ROLLHEXA", fn_80267138, fn_80267134, ElecRollHexa::Instantiate, 0, 0, 0x7E8, 1, 0, 10,
+    "ELEC_ROLLHEXA", fn_80267138, fn_80267134, ElecRollHexa::fn_802670E0, 0, 0, 0x7E8, 1, 0, 10,
     lbl_8054C25C,
 };

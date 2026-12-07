@@ -26,9 +26,9 @@ class Mission {
 };
 
 /* The players' missions (class name from its methods' symbols): the player shown at 0x20. */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    void SetPlayer(int player);
+    void fn_8016DE3C(int player);
 
     /* 0x00 */ u8 field_0x0[0x20];
     /* 0x20 */ s32 m_player;
@@ -173,8 +173,8 @@ UnkPads_80051734 *fn_80051734(void);
 void *fn_80079808(void);
 UnkRecord_80178B5C *fn_80178B5C(void *data, int index);
 int fn_8016EF84(void *record);
-Mission::MissionManager *fn_8006D6A8(void);
-boost::weak_ptr<Mission::Mission> fn_800740E4(Mission::MissionManager *manager, int player);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
+boost::weak_ptr<Mission::Mission> fn_800740E4(Mission::UnkMissionManager_8016D89C *manager, int player);
 void *fn_800B74B4(void);
 UnkPlayers_80176C3C *fn_80176C3C(void *stage, int index);
 /* The hint manager's page cleared, and a hint shown (behaviours inferred). */
@@ -201,9 +201,9 @@ class TPauseManager : public Task, public HandleUser {
     virtual void Tick(float dt);
 
     /* Closes the menu (name inferred). */
-    void Reset();
+    void fn_801E4094();
 
-    static const char *s_taskName;
+    static const char *lbl_805E8D18;
 
     /* 0x30 */ s32 m_state;
     /* 0x34 */ s32 m_player; /* the player whose mission the menu shows */
@@ -245,10 +245,10 @@ TPauseManager *lbl_805EF9F4;
 
 /* A value clamped between lo and hi, and the larger and smaller of two (names inferred). */
 template <class T> const T &Clamp(const T &value, const T &lo, const T &hi);
-template <class T> const T &Min(const T &a, const T &b);
+template <class T> const T &fn_80181F18(const T &a, const T &b);
 template <class T> const T &Max(const T &a, const T &b);
 
-const char *TPauseManager::s_taskName = "TPauseManager";
+const char *TPauseManager::lbl_805E8D18 = "TPauseManager";
 
 /* The bounds the menu's choice is clamped to: named objects, so that they come before the RTTI
  * records in .sdata as in retail. */
@@ -272,7 +272,7 @@ inline void RequestRestart() {
     }
 }
 
-void TPauseManager::Reset() {
+void TPauseManager::fn_801E4094() {
     fn_801E2F28(this);
     fn_801E2EDC(this);
     m_state = 0;
@@ -289,9 +289,9 @@ TPauseManager::TPauseManager(Task *parent) : Task(parent) {
     m_soundPaused = 0;
     field_0x4D = 1;
     field_0x54 = -1;
-    m_name = s_taskName;
+    m_name = lbl_805E8D18;
     m_flags |= 0x100;
-    Reset();
+    fn_801E4094();
 }
 
 TPauseManager::~TPauseManager() {}
@@ -565,7 +565,7 @@ extern "C" s32 fn_801E3404(TPauseManager *manager) {
             } else if (player != 1 && mission.get() != 0 && !mission->Flag()) {
                 fn_801D560C(fn_80053164(), 0xE005, 0, 0);
             } else {
-                fn_8006D6A8()->SetPlayer(manager->m_player);
+                fn_8006D6A8()->fn_8016DE3C(manager->m_player);
                 fn_801D560C(fn_80053164(), 0xE003, 0, 0);
                 return fn_801E333C(manager);
             }
@@ -719,13 +719,13 @@ extern "C" void fn_801E2E30(TPauseManager *manager) {
 }
 
 template <class T> const T &Clamp(const T &value, const T &lo, const T &hi) {
-    return Min(Max(value, lo), hi);
+    return fn_80181F18(Max(value, lo), hi);
 }
 
 template <class T> const T &Max(const T &a, const T &b) {
     return a < b ? b : a;
 }
 
-template <class T> const T &Min(const T &a, const T &b) {
+template <class T> const T &fn_80181F18(const T &a, const T &b) {
     return a < b ? a : b;
 }

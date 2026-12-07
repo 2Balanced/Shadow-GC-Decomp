@@ -182,7 +182,7 @@ void fn_800C9AD4(UnkPlacement_800C9CD0 *owner);
 /* Gives the character info a command handler unless it has one (behaviour inferred). */
 void fn_8015CF7C(GadgetCharInfo *charInfo);
 
-/* Model helpers (behaviour inferred, as in FootingMovable). */
+/* UnkModel_801BAF44 helpers (behaviour inferred, as in FootingMovable). */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 void fn_80161FC8(GadgetModelInfo *model, int index, const boost::weak_ptr<CharInfo> &info);
 void fn_8015FDD8(GadgetModelInfo *model, float alpha);
@@ -357,31 +357,31 @@ class Coaster : public Gadget {
   public:
     Coaster(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Coaster();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool HasEnded();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x1C();
 
     /* Creates the coaster under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80132B68(UnkPlacement_800C9CD0 *owner);
 
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801312C0(CharCommand &command);
     /* The collider's callback: hangs a player who touches the car (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80131694(ColliDetectArgs &args);
     /* Hangs rider in the seat (name inferred). */
-    void Hang(boost::shared_ptr<CharInfo> rider);
+    void fn_80131760(boost::shared_ptr<CharInfo> rider);
     /* The camera mode's update handler: places the camera behind the seat (name inferred). */
-    void OnCameraUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_80131848(CameraModeUser::UpdateEventArgs &args);
     /* Places the model, the target and the collider (name inferred). */
-    void UpdateModel();
+    void fn_80131A14();
     /* Builds the car's and the seat's matrices (name inferred). */
-    void UpdateMatrix();
+    void fn_80131A78();
     /* Finds the path and puts the car at its start (name inferred). */
     void fn_80131C6C();
     /* Copies the owner's parameters (name inferred). */
-    void LoadParams(UnkPlacement_800C9CD0 *owner);
+    void fn_80131FF4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5F28;
 
     /* 0x030 */ boost::shared_ptr<PathCtrl> m_path;
     /* 0x038 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -407,37 +407,37 @@ class Coaster : public Gadget {
 };
 SIZE_ASSERT(Coaster, 0x138);
 
-const char *Coaster::s_taskName = "Coaster";
+const char *Coaster::lbl_805E5F28 = "Coaster";
 
 Coaster::Coaster(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0), m_backward(0), m_rotation(0.0f, 0.0f, 0.0f),
       m_seatRotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E5F28;
     m_camera = fn_80009704(0, 0);
     fn_800A673C(&m_camera.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&Coaster::OnCameraUpdate, this, _1)));
+                    boost::bind(&Coaster::fn_80131848, this, _1)));
     m_chara = fn_8015CD90(0x43, 4);
     m_chara->field_0x30 = 1;
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit.get()->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Coaster::OnCommand, this, _1)));
-    LoadParams(owner);
+                    boost::bind(&Coaster::fn_801312C0, this, _1)));
+    fn_80131FF4(owner);
     m_model = fn_8015F800(1, "COASTER.BIN");
     m_model->fn_80162A68(0, m_fading);
     fn_80161FC8(m_model.get(), 0, boost::weak_ptr<CharInfo>(m_chara));
     fn_80131C6C();
-    UpdateMatrix();
+    fn_80131A78();
     {
         boost::shared_ptr<CharaColliBase> collider(fn_800C7EA8(
             fn_80021B08(), &m_seatPosition, 0x100, 10, 0, boost::weak_ptr<CharInfo>(lbl_805EE698),
             &lbl_805E07A0, lbl_805EEEBC));
         m_handle = fn_8015B8C4(collider);
-        fn_800F5980(m_handle.get(), boost::bind(&Coaster::OnColliDetect, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&Coaster::fn_80131694, this, _1));
     }
     m_target = fn_801E7128(boost::weak_ptr<CharInfo>(m_chara), 0x2000);
-    UpdateModel();
+    fn_80131A14();
     m_particles = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 attach;
@@ -466,11 +466,11 @@ extern "C" void fn_80132BBC(void) {
     lbl_805EEEC0 = 0;
 }
 
-void Coaster::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Coaster::fn_80132B68(UnkPlacement_800C9CD0 *owner) {
     new Coaster(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void Coaster::Behave(float dt) {
+void Coaster::vf_0x10(float dt) {
     if (m_path.get() != 0 && fn_800ABDCC(m_path.get())) {
         boost::shared_ptr<CharInfo> player(fn_800A8B74(fn_80074194(), lbl_805EE588).lock());
         if (player.get() == 0) {
@@ -497,12 +497,12 @@ void Coaster::Behave(float dt) {
         case 3:
             fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_80018634(m_path.get()));
             m_rotation = fn_80018434(m_path.operator->(), 1, 0);
-            UpdateMatrix();
+            fn_80131A78();
             break;
         case 1: {
             bool end = fn_8001C91C(fn_8001B494(), m_path.get(), m_backward, m_chara.get(), &m_rotation,
                                    m_params.moveSpeed * dt, 1);
-            UpdateMatrix();
+            fn_80131A78();
             if (end) {
                 fn_801CE9F4(fn_80099954(), boost::shared_ptr<CameraMode>(m_camera));
 
@@ -515,11 +515,11 @@ void Coaster::Behave(float dt) {
                 AssignVector(velocity, fn_8040D118(&velocity, pitch));
                 AssignVector(velocity, fn_8040D0AC(&velocity, yaw));
                 fn_8040CE38(&velocity, m_params.launchSpeed);
-                player->PushCommand(new Player::IgnoreInputCommand(0, m_params.noControlTime));
-                player->PushCommand(new ClrVelocityCommand(4));
-                player->PushCommand(new SetPositionCommand(m_seatPosition, 4));
-                player->PushCommand(new SetVelocityCommand(velocity, 4));
-                player->PushCommand(new Player::LaunchCommand(0, 4));
+                player->vf_0x10(new Player::IgnoreInputCommand(0, m_params.noControlTime));
+                player->vf_0x10(new ClrVelocityCommand(4));
+                player->vf_0x10(new SetPositionCommand(m_seatPosition, 4));
+                player->vf_0x10(new SetVelocityCommand(velocity, 4));
+                player->vf_0x10(new Player::LaunchCommand(0, 4));
 
                 if (m_particles.get() != 0) {
                     fn_80166F88(m_particles.get());
@@ -562,14 +562,14 @@ void Coaster::Behave(float dt) {
                 if (m_inputDelay > 0.0f) {
                     m_inputDelay -= dt;
                 }
-                Hang(player);
+                fn_80131760(player);
             }
             break;
         }
         case 2: {
             bool end = fn_8001C91C(fn_8001B494(), m_path.get(), m_backward, m_chara.get(), &m_rotation,
                                    m_params.moveSpeed * dt, lbl_805EEEC0->returnLoops);
-            UpdateMatrix();
+            fn_80131A78();
             if (end) {
                 if (m_particles.get() != 0) {
                     fn_80166F88(m_particles.get());
@@ -612,30 +612,30 @@ void Coaster::Behave(float dt) {
         }
         }
 
-        UpdateModel();
+        fn_80131A14();
         m_model->fn_80162FB0(dt);
         if (m_particles.get() != 0) {
             fn_8016761C(m_particles.get(), dt);
         }
         if (m_handle.get() != 0) {
             fn_8015BE9C(m_handle.get(), dt);
-            m_handle.get()->m_collider->SetCharInfo((CharInfo *)&m_seatPosition);
+            m_handle.get()->m_collider->vf_0x3C((CharInfo *)&m_seatPosition);
         }
     }
 }
 
-void Coaster::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Coaster::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     CoasterParams previous = m_params;
     u8 segment[0x18];
 
-    LoadParams(owner);
+    fn_80131FF4(owner);
     if (previous.pathNo != m_params.pathNo) {
         m_state = 0;
         fn_80131C6C();
         m_handle->TurnOn();
     }
-    UpdateMatrix();
-    UpdateModel();
+    fn_80131A78();
+    fn_80131A14();
     m_model.get()->fn_80162EF4();
     m_model.get()->fn_8016108C();
     if (m_handle.get() != 0) {
@@ -652,7 +652,7 @@ void Coaster::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(segment, &lbl_805F1370);
 }
 
-bool Coaster::HasEnded() {
+bool Coaster::vf_0x1C() {
     if (m_owner != 0) {
         if (fn_800C9A64(m_owner)) {
             m_flags |= 1;
@@ -680,7 +680,7 @@ bool Coaster::HasEnded() {
     return false;
 }
 
-void Coaster::LoadParams(UnkPlacement_800C9CD0 *owner) {
+void Coaster::fn_80131FF4(UnkPlacement_800C9CD0 *owner) {
     u32 flags;
 
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -720,7 +720,7 @@ void Coaster::fn_80131C6C() {
     }
 }
 
-void Coaster::UpdateMatrix() {
+void Coaster::fn_80131A78() {
     fn_8040C148(&m_matrix, &lbl_805E0720);
     fn_8040B80C(&m_matrix, m_rotation.z);
     fn_8040B884(&m_matrix, m_rotation.x);
@@ -756,11 +756,11 @@ void Coaster::UpdateMatrix() {
     AssignVector(m_seatPosition, fn_8040B67C(&m_matrix, &seat));
 }
 
-void Coaster::UpdateModel() {
+void Coaster::fn_80131A14() {
     m_model->fn_801633DC(&m_matrix);
     m_target.get()->fn_800CCE38(&m_chara->m_position);
     if (m_handle.get() != 0) {
-        m_handle.get()->m_collider->SetCharInfo((CharInfo *)&m_seatPosition);
+        m_handle.get()->m_collider->vf_0x3C((CharInfo *)&m_seatPosition);
     }
 }
 
@@ -768,7 +768,7 @@ void Coaster::UpdateModel() {
  * of fn_8040CDD0, evaluated first) into a saved register before each fn_8040B67C call, where
  * GC/2.7 with propagation on loads it after the call (wave 41, probes/Game_Coaster_W41.py). */
 #pragma opt_propagation off
-void Coaster::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
+void Coaster::fn_80131848(CameraModeUser::UpdateEventArgs &args) {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -802,24 +802,24 @@ void Coaster::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
 
 #pragma opt_propagation reset
 
-void Coaster::Hang(boost::shared_ptr<CharInfo> rider) {
+void Coaster::fn_80131760(boost::shared_ptr<CharInfo> rider) {
     fn_800494F8(&m_seatRotation, &m_seatMatrix);
-    rider->PushCommand(new Player::TouchHangCommand(boost::weak_ptr<CharInfo>(m_chara), &m_seatPosition,
+    rider->vf_0x10(new Player::TouchHangCommand(boost::weak_ptr<CharInfo>(m_chara), &m_seatPosition,
                                                     &m_seatRotation, 3, 4));
 }
 
-void Coaster::OnColliDetect(ColliDetectArgs &args) {
+void Coaster::fn_80131694(ColliDetectArgs &args) {
     if (m_state == 0 || m_state == 3) {
         if (fn_8015D2EC(args.m_contacts)) {
             boost::shared_ptr<CharInfo> player(fn_800A8B74(fn_80074194(), lbl_805EE588).lock());
             if (player.get() != 0) {
-                Hang(player);
+                fn_80131760(player);
             }
         }
     }
 }
 
-void Coaster::OnCommand(CharCommand &command) {
+void Coaster::fn_801312C0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 0 || m_state == 3) {
@@ -910,5 +910,5 @@ static GadgetParamDesc lbl_805288BC[] = {
 };
 
 GadgetClassDesc lbl_805289AC = {
-    "Coaster", fn_80132BC8, fn_80132BBC, Coaster::Instantiate, 0, 0, 0xC88, 1, 0, 10, lbl_805288BC,
+    "Coaster", fn_80132BC8, fn_80132BBC, Coaster::fn_80132B68, 0, 0, 0xC88, 1, 0, 10, lbl_805288BC,
 };

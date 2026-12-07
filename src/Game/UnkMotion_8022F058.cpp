@@ -1,6 +1,6 @@
 /* The motion player of a vehicle's model (UnkMotion_8022F058, declared in Game/UnkMotion_8022F058.h;
  * class name unknown): Vehicle::BirdBase::BirdModelBase and the walker's model use it. Its state, an
- * Impl (class name unknown), is built from a BirdMotionTable: each part is a clump cloned from the
+ * Impl (class name unknown), is built from a UnkBirdMotionTable_8022F058: each part is a clump cloned from the
  * model resource slot into the stage's world, hung on a frame of the first part's clump (or on the
  * model's own frame), with its motions; the model keeps the world matrices of some frames of the
  * first clump as nodes. The motions' events play sounds and rumble and go to an event callback, and
@@ -241,18 +241,18 @@ class UnkVehicleMotionEventCallback_8022ED3C {
         return *this;
     }
     /* Unsets the function (name inferred). */
-    UnkVehicleMotionEventCallback_8022ED3C &Clear() {
+    UnkVehicleMotionEventCallback_8022ED3C &fn_8022ECE4() {
         m_function.clear();
         return *this;
     }
     /* Whether a function is set, and calling it if one is (names inferred). */
-    bool HasFunction() const {
+    bool fn_8022F9B8() const {
         return !m_function.empty();
     }
-    bool IsSet() const {
-        return HasFunction();
+    bool fn_8022F998() const {
+        return fn_8022F9B8();
     }
-    void Call(Vehicle::MotionEventArgs &args) {
+    void fn_8022F96C(Vehicle::MotionEventArgs &args) {
         if (!m_function.empty()) {
             m_function(args);
         }
@@ -305,27 +305,27 @@ class UnkMotion_8022F058::Impl {
         /* 0x1C */ boost::scoped_array<Motion> m_motions;
     };
 
-    Impl(Vehicle::TVehicleBase *owner, s32 slot, const BirdMotionTable *table);
+    Impl(Vehicle::TVehicleBase *owner, s32 slot, const UnkBirdMotionTable_8022F058 *table);
     ~Impl();
 
-    void SetPlacement(const Vec3f *position, const Vec3f *rotation);
-    void Update(float dt);
+    void fn_802300C8(const Vec3f *position, const Vec3f *rotation);
+    void fn_8022FE50(float dt);
     void SetMotion(int motion, float blend);
-    const Mtx34f *GetFrame(int index);
-    float GetMotionTime() const;
-    void Hide();
-    void Show();
-    bool HasEnded();
-    void SetFade(const UnkClumpFade_80027D5C *source);
+    const Mtx34f *fn_8022FCE8(int index);
+    float fn_8022FCA4() const;
+    void fn_8022FC24();
+    void fn_8022FBA4();
+    bool fn_8022FB54();
+    void fn_8022FB20(const UnkClumpFade_80027D5C *source);
     /* Tells the rider which motions to play with the vehicle's. */
     void fn_8022F9CC();
     /* Passes the events of work's motion on. */
     void fn_8022F7BC(_stMtnPlayWork *work);
-    void LoadParts(s32 slot, const BirdMotionTable *table);
-    void DestroyParts();
-    void SetupPart(s32 slot, Part *part, const BirdMotionSet *set);
-    void CreateNodes(const BirdMotionTable *table);
-    void UpdateNodes();
+    void fn_8022F54C(s32 slot, const UnkBirdMotionTable_8022F058 *table);
+    void fn_8022F4A4();
+    void fn_8022F2DC(s32 slot, Part *part, const UnkBirdMotionSet_8022F2DC *set);
+    void fn_8022F154(const UnkBirdMotionTable_8022F058 *table);
+    void fn_8022F0B8();
 
     /* 0x00 */ s32 m_partCount;
     /* 0x04 */ s32 m_nodeCount;
@@ -362,14 +362,14 @@ inline void checked_delete<UnkMotion_8022F058::Impl>(UnkMotion_8022F058::Impl *x
 }
 } // namespace boost
 
-UnkMotion_8022F058::Impl::Impl(Vehicle::TVehicleBase *owner, s32 slot, const BirdMotionTable *table)
+UnkMotion_8022F058::Impl::Impl(Vehicle::TVehicleBase *owner, s32 slot, const UnkBirdMotionTable_8022F058 *table)
     : m_owner(owner) {
     m_flags.ClearAll();
     m_state = -1;
     m_riderState = -1;
     m_frame = fn_80486D00();
-    LoadParts(slot, table);
-    CreateNodes(table);
+    fn_8022F54C(slot, table);
+    fn_8022F154(table);
     m_fadeSource = 0;
     for (int i = 0; i < m_partCount; i++) {
         RpClump *clump = m_parts[i].m_clump;
@@ -384,11 +384,11 @@ UnkMotion_8022F058::Impl::Impl(Vehicle::TVehicleBase *owner, s32 slot, const Bir
 }
 
 UnkMotion_8022F058::Impl::~Impl() {
-    DestroyParts();
+    fn_8022F4A4();
     fn_80486E2C(m_frame);
 }
 
-void UnkMotion_8022F058::Impl::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
+void UnkMotion_8022F058::Impl::fn_802300C8(const Vec3f *position, const Vec3f *rotation) {
     RwFrame *frame = m_frame;
     Mtx34f matrix;
     AssignMatrix(matrix, fn_8040FFBC(&(const Mtx34f &)((TranslationFn)fn_8040B034)(position), rotation, 2));
@@ -411,7 +411,7 @@ void UnkMotion_8022F058::Impl::SetPlacement(const Vec3f *position, const Vec3f *
     }
 }
 
-void UnkMotion_8022F058::Impl::Update(float dt) {
+void UnkMotion_8022F058::Impl::fn_8022FE50(float dt) {
     boost::shared_ptr<CharInfo> rider = m_owner->fn_801B67C4().lock();
     float speed;
     if (rider.get() != 0) {
@@ -440,7 +440,7 @@ void UnkMotion_8022F058::Impl::Update(float dt) {
             fn_80039B94(part->m_clump, dt, -1.0f);
         }
     }
-    UpdateNodes();
+    fn_8022F0B8();
     fn_8022F9CC();
     if (m_fadeSource != 0) {
         m_fade = *m_fadeSource;
@@ -476,11 +476,11 @@ void UnkMotion_8022F058::Impl::SetMotion(int motion, float blend) {
     }
 }
 
-const Mtx34f *UnkMotion_8022F058::Impl::GetFrame(int index) {
+const Mtx34f *UnkMotion_8022F058::Impl::fn_8022FCE8(int index) {
     return &m_nodes[index].m_matrix;
 }
 
-float UnkMotion_8022F058::Impl::GetMotionTime() const {
+float UnkMotion_8022F058::Impl::fn_8022FCA4() const {
     _stMtnPlayWork *work = m_parts[0].m_motion;
     if (work != 0) {
         UnkMotionFrames_80415D40 frames;
@@ -490,7 +490,7 @@ float UnkMotion_8022F058::Impl::GetMotionTime() const {
     return 0.0f;
 }
 
-void UnkMotion_8022F058::Impl::Hide() {
+void UnkMotion_8022F058::Impl::fn_8022FC24() {
     if (!m_flags.Test(0)) {
         for (int i = 0; i < m_partCount; i++) {
             RpClump *clump = m_parts[i].m_clump;
@@ -502,7 +502,7 @@ void UnkMotion_8022F058::Impl::Hide() {
     }
 }
 
-void UnkMotion_8022F058::Impl::Show() {
+void UnkMotion_8022F058::Impl::fn_8022FBA4() {
     if (m_flags.Test(0)) {
         for (int i = 0; i < m_partCount; i++) {
             RpClump *clump = m_parts[i].m_clump;
@@ -514,7 +514,7 @@ void UnkMotion_8022F058::Impl::Show() {
     }
 }
 
-bool UnkMotion_8022F058::Impl::HasEnded() {
+bool UnkMotion_8022F058::Impl::fn_8022FB54() {
     _stMtnPlayWork *work = m_parts[0].m_motion;
     if (work != 0 && fn_80416F28(work, 0, 3, 1) != 0) {
         return true;
@@ -522,7 +522,7 @@ bool UnkMotion_8022F058::Impl::HasEnded() {
     return false;
 }
 
-void UnkMotion_8022F058::Impl::SetFade(const UnkClumpFade_80027D5C *source) {
+void UnkMotion_8022F058::Impl::fn_8022FB20(const UnkClumpFade_80027D5C *source) {
     m_fadeSource = source;
     if (m_fadeSource == 0) {
         m_fade.ResetValues();
@@ -546,7 +546,7 @@ void UnkMotion_8022F058::Impl::fn_8022F9CC() {
                 if (frames.m_frames[2] >= 0) {
                     frames.m_frames[2] += m_riderMotionBase;
                 }
-                rider->PushCommand(new Player::SetExternalMotionCommand(frames.m_frames, 4, m_blend));
+                rider->vf_0x10(new Player::SetExternalMotionCommand(frames.m_frames, 4, m_blend));
             }
         } else {
             m_riderState = -1;
@@ -584,23 +584,23 @@ void UnkMotion_8022F058::Impl::fn_8022F7BC(_stMtnPlayWork *work) {
             break;
         }
         }
-        if (m_callback.IsSet()) {
+        if (m_callback.fn_8022F998()) {
             Vehicle::MotionEventArgs args;
             args.m_event = event;
             args.m_value = data;
-            m_callback.Call(args);
+            m_callback.fn_8022F96C(args);
         }
     }
 }
 
 
-void UnkMotion_8022F058::Impl::LoadParts(s32 slot, const BirdMotionTable *table) {
+void UnkMotion_8022F058::Impl::fn_8022F54C(s32 slot, const UnkBirdMotionTable_8022F058 *table) {
     m_partCount = table->m_setCount;
     m_parts.reset(new Part[m_partCount]);
     void *manager = fn_800122D4();
     UnkStage_8003A840 *stage = fn_8003A840();
     for (int i = 0; i < m_partCount; i++) {
-        const BirdMotionSet *set = &table->m_sets[i];
+        const UnkBirdMotionSet_8022F2DC *set = &table->m_sets[i];
         Part *part = &m_parts[i];
         RpClump *model = fn_8001277C(manager, slot, set->m_file);
         if (model != 0) {
@@ -615,11 +615,11 @@ void UnkMotion_8022F058::Impl::LoadParts(s32 slot, const BirdMotionTable *table)
                 part->m_attach = m_frame;
             }
         }
-        SetupPart(slot, part, set);
+        fn_8022F2DC(slot, part, set);
     }
 }
 
-void UnkMotion_8022F058::Impl::DestroyParts() {
+void UnkMotion_8022F058::Impl::fn_8022F4A4() {
     for (int i = 0; i < m_partCount; i++) {
         Part *part = &m_parts[i];
         if (part->m_updater != 0) {
@@ -640,7 +640,7 @@ void UnkMotion_8022F058::Impl::DestroyParts() {
     }
 }
 
-void UnkMotion_8022F058::Impl::SetupPart(s32 slot, Part *part, const BirdMotionSet *set) {
+void UnkMotion_8022F058::Impl::fn_8022F2DC(s32 slot, Part *part, const UnkBirdMotionSet_8022F2DC *set) {
     part->m_motionCount = set->m_entryCount;
     part->m_motions.reset(new Motion[part->m_motionCount]);
     if (part->m_motionCount > 0) {
@@ -663,7 +663,7 @@ void UnkMotion_8022F058::Impl::SetupPart(s32 slot, Part *part, const BirdMotionS
     }
 }
 
-void UnkMotion_8022F058::Impl::CreateNodes(const BirdMotionTable *table) {
+void UnkMotion_8022F058::Impl::fn_8022F154(const UnkBirdMotionTable_8022F058 *table) {
     m_nodeCount = table->m_idCount;
     m_nodes.reset(new Node[m_nodeCount]);
     if (m_nodeCount > 0) {
@@ -673,7 +673,7 @@ void UnkMotion_8022F058::Impl::CreateNodes(const BirdMotionTable *table) {
     }
 }
 
-void UnkMotion_8022F058::Impl::UpdateNodes() {
+void UnkMotion_8022F058::Impl::fn_8022F0B8() {
     for (int i = 0; i < m_nodeCount; i++) {
         if (m_nodes[i].m_frame != 0) {
             AssignMatrix(m_nodes[i].m_matrix, fn_802C8068(m_nodes[i].m_frame));
@@ -681,7 +681,7 @@ void UnkMotion_8022F058::Impl::UpdateNodes() {
     }
 }
 
-UnkMotion_8022F058::UnkMotion_8022F058(CharInfo *owner, int kind, const BirdMotionTable *table)
+UnkMotion_8022F058::UnkMotion_8022F058(CharInfo *owner, int kind, const UnkBirdMotionTable_8022F058 *table)
     : m_impl(new Impl(static_cast<Vehicle::TVehicleBase *>(owner), kind, table)) {}
 
 UnkMotion_8022F058::~UnkMotion_8022F058() {}
@@ -695,11 +695,11 @@ UnkMotion_8022F058::Impl *fn_8022ECB4(UnkMotion_8022F058 *motion);
 int fn_8022EF0C(UnkMotion_8022F058 *motion);
 
 void fn_8022EF78(UnkMotion_8022F058 *motion, const Vec3f *position, const Vec3f *rotation) {
-    motion->m_impl->SetPlacement(position, rotation);
+    motion->m_impl->fn_802300C8(position, rotation);
 }
 
 void fn_8022EF54(UnkMotion_8022F058 *motion, float dt) {
-    motion->m_impl->Update(dt);
+    motion->m_impl->fn_8022FE50(dt);
 }
 
 void fn_8022EF30(UnkMotion_8022F058 *motion, int motionId, float blend) {
@@ -712,11 +712,11 @@ int fn_8022EF0C(UnkMotion_8022F058 *motion) {
 }
 
 void *fn_8022EEE8(UnkMotion_8022F058 *motion, int index) {
-    return (void *)motion->m_impl->GetFrame(index);
+    return (void *)motion->m_impl->fn_8022FCE8(index);
 }
 
 float fn_8022EEC4(const UnkMotion_8022F058 *motion) {
-    return motion->m_impl->GetMotionTime();
+    return motion->m_impl->fn_8022FCA4();
 }
 
 /* Sets and unsets the event callback. */
@@ -725,7 +725,7 @@ void fn_8022ED14(UnkMotion_8022F058 *motion, const Vehicle::MotionEventCallback 
 }
 
 void fn_8022ECBC(UnkMotion_8022F058 *motion) {
-    motion->m_impl->m_callback.Clear();
+    motion->m_impl->m_callback.fn_8022ECE4();
 }
 
 UnkMotion_8022F058::Impl *fn_8022ECB4(UnkMotion_8022F058 *motion) {
@@ -733,19 +733,19 @@ UnkMotion_8022F058::Impl *fn_8022ECB4(UnkMotion_8022F058 *motion) {
 }
 
 void fn_8022EC90(UnkMotion_8022F058 *motion) {
-    motion->m_impl->Hide();
+    motion->m_impl->fn_8022FC24();
 }
 
 void fn_8022EC6C(UnkMotion_8022F058 *motion) {
-    motion->m_impl->Show();
+    motion->m_impl->fn_8022FBA4();
 }
 
 bool fn_8022EC48(UnkMotion_8022F058 *motion) {
-    return motion->m_impl->HasEnded();
+    return motion->m_impl->fn_8022FB54();
 }
 
 void fn_8022EC24(UnkMotion_8022F058 *motion, void *arg) {
-    motion->m_impl->SetFade(static_cast<const UnkClumpFade_80027D5C *>(arg));
+    motion->m_impl->fn_8022FB20(static_cast<const UnkClumpFade_80027D5C *>(arg));
 }
 
 }

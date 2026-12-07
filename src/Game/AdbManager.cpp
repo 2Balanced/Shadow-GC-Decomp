@@ -124,7 +124,7 @@ class UnkAdbManager_80013BC4 {
 };
 SIZE_ASSERT(UnkAdbManager_80013BC4, 0x10);
 
-static UnkTextureChangeParam_8004F22C s_params[32];
+static UnkTextureChangeParam_8004F22C lbl_80573BB8[32];
 // lbl_805EE1E8: param count
 static s32 lbl_805EE1E8;
 
@@ -232,8 +232,8 @@ static RpMaterial *fn_8004FC34(RpMaterial *material, void *data) {
     UnkTextureAnimHolder_8004F22C *node = (UnkTextureAnimHolder_8004F22C *)data;
     for (; node != 0; node = node->m_next) {
         if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && lbl_805EE1E8 < 31) {
-            s_params[lbl_805EE1E8].m_material = material;
-            s_params[lbl_805EE1E8].m_holder = node;
+            lbl_80573BB8[lbl_805EE1E8].m_material = material;
+            lbl_80573BB8[lbl_805EE1E8].m_holder = node;
             lbl_805EE1E8++;
         }
     }
@@ -255,7 +255,7 @@ extern "C" UnkHandle_80045A98 fn_8004FB78(UnkAdbManager_80013BC4 *manager, RpWor
     return fn_8004F930(manager, name, parent);
 }
 
-static RpAtomic *AddAtomic(RpAtomic *atomic, void *data) {
+static RpAtomic *fn_8004FAA4(RpAtomic *atomic, void *data) {
     RpGeometry *geometry = atomic->m_geometry;
     if (geometry == 0) {
         return atomic;
@@ -269,8 +269,8 @@ static RpAtomic *AddAtomic(RpAtomic *atomic, void *data) {
                 UnkTextureAnimHolder_8004F22C *node = (UnkTextureAnimHolder_8004F22C *)data;
                 for (; node != 0; node = node->m_next) {
                     if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && lbl_805EE1E8 < 31) {
-                        s_params[lbl_805EE1E8].m_material = material;
-                        s_params[lbl_805EE1E8].m_holder = node;
+                        lbl_80573BB8[lbl_805EE1E8].m_material = material;
+                        lbl_80573BB8[lbl_805EE1E8].m_holder = node;
                         lbl_805EE1E8++;
                     }
                 }
@@ -287,9 +287,9 @@ extern "C" UnkHandle_80045A98 fn_8004F9E8(UnkAdbManager_80013BC4 *manager, RpClu
     }
     lbl_805EE1E8 = 0;
     if (data != 0) {
-        fn_80456C54(clump, AddAtomic, data);
+        fn_80456C54(clump, fn_8004FAA4, data);
     } else {
-        fn_80456C54(clump, AddAtomic, manager->m_head);
+        fn_80456C54(clump, fn_8004FAA4, manager->m_head);
     }
     return fn_8004F930(manager, name, parent);
 }
@@ -305,7 +305,7 @@ extern "C" void fn_8004F99C(UnkAdbManager_80013BC4 *manager, UnkHandle_80045A98 
 /* Creates a TTextureChange task for the table. */
 extern "C" UnkHandle_80045A98 fn_8004F930(UnkAdbManager_80013BC4 *manager, const char *name, Task *parent) {
     if (lbl_805EE1E8 != 0) {
-        return fn_8004F678(s_params, lbl_805EE1E8, name, parent);
+        return fn_8004F678(lbl_80573BB8, lbl_805EE1E8, name, parent);
     }
     const UnkHandle_80045A98 &none = UnkHandle_80045A98();
     return none;

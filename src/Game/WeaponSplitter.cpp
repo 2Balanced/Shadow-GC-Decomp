@@ -12,7 +12,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -25,7 +25,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo *info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 *info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Sets up the pick-up item of weapon type type (behaviour inferred). */
@@ -46,18 +46,18 @@ class Splitter : public Weapon::WeaponLaserBase {
   public:
     Splitter(const boost::weak_ptr<CharInfo> &owner, const UnkWeaponEffectSet_80063428 *effects);
     virtual ~Splitter();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Fires the bullet of info (name inferred). */
-    float Shoot(ShotInfo &info);
+    float fn_80225994(UnkShotInfo_80051D10 &info);
     /* Plays the firing sound and muzzle flash (name inferred). */
-    void PlayFireEffect();
+    void fn_802258F8();
 
-    static Weapon::WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Weapon::Item *CreateItem();
+    static Weapon::WeaponBase *fn_802257F4(const boost::weak_ptr<CharInfo> &owner);
+    static Weapon::Item *fn_802257B4();
 };
 SIZE_ASSERT(Splitter, 0x48);
 
@@ -71,7 +71,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804F1334[] = {
     {0x6C, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F1340[] = {
     {-1, 0x2328, 0x17, -1, 0, 0},
     {0x251C, -1, 0x18, -1, 0, 0},
     {0x251C, -1, 0x19, 0x5D, lbl_804F1334, 1},
@@ -81,7 +81,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F6E80[] = {0x2329};
 
 // lbl_804F1388: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F1388 = {s_effects, 3, lbl_805F6E80, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804F1388 = {lbl_804F1340, 3, lbl_805F6E80, 1};
 
 // lbl_804F1398: item effects
 static const UnkWeaponEffect_80063428 lbl_804F1398[] = {
@@ -112,36 +112,36 @@ Splitter::~Splitter() {
     delete m_model;
 }
 
-void Splitter::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void Splitter::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void Splitter::Tick(float dt) {
-    Weapon::WeaponGunBase::Tick(dt);
+void Splitter::vf_0x10(float dt) {
+    Weapon::WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float Splitter::Fire(const Vec3f *aim) {
-    ShotInfo info = fn_80069424(this, m_model->fn_80063234(0), aim);
+float Splitter::vf_0x30(const Vec3f *aim) {
+    UnkShotInfo_80051D10 info = fn_80069424(this, m_model->fn_80063234(0), aim);
     info.m_callback = m_hitCallback;
-    return Shoot(info);
+    return fn_80225994(info);
 }
 
-float Splitter::FireAt(const Vec3f *aim, const Vec3f *target) {
-    ShotInfo info = fn_80069298(this, m_model->fn_80063234(0), aim, target);
+float Splitter::vf_0x34(const Vec3f *aim, const Vec3f *target) {
+    UnkShotInfo_80051D10 info = fn_80069298(this, m_model->fn_80063234(0), aim, target);
     info.m_callback = m_hitCallback;
-    return Shoot(info);
+    return fn_80225994(info);
 }
 
-float Splitter::Shoot(ShotInfo &info) {
+float Splitter::fn_80225994(UnkShotInfo_80051D10 &info) {
     fn_80051C34(0x1A, &info);
-    PlayFireEffect();
+    fn_802258F8();
     fn_8005EB94(1);
     return -1.0f;
 }
 
-void Splitter::PlayFireEffect() {
+void Splitter::fn_802258F8() {
     Vec3f position;
 
     const Mtx34f *muzzle = m_model->fn_80063234(0);
@@ -166,11 +166,11 @@ extern "C" void fn_80225844(void) {
     fn_80051C80(0x1A);
 }
 
-Weapon::WeaponBase *Splitter::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Splitter::fn_802257F4(const boost::weak_ptr<CharInfo> &owner) {
     return new Splitter(owner, &lbl_804F1388);
 }
 
-Weapon::Item *Splitter::CreateItem() {
+Weapon::Item *Splitter::fn_802257B4() {
     return new Weapon::Item(&lbl_804F13E0);
 }
 
@@ -179,6 +179,6 @@ UnkWeaponTaskInfo lbl_80546480 = {
 };
 
 UnkWeaponTypeInfo lbl_805464A4 = {
-    s_taskName, Splitter::Instantiate, Splitter::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Splitter::fn_802257F4, Splitter::fn_802257B4, 0, Span(1.0f), Span(5.0f),
     0x14, 3, 0x2003, 0.5f, 0.4f, 0,
 };

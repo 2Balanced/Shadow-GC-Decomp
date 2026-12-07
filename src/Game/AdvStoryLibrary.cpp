@@ -26,10 +26,10 @@ using Chao::CSD::CScene;
 using Chao::CSD::CTexList;
 using Chao::CSD::RCPtr;
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in TGi.h). */
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in TGi.h). */
 namespace Chao {
 namespace CSD {
-class CProject;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
 
@@ -102,12 +102,12 @@ class UnkManager_801E5D48;
 extern "C" {
 /* The CSD project cache (Game/AdvCsdCache.cpp; behaviour inferred). */
 void *fn_801E5F0C(void);
-Chao::CSD::CProject *fn_802B5504(void *cache, const char *file);
-bool fn_802B5434(void *cache, Chao::CSD::CProject *project);
+Chao::CSD::UnkCProject_8003E808 *fn_802B5504(void *cache, const char *file);
+bool fn_802B5434(void *cache, Chao::CSD::UnkCProject_8003E808 *project);
 void fn_802B57FC(void *cache);
 /* Projects (behaviour inferred; see Game/TGi.h). */
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-RCPtr<CTexList> fn_8036C628(Chao::CSD::CProject *project);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+RCPtr<CTexList> fn_8036C628(Chao::CSD::UnkCProject_8003E808 *project);
 /* Scenes and nodes (behaviour inferred): a node by name, hiding a node, its pattern, the colour of
  * one of its corners, restoring that colour, and three calls on its colour as a whole. */
 RCPtr<CNode> fn_803666B4(CScene *scene, const char *name);
@@ -164,7 +164,7 @@ int fn_802B7CE0(void);
 static const char *lbl_805EBEC8 = "csdFiles/Story_Library";
 
 /* The scenes of the project. */
-static const char *const s_sceneNames[7] = {
+static const char *const lbl_804FEB5C[7] = {
     "Background", "StoryRoute", "SRIconsBG", "Window", "PageNumber", "WindowLib", "Buttons",
 };
 
@@ -187,17 +187,17 @@ class Impl {
     Impl(int library);
     ~Impl();
 
-    bool Tick();
-    bool Draw();
+    bool fn_802BC91C();
+    bool fn_802BBA0C();
 
-    void Start();
+    void fn_802BC890();
     void fn_802BC468();
     void fn_802BBD48();
-    void StartStory();
-    void Close();
+    void fn_802BBCB8();
+    void fn_802BBBB8();
     void fn_802BBB2C();
-    bool Load();
-    void SetupNodes();
+    bool fn_802BB7F8();
+    void fn_802BB5EC();
     void fn_802BB45C();
     void fn_802BB4C4();
     void fn_802BB584();
@@ -216,7 +216,7 @@ class Impl {
     /* 0x000 */ s32 m_state; /* 0 opening, 1 menu, 2 library, 3 starting, 4 closing, 5 synopsis */
     /* 0x004 */ s32 field_0x4;
     /* 0x008 */ s32 m_step;
-    /* 0x00C */ Chao::CSD::CProject *m_project;
+    /* 0x00C */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x010 */ UnkCsdSceneSet_8003D5D8 m_scenes;
     /* 0x01C */ u8 m_busy;
     /* 0x01D */ u8 m_library;
@@ -236,7 +236,7 @@ class Phase : public AdvBase {
     Phase(int library);
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -299,10 +299,10 @@ Impl::Impl(int library) : m_state(0), m_library(library), m_cursor(0), m_ending(
 
 Impl::~Impl() {}
 
-bool Impl::Tick() {
+bool Impl::fn_802BC91C() {
     switch (m_state) {
     case 0:
-        Start();
+        fn_802BC890();
         break;
     case 1:
         fn_802BC468();
@@ -311,10 +311,10 @@ bool Impl::Tick() {
         fn_802BBD48();
         break;
     case 3:
-        StartStory();
+        fn_802BBCB8();
         break;
     case 4:
-        Close();
+        fn_802BBBB8();
         break;
     case 5:
         fn_802BBB2C();
@@ -325,9 +325,9 @@ bool Impl::Tick() {
     return true;
 }
 
-void Impl::Start() {
-    if (Load()) {
-        SetupNodes();
+void Impl::fn_802BC890() {
+    if (fn_802BB7F8()) {
+        fn_802BB5EC();
         if (m_library) {
             m_state = 2;
             m_step = 0;
@@ -346,22 +346,22 @@ void Impl::Start() {
 void Impl::fn_802BC468() {
     switch (m_step) {
     case 0:
-        fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[3], true);
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("StoryOpen", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
-        fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("StoryOpen", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("StoryOpen", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[6])->Play("DefaultAnim", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[6], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[3], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[0])->fn_8003DA58("StoryOpen", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[0], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003DA58("StoryOpen", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003DA58("StoryOpen", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[6])->fn_8003DA58("DefaultAnim", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[6], true);
         if (fn_802BB430()) {
             m_cursor = 1;
         }
         m_step = 1;
         break;
     case 1:
-        if (fn_8003DBB0(fn_8003CEAC(&m_scenes, s_sceneNames[3]))) {
-            fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Select", 2);
+        if (fn_8003DBB0(fn_8003CEAC(&m_scenes, lbl_804FEB5C[3]))) {
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Select", 2);
             m_step = 2;
         }
         break;
@@ -457,31 +457,31 @@ void Impl::fn_802BBD48() {
         if (m_library) {
             m_cursor = 2;
             fn_802BB190();
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("LibraryOpen", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
-            fn_8003CEAC(&m_scenes, s_sceneNames[6])->Play("DefaultAnim", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[6], true);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[0])->fn_8003DA58("LibraryOpen", 1);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[0], true);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[6])->fn_8003DA58("DefaultAnim", 1);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[6], true);
             fn_802C839C(fn_801E5CA8(), 4);
         } else {
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("LibraryOpen", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Close", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[0])->fn_8003DA58("LibraryOpen", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Close", 1);
         }
-        fn_8003CEAC(&m_scenes, s_sceneNames[5])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[5], true);
-        fn_8003CEAC(&m_scenes, s_sceneNames[4])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[4], true);
-        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "R2").Get(), 1);
-        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "L1").Get(), 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("LibraryOpen", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[1], true);
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("LibraryOpen", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[2], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[5])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[5], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[4], true);
+        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "R2").Get(), 1);
+        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "L1").Get(), 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003DA58("LibraryOpen", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[1], true);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003DA58("LibraryOpen", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[2], true);
         m_library = 0;
         m_repeatWait = 0;
         m_step = 1;
         break;
     case 1:
-        if (fn_8003DBB0(fn_8003CEAC(&m_scenes, s_sceneNames[5]))) {
+        if (fn_8003DBB0(fn_8003CEAC(&m_scenes, lbl_804FEB5C[5]))) {
             m_step = 2;
         }
         break;
@@ -514,8 +514,8 @@ void Impl::fn_802BBD48() {
                 m_ending -= 8;
                 m_repeatWait = 2;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
-                fn_8003CEAC(&m_scenes, s_sceneNames[4])->Reset();
-                fn_8003CEAC(&m_scenes, s_sceneNames[4])->Play("arrowL", 1);
+                fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003D9B0();
+                fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003DA58("arrowL", 1);
             }
         } else if (fn_802B7D00(8, 4)) {
             if (m_page < m_pageCount) {
@@ -526,30 +526,30 @@ void Impl::fn_802BBD48() {
                 }
                 m_repeatWait = 2;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
-                fn_8003CEAC(&m_scenes, s_sceneNames[4])->Reset();
-                fn_8003CEAC(&m_scenes, s_sceneNames[4])->Play("arrowR", 1);
+                fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003D9B0();
+                fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003DA58("arrowR", 1);
             }
         } else if (fn_802B7D5C(2, 4)) {
-            fn_8003CEAC(&m_scenes, s_sceneNames[5])->Play("Close", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[4])->Play("Close", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("LibraryClose", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("LibraryClose", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("StoryOpen", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Open", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[3], true);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[5])->fn_8003DA58("Close", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003DA58("Close", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003DA58("LibraryClose", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003DA58("LibraryClose", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[0])->fn_8003DA58("StoryOpen", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Open", 1);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[3], true);
             m_step = 3;
             fn_801D560C(fn_80053164(), 0xE004, 0, 0);
         }
         break;
     case 3:
         if (!m_busy) {
-            fn_8003C8D8(&m_scenes, s_sceneNames[5], false);
-            fn_8003C8D8(&m_scenes, s_sceneNames[4], false);
-            fn_8003C8D8(&m_scenes, s_sceneNames[1], false);
-            fn_8003C8D8(&m_scenes, s_sceneNames[2], false);
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("StoryOpen", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("StoryOpen", 1);
-            fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Select", 2);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[5], false);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[4], false);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[1], false);
+            fn_8003C8D8(&m_scenes, lbl_804FEB5C[2], false);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003DA58("StoryOpen", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003DA58("StoryOpen", 1);
+            fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Select", 2);
             m_state = 1;
             m_step = 2;
         }
@@ -559,7 +559,7 @@ void Impl::fn_802BBD48() {
     fn_802BA838();
 }
 
-void Impl::StartStory() {
+void Impl::fn_802BBCB8() {
     switch (m_step) {
     case 0:
         fn_80173878(1, 1, 1.0f);
@@ -576,13 +576,13 @@ void Impl::StartStory() {
     }
 }
 
-void Impl::Close() {
+void Impl::fn_802BBBB8() {
     switch (m_step) {
     case 0:
-        fn_8003CEAC(&m_scenes, s_sceneNames[3])->Play("Close", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("StoryClose", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("StoryClose", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("StoryClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003DA58("Close", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[0])->fn_8003DA58("StoryClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003DA58("StoryClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003DA58("StoryClose", 1);
         m_step = 2;
         break;
     case 1:
@@ -613,7 +613,7 @@ void Impl::fn_802BBB2C() {
     }
 }
 
-bool Impl::Draw() {
+bool Impl::fn_802BBA0C() {
     if (!fn_802B5434(fn_801E5F0C(), m_project)) {
         return false;
     }
@@ -634,18 +634,18 @@ bool Impl::Draw() {
     return true;
 }
 
-bool Impl::Load() {
+bool Impl::fn_802BB7F8() {
     m_project = fn_802B5504(fn_801E5F0C(), lbl_805EBEC8);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 project = fn_8036D598(m_project, 0);
-        fn_8003CEF8(&m_scenes, project, s_sceneNames, 7);
+        fn_8003CEF8(&m_scenes, project, lbl_804FEB5C, 7);
         m_effect = boost::shared_ptr<AdvCsdEffect>(new AdvCsdEffect(project));
         return true;
     }
     return false;
 }
 
-void Impl::SetupNodes() {
+void Impl::fn_802BB5EC() {
     fn_8003CE5C(&m_scenes);
     const char *lines[55] = {
         "hsline10",    "hsline9",     "hsline8",     "hsline7",     "hsline6",     "hsline5",
@@ -660,13 +660,13 @@ void Impl::SetupNodes() {
         "line504-604",
     };
     for (int i = 0; i < 55; i++) {
-        m_routeLines[i] = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), lines[i]);
+        m_routeLines[i] = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[1])->fn_8003CBEC().Get(), lines[i]);
     }
     if (fn_802B7CC0()) {
         RCPtr<CNode> node;
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[6])->GetScene().Get(), "select_btn");
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[6])->fn_8003CBEC().Get(), "select_btn");
         fn_8036AD14(node.Get(), 3);
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[6])->GetScene().Get(), "exit_btn");
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[6])->fn_8003CBEC().Get(), "exit_btn");
         fn_8036AD14(node.Get(), 3);
     }
 }
@@ -735,15 +735,15 @@ bool Impl::fn_802BB3E4() {
  * guard, which retail does not. */
 // lbl_805EBECC: disabled color
 static u32 lbl_805EBECC = 0x555555FF;
-static u32 s_color = 0x990000FF;
-static u32 s_frameColor = 0xFFFFFFFF;
+static u32 lbl_805EBED0 = 0x990000FF;
+static u32 lbl_805EBED4 = 0xFFFFFFFF;
 // lbl_80557910: menu nodes
 static const char *lbl_80557910[4] = {"new", "continue", "library", "laststory"};
 
 // fn_802BB190: show menu
 void Impl::fn_802BB190() {
     for (int i = 0; i < 4; i++) {
-        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[3])->GetScene().Get(), lbl_80557910[i]);
+        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[3])->fn_8003CBEC().Get(), lbl_80557910[i]);
         bool disabled = false;
         switch (i) {
         case 1:
@@ -768,13 +768,13 @@ void Impl::fn_802BB190() {
             if (disabled) {
                 fn_8036AC60(node.Get(), corner, &lbl_805EBECC);
             } else if (i != m_cursor) {
-                fn_8036AC60(node.Get(), corner, &s_color);
+                fn_8036AC60(node.Get(), corner, &lbl_805EBED0);
             } else {
                 fn_8036AC3C(node.Get(), corner);
             }
         }
         if (i != m_cursor && m_step == 2) {
-            fn_8036ACCC(node.Get(), &s_frameColor);
+            fn_8036ACCC(node.Get(), &lbl_805EBED4);
         } else {
             fn_8036ACA8(node.Get());
         }
@@ -813,7 +813,7 @@ void Impl::fn_802BABD4() {
     for (i = 5; i < 27; i++) {
         fn_800B74B4();
         sprintf(name, "%04d", lbl_804C4A18[i].m_id);
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
         for (corner = 0; corner < 4; corner++) {
             fn_8036AC60(node.Get(), corner, &lbl_805EBEDC);
         }
@@ -821,7 +821,7 @@ void Impl::fn_802BABD4() {
     }
     for (i = 0; i < 10; i++) {
         sprintf(name, "%d", i + 1);
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
         for (corner = 0; corner < 4; corner++) {
             fn_8036AC60(node.Get(), corner, &lbl_805EBEE0);
         }
@@ -854,7 +854,7 @@ void Impl::fn_802BABD4() {
             save->m_stages[i].m_missions[2].m_cleared) {
             fn_800B74B4();
             sprintf(name, "%04d", lbl_804C4A18[i].m_id);
-            node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+            node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
             for (corner = 0; corner < 4; corner++) {
                 fn_8036AC60(node.Get(), corner, &lbl_805EBEEC);
             }
@@ -864,7 +864,7 @@ void Impl::fn_802BABD4() {
     for (i = 0; i < 10; i++) {
         if (fn_800BBDD8(save->m_keys, i)) {
             sprintf(name, "%d", i + 1);
-            node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+            node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
             for (corner = 0; corner < 4; corner++) {
                 fn_8036AC60(node.Get(), corner, &lbl_805EBEF0);
             }
@@ -876,11 +876,11 @@ void Impl::fn_802BABD4() {
 // fn_802BAA2C: show last route
 void Impl::fn_802BAA2C() {
     if (m_cursor == 1) {
-        fn_8003C8D8(&m_scenes, s_sceneNames[1], true);
-        fn_8003C8D8(&m_scenes, s_sceneNames[2], true);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[1], true);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[2], true);
     } else {
-        fn_8003C8D8(&m_scenes, s_sceneNames[1], false);
-        fn_8003C8D8(&m_scenes, s_sceneNames[2], false);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[1], false);
+        fn_8003C8D8(&m_scenes, lbl_804FEB5C[2], false);
         return;
     }
     fn_802BABD4();
@@ -893,7 +893,7 @@ void Impl::fn_802BAA2C() {
         char name[12];
         fn_800B74B4();
         sprintf(name, "%04d", lbl_804C4A18[stage].m_id);
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
         if (node.Get() != 0) {
             fn_8036AD14(node.Get(), 1);
         }
@@ -915,11 +915,11 @@ void Impl::fn_802BA838() {
                 char name[12];
                 for (int j = 0; j < 6; j++) {
                     sprintf(name, "%04d", route[j] + (j + 1) * 100);
-                    node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+                    node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
                     fn_8036AD14(node.Get(), 1);
                 }
                 sprintf(name, "%d", route[6] + 1);
-                node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+                node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[2])->fn_8003CBEC().Get(), name);
                 fn_8036AD14(node.Get(), 2);
                 break;
             }
@@ -980,18 +980,18 @@ static u32 lbl_805EBF10 = 0xFFFFFFFF;
 // fn_802BA1CC: show page numbers
 void Impl::fn_802BA1CC() {
     RCPtr<CNode> node;
-    node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "number_ll");
+    node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "number_ll");
     fn_8036AD14(node.Get(), m_page / 10);
-    node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "number_lr");
+    node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "number_lr");
     fn_8036AD14(node.Get(), m_page % 10);
-    node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "number_rl");
+    node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "number_rl");
     fn_8036AD14(node.Get(), m_pageCount / 10);
-    node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "number_rr");
+    node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "number_rr");
     fn_8036AD14(node.Get(), m_pageCount % 10);
     RCPtr<CNode> right;
     RCPtr<CNode> left;
-    left = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "arrow_left");
-    right = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[4])->GetScene().Get(), "arrow_right");
+    left = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "arrow_left");
+    right = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FEB5C[4])->fn_8003CBEC().Get(), "arrow_right");
     if (left.Get() != 0 && right.Get() != 0) {
         int corner;
         if (m_pageCount == 1) {
@@ -1065,11 +1065,11 @@ Phase::Phase(int library) : m_impl(new Impl(library)) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_802BC91C();
 }
 
-bool Phase::Draw() {
-    return m_impl->Draw();
+bool Phase::vf_0x10() {
+    return m_impl->fn_802BBA0C();
 }
 
 } // namespace StoryLibrary

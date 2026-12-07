@@ -29,8 +29,8 @@ class EffectLaunchInfo;
 
 /* The boss's settings (struct name inferred), at 0x74 in DevilDoomVarParam: constants that its
  * out-of-line constructor (0x8030C86C) sets. Offsets are relative to the struct. */
-struct DevilDoomSettings {
-    DevilDoomSettings();
+struct UnkDevilDoomSettings_8030C86C {
+    UnkDevilDoomSettings_8030C86C();
 
     /* 0x000 */ float field_0x0;
     /* 0x004 */ float field_0x4; /* a speed (DevilDoomModeCtrlUnit) */
@@ -103,14 +103,14 @@ struct DevilDoomSettings {
     /* 0x110 */ float field_0x110;
     /* 0x114 */ float field_0x114;
 };
-SIZE_ASSERT(DevilDoomSettings, 0x118);
+SIZE_ASSERT(UnkDevilDoomSettings_8030C86C, 0x118);
 
 /* An element of the parts below (struct name unknown): its empty constructor is out of line at
  * 0x8030C868. Each is the place of one of the boss's bits in its ring (member names inferred;
  * see Game/DevilDoomCtrlUnitBit.cpp). The vectors are plain floats, as Vec3f's empty
  * constructor would give the struct a constructor of its own. */
-struct UnkDevilDoomPartElement {
-    UnkDevilDoomPartElement() {}
+struct UnkDevilDoomPartElement_8030C868 {
+    UnkDevilDoomPartElement_8030C868() {}
 
     /* 0x00 */ float m_position[3]; /* in the ring */
     /* 0x0C */ float m_rotation[3];
@@ -120,20 +120,20 @@ struct UnkDevilDoomPartElement {
     /* 0x1E */ u8 m_alive;
     /* 0x1F */ u8 m_free;
 };
-SIZE_ASSERT(UnkDevilDoomPartElement, 0x20);
+SIZE_ASSERT(UnkDevilDoomPartElement_8030C868, 0x20);
 
 /* One of the three parts at 0x214 in DevilDoomVarParam (struct name unknown): the rings that
  * carry the boss's bits (member names inferred; see Game/DevilDoomCtrlUnitBit.cpp). */
-struct UnkDevilDoomPart {
+struct UnkDevilDoomPart_8030C820 {
     /* 0x000 */ float m_position[3];
     /* 0x00C */ float m_rotation[3];
     /* 0x018 */ float m_scale[3];
     /* 0x024 */ Mtx34f m_matrix;
     /* 0x054 */ float m_blend;
     /* 0x058 */ u8 m_closed;
-    /* 0x05C */ UnkDevilDoomPartElement m_places[8];
+    /* 0x05C */ UnkDevilDoomPartElement_8030C868 m_places[8];
 };
-SIZE_ASSERT(UnkDevilDoomPart, 0x15C);
+SIZE_ASSERT(UnkDevilDoomPart_8030C820, 0x15C);
 
 /* DevilDoomVarParam (class name from RTTI; vtable at 0x8055B808): the state of the Devil Doom
  * boss, at 0x38 in the boss task (Game/DevilDoom.cpp). */
@@ -142,7 +142,7 @@ class DevilDoomVarParam : public BossVarParam {
     DevilDoomVarParam();
     virtual ~DevilDoomVarParam();
 
-    /* 0x074 */ DevilDoomSettings m_settings;
+    /* 0x074 */ UnkDevilDoomSettings_8030C86C m_settings;
     /* 0x18C */ u8 m_fixed;
     /* 0x18D */ u8 field_0x18D;
     /* 0x18E */ u8 field_0x18E;
@@ -179,7 +179,7 @@ class DevilDoomVarParam : public BossVarParam {
     /* 0x204 */ float m_eyeAngle[2];
     /* 0x20C */ s32 field_0x20C;
     /* 0x210 */ s32 field_0x210;
-    /* 0x214 */ UnkDevilDoomPart m_parts[3];
+    /* 0x214 */ UnkDevilDoomPart_8030C820 m_parts[3];
     /* 0x628 */ s32 field_0x628;
     /* 0x62C */ float field_0x62C;
     /* 0x630 */ float field_0x630;
@@ -233,7 +233,7 @@ class DevilDoomCtrlUnit_CheckMotionAttribute : public DevilDoomCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_CheckMotionAttribute::Tick(dt);
     }
-    virtual void OnAttribute(u16 attribute, int value);
+    virtual void vf_0x10(u16 attribute, int value);
 };
 
 class DevilDoomCtrlUnit_Cloud : public DevilDoomCtrlUnit {
@@ -266,9 +266,9 @@ class DevilDoomCtrlUnit_WingControl : public DevilDoomCtrlUnit,
     DevilDoomCtrlUnit_WingControl(DevilDoomVarParam *param);
     virtual ~DevilDoomCtrlUnit_WingControl();
     virtual int Tick(float dt);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual void OnMotion(_stMtnCallbackParam &param);
-    void OnCommand(CharCommand &command);
+    void fn_80307888(CharCommand &command);
     float fn_80306FEC();
 
     /* 0x14 */ float m_open[2];
@@ -346,7 +346,7 @@ class DevilDoomCtrlUnit_FixLookCharCamera : public DevilDoomCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 };
 
 class DevilDoomCtrlUnit_Move : public DevilDoomCtrlUnit {
@@ -368,28 +368,28 @@ class DevilDoomCtrlUnit_AttackCallbackChest : public DevilDoomCtrlUnit_AttackCal
   public:
     DevilDoomCtrlUnit_AttackCallbackChest(DevilDoomVarParam *param, int index)
         : BossCtrlUnit(param), DevilDoomCtrlUnit_AttackCallback(param, index) {}
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class DevilDoomCtrlUnit_AttackCallbackEye : public DevilDoomCtrlUnit_AttackCallback {
   public:
     DevilDoomCtrlUnit_AttackCallbackEye(DevilDoomVarParam *param, int index)
         : BossCtrlUnit(param), DevilDoomCtrlUnit_AttackCallback(param, index) {}
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class DevilDoomCtrlUnit_AttackCallbackEyeL : public DevilDoomCtrlUnit_AttackCallbackEye {
   public:
     DevilDoomCtrlUnit_AttackCallbackEyeL(DevilDoomVarParam *param, int index)
         : BossCtrlUnit(param), DevilDoomCtrlUnit_AttackCallbackEye(param, index) {}
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class DevilDoomCtrlUnit_AttackCallbackEyeR : public DevilDoomCtrlUnit_AttackCallbackEye {
   public:
     DevilDoomCtrlUnit_AttackCallbackEyeR(DevilDoomVarParam *param, int index)
         : BossCtrlUnit(param), DevilDoomCtrlUnit_AttackCallbackEye(param, index) {}
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 /* The objects Devil Doom throws with psychokinesis. */
@@ -455,7 +455,7 @@ class DevilDoomModeCtrlUnit : public DevilDoomCtrlUnit, public BossModeCtrlUnit 
     DevilDoomModeCtrlUnit(DevilDoomVarParam *owner);
     virtual ~DevilDoomModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 #endif

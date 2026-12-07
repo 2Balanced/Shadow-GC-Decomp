@@ -95,7 +95,7 @@ namespace System {
  * behind CreateElement's, as in retail, and tools/tailcode.py moves the code to the end of
  * the unit (configure.py). */
 void EffectElement::operator delete(void *p) {
-    fn_8042A5D0()->Free(p);
+    fn_8042A5D0()->vf_0x14(p);
 }
 
 } // namespace System
@@ -171,7 +171,7 @@ extern "C" RwTexture *fn_804324C4(EffectManagerRW3 *manager, int id) {
             } else {
                 View(manager)->textures = node->next;
             }
-            ::Effect::System::fn_8042A5D0()->Free(node);
+            ::Effect::System::fn_8042A5D0()->vf_0x14(node);
             View(manager)->textureCount--;
             return texture;
         }
@@ -200,7 +200,7 @@ extern "C" void fn_804323F8(EffectManagerRW3 *manager) {
                 View(manager)->textures = next;
             }
             View(manager)->textureCount--;
-            ::Effect::System::fn_8042A5D0()->Free(node);
+            ::Effect::System::fn_8042A5D0()->vf_0x14(node);
         } else {
             node->refs--;
             prev = node;
@@ -217,7 +217,7 @@ extern "C" void fn_8043237C(EffectManagerRW3 *manager) {
             fn_804483E8(node->texture);
         }
         View(manager)->textureCount--;
-        ::Effect::System::fn_8042A5D0()->Free(node);
+        ::Effect::System::fn_8042A5D0()->vf_0x14(node);
     }
     View(manager)->textures = 0;
 }

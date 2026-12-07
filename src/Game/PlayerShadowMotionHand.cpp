@@ -56,7 +56,7 @@
  * register becomes retail's (r29/r30/r23); only that store's code differs (addi + stwx, 2 rows), so
  * the address must stay live to the end with one coalesced neighbour fewer, or be numbered among
  * the back end's temporaries (56.5..83.5). The address as a pointer local
- * (`MotionHandImpl *s = (MotionHandImpl *)((u32 *)this + i);`, s->m_anims[0]) gives loader and
+ * (`UnkMotionHandImpl_800B007C *s = (UnkMotionHandImpl_800B007C *)((u32 *)this + i);`, s->m_anims[0]) gives loader and
  * counter exactly and 7 rows (s numbered 36 as a local, 49 through an inline's result); the loop
  * body as an inline holding s is not expanded (43 rows). Casts on the other accesses, the bone
  * index or the bone id in locals change nothing. */
@@ -183,17 +183,17 @@ namespace Player {
 namespace Shadow {
 
 /* MotionHand's implementation (class name unknown). */
-class MotionHandImpl {
+class UnkMotionHandImpl_800B007C {
   public:
     /* A hand: its clump, its animation and what keeps the clump in step (names inferred). */
     struct Hand {
         Hand() : m_updater(0), m_clump(0), m_anim(0) {}
         ~Hand() {}
 
-        void Release();
-        bool Update(int index, const UnkMotionNode_800AA760 *node, const float *time);
-        void AddTo(UnkClumpList_8006CAE4 *list);
-        void Attach();
+        void fn_800B105C();
+        bool fn_800B0EAC(int index, const UnkMotionNode_800AA760 *node, const float *time);
+        void fn_800B0E74(UnkClumpList_8006CAE4 *list);
+        void fn_800B0DE4();
         void fn_80365958() {
             if (m_clump != 0) {
                 void *world = fn_8046256C(m_clump);
@@ -208,18 +208,18 @@ class MotionHandImpl {
         /* 0x8 */ _stMtnPlayWork *m_anim;
     };
 
-    MotionHandImpl(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files);
-    ~MotionHandImpl();
+    UnkMotionHandImpl_800B007C(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files);
+    ~UnkMotionHandImpl_800B007C();
 
-    void Update();
-    void AddTo(UnkClumpList_8006CAE4 *list);
-    void SetSlot(int slot);
+    void fn_800B0A7C();
+    void fn_800B0A1C(UnkClumpList_8006CAE4 *list);
+    void fn_800B08D4(int slot);
     void SetMotion(const UnkHandMotion_800B07FC *motion);
-    void Show();
-    void Hide();
+    void fn_800B07B8();
+    void fn_800B0740();
     void fn_800B05F4();
-    void Load();
-    void Unload();
+    void fn_800B0420();
+    void fn_800B0358();
 
     // fn_800B0038: get anims
     void fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right) {
@@ -250,21 +250,21 @@ class MotionHandImpl {
     /* 0x0FC */ RpClump *m_clumps[5];
     /* 0x110 */ _stMtnPlayWork *m_anims[5];
 };
-SIZE_ASSERT(MotionHandImpl, 0x124);
+SIZE_ASSERT(UnkMotionHandImpl_800B007C, 0x124);
 
 /* Deletes an implementation (name inferred; see checked_delete below). */
-inline void DeleteImpl(MotionHandImpl *impl) {
+inline void DeleteImpl(UnkMotionHandImpl_800B007C *impl) {
     delete impl;
 }
 
 } // namespace Shadow
 } // namespace Player
 
-/* Retail keeps boost::checked_delete<MotionHandImpl> out of line (0x800B02C0); this specialization
+/* Retail keeps boost::checked_delete<UnkMotionHandImpl_800B007C> out of line (0x800B02C0); this specialization
  * calls an inline helper, which gives retail's code and order (see docs/research-notes.md and
  * Game/Rocket.cpp). */
 namespace boost {
-template<> inline void checked_delete<Player::Shadow::MotionHandImpl>(Player::Shadow::MotionHandImpl *x) {
+template<> inline void checked_delete<Player::Shadow::UnkMotionHandImpl_800B007C>(Player::Shadow::UnkMotionHandImpl_800B007C *x) {
     Player::Shadow::DeleteImpl(x);
 }
 } // namespace boost
@@ -272,7 +272,7 @@ template<> inline void checked_delete<Player::Shadow::MotionHandImpl>(Player::Sh
 namespace Player {
 namespace Shadow {
 
-void MotionHandImpl::Hand::Release() {
+void UnkMotionHandImpl_800B007C::Hand::fn_800B105C() {
     if (m_clump != 0) {
         void *world = fn_8046256C(m_clump);
         if (world != 0) {
@@ -287,7 +287,7 @@ void MotionHandImpl::Hand::Release() {
     }
 }
 
-bool MotionHandImpl::Hand::Update(int index, const UnkMotionNode_800AA760 *node, const float *time) {
+bool UnkMotionHandImpl_800B007C::Hand::fn_800B0EAC(int index, const UnkMotionNode_800AA760 *node, const float *time) {
     if (m_updater == 0) {
         if (m_clump != 0) {
             RwFrame *frame = m_clump->frame;
@@ -319,7 +319,7 @@ bool MotionHandImpl::Hand::Update(int index, const UnkMotionNode_800AA760 *node,
     return false;
 }
 
-void MotionHandImpl::Hand::AddTo(UnkClumpList_8006CAE4 *list) {
+void UnkMotionHandImpl_800B007C::Hand::fn_800B0E74(UnkClumpList_8006CAE4 *list) {
     if (m_clump != 0) {
         fn_8006CAE4(list, &m_clump);
     }
@@ -336,7 +336,7 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
     }
 }
 
-void MotionHandImpl::Hand::Attach() {
+void UnkMotionHandImpl_800B007C::Hand::fn_800B0DE4() {
     if (m_clump != 0) {
         int area = fn_80169350(fn_80169364(m_clump));
         fn_8003A840(area);
@@ -347,27 +347,27 @@ void MotionHandImpl::Hand::Attach() {
     }
 }
 
-MotionHandImpl::MotionHandImpl(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
+UnkMotionHandImpl_800B007C::UnkMotionHandImpl_800B007C(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
     : m_player(player), m_time(-1.0f), m_blend(0.0f), m_motionBase(0), m_files(files), m_current(0) {
     for (int i = 0; i < 5; i++) {
         m_anims[i] = 0;
         m_clumps[i] = 0;
     }
-    Load();
-    SetSlot(0);
+    fn_800B0420();
+    fn_800B08D4(0);
     m_request = 0xF;
     m_shownPose = 0xF;
     SetPose(0, 0.0f);
 }
 
-MotionHandImpl::~MotionHandImpl() {
-    Unload();
+UnkMotionHandImpl_800B007C::~UnkMotionHandImpl_800B007C() {
+    fn_800B0358();
 }
 
 /* Copy propagation off: retail loads the player's motion into r3 and copies it to a saved register
  * after the null test (wave 41). */
 #pragma opt_propagation off
-void MotionHandImpl::Update() {
+void UnkMotionHandImpl_800B007C::fn_800B0A7C() {
     if (m_current != 0 && m_player->m_motion != 0) {
         PlayerMotion *motion = m_player->m_motion;
         bool done = false;
@@ -380,7 +380,7 @@ void MotionHandImpl::Update() {
             if (m_time >= 0.0f) {
                 fn_80416E20(hand->m_anim, 0, m_time);
             }
-            done |= hand->Update(i, nodes[i], *reinterpret_cast<float **>(m_player->field_0x60));
+            done |= hand->fn_800B0EAC(i, nodes[i], *reinterpret_cast<float **>(m_player->field_0x60));
         }
         m_time = -1.0f;
         if (done) {
@@ -390,10 +390,10 @@ void MotionHandImpl::Update() {
 }
 #pragma opt_propagation reset
 
-void MotionHandImpl::AddTo(UnkClumpList_8006CAE4 *list) {
+void UnkMotionHandImpl_800B007C::fn_800B0A1C(UnkClumpList_8006CAE4 *list) {
     if (m_current != 0) {
         for (int i = 0; i < 2; i++) {
-            m_current[i].AddTo(list);
+            m_current[i].fn_800B0E74(list);
         }
     }
 }
@@ -401,7 +401,7 @@ void MotionHandImpl::AddTo(UnkClumpList_8006CAE4 *list) {
 /* Copy propagation off and the two times assigned one by one (wave 41): retail stores them as
  * floats and copies the player's motion to a saved register after the null test. */
 #pragma opt_propagation off
-void MotionHandImpl::SetSlot(int slot) {
+void UnkMotionHandImpl_800B007C::fn_800B08D4(int slot) {
     Hand *hands = m_hands[slot];
     if (m_current != hands) {
         if (m_current != 0) {
@@ -410,8 +410,8 @@ void MotionHandImpl::SetSlot(int slot) {
         }
         m_current = hands;
         if (m_current != 0) {
-            m_current[0].Attach();
-            m_current[1].Attach();
+            m_current[0].fn_800B0DE4();
+            m_current[1].fn_800B0DE4();
             if (m_player->m_motion != 0) {
                 PlayerMotion *motion = m_player->m_motion;
                 float time[2];
@@ -421,12 +421,12 @@ void MotionHandImpl::SetSlot(int slot) {
                 nodes[0] = fn_800AA760(motion, 5);
                 nodes[1] = fn_800AA760(motion, 3);
                 for (int i = 0; i < 2; i++) {
-                    m_current[i].Update(i, nodes[i], time);
+                    m_current[i].fn_800B0EAC(i, nodes[i], time);
                 }
             }
         }
-        if (m_player->IsWeaponHidden()) {
-            Hide();
+        if (m_player->vf_0x3C()) {
+            fn_800B0740();
         }
     }
 }
@@ -435,9 +435,9 @@ void MotionHandImpl::SetSlot(int slot) {
 /* Restarts the current pose of both hands of slot 0 (name inferred). Retail's loop copies the
  * zeroed counter into the offset, as GC/2.7 does only for a loop in an inline function
  * (wave 41). */
-inline void RestartHands(MotionHandImpl *impl) {
+inline void RestartHands(UnkMotionHandImpl_800B007C *impl) {
     for (int i = 0; i < 2; i++) {
-        MotionHandImpl::Hand *hand = &impl->m_hands[0][i];
+        UnkMotionHandImpl_800B007C::Hand *hand = &impl->m_hands[0][i];
         if (hand->m_anim != 0) {
             fn_80416F28(hand->m_anim, 0, 0, 0);
             fn_80416F28(hand->m_anim, 0, 1, 0);
@@ -446,7 +446,7 @@ inline void RestartHands(MotionHandImpl *impl) {
 }
 
 /* The two motions are read first, right before left (wave 41). */
-void MotionHandImpl::SetMotion(const UnkHandMotion_800B07FC *motion) {
+void UnkMotionHandImpl_800B007C::SetMotion(const UnkHandMotion_800B07FC *motion) {
     u16 right = motion->m_right;
     u16 left = motion->m_left;
     m_pose = 0xE;
@@ -459,14 +459,14 @@ void MotionHandImpl::SetMotion(const UnkHandMotion_800B07FC *motion) {
     RestartHands(this);
 }
 
-void MotionHandImpl::Show() {
+void UnkMotionHandImpl_800B007C::fn_800B07B8() {
     if (m_current != 0) {
-        m_current[0].Attach();
-        m_current[1].Attach();
+        m_current[0].fn_800B0DE4();
+        m_current[1].fn_800B0DE4();
     }
 }
 
-void MotionHandImpl::Hide() {
+void UnkMotionHandImpl_800B007C::fn_800B0740() {
     if (m_current != 0) {
         m_current[0].fn_80365958();
         m_current[1].fn_80365958();
@@ -474,7 +474,7 @@ void MotionHandImpl::Hide() {
 }
 
 // fn_800B05F4: update pose
-void MotionHandImpl::fn_800B05F4() {
+void UnkMotionHandImpl_800B007C::fn_800B05F4() {
     if (m_shownPose != m_pose) {
         for (int i = 0; i < 2; i++) {
             Hand *hand = &m_hands[0][i];
@@ -498,7 +498,7 @@ void MotionHandImpl::fn_800B05F4() {
 }
 
 /* Gives hand its clump and animation and the updater that keeps them in step (name inferred). */
-inline void SetupHand(MotionHandImpl::Hand *hand, RpClump *clump, _stMtnPlayWork *anim) {
+inline void SetupHand(UnkMotionHandImpl_800B007C::Hand *hand, RpClump *clump, _stMtnPlayWork *anim) {
     hand->m_clump = clump;
     hand->m_anim = anim;
     if (hand->m_clump != 0 && hand->m_anim != 0) {
@@ -511,9 +511,9 @@ inline void SetupHand(MotionHandImpl::Hand *hand, RpClump *clump, _stMtnPlayWork
 /* Loads hand model i of the files with its animation (name inferred). s is the model's slot: its
  * clump and animation are s->m_clumps[0] and s->m_anims[0]; bone is the bone file index of the
  * model's animation, declared ahead of s for the register order (see the wave 54 note). */
-inline void LoadModel(MotionHandImpl *self, u32 i, void *loader, u32 *bones) {
+inline void LoadModel(UnkMotionHandImpl_800B007C *self, u32 i, void *loader, u32 *bones) {
     s32 bone;
-    MotionHandImpl *s = (MotionHandImpl *)((u32 *)self + i);
+    UnkMotionHandImpl_800B007C *s = (UnkMotionHandImpl_800B007C *)((u32 *)self + i);
     s->m_anims[0] = 0;
     if (self->m_files.m_set1[i].m_index >= 0) {
         s->m_clumps[0] = fn_8001277C(loader, self->m_files.m_set1[i].m_file, self->m_files.m_set1[i].m_index);
@@ -530,7 +530,7 @@ inline void LoadModel(MotionHandImpl *self, u32 i, void *loader, u32 *bones) {
     }
 }
 
-void MotionHandImpl::Load() {
+void UnkMotionHandImpl_800B007C::fn_800B0420() {
     void *loader = fn_800122D4();
     u32 i;
     fn_80078C4C(m_player.get());
@@ -550,10 +550,10 @@ void MotionHandImpl::Load() {
     }
 }
 
-void MotionHandImpl::Unload() {
+void UnkMotionHandImpl_800B007C::fn_800B0358() {
     for (int slot = 0; slot < 4; slot++) {
         for (int i = 0; i < 2; i++) {
-            m_hands[slot][i].Release();
+            m_hands[slot][i].fn_800B105C();
         }
     }
     for (u32 i = 0; i < 5; i++) {
@@ -577,23 +577,23 @@ class MotionHand : public Task {
     virtual ~MotionHand();
     virtual void Tick(float dt);
 
-    void Hide();
-    void Show();
+    void fn_800AFFF0();
+    void fn_800B0014();
     void fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right);
-    Mtx34f *GetNodeMatrix(int node);
-    void SetTime(float time);
+    Mtx34f *fn_800B0084(int node);
+    void fn_800B00F0(float time);
     void SetMotion(const UnkHandMotion_800B07FC *motion, float blendTime);
-    void SetPose(int pose, float blend);
-    void SetSlot(int slot);
-    void AddTo(UnkClumpList_8006CAE4 *list);
-    void Update();
+    void fn_800B0148(int pose, float blend);
+    void fn_800B019C(int slot);
+    void fn_800B01C0(UnkClumpList_8006CAE4 *list);
+    void fn_800B01E4();
 
-    /* 0x28 */ boost::scoped_ptr<MotionHandImpl> m_impl;
+    /* 0x28 */ boost::scoped_ptr<UnkMotionHandImpl_800B007C> m_impl;
 };
 SIZE_ASSERT(MotionHand, 0x2C);
 
 MotionHand::MotionHand(Task *parent, const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
-    : Task(parent), m_impl(new MotionHandImpl(player, files)) {
+    : Task(parent), m_impl(new UnkMotionHandImpl_800B007C(player, files)) {
     m_name = "MotionHand";
 }
 
@@ -601,19 +601,19 @@ MotionHand::~MotionHand() {}
 
 void MotionHand::Tick(float dt) {}
 
-void MotionHand::Update() {
-    m_impl->Update();
+void MotionHand::fn_800B01E4() {
+    m_impl->fn_800B0A7C();
 }
 
-void MotionHand::AddTo(UnkClumpList_8006CAE4 *list) {
-    m_impl->AddTo(list);
+void MotionHand::fn_800B01C0(UnkClumpList_8006CAE4 *list) {
+    m_impl->fn_800B0A1C(list);
 }
 
-void MotionHand::SetSlot(int slot) {
-    m_impl->SetSlot(slot);
+void MotionHand::fn_800B019C(int slot) {
+    m_impl->fn_800B08D4(slot);
 }
 
-void MotionHand::SetPose(int pose, float blend) {
+void MotionHand::fn_800B0148(int pose, float blend) {
     m_impl->SetPose(pose, blend);
 }
 
@@ -621,11 +621,11 @@ void MotionHand::SetMotion(const UnkHandMotion_800B07FC *motion, float blendTime
     m_impl->SetMotion(motion);
 }
 
-void MotionHand::SetTime(float time) {
+void MotionHand::fn_800B00F0(float time) {
     m_impl->SetTime(time);
 }
 
-inline Mtx34f *FindNodeMatrix(MotionHandImpl *impl, u32 node) {
+inline Mtx34f *FindNodeMatrix(UnkMotionHandImpl_800B007C *impl, u32 node) {
     for (u32 i = 0; i < 5; i++) {
         if (impl->m_anims[i] != 0) {
             Mtx34f *matrix = fn_80415E70(impl->m_anims[i], node);
@@ -637,7 +637,7 @@ inline Mtx34f *FindNodeMatrix(MotionHandImpl *impl, u32 node) {
     return 0;
 }
 
-Mtx34f *MotionHand::GetNodeMatrix(int node) {
+Mtx34f *MotionHand::fn_800B0084(int node) {
     return FindNodeMatrix(m_impl.get(), node);
 }
 
@@ -645,12 +645,12 @@ void MotionHand::fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right) {
     m_impl->fn_800B0038(left, right);
 }
 
-void MotionHand::Show() {
-    m_impl->Show();
+void MotionHand::fn_800B0014() {
+    m_impl->fn_800B07B8();
 }
 
-void MotionHand::Hide() {
-    m_impl->Hide();
+void MotionHand::fn_800AFFF0() {
+    m_impl->fn_800B0740();
 }
 
 } // namespace Shadow

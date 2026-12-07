@@ -13,14 +13,14 @@ class GameSystem {
     GameSystem();
     virtual ~GameSystem();
     /* Starts the system (true; meaning inferred). */
-    virtual bool Initialize() = 0;
+    virtual bool vf_0x0C() = 0;
     /* Whether the system finished (meaning inferred; an int: the caller, Game/GameSystem.cpp, tests it
      * without masking a bool). */
-    virtual int IsFinished() = 0;
+    virtual int vf_0x10() = 0;
     /* Shuts the system down (true; meaning inferred). */
-    virtual bool Finalize() = 0;
+    virtual bool vf_0x14() = 0;
     /* Asks the system to end early (meaning inferred). */
-    virtual void Abort() = 0;
+    virtual void vf_0x18() = 0;
 };
 
 #endif

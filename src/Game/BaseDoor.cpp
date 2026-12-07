@@ -138,28 +138,28 @@ class SetBaseDoor : public Gadget {
   public:
     SetBaseDoor(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetBaseDoor();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the door under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80256670(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id, and resets the state. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80256B14(UnkPlacement_800C9CD0 *owner);
     /* Places both models at the character info, turned about the Y axis. */
-    void RebuildTransform();
+    void fn_80256A90();
     /* The collider's callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80256A4C(ColliDetectArgs &args);
     /* Loads variant index of the model and its moving part. */
-    void LoadModel(int index);
+    void fn_802568B0(int index);
     /* Drops the models and the motion. */
     void fn_802567EC();
     /* Switches the collisions of the closed (0) or open (1) door on. */
     void SetCollision(int open);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805EA488;
+    static const char *lbl_805EA48C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -177,15 +177,15 @@ class SetBaseDoor : public Gadget {
 };
 SIZE_ASSERT(SetBaseDoor, 0x98);
 
-const char *SetBaseDoor::s_fileName = "BASEDOOR.BIN";
-const char *SetBaseDoor::s_taskName = "SetBaseDoor";
+const char *SetBaseDoor::lbl_805EA488 = "BASEDOOR.BIN";
+const char *SetBaseDoor::lbl_805EA48C = "SetBaseDoor";
 
 SetBaseDoor::SetBaseDoor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA48C;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x22, 4);
     m_modelIndex = m_params.model;
-    LoadModel(m_modelIndex);
+    fn_802568B0(m_modelIndex);
     SetCollision(0);
     {
         Vec3f offset(m_params.x, m_params.y + m_params.height, m_params.z);
@@ -193,15 +193,15 @@ SetBaseDoor::SetBaseDoor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
         boost::shared_ptr<CharaColliBase> collider = fn_800C7C34(
             fn_80021B08(), m_chara, &size, 0x40000, 10, 0, &offset, &lbl_805E07B8, 0);
         m_handle = fn_8015B8C4(collider);
-        fn_800F5980(m_handle.px, boost::bind(&SetBaseDoor::OnColliDetect, this, _1));
+        fn_800F5980(m_handle.px, boost::bind(&SetBaseDoor::fn_80256A4C, this, _1));
     }
-    ReadPlacement(owner);
-    RebuildTransform();
+    fn_80256B14(owner);
+    fn_80256A90();
 }
 
 SetBaseDoor::~SetBaseDoor() {}
 
-void SetBaseDoor::Behave(float dt) {
+void SetBaseDoor::vf_0x10(float dt) {
     m_flags.Clear(0);
     if (m_handle.px != 0) {
         fn_8015BE9C(m_handle.px, dt);
@@ -309,19 +309,19 @@ void SetBaseDoor::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80256A90();
 }
 
-void SetBaseDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void SetBaseDoor::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80256B14(owner);
+    fn_80256A90();
     if (m_params.model != m_modelIndex) {
         m_modelIndex = m_params.model;
         m_particle.reset();
         fn_802567EC();
-        LoadModel(m_modelIndex);
+        fn_802568B0(m_modelIndex);
         SetCollision(0);
-        RebuildTransform();
+        fn_80256A90();
     }
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
@@ -329,13 +329,13 @@ void SetBaseDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
     if (m_handle.get() != 0) {
         Vec3f offset(m_params.x, m_params.y + m_params.height, m_params.z);
-        m_handle->m_collider->SetOffset(&offset, -2);
-        m_handle->m_collider->SetSize(m_params.width, m_params.height, m_params.depth, -2);
+        m_handle->m_collider->vf_0x4C(&offset, -2);
+        m_handle->m_collider->vf_0x48(m_params.width, m_params.height, m_params.depth, -2);
         fn_8015BE64(m_handle.get());
     }
 }
 
-void SetBaseDoor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetBaseDoor::fn_80256B14(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -344,7 +344,7 @@ void SetBaseDoor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
 }
 
-void SetBaseDoor::RebuildTransform() {
+void SetBaseDoor::fn_80256A90() {
     if (m_model.get() != 0 && m_door.get() != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -355,14 +355,14 @@ void SetBaseDoor::RebuildTransform() {
     }
 }
 
-void SetBaseDoor::OnColliDetect(ColliDetectArgs &args) {
+void SetBaseDoor::fn_80256A4C(ColliDetectArgs &args) {
     if (fn_8015AC84(args)) {
         m_flags.Set(0);
     }
 }
 
-void SetBaseDoor::LoadModel(int index) {
-    m_model = fn_8015F800(1, s_fileName);
+void SetBaseDoor::fn_802568B0(int index) {
+    m_model = fn_8015F800(1, lbl_805EA488);
     m_model->fn_80162A68(index, 0);
     if (m_model->fn_80160C28(index)) {
         m_model->fn_8015FF60();
@@ -370,7 +370,7 @@ void SetBaseDoor::LoadModel(int index) {
     }
     fn_80161FC8(m_model.get(), index, m_chara);
     int doorIndex = index + 1000;
-    m_door = fn_8015F800(1, s_fileName);
+    m_door = fn_8015F800(1, lbl_805EA488);
     m_door->fn_80162A68(doorIndex, 0);
     m_door->fn_80160C28(doorIndex);
     m_model->fn_8015FF60();
@@ -447,7 +447,7 @@ extern "C" void fn_802566CC(void) {
 
 extern "C" void fn_802566C8(void) {}
 
-void Door::SetBaseDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Door::SetBaseDoor::fn_80256670(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetBaseDoor(parent, owner);
 }
@@ -465,6 +465,6 @@ static GadgetParamDesc lbl_80549BDC[] = {
 };
 
 GadgetClassDesc lbl_80549D44 = {
-    "BASE DOOR", fn_802566CC, fn_802566C8, Door::SetBaseDoor::Instantiate, 0, 0, 0x13F1, 1, 0, 10,
+    "BASE DOOR", fn_802566CC, fn_802566C8, Door::SetBaseDoor::fn_80256670, 0, 0, 0x13F1, 1, 0, 10,
     lbl_80549BDC,
 };

@@ -85,25 +85,25 @@ SIZE_ASSERT(LaserReflectEventArgs, 0x84);
 /* The callback a bullet calls when it hits something; it returns the bullet's new state (struct name
  * unknown). A struct around the boost::function: its implicit default and copy constructors,
  * assignment and destructor are out of line (0x80051EB4, 0x80221808, 0x80221160 and 0x80051DBC). */
-struct HitCallback {
+struct UnkHitCallback_80051DBC {
 #ifdef WEAPON_LASER_SET_HIT_CALLBACK
     /* Assignment from the plain function (a weak copy of its own; compiled only where
      * WEAPON_LASER_SET_HIT_CALLBACK is defined, see WeaponLaserBase::SetHitCallback). */
-    HitCallback &operator=(const boost::function1<BulletPosition, LaserReflectEventArgs &> &function) {
+    UnkHitCallback_80051DBC &operator=(const boost::function1<BulletPosition, LaserReflectEventArgs &> &function) {
         m_function = function;
         return *this;
     }
 #endif
     /* Whether a function is set (names inferred). Each calls an inline function, so both stay out
      * of line, emitted where they are used. */
-    bool HasFunction() const {
+    bool fn_80220F84() const {
         return !m_function.empty();
     }
-    bool IsSet() const {
-        return HasFunction();
+    bool fn_80220F64() const {
+        return fn_80220F84();
     }
     /* Calls the function, or returns a default state when none is set (name inferred). */
-    BulletPosition Call(LaserReflectEventArgs &context) {
+    BulletPosition fn_80220E88(LaserReflectEventArgs &context) {
         if (m_function.empty()) {
             return BulletPosition();
         }
@@ -114,34 +114,34 @@ struct HitCallback {
      * -1, as a member is. */
     /* 0x0 */ boost::function1<BulletPosition, LaserReflectEventArgs &> m_function;
 };
-SIZE_ASSERT(HitCallback, 0xC);
+SIZE_ASSERT(UnkHitCallback_80051DBC, 0xC);
 
 } // namespace Bullet
 
 /* What a weapon passes to the bullet it fires (struct name unknown; layout from its constructors
  * 0x80051D10 and 0x800693AC; member names inferred). Its copy constructor is an inline function,
  * first emitted by Game/WeaponLaserRifle.cpp (0x80221790). */
-struct ShotInfo {
+struct UnkShotInfo_80051D10 {
     /* The shot from position toward direction (0x80069218; parameter names inferred from
      * EggLastMech, which passes a comparison as the side). The side is an int in all four
      * constructors: they store it in m_side as it comes (see Game/WeaponUtil.cpp). */
-    ShotInfo(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
+    UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
              int side, const Vec3f &position, const Vec3f &direction,
              const Vec3f &aim);
     /* The same shot without a target (0x800693AC; BA GUNSHIP passes true as the side). */
-    ShotInfo(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
+    UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
              const Vec3f &direction, const Vec3f &aim);
     /* The shot from a muzzle matrix's translation, forwards along the matrix (0x80051D10;
      * Game/BulletTypeTable.cpp). */
-    ShotInfo(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
+    UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
              int side, const Mtx34f *matrix, const Vec3f &aim);
     /* The same shot aimed along the owner's velocity, or with a zero aim when the owner is gone
      * (0x80051FC8; EGG_BALLOON passes true as the side). */
-    ShotInfo(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
+    UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
              const Vec3f &direction);
     /* Written out: an implicit copy constructor calls the members' inline copy constructors out
      * of line. */
-    ShotInfo(const ShotInfo &other)
+    UnkShotInfo_80051D10(const UnkShotInfo_80051D10 &other)
         : m_owner(other.m_owner), m_target(other.m_target), m_position(other.m_position),
           m_direction(other.m_direction), m_aim(other.m_aim), m_side(other.m_side),
           m_callback(other.m_callback) {}
@@ -152,9 +152,9 @@ struct ShotInfo {
     /* 0x1C */ Fn8040CopyVector3 m_direction;
     /* 0x28 */ Fn8040CopyVector3 m_aim;
     /* 0x34 */ s32 m_side; /* 0 when fired by a player (inferred) */
-    /* 0x38 */ Bullet::HitCallback m_callback;
+    /* 0x38 */ Bullet::UnkHitCallback_80051DBC m_callback;
 };
-SIZE_ASSERT(ShotInfo, 0x44);
+SIZE_ASSERT(UnkShotInfo_80051D10, 0x44);
 
 namespace Bullet {
 
@@ -163,7 +163,7 @@ namespace Bullet {
  * Member names are inferred. */
 class BulletBase {
   public:
-    BulletBase(const ShotInfo &info);
+    BulletBase(const UnkShotInfo_80051D10 &info);
     /* A copy of other's state, registered as a new bullet (0x800523A4). */
     BulletBase(const BulletBase &other);
     virtual ~BulletBase();

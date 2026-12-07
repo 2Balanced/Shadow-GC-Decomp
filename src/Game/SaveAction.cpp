@@ -41,14 +41,14 @@ SaveAction::SaveAction() {
     m_state = 0;
     m_started = 0;
     fn_801D522C(fn_80053164());
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     fn_80173878(0, 1, 1.0f);
 }
 
 SaveAction::~SaveAction() {}
 
-void SaveAction::Execute() {
+void SaveAction::vf_0x08() {
     if (!m_started) {
         if (fn_80044E10() == 1) {
             fn_8017792C("Save");

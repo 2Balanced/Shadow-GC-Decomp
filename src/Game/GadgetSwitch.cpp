@@ -66,17 +66,17 @@ struct UnkSwitchFlags {
 };
 
 /* A switch: its state, and flags (bit 0: set since the last update, bit 1: kept). */
-struct UnkSwitch {
-    UnkSwitch();
+struct UnkSwitch_80169310 {
+    UnkSwitch_80169310();
 
     /* 0x0 */ s32 m_state;
     /* 0x4 */ UnkSwitchFlags m_flags;
 };
-SIZE_ASSERT(UnkSwitch, 0x8);
+SIZE_ASSERT(UnkSwitch_80169310, 0x8);
 
 class UnkSwitchBank_800CB69C {
   public:
-    /* 0x0 */ UnkSwitch *m_switches; /* 256 of them */
+    /* 0x0 */ UnkSwitch_80169310 *m_switches; /* 256 of them */
 };
 
 /* The world index of each stage area (meaning inferred from fn_80169350's callers). */
@@ -148,11 +148,11 @@ extern "C" s32 fn_80169350(s32 area) {
     return lbl_8052B6C0[area];
 }
 
-UnkSwitch::UnkSwitch() : m_state(0), m_flags(0) {}
+UnkSwitch_80169310::UnkSwitch_80169310() : m_state(0), m_flags(0) {}
 
 /* Sets the switches up. */
 extern "C" void fn_801692A0(UnkSwitchBank_800CB69C *manager) {
-    manager->m_switches = new UnkSwitch[256];
+    manager->m_switches = new UnkSwitch_80169310[256];
     for (int i = 0; i < 256; i++) {
         char label[0x20];
         sprintf(label, lbl_805F4B70, i);
@@ -171,7 +171,7 @@ extern "C" void fn_80169258(UnkSwitchBank_800CB69C *manager) {
 extern "C" void fn_801691F4(UnkSwitchBank_800CB69C *manager) {
     if (manager->m_switches != 0) {
         for (int i = 0; i < 256; i++) {
-            UnkSwitch &entry = manager->m_switches[i];
+            UnkSwitch_80169310 &entry = manager->m_switches[i];
             entry.m_state = 0;
             entry.m_flags.Clear();
         }
@@ -183,7 +183,7 @@ extern "C" void fn_80169174(UnkSwitchBank_800CB69C *manager) {
     if (manager->m_switches != 0) {
         for (int i = 0; i < 256; i++) {
             if (!manager->m_switches[i].m_flags.Test(1)) {
-                UnkSwitch &entry = manager->m_switches[i];
+                UnkSwitch_80169310 &entry = manager->m_switches[i];
                 entry.m_state = 0;
                 entry.m_flags.Clear();
             }

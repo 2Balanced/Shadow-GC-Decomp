@@ -38,10 +38,10 @@ struct EnemySearchParam {
 
 /* The parameters every flyer has (struct name unknown; names repeat the stage editor's, the
  * unnamed one, the path, is shown without a label). FlyerCommonBase reads them (0x80193790). */
-struct FlyerParam : public EnemySearchParam {
+struct UnkFlyerParam_801907A8 : public EnemySearchParam {
     /* The stage editor's defaults (name inferred; weak copy 0x801907A8, also used by BkWingSmall
      * and GunBeetle). */
-    void Reset() {
+    void fn_801907A8() {
         EnemySearchParam::Reset();
         AppearType = 0;
         ActionType = 0;
@@ -60,7 +60,7 @@ struct FlyerParam : public EnemySearchParam {
     /* 0x30 */ float AttackEnd;
     /* 0x34 */ s32 PathMirror;
 };
-SIZE_ASSERT(FlyerParam, 0x38);
+SIZE_ASSERT(UnkFlyerParam_801907A8, 0x38);
 
 /* EnemyMoveFlyer (class name from RTTI; vtable 0x80532FC0): movement in the air. */
 class EnemyMoveFlyer : public EnemyMoveCommon, public virtual EnemyReferer {
@@ -185,10 +185,10 @@ class EnemyAIState_FlyerCommonAI_MoveOnPath : public TEnemyAIState {
   public:
     EnemyAIState_FlyerCommonAI_MoveOnPath(); /* 0x801840A0 */
     virtual ~EnemyAIState_FlyerCommonAI_MoveOnPath() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x80184054 */
-    virtual void Enter();                   /* 0x80183AD8 */
-    virtual void Update();                  /* 0x80183910 */
-    virtual void Exit();                    /* 0x801838FC */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x80184054 */
+    virtual void vf_0x10();                   /* 0x80183AD8 */
+    virtual void vf_0x14();                  /* 0x80183910 */
+    virtual void vf_0x18();                    /* 0x801838FC */
 
     /* 0x4 */ FlyerCommonAI *m_ai;
 };
@@ -197,10 +197,10 @@ class EnemyAIState_FlyerCommonAI_WaitFloating : public TEnemyAIState {
   public:
     EnemyAIState_FlyerCommonAI_WaitFloating(); /* 0x80184110 */
     virtual ~EnemyAIState_FlyerCommonAI_WaitFloating() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x801840C4 */
-    virtual void Enter();                   /* 0x80183EBC */
-    virtual void Update();                  /* 0x80183B7C */
-    virtual void Exit();                    /* 0x80183B78 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x801840C4 */
+    virtual void vf_0x10();                   /* 0x80183EBC */
+    virtual void vf_0x14();                  /* 0x80183B7C */
+    virtual void vf_0x18();                    /* 0x80183B78 */
 
     /* 0x4 */ FlyerCommonAI *m_ai;
 };

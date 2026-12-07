@@ -30,7 +30,7 @@ extern "C" {
 /* Creates a Render (behaviour inferred; see Game/Render.h). */
 boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 /* A scene of a project by name, made to play (behaviour inferred; see Game/Gong.cpp). */
-RCPtr<CScene> fn_8036D890(Chao::CSD::CProject *project, const char *name, int arg2, int arg3);
+RCPtr<CScene> fn_8036D890(Chao::CSD::UnkCProject_8003E808 *project, const char *name, int arg2, int arg3);
 /* A scene's end frame (behaviour inferred). */
 float fn_80366728(CScene *scene);
 }
@@ -61,7 +61,7 @@ class TGiHdGage : public Task {
   public:
     /* A gauge on screen (struct name and member names inferred). */
     struct Gauge {
-        /* 0x0 */ Chao::CSD::CProject *m_project;
+        /* 0x0 */ Chao::CSD::UnkCProject_8003E808 *m_project;
         /* 0x4 */ s32 m_value; /* the value shown */
     };
 
@@ -70,9 +70,9 @@ class TGiHdGage : public Task {
     virtual void Tick(float dt);
 
     /* Loads the projects (name inferred). */
-    void Load();
+    void fn_800BD004();
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args) const;
+    void fn_800BCFA4(RednerDrawArgs &args) const;
 
     /* 0x28 */ boost::shared_ptr<Render> m_render;
     /* 0x30 */ Gauge m_gauges[2]; /* hero, dark */
@@ -82,9 +82,9 @@ SIZE_ASSERT(TGiHdGage, 0x40);
 TGiHdGage::TGiHdGage(Task *parent) : Task(parent) {
     m_name = "TGiHdGage";
     m_flags |= 0x100;
-    Load();
+    fn_800BD004();
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHdGage::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHdGage::fn_800BCFA4, this, _1));
 }
 
 /* The destructor's loop, as an inline function: only then does GC/2.7 copy the loop's zero into
@@ -127,15 +127,15 @@ void TGiHdGage::Tick(float dt) {
     }
 }
 
-void TGiHdGage::Load() {
+void TGiHdGage::fn_800BD004() {
     for (int i = 0; i < 2; i++) {
-        m_gauges[i].m_project = new Chao::CSD::CProject();
+        m_gauges[i].m_project = new Chao::CSD::UnkCProject_8003E808();
         fn_8036E114(m_gauges[i].m_project, fn_800423B8(fn_8003F8D4(), lbl_804B5174[i].m_file, 0));
         fn_8036D890(m_gauges[i].m_project, lbl_804B5174[i].m_scene, 0, 0);
     }
 }
 
-void TGiHdGage::Draw(RednerDrawArgs &args) const {
+void TGiHdGage::fn_800BCFA4(RednerDrawArgs &args) const {
     if (lbl_8057D6A0.m_hudVisible) {
         for (int i = 0; i < 2; i++) {
             fn_8036D94C(m_gauges[i].m_project);

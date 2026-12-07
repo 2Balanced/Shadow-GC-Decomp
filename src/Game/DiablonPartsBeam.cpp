@@ -135,24 +135,24 @@ class Beam : public PartsBase {
     Beam(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *matrix);
     virtual ~Beam();
     virtual void Tick(float dt);
-    virtual void OnAction(const Action &action);
+    virtual void vf_0x10(const Action &action);
 
     /* Names inferred. */
     void fn_8031D4CC();
-    void UpdateMatrix();
-    void UpdateTarget();
-    void Aim();
-    bool FindGround(Vec3f *position, Vec3f *normal);
-    void CreateAttack();
-    void UpdateAttack();
-    void OnAttackHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
-    void StartCharge();
+    void fn_8031D438();
+    void fn_8031D394();
+    void fn_8031D1CC();
+    bool fn_8031D0D8(Vec3f *position, Vec3f *normal);
+    void fn_8031CCA8();
+    void fn_8031C880();
+    void fn_8031C83C(AttackCallbackParam &param);
+    void fn_8031C838(AttackCallbackParam &param);
+    void fn_8031C7C8();
     void fn_8031C74C();
     void fn_8031C698(const Vec3f *position, const Vec3f *normal);
     void fn_8031C61C();
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_8031C5C4(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                              const Mtx34f *matrix);
 
     /* 0x24 */ float m_length;
@@ -198,22 +198,22 @@ void Beam::Tick(float dt) {
     if (m_delay > 0.0f) {
         m_delay -= dt;
         if (m_delay <= 0.0f) {
-            UpdateTarget();
+            fn_8031D394();
         }
     }
     switch (m_state) {
     case 0:
-        StartCharge();
+        fn_8031C7C8();
         m_state++;
         break;
     case 1:
         break;
     case 100:
         if (m_delay > 0.0f) {
-            UpdateTarget();
+            fn_8031D394();
             m_delay = 0.0f;
         }
-        Aim();
+        fn_8031D1CC();
         m_state++;
         break;
     case 101:
@@ -229,7 +229,7 @@ void Beam::Tick(float dt) {
         AssignVector(m_direction, fn_8040B67C(&rotation, &m_direction));
         Vec3f position;
         Vec3f normal;
-        if (FindGround(&position, &normal)) {
+        if (fn_8031D0D8(&position, &normal)) {
             fn_8031C698(&position, &normal);
         } else {
             fn_8031C61C();
@@ -253,11 +253,11 @@ void Beam::Tick(float dt) {
         m_finished = true;
         return;
     }
-    UpdateMatrix();
-    UpdateAttack();
+    fn_8031D438();
+    fn_8031C880();
 }
 
-void Beam::OnAction(const Action &action) {
+void Beam::vf_0x10(const Action &action) {
     switch (action.m_type) {
     case 6:
         if (m_state < 100) {
@@ -275,11 +275,11 @@ void Beam::OnAction(const Action &action) {
 // fn_8031D4CC: start beam
 void Beam::fn_8031D4CC() {
     m_beamEffect = fn_802DC998(m_owner->field_0x6C, &m_beamMatrix, 0x14);
-    CreateAttack();
+    fn_8031CCA8();
     fn_801D54F4(fn_80053164(), 0x7E31, m_owner.px, 0, 1);
 }
 
-void Beam::UpdateMatrix() {
+void Beam::fn_8031D438() {
     Mtx34f translation;
     fn_8040B034(&translation, &m_position);
     fn_8040C148(&m_beamMatrix, &translation);
@@ -289,7 +289,7 @@ void Beam::UpdateMatrix() {
     fn_8040B720(&m_beamMatrix, 1.0f, 1.0f, m_length / lbl_805F0ADC);
 }
 
-void Beam::UpdateTarget() {
+void Beam::fn_8031D394() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
     if (target.get() != 0) {
         fn_800091D0(&m_target, &target->m_position);
@@ -299,7 +299,7 @@ void Beam::UpdateTarget() {
     }
 }
 
-void Beam::Aim() {
+void Beam::fn_8031D1CC() {
     Mtx34f rotation;
     Vec3f offset;
     fn_800091EC(&offset,
@@ -309,7 +309,7 @@ void Beam::Aim() {
     offset.y = 0.0f;
     m_direction.z = -fn_8040CF50(&offset);
     fn_8040CE74(&m_direction);
-    DiablonParams *params = m_owner->m_params;
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     float limit = params->m_beamAngleLimit * (lbl_805FAD38 / 180.0f);
     float c = std::cos(limit);
     if (-m_direction.z < c) {
@@ -334,7 +334,7 @@ void Beam::Aim() {
     fn_800091D0(&m_direction, &(const Vec3f &)fn_8040B67C(&rotation, &m_direction));
 }
 
-bool Beam::FindGround(Vec3f *position, Vec3f *normal) {
+bool Beam::fn_8031D0D8(Vec3f *position, Vec3f *normal) {
     void *object;
     UnkLine_80020A20 line;
     fn_80020A20(&line, &m_position,
@@ -356,16 +356,16 @@ bool Beam::FindGround(Vec3f *position, Vec3f *normal) {
     return false;
 }
 
-void Beam::CreateAttack() {
+void Beam::fn_8031CCA8() {
     m_attack = boost::shared_ptr<CharaColliAttack>(new CharaColliAttack);
     if (m_attack.get() != 0) {
-        fn_80054DD0(m_attack.get(), 4, 0x100, 1.0f, boost::bind(&Beam::OnAttackHit, this, _1),
-                    boost::bind(&Beam::OnAttackEnd, this, _1));
+        fn_80054DD0(m_attack.get(), 4, 0x100, 1.0f, boost::bind(&Beam::fn_8031C83C, this, _1),
+                    boost::bind(&Beam::fn_8031C838, this, _1));
         m_attack->m_owner = m_owner;
     }
 }
 
-void Beam::UpdateAttack() {
+void Beam::fn_8031C880() {
     if (m_attack.get() != 0) {
         UnkColliContactNode_800587A0 *node;
         UnkLine_80020A20 line;
@@ -385,15 +385,15 @@ void Beam::UpdateAttack() {
     }
 }
 
-void Beam::OnAttackHit(AttackCallbackParam &param) {
+void Beam::fn_8031C83C(AttackCallbackParam &param) {
     AssignVector(*reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)), m_direction);
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = 1.0f;
     param.m_damage = 1.0f;
 }
 
-void Beam::OnAttackEnd(AttackCallbackParam &param) {}
+void Beam::fn_8031C838(AttackCallbackParam &param) {}
 
-void Beam::StartCharge() {
+void Beam::fn_8031C7C8() {
     m_chargeEffect = fn_802DC998(m_owner->field_0x6C, m_matrix, 2);
     fn_801D54F4(fn_80053164(), 0x7E30, m_owner.px, 0, 1);
 }
@@ -425,7 +425,7 @@ void Beam::fn_8031C61C() {
     }
 }
 
-PartsBase *Beam::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *Beam::fn_8031C5C4(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                         const Mtx34f *matrix) {
     return new Beam(parent, owner, matrix);
 }

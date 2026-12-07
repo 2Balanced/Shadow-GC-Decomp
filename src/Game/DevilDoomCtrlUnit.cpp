@@ -286,7 +286,7 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
 }
 
 /* Turns matrix toward target by at most maxAngle (name inferred). */
-static void TurnToward(Mtx34f *matrix, const Vec3f *target, float maxAngle) {
+static void fn_8030B2F8(Mtx34f *matrix, const Vec3f *target, float maxAngle) {
     float limit = fn_8000F3D4(maxAngle);
     Vec3f local;
     fn_800091EC(&local, &Ref(fn_8040B67C(&RefM(fn_8040BEF8(matrix)), target)));
@@ -403,7 +403,7 @@ DevilDoomCtrlUnit_AttackCallback::DevilDoomCtrlUnit_AttackCallback(DevilDoomVarP
     }
 }
 
-void DevilDoomCtrlUnit_AttackCallbackEye::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_AttackCallbackEye::vf_0x10(AttackCallbackParam &param) {
     DevilDoomAttackParam &hit = *(DevilDoomAttackParam *)&param;
     if (m_owner->m_invincible) {
         hit.m_result = 5;
@@ -432,23 +432,23 @@ void DevilDoomCtrlUnit_AttackCallbackEye::OnDamage(AttackCallbackParam &param) {
     }
 }
 
-void DevilDoomCtrlUnit_AttackCallbackEyeR::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_AttackCallbackEyeR::vf_0x10(AttackCallbackParam &param) {
     if (!m_owner->m_eyeOpen[0]) {
         Param(param).m_result = 5;
     } else {
-        DevilDoomCtrlUnit_AttackCallbackEye::OnDamage(param);
+        DevilDoomCtrlUnit_AttackCallbackEye::vf_0x10(param);
     }
 }
 
-void DevilDoomCtrlUnit_AttackCallbackEyeL::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_AttackCallbackEyeL::vf_0x10(AttackCallbackParam &param) {
     if (!m_owner->m_eyeOpen[1]) {
         Param(param).m_result = 5;
     } else {
-        DevilDoomCtrlUnit_AttackCallbackEye::OnDamage(param);
+        DevilDoomCtrlUnit_AttackCallbackEye::vf_0x10(param);
     }
 }
 
-void DevilDoomCtrlUnit_AttackCallbackChest::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_AttackCallbackChest::vf_0x10(AttackCallbackParam &param) {
     Param(param).m_result = 5;
 }
 
@@ -487,7 +487,7 @@ DevilDoomCtrlUnit_FixLookCharCamera::DevilDoomCtrlUnit_FixLookCharCamera(DevilDo
     fn_800091D0(&m_offset, &Vec3f(0.0f, 50.0f, 0.0f));
 }
 
-bool DevilDoomCtrlUnit_FixLookCharCamera::IsEnabled() {
+bool DevilDoomCtrlUnit_FixLookCharCamera::vf_0x10() {
     return m_owner->m_hidden == 0;
 }
 
@@ -573,7 +573,7 @@ void DevilDoomCtrlUnit_AdjustEye::OnMotion(_stMtnCallbackParam &param) {
     if (closed) {
         Mtx34f aimed;
         fn_8040C148(&aimed, &matrix);
-        TurnToward(&aimed, &m_owner->m_target, lbl_805FAD38 / 3.0f);
+        fn_8030B2F8(&aimed, &m_owner->m_target, lbl_805FAD38 / 3.0f);
         fn_8040C148(&matrix, &RefM(fn_8040EFA4(&matrix, &aimed, m_blend)));
     }
     fn_800163F4(param.m_frame, &matrix);
@@ -635,7 +635,7 @@ void DevilDoomCtrlUnit_AdjustNeck::OnMotion(_stMtnCallbackParam &param) {
     if (m_owner->m_eyeOpen[eye]) {
         Mtx34f aimed;
         fn_8040C148(&aimed, &matrix);
-        TurnToward(&aimed, &m_owner->m_target, lbl_805FAD38 / 6.0f);
+        fn_8030B2F8(&aimed, &m_owner->m_target, lbl_805FAD38 / 6.0f);
         fn_8040C148(&matrix, &RefM(fn_8040EFA4(&matrix, &aimed, m_blend)));
     }
     fn_800163F4(param.m_frame, &matrix);
@@ -835,11 +835,11 @@ int DevilDoomCtrlUnit_FireBreath::Tick(float dt) {
     }
     Vec3f center;
     fn_800091EC(&center, &Ref(fn_8040CDA8(&Ref(fn_8040CDD0(&m_start, &m_end)), 0.5f)));
-    m_collider.px->SetCharInfo((CharInfo *)(&center));
+    m_collider.px->vf_0x3C((CharInfo *)(&center));
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_80049290(&rotation, &m_endMatrix);
-    m_collider.px->SetRotation(&rotation);
-    m_collider.px->SetSize(18.0f, 0.0f, 0.5f * length, -2);
+    m_collider.px->vf_0x40(&rotation);
+    m_collider.px->vf_0x48(18.0f, 0.0f, 0.5f * length, -2);
     return false;
 }
 
@@ -881,7 +881,7 @@ DevilDoomCtrlUnit_WingControl::DevilDoomCtrlUnit_WingControl(DevilDoomVarParam *
     fn_80415808(m_owner->m_motion, 0x413, fn_80335844, &m_callback);
     m_node = fn_80415E70(m_owner->m_motion, 0x3E9);
     fn_800729B0(&m_owner->m_chara->m_commandUnit->m_callback,
-                &CharCommandCallback(boost::bind(&DevilDoomCtrlUnit_WingControl::OnCommand, this, _1)));
+                &CharCommandCallback(boost::bind(&DevilDoomCtrlUnit_WingControl::fn_80307888, this, _1)));
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &Ref(fn_8040CDD0(&m_owner->m_chara->m_position,
                                                         &Vec3f(0.0f, 35.0f, 0.0f))),
@@ -937,7 +937,7 @@ int DevilDoomCtrlUnit_WingControl::Tick(float dt) {
     float angle = fn_80306FEC();
     float frame = 0.1f * (angle - 10.0f);
     if (m_collider) {
-        m_collider.px->SetCharInfo((CharInfo *)(&Ref(
+        m_collider.px->vf_0x3C((CharInfo *)(&Ref(
             fn_8040CDD0(&m_owner->m_chara->m_position, &Vec3f(0.0f, 35.0f, 0.0f)))));
     }
     for (int i = 0; i < 2; i++) {
@@ -992,7 +992,7 @@ int DevilDoomCtrlUnit_WingControl::Tick(float dt) {
     return false;
 }
 
-void DevilDoomCtrlUnit_WingControl::OnCommand(CharCommand &command) {
+void DevilDoomCtrlUnit_WingControl::fn_80307888(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x16:
         float minAngle = m_owner->m_settings.m_wingAngle;
@@ -1048,7 +1048,7 @@ void DevilDoomCtrlUnit_WingControl::OnMotion(_stMtnCallbackParam &param) {
     }
 }
 
-void DevilDoomCtrlUnit_WingControl::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_WingControl::vf_0x10(AttackCallbackParam &param) {
     DevilDoomAttackParam &hit = *(DevilDoomAttackParam *)&param;
     Mtx34f matrix;
     Vec3f offset;
@@ -1253,7 +1253,7 @@ int DevilDoomCtrlUnit_Cloud::Tick(float dt) {
     return false;
 }
 
-void DevilDoomCtrlUnit_CheckMotionAttribute::OnAttribute(u16 attribute, int value) {
+void DevilDoomCtrlUnit_CheckMotionAttribute::vf_0x10(u16 attribute, int value) {
     switch (attribute) {
     case 0x5000:
         m_owner->m_attribute = value;

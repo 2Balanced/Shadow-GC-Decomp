@@ -129,22 +129,22 @@ class SetRailSwitch : public Gadget {
   public:
     SetRailSwitch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetRailSwitch();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the switch under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802579B0(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id, and resets the state. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80257D2C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info. */
-    void UpdateMatrix();
+    void fn_80257CE0();
     /* The attack collision's callback: flips the switch. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80257A38(AttackCallbackParam &param);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805EA4B8;
+    static const char *lbl_805EA4BC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -160,14 +160,14 @@ class SetRailSwitch : public Gadget {
 };
 SIZE_ASSERT(SetRailSwitch, 0x60);
 
-const char *SetRailSwitch::s_fileName = "RAILSWITCH.BIN";
-const char *SetRailSwitch::s_taskName = "SetRailSwitch";
+const char *SetRailSwitch::lbl_805EA4B8 = "RAILSWITCH.BIN";
+const char *SetRailSwitch::lbl_805EA4BC = "SetRailSwitch";
 
 SetRailSwitch::SetRailSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA4BC;
     m_chara = fn_8015CD90(0x82, 4);
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_80257D2C(owner);
+    m_model = fn_8015F800(1, lbl_805EA4B8);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
@@ -177,9 +177,9 @@ SetRailSwitch::SetRailSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadge
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
         collision->m_attackCallback =
-            AttackCallback(boost::bind(&SetRailSwitch::OnAttack, this, _1));
+            AttackCallback(boost::bind(&SetRailSwitch::fn_80257A38, this, _1));
     }
-    UpdateMatrix();
+    fn_80257CE0();
     fn_8016239C(m_model.get(), "mat");
     m_material = fn_801621F0(m_model.get(), "mat");
     if (lbl_8054B8E0[m_params.route].m_alternative == 1) {
@@ -196,7 +196,7 @@ SetRailSwitch::SetRailSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadge
 
 SetRailSwitch::~SetRailSwitch() {}
 
-void SetRailSwitch::Behave(float dt) {
+void SetRailSwitch::vf_0x10(float dt) {
     if (m_flags.Test(0)) {
         m_soundTimer -= dt;
         if (m_soundTimer <= 0.0f) {
@@ -214,18 +214,18 @@ void SetRailSwitch::Behave(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
-    UpdateMatrix();
+    fn_80257CE0();
 }
 
-void SetRailSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdateMatrix();
+void SetRailSwitch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80257D2C(owner);
+    fn_80257CE0();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-void SetRailSwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetRailSwitch::fn_80257D2C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -234,7 +234,7 @@ void SetRailSwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_hitCooldown = 0.0f;
 }
 
-void SetRailSwitch::UpdateMatrix() {
+void SetRailSwitch::fn_80257CE0() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -242,7 +242,7 @@ void SetRailSwitch::UpdateMatrix() {
     }
 }
 
-void SetRailSwitch::OnAttack(AttackCallbackParam &param) {
+void SetRailSwitch::fn_80257A38(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitCooldown > 0.0f) {
         return;
@@ -271,7 +271,7 @@ void SetRailSwitch::OnAttack(AttackCallbackParam &param) {
         boost::weak_ptr<CharInfo> *rider = fn_801DCB14(fn_800DDF20(), 0x80);
         if (rider != 0) {
             if (boost::shared_ptr<CharInfo> info = rider->lock()) {
-                info->PushCommand(new SwitchCommand(m_params.route));
+                info->vf_0x10(new SwitchCommand(m_params.route));
             }
         }
         param.m_result = 1;
@@ -289,7 +289,7 @@ extern "C" void fn_80257A0C(void) {
 
 extern "C" void fn_80257A08(void) {}
 
-void RailSwitch::SetRailSwitch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void RailSwitch::SetRailSwitch::fn_802579B0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetRailSwitch(parent, owner);
 }
@@ -300,6 +300,6 @@ static GadgetParamDesc lbl_80549DD4[] = {
 };
 
 GadgetClassDesc lbl_80549E24 = {
-    "RAIL SWITCH", fn_80257A0C, fn_80257A08, RailSwitch::SetRailSwitch::Instantiate, 0, 0, 0x13ED,
+    "RAIL SWITCH", fn_80257A0C, fn_80257A08, RailSwitch::SetRailSwitch::fn_802579B0, 0, 0, 0x13ED,
     1, 0, 10, lbl_80549DD4,
 };

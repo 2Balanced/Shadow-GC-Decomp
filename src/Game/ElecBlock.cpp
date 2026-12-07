@@ -60,27 +60,27 @@ class ElecBlock : public Gadget {
   public:
     ElecBlock(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecBlock();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the block under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8015862C(UnkPlacement_800C9CD0 *owner);
 
     /* Places the model at the character info's translation, raised by m_height, turned about the
      * Y axis and scaled (name inferred). */
-    void RebuildTransform();
+    void fn_801586B0();
     /* Copies the owner's position, rotation and parameters into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80158750(UnkPlacement_800C9CD0 *owner);
     /* Advances *position and *velocity by dt under acceleration, slowed by drag in proportion to
      * the velocity when drag is positive: the exact solution of v' = acceleration - drag * v, with
      * e^(drag * dt) from pow (name inferred). */
-    void Integrate(float *position, float *velocity, float acceleration, float drag, float dt);
+    void fn_801587A8(float *position, float *velocity, float acceleration, float drag, float dt);
     /* True when the nearest character info is within the search range (name inferred). */
-    bool IsWithinReach();
+    bool fn_801588A4();
     /* Passes the scale to the model and lowers it by its scaled height (name inferred). */
-    void ResizeToScale();
+    void fn_80158984();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6520;
 
     /* 0x30 */ ElecBlockParams m_params;
     /* 0x4C */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -94,7 +94,7 @@ class ElecBlock : public Gadget {
 };
 SIZE_ASSERT(ElecBlock, 0x70);
 
-const char *ElecBlock::s_taskName = "ElecBlock";
+const char *ElecBlock::lbl_805E6520 = "ElecBlock";
 
 /* The unscaled size of a block (inferred from ResizeToScale). */
 static Vec3f lbl_80580150(86.5f, 195.0f, 86.5f);
@@ -127,16 +127,16 @@ inline void MoveCapped(float *position, float *velocity, float acceleration, flo
 }
 
 ElecBlock::ElecBlock(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6520;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(0x56, 4, "ElecBlock");
     m_model = new GadgetModelInfo(1, "BIGBLOCK.BIN");
     m_blockType = m_params.blockType;
     m_model->fn_80162A68(m_blockType, 0);
-    ReadPlacement(m_owner);
+    fn_80158750(m_owner);
     if (m_params.collisionFlag != 0) {
         m_model->fn_80161F08("col", m_chara);
-        ResizeToScale();
+        fn_80158984();
     }
     m_height = m_params.initialY;
     if (0.0f == m_params.initialY) {
@@ -145,7 +145,7 @@ ElecBlock::ElecBlock(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
         m_state = 0;
     }
     m_speed = 0.0f;
-    RebuildTransform();
+    fn_801586B0();
 }
 
 ElecBlock::~ElecBlock() {
@@ -155,14 +155,14 @@ ElecBlock::~ElecBlock() {
     }
 }
 
-void ElecBlock::Behave(float dt) {
+void ElecBlock::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 
     switch (m_state) {
     case 0:
-        if (IsWithinReach()) {
+        if (fn_801588A4()) {
             m_state = 1;
             fn_801D54F4(fn_80053164(), 0x723D, m_chara.get(), 0, 1);
         }
@@ -183,7 +183,7 @@ void ElecBlock::Behave(float dt) {
         }
         break;
     case 2:
-        Integrate(&m_height, &m_speed, -1.0f * m_height, 10.0f, dt);
+        fn_801587A8(&m_height, &m_speed, -1.0f * m_height, 10.0f, dt);
         if (std::fabs(m_speed) < 0.001667f) {
             m_height = 0.0f;
             m_state = 3;
@@ -194,14 +194,14 @@ void ElecBlock::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_801586B0();
 }
 
-void ElecBlock::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecBlock::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80158750(owner);
     m_state = 0;
     m_height = m_params.initialY;
-    RebuildTransform();
+    fn_801586B0();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         if (m_params.blockType != m_blockType) {
@@ -216,14 +216,14 @@ void ElecBlock::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
         if (m_params.collisionFlag != 0) {
-            ResizeToScale();
+            fn_80158984();
             m_model->fn_8016108C();
         }
         fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.searchRange);
     }
 }
 
-void ElecBlock::ResizeToScale() {
+void ElecBlock::fn_80158984() {
     float height = lbl_80580150.y * m_params.scaleY;
 
     m_model->fn_801617D0(0, -2, lbl_80580150.x * m_params.scaleX, height,
@@ -232,7 +232,7 @@ void ElecBlock::ResizeToScale() {
     fn_80161740(m_model, 0, &offset, -2);
 }
 
-bool ElecBlock::IsWithinReach() {
+bool ElecBlock::fn_801588A4() {
     boost::shared_ptr<CharInfo> nearest;
 
     nearest = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
@@ -247,7 +247,7 @@ bool ElecBlock::IsWithinReach() {
     return false;
 }
 
-void ElecBlock::Integrate(float *position, float *velocity, float acceleration, float drag,
+void ElecBlock::fn_801587A8(float *position, float *velocity, float acceleration, float drag,
                           float dt) {
     if (drag <= 0.0f) {
         float dv = acceleration * dt;
@@ -263,13 +263,13 @@ void ElecBlock::Integrate(float *position, float *velocity, float acceleration, 
     }
 }
 
-void ElecBlock::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecBlock::fn_80158750(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void ElecBlock::RebuildTransform() {
+void ElecBlock::fn_801586B0() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -289,7 +289,7 @@ extern "C" void fn_80158684(void) {
 
 extern "C" void fn_80158680(void) {}
 
-void ElecBlock::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecBlock::fn_8015862C(UnkPlacement_800C9CD0 *owner) {
     new ElecBlock(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -329,6 +329,6 @@ static GadgetParamDesc lbl_8052AB80[] = {
 };
 
 GadgetClassDesc lbl_8052ACC0 = {
-    "ELEC_BIGBLOCK", fn_80158684, fn_80158680, ElecBlock::Instantiate, 0, 0, 0x7D5, 1, 0, 10,
+    "ELEC_BIGBLOCK", fn_80158684, fn_80158680, ElecBlock::fn_8015862C, 0, 0, 0x7D5, 1, 0, 10,
     lbl_8052AB80,
 };

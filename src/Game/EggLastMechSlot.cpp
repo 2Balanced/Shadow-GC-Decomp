@@ -115,7 +115,7 @@ extern "C" void fn_80314004(UnkSlot_803142C0 *slot, int reel, int shotType, int 
     slot->m_spinMask &= ~(1 << reel);
     slot->m_line.m_symbols[reel] = slot->m_nextSymbols[shotType];
     slot->m_line.m_shotType = shotType;
-    slot->m_reels[reel]->Stop(slot->m_nextSymbols[shotType]);
+    slot->m_reels[reel]->fn_8032EEB8(slot->m_nextSymbols[shotType]);
     if (slot->m_spinMask == 0 && slot->m_line.IsMatch()) {
         slot->m_symbolMask &= ~(1 << slot->m_nextSymbols[shotType]);
         for (int i = 0; i < 2; i++) {
@@ -131,7 +131,7 @@ extern "C" void fn_80314004(UnkSlot_803142C0 *slot, int reel, int shotType, int 
 extern "C" void fn_80313F80(UnkSlot_803142C0 *slot) {
     slot->m_spinMask = 7;
     for (int i = 0; i < 3; i++) {
-        slot->m_reels[i]->Start();
+        slot->m_reels[i]->fn_8032ED90();
     }
     slot->m_line.Reset();
 }
@@ -231,7 +231,7 @@ extern "C" void fn_80313CC0(UnkSlot_803142C0 *slot) {
         break;
     }
     for (int i = 0; i < 3; i++) {
-        slot->m_reels[i]->Tick();
+        slot->m_reels[i]->fn_8032EFE4();
         fn_80313C60(slot, i, slot->m_reels[i]->m_angle);
     }
 }

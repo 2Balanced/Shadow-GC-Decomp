@@ -70,7 +70,7 @@ extern "C" inline void fn_800AE5D8(Behavior *behavior, const boost::weak_ptr<Beh
 typedef void (*BehaviorHook)(const shared_ptr<PlayerBase> &player);
 
 /* Shadow's behaviors by number (0x25 of them). */
-static const UnkBehaviorDesc_804EC024 *s_behaviors[0x25] = {
+static const UnkBehaviorDesc_804EC024 *lbl_80521CC8[0x25] = {
     &lbl_804B0518, &lbl_804B0000, &lbl_804AFDD0, &lbl_804B0858, &lbl_804B0988, &lbl_804B0694,
     &lbl_804B07A4, &lbl_804B0D08, &lbl_804B03E0, &lbl_804B04CC, &lbl_804B0F44, &lbl_804B10B8,
     &lbl_804AFCBC, &lbl_804B1234, &lbl_804B0944, &lbl_804B0D60, &lbl_804B13DC, &lbl_804AFF64,
@@ -87,7 +87,7 @@ class ShadowBehavior : public Behavior::Factory {
   public:
     ShadowBehavior(const shared_ptr<PlayerBase> &player);
     virtual ~ShadowBehavior();
-    virtual shared_ptr<Behavior::Behavior> Create(int id);
+    virtual shared_ptr<Behavior::Behavior> vf_0x0C(int id);
 
     /* 0x4 */ shared_ptr<PlayerBase> m_player;
 };
@@ -95,7 +95,7 @@ SIZE_ASSERT(ShadowBehavior, 0xC);
 
 ShadowBehavior::ShadowBehavior(const shared_ptr<PlayerBase> &player) : m_player(player) {
     for (int i = 0; i < 0x25; i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i];
+        const UnkBehaviorDesc_804EC024 *desc = lbl_80521CC8[i];
         if (desc != 0 && desc->fn_0x4 != 0) {
             ((BehaviorHook)desc->fn_0x4)(m_player);
         }
@@ -104,7 +104,7 @@ ShadowBehavior::ShadowBehavior(const shared_ptr<PlayerBase> &player) : m_player(
 
 ShadowBehavior::~ShadowBehavior() {
     for (int i = 0; i < 0x25; i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i];
+        const UnkBehaviorDesc_804EC024 *desc = lbl_80521CC8[i];
         if (desc != 0 && desc->field_0x8 != 0) {
             ((BehaviorHook)desc->field_0x8)(m_player);
         }
@@ -117,7 +117,7 @@ ShadowBehavior::~ShadowBehavior() {
 namespace Player {
 namespace Shadow {
 
-shared_ptr<Behavior::Behavior> ShadowBehavior::Create(int id) {
+shared_ptr<Behavior::Behavior> ShadowBehavior::vf_0x0C(int id) {
     if (fn_8006CD78(m_player->m_stateBits, 0x25)) {
         switch (id) {
         case 0:
@@ -127,7 +127,7 @@ shared_ptr<Behavior::Behavior> ShadowBehavior::Create(int id) {
             break;
         }
     }
-    const UnkBehaviorDesc_804EC024 *desc = s_behaviors[id];
+    const UnkBehaviorDesc_804EC024 *desc = lbl_80521CC8[id];
     if (desc != 0 && desc->create != 0) {
         shared_ptr<Behavior::Behavior> behavior(desc->create(m_player));
         fn_800AE5D8(behavior.get(), boost::weak_ptr<Behavior::Behavior>(behavior));

@@ -182,8 +182,8 @@ RangeBox::RangeBox(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position
     : RangeBase(1, *position, desc->field_0x8, desc->field_0xC, owner),
       m_box(*reinterpret_cast<const UnkBox_8002DBC8 *>(desc->field_0x4)) {
     fn_80029178();
-    Update(position, rotation, order);
-    UpdateBounds();
+    vf_0x50(position, rotation, order);
+    vf_0x58();
 }
 
 RangeBox::~RangeBox() {}
@@ -198,7 +198,7 @@ bool RangeBox::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColl
         bool hit = false;
         if (theirs != 0) {
             float radius;
-            other->GetSize(&radius, 0, 0);
+            other->vf_0x18(&radius, 0, 0);
             RangeFloat4 sphere;
             hit = vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&sphere),
                                       reinterpret_cast<const Vec3f *>(&other->m_position), radius),
@@ -369,7 +369,7 @@ bool RangeBox::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF0
         return false;
     }
     Fn8040CopyVector3 center(fn_8040B67C(&m_inverse, &sphere->m_center));
-    bool hit = HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->m_radius, result);
+    bool hit = fn_8002A704(reinterpret_cast<const Vec3f *>(&center), sphere->m_radius, result);
     if (hit && result != 0) {
         result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
         result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
@@ -434,7 +434,7 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         return false;
     }
     Fn8040CopyVector3 center(fn_8040B67C(&m_inverse, &sphere->m_center));
-    if (HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->m_radius, result)) {
+    if (fn_8002A704(reinterpret_cast<const Vec3f *>(&center), sphere->m_radius, result)) {
         fn_8040CE60(const_cast<Vec3f *>(move));
         if (result != 0) {
             result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
@@ -448,8 +448,8 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
     s32 sx;
     s32 sy;
     s32 sz;
-    Vec3f closest(Clamp(center.x, half.x + sphere->m_radius, &sx), Clamp(center.y, half.y + sphere->m_radius, &sy),
-                  Clamp(center.z, half.z + sphere->m_radius, &sz));
+    Vec3f closest(fn_8002B2BC(center.x, half.x + sphere->m_radius, &sx), fn_8002B2BC(center.y, half.y + sphere->m_radius, &sy),
+                  fn_8002B2BC(center.z, half.z + sphere->m_radius, &sz));
     if (sx == 1 && sy == 1 && sz == 1) {
         /* The x clamp alone takes its value as an rvalue (the cast): retail loads center.x before
          * half.x there, and half first in the other two. */
@@ -726,28 +726,28 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
     return false;
 }
 
-void RangeBox::Update(const Vec3f *position, const Vec3f *rotation, s32 order) {
+void RangeBox::vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 order) {
     fn_8040C148(&m_matrix, &((TranslationFn)fn_8040B034)(position));
     fn_8001E070(&m_matrix, rotation, order);
-    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&GetExtent())));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&vf_0x0C())));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
 }
 
-void RangeBox::SetMatrix(Mtx34f *matrix) {
+void RangeBox::vf_0x54(Mtx34f *matrix) {
     fn_8040C148(&m_matrix, &fn_8001E044(matrix, &((TranslationFn)fn_8040B034)(
-                                                    reinterpret_cast<const Vec3f *>(&GetExtent()))));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+                                                    reinterpret_cast<const Vec3f *>(&vf_0x0C()))));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
 }
 
-void RangeBox::UpdateBounds() {
+void RangeBox::vf_0x58() {
     Fn8040CopyVector3 half(fn_8002988C());
     float x = half.x * half.x;
     float y = half.y * half.y;
@@ -755,21 +755,21 @@ void RangeBox::UpdateBounds() {
     m_margin = fn_8000FEE4(z + (x + y));
 }
 
-void RangeBox::SetScale(const Vec3f *scale) {
-    Fn8040CopyVector3 offset(GetExtent());
+void RangeBox::vf_0x24(const Vec3f *scale) {
+    Fn8040CopyVector3 offset(vf_0x0C());
     offset.x = offset.x * scale->x;
     offset.y = offset.y * scale->y;
     offset.z = offset.z * scale->z;
-    SetOffset(reinterpret_cast<const Vec3f *>(&offset));
+    vf_0x1C(reinterpret_cast<const Vec3f *>(&offset));
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
     Fn8040CopyVector3 half(fn_8002988C());
-    SetSize(half.x * scale->x, half.y * scale->y, half.z * scale->z);
+    vf_0x28(half.x * scale->x, half.y * scale->y, half.z * scale->z);
 }
 
-void RangeBox::GetSize(float *x, float *y, float *z) {
+void RangeBox::vf_0x18(float *x, float *y, float *z) {
     Fn8040CopyVector3 half(fn_8002988C());
     if (x != 0) {
         *x = half.x;
@@ -787,13 +787,13 @@ void RangeBox::fn_8002B34C(const Vec3f *half) {
     *reinterpret_cast<Vec3f *>(&m_box.m_size) = fn_8001DFE8(half);
 }
 
-void RangeBox::SetSize(float x, float y, float z) {
+void RangeBox::vf_0x28(float x, float y, float z) {
     Vec3f half(x, y, z);
     fn_8002B34C(&half);
-    UpdateBounds();
+    vf_0x58();
 }
 
-float RangeBox::Clamp(float value, float half, s32 *side) {
+float RangeBox::fn_8002B2BC(float value, float half, s32 *side) {
     if (half < value) {
         *side = 2;
         return half;
@@ -835,12 +835,12 @@ inline float Sign(float value) {
     return value < 0.0f ? -1.0f : 1.0f;
 }
 
-bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001FF00 *result) {
+bool RangeBox::fn_8002A704(const Vec3f *center, float radius, UnkColliContact_8001FF00 *result) {
     s32 sx;
     s32 sy;
     s32 sz;
     Fn8040CopyVector3 half(fn_8002988C());
-    Vec3f closest(Clamp(center->x, half.x, &sx), Clamp(center->y, half.y, &sy), Clamp(center->z, half.z, &sz));
+    Vec3f closest(fn_8002B2BC(center->x, half.x, &sx), fn_8002B2BC(center->y, half.y, &sy), fn_8002B2BC(center->z, half.z, &sz));
     float reach = 0.001f + radius;
     if (InReach(fn_8040D180(&closest, center), 0.001f + radius)) {
         if (result == 0) {
@@ -1038,7 +1038,7 @@ extern "C" bool fn_8002A67C(RangeBase *self, RangeBase *other) {
     RangeSphere *sphere = static_cast<RangeSphere *>(other);
     if (fn_80029118(box, sphere)) {
         Fn8040CopyVector3 center(fn_8040B67C(&box->m_inverse, reinterpret_cast<const Vec3f *>(&sphere->m_position)));
-        return box->HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->fn_8002A6FC(), 0);
+        return box->fn_8002A704(reinterpret_cast<const Vec3f *>(&center), sphere->fn_8002A6FC(), 0);
     }
     return false;
 }
@@ -1047,7 +1047,7 @@ extern "C" bool fn_80029ED0(RangeBase *self, RangeBase *other) {
     RangeBox *a = static_cast<RangeBox *>(self);
     RangeBox *b = static_cast<RangeBox *>(other);
     if (fn_80029118(a, b)) {
-        RangeMatrixCopy rotation(fn_8001E044(&a->m_inverse, b->GetMatrix()));
+        RangeMatrixCopy rotation(fn_8001E044(&a->m_inverse, b->fn_8002A674()));
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
@@ -1246,37 +1246,37 @@ Fn8040CopyVector3 RangeBox::fn_80029700(int index) {
 
 }
 
-void RangeBox::Reset() {}
+void RangeBox::vf_0x40() {}
 
-void RangeBox::SetBaseRotation(const Vec3f *rotation) {
+void RangeBox::vf_0x20(const Vec3f *rotation) {
     m_box.m_rotation.x = rotation->x;
     m_box.m_rotation.y = rotation->y;
     m_box.m_rotation.z = rotation->z;
     fn_80029178();
     if (!m_owner.expired()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-void RangeBox::SetOffset(const Vec3f *offset) {
+void RangeBox::vf_0x1C(const Vec3f *offset) {
     *reinterpret_cast<Vec3f *>(&m_box.m_center) = fn_8001DFE8(offset);
     fn_80029178();
     if (!m_owner.expired()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-s32 RangeBox::GetRotationOrder() {
+s32 RangeBox::vf_0x14() {
     return m_box.field_0x24;
 }
 
-const Vec3f *RangeBox::GetBaseRotation() {
+const Vec3f *RangeBox::vf_0x10() {
     return &m_box.m_rotation;
 }
 
-Fn8040CopyVector3 RangeBox::GetExtent() {
+Fn8040CopyVector3 RangeBox::vf_0x0C() {
     return ((VectorCopyFn)fn_800169F8)(reinterpret_cast<const Vec3f *>(&m_box.m_center));
 }
 
@@ -1299,7 +1299,7 @@ extern "C" inline Vec3f fn_80029418(const Mtx34f *matrix, s32 order) {
     return angles;
 }
 
-Vec3f RangeBox::GetRotation() {
+Vec3f RangeBox::vf_0x08() {
     if (!m_owner.expired()) {
         boost::shared_ptr<CharaColliBase> owner(m_owner);
         owner->vf_0x7C();

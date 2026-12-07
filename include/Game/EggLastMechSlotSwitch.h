@@ -26,13 +26,13 @@ class SlotSwitch {
     ~SlotSwitch();
 
     /* The attack callback of the reel's collider. */
-    void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_8032EC7C(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     /* Starts the reel spinning. */
-    void Start();
+    void fn_8032ED90();
     /* Stops the reel on symbol. */
-    void Stop(int symbol);
+    void fn_8032EEB8(int symbol);
     /* Turns the reel and places its model, collider and target. */
-    void Tick();
+    void fn_8032EFE4();
 
     /* 0x00 */ s32 m_state; /* 0 start, 1 spinning, 2 stopping, 3 settling, 4 stopped */
     /* 0x04 */ EggLastMech *m_mech;

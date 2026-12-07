@@ -128,30 +128,30 @@ bool RangeTriangle::vf_0x48(RangeBase *other) {
     return false;
 }
 
-void RangeTriangle::UpdateBounds() {}
+void RangeTriangle::vf_0x58() {}
 
-void RangeTriangle::Update(const Vec3f *position, const Vec3f *rotation, s32 arg) {}
+void RangeTriangle::vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg) {}
 
-void RangeTriangle::SetMatrix(Mtx34f *matrix) {}
+void RangeTriangle::vf_0x54(Mtx34f *matrix) {}
 
-void RangeTriangle::SetSize(float x, float y, float z) {}
+void RangeTriangle::vf_0x28(float x, float y, float z) {}
 
-void RangeTriangle::SetScale(const Vec3f *scale) {}
+void RangeTriangle::vf_0x24(const Vec3f *scale) {}
 
-void RangeTriangle::SetBaseRotation(const Vec3f *rotation) {}
+void RangeTriangle::vf_0x20(const Vec3f *rotation) {}
 
-void RangeTriangle::SetOffset(const Vec3f *offset) {}
+void RangeTriangle::vf_0x1C(const Vec3f *offset) {}
 
-void RangeTriangle::GetSize(float *x, float *y, float *z) {}
+void RangeTriangle::vf_0x18(float *x, float *y, float *z) {}
 
-const Vec3f *RangeTriangle::GetBaseRotation() {
+const Vec3f *RangeTriangle::vf_0x10() {
     return &lbl_805E07B8;
 }
 
-Fn8040CopyVector3 RangeTriangle::GetExtent() {
+Fn8040CopyVector3 RangeTriangle::vf_0x0C() {
     return reinterpret_cast<const Fn8040CopyVector3 &>(lbl_805E07A0);
 }
 
-Vec3f RangeTriangle::GetRotation() {
+Vec3f RangeTriangle::vf_0x08() {
     return lbl_805E07B8;
 }

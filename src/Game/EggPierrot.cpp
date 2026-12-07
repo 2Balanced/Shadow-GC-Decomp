@@ -84,7 +84,7 @@ class Target {
     void TurnOff() {
         m_flags &= ~1;
     }
-    u32 GetFlags() {
+    u32 fn_8028A380() {
         return m_flags;
     }
     void SetFlags(u32 flags) {
@@ -98,7 +98,7 @@ class Target {
 /* EnemyTarget (class name from RTTI; see Game/EnemyTarget.cpp). */
 class EnemyTarget {
   public:
-    boost::shared_ptr<Target> GetTarget(int index);
+    boost::shared_ptr<Target> fn_80319918(int index);
 };
 
 /* The model of the ball (class name unknown; as in ThrowBomb.cpp). */
@@ -159,7 +159,7 @@ bool fn_801A2030(void);
 /* Resources and models (see BkSoldier.cpp). */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void fn_802CD614(EnemyRender *render);
 void *fn_801A46E4(void *model, int part);
@@ -228,8 +228,8 @@ void fn_8040B848(Mtx34f *matrix, float angle);
 void fn_8040B884(Mtx34f *matrix, float angle);
 void fn_8040B80C(Mtx34f *matrix, float angle);
 /* The quaternion of Euler angles in the axis order order, and back (see ThrowBomb.cpp). */
-Quatf fn_804102F4(const Vec3f *angles, int order);
-Vec3f fn_80410204(const Quatf *q, int order);
+UnkQuatf_801B1DD4 fn_804102F4(const Vec3f *angles, int order);
+Vec3f fn_80410204(const UnkQuatf_801B1DD4 *q, int order);
 }
 
 /* The global the stage id comes from (Game/Enemy.h declares it as bytes). */
@@ -262,8 +262,8 @@ inline void CopyRotation(Vec3f &rotation, const Vec3f &value) {
 }
 
 /* A motion table built in place (not original; as in BkWorm.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -286,19 +286,19 @@ class PierrotBall {
     PierrotBall(EggPierrot *owner);
     ~PierrotBall();
 
-    void OnHitEnd(AttackCallbackParam &param);
-    void Tick();
+    void fn_8028C00C(AttackCallbackParam &param);
+    void fn_8028B364();
     void fn_8028B268();
-    void Hide();
-    void Show();
-    void UpdateSpeed();
-    void OnHit(AttackCallbackParam &param);
-    void OnAttacked(AttackCallbackParam &param);
-    void UpdateMatrix(const Vec3f &position, const Vec3f &rotation);
-    void SetMatrix(const Mtx34f &matrix);
+    void fn_8028B204();
+    void fn_8028B1A8();
+    void fn_8028B0C8();
+    void fn_8028AF94(AttackCallbackParam &param);
+    void fn_8028AF14(AttackCallbackParam &param);
+    void fn_8028AE94(const Vec3f &position, const Vec3f &rotation);
+    void fn_8028AD78(const Mtx34f &matrix);
 
     /* Out of line (retail has it between Burst and Hide). */
-    float GetSpeed();
+    float fn_8028B260();
     /* The size of the ball: its speed (name inferred). Inline: the collider's creation reads it
      * as an inline call, in its place among the other calls of the arguments. */
     float fn_8002A6FC() {
@@ -327,12 +327,12 @@ class BakudanManager {
     BakudanManager(EggPierrot *owner);
     ~BakudanManager();
 
-    void Tick();
-    void Reset();
+    void fn_8028C5D8();
+    void fn_8028C4E8();
     void fn_8028C42C();
-    void FadeIn();
-    void FadeOut();
-    void Attach();
+    void fn_8028C284();
+    void fn_8028C100();
+    void fn_8028C010();
 
     /* 0 fade in, 1 juggle, 2 throw, 3 fade out (inferred). */
     void SetState(int state) {
@@ -354,11 +354,11 @@ class EggPierrotTask : public EnemyTemplate<EggPierrot, EggPierrotAI> {
     virtual ~EggPierrotTask();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80289790(UnkPlacement_800C9CD0 *placement);
+    static void fn_80289818();
+    static void fn_802897E8();
 
-    static const char *s_taskName;
+    static const char *lbl_805EAFF4;
 };
 SIZE_ASSERT(EggPierrotTask, 0x390);
 
@@ -422,7 +422,7 @@ static const MotionSequenceTable lbl_805F8418 = {lbl_804F8E80, 7};
 static const u16 lbl_805F8420[3] = {0x6048, 0x6049, 0x604A};
 
 /* The model's motion table. */
-static const EnemyMotionEntry lbl_805F8428[] = {{4, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F8428[] = {{4, -1}};
 
 // lbl_805F842C: voices
 static const u16 lbl_805F842C[3] = {0x6056, 0x6057, 0x6058};
@@ -439,15 +439,15 @@ BakudanManager::~BakudanManager() {
     fn_8028C42C();
 }
 
-void BakudanManager::Tick() {
-    Attach();
+void BakudanManager::fn_8028C5D8() {
+    fn_8028C010();
     switch (m_state) {
     case 0:
-        FadeIn();
+        fn_8028C284();
         m_state = 1;
         break;
     case 1:
-        FadeIn();
+        fn_8028C284();
         break;
     case 2:
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[2].lock()) {
@@ -477,7 +477,7 @@ void BakudanManager::Tick() {
                     AssignVector(velocity, fn_8040D118(&velocity, pitch));
                     UnkEffectParam_80194C1C param(position, velocity, m_owner->m_params.BakudanTime,
                                                   false);
-                    bomb->Throw(param);
+                    bomb->vf_0x0C(param);
                     m_bombs[2].reset();
                     fn_801D54F4(fn_80053164(), 0x6037, &position, 0, 1);
                 }
@@ -486,31 +486,31 @@ void BakudanManager::Tick() {
         m_state = 0;
         break;
     case 3:
-        FadeOut();
+        fn_8028C100();
         break;
     case 4:
         break;
     }
 }
 
-void BakudanManager::Reset() {
+void BakudanManager::fn_8028C4E8() {
     for (int i = 0; i < 3; i++) {
         boost::weak_ptr<ThrowBomb> *slot = &m_bombs[i];
         if (slot->expired()) {
             *slot = fn_80209908(fn_801EB304(fn_8001C4F8(), 0xE), 1);
             if (boost::shared_ptr<ThrowBomb> bomb = slot->lock()) {
-                bomb->SetAlpha(0.0f);
+                bomb->vf_0x14(0.0f);
             }
         }
     }
-    Attach();
+    fn_8028C010();
 }
 
 // fn_8028C42C: remove all
 void BakudanManager::fn_8028C42C() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
-            bomb->Remove();
+            bomb->vf_0x10();
             m_bombs[i].reset();
         }
     }
@@ -519,18 +519,18 @@ void BakudanManager::fn_8028C42C() {
     }
 }
 
-void BakudanManager::FadeIn() {
+void BakudanManager::fn_8028C284() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
-            float alpha = bomb->GetAlpha() + m_owner->fn_8017C3B0();
+            float alpha = bomb->vf_0x18() + m_owner->fn_8017C3B0();
             if (alpha > 1.0f) {
                 alpha = 1.0f;
             }
-            bomb->SetAlpha(alpha);
+            bomb->vf_0x14(alpha);
         } else {
             m_bombs[i] = fn_80209908(fn_801EB304(fn_8001C4F8(), 0xE), 1);
             if (boost::shared_ptr<ThrowBomb> created = m_bombs[i].lock()) {
-                created->SetAlpha(0.0f);
+                created->vf_0x14(0.0f);
             }
         }
     }
@@ -539,15 +539,15 @@ void BakudanManager::FadeIn() {
     }
 }
 
-void BakudanManager::FadeOut() {
+void BakudanManager::fn_8028C100() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
-            float alpha = bomb->GetAlpha() - m_owner->fn_8017C3B0();
+            float alpha = bomb->vf_0x18() - m_owner->fn_8017C3B0();
             if (alpha < 0.0f) {
-                bomb->Remove();
+                bomb->vf_0x10();
                 m_bombs[i].reset();
             } else {
-                bomb->SetAlpha(alpha);
+                bomb->vf_0x14(alpha);
             }
         }
     }
@@ -556,18 +556,18 @@ void BakudanManager::FadeOut() {
     }
 }
 
-void BakudanManager::Attach() {
+void BakudanManager::fn_8028C010() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
             void *model = m_owner->vfDisp_0x1C();
             if (model != 0 && fn_801A46E4(model, lbl_805505B0[i]) != 0) {
-                bomb->SetMatrix(*static_cast<Mtx34f *>(fn_801A46E4(model, lbl_805505B0[i])));
+                bomb->vf_0x08(*static_cast<Mtx34f *>(fn_801A46E4(model, lbl_805505B0[i])));
             }
         }
     }
 }
 
-void PierrotBall::OnHitEnd(AttackCallbackParam &param) {}
+void PierrotBall::fn_8028C00C(AttackCallbackParam &param) {}
 
 PierrotBall::PierrotBall(EggPierrot *owner)
     : m_owner(owner), m_rotation(0.0f, 0.0f, 0.0f), m_speed(12.0f), m_slowdown(1.0f) {
@@ -575,20 +575,20 @@ PierrotBall::PierrotBall(EggPierrot *owner)
     m_hp = 6.0f;
     fn_80014E10(&m_flags.m_bits);
     fn_8040E970(&m_rotation);
-    m_collider = fn_800C7EA8(fn_80021B08(), m_owner->GetPosition(), lbl_805F56D0, 4, 0, fn_8002A6FC(),
+    m_collider = fn_800C7EA8(fn_80021B08(), m_owner->fn_8017C690(), lbl_805F56D0, 4, 0, fn_8002A6FC(),
                              fn_8017D014(m_owner), &lbl_805E07A0);
     if (m_collider.get() != 0) {
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             fn_80054DD0(collision.get(), 1, 1, 1.0f,
-                        AttackCallback(boost::bind(&PierrotBall::OnHit, this, _1)),
-                        AttackCallback(boost::bind(&PierrotBall::OnHitEnd, this, _1)));
+                        AttackCallback(boost::bind(&PierrotBall::fn_8028AF94, this, _1)),
+                        AttackCallback(boost::bind(&PierrotBall::fn_8028C00C, this, _1)));
             fn_80096B64(collision.get(), 1,
-                        AttackCallback(boost::bind(&PierrotBall::OnAttacked, this, _1)));
+                        AttackCallback(boost::bind(&PierrotBall::fn_8028AF14, this, _1)));
         }
     }
     fn_801A3CA4(&m_model, m_owner->m_motionBase, 2, 0);
-    UpdateMatrix(*m_owner->GetPosition(), *m_owner->GetRotation());
+    fn_8028AE94(*m_owner->fn_8017C690(), *m_owner->GetRotation());
     m_target = fn_801E7128(fn_8017D014(m_owner), 0x40800);
 }
 
@@ -599,10 +599,10 @@ PierrotBall::~PierrotBall() {
     m_sound.fn_801D455C();
 }
 
-void PierrotBall::Tick() {
-    UpdateSpeed();
+void PierrotBall::fn_8028B364() {
+    fn_8028B0C8();
     Vec3f position;
-    fn_800091EC(&position, &(const Vec3f &)fn_8040CDD0(m_owner->GetPosition(),
+    fn_800091EC(&position, &(const Vec3f &)fn_8040CDD0(m_owner->fn_8017C690(),
                                                       &(const Vec3f &)Vec3f(0.0f, m_speed, 0.0f)));
     switch (m_state) {
     case 0:
@@ -636,20 +636,20 @@ void PierrotBall::Tick() {
                                        1.5f),
                                    1.0f / size));
         }
-        Quatf rotation(fn_804102F4(&m_rotation, 2));
-        Quatf spinQ(spin.x, spin.y, spin.z, 0.0f);
+        UnkQuatf_801B1DD4 rotation(fn_804102F4(&m_rotation, 2));
+        UnkQuatf_801B1DD4 spinQ(spin.x, spin.y, spin.z, 0.0f);
         float dt = m_owner->fn_8017C3B0();
-        fn_8040CAB4(&rotation, &(const Quatf &)(spinQ * rotation * 0.5f * dt));
+        fn_8040CAB4(&rotation, &(const UnkQuatf_801B1DD4 &)(spinQ * rotation * 0.5f * dt));
         fn_8040C958(&rotation);
         CopyRotation(m_rotation, fn_80410204(&rotation, 2));
-        UpdateMatrix(position, m_rotation);
+        fn_8028AE94(position, m_rotation);
         break;
     }
     }
     if (m_collider.get() != 0) {
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&position));
-        m_collider->SetRotation(&m_rotation);
-        m_collider->SetSize(m_speed, 0.0f, 0.0f, -2);
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&position));
+        m_collider->vf_0x40(&m_rotation);
+        m_collider->vf_0x48(m_speed, 0.0f, 0.0f, -2);
     }
     if (m_target.get() != 0) {
         m_target->fn_800CCE38(&position);
@@ -670,7 +670,7 @@ void PierrotBall::fn_8028B268() {
     } else if (m_hp < 5.0f) {
         kind = 1;
     }
-    fn_801DD0BC(&(const Vec3f &)fn_8040CDD0(m_owner->GetPosition(),
+    fn_801DD0BC(&(const Vec3f &)fn_8040CDD0(m_owner->fn_8017C690(),
                                            &(const Vec3f &)Vec3f(0.0f, m_speed, 0.0f)),
                 kind, 3, 1.0f);
     fn_8000D8EC(fn_80009548(), kind == 2 ? true : false, 0, 0.5f);
@@ -678,27 +678,27 @@ void PierrotBall::fn_8028B268() {
     if (kind == 2) {
         pattern = 7;
     }
-    fn_8034DE08(pattern, m_owner->GetPosition(), -2);
+    fn_8034DE08(pattern, m_owner->fn_8017C690(), -2);
     fn_8019AA40(m_owner, 0x604F, 1);
 }
 
-float PierrotBall::GetSpeed() {
+float PierrotBall::fn_8028B260() {
     return m_speed;
 }
 
-void PierrotBall::Hide() {
+void PierrotBall::fn_8028B204() {
     fn_801A3AA0(&m_model);
     m_target->TurnOff();
-    m_collider->TurnOff(-1);
+    m_collider->vf_0x10(-1);
 }
 
-void PierrotBall::Show() {
+void PierrotBall::fn_8028B1A8() {
     fn_801A3AFC(&m_model);
     m_target->TurnOn();
-    m_collider->TurnOn(-1);
+    m_collider->vf_0x0C(-1);
 }
 
-void PierrotBall::UpdateSpeed() {
+void PierrotBall::fn_8028B0C8() {
     float target;
     if (m_hp <= 0.0f) {
         target = 0.0f;
@@ -727,7 +727,7 @@ void PierrotBall::UpdateSpeed() {
     }
 }
 
-void PierrotBall::OnHit(AttackCallbackParam &param) {
+void PierrotBall::fn_8028AF94(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> attacker = param.m_attacker.lock()->m_owner.lock();
     if (attacker.get() != 0) {
         fn_800091D0(reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]),
@@ -748,7 +748,7 @@ void PierrotBall::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void PierrotBall::OnAttacked(AttackCallbackParam &param) {
+void PierrotBall::fn_8028AF14(AttackCallbackParam &param) {
     m_flags.Set(0);
     param.m_result = 1;
     m_slowdown += 0.5f;
@@ -758,7 +758,7 @@ void PierrotBall::OnAttacked(AttackCallbackParam &param) {
     }
 }
 
-void PierrotBall::UpdateMatrix(const Vec3f &position, const Vec3f &rotation) {
+void PierrotBall::fn_8028AE94(const Vec3f &position, const Vec3f &rotation) {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -766,10 +766,10 @@ void PierrotBall::UpdateMatrix(const Vec3f &position, const Vec3f &rotation) {
     fn_8040B848(&matrix, rotation.y);
     fn_8040B884(&matrix, rotation.x);
     fn_8040B80C(&matrix, rotation.z);
-    SetMatrix(matrix);
+    fn_8028AD78(matrix);
 }
 
-void PierrotBall::SetMatrix(const Mtx34f &matrix) {
+void PierrotBall::fn_8028AD78(const Mtx34f &matrix) {
     RwFrame *frame = fn_801A3704(&m_model, 3000);
     if (frame != 0) {
         RwMatrix rwMatrix;
@@ -798,7 +798,7 @@ void PierrotBall::SetMatrix(const Mtx34f &matrix) {
     }
 }
 
-const char *EggPierrotTask::s_taskName = "EggPierrot";
+const char *EggPierrotTask::lbl_805EAFF4 = "EggPierrot";
 
 EggPierrot::EggPierrot() : EnemyWalkerCommon(0xD) {
     m_enemy = this;
@@ -817,7 +817,7 @@ void EggPierrot::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -825,9 +825,9 @@ void EggPierrot::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     if (m_params.AppearType == 1) {
-        GetPosition()->x += m_params.OffsetPos_X;
-        GetPosition()->y += m_params.OffsetPos_Y;
-        GetPosition()->z += m_params.OffsetPos_Z;
+        fn_8017C690()->x += m_params.OffsetPos_X;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->z += m_params.OffsetPos_Z;
     }
 }
 
@@ -835,23 +835,23 @@ void EggPierrot::vfStat_0x3C(bool value) {
     field_0x6D = value;
     if (value) {
         if (m_ball.get() != 0) {
-            m_ball->Hide();
+            m_ball->fn_8028B204();
         }
         if (m_bakudan.get() != 0) {
             m_bakudan->fn_8028C42C();
         }
     } else {
         if (m_ball.get() != 0) {
-            m_ball->Show();
+            m_ball->fn_8028B1A8();
         }
         if (m_bakudan.get() != 0) {
-            m_bakudan->Reset();
+            m_bakudan->fn_8028C4E8();
         }
     }
 }
 
 void EggPierrot::vfStat_0x38() {
-    if (m_params.AppearType == 1 && !field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (m_params.AppearType == 1 && !field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         m_status->vfStat_0x3C(true);
         m_status->vfStat_0x30(false);
     } else {
@@ -865,14 +865,14 @@ void EggPierrot::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 7);
     void *motion = fn_80012608(loader, slot, 8);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_805F8428, 1), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_805F8428, 1), model, motion);
 }
 
 void EggPierrot::vfDisp_0x08() {
     EnemyDispCommon::vfDisp_0x08();
     m_ball = boost::shared_ptr<PierrotBall>(new PierrotBall(this));
     m_bakudan = boost::shared_ptr<BakudanManager>(new BakudanManager(this));
-    m_bakudan->Reset();
+    m_bakudan->fn_8028C4E8();
     fn_8040CE60(&field_0x2B8);
     AssignVector(m_home, fn_8019AADC(this, &lbl_805E07A0, 1.0f));
     fn_8040CE60(&field_0x2D0);
@@ -882,9 +882,9 @@ void EggPierrot::vfDisp_0x08() {
 void EggPierrot::vfStat_0x10() {
     EnemyStatusCommon::vfStat_0x10();
     if (m_ball.get() == 0 && m_target.get() != 0) {
-        if (m_target->GetTarget(0).get() != 0) {
-            if (!((m_target->GetTarget(0)->m_flags >> 11) & 1)) {
-                m_target->GetTarget(0)->SetFlags(m_target->GetTarget(0)->GetFlags() | 0x800);
+        if (m_target->fn_80319918(0).get() != 0) {
+            if (!((m_target->fn_80319918(0)->m_flags >> 11) & 1)) {
+                m_target->fn_80319918(0)->SetFlags(m_target->fn_80319918(0)->fn_8028A380() | 0x800);
             }
         }
     }
@@ -899,14 +899,14 @@ extern "C" void vfDisp_0x0C__15EnemyDispCommonFv(EnemyDispCommon &disp, float dt
 extern "C" void vfDisp_0x0C__Q210EggPierrot10EggPierrotFv(EggPierrot::EggPierrot *self, float dt) {
     if (self->m_ball.get() != 0) {
         Vec3f lift;
-        AddVector(self->GetPosition(),
-                  (fn_80008E1C(&lift, 0.0f, 2.0f * self->m_ball->GetSpeed(), 0.0f), lift));
+        AddVector(self->fn_8017C690(),
+                  (fn_80008E1C(&lift, 0.0f, 2.0f * self->m_ball->fn_8028B260(), 0.0f), lift));
     }
     vfDisp_0x0C__15EnemyDispCommonFv(*self, dt);
     if (self->m_ball.get() != 0) {
         Vec3f lift;
-        SubtractVector(self->GetPosition(),
-                       (fn_80008E1C(&lift, 0.0f, 2.0f * self->m_ball->GetSpeed(), 0.0f), lift));
+        SubtractVector(self->fn_8017C690(),
+                       (fn_80008E1C(&lift, 0.0f, 2.0f * self->m_ball->fn_8028B260(), 0.0f), lift));
     }
 }
 
@@ -914,23 +914,23 @@ namespace EggPierrot {
 
 void EggPierrot::vfDisp_0x10(float dt) {
     Vec3f position;
-    fn_800091EC(&position, GetPosition());
+    fn_800091EC(&position, fn_8017C690());
     if (m_ball.get() != 0) {
         Vec3f lift;
-        AddVector(GetPosition(), (fn_80008E1C(&lift, 0.0f, 2.0f * m_ball->GetSpeed(), 0.0f), lift));
+        AddVector(fn_8017C690(), (fn_80008E1C(&lift, 0.0f, 2.0f * m_ball->fn_8028B260(), 0.0f), lift));
     }
     EnemyWalkerCommon::vfDisp_0x10(dt);
-    fn_800091D0(GetPosition(), &position);
+    fn_800091D0(fn_8017C690(), &position);
     if (fn_801A6944(&field_0xA8, m_ctrl->vfCtrl_0x10())) {
         m_targetInArea = 1;
     } else {
         m_targetInArea = 0;
     }
     if (m_bakudan.get() != 0) {
-        m_bakudan->Tick();
+        m_bakudan->fn_8028C5D8();
     }
     if (m_ball.get() != 0) {
-        m_ball->Tick();
+        m_ball->fn_8028B364();
         if (m_ball->m_speed <= 0.1f) {
             m_ball.reset();
         }
@@ -950,7 +950,7 @@ bool EggPierrot::vfDisp_0x44(int *command) {
     }
     switch (*command) {
     case 12:
-        fn_8034DE08(10, GetPosition(), -2);
+        fn_8034DE08(10, fn_8017C690(), -2);
         if (lbl_805EAFE8 != -1) {
             fn_8019AA40(this, lbl_805F842C[lbl_805EAFE8], 1);
         }
@@ -1001,7 +1001,7 @@ void EggPierrot::vfStat_0x70(AttackCallbackParam &param) {
     EnemyStatusCommon::vfStat_0x70(param);
 }
 
-int EggPierrot::vfStat_0xB8() {
+int EggPierrot::vf_0xB8() {
     return fn_801A2030() ? 0x6C : 0x66;
 }
 
@@ -1035,7 +1035,7 @@ bool EggPierrot::fn_80289CA4() {
 EggPierrotTask::EggPierrotTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<EggPierrot, EggPierrotAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805EAFF4;
 }
 
 EggPierrotTask::~EggPierrotTask() {}
@@ -1063,7 +1063,7 @@ extern "C" const char *fn_80289928(UnkLabelQuery_800CBC20 *query) {
 
 namespace EggPierrot {
 
-void EggPierrotTask::LoadFiles() {
+void EggPierrotTask::fn_80289818() {
     void *loader = fn_800122D4();
     switch (GAME_STATE->m_stageId) {
     case 300:
@@ -1083,12 +1083,12 @@ void EggPierrotTask::LoadFiles() {
     }
 }
 
-void EggPierrotTask::DropFiles() {
+void EggPierrotTask::fn_802897E8() {
     lbl_805EAFE8 = -1;
     fn_800127F8(fn_800122D4(), 0x14);
 }
 
-void EggPierrotTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void EggPierrotTask::fn_80289790(UnkPlacement_800C9CD0 *placement) {
     new EggPierrotTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -1112,8 +1112,8 @@ static GadgetParamDesc lbl_805505E0[] = {
 };
 
 GadgetClassDesc lbl_80550810 = {
-    "EGG_PIERROT", EggPierrot::EggPierrotTask::LoadFiles, EggPierrot::EggPierrotTask::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(EggPierrot::EggPierrotTask::Instantiate), 0,
+    "EGG_PIERROT", EggPierrot::EggPierrotTask::fn_80289818, EggPierrot::EggPierrotTask::fn_802897E8,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(EggPierrot::EggPierrotTask::fn_80289790), 0,
     0, 0x78, 2, 0, 5, lbl_805505E0,
 };
 

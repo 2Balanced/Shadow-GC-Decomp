@@ -58,6 +58,6 @@ extern "C" void fn_801DC984(CharInfo *info, const char *name) {
     info->m_name[sizeof(info->m_name)] = '\0';
 }
 
-void CharInfo::PushCommand(CharCommand *command) {}
+void CharInfo::vf_0x10(CharCommand *command) {}
 
 void CharInfo::vf_0x14() {}

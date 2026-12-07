@@ -12,13 +12,13 @@ float modff(float x, float *ip);
 
 extern "C" {
 void fn_8040E970(Vec3f *angles);
-void fn_8040E988(Vec2f *angles);
+void fn_8040E988(UnkVec2f_8000A9E8 *angles);
 float fn_8040E99C(float angle);
 float fn_8040E9D8(float angle);
 float fn_8040EA40(float x);
 }
 
-Vec2f lbl_805E07B0(0.0f, 0.0f);
+UnkVec2f_8000A9E8 lbl_805E07B0(0.0f, 0.0f);
 Vec3f lbl_805E07B8(0.0f, 0.0f, 0.0f);
 
 float fn_8040EA40(float x) {
@@ -42,7 +42,7 @@ float fn_8040E99C(float angle) {
     return wrapped;
 }
 
-void fn_8040E988(Vec2f *angles) {
+void fn_8040E988(UnkVec2f_8000A9E8 *angles) {
     angles->x = angles->y = 0.0f;
 }
 

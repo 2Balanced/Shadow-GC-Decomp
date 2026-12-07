@@ -53,9 +53,9 @@ void fn_8015A794(Gadget *gadget);
 namespace CommandCollision {
 
 /* The collider's size before the parameters set it (name inferred). */
-static Vec3f s_size(30.0f, 15.0f, 20.0f);
+static Vec3f lbl_805840A8(30.0f, 15.0f, 20.0f);
 
-const char *CommandCollision::s_taskName = "CommandCollision";
+const char *CommandCollision::lbl_805EA650 = "CommandCollision";
 
 CommandCollision::CommandCollision(Task *parent, UnkPlacement_800C9CD0 *owner, int arg) : Gadget(parent, owner) {
     m_params.m_size[0] = 1.0f;
@@ -65,24 +65,24 @@ CommandCollision::CommandCollision(Task *parent, UnkPlacement_800C9CD0 *owner, i
     m_params.m_time = 1.0f;
     m_params.m_rate = 0.0f;
     m_flags.Init();
-    m_name = s_taskName;
+    m_name = lbl_805EA650;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
-    m_chara = fn_8015CB88(0x3E, 4, s_taskName);
+    m_chara = fn_8015CB88(0x3E, 4, lbl_805EA650);
     {
         Vec3f size;
-        fn_800091EC(&size, &s_size);
+        fn_800091EC(&size, &lbl_805840A8);
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7C34(fn_80021B08(), m_chara, &size, 0x40000, arg, 0, &lbl_805E07A0, &lbl_805E07B8, 0);
         m_collision = fn_8015B8C4(collider);
-        fn_800F5980(m_collision.get(), boost::bind(&CommandCollision::OnColliDetect, this, _1));
-        m_collision->m_collider->SetSize(m_params.m_size[0], m_params.m_size[1], m_params.m_size[2], -2);
+        fn_800F5980(m_collision.get(), boost::bind(&CommandCollision::fn_8026003C, this, _1));
+        m_collision->m_collider->vf_0x48(m_params.m_size[0], m_params.m_size[1], m_params.m_size[2], -2);
     }
-    ReadPlacement(owner);
+    fn_802600E8(owner);
 }
 
 CommandCollision::~CommandCollision() {}
 
-void CommandCollision::Behave(float dt) {
+void CommandCollision::vf_0x10(float dt) {
     if (m_collision.get() != 0) {
         fn_8015BE9C(m_collision.get(), dt);
     }
@@ -111,15 +111,15 @@ void CommandCollision::fn_800CBC1C() {
     }
 }
 
-void CommandCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void CommandCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802600E8(owner);
     if (m_collision.get() != 0) {
-        m_collision->m_collider->SetSize(m_params.m_size[0], m_params.m_size[1], m_params.m_size[2], -2);
+        m_collision->m_collider->vf_0x48(m_params.m_size[0], m_params.m_size[1], m_params.m_size[2], -2);
         fn_8015BE64(m_collision.get());
     }
 }
 
-void CommandCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CommandCollision::fn_802600E8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -128,7 +128,7 @@ void CommandCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
 }
 
-void CommandCollision::OnColliDetect(ColliDetectArgs &args) {
+void CommandCollision::fn_8026003C(ColliDetectArgs &args) {
     if (!m_callback.m_function) {
         return;
     }
@@ -139,7 +139,7 @@ void CommandCollision::OnColliDetect(ColliDetectArgs &args) {
     event.m_args = static_cast<GadgetColliDetectArgs *>(&args);
     event.m_params = &m_params;
     event.m_flags = &m_flags.m_bits;
-    m_callback.CallIfSet(event);
+    m_callback.fn_802600AC(event);
 }
 
 } // namespace CommandCollision

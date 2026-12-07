@@ -105,7 +105,7 @@ class DebugDispBase {
   public:
     DebugDispBase(const UnkColor_8040D2D8 &color) : m_color(color) {}
     virtual ~DebugDispBase() {}
-    virtual void Draw() = 0;
+    virtual void vf_0x0C() = 0;
 
     /* 0x4 */ UnkColor_8040D2D8 m_color;
 };
@@ -115,9 +115,9 @@ class DebugDispCapsule : public DebugDispBase {
     DebugDispCapsule(const Vec3f &center, const Vec3f &rotation, const UnkColor_8040D2D8 &color,
                      int axis, float halfHeight, float radius);
     virtual ~DebugDispCapsule();
-    virtual void Draw();
+    virtual void vf_0x0C();
 
-    void Render(const Vec3f &center, float halfHeight, float radius, const Vec3f &rotation,
+    void fn_802E1CCC(const Vec3f &center, float halfHeight, float radius, const Vec3f &rotation,
                 const UnkColor_8040D2D8 &color, int axis);
 
     /* 0x08 */ UnkCapsule_80030A5C m_capsule;
@@ -129,9 +129,9 @@ class DebugDispBox : public DebugDispBase {
     DebugDispBox(const Vec3f &center, const Vec3f &size, const Vec3f &rotation,
                  const UnkColor_8040D2D8 &color, int axis);
     virtual ~DebugDispBox();
-    virtual void Draw();
+    virtual void vf_0x0C();
 
-    void Render(const Vec3f &center, const Vec3f &size, const Vec3f &rotation,
+    void fn_802E2080(const Vec3f &center, const Vec3f &size, const Vec3f &rotation,
                 const UnkColor_8040D2D8 &color, int axis);
 
     /* 0x08 */ UnkBox_8002DBC8 m_box;
@@ -142,9 +142,9 @@ class DebugDispLine : public DebugDispBase {
   public:
     DebugDispLine(const UnkDebugLine_80020A20 &line, const UnkColor_8040D2D8 &color, float width);
     virtual ~DebugDispLine();
-    virtual void Draw();
+    virtual void vf_0x0C();
 
-    void Render(const UnkDebugLine_80020A20 &line, const UnkColor_8040D2D8 &color, float width);
+    void fn_802E2300(const UnkDebugLine_80020A20 &line, const UnkColor_8040D2D8 &color, float width);
 
     /* 0x08 */ UnkDebugLine_80020A20 m_line;
     /* 0x20 */ float m_width;
@@ -155,9 +155,9 @@ class DebugDispCylinder : public DebugDispBase {
     DebugDispCylinder(const Vec3f &center, const Vec3f &rotation, const UnkColor_8040D2D8 &color,
                       int axis, float halfHeight, float radius);
     virtual ~DebugDispCylinder();
-    virtual void Draw();
+    virtual void vf_0x0C();
 
-    void Render(const Vec3f &center, float halfHeight, float radius, const Vec3f &rotation,
+    void fn_802E2590(const Vec3f &center, float halfHeight, float radius, const Vec3f &rotation,
                 const UnkColor_8040D2D8 &color, int axis);
 
     /* 0x08 */ UnkCylinder_80034854 m_cylinder;
@@ -168,9 +168,9 @@ class DebugDispSphere : public DebugDispBase {
   public:
     DebugDispSphere(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius);
     virtual ~DebugDispSphere();
-    virtual void Draw();
+    virtual void vf_0x0C();
 
-    void Render(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius);
+    void fn_802E2838(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius);
 
     /* 0x08 */ UnkSphere_80035CEC m_sphere;
 };

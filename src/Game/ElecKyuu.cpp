@@ -113,22 +113,22 @@ class ElecKyuu : public Gadget {
   public:
     ElecKyuu(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecKyuu();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8023053C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802305E8(UnkPlacement_800C9CD0 *owner);
     /* Turns the character info about its y axis by a third of a turn per unit of dt (name
      * inferred). */
-    void Spin(float dt);
+    void fn_802305C0(float dt);
     /* The draw callback: draws the clump sixteen times around the vertical axis when the character
      * info is in view (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80230670(RednerDrawArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9C60;
 
     /* 0x30 */ boost::shared_ptr<Render> m_render;
     /* 0x38 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -138,24 +138,24 @@ class ElecKyuu : public Gadget {
 };
 SIZE_ASSERT(ElecKyuu, 0x50);
 
-const char *ElecKyuu::s_taskName = "ElecKyuu";
+const char *ElecKyuu::lbl_805E9C60 = "ElecKyuu";
 
 ElecKyuu::ElecKyuu(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9C60;
     m_chara = fn_8015CB88(0x58, 4, "ElecKyuu");
     m_clump = fn_80012700(fn_800122D4(), 1, "DE0403KYUU1.DFF");
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "ElecKyuu");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecKyuu::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ElecKyuu::fn_80230670, this, _1));
 
     boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> collision =
         fn_800C7DEC(fn_80021B08(), m_chara, 0x20202, 10, 0, &lbl_805E07A0, 302.5f);
     m_collision = fn_8015B8C4(collision);
-    ReadPlacement(m_owner);
+    fn_802305E8(m_owner);
 }
 
 ElecKyuu::~ElecKyuu() {}
 
-void ElecKyuu::Draw(RednerDrawArgs &args) {
+void ElecKyuu::fn_80230670(RednerDrawArgs &args) {
     RwV3d position = {0.0f, 0.0f, 0.0f};
     RwSphere sphere;
 
@@ -178,20 +178,20 @@ void ElecKyuu::Draw(RednerDrawArgs &args) {
     }
 }
 
-void ElecKyuu::Behave(float dt) {
-    Spin(dt);
+void ElecKyuu::vf_0x10(float dt) {
+    fn_802305C0(dt);
 }
 
-void ElecKyuu::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecKyuu::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802305E8(owner);
 }
 
-void ElecKyuu::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecKyuu::fn_802305E8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecKyuu::Spin(float dt) {
+void ElecKyuu::fn_802305C0(float dt) {
     m_chara->m_rotation.y += dt * (2.0f * lbl_805FAD38 / 3.0f);
 }
 
@@ -201,10 +201,10 @@ extern "C" void fn_80230594(void) {
 
 extern "C" void fn_80230590(void) {}
 
-void ElecKyuu::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecKyuu::fn_8023053C(UnkPlacement_800C9CD0 *owner) {
     new ElecKyuu(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80546F34 = {
-    "ELEC_KYUU", fn_80230594, fn_80230590, ElecKyuu::Instantiate, 0, 0, 0x84A, 1, 0, 10, 0,
+    "ELEC_KYUU", fn_80230594, fn_80230590, ElecKyuu::fn_8023053C, 0, 0, 0x84A, 1, 0, 10, 0,
 };

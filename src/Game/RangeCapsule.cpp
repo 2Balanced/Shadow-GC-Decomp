@@ -47,7 +47,7 @@ Vec3f fn_8040CFB8(const Vec3f *a, const Vec3f *b); /* a x b */
 void fn_8040CE04(Vec3f *v, const Vec3f *other);
 void fn_8040CE38(Vec3f *v, float scale);
 void fn_8040CE60(Vec3f *v); /* sets v to zero */
-void fn_8040CC6C(Vec2f *v); /* normalizes v */
+void fn_8040CC6C(UnkVec2f_8000A9E8 *v); /* normalizes v */
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *direction);
 Mtx34f fn_8040B0C0(float angle);
@@ -188,8 +188,8 @@ RangeCapsule::RangeCapsule(const UnkColliShapeDesc_80037668 *desc, const Vec3f *
     : RangeBase(2, *position, desc->field_0x8, desc->field_0xC, owner),
       m_capsule(*reinterpret_cast<const UnkCapsule_80030A5C *>(desc->field_0x4)) {
     fn_80029178();
-    Update(position, rotation, order);
-    UpdateBounds();
+    vf_0x50(position, rotation, order);
+    vf_0x58();
 }
 
 RangeCapsule::~RangeCapsule() {}
@@ -204,7 +204,7 @@ bool RangeCapsule::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, Unk
         bool hit = false;
         if (theirs != 0) {
             float radius;
-            other->GetSize(&radius, 0, 0);
+            other->vf_0x18(&radius, 0, 0);
             RangeFloat4 sphere;
             hit = vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&sphere),
                                       reinterpret_cast<const Vec3f *>(&other->m_position), radius),
@@ -217,7 +217,7 @@ bool RangeCapsule::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, Unk
 }
 
 bool RangeCapsule::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
-    if (GetHalfHeight() < 0.0001f) {
+    if (fn_8002F2C0() < 0.0001f) {
         return fn_800356A4(reinterpret_cast<const Vec3f *>(&m_position), line, m_capsule.m_radius, result);
     }
     float radius = 0.001f + m_margin;
@@ -274,7 +274,7 @@ bool RangeCapsule::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_80
         if (endSide == 0) {
             return false;
         }
-        if (HitSide(line, &outside, result)) {
+        if (fn_8002FF34(line, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -291,7 +291,7 @@ bool RangeCapsule::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_80
         if (endSide == 2) {
             return false;
         }
-        if (HitSide(line, &outside, result)) {
+        if (fn_8002FF34(line, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -302,7 +302,7 @@ bool RangeCapsule::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_80
         }
         return fn_8003022C(&m_line.m_start, &fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)), line, result);
     } else {
-        if (HitSide(line, &outside, result)) {
+        if (fn_8002FF34(line, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -342,7 +342,7 @@ bool RangeCapsule::fn_8003022C(const Vec3f *point, const Vec3f *direction, const
     return hit;
 }
 
-bool RangeCapsule::HitSide(const UnkDebugLine_80020A20 *segment, bool *outside, UnkColliContact_8001FF00 *result) {
+bool RangeCapsule::fn_8002FF34(const UnkDebugLine_80020A20 *segment, bool *outside, UnkColliContact_8001FF00 *result) {
     *outside = false;
     Fn8040CopyVector3 direction(((VectorSubtractFn)fn_8040CD74)(&segment->m_end, &segment->m_start));
     Fn8040CopyVector3 start(fn_8040B67C(&m_inverse, &segment->m_start));
@@ -354,7 +354,7 @@ bool RangeCapsule::HitSide(const UnkDebugLine_80020A20 *segment, bool *outside, 
                 result->SetPosition(segment->m_start);
                 result->m_distance = 0.0f;
                 result->field_0x10 = 0.0f;
-                Vec2f flat(start.x, start.y);
+                UnkVec2f_8000A9E8 flat(start.x, start.y);
                 fn_8040CC6C(&flat);
                 Vec3f normal(flat.x, flat.y, 0.0f);
                 result->fn_8002B278(fn_8040CEE8(&fn_8040B618(&m_matrix, &normal)));
@@ -383,7 +383,7 @@ bool RangeCapsule::HitSide(const UnkDebugLine_80020A20 *segment, bool *outside, 
                 if (result != 0) {
                     result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                     result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&move));
-                    Vec2f flat(hit.x, hit.y);
+                    UnkVec2f_8000A9E8 flat(hit.x, hit.y);
                     fn_8040CC6C(&flat);
                     hit.x = flat.x;
                     hit.y = flat.y;
@@ -401,7 +401,7 @@ bool RangeCapsule::HitSide(const UnkDebugLine_80020A20 *segment, bool *outside, 
 }
 
 bool RangeCapsule::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) {
-    if (GetHalfHeight() < 0.0001f) {
+    if (fn_8002F2C0() < 0.0001f) {
         return fn_80035840(reinterpret_cast<const Vec3f *>(&m_position), segment, m_capsule.m_radius, result);
     }
     float bound = 0.001f + m_margin;
@@ -458,7 +458,7 @@ bool RangeCapsule::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact
         if (endSide == 0) {
             return false;
         }
-        if (HitSide(segment, &outside, result)) {
+        if (fn_8002FF34(segment, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -475,7 +475,7 @@ bool RangeCapsule::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact
         if (endSide == 2) {
             return false;
         }
-        if (HitSide(segment, &outside, result)) {
+        if (fn_8002FF34(segment, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -487,7 +487,7 @@ bool RangeCapsule::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact
         return fn_8002F97C(&m_line.m_start, &fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)), segment,
                              result);
     } else {
-        if (HitSide(segment, &outside, result)) {
+        if (fn_8002FF34(segment, &outside, result)) {
             return true;
         }
         if (outside) {
@@ -546,31 +546,31 @@ bool RangeCapsule::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, 
                         m_capsule.m_halfHeight);
 }
 
-void RangeCapsule::Update(const Vec3f *position, const Vec3f *rotation, s32 order) {
+void RangeCapsule::vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 order) {
     fn_8040C148(&m_matrix, &((TranslationFn)fn_8040B034)(position));
     fn_8001E070(&m_matrix, rotation, order);
-    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&GetExtent())));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+    fn_8040BAC4(&m_matrix, &((TranslationFn)fn_8040B034)(reinterpret_cast<const Vec3f *>(&vf_0x0C())));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
-    UpdateLine();
+    fn_8002F5BC();
 }
 
-void RangeCapsule::SetMatrix(Mtx34f *matrix) {
+void RangeCapsule::vf_0x54(Mtx34f *matrix) {
     fn_8040C148(&m_matrix, &fn_8001E044(matrix, &((TranslationFn)fn_8040B034)(
-                                                    reinterpret_cast<const Vec3f *>(&GetExtent()))));
-    fn_8001E070(&m_matrix, GetBaseRotation(), GetRotationOrder());
+                                                    reinterpret_cast<const Vec3f *>(&vf_0x0C()))));
+    fn_8001E070(&m_matrix, vf_0x10(), vf_0x14());
     m_position.x = *fn_8040C17C(&m_matrix, 0, 3);
     m_position.y = *fn_8040C17C(&m_matrix, 1, 3);
     m_position.z = *fn_8040C17C(&m_matrix, 2, 3);
     fn_8040C148(&m_inverse, &fn_8040BEF8(&m_matrix));
-    UpdateLine();
+    fn_8002F5BC();
 }
 
-void RangeCapsule::UpdateLine() {
-    RangeAxis axis(0.0f, 0.0f, GetHalfHeight());
+void RangeCapsule::fn_8002F5BC() {
+    RangeAxis axis(0.0f, 0.0f, fn_8002F2C0());
     axis = fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&axis));
     AssignVector(m_line.m_start, ((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<const Vec3f *>(&m_position),
                                                                   reinterpret_cast<const Vec3f *>(&axis)));
@@ -579,26 +579,26 @@ void RangeCapsule::UpdateLine() {
     AssignVector(*reinterpret_cast<Vec3f *>(&m_axis), fn_8040CEE8(reinterpret_cast<const Vec3f *>(&axis)));
 }
 
-void RangeCapsule::UpdateBounds() {
+void RangeCapsule::vf_0x58() {
     m_margin = m_capsule.m_halfHeight + m_capsule.m_radius;
 }
 
-void RangeCapsule::SetScale(const Vec3f *scale) {
-    Fn8040CopyVector3 offset(GetExtent());
+void RangeCapsule::vf_0x24(const Vec3f *scale) {
+    Fn8040CopyVector3 offset(vf_0x0C());
     offset.x = offset.x * scale->x;
     offset.y = offset.y * scale->y;
     offset.z = offset.z * scale->z;
-    SetOffset(reinterpret_cast<const Vec3f *>(&offset));
+    vf_0x1C(reinterpret_cast<const Vec3f *>(&offset));
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     } else {
-        UpdateLine();
+        fn_8002F5BC();
     }
-    SetSize(scale->x * m_capsule.m_radius, 0.0f, scale->z * m_capsule.m_halfHeight);
+    vf_0x28(scale->x * m_capsule.m_radius, 0.0f, scale->z * m_capsule.m_halfHeight);
 }
 
-void RangeCapsule::GetSize(float *x, float *y, float *z) {
+void RangeCapsule::vf_0x18(float *x, float *y, float *z) {
     if (x != 0) {
         *x = m_capsule.m_radius;
     }
@@ -607,10 +607,10 @@ void RangeCapsule::GetSize(float *x, float *y, float *z) {
     }
 }
 
-void RangeCapsule::SetSize(float x, float y, float z) {
+void RangeCapsule::vf_0x28(float x, float y, float z) {
     m_capsule.m_radius = x;
     m_capsule.m_halfHeight = z;
-    UpdateBounds();
+    vf_0x58();
 }
 
 /* a . b */
@@ -643,7 +643,7 @@ extern "C" bool fn_8002F2C8(RangeBase *self, RangeBase *other) {
 
 extern "C" bool fn_8002EC10(RangeBase *self, RangeBase *other) {
     RangeCapsule *capsule = static_cast<RangeCapsule *>(self);
-    if (capsule->GetHalfHeight() < 0.0001f) {
+    if (capsule->fn_8002F2C0() < 0.0001f) {
         return other->vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&RangeSphereTemp()),
                                         reinterpret_cast<const Vec3f *>(&capsule->m_position),
                                         capsule->m_capsule.m_radius),
@@ -665,7 +665,7 @@ extern "C" bool fn_8002EC10(RangeBase *self, RangeBase *other) {
                      fn_8040B618(&rotation.m, &((VectorSubtractFn)fn_8040CD74)(
                                                   reinterpret_cast<const Vec3f *>(&box->m_position),
                                                   reinterpret_cast<const Vec3f *>(&capsule->m_position))));
-        fn_8040BAC4(&rotation.m, box->GetMatrix());
+        fn_8040BAC4(&rotation.m, box->fn_8002A674());
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
@@ -987,41 +987,41 @@ bool fn_8002DFB4(const Line *segment, const UnkSphere_8004E6CC *sphere, Vec3f *m
     return startHit || endHit;
 }
 
-void RangeCapsule::Reset() {}
+void RangeCapsule::vf_0x40() {}
 
-void RangeCapsule::SetBaseRotation(const Vec3f *rotation) {
+void RangeCapsule::vf_0x20(const Vec3f *rotation) {
     m_capsule.m_rotation.x = rotation->x;
     m_capsule.m_rotation.y = rotation->y;
     m_capsule.m_rotation.z = rotation->z;
     fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-void RangeCapsule::SetOffset(const Vec3f *offset) {
+void RangeCapsule::vf_0x1C(const Vec3f *offset) {
     m_capsule.m_center = fn_8001DFE8(offset);
     fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
+        vf_0x50(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
 }
 
-s32 RangeCapsule::GetRotationOrder() {
+s32 RangeCapsule::vf_0x14() {
     return m_capsule.field_0x20;
 }
 
-const Vec3f *RangeCapsule::GetBaseRotation() {
+const Vec3f *RangeCapsule::vf_0x10() {
     return &m_capsule.m_rotation;
 }
 
-Fn8040CopyVector3 RangeCapsule::GetExtent() {
+Fn8040CopyVector3 RangeCapsule::vf_0x0C() {
     return ((VectorCopyFn)fn_800169F8)(&m_capsule.m_center);
 }
 
-Vec3f RangeCapsule::GetRotation() {
+Vec3f RangeCapsule::vf_0x08() {
     if (!m_owner.expired()) {
         boost::shared_ptr<CharaColliBase> owner(m_owner);
         owner->vf_0x7C();

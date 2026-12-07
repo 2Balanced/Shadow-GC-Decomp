@@ -146,22 +146,22 @@ class Cream : public Gadget {
   public:
     Cream(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Cream();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the figure under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801347E8(UnkPlacement_800C9CD0 *owner);
 
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80134208(AttackCallbackParam &param);
     /* Plays motion index from its start (name inferred). */
-    void PlayMotion(int index);
+    void fn_8013430C(int index);
     /* Places the model, the collider, the target and the sound source (name inferred). */
-    void UpdateModel();
+    void fn_801343C0();
     /* Copies the owner's position, rotation and switch id (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80134480(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5F80;
 
     /* 0x30 */ Vec3f m_position;
     /* 0x3C */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -176,10 +176,10 @@ class Cream : public Gadget {
 };
 SIZE_ASSERT(Cream, 0x70);
 
-const char *Cream::s_taskName = "Cream";
+const char *Cream::lbl_805E5F80 = "Cream";
 
 Cream::Cream(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_touching(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E5F80;
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new CreamSetState());
     }
@@ -193,7 +193,7 @@ Cream::Cream(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
     boost::weak_ptr<CharaColliAttack> attack(
         fn_800C4374(fn_80021B08(), boost::shared_ptr<CharaColliBase>(m_collider)));
     boost::shared_ptr<CharaColliAttack> attackPtr(attack.lock());
-    fn_80096B64(attackPtr.get(), 1, boost::bind(&Cream::OnAttack, this, _1));
+    fn_80096B64(attackPtr.get(), 1, boost::bind(&Cream::fn_80134208, this, _1));
     m_target = fn_801E72DC(0x2000);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
@@ -207,8 +207,8 @@ Cream::Cream(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
         m_state = 2;
         fn_80160A84(m_model.get(), 0, 1);
     }
-    LoadFromOwner(owner);
-    UpdateModel();
+    fn_80134480(owner);
+    fn_801343C0();
 }
 
 Cream::~Cream() {}
@@ -219,19 +219,19 @@ extern "C" void fn_80134840(void) {
 
 extern "C" void fn_8013483C(void) {}
 
-void Cream::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Cream::fn_801347E8(UnkPlacement_800C9CD0 *owner) {
     new Cream(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void Cream::Behave(float dt) {
+void Cream::vf_0x10(float dt) {
     if (fn_8015D2EC(reinterpret_cast<u8 *>(m_collider.get()) + 0xC)) {
         if (!m_touching) {
             if (m_state == 0 || m_state == 4) {
                 if (fn_80014E34(&m_data->m_flags.m_bits, 0)) {
-                    PlayMotion(1);
+                    fn_8013430C(1);
                     m_state = 2;
                 } else {
-                    PlayMotion(5);
+                    fn_8013430C(5);
                     m_state = 1;
                     fn_80014E1C(&m_data->m_flags.m_bits, 0);
                     {
@@ -261,29 +261,29 @@ void Cream::Behave(float dt) {
     switch (m_state) {
     case 3:
         if (fn_80416F28(fn_801602B4(m_model.get(), 0).lock().get(), 0, 3, 1)) {
-            PlayMotion(3);
+            fn_8013430C(3);
             m_state = 4;
         }
         break;
     case 1:
         if (fn_80416F28(fn_801602B4(m_model.get(), 0).lock().get(), 0, 3, 1)) {
-            PlayMotion(1);
+            fn_8013430C(1);
             m_state = 2;
         }
         break;
     }
 
-    UpdateModel();
+    fn_801343C0();
     m_model->fn_80162FB0(dt);
 }
 
-void Cream::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateModel();
+void Cream::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80134480(owner);
+    fn_801343C0();
     m_model->fn_80162EF4();
 }
 
-void Cream::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Cream::fn_80134480(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
@@ -291,14 +291,14 @@ void Cream::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_chara->m_position.y += lbl_805EEEF4;
 }
 
-void Cream::UpdateModel() {
+void Cream::fn_801343C0() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_position);
     fn_8040B848(&matrix, m_chara->m_rotation.y);
     m_model->fn_801633DC(&matrix);
-    m_collider->SetCharInfo(m_chara.get());
+    m_collider->vf_0x3C(m_chara.get());
     m_target->fn_800CCE38(&m_chara->m_position);
     if (m_sound.get() != 0) {
         Vec3f offset(0.0f, lbl_805EEEFC, 0.0f);
@@ -309,7 +309,7 @@ void Cream::UpdateModel() {
     }
 }
 
-void Cream::PlayMotion(int index) {
+void Cream::fn_8013430C(int index) {
     boost::shared_ptr<_stMtnPlayWork> work(fn_801602B4(m_model.get(), 0).lock());
     if (work.get() != 0) {
         fn_804165D8(work.get(), 0, -1, -1);
@@ -318,7 +318,7 @@ void Cream::PlayMotion(int index) {
     fn_80160A84(m_model.get(), 0, index);
 }
 
-void Cream::OnAttack(AttackCallbackParam &param) {
+void Cream::fn_80134208(AttackCallbackParam &param) {
     if (fn_8015D4E4(&param) && m_state != 4 && m_state != 3) {
         param.m_result = 1;
         m_state = 3;
@@ -339,5 +339,5 @@ void Cream::OnAttack(AttackCallbackParam &param) {
 }
 
 GadgetClassDesc lbl_80528AB0 = {
-    "Cream", fn_80134840, fn_8013483C, Cream::Instantiate, 0, 0, 0xBBD, 1, 0, 10, 0,
+    "Cream", fn_80134840, fn_8013483C, Cream::fn_801347E8, 0, 0, 0xBBD, 1, 0, 10, 0,
 };

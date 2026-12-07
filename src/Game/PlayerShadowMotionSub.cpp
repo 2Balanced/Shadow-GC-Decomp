@@ -90,7 +90,7 @@ struct UnkMotionSubPart {
 };
 
 /* The models of character types 0x10 to 0x13. */
-static const UnkMotionSubPart s_parts[4][3] = {
+static const UnkMotionSubPart lbl_80511C20[4][3] = {
     {{2, 5}, {5, 8}, {5, 9}},
     {{2, 5}, {5, 8}, {5, 9}},
     {{2, 5}, {5, 8}, {0xE, -1}},
@@ -112,15 +112,15 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
 }
 
 /* The task's state (class name unknown). */
-class MotionSubImpl {
+class UnkMotionSubImpl_8034F6D8 {
   public:
-    MotionSubImpl(const boost::shared_ptr<PlayerBase> &player, int kind);
-    ~MotionSubImpl();
+    UnkMotionSubImpl_8034F6D8(const boost::shared_ptr<PlayerBase> &player, int kind);
+    ~UnkMotionSubImpl_8034F6D8();
     /* Puts the models on their nodes. */
-    void Tick();
-    void AddClumps(UnkClumpList_8006CAE4 *list);
+    void fn_8034FA50();
+    void fn_8034F9F0(UnkClumpList_8006CAE4 *list);
     /* Adds the models to the world of their stage area. */
-    void Attach();
+    void fn_8034F948();
     /* Takes the models out of their worlds. */
     void fn_80365958() {
         for (int i = 0; i < 3; i++) {
@@ -139,7 +139,7 @@ class MotionSubImpl {
 };
 
 /* Deletes the state (name inferred; see checked_delete below). */
-inline void DeleteMotionSubImpl(MotionSubImpl *impl) {
+inline void DeleteMotionSubImpl(UnkMotionSubImpl_8034F6D8 *impl) {
     delete impl;
 }
 
@@ -151,25 +151,25 @@ inline s32 CharaType(PlayerBase *player) {
 } // namespace Shadow
 } // namespace Player
 
-/* Retail keeps boost::checked_delete<MotionSubImpl> out of line and the destructor at its own
+/* Retail keeps boost::checked_delete<UnkMotionSubImpl_8034F6D8> out of line and the destructor at its own
  * place; this specialization gives that order under GC/2.7 (see docs/research-notes.md and
  * Game/EnergyCore.cpp). */
 namespace boost {
-template <> inline void checked_delete<Player::Shadow::MotionSubImpl>(Player::Shadow::MotionSubImpl *x) {
+template <> inline void checked_delete<Player::Shadow::UnkMotionSubImpl_8034F6D8>(Player::Shadow::UnkMotionSubImpl_8034F6D8 *x) {
     Player::Shadow::DeleteMotionSubImpl(x);
 }
 } // namespace boost
 
-SIZE_ASSERT(Player::Shadow::MotionSubImpl, 0x20);
+SIZE_ASSERT(Player::Shadow::UnkMotionSubImpl_8034F6D8, 0x20);
 SIZE_ASSERT(Player::Shadow::MotionSub, 0x30);
 
 namespace Player {
 namespace Shadow {
 
-MotionSubImpl::MotionSubImpl(const boost::shared_ptr<PlayerBase> &player, int kind) : m_player(player) {
+UnkMotionSubImpl_8034F6D8::UnkMotionSubImpl_8034F6D8(const boost::shared_ptr<PlayerBase> &player, int kind) : m_player(player) {
     void *loader = fn_800122D4();
     void *file = fn_80078C4C(m_player.get());
-    const UnkMotionSubPart *part = s_parts[kind];
+    const UnkMotionSubPart *part = lbl_80511C20[kind];
     for (int i = 0; i < 3; i++) {
         if (part->m_node < 0xE) {
             m_nodes[i] = fn_800AA760(m_player->m_motion, part->m_node);
@@ -184,10 +184,10 @@ MotionSubImpl::MotionSubImpl(const boost::shared_ptr<PlayerBase> &player, int ki
         }
         part++;
     }
-    Attach();
+    fn_8034F948();
 }
 
-MotionSubImpl::~MotionSubImpl() {
+UnkMotionSubImpl_8034F6D8::~UnkMotionSubImpl_8034F6D8() {
     fn_80365958();
     for (int i = 0; i < 3; i++) {
         if (m_clumps[i] != 0) {
@@ -197,7 +197,7 @@ MotionSubImpl::~MotionSubImpl() {
     }
 }
 
-void MotionSubImpl::Tick() {
+void UnkMotionSubImpl_8034F6D8::fn_8034FA50() {
     for (int i = 0; i < 3; i++) {
         if (m_clumps[i] != 0) {
             RwFrame *frame = m_clumps[i]->frame;
@@ -207,7 +207,7 @@ void MotionSubImpl::Tick() {
     }
 }
 
-void MotionSubImpl::AddClumps(UnkClumpList_8006CAE4 *list) {
+void UnkMotionSubImpl_8034F6D8::fn_8034F9F0(UnkClumpList_8006CAE4 *list) {
     for (int i = 0; i < 3; i++) {
         if (m_clumps[i] != 0) {
             fn_8006CAE4(list, &m_clumps[i]);
@@ -215,7 +215,7 @@ void MotionSubImpl::AddClumps(UnkClumpList_8006CAE4 *list) {
     }
 }
 
-void MotionSubImpl::Attach() {
+void UnkMotionSubImpl_8034F6D8::fn_8034F948() {
     void *world;
     fn_8003A840();
     for (int i = 0; i < 3; i++) {
@@ -228,7 +228,7 @@ void MotionSubImpl::Attach() {
     }
 }
 
-MotionSub *MotionSub::Create(Task *parent, const boost::shared_ptr<PlayerBase> &player) {
+MotionSub *MotionSub::fn_8034F890(Task *parent, const boost::shared_ptr<PlayerBase> &player) {
     int kind = -1;
     switch (CharaType(player.operator->())) {
     case 0x10:
@@ -251,25 +251,25 @@ MotionSub *MotionSub::Create(Task *parent, const boost::shared_ptr<PlayerBase> &
 }
 
 MotionSub::MotionSub(Task *parent, const boost::shared_ptr<PlayerBase> &player, int kind)
-    : Task(parent), m_impl(new MotionSubImpl(player, kind)) {}
+    : Task(parent), m_impl(new UnkMotionSubImpl_8034F6D8(player, kind)) {}
 
 MotionSub::~MotionSub() {}
 
 void MotionSub::Tick(float dt) {
-    m_impl->Tick();
+    m_impl->fn_8034FA50();
 }
 
-void MotionSub::Refresh() {}
+void MotionSub::fn_8034F728() {}
 
-void MotionSub::AddClumps(UnkClumpList_8006CAE4 *list) {
-    m_impl->AddClumps(list);
+void MotionSub::fn_8034F704(UnkClumpList_8006CAE4 *list) {
+    m_impl->fn_8034F9F0(list);
 }
 
-void MotionSub::Show() {
-    m_impl->Attach();
+void MotionSub::fn_8034F6E0() {
+    m_impl->fn_8034F948();
 }
 
-void MotionSub::Hide() {
+void MotionSub::fn_8034F66C() {
     m_impl->fn_80365958();
 }
 

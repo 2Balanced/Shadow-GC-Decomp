@@ -90,7 +90,7 @@ inline void fn_8019FEF8(const CharCommandCallback &callback, CharCommand &comman
     }
 }
 
-void EnemyCharInfo::PushCommand(CharCommand *command) {
+void EnemyCharInfo::vf_0x10(CharCommand *command) {
     if (command != 0) {
         if (m_commandUnit.get() != 0) {
             switch (command->TypeId()) {

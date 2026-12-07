@@ -3,7 +3,7 @@
  * its motion numbers, the bone matrices asked for so far (a map from bone id to matrix, refreshed
  * on each update) and the event callback the motion's events go to. Game/EnemyRender.cpp declares
  * the class with only what it uses; its functions keep their address names (the callers use them).
- * The map is UnkTree (Game/UnkSingletons.h), the tree behind the library's map, whose instances
+ * The map is UnkTree_8011928C (Game/UnkSingletons.h), the tree behind the library's map, whose instances
  * this unit carries. File name inferred; names marked "(name inferred)" are not original.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined
  * first).
@@ -18,7 +18,7 @@
  *   and find, each followed by the inline functions it calls) and then the members of class
  *   template instances, class template by class template in the order the templates were
  *   declared. With <boost/function.hpp> included ahead of Game/UnkSingletons.h, function1 comes
- *   before UnkTree and operator() lands where retail has it; included after it, operator() came
+ *   before UnkTree_8011928C and operator() lands where retail has it; included after it, operator() came
  *   after the tree's constructor instances. (Moving Call's definition, including the tree's members
  *   first, an extra reference or an explicit instantiation did not move it; neither does putting
  *   the lookups in a class template of their own.)
@@ -80,10 +80,10 @@ struct UnkMotionNode {
 /* The motion's event callback (class name unknown; Game/EnemyRender.cpp, which has its assignment
  * and reset, declares it deriving from the function): it holds the function as a member, whose
  * destructor its own calls as a complete object. */
-class UnkEnemyMotionCallback {
+class UnkEnemyMotionCallback_801A4A48 {
   public:
     /* Calls the callback if one is set (name inferred). */
-    void Call(EnemyMotionEventArg &arg);
+    void fn_801A4A48(EnemyMotionEventArg &arg);
 
     /* 0x0 */ EnemyMotionCallback m_function;
 };
@@ -91,7 +91,7 @@ class UnkEnemyMotionCallback {
 /* The values of the motion's map: a bone id and its matrix (names inferred). */
 struct UnkTreeValue_801A4D28 {
     typedef u32 KeyType;
-    typedef Matrix34 MappedType;
+    typedef UnkMatrix34_801A4EE8 MappedType;
 
     UnkTreeValue_801A4D28(const KeyType &key, const MappedType &value) : first(key), second(value) {}
 
@@ -101,20 +101,20 @@ struct UnkTreeValue_801A4D28 {
 
 /* The bone matrices of the motion by bone id (class name unknown). */
 struct UnkMap_801A4D28 {
-    typedef UnkTree<UnkTreeValue_801A4D28> Tree;
+    typedef UnkTree_8011928C<UnkTreeValue_801A4D28> Tree;
 
-    UnkMap_801A4D28() : m_tree(Tree::KeyCompare(), Tree::ValueAllocator()) {}
+    UnkMap_801A4D28() : m_tree(Tree::KeyCompare(), Tree::UnkValueAllocator_801198B4()) {}
 
-    Matrix34 &operator[](const u32 &bone) {
+    UnkMatrix34_801A4EE8 &operator[](const u32 &bone) {
         return m_tree.find_or_insert(bone).second;
     }
-    Tree::Iterator find(const u32 &bone) {
+    Tree::Iterator fn_801A477C(const u32 &bone) {
         return m_tree.find(bone);
     }
-    Tree::Iterator begin() {
+    Tree::Iterator fn_801A4A84() {
         return m_tree.begin();
     }
-    Tree::Iterator end() {
+    Tree::Iterator fn_801A47A8() {
         return m_tree.end();
     }
 
@@ -135,14 +135,14 @@ class UnkMotion_801A4D28 {
     }
 
     /* The rotation matrix of the Euler angles rotation, Y then X then Z (name inferred). */
-    Matrix34 fn_801A4430(const Vec3f *rotation);
+    UnkMatrix34_801A4EE8 fn_801A4430(const Vec3f *rotation);
 
     /* 0x00 */ _stMtnPlayWork *m_work;
     /* 0x04 */ void *m_model;
     /* 0x08 */ u32 m_base; /* the motion number of the first motion */
     /* 0x0C */ bool m_active;
     /* 0x10 */ UnkMap_801A4D28 m_bones;
-    /* 0x20 */ UnkEnemyMotionCallback m_callback;
+    /* 0x20 */ UnkEnemyMotionCallback_801A4A48 m_callback;
 };
 SIZE_ASSERT(UnkMotion_801A4D28, 0x2C);
 
@@ -166,7 +166,7 @@ extern "C" void fn_801A4AF0(UnkMotion_801A4D28 *motion) {
     motion->Release();
 }
 
-inline void UnkEnemyMotionCallback::Call(EnemyMotionEventArg &arg) {
+inline void UnkEnemyMotionCallback_801A4A48::fn_801A4A48(EnemyMotionEventArg &arg) {
     if (!m_function.empty()) {
         m_function(arg);
     }
@@ -177,7 +177,7 @@ inline void UnkEnemyMotionCallback::Call(EnemyMotionEventArg &arg) {
 extern "C" void fn_801A4934(UnkMotion_801A4D28 *motion) {
     if (motion->m_work != 0 && motion->m_active) {
         fn_80415EA4(motion->m_work);
-        for (UnkMap_801A4D28::Tree::Iterator it = motion->m_bones.begin(); it != motion->m_bones.end(); ++it) {
+        for (UnkMap_801A4D28::Tree::Iterator it = motion->m_bones.fn_801A4A84(); it != motion->m_bones.fn_801A47A8(); ++it) {
             void *node = fn_80415E70(motion->m_work, (*it).first);
             if (node != 0) {
                 fn_80016370(&motion->m_bones[(*it).first], node);
@@ -194,7 +194,7 @@ extern "C" void fn_801A4934(UnkMotion_801A4D28 *motion) {
             arg.m_type = type;
             arg.m_data = data;
             work = 0;
-            motion->m_callback.Call(arg);
+            motion->m_callback.fn_801A4A48(arg);
         }
     }
 }
@@ -229,7 +229,7 @@ extern "C" Mtx34f *fn_801A46E4(UnkMotion_801A4D28 *motion, u32 bone) {
     if (node == 0) {
         return 0;
     }
-    if (motion->m_bones.find(bone) == motion->m_bones.end()) {
+    if (motion->m_bones.fn_801A477C(bone) == motion->m_bones.fn_801A47A8()) {
         fn_80016370(&motion->m_bones[bone], node);
     }
     return &motion->m_bones[bone];
@@ -246,7 +246,7 @@ extern "C" void fn_801A469C(UnkMotion_801A4D28 *motion, Vec3f *position) {
 /* Sets the root matrix from a position and Euler angles (name inferred). */
 extern "C" void fn_801A4604(UnkMotion_801A4D28 *motion, const Mtx34f *matrix);
 extern "C" void fn_801A4640(UnkMotion_801A4D28 *motion, const Vec3f *position, const Vec3f *rotation) {
-    Matrix34 matrix = motion->fn_801A4430(rotation);
+    UnkMatrix34_801A4EE8 matrix = motion->fn_801A4430(rotation);
     fn_8040FA20(&matrix, position);
     fn_801A4604(motion, &matrix);
 }
@@ -264,7 +264,7 @@ extern "C" void fn_801A45E0(UnkMotion_801A4D28 *motion, const Vec3f *delta) {
 
 /* Sets the root's rotation from Euler angles (name inferred). */
 extern "C" void fn_801A4584(UnkMotion_801A4D28 *motion, const Vec3f *rotation) {
-    Matrix34 matrix = motion->fn_801A4430(rotation);
+    UnkMatrix34_801A4EE8 matrix = motion->fn_801A4430(rotation);
     UnkMotionNode node;
     fn_800163F4(&node, &matrix);
     fn_8041734C(motion->m_work, &node);
@@ -289,8 +289,8 @@ extern "C" u16 fn_801A4494(UnkMotion_801A4D28 *motion) {
 }
 
 // fn_801A4430: rotation
-Matrix34 UnkMotion_801A4D28::fn_801A4430(const Vec3f *rotation) {
-    Matrix34 matrix;
+UnkMatrix34_801A4EE8 UnkMotion_801A4D28::fn_801A4430(const Vec3f *rotation) {
+    UnkMatrix34_801A4EE8 matrix;
     fn_8040B6F8(&matrix);
     fn_8040B848(&matrix, rotation->y);
     fn_8040B884(&matrix, rotation->x);

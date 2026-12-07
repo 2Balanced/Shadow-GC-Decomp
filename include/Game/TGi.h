@@ -93,15 +93,15 @@ class TGiNumberDisplay {
 };
 SIZE_ASSERT(TGiNumberDisplay, 0x4E0);
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
  * constructs it, fn_8036E114 loads a file into it; EggLastMechSlotDisp2D.cpp keeps its own copy of
  * this declaration). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -128,7 +128,7 @@ class UnkCsdHandle_80042DF0 {
     UnkCsdHandle_80042DF0 &operator=(const UnkCsdHandle_80042DF0 &other);
 #endif
     /* Shares other's object (0x80042A90, the assignment's out-of-line helper; Game/TCsdSystem.cpp). */
-    void Assign(const UnkCsdHandle_80042DF0 &other);
+    void fn_80042A90(const UnkCsdHandle_80042DF0 &other);
 
     /* The object the handle holds (name inferred; ResultTask). */
     void *Get() const {
@@ -210,14 +210,14 @@ bool fn_800BC7BC(TGiNumberDisplay *display, const char *text, float x, int arg3,
 void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* Loads file into resource; nonzero on success (behaviour inferred). */
-int fn_8036E114(Chao::CSD::CProject *resource, const char *file);
+int fn_8036E114(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
 
 /* Projects (behaviour inferred): advancing, drawing, a scene by name, and fn_8036D598, whose
  * result is dropped. */
-void fn_8036DAD4(Chao::CSD::CProject *project);
-void fn_8036D94C(Chao::CSD::CProject *project);
-Chao::CSD::RCPtr<Chao::CSD::CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
+void fn_8036DAD4(Chao::CSD::UnkCProject_8003E808 *project);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+Chao::CSD::RCPtr<Chao::CSD::CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
 
 /* Scenes (behaviour inferred): the motion, its end frame (two variants), the motion frame, the
  * current frame, the speed, playing, two words of the scene, hiding, and a node by name. */

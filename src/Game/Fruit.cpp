@@ -72,23 +72,23 @@ class FruitTask : public Gadget {
   public:
     FruitTask(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FruitTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the fruit under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8010530C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation, and resets the state (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80105AA0(UnkPlacement_800C9CD0 *owner);
     /* Places the model at position with rotation (name inferred). */
-    void RebuildTransform(const Vec3f *position, const Vec3f *rotation);
+    void fn_80105A20(const Vec3f *position, const Vec3f *rotation);
     /* The attack collision's two callbacks (names inferred). */
-    void OnAttack(AttackCallbackParam &param);
-    void OnHit(AttackCallbackParam &param);
+    void fn_80105908(AttackCallbackParam &param);
+    void fn_801058F0(AttackCallbackParam &param);
     /* Spawns the debris of the fruit with its sound (name inferred). */
-    void Break();
+    void fn_801057EC();
     /* Changes the model to variant 2000; false when it cannot (name inferred). */
-    bool ChangeModel();
+    bool fn_80105390();
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -114,18 +114,18 @@ FruitTask::FruitTask(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
             target->field_0x54 = 1;
             target->m_kind = 1;
             target->m_power = 1.0f;
-            target->m_hitCallback = AttackCallback(boost::bind(&FruitTask::OnHit, this, _1));
+            target->m_hitCallback = AttackCallback(boost::bind(&FruitTask::fn_801058F0, this, _1));
             target->field_0x55 = 1;
-            target->m_attackCallback = AttackCallback(boost::bind(&FruitTask::OnAttack, this, _1));
+            target->m_attackCallback = AttackCallback(boost::bind(&FruitTask::fn_80105908, this, _1));
         }
     }
-    LoadFromOwner(owner);
-    RebuildTransform(&m_chara->m_position, &m_chara->m_rotation);
+    fn_80105AA0(owner);
+    fn_80105A20(&m_chara->m_position, &m_chara->m_rotation);
 }
 
 FruitTask::~FruitTask() {}
 
-void FruitTask::Behave(float dt) {
+void FruitTask::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -146,11 +146,11 @@ void FruitTask::Behave(float dt) {
     case 1:
         break;
     case 2:
-        Break();
+        fn_801057EC();
         if (m_particles.get() != 0) {
             m_particles.reset();
         }
-        if (ChangeModel()) {
+        if (fn_80105390()) {
             m_state = 3;
         } else {
             if (m_owner != 0) {
@@ -164,15 +164,15 @@ void FruitTask::Behave(float dt) {
     }
 }
 
-void FruitTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform(&m_chara->m_position, &m_chara->m_rotation);
+void FruitTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80105AA0(owner);
+    fn_80105A20(&m_chara->m_position, &m_chara->m_rotation);
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
     }
 }
 
-void FruitTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void FruitTask::fn_80105AA0(UnkPlacement_800C9CD0 *owner) {
     if (m_chara.get() != 0) {
         fn_800C9F14(owner, &m_chara->m_position);
         fn_800C9ED4(owner, &m_chara->m_rotation);
@@ -180,7 +180,7 @@ void FruitTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void FruitTask::RebuildTransform(const Vec3f *position, const Vec3f *rotation) {
+void FruitTask::fn_80105A20(const Vec3f *position, const Vec3f *rotation) {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -193,7 +193,7 @@ void FruitTask::RebuildTransform(const Vec3f *position, const Vec3f *rotation) {
     }
 }
 
-void FruitTask::OnAttack(AttackCallbackParam &param) {
+void FruitTask::fn_80105908(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (attacker->m_flags & 2) {
@@ -211,13 +211,13 @@ void FruitTask::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void FruitTask::OnHit(AttackCallbackParam &param) {
+void FruitTask::fn_801058F0(AttackCallbackParam &param) {
     if (m_state == 1) {
         m_state = 2;
     }
 }
 
-void FruitTask::Break() {
+void FruitTask::fn_801057EC() {
     if (m_model.get() != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model.get(), 1000);
         if (part != 0) {
@@ -234,7 +234,7 @@ void FruitTask::Break() {
     }
 }
 
-bool FruitTask::ChangeModel() {
+bool FruitTask::fn_80105390() {
     if (fn_80162EA8(m_model.get(), 2000)) {
         m_model->fn_80161880();
         m_model->fn_80162804();
@@ -245,10 +245,10 @@ bool FruitTask::ChangeModel() {
                 target->field_0x54 = 0;
                 target->field_0x55 = 1;
                 target->m_attackCallback =
-                    AttackCallback(boost::bind(&FruitTask::OnAttack, this, _1));
+                    AttackCallback(boost::bind(&FruitTask::fn_80105908, this, _1));
             }
         }
-        RebuildTransform(&m_chara->m_position, &m_chara->m_rotation);
+        fn_80105A20(&m_chara->m_position, &m_chara->m_rotation);
         return true;
     }
     return false;
@@ -262,11 +262,11 @@ extern "C" void fn_80105368(void) {
 
 extern "C" void fn_80105364(void) {}
 
-void Fruit::FruitTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Fruit::FruitTask::fn_8010530C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new FruitTask(parent, owner);
 }
 
 GadgetClassDesc lbl_805260A4 = {
-    "Fruit", fn_80105368, fn_80105364, Fruit::FruitTask::Instantiate, 0, 0, 0x22, 1, 0, 10, 0,
+    "Fruit", fn_80105368, fn_80105364, Fruit::FruitTask::fn_8010530C, 0, 0, 0x22, 1, 0, 10, 0,
 };

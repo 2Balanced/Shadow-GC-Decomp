@@ -49,7 +49,7 @@ class CameraFactory {
     /* Pure: the slot is empty in CameraFactory's vtable. */
     virtual CameraTargetInfo *fn_801D03FC() = 0;
     virtual ~CameraFactory();
-    void AddMode(int kind, const char *name, CreateModeFn create, int arg);
+    void fn_8000B904(int kind, const char *name, CreateModeFn create, int arg);
     void fn_8000B76C(int type, const char *name, CreateAdjustFn create);
 
 #ifdef CAMERAFACTORY_MAPS
@@ -98,7 +98,7 @@ class CameraRequest {
     ~CameraRequest();
 
     /* The mode (out of line where used: Game/StageCameraManager.cpp). */
-    boost::shared_ptr<CameraMode> GetMode() {
+    boost::shared_ptr<CameraMode> fn_801CA8B0() {
         return m_mode;
     }
 
@@ -119,15 +119,15 @@ class CameraManagerUnit {
     CameraManagerUnit(int index);
     ~CameraManagerUnit();
 
-    bool HasRequest() {
+    bool fn_80270920() {
         return !m_requests.empty();
     }
-    void RemoveRequest(CameraRequest *request);
-    void AddRequest(boost::shared_ptr<CameraRequest> request);
+    void fn_8026FEC8(CameraRequest *request);
+    void fn_802701A4(boost::shared_ptr<CameraRequest> request);
     void fn_8027041C();
-    void AddMode(boost::shared_ptr<CameraMode> mode);
-    void Update(float dt);
-    boost::shared_ptr<CameraRequest> GetCurrentRequest();
+    void fn_802704F4(boost::shared_ptr<CameraMode> mode);
+    void fn_80270618(float dt);
+    boost::shared_ptr<CameraRequest> fn_80270950();
     boost::shared_ptr<CameraMode> fn_802709D8();
 
     /* 0x000 */ u8 field_0x0;

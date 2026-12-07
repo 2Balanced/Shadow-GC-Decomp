@@ -18,7 +18,7 @@
 struct UnkCrash3DParam_8015F4AC {
     UnkCrash3DParam_8015F4AC(int index);
     /* Drops ground onto the ground below position. */
-    void FindGround();
+    void fn_8015F358();
 
     /* An entry of the piece table: the number of pieces of a model. */
     struct Entry {
@@ -117,7 +117,7 @@ extern "C" void fn_8033E644(boost::shared_ptr<GadgetModelInfo> model, int kind,
         param.speed = 1.5f;
         param.height = 1.0f;
         param.ground = position->y - 10.0f;
-        param.FindGround();
+        param.fn_8015F358();
         fn_8015D97C(&param);
     }
     if (GetModelData(model.get()) != 0) {

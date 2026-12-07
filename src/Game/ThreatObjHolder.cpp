@@ -176,17 +176,17 @@ class ThreatObj {
     ~ThreatObj();
 
     /* Per-frame update (name inferred). */
-    void Tick(float dt);
+    void fn_8013FA14(float dt);
     /* Moves back to the owner's placement and draws the range (name inferred). */
-    void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8013F6E0(UnkPlacement_800C9CD0 *owner);
     /* Copies the owner's position and rotation (name inferred). */
-    void Reset(UnkPlacement_800C9CD0 *owner);
+    void fn_8013F698(UnkPlacement_800C9CD0 *owner);
     /* Places the model (name inferred). */
-    void RebuildTransform();
+    void fn_8013F618();
     /* True when the nearest player is within the range (name inferred). */
     bool fn_8013F54C();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8013F390(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x00 */ ThreatObjHolder *m_holder;
@@ -217,23 +217,23 @@ class ThreatObjHolder : public Gadget {
   public:
     ThreatObjHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ThreatObjHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8013F204(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's parameters, clamping the model type (name inferred). */
-    void LoadParams(UnkPlacement_800C9CD0 *owner);
+    void fn_8013F03C(UnkPlacement_800C9CD0 *owner);
     /* Creates a new threat object at the owner's placement (name inferred). */
-    void Spawn(UnkPlacement_800C9CD0 *owner);
+    void fn_8013EDCC(UnkPlacement_800C9CD0 *owner);
 
     /* The parameters (name inferred). */
     const ThreatObjParams &GetParams() const {
         return m_params;
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E6168;
     /* The model types of the loaded stage (name inferred). */
     // lbl_805EEFEC: model set
     static const ThreatObjModelSet *lbl_805EEFEC;
@@ -256,13 +256,13 @@ ThreatObj::ThreatObj(ThreatObjHolder *holder, UnkPlacement_800C9CD0 *owner)
         m_soundId = entry->m_soundId;
         m_soundTimer = fn_8040EC80(2.5f, 3.0f);
     }
-    Reset(owner);
-    RebuildTransform();
+    fn_8013F698(owner);
+    fn_8013F618();
 }
 
 ThreatObj::~ThreatObj() {}
 
-void ThreatObj::Tick(float dt) {
+void ThreatObj::fn_8013FA14(float dt) {
     switch (m_state) {
     case 0:
         if (fn_8013F54C()) {
@@ -278,7 +278,7 @@ void ThreatObj::Tick(float dt) {
                     collision->field_0x54 = 0;
                     collision->field_0x55 = 1;
                     collision->m_attackCallback =
-                        AttackCallback(boost::bind(&ThreatObj::OnAttack, this, _1));
+                        AttackCallback(boost::bind(&ThreatObj::fn_8013F390, this, _1));
                 }
             }
             m_state = 1;
@@ -309,23 +309,23 @@ void ThreatObj::Tick(float dt) {
         break;
     }
     }
-    RebuildTransform();
+    fn_8013F618();
     m_model->fn_80162FB0(dt);
 }
 
-void ThreatObj::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    Reset(owner);
-    RebuildTransform();
+void ThreatObj::fn_8013F6E0(UnkPlacement_800C9CD0 *owner) {
+    fn_8013F698(owner);
+    fn_8013F618();
     m_model->fn_80162EF4();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_holder->GetParams().rangeRadius);
 }
 
-void ThreatObj::Reset(UnkPlacement_800C9CD0 *owner) {
+void ThreatObj::fn_8013F698(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ThreatObj::RebuildTransform() {
+void ThreatObj::fn_8013F618() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -350,7 +350,7 @@ bool ThreatObj::fn_8013F54C() {
     return false;
 }
 
-void ThreatObj::OnAttack(AttackCallbackParam &param) {
+void ThreatObj::fn_8013F390(AttackCallbackParam &param) {
     if (m_state == 1) {
         m_health -= param.m_damage;
         if (m_health < 0.0f || fn_8000B044(m_health)) {
@@ -384,12 +384,12 @@ void ThreatObj::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-const char *ThreatObjHolder::s_taskName = "ThreatObjHolder";
+const char *ThreatObjHolder::lbl_805E6168 = "ThreatObjHolder";
 const ThreatObjModelSet *ThreatObjHolder::lbl_805EEFEC;
 
 ThreatObjHolder::ThreatObjHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
-    LoadParams(owner);
+    m_name = lbl_805E6168;
+    fn_8013F03C(owner);
 }
 
 ThreatObjHolder::~ThreatObjHolder() {}
@@ -403,33 +403,33 @@ extern "C" void fn_8013F268(void) {
     ThreatObjHolder::lbl_805EEFEC = 0;
 }
 
-void ThreatObjHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ThreatObjHolder::fn_8013F204(UnkPlacement_800C9CD0 *owner) {
     ThreatObjHolder *holder = new ThreatObjHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->Spawn(owner);
+    holder->fn_8013EDCC(owner);
 }
 
-void ThreatObjHolder::Behave(float dt) {
+void ThreatObjHolder::vf_0x10(float dt) {
     if (m_object.get() != 0) {
         if (m_object->m_state == 2) {
             m_object.reset();
             fn_800C9B34(m_owner);
             m_flags |= 1;
         } else {
-            m_object->Tick(dt);
+            m_object->fn_8013FA14(dt);
         }
     }
 }
 
-void ThreatObjHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ThreatObjHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     ThreatObjParams previous = m_params;
-    LoadParams(owner);
+    fn_8013F03C(owner);
     if (previous.modelType != m_params.modelType) {
-        Spawn(owner);
+        fn_8013EDCC(owner);
     }
-    m_object->ReloadPlacement(owner);
+    m_object->fn_8013F6E0(owner);
 }
 
-void ThreatObjHolder::LoadParams(UnkPlacement_800C9CD0 *owner) {
+void ThreatObjHolder::fn_8013F03C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     if (lbl_805EEFEC != 0 && m_params.modelType >= lbl_805EEFEC->m_count) {
         m_params.modelType = lbl_805EEFEC->m_count - 1;
@@ -438,7 +438,7 @@ void ThreatObjHolder::LoadParams(UnkPlacement_800C9CD0 *owner) {
     m_params.rangeRadius = 10.0f * m_params.rangeRadius;
 }
 
-void ThreatObjHolder::Spawn(UnkPlacement_800C9CD0 *owner) {
+void ThreatObjHolder::fn_8013EDCC(UnkPlacement_800C9CD0 *owner) {
     m_object = boost::shared_ptr<ThreatObj>(new ThreatObj(this, owner));
 }
 
@@ -449,5 +449,5 @@ static GadgetParamDesc lbl_8052938C[] = {
 };
 
 GadgetClassDesc lbl_80529404 = {
-    "ThreatObj", fn_8013F274, fn_8013F268, ThreatObjHolder::Instantiate, 0, 0, 0xBBC, 1, 0, 10, lbl_8052938C,
+    "ThreatObj", fn_8013F274, fn_8013F268, ThreatObjHolder::fn_8013F204, 0, 0, 0xBBC, 1, 0, 10, lbl_8052938C,
 };

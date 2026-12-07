@@ -39,7 +39,7 @@ class CharInfo {
     virtual void vf_0x0C(int pad);
 #endif
     /* Slot 0x10: hands a command to the character. */
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     virtual void vf_0x14();
 #ifdef CHARINFO_INLINE_SLOTS
     /* Inline where CHARINFO_INLINE_SLOTS is defined (Game/PlayerBase.cpp, whose PlayerObject and

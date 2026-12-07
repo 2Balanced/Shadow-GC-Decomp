@@ -54,24 +54,24 @@ class Idle : public Behavior {
     Idle(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Idle();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_80086BF8(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80086BF4();
 
-    static const char *s_name;
+    static const char *lbl_805E4310;
 
     /* 0x1C */ s32 m_count; /* commands 0x132 since the last one taken */
 };
 SIZE_ASSERT(Idle, 0x20);
 
-const char *Idle::s_name = "Idle";
+const char *Idle::lbl_805E4310 = "Idle";
 
-Idle::Idle(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0) {}
+Idle::Idle(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4310, 0) {}
 
 Idle::~Idle() {}
 
@@ -94,7 +94,7 @@ bool Idle::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Idle::Enter(int prevId, const InitializeArgs &args) {
+void Idle::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x3E);
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_8006127C(&m_player.get()->m_flags, 0);
@@ -109,7 +109,7 @@ void Idle::Enter(int prevId, const InitializeArgs &args) {
     m_count = 0;
 }
 
-void Idle::Leave(int nextId) {
+void Idle::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x3E);
     fn_80076CC8(m_player.get()->m_stateBits, 1);
@@ -122,7 +122,7 @@ void Idle::Leave(int nextId) {
     fn_800AA700(m_player.get()->m_motion, 0);
 }
 
-void Idle::Update(float dt) {
+void Idle::vf_0x1C(float dt) {
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x47)) {
         return;
     }
@@ -146,15 +146,15 @@ void Idle::Update(float dt) {
     }
 }
 
-Behavior *Idle::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Idle::fn_80086BF8(const boost::shared_ptr<PlayerBase> &player) {
     return new Idle(player);
 }
 
-void Idle::Release() {}
+void Idle::fn_80086BF4() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Idle by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0518 = {
-    Player::Behavior::Idle::Create, Player::Behavior::Idle::Release, 0};
+    Player::Behavior::Idle::fn_80086BF8, Player::Behavior::Idle::fn_80086BF4, 0};

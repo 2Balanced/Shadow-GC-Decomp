@@ -56,20 +56,20 @@ class DashPanel : public Gadget {
   public:
     DashPanel(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DashPanel();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the panel under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800FEFF0(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_800FF074(ColliDetectArgs &args);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_800FF268();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800FF2F4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5648;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -78,15 +78,15 @@ class DashPanel : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct DashPanelHitContext {
-    DashPanelHitContext() : m_params(0), m_launched(false) {}
+struct UnkDashPanelHitContext_800FF168 {
+    UnkDashPanelHitContext_800FF168() : m_params(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x10 */ DashPanelParams *m_params;
     /* 0x14 */ bool m_launched;
 };
-SIZE_ASSERT(DashPanelHitContext, 0x18);
+SIZE_ASSERT(UnkDashPanelHitContext_800FF168, 0x18);
 
 } // namespace DashPanel
 
@@ -94,25 +94,25 @@ SIZE_ASSERT(DashPanel::DashPanel, 0x50);
 
 namespace DashPanel {
 
-const char *DashPanel::s_taskName = "DashPanel";
+const char *DashPanel::lbl_805E5648 = "DashPanel";
 
 /* Boosts hit unless the panel already boosted it (name inferred). The table interpolations keep
  * the difference to the next entry in a variable of its own reduced with -=: only then does GC/2.7
  * share one stack slot between the three conversions, as retail does (wave 41; see
  * Game/LongSpring.cpp). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    DashPanelHitContext *context = static_cast<DashPanelHitContext *>(user);
+static void fn_800FFB70(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkDashPanelHitContext_800FF168 *context = static_cast<UnkDashPanelHitContext_800FF168 *>(user);
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new Player::CancelBehaviorCommand(4));
-    hit->PushCommand(new ClrVelocityCommand(4));
+    hit->vf_0x10(new Player::CancelBehaviorCommand(4));
+    hit->vf_0x10(new ClrVelocityCommand(4));
 
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -129,7 +129,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     fn_8040CFF8(&position,
                 &(const Vec3f &)fn_8040B67C(
                     &matrix, ((VectorCtorFn)fn_80008E1C)(&Vec3f(), 0.0f, 5.0f, 0.0f)));
-    hit->PushCommand(new SetPositionCommand(position, 4));
+    hit->vf_0x10(new SetPositionCommand(position, 4));
 
     int level = context->m_params->level;
     float speed = lbl_804BABF0[level];
@@ -147,14 +147,14 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
                 &(const Vec3f &)fn_8040B67C(&matrix, &Vec3f(0.0f, 1.0f, 0.0f)));
     Vec3f angles;
     angles = fn_8040F5F4(&forward, &up, 2);
-    hit->PushCommand(new SetAngleCommand(angles, 2, 4));
+    hit->vf_0x10(new SetAngleCommand(angles, 2, 4));
 
     /* (0, -sin 3 degrees, -cos 3 degrees): forward and slightly down. */
     Vec3f velocity;
     fn_800091EC(&velocity, &(const Vec3f &)fn_8040CDA8(
                                &Vec3f(0.0f, -0.052335955f, -0.9986295f), speed));
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
 
     float factor = lbl_804BAC30[level];
     if (level < 15) {
@@ -166,9 +166,9 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     Vec3f acceleration(0.0f, 0.0f, -1.0f);
     AssignVector(acceleration, fn_8040B67C(&matrix, &acceleration));
     fn_8040CE38(&acceleration, factor);
-    hit->PushCommand(
+    hit->vf_0x10(
         new Player::ActingAccelerateCommand(acceleration, context->m_params->noControlTime));
-    hit->PushCommand(new Player::PressGroundCommand(4));
+    hit->vf_0x10(new Player::PressGroundCommand(4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 1);
     fn_801D560C(fn_80053164(), 0xE010, 0, 0);
@@ -176,14 +176,14 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 DashPanel::DashPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5648;
     m_chara = fn_8015CD90(6, 4);
-    LoadFromOwner(owner);
+    fn_800FF2F4(owner);
     m_model = fn_8015F9D8(0, 0xD0);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&DashPanel::OnColliDetect, this, _1));
-    RebuildTransform();
+    fn_800D0B64(m_model->field_0x4, boost::bind(&DashPanel::fn_800FF074, this, _1));
+    fn_800FF268();
     m_hitList = fn_801695B8();
 }
 
@@ -191,18 +191,18 @@ DashPanel::~DashPanel() {
     fn_8016952C(&m_hitList);
 }
 
-void DashPanel::Behave(float dt) {
+void DashPanel::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void DashPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void DashPanel::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800FF2F4(owner);
+    fn_800FF268();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -223,13 +223,13 @@ void DashPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void DashPanel::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void DashPanel::fn_800FF2F4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void DashPanel::RebuildTransform() {
+void DashPanel::fn_800FF268() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -242,13 +242,13 @@ void DashPanel::RebuildTransform() {
     }
 }
 
-void DashPanel::OnColliDetect(ColliDetectArgs &args) {
-    DashPanelHitContext context;
+void DashPanel::fn_800FF074(ColliDetectArgs &args) {
+    UnkDashPanelHitContext_800FF168 context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
     context.m_params = &m_params;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_800FFB70, &context);
 }
 
 } // namespace DashPanel
@@ -259,7 +259,7 @@ extern "C" void fn_800FF04C(void) {
 
 extern "C" void fn_800FF048(void) {}
 
-void DashPanel::DashPanel::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DashPanel::DashPanel::fn_800FEFF0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new DashPanel(parent, owner);
 }
@@ -271,6 +271,6 @@ static GadgetParamDesc lbl_8052599C[] = {
 };
 
 GadgetClassDesc lbl_80525A14 = {
-    "DASHPANEL", fn_800FF04C, fn_800FF048, DashPanel::DashPanel::Instantiate, 0, 0, 3, 1, 0, 10,
+    "DASHPANEL", fn_800FF04C, fn_800FF048, DashPanel::DashPanel::fn_800FEFF0, 0, 0, 3, 1, 0, 10,
     lbl_8052599C,
 };

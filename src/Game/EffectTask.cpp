@@ -475,7 +475,7 @@ extern "C" Task *fn_801D1E64(Task *parent) {
 UnkEffectSystem_801D167C::UnkEffectSystem_801D167C(Task *parent, u32 heapSize) {
     void *memory = fn_80049B90(heapSize, 1);
     lbl_805F0B88 = memory;
-    Effect::System::fn_8042A5D0()->Initialize(memory, heapSize);
+    Effect::System::fn_8042A5D0()->vf_0x08(memory, heapSize);
     fn_804325E8(fn_800A31F0());
     fn_80430A08(fn_800A31F0(), 0);
     fn_8042E1BC(fn_800A31F0(), 0);
@@ -521,6 +521,6 @@ UnkEffectSystem_801D167C::~UnkEffectSystem_801D167C() {
     fn_80432278(fn_800A31F0());
     fn_80437044(fn_800A31F0());
     fn_80432578(fn_800A31F0());
-    Effect::System::fn_8042A5D0()->Finalize();
+    Effect::System::fn_8042A5D0()->vf_0x0C();
     fn_80049B34();
 }

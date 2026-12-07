@@ -83,7 +83,7 @@ void *fn_8001277C(void *loader, int slot, int index);
 void fn_80039B94(void *animation, float arg1, float frame);
 
 /* EnemyRender's methods (behaviour inferred, see EggLastMech.cpp). */
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void fn_802CD638(EnemyRender *render, float scale);
 void fn_802CD68C(EnemyRender *render, int arg1, float arg2);
@@ -122,8 +122,8 @@ inline UnkCharData_60 *GetEffectData(CharInfo *info) {
 }
 
 /* A motion table built in place (not original; it gives retail's stack layout). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -131,7 +131,7 @@ struct MotionTable : public EnemyMotionTable {
 SIZE_ASSERT(EggLastMech::SlotSwitch, 0x44);
 
 /* The reels' model (values from .sdata2). */
-static const EnemyMotionEntry s_motions[1] = {{0xD, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F9E10[1] = {{0xD, -1}};
 /* Each reel's animation (values from .rodata). */
 // lbl_8050F038: animations
 static const s32 lbl_8050F038[3] = {6, 4, 8};
@@ -149,7 +149,7 @@ SlotSwitch::SlotSwitch(EggLastMech *mech, int index) : m_mech(mech), m_index(ind
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, 0x16, 0x10);
     void *motion = fn_80012608(loader, 0x16, 0x19);
-    m_render = fn_802CDB08(0x16, MotionTable(s_motions, 1), model, motion);
+    m_render = fn_802CDB08(0x16, UnkMotionTable_80195CE8(lbl_805F9E10, 1), model, motion);
     fn_802CD638(m_render.get(), 1.0f);
     m_motion = fn_8001277C(loader, 0x16, lbl_8050F038[m_index]);
     m_target = fn_801E72DC(0x400);
@@ -160,10 +160,10 @@ SlotSwitch::SlotSwitch(EggLastMech *mech, int index) : m_mech(mech), m_index(ind
     if (m_collider) {
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
         if (boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock()) {
-            fn_80096B64(attackPtr.get(), 1, boost::bind(&SlotSwitch::OnAttack, this, _1));
+            fn_80096B64(attackPtr.get(), 1, boost::bind(&SlotSwitch::fn_8032EC7C, this, _1));
         }
     }
-    m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->GetMotion(), m_node), 7, &GetEffectData(m_mech)->field_0x4);
+    m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->fn_802FB5F4(), m_node), 7, &GetEffectData(m_mech)->field_0x4);
 }
 
 SlotSwitch::~SlotSwitch() {
@@ -174,7 +174,7 @@ SlotSwitch::~SlotSwitch() {
     }
 }
 
-void SlotSwitch::Tick() {
+void SlotSwitch::fn_8032EFE4() {
     int before = m_angle / 0.16666667f;
     m_angle += (1.0f + (0.03f * m_index + 0.03f)) * fn_8019FFE0(m_mech);
     if (m_angle > 0.8333333f) {
@@ -210,7 +210,7 @@ void SlotSwitch::Tick() {
     fn_80039B94(m_motion, 0.0f, m_angle);
     /* Retail reads the render's pointer after the node call, as a plain member read: get() would be
      * evaluated first. */
-    fn_802CD6F0(m_render.px, fn_801A46E4(m_mech->GetMotion(), m_node));
+    fn_802CD6F0(m_render.px, fn_801A46E4(m_mech->fn_802FB5F4(), m_node));
     fn_802CD824(m_render.get(), fn_8019FFE0(m_mech));
     fn_802CD7E8(m_render.get());
     Mtx34f *matrix = fn_802CD560(m_render.get(), 0x4B0);
@@ -221,42 +221,42 @@ void SlotSwitch::Tick() {
     Vec3f forward;
     fn_800091EC(&forward, &(const Vec3f &)fn_8040B618(matrix, &Vec3f(0.0f, 0.0f, -1.0f)));
     Vec3f side = fn_8040F364(&forward, &up);
-    m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&position));
-    m_collider->SetRotation(&side);
+    m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&position));
+    m_collider->vf_0x40(&side);
     if (m_target->IsEnabled()) {
         m_target.get()->fn_800CCE38(&position);
         fn_801E73B0(m_target.get(), &forward);
     }
 }
 
-void SlotSwitch::Stop(int symbol) {
+void SlotSwitch::fn_8032EEB8(int symbol) {
     m_spinning = 0;
     m_symbol = symbol;
     m_target->TurnOff();
-    m_collider->TurnOff(-1);
+    m_collider->vf_0x10(-1);
     m_state = 2;
     if (boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock()) {
         effect->SetMatrix(0);
         effect->Stop();
         m_effect.reset();
-        m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->GetMotion(), m_node), 0xA, &GetEffectData(m_mech)->field_0x4);
+        m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->fn_802FB5F4(), m_node), 0xA, &GetEffectData(m_mech)->field_0x4);
     }
 }
 
-void SlotSwitch::Start() {
+void SlotSwitch::fn_8032ED90() {
     m_spinning = 1;
     if (boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock()) {
         effect->SetMatrix(0);
         effect->Stop();
         m_effect.reset();
-        m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->GetMotion(), m_node), 7, &GetEffectData(m_mech)->field_0x4);
+        m_effect = fn_801D2C28(3, fn_801A46E4(m_mech->fn_802FB5F4(), m_node), 7, &GetEffectData(m_mech)->field_0x4);
     }
     m_target->TurnOn();
-    m_collider->TurnOn(-1);
+    m_collider->vf_0x0C(-1);
     m_state = 0;
 }
 
-void SlotSwitch::OnAttack(AttackCallbackParam &param) {
+void SlotSwitch::fn_8032EC7C(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock();
     if (!(attacker->m_flags & 8)) {
         param.m_result = 5;
@@ -266,7 +266,7 @@ void SlotSwitch::OnAttack(AttackCallbackParam &param) {
     fn_802CD68C(m_render.get(), 0x10, 0.0f);
     fn_80336B58(m_mech->m_sound, 0x7F33);
     fn_80313C98(m_mech->m_slot, m_index);
-    m_mech->OnDamage(param);
+    m_mech->fn_802FB7BC(param);
     if (m_mech->fn_80311710()->GetSpinMask()) {
         static s32 s_hint = 0;
         /* Alternates between two hints (meaning inferred). */
@@ -274,7 +274,7 @@ void SlotSwitch::OnAttack(AttackCallbackParam &param) {
         if (s_hint ^= 1) {
             hint = 0xB;
         }
-        EnemyHint::fn_802FAB88(hint);
+        UnkEnemyHint_802FA9C0::fn_802FAB88(hint);
     }
 }
 

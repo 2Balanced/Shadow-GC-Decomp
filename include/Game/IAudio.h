@@ -16,7 +16,7 @@ class IAudio {
     virtual void vf_0x0C();
     virtual void vf_0x10();
     /* Called once a frame after the channels are updated (name inferred). */
-    virtual void Update();
+    virtual void vf_0x14();
     /* Loads a sound bank file; whether it loaded (meaning inferred from AudioGCN). */
     virtual bool vf_0x18(const char *file) = 0;
     virtual bool vf_0x1C(int group, int arg2) = 0;
@@ -49,7 +49,7 @@ struct UnkAudioState_801F1E24 {
     UnkAudioState_801F1E24() : m_playing(0), m_current(0), m_previous(0) {}
 
     /* Starts playing (0x801F1E24) and keeps the last value (0x801F1E88). */
-    void Start();
+    void fn_801F1E24();
     void fn_801F1E88();
     /* Stops playing (inline in the game). */
     void Stop();

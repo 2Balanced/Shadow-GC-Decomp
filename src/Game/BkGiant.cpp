@@ -40,11 +40,11 @@ class BkGiantTask : public EnemyTemplate<BkGiant, BkGiantAI> {
     virtual ~BkGiantTask();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80288538(UnkPlacement_800C9CD0 *placement);
+    static void fn_802885B8();
+    static void fn_80288590();
 
-    static const char *s_taskName;
+    static const char *lbl_805EAED8;
 };
 SIZE_ASSERT(BkGiantTask, 0x360);
 
@@ -73,7 +73,7 @@ float fn_8019B1D8(Enemy *enemy, const Vec3f *position);
 /* Resources and models (see BkSoldier.cpp). */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void *fn_801A46E4(void *model, int part);
 /* An effect at a matrix (see BkWorm.cpp). */
@@ -90,8 +90,8 @@ Vec3f fn_8040D0AC(const Vec3f *v, float angle);
 extern float lbl_805FAD38; /* pi */
 
 /* A motion table built in place (not original; as in BkWorm.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -129,14 +129,14 @@ static const MotionSequence lbl_804F8A10[] = {
 static const MotionSequenceTable lbl_805F8390 = {lbl_804F8A10, 10};
 
 /* The model's motion table. */
-static const EnemyMotionEntry lbl_805F8398[] = {{3, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F8398[] = {{3, -1}};
 
 /* The weapon types the WeaponType parameter selects. */
 static const s32 lbl_804F8A60[] = {0x1F, 0x20, 0x10};
 
 namespace BkGiant {
 
-const char *BkGiantTask::s_taskName = "BkGiant";
+const char *BkGiantTask::lbl_805EAED8 = "BkGiant";
 
 BkGiant::BkGiant() : EnemyWalkerCommon(4), m_weapon(0), m_voiceTime(fn_8040EC80(8.0f, 12.0f)) {
     m_enemy = this;
@@ -156,7 +156,7 @@ void BkGiant::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -164,12 +164,12 @@ void BkGiant::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     if (m_params.AppearType == 1) {
-        GetPosition()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
     }
 }
 
 void BkGiant::vfStat_0x38() {
-    if (m_params.AppearType == 1 && !field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (m_params.AppearType == 1 && !field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         m_status->vfStat_0x3C(true);
         m_status->vfStat_0x30(false);
         if (m_weapon != 0) {
@@ -189,7 +189,7 @@ void BkGiant::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 4);
     void *motion = fn_80012608(loader, slot, 6);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_805F8398, 1), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_805F8398, 1), model, motion);
 }
 
 void BkGiant::vfDisp_0x08() {
@@ -225,7 +225,7 @@ void BkGiant::vfDisp_0x10(float dt) {
     }
     if ((m_voiceTime -= dt) < 0.0f) {
         m_voiceTime = fn_8040EC80(8.0f, 12.0f);
-        if (field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+        if (field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
             fn_8019AA40(this, 0x6033, 1);
         } else {
             fn_8019AA40(this, 0x6032, 1);
@@ -253,7 +253,7 @@ bool BkGiant::vfDisp_0x44(int *command) {
     switch (*command) {
     case 21:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
-        fn_8034DE08(8, GetPosition(), -2);
+        fn_8034DE08(8, fn_8017C690(), -2);
         fn_8019AA40(this, 0x602C, 1);
         break;
     case 22:
@@ -324,7 +324,7 @@ void BkGiant::vfStat_0x70(AttackCallbackParam &param) {
             if (std::fabs(fn_8019B184(m_enemy, reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]))) <
                 0.75f * lbl_805FAD38) {
                 GetRotation()->y = fn_8019B1D8(this, reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]));
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
                 fn_8019AA40(this, 0x602F, 1);
                 param.m_result = 5;
                 return;
@@ -338,7 +338,7 @@ void BkGiant::vfStat_0x70(AttackCallbackParam &param) {
     EnemyStatusCommon::vfStat_0x70(param);
 }
 
-int BkGiant::vfStat_0xB8() {
+int BkGiant::vf_0xB8() {
     int kind = 0x5D;
     if (m_params.WeaponType >= 1) {
         kind = 0x5E;
@@ -362,7 +362,7 @@ void BkGiant::vfDisp_0x50() {
 BkGiantTask::BkGiantTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<BkGiant, BkGiantAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805EAED8;
 }
 
 BkGiantTask::~BkGiantTask() {}
@@ -397,16 +397,16 @@ extern "C" const char *fn_80288618(UnkLabelQuery_800CBC20 *query) {
 
 namespace BkGiant {
 
-void BkGiantTask::LoadFiles() {
+void BkGiantTask::fn_802885B8() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0xB, new ResourceOneFile("enemy/BkGiantData.one", false));
 }
 
-void BkGiantTask::DropFiles() {
+void BkGiantTask::fn_80288590() {
     fn_800127F8(fn_800122D4(), 0xB);
 }
 
-void BkGiantTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void BkGiantTask::fn_80288538(UnkPlacement_800C9CD0 *placement) {
     new BkGiantTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -428,13 +428,13 @@ static GadgetParamDesc lbl_8054F604[] = {
 };
 
 GadgetClassDesc lbl_8054F7E4 = {
-    "BK_GIANT", BkGiant::BkGiantTask::LoadFiles, BkGiant::BkGiantTask::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkGiant::BkGiantTask::Instantiate), 0, 0,
+    "BK_GIANT", BkGiant::BkGiantTask::fn_802885B8, BkGiant::BkGiantTask::fn_80288590,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkGiant::BkGiantTask::fn_80288538), 0, 0,
     0x8C, 2, 0, 5, lbl_8054F604,
 };
 
 /* Always false for the giant (meaning unknown); retail has it ahead of the stage editor's hooks. */
-bool BkGiant::BkGiant::vfStat_0xC8() {
+bool BkGiant::BkGiant::vf_0xC8() {
     return 0;
 }
 

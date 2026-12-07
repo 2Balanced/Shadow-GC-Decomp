@@ -16,7 +16,7 @@
  * Game/AdvOption.cpp). */
 class UnkSoundSetting_80305B34 {
   public:
-    void Set(long mode);
+    void fn_80305B88(long mode);
 
     /* 0x0 */ s32 m_mode;
 };
@@ -98,13 +98,13 @@ class Impl {
         }
     }
 
-    bool Update();
+    bool fn_80359C8C();
     void Draw() {}
 
-    void ApplySettings();
-    void WaitMessage(int message, int next);
-    void WaitCycle();
-    void Ask(int message, int next1, int next2, int next3);
+    void fn_80359BC8();
+    void fn_8035A2D0(int message, int next);
+    void fn_8035A320();
+    void fn_8035A384(int message, int next1, int next2, int next3);
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ s32 m_nextOnResult; /* WaitCycle's next state when the cycle gives m_result */
@@ -117,7 +117,7 @@ SIZE_ASSERT(Impl, 0x14);
 Impl::Impl() : m_state(1), m_cycle(0) {}
 
 /* Shows message until it is answered and goes to the state for the answer (name inferred). */
-void Impl::Ask(int message, int next1, int next2, int next3) {
+void Impl::fn_8035A384(int message, int next1, int next2, int next3) {
     switch (fn_802E58B4(fn_80117514(), message, 0, 0)) {
     case 1:
         m_state = next1;
@@ -132,10 +132,10 @@ void Impl::Ask(int message, int next1, int next2, int next3) {
 }
 
 /* Runs the cycle and, once it ends, goes on by its result (name inferred). */
-void Impl::WaitCycle() {
+void Impl::fn_8035A320() {
     fn_802E3E7C(m_cycle);
     if (fn_802E3E34(m_cycle)) {
-        if (m_result == UnkMemoryCard_802E472C::GetResult()) {
+        if (m_result == UnkMemoryCard_802E472C::fn_802E4774()) {
             m_state = m_nextOnResult;
         } else {
             m_state = m_nextOtherwise;
@@ -144,13 +144,13 @@ void Impl::WaitCycle() {
 }
 
 /* Shows message until it is confirmed, then goes to state next (name inferred). */
-void Impl::WaitMessage(int message, int next) {
+void Impl::fn_8035A2D0(int message, int next) {
     if (fn_802E58B4(fn_80117514(), message, 0, 0) == 2) {
         m_state = next;
     }
 }
 
-bool Impl::Update() {
+bool Impl::fn_80359C8C() {
     TMemoryCardCtrl *ctrl = fn_801E5B80()->m_ctrl;
     if (ctrl == 0) {
         return false;
@@ -187,50 +187,50 @@ bool Impl::Update() {
     case 2:
         fn_802E3E7C(m_cycle);
         if (fn_802E3E34(m_cycle)) {
-            switch (UnkMemoryCard_802E472C::GetResult()) {
+            switch (UnkMemoryCard_802E472C::fn_802E4774()) {
             case 0:
             case 7:
                 m_state = 15;
                 break;
             case 1:
-                Ask(1, 23, 1, 23);
+                fn_8035A384(1, 23, 1, 23);
                 break;
             case 2:
-                Ask(3, 10, 21, 23);
+                fn_8035A384(3, 10, 21, 23);
                 break;
             case 3:
-                Ask(6, 21, 1, 5);
+                fn_8035A384(6, 21, 1, 5);
                 break;
             case 4:
-                Ask(8, 23, 1, 23);
+                fn_8035A384(8, 23, 1, 23);
                 break;
             case 5:
-                Ask(2, 21, 1, 23);
+                fn_8035A384(2, 21, 1, 23);
                 break;
             case 6:
-                Ask(4, 21, 1, 23);
+                fn_8035A384(4, 21, 1, 23);
                 break;
             case 8:
-                Ask(0x2F, 21, 1, 18);
+                fn_8035A384(0x2F, 21, 1, 18);
                 break;
             case 9:
-                Ask(5, 21, 1, 5);
+                fn_8035A384(5, 21, 1, 5);
                 break;
             case 10:
             default:
-                Ask(4, 21, 1, 23);
+                fn_8035A384(4, 21, 1, 23);
                 break;
             }
         }
         break;
     case 3:
-        WaitCycle();
+        fn_8035A320();
         break;
     case 4:
-        Ask(1, 23, 1, 23);
+        fn_8035A384(1, 23, 1, 23);
         break;
     case 5:
-        Ask(0x2A, 6, 1, 23);
+        fn_8035A384(0x2A, 6, 1, 23);
         break;
     case 6:
         if (fn_802999CC(ctrl)) {
@@ -260,7 +260,7 @@ bool Impl::Update() {
         m_state = 1;
         break;
     case 9:
-        Ask(4, 21, 1, 23);
+        fn_8035A384(4, 21, 1, 23);
         break;
     case 10:
         if (fn_80299A8C(ctrl)) {
@@ -286,13 +286,13 @@ bool Impl::Update() {
         }
         break;
     case 12:
-        WaitMessage(0x30, 22);
+        fn_8035A2D0(0x30, 22);
         break;
     case 13:
         m_state = 1;
         break;
     case 14:
-        Ask(8, 23, 1, 23);
+        fn_8035A384(8, 23, 1, 23);
         break;
     case 15:
         if (fn_80299B4C(ctrl)) {
@@ -304,10 +304,10 @@ bool Impl::Update() {
             switch (fn_80298EB4(ctrl)) {
             case 0:
                 m_state = 22;
-                ApplySettings();
+                fn_80359BC8();
                 break;
             case 8:
-                Ask(0x2F, 21, 1, 18);
+                fn_8035A384(0x2F, 21, 1, 18);
                 break;
             case 5:
                 m_state = 9;
@@ -319,7 +319,7 @@ bool Impl::Update() {
         }
         break;
     case 17:
-        Ask(0x24, 21, 1, 23);
+        fn_8035A384(0x24, 21, 1, 23);
         break;
     case 18:
         if (fn_8029996C(ctrl)) {
@@ -346,10 +346,10 @@ bool Impl::Update() {
         }
         break;
     case 20:
-        Ask(0x34, 21, 1, 23);
+        fn_8035A384(0x34, 21, 1, 23);
         break;
     case 21:
-        Ask(9, 23, 1, 23);
+        fn_8035A384(9, 23, 1, 23);
         break;
     case 22:
         if (fn_802E58B4(fn_80117514(), 0x28, 0, 0) == 2) {
@@ -365,7 +365,7 @@ bool Impl::Update() {
 }
 
 /* Applies the loaded file's settings to the game state (name inferred). */
-void Impl::ApplySettings() {
+void Impl::fn_80359BC8() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (save != 0) {
         lbl_8057D6A0.field_0x8C = save->field_0x28;
@@ -373,12 +373,12 @@ void Impl::ApplySettings() {
         lbl_8057D6A0.m_vibration.fn_80305AF0(save->m_vibration);
         if (fn_80376F58() == 1) {
             if (save->m_soundMode == 2) {
-                lbl_8057D6A0.m_sound.Set(2);
+                lbl_8057D6A0.m_sound.fn_80305B88(2);
             } else {
-                lbl_8057D6A0.m_sound.Set(0);
+                lbl_8057D6A0.m_sound.fn_80305B88(0);
             }
         } else {
-            lbl_8057D6A0.m_sound.Set(1);
+            lbl_8057D6A0.m_sound.fn_80305B88(1);
         }
     }
     fn_801E52F0((u8 *)fn_800BB74C() + 0x1F5C, save);
@@ -388,11 +388,11 @@ Phase::Phase() : CycleBase(PHASE_CHECK), m_impl(new Impl) {}
 
 Phase::~Phase() {}
 
-bool Phase::Update() {
-    return m_impl->Update();
+bool Phase::vf_0x0C() {
+    return m_impl->fn_80359C8C();
 }
 
-void Phase::Draw() {
+void Phase::vf_0x10() {
     m_impl->Draw();
 }
 

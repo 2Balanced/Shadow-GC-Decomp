@@ -109,7 +109,7 @@ extern "C" {
 boost::shared_ptr<GadgetCharInfo> fn_8015CD90(int arg0, int arg1);
 /* Gives the character info a command handler unless it has one (behaviour inferred). */
 void fn_8015CF7C(GadgetCharInfo *charInfo);
-/* Model helpers (behaviour inferred, as in Door): load a model file, attach a character info to
+/* UnkModel_801BAF44 helpers (behaviour inferred, as in Door): load a model file, attach a character info to
  * the collision of variant index (fn_80161BD8 with a fourth argument), fade the model to alpha and
  * make it opaque again, and add particles to its parts. fn_8016082C is called with a variant
  * (behaviour unknown). */
@@ -178,30 +178,30 @@ class FootingBreak : public Gadget {
   public:
     FootingBreak(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FootingBreak();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the footing under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80262D98(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, switch id and parameters. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80262754(UnkPlacement_800C9CD0 *owner);
     /* Place the platform's and the float's models at their character infos. */
-    void RebuildTransform();
+    void fn_802626D4();
     void fn_80262654();
     /* Enters state (0 none, 1 waiting for the switch, 2 shaking, 3 breaking off, 4 moving,
      * 5 bursting, 6 burst, 7 hovering at the new place). */
-    void SetState(int state);
+    void fn_8026246C(int state);
     /* Swaps the models' variants, collisions and particles from one state to the next. */
     void fn_80261ED0(int from, int to);
     /* The command units' callbacks: fade the platform or the float. */
-    void OnCommand(CharCommand &command);
+    void fn_80261E5C(CharCommand &command);
     void fn_80261DE8(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA6B4;
     /* The debris of a bursting footing. */
-    static const char *s_debrisFile;
+    static const char *lbl_805EA6B0;
 
     /* Member names are inferred. */
     /* 0x30 */ FootingBreakParams m_params;
@@ -225,26 +225,26 @@ class FootingBreak : public Gadget {
 };
 SIZE_ASSERT(FootingBreak, 0xE0);
 
-const char *FootingBreak::s_debrisFile = "A10603FOOTINGBREAKFLOAT_BRK.DFF";
-const char *FootingBreak::s_taskName = "FootingBreak";
+const char *FootingBreak::lbl_805EA6B0 = "A10603FOOTINGBREAKFLOAT_BRK.DFF";
+const char *FootingBreak::lbl_805EA6B4 = "FootingBreak";
 
 FootingBreak::FootingBreak(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_alpha(1.0f), m_floatAlpha(1.0f), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA6B4;
     m_chara = fn_8015CD90(0x6B, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&FootingBreak::OnCommand, this, _1)));
+                    boost::bind(&FootingBreak::fn_80261E5C, this, _1)));
     m_floatChara = fn_8015CD90(0x6C, 4);
     fn_8015CF7C(m_floatChara.get());
     fn_800729B0(&m_floatChara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
                     boost::bind(&FootingBreak::fn_80261DE8, this, _1)));
-    ReadPlacement(owner);
+    fn_80262754(owner);
     m_model = fn_8015F800(1, "FOOTINGBREAK.BIN");
     m_floatModel = fn_8015F800(1, "FOOTINGBREAK.BIN");
-    SetState(1);
+    fn_8026246C(1);
 }
 
 FootingBreak::~FootingBreak() {
@@ -257,18 +257,18 @@ extern "C" void fn_80262DF0(void) {
 
 extern "C" void fn_80262DEC(void) {}
 
-void FootingBreak::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FootingBreak::fn_80262D98(UnkPlacement_800C9CD0 *owner) {
     new FootingBreak(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void FootingBreak::Behave(float dt) {
+void FootingBreak::vf_0x10(float dt) {
     switch (m_state) {
     case 1:
         m_hoverTimer += dt;
         Hover(&m_chara->m_position, &m_hoverBase, m_params.hoverLength, m_hoverTimer,
               m_params.hoverSec);
         if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
-            SetState(2);
+            fn_8026246C(2);
         }
         break;
     case 2:
@@ -278,7 +278,7 @@ void FootingBreak::Behave(float dt) {
               m_params.hoverSec);
         if (m_timer >= m_params.waitSec) {
             fn_801D54F4(fn_80053164(), 0x773E, m_chara.get(), 0, 1);
-            SetState(3);
+            fn_8026246C(3);
         }
         break;
     case 3:
@@ -292,7 +292,7 @@ void FootingBreak::Behave(float dt) {
         m_timer += dt;
         if (m_timer >= 2.0f) {
             fn_801D54F4(fn_80053164(), 0x773E, m_chara.get(), 0, 1);
-            SetState(4);
+            fn_8026246C(4);
             fn_80262654();
             m_floatModel->fn_80162FB0(dt);
         }
@@ -312,9 +312,9 @@ void FootingBreak::Behave(float dt) {
               m_params.hoverSec);
         if (m_timer >= m_params.moveSec) {
             if (m_params.type == 0) {
-                SetState(5);
+                fn_8026246C(5);
             } else {
-                SetState(7);
+                fn_8026246C(7);
             }
         }
         fn_80262654();
@@ -327,7 +327,7 @@ void FootingBreak::Behave(float dt) {
               m_params.hoverSec);
         if (m_timer >= 1.0f) {
             fn_801D54F4(fn_80053164(), 0x773E, m_chara.get(), 0, 1);
-            SetState(6);
+            fn_8026246C(6);
         }
         fn_80262654();
         m_floatModel->fn_80162FB0(dt);
@@ -350,24 +350,24 @@ void FootingBreak::Behave(float dt) {
         m_floatModel->fn_80162FB0(dt);
         break;
     }
-    RebuildTransform();
+    fn_802626D4();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void FootingBreak::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FootingBreak::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     FootingBreakParams oldParams = m_params;
     u8 oldSwitchId = m_switchId;
     Vec3f oldPosition;
     fn_800091EC(&oldPosition, &m_chara->m_position);
-    ReadPlacement(owner);
+    fn_80262754(owner);
     if (fn_803A8DA8(&oldParams, &m_params, sizeof(m_params)) != 0 || oldSwitchId != m_switchId ||
         !fn_8000AD08(&oldPosition, &m_chara->m_position)) {
-        SetState(1);
+        fn_8026246C(1);
     }
-    RebuildTransform();
+    fn_802626D4();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 
@@ -388,14 +388,14 @@ void FootingBreak::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(hoverSegment, UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 5.0f);
 }
 
-void FootingBreak::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FootingBreak::fn_80262754(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void FootingBreak::RebuildTransform() {
+void FootingBreak::fn_802626D4() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -418,7 +418,7 @@ void FootingBreak::fn_80262654() {
     m_floatModel->fn_801633DC(&matrix);
 }
 
-void FootingBreak::SetState(int state) {
+void FootingBreak::fn_8026246C(int state) {
     switch (m_state) {
     case 3:
     case 5:
@@ -557,7 +557,7 @@ void FootingBreak::fn_80261ED0(int from, int to) {
         m_floatModel->fn_80162A68(2, 0);
         fn_80161FC8(m_floatModel.get(), 4, m_floatChara);
         UnkDebrisParam_8015F0B8 debris(m_chara, 0);
-        debris.model = fn_80012700(fn_800122D4(), 1, s_debrisFile);
+        debris.model = fn_80012700(fn_800122D4(), 1, lbl_805EA6B0);
         debris.field_0x40 = m_chara->m_position.y;
         debris.scale = 1.0f;
         debris.field_0x4A = 0;
@@ -568,7 +568,7 @@ void FootingBreak::fn_80261ED0(int from, int to) {
     }
 }
 
-void FootingBreak::OnCommand(CharCommand &command) {
+void FootingBreak::fn_80261E5C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17: /* SetTransparentCommand */
         m_alpha = static_cast<SetTransparentCommand &>(command).m_alpha;
@@ -610,6 +610,6 @@ static GadgetParamDesc lbl_8054BCD0[] = {
 };
 
 GadgetClassDesc lbl_8054BE38 = {
-    "FootingBreak", fn_80262DF0, fn_80262DEC, FootingBreak::Instantiate, 0, 0, 0x189E, 1, 0, 10,
+    "FootingBreak", fn_80262DF0, fn_80262DEC, FootingBreak::fn_80262D98, 0, 0, 0x189E, 1, 0, 10,
     lbl_8054BCD0,
 };

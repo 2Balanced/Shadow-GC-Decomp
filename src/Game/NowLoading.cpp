@@ -3,7 +3,7 @@
  * not original. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * The NowLoadingScreen functions that stood at the head of this unit are a translation unit of
+ * The UnkNowLoadingScreen_801E26C8 functions that stood at the head of this unit are a translation unit of
  * their own (Game/NowLoadingScreen.cpp, wave 42): the game's split held two objects, and the 8-byte
  * alignment of the first one's .rodata and .sdata2 is what put this unit's RTTI name
  * "CNowLoadingThread" 7 bytes behind the project name and "Task" behind the float constants. Split
@@ -84,10 +84,10 @@ struct UnkScreenHolder_8000DCC0 {
 /* The stage title (class name unknown; see Game/StageTitleTask.cpp). */
 class UnkObject_801E67EC {
   public:
-    bool Load(int stage);
-    bool Update();
-    void Show();
-    void Stop();
+    bool fn_80208F04(int stage);
+    bool fn_80208E5C();
+    void fn_80208DD4();
+    void fn_80208D84();
 };
 
 class UnkObject_802E5B2C;
@@ -113,7 +113,7 @@ void *fn_8001C4F8(void);
 Task *fn_801EB304(void *root, int layer);
 UnkScreenHolder_8000DCC0 *fn_8000DCC0(void);
 UnkObject_801E67EC *fn_801E67EC(void);
-NowLoadingScreen *fn_801E265C(void);
+UnkNowLoadingScreen_801E26C8 *fn_801E265C(void);
 
 /* The message window: ending it (see Game/SaveCycleMessage.cpp). */
 UnkObject_802E5B2C *fn_80117514(void);
@@ -126,7 +126,7 @@ void fn_801D520C(void *sound);
 void fn_801D515C(void *sound);
 }
 
-NowLoading *NowLoading::s_instance;
+NowLoading *NowLoading::lbl_805F0548;
 
 // lbl_805EBF48: clear color
 static RwRGBA lbl_805EBF48 = {0, 0, 0, 0};
@@ -135,32 +135,32 @@ extern "C" void fn_802BEBE0(s32 stage) {
     if (lbl_8057D6A0.field_0xB1 || lbl_8057D6A0.m_twoPlayer) {
         stage = -1;
     }
-    if (NowLoading::s_instance == 0) {
+    if (NowLoading::lbl_805F0548 == 0) {
         return;
     }
-    NowLoading::s_instance->m_stage = stage;
-    if (NowLoading::s_instance->m_thread == 0) {
-        NowLoading::s_instance->m_request |= 1;
-        NowLoading::s_instance->m_flags &= ~4;
-    } else if (NowLoading::s_instance->m_request & 2) {
-        NowLoading::s_instance->m_request &= ~2;
+    NowLoading::lbl_805F0548->m_stage = stage;
+    if (NowLoading::lbl_805F0548->m_thread == 0) {
+        NowLoading::lbl_805F0548->m_request |= 1;
+        NowLoading::lbl_805F0548->m_flags &= ~4;
+    } else if (NowLoading::lbl_805F0548->m_request & 2) {
+        NowLoading::lbl_805F0548->m_request &= ~2;
     }
 }
 
 extern "C" void fn_802BEB90(void) {
-    if (NowLoading::s_instance == 0) {
+    if (NowLoading::lbl_805F0548 == 0) {
         return;
     }
-    if (NowLoading::s_instance->m_thread != 0) {
-        NowLoading::s_instance->m_request |= 2;
-    } else if (NowLoading::s_instance->m_request & 1) {
-        NowLoading::s_instance->m_request &= ~1;
-        NowLoading::s_instance->m_flags |= 4;
+    if (NowLoading::lbl_805F0548->m_thread != 0) {
+        NowLoading::lbl_805F0548->m_request |= 2;
+    } else if (NowLoading::lbl_805F0548->m_request & 1) {
+        NowLoading::lbl_805F0548->m_request &= ~1;
+        NowLoading::lbl_805F0548->m_flags |= 4;
     }
 }
 
 extern "C" int fn_802BEB68(void) {
-    if (NowLoading::s_instance != 0 && NowLoading::s_instance->m_thread != 0) {
+    if (NowLoading::lbl_805F0548 != 0 && NowLoading::lbl_805F0548->m_thread != 0) {
         return 1;
     }
     return 0;
@@ -171,27 +171,27 @@ NowLoading::NowLoading(Task *parent) : Task(parent) {
     m_request = 0;
     m_name = "NowLoadingTask";
     m_flags |= 0x100;
-    s_instance = this;
+    lbl_805F0548 = this;
     m_flags |= 4;
 }
 
 NowLoading::~NowLoading() {
     if (m_thread != 0) {
-        m_thread->End();
+        m_thread->fn_802BEA60();
         m_thread = 0;
     }
-    s_instance = 0;
+    lbl_805F0548 = 0;
     m_request &= ~2;
 }
 
-void CNowLoadingThread::End() {
+void CNowLoadingThread::fn_802BEA60() {
     m_flags |= 1;
 }
 
 void NowLoading::Tick(float dt) {
     if (m_request & 2) {
         if (m_thread != 0) {
-            m_thread->End();
+            m_thread->fn_802BEA60();
             m_thread = 0;
         }
         m_request &= ~2;
@@ -216,10 +216,10 @@ void NowLoading::Tick(float dt) {
     } else if (m_stage != m_current && m_stage >= 0) {
         if (m_thread != 0) {
             if (m_current >= 0) {
-                fn_801E67EC()->Stop();
+                fn_801E67EC()->fn_80208D84();
             }
             if (m_stage >= 0) {
-                fn_801E67EC()->Load(m_stage);
+                fn_801E67EC()->fn_80208F04(m_stage);
             }
             m_thread->m_stage = m_stage;
         }
@@ -238,20 +238,20 @@ CNowLoadingThread::CNowLoadingThread(RwRaster *raster, int stage)
     m_camera->frameBuffer = raster;
     m_lastTime = fn_80051328();
     if (stage >= 0) {
-        fn_801E67EC()->Load(m_stage);
+        fn_801E67EC()->fn_80208F04(m_stage);
     }
     field_0x30 = 1;
 }
 
 CNowLoadingThread::~CNowLoadingThread() {
-    if (NowLoading::s_instance != 0) {
-        NowLoading::s_instance->m_thread = 0;
+    if (NowLoading::lbl_805F0548 != 0) {
+        NowLoading::lbl_805F0548->m_thread = 0;
     }
     if (m_stage >= 0) {
         if (m_stopped == 0) {
-            fn_801E67EC()->Show();
+            fn_801E67EC()->fn_80208DD4();
         } else {
-            fn_801E67EC()->Stop();
+            fn_801E67EC()->fn_80208D84();
         }
     }
     if (m_camera != 0) {
@@ -266,7 +266,7 @@ CNowLoadingThread::~CNowLoadingThread() {
     }
 }
 
-int CNowLoadingThread::Run() {
+int CNowLoadingThread::vf_0x10() {
     u64 now = fn_80051328();
     if (now - m_lastTime >= 16683) {
         fn_804857BC(m_camera, &lbl_805EBF48, 1);
@@ -285,9 +285,9 @@ int CNowLoadingThread::Run() {
             lbl_805F15B4->fpRenderStateSet(rwRENDERSTATECULLMODE, (void *)rwCULLMODECULLNONE);
             lbl_805F15B4->fpRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)0);
             if (m_stage < 0) {
-                fn_801E265C()->Update();
+                fn_801E265C()->fn_802BE374();
             } else {
-                fn_801E67EC()->Update();
+                fn_801E67EC()->fn_80208E5C();
             }
             lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, vertexAlpha);
             lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEZTESTENABLE, zTest);
@@ -302,5 +302,5 @@ int CNowLoadingThread::Run() {
 }
 
 void CNowLoadingThread::Tick(float dt) {
-    Run();
+    vf_0x10();
 }

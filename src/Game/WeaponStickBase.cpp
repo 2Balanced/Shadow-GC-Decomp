@@ -107,14 +107,14 @@ class WeaponStickBaseImpl {
     ~WeaponStickBaseImpl();
 
     /* Sweeps the held swing and grows or shrinks a player's stick. */
-    void Update(float dt);
+    void fn_8006867C(float dt);
     /* Starts and ends a swing. */
-    void Hold();
-    void Release();
+    void fn_80068638();
+    void fn_800685F4();
     /* Moves the blade to tip and root, keeping where it was. */
     void fn_800685A0(const Vec3f *tip, const Vec3f *root);
     /* Tests the attack collision along the blade's way since the last frame. */
-    void Sweep();
+    void fn_8006834C();
     /* Creates and frees the attack collision. */
     void fn_80067F38();
     void fn_80067C10();
@@ -201,11 +201,11 @@ WeaponStickBaseImpl::~WeaponStickBaseImpl() {
     fn_80067C10();
 }
 
-void WeaponStickBaseImpl::Update(float dt) {
+void WeaponStickBaseImpl::fn_8006867C(float dt) {
     m_hits = 0;
     bool swung = false;
     if (m_flags.Test(0) && m_attack.get() != 0) {
-        Sweep();
+        fn_8006834C();
         swung = true;
     }
     boost::shared_ptr<CharInfo> chara = fn_80065034(m_weapon).lock();
@@ -230,13 +230,13 @@ void WeaponStickBaseImpl::Update(float dt) {
     }
 }
 
-void WeaponStickBaseImpl::Hold() {
+void WeaponStickBaseImpl::fn_80068638() {
     if (!m_flags.Test(0)) {
         fn_80067F38();
     }
 }
 
-void WeaponStickBaseImpl::Release() {
+void WeaponStickBaseImpl::fn_800685F4() {
     if (m_flags.Test(0)) {
         fn_80067C10();
     }
@@ -249,7 +249,7 @@ void WeaponStickBaseImpl::fn_800685A0(const Vec3f *tip, const Vec3f *root) {
     fn_800091D0(&m_lines[0].m_end, root);
 }
 
-void WeaponStickBaseImpl::Sweep() {
+void WeaponStickBaseImpl::fn_8006834C() {
     Vec3f tipStep;
     fn_800091EC(&tipStep, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_lines[0].m_start, &m_lines[1].m_start));
     Vec3f rootStep;
@@ -329,16 +329,16 @@ WeaponStickBase::WeaponStickBase(const boost::weak_ptr<CharInfo> &owner, int typ
 
 WeaponStickBase::~WeaponStickBase() {}
 
-void WeaponStickBase::Tick(float dt) {
-    m_swing->Update(dt);
+void WeaponStickBase::vf_0x10(float dt) {
+    m_swing->fn_8006867C(dt);
 }
 
-void WeaponStickBase::SwingHeld() {
-    m_swing->Hold();
+void WeaponStickBase::vf_0x30() {
+    m_swing->fn_80068638();
 }
 
-void WeaponStickBase::SwingReleased() {
-    m_swing->Release();
+void WeaponStickBase::vf_0x34() {
+    m_swing->fn_800685F4();
 }
 
 bool WeaponStickBase::fn_80067918() {

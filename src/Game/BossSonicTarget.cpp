@@ -45,8 +45,8 @@ class BossSonicTarget::Impl {
   public:
     Impl();
     ~Impl();
-    void Init(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc);
-    void Update();
+    void fn_80295C68(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc);
+    void fn_80295A38();
 
     /* 0x00 */ PlayerTargetBase *m_owner;
     /* 0x04 */ boost::shared_ptr<Npc> m_npc;
@@ -80,7 +80,7 @@ BossSonicTarget::Impl::Impl() {}
 
 BossSonicTarget::Impl::~Impl() {}
 
-void BossSonicTarget::Impl::Init(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc) {
+void BossSonicTarget::Impl::fn_80295C68(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc) {
     m_owner = owner;
     m_npc = npc;
     m_kinds = 0;
@@ -97,9 +97,9 @@ void BossSonicTarget::Impl::Init(PlayerTargetBase *owner, const boost::shared_pt
     }
 }
 
-void BossSonicTarget::Impl::Update() {
+void BossSonicTarget::Impl::fn_80295A38() {
     Vec3f direction;
-    fn_800091EC(&direction, &(const Vec3f &)m_owner->ToAimSpace(Vec3f(0.0f, 0.0f, -1.0f)));
+    fn_800091EC(&direction, &(const Vec3f &)m_owner->vf_0x2C(Vec3f(0.0f, 0.0f, -1.0f)));
     boost::shared_ptr<TargetSearchList> list;
     list.reset(fn_801E7930(fn_80060058()));
     fn_801E80C0(list.get(), m_kinds);
@@ -110,7 +110,7 @@ void BossSonicTarget::Impl::Update() {
 
 BossSonicTarget::BossSonicTarget(const boost::shared_ptr<Npc> &npc)
     : PlayerTargetBase(npc), m_impl(new Impl) {
-    m_impl->Init(this, npc);
+    m_impl->fn_80295C68(this, npc);
 }
 
 BossSonicTarget::~BossSonicTarget() {}
@@ -118,7 +118,7 @@ BossSonicTarget::~BossSonicTarget() {}
 void BossSonicTarget::vf_0x0C() {
     PlayerTargetBase::vf_0x0C();
     fn_80051A94();
-    m_impl->Update();
+    m_impl->fn_80295A38();
     fn_80051A94();
 }
 

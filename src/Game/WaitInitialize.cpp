@@ -29,10 +29,10 @@ class WaitInitialize : public GameSystem {
   public:
     WaitInitialize();
     virtual ~WaitInitialize();
-    virtual bool Initialize();
-    virtual int IsFinished();
-    virtual bool Finalize();
-    virtual void Abort();
+    virtual bool vf_0x0C();
+    virtual int vf_0x10();
+    virtual bool vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ s32 m_frames; /* frames waited (name inferred) */
 };
@@ -42,7 +42,7 @@ SIZE_ASSERT(WaitInitialize, 0x8);
  * inferred). */
 extern "C" int fn_8020D2A8(int index) {
     boost::shared_ptr<Mission::Mission> mission = fn_800740E4(fn_8006D6A8(), index).lock();
-    if (mission.get() != 0 && mission->GetType() == 3) {
+    if (mission.get() != 0 && mission->vf_0x0C() == 3) {
         return mission->GetTarget() - mission->GetCount(0);
     }
     return -1;
@@ -54,7 +54,7 @@ extern "C" u32 fn_8020D1E8(void) {
     u32 mask = 0;
     for (int i = 0; i < 3; i++) {
         boost::shared_ptr<Mission::Mission> mission = fn_800740E4(manager, i).lock();
-        if (mission.get() != 0 && mission->GetType() == 3) {
+        if (mission.get() != 0 && mission->vf_0x0C() == 3) {
             mask |= 1 << i;
         }
     }
@@ -65,11 +65,11 @@ WaitInitialize::WaitInitialize() : m_frames(0) {}
 
 WaitInitialize::~WaitInitialize() {}
 
-bool WaitInitialize::Initialize() {
+bool WaitInitialize::vf_0x0C() {
     return true;
 }
 
-int WaitInitialize::IsFinished() {
+int WaitInitialize::vf_0x10() {
     m_frames++;
     if (m_frames > 30) {
         GameSystem *next = fn_801E5850(fn_801E2128(), 0);
@@ -79,8 +79,8 @@ int WaitInitialize::IsFinished() {
     return false;
 }
 
-bool WaitInitialize::Finalize() {
+bool WaitInitialize::vf_0x14() {
     return true;
 }
 
-void WaitInitialize::Abort() {}
+void WaitInitialize::vf_0x18() {}

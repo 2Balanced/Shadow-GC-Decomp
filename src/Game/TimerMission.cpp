@@ -31,7 +31,7 @@ TimerMission::~TimerMission() {}
 
 void TimerMission::OnUpdate() {
     float timeLeft = lbl_8057D6A0.m_timeLeft;
-    m_message.Update(timeLeft);
+    m_message.fn_802EF224(timeLeft);
     if (fn_8000A950(timeLeft)) {
         Mission &mission = *this;
         fn_8016B270(&mission);
@@ -39,18 +39,18 @@ void TimerMission::OnUpdate() {
 }
 
 void TimerMission::OnSave() {
-    m_message.Save();
+    m_message.vf_0x08();
 }
 
 void TimerMission::OnRestore() {
-    m_message.Restore();
+    m_message.vf_0x0C();
 }
 
 void TimerMission::OnReset() {
     m_message.Reset();
 }
 
-int TimerMission::GetType() {
+int TimerMission::vf_0x0C() {
     return 4;
 }
 

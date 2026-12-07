@@ -12,7 +12,7 @@
 
 using SonicteamUSA::System::CharaColli::CharaColliGeneralBone;
 using SonicteamUSA::System::CharaColli::CharaColliGeneralCharInfo;
-using SonicteamUSA::System::CharaColli::ColliShapeList;
+using SonicteamUSA::System::CharaColli::UnkColliShapeList_800C1A64;
 
 extern "C" {
 void *fn_80049B90(u32 size, int heap);
@@ -27,8 +27,8 @@ CharaColliGeneralBone::CharaColliGeneralBone(boost::weak_ptr<CharInfo> info,
     : CharaColliGeneralCharInfo(info, shapes, type, typeArg) {
     m_bones = static_cast<Mtx34f **>(fn_80049B90(m_count * 4, 2));
     Mtx34f **bone = m_bones;
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++, bone++) {
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++, bone++) {
         *bone = fn_80415E70(motion, (*it)->m_id);
     }
     vf_0x90();
@@ -42,11 +42,11 @@ CharaColliGeneralBone::~CharaColliGeneralBone() {
 
 void CharaColliGeneralBone::vf_0x90() {
     Mtx34f **bone = m_bones;
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++, bone++) {
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++, bone++) {
         if (*bone != 0) {
             Mtx34f *matrix = *bone;
-            (*it)->SetMatrix(matrix);
+            (*it)->vf_0x54(matrix);
         }
     }
     m_changed = 1;
@@ -64,12 +64,12 @@ void CharaColliGeneralBone::vf_0x88() {
 }
 
 void CharaColliGeneralBone::vf_0x84() {
-    ColliShapeList::iterator it = m_shapes.begin();
+    UnkColliShapeList_800C1A64::iterator it = m_shapes.fn_800C1B10();
     SonicteamUSA::System::Range::RangeBase *first = *it;
     Vec3f offset;
     fn_8040CD74(&offset, &first->m_position, vf_0x14());
     float radius = fn_8040CF50(&offset) + first->GetMargin();
-    for (; it != m_shapes.end(); it++) {
+    for (; it != m_shapes.fn_800C1A64(); it++) {
         SonicteamUSA::System::Range::RangeBase *shape = *it;
         if (shape->m_enabled) {
             Vec3f shapeOffset;

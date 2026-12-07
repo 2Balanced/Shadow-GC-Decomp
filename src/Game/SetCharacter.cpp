@@ -83,11 +83,11 @@ class SetCharacterTask : public Gadget {
   public:
     SetCharacterTask(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {}
     virtual ~SetCharacterTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80119A24(UnkPlacement_800C9CD0 *owner);
 
     /* Finds or creates the owner's character and places it (name inferred). */
     void fn_80119BDC(UnkPlacement_800C9CD0 *owner);
@@ -103,14 +103,14 @@ SetCharacterTask::~SetCharacterTask() {
     }
 }
 
-void SetCharacterTask::Behave(float dt) {
+void SetCharacterTask::vf_0x10(float dt) {
     if (fn_80074470()->m_state == 3) {
         fn_80119BDC(m_owner);
         m_flags |= 1;
     }
 }
 
-void SetCharacterTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {}
+void SetCharacterTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {}
 
 // fn_80119BDC: spawn character
 void SetCharacterTask::fn_80119BDC(UnkPlacement_800C9CD0 *owner) {
@@ -156,7 +156,7 @@ void SetCharacterTask::fn_80119A8C(boost::weak_ptr<CharInfo> &character,
         if (lbl_8057D6A0.field_0xB1) {
             fn_80073838(npc.px, 10.0f * params.contactRange);
         }
-        npc->PushCommand(new Player::Npc::ShowCommand(0, 4));
+        npc->vf_0x10(new Player::Npc::ShowCommand(0, 4));
     }
 }
 
@@ -168,7 +168,7 @@ extern "C" void fn_80119A84(void) {}
 
 namespace {
 
-void SetCharacterTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetCharacterTask::fn_80119A24(UnkPlacement_800C9CD0 *owner) {
     new SetCharacterTask(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -189,6 +189,6 @@ static GadgetParamDesc lbl_80526FA0[] = {
 };
 
 GadgetClassDesc lbl_80527018 = {
-    "SET_CHARACTOR", fn_80119A88, fn_80119A84, SetCharacterTask::Instantiate, 0, 0, 0x190, 1, 0, 10,
+    "SET_CHARACTOR", fn_80119A88, fn_80119A84, SetCharacterTask::fn_80119A24, 0, 0, 0x190, 1, 0, 10,
     lbl_80526FA0,
 };

@@ -135,23 +135,23 @@ class CandleStick : public Gadget {
   public:
     CandleStick(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CandleStick();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012D600(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's parameters, switch id, position and rotation. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8012D270(UnkPlacement_800C9CD0 *owner);
     /* Shows the model for the state and attaches the collision. */
-    void SetupModel();
+    void fn_8012CE24();
     /* Places the model and the flame. */
-    void RebuildTransform();
+    void fn_8012CA74();
     /* The attack callback of the model's collision. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8012C900(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5E3C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -167,9 +167,9 @@ class CandleStick : public Gadget {
 SIZE_ASSERT(CandleStick, 0x78);
 
 /* The model of the debris (name inferred). */
-static const char *s_debrisFile = "PR0300CANDLESTICK_BRK.DFF";
+static const char *lbl_805E5E38 = "PR0300CANDLESTICK_BRK.DFF";
 
-const char *CandleStick::s_taskName = "CandleStick";
+const char *CandleStick::lbl_805E5E3C = "CandleStick";
 
 /* The flame's offset from the candlestick and its direction (names inferred). The original
  * copy-constructs them from temporaries through the vector type's out-of-line copy constructor,
@@ -219,24 +219,24 @@ inline UnkCandleSwitchManager_801660A0 &CandleSwitchManagerObject() {
 
 // fn_8012D064: get candle switch manager
 inline UnkCandleSwitchManager_801660A0 *fn_8012D064() {
-    if (UnkCandleSwitchManager_801660A0::s_cached == 0) {
-        UnkCandleSwitchManager_801660A0::s_cached = &CandleSwitchManagerObject();
+    if (UnkCandleSwitchManager_801660A0::lbl_805EEE60 == 0) {
+        UnkCandleSwitchManager_801660A0::lbl_805EEE60 = &CandleSwitchManagerObject();
     }
-    return UnkCandleSwitchManager_801660A0::s_cached;
+    return UnkCandleSwitchManager_801660A0::lbl_805EEE60;
 }
 
 CandleStick::CandleStick(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5E3C;
     m_flags.Clear();
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new CandleStickSetState);
     }
     m_state = dynamic_cast<CandleStickSetState *>(owner->m_adapterState);
     m_chara = fn_8015CD90(0x4C, 4);
-    LoadFromOwner(owner);
+    fn_8012D270(owner);
     m_model = fn_8015F800(1, "CANDLESTICK.BIN");
-    SetupModel();
-    RebuildTransform();
+    fn_8012CE24();
+    fn_8012CA74();
 }
 
 CandleStick::~CandleStick() {
@@ -259,17 +259,17 @@ extern "C" void fn_8012D654(void) {
     fn_8012D064()->fn_80165EFC();
 }
 
-void CandleStick::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CandleStick::fn_8012D600(UnkPlacement_800C9CD0 *owner) {
     new CandleStick(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void CandleStick::Behave(float dt) {
+void CandleStick::vf_0x10(float dt) {
     if (m_flags.Test(0)) {
         m_model->fn_80162804();
         m_model->fn_80162A68(1, 0);
-        RebuildTransform();
+        fn_8012CA74();
         UnkDebrisParam_8015F0B8 debris(m_chara, 0);
-        debris.model = fn_80012700(fn_800122D4(), 1, s_debrisFile);
+        debris.model = fn_80012700(fn_800122D4(), 1, lbl_805E5E38);
         debris.field_0x40 = m_chara->m_position.y;
         debris.scale = 1.0f;
         debris.field_0x4A = 0;
@@ -285,18 +285,18 @@ void CandleStick::Behave(float dt) {
             lbl_805800AC.Get(), 0x19);
         fn_801D54F4(fn_80053164(), 0x7431, m_chara.get(), 0, 1);
         m_sound = fn_801D3E58(0x7430, m_chara.get(), this);
-        fn_8012D064()->Add(m_switchId, 1);
+        fn_8012D064()->fn_801658AC(m_switchId, 1);
         m_state->m_flags.Set(1);
         m_flags.Reset(1);
     }
     m_model->fn_80162FB0(dt);
 }
 
-void CandleStick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CandleStick::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     CandleStickParams params = m_params;
     u8 switchId = m_switchId;
 
-    LoadFromOwner(owner);
+    fn_8012D270(owner);
     if (m_params.count != params.count || m_switchId != switchId) {
         CandleStickSetState *state = m_state;
         state->m_health = 2.0f;
@@ -311,21 +311,21 @@ void CandleStick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             }
             m_flame.reset();
         }
-        SetupModel();
+        fn_8012CE24();
     }
-    RebuildTransform();
+    fn_8012CA74();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void CandleStick::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void CandleStick::fn_8012D270(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     fn_800C9E60(owner, &m_switchId);
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void CandleStick::SetupModel() {
+void CandleStick::fn_8012CE24() {
     if (m_state->m_flags.Test(0)) {
         m_model->fn_80162A68(1, 0);
     } else {
@@ -342,15 +342,15 @@ void CandleStick::SetupModel() {
     {
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&CandleStick::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&CandleStick::fn_8012C900, this, _1));
         }
     }
     if (!fn_8012D064()->fn_80165944(m_switchId)) {
-        fn_8012D064()->Register(m_switchId, m_params.count, 0);
+        fn_8012D064()->fn_80165A08(m_switchId, m_params.count, 0);
     }
 }
 
-void CandleStick::RebuildTransform() {
+void CandleStick::fn_8012CA74() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -366,7 +366,7 @@ void CandleStick::RebuildTransform() {
     }
 }
 
-void CandleStick::OnAttack(AttackCallbackParam &param) {
+void CandleStick::fn_8012C900(AttackCallbackParam &param) {
     param.m_result = 1;
     if (!m_state->m_flags.Test(1)) {
         if (fn_8015D4E4(param)) {
@@ -397,8 +397,8 @@ static GadgetParamDesc lbl_80528460[] = {
 };
 
 GadgetClassDesc lbl_805284B0 = {
-    "CandleStick", fn_8012D678, fn_8012D654, CandleStick::Instantiate, 0, 0, 0xBBB, 1, 0, 10, lbl_80528460,
+    "CandleStick", fn_8012D678, fn_8012D654, CandleStick::fn_8012D600, 0, 0, 0xBBB, 1, 0, 10, lbl_80528460,
 };
 
 /* The accessor's cache (see above). */
-UnkCandleSwitchManager_801660A0 *UnkCandleSwitchManager_801660A0::s_cached;
+UnkCandleSwitchManager_801660A0 *UnkCandleSwitchManager_801660A0::lbl_805EEE60;

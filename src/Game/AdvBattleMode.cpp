@@ -150,7 +150,7 @@ void *memset(void *dst, int value, unsigned long count);
  * Game/GiGameOver.cpp; the linker drops the table). The .rodata is kept whole, so it also holds
  * the RTTI names of the CSD and boost headers' inline classes, which this unit does not
  * reconstruct. */
-static const char *s_projectName = "csdFiles/BattleMode";
+static const char *lbl_805EBF80 = "csdFiles/BattleMode";
 
 /* The stages of the three-stage match (name inferred). */
 // lbl_804FF7F4: match stages
@@ -284,20 +284,20 @@ class Screen {
     Screen();
     ~Screen();
 
-    bool Tick();
-    bool Draw();
+    bool fn_802C3FB0();
+    bool fn_802C3F68();
 
-    void StartMatch();
+    void fn_802C0F0C();
     void fn_802C0F94();
     void fn_802C1028();
     bool fn_802C1A14(s32 *cursor, int pad);
-    bool Leave();
+    bool fn_802C1B24();
     bool fn_802C1BA0();
     bool fn_802C2238();
-    bool Open();
-    void Setup();
-    bool LoadProject();
-    void SetState(int state, bool start);
+    bool fn_802C36E4();
+    void fn_802C3754();
+    bool fn_802C3EBC();
+    void fn_802C3F3C(int state, bool start);
 
     /* 0x00 */ s32 m_state; /* 0 open, 1 characters, 2 arena, 3 leave */
     /* 0x04 */ s32 m_nextState;
@@ -353,11 +353,11 @@ Screen::~Screen() {
     }
 }
 
-bool Screen::Tick() {
+bool Screen::fn_802C3FB0() {
     bool result = false;
     switch (m_state) {
     case 0:
-        result = Open();
+        result = fn_802C36E4();
         break;
     case 1:
         result = fn_802C2238();
@@ -366,7 +366,7 @@ bool Screen::Tick() {
         result = fn_802C1BA0();
         break;
     case 3:
-        result = Leave();
+        result = fn_802C1B24();
         break;
     }
     if (fn_802B5434(fn_801E5F0C(), m_project)) {
@@ -375,14 +375,14 @@ bool Screen::Tick() {
     return result;
 }
 
-bool Screen::Draw() {
+bool Screen::fn_802C3F68() {
     if (fn_802B5434(fn_801E5F0C(), m_project)) {
         fn_8036D94C(m_project);
     }
     return 1;
 }
 
-void Screen::SetState(int state, bool start) {
+void Screen::fn_802C3F3C(int state, bool start) {
     m_state = state;
     if (start) {
         m_step = 0;
@@ -392,8 +392,8 @@ void Screen::SetState(int state, bool start) {
     m_cursor.m_changed = 1;
 }
 
-bool Screen::LoadProject() {
-    m_project = fn_802B5504(fn_801E5F0C(), s_projectName);
+bool Screen::fn_802C3EBC() {
+    m_project = fn_802B5504(fn_801E5F0C(), lbl_805EBF80);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 handle = fn_8036D598(m_project, 0);
         return true;
@@ -401,7 +401,7 @@ bool Screen::LoadProject() {
     return false;
 }
 
-void Screen::Setup() {
+void Screen::fn_802C3754() {
     m_cursor.m_lastState = -1;
     m_cursor.m_values[0] = lbl_8057D6A0.m_characters[0] - 0xE;
     m_cursor.m_values[1] = lbl_8057D6A0.m_characters[1] - 0xE;
@@ -464,13 +464,13 @@ void Screen::Setup() {
     fn_803659E4(scene.Get());
 }
 
-bool Screen::Open() {
-    if (LoadProject()) {
-        Setup();
-        SetState(1, true);
+bool Screen::fn_802C36E4() {
+    if (fn_802C3EBC()) {
+        fn_802C3754();
+        fn_802C3F3C(1, true);
         fn_802C839C(fn_801E5CA8(), 5);
     } else {
-        SetState(4, true);
+        fn_802C3F3C(4, true);
     }
     return 1;
 }
@@ -539,7 +539,7 @@ bool Screen::fn_802C2238() {
             } else if (fn_802B7D5C(2, 4)) {
                 PlaySound(0xE004);
                 m_nextPhase = 1;
-                SetState(3, true);
+                fn_802C3F3C(3, true);
             } else if (fn_802C1A14(&m_cursor.m_values[0], 4)) {
                 PlaySound(0xE002);
             }
@@ -676,7 +676,7 @@ bool Screen::fn_802C2238() {
         fn_80366740(s, fn_803644A0(scene.Get(), "Close"));
         fn_803659DC(scene.Get(), 0);
         fn_803659E4(scene.Get());
-        SetState(2, true);
+        fn_802C3F3C(2, true);
         break;
     }
     }
@@ -726,13 +726,13 @@ bool Screen::fn_802C1BA0() {
         if (fn_802B7D5C(1, 4) || fn_802B7D5C(1, 5)) {
             PlaySound(0xE003);
             if (m_cursor.m_values[2] == 0) {
-                StartMatch();
+                fn_802C0F0C();
             } else {
                 fn_802C0F94();
             }
             m_cursor.m_lastState = m_state;
             m_nextPhase = 0;
-            SetState(3, true);
+            fn_802C3F3C(3, true);
         } else if (fn_802B7D5C(2, 4) || fn_802B7D5C(2, 5)) {
             PlaySound(0xE004);
             scene = fn_8036D660(m_project, "Arena");
@@ -745,7 +745,7 @@ bool Screen::fn_802C1BA0() {
             scene = fn_8036D660(m_project, "Kazari");
             fn_80367140(scene.Get(), -1.0f);
             fn_803659E4(scene.Get());
-            SetState(1, true);
+            fn_802C3F3C(1, true);
         } else if (fn_802B7D5C(3, 4) || fn_802B7D5C(3, 5)) {
             if (m_cursor.m_values[2] != 0) {
                 m_cursor.m_values[2]--;
@@ -763,7 +763,7 @@ bool Screen::fn_802C1BA0() {
     return 1;
 }
 
-bool Screen::Leave() {
+bool Screen::fn_802C1B24() {
     switch (m_step) {
     case 0:
         fn_80173878(1, 1, 1.0f);
@@ -892,7 +892,7 @@ void Screen::fn_802C0F94() {
 }
 
 /* Starts a battle on the chosen arena. */
-void Screen::StartMatch() {
+void Screen::fn_802C0F0C() {
     fn_801E5858(fn_801E2128(), 5);
     StageSequence::Manager::fn_802CF1DC(4);
     for (int i = 0; i < 3; i++) {
@@ -907,7 +907,7 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Screen> m_screen;
 };
@@ -918,11 +918,11 @@ Phase::Phase() : m_screen(new Screen) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_screen->Tick();
+    return m_screen->fn_802C3FB0();
 }
 
-bool Phase::Draw() {
-    return m_screen->Draw();
+bool Phase::vf_0x10() {
+    return m_screen->fn_802C3F68();
 }
 
 } // namespace BattleMode

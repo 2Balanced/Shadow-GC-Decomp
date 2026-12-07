@@ -1,6 +1,6 @@
 /* SpaceGadget (class name from RTTI): the SPACEGADGET gadget, a piece of space debris shown with the
- * model of its "Model" from SPACEGADGET.BIN. It spins at "RotDegSpdX/Y/Z" degrees a second; when
- * the model has a part 1000 + Model, attacks wear its health down, and once destroyed it rewards the
+ * model of its "UnkModel_801BAF44" from SPACEGADGET.BIN. It spins at "RotDegSpdX/Y/Z" degrees a second; when
+ * the model has a part 1000 + UnkModel_801BAF44, attacks wear its health down, and once destroyed it rewards the
  * attacker, breaks into that part's debris with a sound and finishes. File name inferred from the
  * class. Method names marked "(name inferred)" are not original. Definitions are in reverse address
  * order (deferred inlining emits functions last-defined first). */
@@ -93,22 +93,22 @@ class SpaceGadget : public Gadget {
   public:
     SpaceGadget(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SpaceGadget();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8026B10C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8026AE18(UnkPlacement_800C9CD0 *owner);
     /* Shows the model and registers OnAttack with its collision (name inferred). */
-    void SetupModel();
+    void fn_8026AB18();
     /* Places the model at the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_8026A7B4();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8026A6F0(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA830;
 
     /* Member names are inferred. */
     /* 0x30 */ SpaceGadgetParams m_params;
@@ -119,15 +119,15 @@ class SpaceGadget : public Gadget {
 };
 SIZE_ASSERT(SpaceGadget, 0x58);
 
-const char *SpaceGadget::s_taskName = "SpaceGadget";
+const char *SpaceGadget::lbl_805EA830 = "SpaceGadget";
 
 SpaceGadget::SpaceGadget(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA830;
     m_chara = fn_8015CD90(0x65, 4);
-    ReadPlacement(owner);
+    fn_8026AE18(owner);
     m_model = fn_8015F800(1, "SPACEGADGET.BIN");
-    SetupModel();
+    fn_8026AB18();
 }
 
 SpaceGadget::~SpaceGadget() {}
@@ -138,17 +138,17 @@ extern "C" void fn_8026B164(void) {
 
 extern "C" void fn_8026B160(void) {}
 
-void SpaceGadget::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SpaceGadget::fn_8026B10C(UnkPlacement_800C9CD0 *owner) {
     new SpaceGadget(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void SpaceGadget::Behave(float dt) {
+void SpaceGadget::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         m_chara->m_rotation.x += m_params.rotationSpeedX * dt;
         m_chara->m_rotation.y += m_params.rotationSpeedY * dt;
         m_chara->m_rotation.z += m_params.rotationSpeedZ * dt;
-        RebuildTransform();
+        fn_8026A7B4();
         break;
     case 1: {
         fn_80162790(m_model.get());
@@ -171,26 +171,26 @@ void SpaceGadget::Behave(float dt) {
     m_model->fn_80162FB0(dt);
 }
 
-void SpaceGadget::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SpaceGadget::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     SpaceGadgetParams params = m_params;
 
-    ReadPlacement(owner);
+    fn_8026AE18(owner);
     if (m_params.model != params.model) {
         if (fn_80162EA8(m_model.get(), m_params.model)) {
             m_model->fn_80162804();
             m_model->fn_80161880();
-            SetupModel();
+            fn_8026AB18();
         } else {
             m_params.model = params.model;
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
     }
-    RebuildTransform();
+    fn_8026A7B4();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void SpaceGadget::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SpaceGadget::fn_8026AE18(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -201,19 +201,19 @@ void SpaceGadget::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void SpaceGadget::SetupModel() {
+void SpaceGadget::fn_8026AB18() {
     m_model->fn_80162A68(m_params.model, 0);
     fn_80161FC8(m_model.get(), m_params.model, m_chara);
     if (fn_8015F7BC(m_model.get(), m_params.model + 1000) != 0) {
         boost::shared_ptr<CharaColliAttack> collision =
             fn_80161428(m_model.get(), m_params.model).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&SpaceGadget::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&SpaceGadget::fn_8026A6F0, this, _1));
         }
     }
 }
 
-void SpaceGadget::RebuildTransform() {
+void SpaceGadget::fn_8026A7B4() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -224,7 +224,7 @@ void SpaceGadget::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void SpaceGadget::OnAttack(AttackCallbackParam &param) {
+void SpaceGadget::fn_8026A6F0(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state != 1) {
         m_health -= param.m_damage;
@@ -248,5 +248,5 @@ static GadgetParamDesc lbl_8054C664[] = {
 };
 
 GadgetClassDesc lbl_8054C72C = {
-    "SPACEGADGET", fn_8026B164, fn_8026B160, SpaceGadget::Instantiate, 0, 0, 0x1392, 1, 0, 10, lbl_8054C664,
+    "SPACEGADGET", fn_8026B164, fn_8026B160, SpaceGadget::fn_8026B10C, 0, 0, 0x1392, 1, 0, 10, lbl_8054C664,
 };

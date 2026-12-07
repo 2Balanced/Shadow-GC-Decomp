@@ -68,18 +68,18 @@ class FallRoad : public Gadget {
   public:
     FallRoad(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FallRoad();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the road under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_803296D8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, yaw, height and switch id into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_803297E4(UnkPlacement_800C9CD0 *owner);
     /* Places the model at m_position, turned by the yaw and lifted by m_bounce (name inferred). */
-    void RebuildTransform();
+    void fn_8032975C();
 
-    static const char *s_taskName;
+    static const char *lbl_805ED3E0;
 
     /* 0x30 */ float m_height; /* the "Height" parameter */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -95,17 +95,17 @@ class FallRoad : public Gadget {
 };
 SIZE_ASSERT(FallRoad, 0x78);
 
-const char *FallRoad::s_taskName = "FallRoad";
+const char *FallRoad::lbl_805ED3E0 = "FallRoad";
 
 FallRoad::FallRoad(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ED3E0;
     fn_800C9DBC(owner, &m_height, sizeof(m_height));
     m_chara = fn_8015CB88(0x95, 4, "FallRoad");
     m_model = new GadgetModelInfo(1, "FALLROAD.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
-    ReadPlacement(m_owner);
+    fn_803297E4(m_owner);
 
     void *manager = fn_80021B08();
     m_collision = fn_800C7D04(manager, m_chara.get(), Vec3f(200.0f, 25.0f, 80.0f),
@@ -115,7 +115,7 @@ FallRoad::FallRoad(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     fn_800091D0(&m_position, &m_chara->m_position);
     m_position.y += m_height;
     fn_800091D0(&m_velocity, &lbl_805E07A0);
-    RebuildTransform();
+    fn_8032975C();
 
     if (0.0f == m_height) {
         m_state = 3;
@@ -133,7 +133,7 @@ FallRoad::~FallRoad() {
     }
 }
 
-void FallRoad::Behave(float dt) {
+void FallRoad::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -185,27 +185,27 @@ void FallRoad::Behave(float dt) {
     }
     }
 
-    RebuildTransform();
+    fn_8032975C();
 }
 
-void FallRoad::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    m_collision->SetCharInfo(m_chara.get());
+void FallRoad::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_803297E4(owner);
+    m_collision->vf_0x3C(m_chara.get());
     float yaw = m_chara->m_rotation.y;
     Vec3f rotation(0.0f, yaw, 0.0f);
-    m_collision->SetRotation(&rotation);
+    m_collision->vf_0x40(&rotation);
     fn_800091D0(&m_position, &m_chara->m_position);
     m_position.y += m_height;
-    RebuildTransform();
+    fn_8032975C();
     if (m_model != 0) {
         m_model->fn_80162EF4();
     }
     if (m_collision.get() != 0) {
-        m_collision->Reset();
+        m_collision->vf_0x70();
     }
 }
 
-void FallRoad::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FallRoad::fn_803297E4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_chara->m_rotation.x = m_chara->m_rotation.z = 0.0f;
@@ -213,7 +213,7 @@ void FallRoad::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9E60(owner, &m_switchId);
 }
 
-void FallRoad::RebuildTransform() {
+void FallRoad::fn_8032975C() {
     if (m_model != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -233,7 +233,7 @@ extern "C" void fn_80329730(void) {
 
 extern "C" void fn_8032972C(void) {}
 
-void FallRoad::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FallRoad::fn_803296D8(UnkPlacement_800C9CD0 *owner) {
     new FallRoad(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -243,5 +243,5 @@ static GadgetParamDesc lbl_8055CF38[] = {
 };
 
 GadgetClassDesc lbl_8055CF88 = {
-    "FALL_LARGE", fn_80329730, fn_8032972C, FallRoad::Instantiate, 0, 0, 0x89C, 1, 0, 10, lbl_8055CF38,
+    "FALL_LARGE", fn_80329730, fn_8032972C, FallRoad::fn_803296D8, 0, 0, 0x89C, 1, 0, 10, lbl_8055CF38,
 };

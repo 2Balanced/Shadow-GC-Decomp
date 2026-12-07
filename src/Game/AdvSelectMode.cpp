@@ -113,7 +113,7 @@ class TGiNumberDisplay {
  * emits GetInstance at 0x802B61F4). */
 class UnkDisplayHolder_80353AB0 {
   public:
-    static UnkDisplayHolder_80353AB0 *GetInstance();
+    static UnkDisplayHolder_80353AB0 *fn_802B61F4();
 
     /* 0x0 */ boost::shared_ptr<TGiNumberDisplay> m_display;
     /* 0x8 */ u32 field_0x8;
@@ -229,10 +229,10 @@ template <> inline void checked_delete<StoryCheck>(StoryCheck *x) {
 namespace AdvReal {
 namespace SelectMode {
 
-static const char *s_projectName = "csdFiles/SelectMode";
+static const char *lbl_805EBFF8 = "csdFiles/SelectMode";
 
 /* The colours of the story map's icons, the boss list's icons and the map's lines. */
-static u32 s_storyColor = 0xFFFFFFFF;
+static u32 lbl_805EBFFC = 0xFFFFFFFF;
 // lbl_805EC000: boss color
 static u32 lbl_805EC000 = 0xFFFFFFFF;
 // lbl_805EC004: lines color
@@ -240,7 +240,7 @@ static u32 lbl_805EC004 = 0x007CB0FF;
 
 /* The project's scenes: the frame, the icons of the first map and the boss list, and the stars,
  * icons of the second map and the cursor. */
-static const char *const s_sceneNames[3] = {"SelectMode", "IconsBG", "Star"};
+static const char *const lbl_804FFB48[3] = {"SelectMode", "IconsBG", "Star"};
 
 /* The picture of each stage (a pattern of mission_picture). */
 static const s32 s_pictures[59] = {
@@ -252,7 +252,7 @@ static const s32 s_pictures[59] = {
 /* The rank of each mission (dark, normal, hero), and the keys. */
 // lbl_80557A98: rank names
 static const char *lbl_80557A98[3] = {"rank_dark", "rank_normal", "rank_hero"};
-static const char *s_keys[5] = {"key1", "key2", "key3", "key4", "key5"};
+static const char *lbl_80557AA4[5] = {"key1", "key2", "key3", "key4", "key5"};
 
 /* The cursor position (struct name inferred): a place of the maps (the stage tables' first and
  * second index), on the second map, and an entry of the boss list. */
@@ -276,16 +276,16 @@ struct CursorValues {
 /* The cursor, kept across visits of the phase (struct name inferred; as AdvReal::Title's). */
 struct Cursor {
     Cursor() {
-        Clear();
+        fn_802C7FF0();
     }
 
-    void Clear() {
+    void fn_802C7FF0() {
         memset(&m_values, 0, sizeof(m_values));
-        Save();
+        fn_802C8034();
         m_lastState = -1;
     }
 
-    void Save() {
+    void fn_802C8034() {
         m_saved = m_values;
         m_changed = 0;
     }
@@ -311,13 +311,13 @@ class Screen {
     Screen();
     ~Screen();
 
-    bool Tick();
-    bool Draw();
+    bool fn_802C7B14();
+    bool fn_802C46E0();
 
-    void StartStage();
-    void Setup();
-    bool LoadProject();
-    void Leave();
+    void fn_802C4334();
+    void fn_802C4448();
+    bool fn_802C4628();
+    void fn_802C47E8();
     void fn_802C4828();
     void fn_802C485C();
     void fn_802C4F28(bool plain, bool plainLines);
@@ -327,9 +327,9 @@ class Screen {
     void fn_802C6784(int index, s32 id, int number, bool selected, bool keys);
     void fn_802C6FB0(bool keys);
     void fn_802C7300();
-    void Open();
-    void Next();
-    void SetState(int state, bool start);
+    void fn_802C7A0C();
+    void fn_802C7A84();
+    void fn_802C7AAC(int state, bool start);
 
     /* Moves on to state once the scenes have played (name inferred; as AdvReal::Title's). */
     void Leave(int state, bool start) {
@@ -370,7 +370,7 @@ inline void checked_delete<AdvReal::SelectMode::Screen>(AdvReal::SelectMode::Scr
 namespace AdvReal {
 namespace SelectMode {
 
-static Cursor s_cursor;
+static Cursor lbl_80584560;
 
 /* Plays the menu sound id (name inferred). */
 inline void PlaySound(int id) {
@@ -385,11 +385,11 @@ inline StoryCheck *NewStoryCheck() {
 /* Puts the cursor on the first stage. */
 // fn_802C7E9C: reset cursor
 static void fn_802C7E9C() {
-    s_cursor.m_values.m_x = 0;
-    s_cursor.m_values.m_y = 2;
-    s_cursor.m_values.m_secondMap = 0;
-    s_cursor.m_values.m_boss = 5;
-    s_cursor.m_values.m_bossList = 0;
+    lbl_80584560.m_values.m_x = 0;
+    lbl_80584560.m_values.m_y = 2;
+    lbl_80584560.m_values.m_secondMap = 0;
+    lbl_80584560.m_values.m_boss = 5;
+    lbl_80584560.m_values.m_bossList = 0;
 }
 
 Screen::Screen() : m_state(0), m_check(boost::shared_ptr<StoryCheck>(NewStoryCheck())) {
@@ -400,10 +400,10 @@ Screen::Screen() : m_state(0), m_check(boost::shared_ptr<StoryCheck>(NewStoryChe
 
 Screen::~Screen() {}
 
-bool Screen::Tick() {
+bool Screen::fn_802C7B14() {
     switch (m_state) {
     case 0:
-        Open();
+        fn_802C7A0C();
         break;
     case 1:
         fn_802C7300();
@@ -412,38 +412,38 @@ bool Screen::Tick() {
         fn_802C4828();
         break;
     case 3:
-        Leave();
+        fn_802C47E8();
         break;
     }
     m_playing = fn_8003CDF4(&m_scenes);
     return 1;
 }
 
-void Screen::SetState(int state, bool start) {
+void Screen::fn_802C7AAC(int state, bool start) {
     m_state = state;
     if (start) {
         m_step = 0;
     } else {
         m_step = 1;
     }
-    s_cursor.m_changed = 1;
+    lbl_80584560.m_changed = 1;
     if (m_state == 3) {
         fn_80173878(0, 1, 1.0f);
     }
 }
 
-void Screen::Next() {
-    SetState(m_nextState, m_nextStart);
+void Screen::fn_802C7A84() {
+    fn_802C7AAC(m_nextState, m_nextStart);
 }
 
-void Screen::Open() {
-    if (LoadProject()) {
-        Setup();
-        SetState(1, true);
+void Screen::fn_802C7A0C() {
+    if (fn_802C4628()) {
+        fn_802C4448();
+        fn_802C7AAC(1, true);
         fn_802C6FB0(true);
         fn_802C839C(fn_801E5CA8(), 3);
     } else {
-        SetState(4, true);
+        fn_802C7AAC(4, true);
     }
 }
 
@@ -451,22 +451,22 @@ void Screen::Open() {
 void Screen::fn_802C7300() {
     switch (m_step) {
     case 0:
-        fn_8003C8D8(&m_scenes, s_sceneNames[0], 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[1], 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[2], 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("HiLiteOpen", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("HiLiteOpen", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("HiLiteOpen", 1);
+        fn_8003C8D8(&m_scenes, lbl_804FFB48[0], 1);
+        fn_8003C8D8(&m_scenes, lbl_804FFB48[1], 1);
+        fn_8003C8D8(&m_scenes, lbl_804FFB48[2], 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003DA58("HiLiteOpen", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003DA58("HiLiteOpen", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003DA58("HiLiteOpen", 1);
         fn_802C4F28(true, true);
         m_step = 3;
         break;
     case 3:
         if (!m_playing) {
-            s32 x = s_cursor.m_values.m_x;
-            s32 y = s_cursor.m_values.m_y;
-            u8 secondMap = s_cursor.m_values.m_secondMap;
-            s32 boss = s_cursor.m_values.m_boss;
-            u8 bossList = s_cursor.m_values.m_bossList;
+            s32 x = lbl_80584560.m_values.m_x;
+            s32 y = lbl_80584560.m_values.m_y;
+            u8 secondMap = lbl_80584560.m_values.m_secondMap;
+            s32 boss = lbl_80584560.m_values.m_boss;
+            u8 bossList = lbl_80584560.m_values.m_bossList;
             if (fn_802B7D5C(3, 4)) {
                 if (bossList) {
                     if (--boss < 0) {
@@ -526,9 +526,9 @@ void Screen::fn_802C7300() {
                     played = true;
                 }
                 if (played) {
-                    fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("SelectOpen", 1);
-                    fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("SelectOpen", 1);
-                    fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("SelectOpen", 1);
+                    fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003DA58("SelectOpen", 1);
+                    fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003DA58("SelectOpen", 1);
+                    fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003DA58("SelectOpen", 1);
                     fn_802C4F28(true, false);
                     m_step = 4;
                     PlaySound(0xE003);
@@ -539,28 +539,28 @@ void Screen::fn_802C7300() {
                 Leave(2, true);
                 PlaySound(0xE004);
             }
-            if (x != s_cursor.m_values.m_x || y != s_cursor.m_values.m_y ||
-                secondMap != s_cursor.m_values.m_secondMap || boss != s_cursor.m_values.m_boss ||
-                bossList != s_cursor.m_values.m_bossList) {
+            if (x != lbl_80584560.m_values.m_x || y != lbl_80584560.m_values.m_y ||
+                secondMap != lbl_80584560.m_values.m_secondMap || boss != lbl_80584560.m_values.m_boss ||
+                bossList != lbl_80584560.m_values.m_bossList) {
                 bool moved = false;
                 if (fn_802BF3C0(x, y, false) != -1) {
-                    s_cursor.m_values.m_x = x;
-                    s_cursor.m_values.m_y = y;
-                    s_cursor.m_values.m_secondMap = secondMap;
+                    lbl_80584560.m_values.m_x = x;
+                    lbl_80584560.m_values.m_y = y;
+                    lbl_80584560.m_values.m_secondMap = secondMap;
                     moved = true;
                 }
-                if (bossList != s_cursor.m_values.m_bossList) {
+                if (bossList != lbl_80584560.m_values.m_bossList) {
                     if (bossList) {
-                        boss = s_cursor.m_values.m_boss = s_cursor.m_values.m_y * 2;
+                        boss = lbl_80584560.m_values.m_boss = lbl_80584560.m_values.m_y * 2;
                     } else {
-                        s_cursor.m_values.m_y = s_cursor.m_values.m_boss / 2;
-                        boss = s_cursor.m_values.m_boss;
+                        lbl_80584560.m_values.m_y = lbl_80584560.m_values.m_boss / 2;
+                        boss = lbl_80584560.m_values.m_boss;
                     }
-                    s_cursor.m_values.m_bossList = bossList;
+                    lbl_80584560.m_values.m_bossList = bossList;
                     moved = true;
                 }
-                if (boss != s_cursor.m_values.m_boss) {
-                    s_cursor.m_values.m_boss = boss;
+                if (boss != lbl_80584560.m_values.m_boss) {
+                    lbl_80584560.m_values.m_boss = boss;
                     moved = true;
                 }
                 if (moved) {
@@ -574,14 +574,14 @@ void Screen::fn_802C7300() {
         if (!m_playing) {
             if (fn_802B7D5C(1, 4)) {
                 PlaySound(0xE003);
-                StartStage();
-                SetState(3, true);
+                fn_802C4334();
+                fn_802C7AAC(3, true);
                 fn_80051734()->field_0x11C = fn_802B7CE0();
             } else if (fn_802B7D5C(2, 4)) {
                 m_step = 3;
-                fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("SelectClose", 1);
-                fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("SelectClose", 1);
-                fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("SelectClose", 1);
+                fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003DA58("SelectClose", 1);
+                fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003DA58("SelectClose", 1);
+                fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003DA58("SelectClose", 1);
                 fn_802C4F28(false, false);
                 PlaySound(0xE004);
                 m_text.m_mode = 0;
@@ -590,15 +590,15 @@ void Screen::fn_802C7300() {
         fn_802C6FB0(true);
         break;
     case 2:
-        fn_8036AEE0(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor")
+        fn_8036AEE0(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), "cursor")
                         .Get(),
                     0);
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("HiLiteClose", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("HiLiteClose", 1);
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("HiLiteClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003DA58("HiLiteClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003DA58("HiLiteClose", 1);
+        fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003DA58("HiLiteClose", 1);
         fn_802C4F28(true, true);
         m_text.m_mode = 0;
-        Next();
+        fn_802C7A84();
         break;
     }
 }
@@ -624,7 +624,7 @@ void Screen::fn_802C6FB0(bool keys) {
                 fn_800B74B4();
                 sprintf(name, "%04d", lbl_804C4A18[index].m_id);
                 RCPtr<CNode> icon =
-                    fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+                    fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), name);
                 if (icon == lbl_805EE11C) {
                     continue;
                 }
@@ -639,11 +639,11 @@ void Screen::fn_802C6FB0(bool keys) {
                 const UnkStageInfo_804C4A18 *info = StageInfo_(index);
                 if (info != 0) {
                     bool selected = false;
-                    if (x == s_cursor.m_values.m_x && y == s_cursor.m_values.m_y) {
+                    if (x == lbl_80584560.m_values.m_x && y == lbl_80584560.m_values.m_y) {
                         selected = true;
                     }
                     bool chosen = selected;
-                    if (s_cursor.m_values.m_secondMap || s_cursor.m_values.m_bossList) {
+                    if (lbl_80584560.m_values.m_secondMap || lbl_80584560.m_values.m_bossList) {
                         chosen = false;
                     }
                     fn_802C54A0(index, info->m_id, chosen, keys);
@@ -654,11 +654,11 @@ void Screen::fn_802C6FB0(bool keys) {
                 const UnkStageInfo_804C4A18 *info = StageInfo_(index);
                 if (info != 0) {
                     bool selected = false;
-                    if (x == s_cursor.m_values.m_x && y == s_cursor.m_values.m_y) {
+                    if (x == lbl_80584560.m_values.m_x && y == lbl_80584560.m_values.m_y) {
                         selected = true;
                     }
                     bool chosen = selected;
-                    if (!s_cursor.m_values.m_secondMap) {
+                    if (!lbl_80584560.m_values.m_secondMap) {
                         chosen = false;
                     }
                     fn_802C5F60(index, info->m_id, chosen, keys);
@@ -672,7 +672,7 @@ void Screen::fn_802C6FB0(bool keys) {
             const UnkStageInfo_804C4A18 *info = StageInfo_(index);
             if (info != 0) {
                 fn_802C6784(index, info->m_id, i,
-                         s_cursor.m_values.m_bossList && i == s_cursor.m_values.m_boss, keys);
+                         lbl_80584560.m_values.m_bossList && i == lbl_80584560.m_values.m_boss, keys);
             }
         }
     }
@@ -684,15 +684,15 @@ void Screen::fn_802C6784(int index, s32 id, int number, bool selected, bool keys
     char name[32];
     sprintf(name, "%d", number + 1);
     RCPtr<CNode> icon =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), name);
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003CBEC().Get(), name);
     if (icon == lbl_805EE11C) {
         return;
     }
     RCPtr<CNode> cursor =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor");
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), "cursor");
     if (selected) {
         RCPtr<CNode> picture =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         "mission_picture");
         fn_8036AD14(picture.Get(), s_pictures[index]);
         fn_8036AD78(cursor.Get(), 0);
@@ -702,51 +702,51 @@ void Screen::fn_802C6784(int index, s32 id, int number, bool selected, bool keys
         fn_8036A2CC(cursor.Get(), 0.5f);
         fn_8036A278(cursor.Get(), 0.5f);
         RCPtr<CNode> text =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "text");
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "text");
         fn_8036AD14(text.Get(), 1);
-        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "key_no")
+        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "key_no")
                         .Get(),
                     1);
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                             lbl_80557A98[i])
                     .Get(),
                 1);
         }
         UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
         fn_8036AD78(
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         lbl_80557A98[2]).Get(),
             0);
         if (stage->m_missions[1].m_cleared) {
             switch (stage->m_missions[1].m_rank) {
             case 0:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             0);
                 break;
             case 1:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             1);
                 break;
             case 2:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             2);
                 break;
             case 3:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             3);
                 break;
             case 4:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             4);
@@ -754,7 +754,7 @@ void Screen::fn_802C6784(int index, s32 id, int number, bool selected, bool keys
             }
         } else {
             fn_8036AD14(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                             lbl_80557A98[2])
                     .Get(),
                 5);
@@ -773,15 +773,15 @@ void Screen::fn_802C5F60(int index, s32 id, bool selected, bool keys) {
     char name[32];
     sprintf(name, "%04d", id);
     RCPtr<CNode> icon =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), name);
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), name);
     if (icon == lbl_805EE11C) {
         return;
     }
     RCPtr<CNode> cursor =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor");
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), "cursor");
     if (selected) {
         RCPtr<CNode> picture =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         "mission_picture");
         fn_8036AD14(picture.Get(), s_pictures[index]);
         fn_8036AD78(cursor.Get(), 0);
@@ -791,51 +791,51 @@ void Screen::fn_802C5F60(int index, s32 id, bool selected, bool keys) {
         fn_8036A2CC(cursor.Get(), 0.5f);
         fn_8036A278(cursor.Get(), 0.5f);
         RCPtr<CNode> text =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "text");
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "text");
         fn_8036AD14(text.Get(), 1);
-        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "key_no")
+        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "key_no")
                         .Get(),
                     1);
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                             lbl_80557A98[i])
                     .Get(),
                 1);
         }
         UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
         fn_8036AD78(
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         lbl_80557A98[2]).Get(),
             0);
         if (stage->m_missions[1].m_cleared) {
             switch (stage->m_missions[1].m_rank) {
             case 0:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             0);
                 break;
             case 1:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             1);
                 break;
             case 2:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             2);
                 break;
             case 3:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             3);
                 break;
             case 4:
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[2])
                                 .Get(),
                             4);
@@ -843,7 +843,7 @@ void Screen::fn_802C5F60(int index, s32 id, bool selected, bool keys) {
             }
         } else {
             fn_8036AD14(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                             lbl_80557A98[2])
                     .Get(),
                 5);
@@ -865,12 +865,12 @@ void Screen::fn_802C54A0(int index, s32 id, bool selected, bool keys) {
     sprintf(star, "star%04d", id);
     sprintf(picture, "pic%04d", id);
     RCPtr<CNode> starNode =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), star);
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), star);
     if (starNode == lbl_805EE11C) {
         return;
     }
     RCPtr<CNode> pictureNode =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), picture);
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), picture);
     if (pictureNode == lbl_805EE11C) {
         return;
     }
@@ -891,10 +891,10 @@ void Screen::fn_802C54A0(int index, s32 id, bool selected, bool keys) {
         fn_8036AD78(starNode.Get(), 1);
     }
     RCPtr<CNode> cursor =
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor");
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), "cursor");
     if (selected) {
         RCPtr<CNode> missionPicture =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         "mission_picture");
         fn_8036AD14(missionPicture.Get(), s_pictures[index]);
         fn_8036AD78(cursor.Get(), 0);
@@ -904,23 +904,23 @@ void Screen::fn_802C54A0(int index, s32 id, bool selected, bool keys) {
         fn_8036A2CC(cursor.Get(), 1.0f);
         fn_8036A278(cursor.Get(), 1.0f);
         UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
-        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "key_no")
+        fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "key_no")
                         .Get(),
                     fn_801E5700(stage));
-        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "key_no")
+        fn_8036AD78(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "key_no")
                         .Get(),
                     0);
         RCPtr<CNode> text =
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "text");
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(), "text");
         fn_8036AD14(text.Get(), 0);
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                             lbl_80557A98[i])
                     .Get(),
                 0);
             if (!stage->m_missions[i].m_cleared) {
-                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                         lbl_80557A98[i])
                                 .Get(),
                             5);
@@ -928,35 +928,35 @@ void Screen::fn_802C54A0(int index, s32 id, bool selected, bool keys) {
                 switch (stage->m_missions[i].m_rank) {
                 case 0:
                     fn_8036AD14(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                     lbl_80557A98[i])
                             .Get(),
                         0);
                     break;
                 case 1:
                     fn_8036AD14(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                     lbl_80557A98[i])
                             .Get(),
                         1);
                     break;
                 case 2:
                     fn_8036AD14(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                     lbl_80557A98[i])
                             .Get(),
                         2);
                     break;
                 case 3:
                     fn_8036AD14(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                     lbl_80557A98[i])
                             .Get(),
                         3);
                     break;
                 case 4:
                     fn_8036AD14(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                                     lbl_80557A98[i])
                             .Get(),
                         4);
@@ -984,15 +984,15 @@ void Screen::fn_802C5304(int index) {
     if (index < 28) {
         for (int i = 0; i < 5; i++) {
             fn_8036AEE0(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_keys[i]).Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
+                            lbl_80557AA4[i]).Get(),
                 i < fn_801E5700(stage));
         }
     } else {
         for (int i = 0; i < 5; i++) {
             fn_8036AEE0(
-                fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_keys[i]).Get(),
+                fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
+                            lbl_80557AA4[i]).Get(),
                 0);
         }
     }
@@ -1013,15 +1013,15 @@ void Screen::fn_802C4F28(bool plain, bool plainLines) {
                     sprintf(name, "%04d", info->m_id);
                     if (plain) {
                         fn_8036ACA8(
-                            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(),
+                            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003CBEC().Get(),
                                         name)
                                 .Get());
                     } else {
                         fn_8036ACCC(
-                            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(),
+                            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003CBEC().Get(),
                                         name)
                                 .Get(),
-                            &s_storyColor);
+                            &lbl_805EBFFC);
                     }
                 }
             }
@@ -1036,11 +1036,11 @@ void Screen::fn_802C4F28(bool plain, bool plainLines) {
                 sprintf(name, "%d", i + 1);
                 if (plain) {
                     fn_8036ACA8(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), name)
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003CBEC().Get(), name)
                             .Get());
                 } else {
                     fn_8036ACCC(
-                        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), name)
+                        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[1])->fn_8003CBEC().Get(), name)
                             .Get(),
                         &lbl_805EC000);
                 }
@@ -1049,11 +1049,11 @@ void Screen::fn_802C4F28(bool plain, bool plainLines) {
     }
     if (plainLines) {
         fn_8036ACA8(
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         "Null_lines").Get());
     } else {
         fn_8036ACCC(
-            fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+            fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                         "Null_lines").Get(),
             &lbl_805EC004);
     }
@@ -1121,7 +1121,7 @@ void Screen::fn_802C485C() {
     char keys[32];
     fn_802BEC5C(fn_801E5D48(), 0, 1.0f);
     fn_801E5D48()->m_scale = s_messageScale;
-    UnkDisplayHolder_80353AB0::GetInstance()->m_display->SetScale(s_numberScaleX, s_numberScaleY);
+    UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display->SetScale(s_numberScaleX, s_numberScaleY);
     UnkSaveData_800BB74C *save = fn_800BB74C();
     UnkStageSave_800BB74C *stage = &save->m_stages[m_text.m_stage];
     switch (m_text.m_mode) {
@@ -1141,7 +1141,7 @@ void Screen::fn_802C485C() {
                 fn_802BEEC8(fn_801E5D48(), stage->m_missions[i].m_rank + 0x16AB, 1, PlaceAt_(places, i)[4].m_x,
                             PlaceAt_(places, i)[4].m_y * Pixels(1.0f), false);
                 sprintf(score, "%8d", stage->m_missions[i].m_score);
-                fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), score, PlaceAt_(places, i)[8].m_x, 0,
+                fn_800BC7BC(UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display.get(), score, PlaceAt_(places, i)[8].m_x, 0,
                             s_numberOffset + (PlaceAt_(places, i)[8].m_y - 18.0f * s_numberScaleY));
                 if (stage->m_missions[i].m_minutes == 99 && stage->m_missions[i].m_seconds == 59 &&
                     stage->m_missions[i].m_frames == 98) {
@@ -1151,7 +1151,7 @@ void Screen::fn_802C485C() {
                             stage->m_missions[i].m_seconds,
                             stage->m_missions[i].m_frames);
                 }
-                fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), time, PlaceAt_(places, i)[12].m_x, 0,
+                fn_800BC7BC(UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display.get(), time, PlaceAt_(places, i)[12].m_x, 0,
                             s_numberOffset + (PlaceAt_(places, i)[12].m_y - 18.0f * s_numberScaleY));
             } else {
                 fn_802BEEC8(fn_801E5D48(), 0x16B0, 1, PlaceAt_(places, i)[4].m_x,
@@ -1182,14 +1182,14 @@ void Screen::fn_802C485C() {
             sprintf(time2, "%02d:%02d:%02d", mission->m_minutes, mission->m_seconds,
                     mission->m_frames);
         }
-        fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), time2, places[13].m_x, 0,
+        fn_800BC7BC(UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display.get(), time2, places[13].m_x, 0,
                     s_numberOffset + (places[13].m_y - 18.0f * s_numberScaleY));
         break;
     }
     case 3:
         sprintf(keys, "%02d/71", save->m_keys);
-        UnkDisplayHolder_80353AB0::GetInstance()->m_display->SetScale(1.0f, 1.0f);
-        fn_800BC7BC(UnkDisplayHolder_80353AB0::GetInstance()->m_display.get(), keys, s_keysX, 0, s_keysY);
+        UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display->SetScale(1.0f, 1.0f);
+        fn_800BC7BC(UnkDisplayHolder_80353AB0::fn_802B61F4()->m_display.get(), keys, s_keysX, 0, s_keysY);
         break;
     }
     UnkManager_801E5D48 *m = fn_801E5D48();
@@ -1241,14 +1241,14 @@ void Screen::fn_802C4828() {
     }
 }
 
-void Screen::Leave() {
+void Screen::fn_802C47E8() {
     if (fn_80044E10() == 1) {
         fn_802C839C(fn_801E5CA8(), 0);
         fn_802B7528(fn_801E5E00(), 0);
     }
 }
 
-bool Screen::Draw() {
+bool Screen::fn_802C46E0() {
     if (!fn_802B5434(fn_801E5F0C(), m_project)) {
         return 0;
     }
@@ -1267,47 +1267,47 @@ bool Screen::Draw() {
     return 1;
 }
 
-bool Screen::LoadProject() {
+bool Screen::fn_802C4628() {
     fn_802B57FC(fn_801E5F0C());
-    m_project = fn_802B5504(fn_801E5F0C(), s_projectName);
+    m_project = fn_802B5504(fn_801E5F0C(), lbl_805EBFF8);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 handle = fn_8036D598(m_project, 0);
-        fn_8003CEF8(&m_scenes, handle, s_sceneNames, 3);
+        fn_8003CEF8(&m_scenes, handle, lbl_804FFB48, 3);
         return true;
     }
     return false;
 }
 
-void Screen::Setup() {
+void Screen::fn_802C4448() {
     fn_8003CE5C(&m_scenes);
     fn_802C7E9C();
     fn_8036AD78(
-        fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor").Get(), 1);
+        fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[2])->fn_8003CBEC().Get(), "cursor").Get(), 1);
     m_text.m_mode = 0;
     m_text.m_wait = 0;
     if (fn_802B7CC0()) {
         RCPtr<CNode> node;
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                            "select_button");
         fn_8036AD14(node.Get(), 3);
-        node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
+        node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_804FFB48[0])->fn_8003CBEC().Get(),
                            "exit_button");
         fn_8036AD14(node.Get(), 3);
     }
 }
 
 /* Starts the stage under the cursor. */
-void Screen::StartStage() {
-    CursorValues &values = s_cursor.m_values;
+void Screen::fn_802C4334() {
+    CursorValues &values = lbl_80584560.m_values;
     fn_801E5858(fn_801E2128(), 5);
     StageSequence::Manager::fn_802CF1DC(0);
     const UnkStageInfo_804C4A18 *info;
-    if (s_cursor.m_values.m_secondMap) {
+    if (lbl_80584560.m_values.m_secondMap) {
         int index = fn_802BF2EC(values.m_x, values.m_y, false);
         fn_800B74B4();
         info = &lbl_804C4A18[index];
-    } else if (s_cursor.m_values.m_bossList) {
-        int index = fn_802BF244(s_cursor.m_values.m_boss, false);
+    } else if (lbl_80584560.m_values.m_bossList) {
+        int index = fn_802BF244(lbl_80584560.m_values.m_boss, false);
         fn_800B74B4();
         info = &lbl_804C4A18[index];
     } else {
@@ -1325,7 +1325,7 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Screen> m_screen;
 };
@@ -1336,11 +1336,11 @@ Phase::Phase() : m_screen(new Screen) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_screen->Tick();
+    return m_screen->fn_802C7B14();
 }
 
-bool Phase::Draw() {
-    return m_screen->Draw();
+bool Phase::vf_0x10() {
+    return m_screen->fn_802C46E0();
 }
 
 } // namespace SelectMode

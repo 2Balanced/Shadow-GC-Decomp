@@ -88,7 +88,7 @@ class EggShadowAndroid : public EnemyWalkerCommon {
     virtual void vfDisp_0x10(float dt);
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
     virtual void vfStat_0x1C();
@@ -107,7 +107,7 @@ class EggShadowAndroid : public EnemyWalkerCommon {
     virtual void vfSet_0x20(UnkPlacement_800C9CD0 *placement);
 
     /* Called by the AI (names inferred). */
-    void Fall();
+    void fn_8029C648();
     u8 fn_8029C75C();
     void fn_8029C870();
     void fn_8029C8DC();
@@ -117,7 +117,7 @@ class EggShadowAndroid : public EnemyWalkerCommon {
     void fn_8029C9BC();
     void fn_8029CDD0();
     /* Called by the motion events (names inferred). */
-    void FireMissile();
+    void fn_8029CC48();
     void fn_8029CE00();
 
     /* 0x270 */ EggShadowAndroidParam m_params;

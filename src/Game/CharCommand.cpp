@@ -31,15 +31,15 @@ extern "C" {
 UnkCharCommandManager_8009978C *fn_8009978C(void);
 }
 
-void CharCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {}
+void CharCommand::vf_0x0C(const boost::weak_ptr<CharInfo> &receiver) {}
 
 std::string CharCommand::vf_0x10() const {
     /* GetName is not const here (its name and mangling come from the other units); the game's is
      * probably const as well. */
-    return std::string(const_cast<CharCommand *>(this)->GetName());
+    return std::string(const_cast<CharCommand *>(this)->vf_0x14());
 }
 
-const char *CharCommand::GetName() {
+const char *CharCommand::vf_0x14() {
     return "Unknown";
 }
 

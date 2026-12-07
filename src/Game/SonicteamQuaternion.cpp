@@ -1,4 +1,4 @@
-/* The game's quaternion routines (Quatf, Game/Quaternion.h) - interpolation, conversion from a
+/* The game's quaternion routines (UnkQuatf_801B1DD4, Game/Quaternion.h) - interpolation, conversion from a
  * matrix and from an axis and angle, products, normalization - with the zero and identity
  * quaternions built when the game starts, and the distance of a point from a plane and its
  * projection onto it. Other units call them by
@@ -38,14 +38,14 @@ float fn_8040CF90(const Vec3f *a, const Vec3f *b);
 
 float fn_8040C340(const UnkPlane_8040C3AC *plane, const Vec3f *point, Vec3f *out);
 float fn_8040C3AC(const UnkPlane_8040C3AC *plane, const Vec3f *point);
-Quatf fn_8040C3EC(const Quatf *from, const Quatf *to, float t);
-Quatf fn_8040C55C(const Mtx34f *m);
-Quatf fn_8040C874(const Vec3f *axis, float angle);
-Quatf fn_8040C908(void);
-Quatf fn_8040C924(const Quatf *q, float scale);
-Quatf fn_8040CA10(const Quatf *a, const Quatf *b);
+UnkQuatf_801B1DD4 fn_8040C3EC(const UnkQuatf_801B1DD4 *from, const UnkQuatf_801B1DD4 *to, float t);
+UnkQuatf_801B1DD4 fn_8040C55C(const Mtx34f *m);
+UnkQuatf_801B1DD4 fn_8040C874(const Vec3f *axis, float angle);
+UnkQuatf_801B1DD4 fn_8040C908(void);
+UnkQuatf_801B1DD4 fn_8040C924(const UnkQuatf_801B1DD4 *q, float scale);
+UnkQuatf_801B1DD4 fn_8040CA10(const UnkQuatf_801B1DD4 *a, const UnkQuatf_801B1DD4 *b);
 
-float fn_8040CA84(const Quatf *q);
+float fn_8040CA84(const UnkQuatf_801B1DD4 *q);
 }
 
 typedef Vec3f (*Vec3fBinaryFn)(const Vec3f *a, const Vec3f *b);
@@ -54,35 +54,35 @@ typedef Vec3f (*Vec3fUnaryFn)(const Vec3f *v);
 
 #define V(v) (reinterpret_cast<Vec3f *>(&(v)))
 
-Quatf lbl_805E0780(0.0f, 0.0f, 0.0f, 0.0f);
-Quatf lbl_805E0790(0.0f, 0.0f, 0.0f, 1.0f);
+UnkQuatf_801B1DD4 lbl_805E0780(0.0f, 0.0f, 0.0f, 0.0f);
+UnkQuatf_801B1DD4 lbl_805E0790(0.0f, 0.0f, 0.0f, 1.0f);
 
 /* The dot product of two quaternions (name inferred). */
-inline float Dot(const Quatf &a, const Quatf &b) {
+inline float Dot(const UnkQuatf_801B1DD4 &a, const UnkQuatf_801B1DD4 &b) {
     return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
 }
 
 // FNS
 
-void fn_8040CAB4(Quatf *q, const Quatf *value) {
+void fn_8040CAB4(UnkQuatf_801B1DD4 *q, const UnkQuatf_801B1DD4 *value) {
     q->x += value->x;
     q->y += value->y;
     q->z += value->z;
     q->w += value->w;
 }
 
-float fn_8040CA84(const Quatf *q) {
+float fn_8040CA84(const UnkQuatf_801B1DD4 *q) {
     return q->x * q->x + q->y * q->y + q->z * q->z + q->w * q->w;
 }
 
-Quatf fn_8040CA10(const Quatf *a, const Quatf *b) {
-    return Quatf(a->w * b->x + a->x * b->w + a->y * b->z - a->z * b->y,
+UnkQuatf_801B1DD4 fn_8040CA10(const UnkQuatf_801B1DD4 *a, const UnkQuatf_801B1DD4 *b) {
+    return UnkQuatf_801B1DD4(a->w * b->x + a->x * b->w + a->y * b->z - a->z * b->y,
                  a->w * b->y + a->y * b->w + a->z * b->x - a->x * b->z,
                  a->w * b->z + a->z * b->w + a->x * b->y - a->y * b->x,
                  a->w * b->w - a->x * b->x - a->y * b->y - a->z * b->z);
 }
 
-void fn_8040C958(Quatf *q) {
+void fn_8040C958(UnkQuatf_801B1DD4 *q) {
     float lengthSq = q->x * q->x + q->y * q->y + q->z * q->z + q->w * q->w;
     if (lengthSq >= 0.00001f) {
         float inv = 1.0f / fn_8000FEE4(lengthSq);
@@ -95,29 +95,29 @@ void fn_8040C958(Quatf *q) {
     }
 }
 
-Quatf fn_8040C924(const Quatf *q, float scale) {
-    return Quatf(q->x * scale, q->y * scale, q->z * scale, q->w * scale);
+UnkQuatf_801B1DD4 fn_8040C924(const UnkQuatf_801B1DD4 *q, float scale) {
+    return UnkQuatf_801B1DD4(q->x * scale, q->y * scale, q->z * scale, q->w * scale);
 }
 
-Quatf fn_8040C908(void) {
-    return Quatf(0.0f, 0.0f, 0.0f, 1.0f);
+UnkQuatf_801B1DD4 fn_8040C908(void) {
+    return UnkQuatf_801B1DD4(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
-Quatf fn_8040C874(const Vec3f *axis, float angle) {
+UnkQuatf_801B1DD4 fn_8040C874(const Vec3f *axis, float angle) {
     Fn8040CopyVector3 n(((Vec3fUnaryFn)fn_8040CEE8)(axis));
     float s;
     float c;
     fn_80031568(&s, &c, 0.5f * angle);
-    return Quatf(s * n.x, s * n.y, s * n.z, c);
+    return UnkQuatf_801B1DD4(s * n.x, s * n.y, s * n.z, c);
 }
 
-Quatf fn_8040C55C(const Mtx34f *m) {
+UnkQuatf_801B1DD4 fn_8040C55C(const Mtx34f *m) {
     static const int next[3] = {1, 2, 0};
     float trace = fn_8040C168(m, 0, 0) + fn_8040C168(m, 1, 1) + fn_8040C168(m, 2, 2);
     if (trace > 0.0f) {
         float s = fn_8000FEE4(trace + 1.0f);
         float h = 0.5f / s;
-        return Quatf(h * (fn_8040C168(m, 2, 1) - fn_8040C168(m, 1, 2)), h * (fn_8040C168(m, 0, 2) - fn_8040C168(m, 2, 0)),
+        return UnkQuatf_801B1DD4(h * (fn_8040C168(m, 2, 1) - fn_8040C168(m, 1, 2)), h * (fn_8040C168(m, 0, 2) - fn_8040C168(m, 2, 0)),
                      h * (fn_8040C168(m, 1, 0) - fn_8040C168(m, 0, 1)), 0.5f * s);
     }
     float q[3];
@@ -137,10 +137,10 @@ Quatf fn_8040C55C(const Mtx34f *m) {
     }
     q[j] = s * (fn_8040C168(m, i, j) + fn_8040C168(m, j, i));
     q[k] = s * (fn_8040C168(m, i, k) + fn_8040C168(m, k, i));
-    return Quatf(q[0], q[1], q[2], s * (fn_8040C168(m, k, j) - fn_8040C168(m, j, k)));
+    return UnkQuatf_801B1DD4(q[0], q[1], q[2], s * (fn_8040C168(m, k, j) - fn_8040C168(m, j, k)));
 }
 
-Quatf fn_8040C3EC(const Quatf *from, const Quatf *to, float t) {
+UnkQuatf_801B1DD4 fn_8040C3EC(const UnkQuatf_801B1DD4 *from, const UnkQuatf_801B1DD4 *to, float t) {
     float s0;
     float cosine = Dot(*from, *to);
     float s1 = 1.0f;
@@ -158,7 +158,7 @@ Quatf fn_8040C3EC(const Quatf *from, const Quatf *to, float t) {
         s0 = 1.0f - t;
     }
 
-    return Quatf(s0 * from->x + s1 * to->x, s0 * from->y + s1 * to->y, s0 * from->z + s1 * to->z,
+    return UnkQuatf_801B1DD4(s0 * from->x + s1 * to->x, s0 * from->y + s1 * to->y, s0 * from->z + s1 * to->z,
                  s0 * from->w + s1 * to->w);
 }
 

@@ -150,8 +150,8 @@ inline void ClearAlternatives() {
 /* How far the plane is turned from its path's direction, how far it sits from its path, and the
  * heading change it turns onto smoothly (names inferred). The static initializer stores them, in
  * this order, as in retail. */
-static const float s_turn = fn_8000AB90(180.0f);
-static Vec3f s_offset(0.186f, -59.141f, 6.969f);
+static const float lbl_805F004C = fn_8000AB90(180.0f);
+static Vec3f lbl_80584098(0.186f, -59.141f, 6.969f);
 // lbl_805F0050: turn limit
 static const float lbl_805F0050 = fn_8000AB90(5.0f);
 
@@ -178,17 +178,17 @@ struct ControllerFlags {
 
 /* The plane's position on its paths (class name inferred): the current path and the distance along
  * it, and a speed that moves toward a target speed. */
-class PlanePath {
+class UnkPlanePath_8025F838 {
   public:
-    PlanePath(const boost::weak_ptr<CharInfo> &target);
+    UnkPlanePath_8025F838(const boost::weak_ptr<CharInfo> &target);
     /* Sets path m_index up; false if there is none. */
-    bool SelectPath();
+    bool fn_8025FD2C();
     /* Moves target along the path by a frame; true at the end of the path. */
-    bool Move(const boost::weak_ptr<CharInfo> &target);
+    bool fn_8025FA04(const boost::weak_ptr<CharInfo> &target);
     /* Goes on to the next path; false after the last. */
-    bool Next(const boost::weak_ptr<CharInfo> &target);
+    bool fn_8025F8C4(const boost::weak_ptr<CharInfo> &target);
     /* Puts the plane on path index, rate (0 to 1) of the way along it, unless it is past it. */
-    void Set(int index, float rate);
+    void fn_8025F838(int index, float rate);
 
     /* 0x00 */ PathCtrl m_ctrl;
     /* 0x58 */ s32 m_index;
@@ -199,7 +199,7 @@ class PlanePath {
     /* 0x6C */ float m_yaw; /* the heading the plane turns to */
     /* 0x70 */ ControllerFlags m_flags; /* bit 1: turning; bit 2: just placed */
 };
-SIZE_ASSERT(PlanePath, 0x74);
+SIZE_ASSERT(UnkPlanePath_8025F838, 0x74);
 
 class Controller : public Task {
   public:
@@ -207,32 +207,32 @@ class Controller : public Task {
     virtual ~Controller();
     virtual void Tick(float dt);
     /* The command callback of the controller's character info. */
-    void OnCommand(CharCommand &command);
+    void fn_8025E9C0(CharCommand &command);
 
     /* 0x28 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x30 */ boost::shared_ptr<PathObject> m_object;
-    /* 0x38 */ PlanePath *m_path;
+    /* 0x38 */ UnkPlanePath_8025F838 *m_path;
     /* 0x3C */ s32 m_state;
     /* 0x40 */ float m_timer; /* the plane waits while it runs */
     /* 0x44 */ ControllerFlags m_flags; /* bit 0: stopped */
 
-    static const char *s_taskName;
+    static const char *lbl_805EA5F8;
 };
 SIZE_ASSERT(Controller, 0x48);
 
-PlanePath::PlanePath(const boost::weak_ptr<CharInfo> &target)
+UnkPlanePath_8025F838::UnkPlanePath_8025F838(const boost::weak_ptr<CharInfo> &target)
     : m_index(0), m_distance(0.0f), m_speed(2.0f), m_targetSpeed(2.0f), field_0x68(0.0f), m_yaw(0.0f) {
     ClearAlternatives();
-    SelectPath();
+    fn_8025FD2C();
     if (boost::shared_ptr<CharInfo> character = target.lock()) {
         CharInfo *info = character.get();
         fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &info->m_position, &info->m_rotation, 0, 0.0f);
-        character->m_rotation.y += s_turn;
+        character->m_rotation.y += lbl_805F004C;
     }
     m_flags.Clear(1);
 }
 
-bool PlanePath::SelectPath() {
+bool UnkPlanePath_8025F838::fn_8025FD2C() {
     m_targetSpeed = 2.0f;
     m_speed = 2.0f;
     UnkPlanePath_8054B8E0 *entry = &lbl_8054B8E0[m_index];
@@ -248,19 +248,19 @@ bool PlanePath::SelectPath() {
         Vec3f position;
         Vec3f rotation(0.0f, 0.0f, 0.0f);
         fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &position, &rotation, 0, m_distance);
-        m_yaw = rotation.y + s_turn;
+        m_yaw = rotation.y + lbl_805F004C;
         return true;
     }
     return false;
 }
 
-bool PlanePath::Move(const boost::weak_ptr<CharInfo> &target) {
+bool UnkPlanePath_8025F838::fn_8025FA04(const boost::weak_ptr<CharInfo> &target) {
     if (boost::shared_ptr<CharInfo> character = target.lock()) {
         if (m_flags.Test(2)) {
             fn_80018304(&m_ctrl);
             CharInfo *info = character.get();
             fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &info->m_position, &info->m_rotation, 0, m_distance);
-            character->m_rotation.y += s_turn;
+            character->m_rotation.y += lbl_805F004C;
             m_yaw = character->m_rotation.y;
             m_flags.Clear(2);
         } else if (m_flags.Test(1) && m_yaw != character->m_rotation.y) {
@@ -291,7 +291,7 @@ bool PlanePath::Move(const boost::weak_ptr<CharInfo> &target) {
             Vec3f rotation(0.0f, 0.0f, 0.0f);
             CharInfo *info = character.get();
             bool done = fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &info->m_position, &rotation, 0, m_distance);
-            rotation.y += s_turn;
+            rotation.y += lbl_805F004C;
             if (std::fabs(rotation.y - character->m_rotation.y) >= lbl_805F0050) {
                 m_flags.Set(1);
                 m_yaw = rotation.y;
@@ -306,14 +306,14 @@ bool PlanePath::Move(const boost::weak_ptr<CharInfo> &target) {
     return false;
 }
 
-bool PlanePath::Next(const boost::weak_ptr<CharInfo> &target) {
+bool UnkPlanePath_8025F838::fn_8025F8C4(const boost::weak_ptr<CharInfo> &target) {
     ++m_index;
     if (m_index >= 11) {
         return false;
     }
     float speed = m_speed;
     float targetSpeed = m_targetSpeed;
-    bool result = SelectPath();
+    bool result = fn_8025FD2C();
     m_speed = speed;
     m_targetSpeed = targetSpeed;
     if (lbl_8054B8E0[m_index].m_turn != 0) {
@@ -323,16 +323,16 @@ bool PlanePath::Next(const boost::weak_ptr<CharInfo> &target) {
         if (boost::shared_ptr<CharInfo> character = target.lock()) {
             CharInfo *info = character.get();
             fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &info->m_position, &info->m_rotation, 0, 0.0f);
-            character->m_rotation.y += s_turn;
+            character->m_rotation.y += lbl_805F004C;
         }
     }
     return result;
 }
 
-void PlanePath::Set(int index, float rate) {
+void UnkPlanePath_8025F838::fn_8025F838(int index, float rate) {
     if (index >= m_index) {
         m_index = index;
-        SelectPath();
+        fn_8025FD2C();
         if (0.0f <= rate && rate <= 1.0f) {
             m_distance = rate * fn_800183D8(&m_ctrl);
         }
@@ -340,16 +340,16 @@ void PlanePath::Set(int index, float rate) {
     }
 }
 
-const char *Controller::s_taskName = "EscapePlane::Controller";
+const char *Controller::lbl_805EA5F8 = "EscapePlane::Controller";
 
 Controller::Controller(Task *parent, boost::shared_ptr<PathObject> object) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805EA5F8;
     m_chara = fn_8015CD90(0x80, 4);
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Controller::OnCommand, this, _1)));
+                    boost::bind(&Controller::fn_8025E9C0, this, _1)));
     m_object = object;
     m_state = 0;
     m_timer = 0.0f;
@@ -389,40 +389,40 @@ void Controller::Tick(float dt) {
     switch (m_state) {
     case 0:
         if (fn_80012408(fn_800122D4(), 1) == 3 && fn_80177CF8() == 1) {
-            m_object->Init();
+            m_object->vf_0x10();
             m_state = 1;
-            boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-            m_path = new PlanePath(info);
-            m_path->Move(info);
+            boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+            m_path = new UnkPlanePath_8025F838(info);
+            m_path->fn_8025FA04(info);
             if (boost::shared_ptr<CharInfo> character = info.lock()) {
-                AddVector(character->m_position, s_offset);
+                AddVector(character->m_position, lbl_80584098);
                 character->m_rotation.x = 0.0f;
                 character->m_rotation.z = 0.0f;
             }
-            m_object->UpdateMatrix();
+            m_object->vf_0x18();
         }
         break;
     case 1:
         if (m_object.get() != 0 && !(m_timer > 0.0f)) {
             bool done = false;
             if (!m_flags.Test(0)) {
-                boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-                done = m_path->Move(info);
+                boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+                done = m_path->fn_8025FA04(info);
                 if (boost::shared_ptr<CharInfo> character = info.lock()) {
-                    AddVector(character->m_position, s_offset);
+                    AddVector(character->m_position, lbl_80584098);
                     character->m_rotation.x = 0.0f;
                     character->m_rotation.z = 0.0f;
                 }
             }
-            m_object->UpdateMatrix();
+            m_object->vf_0x18();
             m_object->Tick(dt);
             if (done) {
-                boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-                if (!m_path->Next(info)) {
+                boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+                if (!m_path->fn_8025F8C4(info)) {
                     m_state = 3;
                 }
             }
-            if (m_object->HasEnded()) {
+            if (m_object->vf_0x1C()) {
                 m_state = 2;
             }
         }
@@ -457,7 +457,7 @@ void Controller::Tick(float dt) {
     }
 }
 
-void Controller::OnCommand(CharCommand &command) {
+void Controller::fn_8025E9C0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x301:
         if (dynamic_cast<GadgetCommand::MoveStartCommand *>(&command) != 0) {
@@ -496,7 +496,7 @@ void Controller::OnCommand(CharCommand &command) {
             int index = (int)set->m_position.x;
             float rate = set->m_position.y;
             if (m_path != 0) {
-                m_path->Set(index, rate);
+                m_path->fn_8025F838(index, rate);
             }
             m_flags.Clear(0);
         }

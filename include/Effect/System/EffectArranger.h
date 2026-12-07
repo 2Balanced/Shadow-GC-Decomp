@@ -24,13 +24,13 @@ class EffectArranger : public EffectElement {
                    EffectManager *manager);
 #endif
     virtual ~EffectArranger();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
     /* Draws nothing (0x800273E4). */
-    virtual void Draw() {}
+    virtual void vf_0x10() {}
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Turns commands into executors until a wait (0x80426700). */
-    void ParseCommands();
+    void fn_80426700();
 
     /* 0x0FC */ u32 m_state;  /* bit 0: out of executor memory */
     /* 0x100 */ u32 m_config; /* the description's flags; bit 0: never times out */

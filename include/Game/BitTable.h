@@ -15,9 +15,9 @@ class BitTable {
     BitTable(u32 columns, u32 rows, bool set);
     virtual ~BitTable();
     BitTable &operator=(const BitTable &other);
-    void Set(u32 column, u32 row);
-    void Clear(u32 column, u32 row);
-    bool Get(u32 column, u32 row) const;
+    void fn_80039D0C(u32 column, u32 row);
+    void fn_80039CD8(u32 column, u32 row);
+    bool fn_80039CA0(u32 column, u32 row) const;
 
     /* 0x04 */ u32 m_columns;
     /* 0x08 */ u32 m_rows;

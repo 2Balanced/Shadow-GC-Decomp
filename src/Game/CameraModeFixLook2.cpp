@@ -89,7 +89,7 @@ inline float DynamicFloat(float value) {
 }
 
 /* The rail's default distance and height (names inferred). */
-static const float s_distance = DynamicFloat(60.0f);
+static const float lbl_805EF878 = DynamicFloat(60.0f);
 // lbl_805EF87C: height
 static const float lbl_805EF87C = DynamicFloat(10.0f);
 
@@ -98,7 +98,7 @@ static const float lbl_805EF87C = DynamicFloat(10.0f);
  * it last (names inferred). */
 struct UnkLookRail_801C1804 {
     UnkLookRail_801C1804()
-        : m_startDistance(s_distance), m_startHeight(lbl_805EF87C), m_endDistance(s_distance),
+        : m_startDistance(lbl_805EF878), m_startHeight(lbl_805EF87C), m_endDistance(lbl_805EF878),
           m_endHeight(lbl_805EF87C) {
         CopyVector(m_end, lbl_8056EE28);
         CopyVector(m_lookEnd, lbl_8056EE34);
@@ -142,7 +142,7 @@ CameraModeFixLook2::CameraModeFixLook2(UnkCameraOwner_8000E9BC *owner, int numbe
 
 CameraModeFixLook2::~CameraModeFixLook2() {}
 
-void CameraModeFixLook2::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFixLook2::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     CameraTargetInfo *target = fn_801C0B98(fn_80009548(), field_0xA0);
     UnkLine_80020A20 line;
     Vec3f look;
@@ -181,12 +181,12 @@ void CameraModeFixLook2::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     fn_8000A5D4(this, &(const Vec3f &)fn_80093204(&position, &direction), &m_target);
     fn_8000ACE4(reinterpret_cast<CameraModeUser *>(this), &target->field_0x30);
     if (m_process.get() != 0) {
-        m_process->Process(this, &position, reinterpret_cast<CharInfo *>(target));
+        m_process->vf_0x10(this, &position, reinterpret_cast<CharInfo *>(target));
     }
     m_rail->m_t = t;
 }
 
-void CameraModeFixLook2::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeFixLook2::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     u32 flags = arg->m_flags;
     if (flags & 4) {
         m_process.reset();
@@ -199,11 +199,11 @@ void CameraModeFixLook2::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeFixLook2::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeFixLook2::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFixLook2::fn_801C1330(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFixLook2(owner, number);
 }
 
-int CameraModeFixLook2::GetModeId() {
+int CameraModeFixLook2::vf_0x08() {
     return 13;
 }
 

@@ -1,4 +1,4 @@
-/* Vehicle::WalkerModel (declared in Game/WalkerModel.h; class name inferred from its state's): the
+/* Vehicle::UnkWalkerModel_8020E2E0 (declared in Game/WalkerModel.h; class name inferred from its state's): the
  * model and motion of the walker (Game/VehicleWalker.cpp). Its state, a Vehicle::WalkerModelImpl
  * (class name from the RTTI of its bound motion callback), owns the walker's motion object
  * (UnkMotion_8022F058, built from one of two motion tables by the walker's kind) and the effects
@@ -88,7 +88,7 @@ static const BirdMotionEntry s_motions[] = {
 };
 
 // lbl_804EE3B8: kind 5 sets
-static const BirdMotionSet lbl_804EE3B8[] = {
+static const UnkBirdMotionSet_8022F2DC lbl_804EE3B8[] = {
     {-1, 0x2D, 0xA, s_motions, 16},
     {1, 0x2A, -1, 0, 0},
     {1, 0x2B, -1, 0, 0},
@@ -99,10 +99,10 @@ static const BirdMotionSet lbl_804EE3B8[] = {
 static const s32 lbl_804EE408[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
 
 // lbl_804EE420: kind 5 table
-static const BirdMotionTable lbl_804EE420 = {lbl_804EE3B8, 4, lbl_804EE408, 6, s_frames, 0x61, 100};
+static const UnkBirdMotionTable_8022F058 lbl_804EE420 = {lbl_804EE3B8, 4, lbl_804EE408, 6, s_frames, 0x61, 100};
 
 // lbl_804EE43C: other sets
-static const BirdMotionSet lbl_804EE43C[] = {
+static const UnkBirdMotionSet_8022F2DC lbl_804EE43C[] = {
     {-1, 0x1C, 6, s_motions, 16},
     {1, 0x1B, -1, 0, 0},
     {1, 0x19, -1, 0, 0},
@@ -113,7 +113,7 @@ static const BirdMotionSet lbl_804EE43C[] = {
 static const s32 lbl_804EE48C[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
 
 // lbl_804EE4A4: other table
-static const BirdMotionTable lbl_804EE4A4 = {lbl_804EE43C, 4, lbl_804EE48C, 6, s_frames, 0x61, 100};
+static const UnkBirdMotionTable_8022F058 lbl_804EE4A4 = {lbl_804EE43C, 4, lbl_804EE48C, 6, s_frames, 0x61, 100};
 
 /* The flag word at 0x18 (struct name unknown): bit 0: playing, 1: a pause or resume is requested,
  * 3: a step event came. */
@@ -129,20 +129,20 @@ class WalkerModelImpl {
   public:
     WalkerModelImpl(CharInfo *owner);
     ~WalkerModelImpl();
-    void Load();
-    void Release();
-    void StartEffects();
-    void StopEffects();
-    void OnMotion(MotionEventArgs &args);
+    void fn_8020E5B0();
+    void fn_8020E510();
+    void fn_8020E488();
+    void fn_8020E3EC();
+    void fn_8020E698(MotionEventArgs &args);
     void fn_8020E6D0(float dt);
-    void UpdateRide(float dt);
+    void fn_8020EA14(float dt);
     void fn_8020ED30(float dt);
     void fn_8020EDDC(float dt);
-    void UpdateState(float dt);
-    void SetState(int state);
-    void Stop();
-    void ChangeState(int state);
-    void Update(float dt);
+    void fn_8020EEC0(float dt);
+    void fn_8020EF88(int state);
+    void fn_8020EFC8();
+    void fn_8020F024(int state);
+    void fn_8020F044(float dt);
 
     /* State 4 (name inferred from nothing better than its motion number). */
     void fn_8008F1AC() {
@@ -221,15 +221,15 @@ inline void checked_delete<Vehicle::WalkerModelImpl>(Vehicle::WalkerModelImpl *x
 namespace Vehicle {
 
 WalkerModelImpl::WalkerModelImpl(CharInfo *owner) : m_motion(0), m_owner(owner) {
-    Load();
-    SetState(0);
+    fn_8020E5B0();
+    fn_8020EF88(0);
 }
 
 WalkerModelImpl::~WalkerModelImpl() {
-    Release();
+    fn_8020E510();
 }
 
-void WalkerModelImpl::Update(float dt) {
+void WalkerModelImpl::fn_8020F044(float dt) {
     fn_8006127C(&m_flags.m_bits, 3);
     if (IsPauseRequested()) {
         if (lbl_805EE1DC != 0 || (lbl_8057D6A0.field_0x88 & 1) == 0) {
@@ -238,29 +238,29 @@ void WalkerModelImpl::Update(float dt) {
             Resume();
         }
     }
-    UpdateState(dt);
+    fn_8020EEC0(dt);
     if (m_motion) {
         fn_8022EF54(m_motion, dt);
     }
 }
 
-void WalkerModelImpl::ChangeState(int state) {
-    SetState(state);
+void WalkerModelImpl::fn_8020F024(int state) {
+    fn_8020EF88(state);
 }
 
-void WalkerModelImpl::Stop() {
+void WalkerModelImpl::fn_8020EFC8() {
     fn_8006127C(&m_flags.m_bits, 1);
     Pause();
 }
 
-void WalkerModelImpl::SetState(int state) {
+void WalkerModelImpl::fn_8020EF88(int state) {
     m_state = state;
     m_step = 0;
-    StopEffects();
+    fn_8020E3EC();
     fn_8022ECBC(m_motion);
 }
 
-void WalkerModelImpl::UpdateState(float dt) {
+void WalkerModelImpl::fn_8020EEC0(float dt) {
     switch (m_state) {
     case 0:
         fn_8020EDDC(dt);
@@ -271,7 +271,7 @@ void WalkerModelImpl::UpdateState(float dt) {
     case 2:
         break;
     case 3:
-        UpdateRide(dt);
+        fn_8020EA14(dt);
         break;
     case 4:
         fn_8008F1AC();
@@ -333,12 +333,12 @@ void WalkerModelImpl::fn_8020ED30(float dt) {
         break;
     case 100:
         if (fn_8022EF0C(m_motion) != 4) {
-            SetState(0);
+            fn_8020EF88(0);
         }
         break;
     case 201:
         if (fn_8022EF0C(m_motion) != 7) {
-            SetState(0);
+            fn_8020EF88(0);
         }
         break;
     case 200:
@@ -346,10 +346,10 @@ void WalkerModelImpl::fn_8020ED30(float dt) {
     }
 }
 
-void WalkerModelImpl::UpdateRide(float dt) {
+void WalkerModelImpl::fn_8020EA14(float dt) {
     switch (m_step) {
     case 0:
-        fn_8022ED14(m_motion, MotionEventCallback(boost::bind(&WalkerModelImpl::OnMotion, this, _1)));
+        fn_8022ED14(m_motion, MotionEventCallback(boost::bind(&WalkerModelImpl::fn_8020E698, this, _1)));
         fn_8022EF30(m_motion, 0xB, 5.0f);
         m_step++;
         break;
@@ -375,14 +375,14 @@ void WalkerModelImpl::UpdateCrouchOutOfLine() {
 void WalkerModelImpl::fn_8020E6D0(float dt) {
     switch (m_step) {
     case 0:
-        StartEffects();
+        fn_8020E488();
         fn_8022EF30(m_motion, 0xF, 20.0f);
         m_step++;
         break;
     }
 }
 
-void WalkerModelImpl::OnMotion(MotionEventArgs &args) {
+void WalkerModelImpl::fn_8020E698(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         fn_80014E1C(&m_flags.m_bits, 3);
@@ -390,9 +390,9 @@ void WalkerModelImpl::OnMotion(MotionEventArgs &args) {
     }
 }
 
-void WalkerModelImpl::Load() {
+void WalkerModelImpl::fn_8020E5B0() {
     if (m_motion) {
-        Release();
+        fn_8020E510();
     }
     if (fn_801B6938(m_owner) == 5) {
         m_motion = new UnkMotion_8022F058(m_owner, 3, &lbl_804EE420);
@@ -402,7 +402,7 @@ void WalkerModelImpl::Load() {
     m_effect = fn_801D2C28(0, GetFrame(0), 0x243, &GetTime(m_owner)->field_0x4);
 }
 
-void WalkerModelImpl::Release() {
+void WalkerModelImpl::fn_8020E510() {
     if (m_motion) {
         delete m_motion;
     }
@@ -411,16 +411,16 @@ void WalkerModelImpl::Release() {
         m_effect.lock()->Stop();
         m_effect.reset();
     }
-    StopEffects();
+    fn_8020E3EC();
 }
 
-void WalkerModelImpl::StartEffects() {
+void WalkerModelImpl::fn_8020E488() {
     for (int i = 0; i < 2; i++) {
         m_effects[i] = fn_801D2C28(0, GetFrame(i + 4), 0x1E0, &GetTime(m_owner)->field_0x4);
     }
 }
 
-void WalkerModelImpl::StopEffects() {
+void WalkerModelImpl::fn_8020E3EC() {
     for (int i = 0; i < 2; i++) {
         if (!m_effects[i].expired()) {
             m_effects[i].lock()->Stop();
@@ -429,69 +429,69 @@ void WalkerModelImpl::StopEffects() {
     }
 }
 
-WalkerModel::WalkerModel(CharInfo *owner) : m_impl(new WalkerModelImpl(owner)) {}
+UnkWalkerModel_8020E2E0::UnkWalkerModel_8020E2E0(CharInfo *owner) : m_impl(new WalkerModelImpl(owner)) {}
 
-WalkerModel::~WalkerModel() {}
+UnkWalkerModel_8020E2E0::~UnkWalkerModel_8020E2E0() {}
 
 } // namespace Vehicle
 
-using Vehicle::WalkerModel;
+using Vehicle::UnkWalkerModel_8020E2E0;
 
 extern "C" {
 
-void fn_8020E2BC(WalkerModel *model, int state) {
-    model->m_impl->ChangeState(state);
+void fn_8020E2BC(UnkWalkerModel_8020E2E0 *model, int state) {
+    model->m_impl->fn_8020F024(state);
 }
 
-int fn_8020E298(WalkerModel *model) {
+int fn_8020E298(UnkWalkerModel_8020E2E0 *model) {
     return model->m_impl->GetState();
 }
 
-void fn_8020E274(WalkerModel *model, float dt) {
-    model->m_impl->Update(dt);
+void fn_8020E274(UnkWalkerModel_8020E2E0 *model, float dt) {
+    model->m_impl->fn_8020F044(dt);
 }
 
-void fn_8020E22C(WalkerModel *model, const Vec3f *position, const Vec3f *rotation) {
+void fn_8020E22C(UnkWalkerModel_8020E2E0 *model, const Vec3f *position, const Vec3f *rotation) {
     model->m_impl->SetPlacement(position, rotation);
 }
 
-const Mtx34f *fn_8020E1F4(WalkerModel *model, int index) {
+const Mtx34f *fn_8020E1F4(UnkWalkerModel_8020E2E0 *model, int index) {
     return model->m_impl->GetFrame(index);
 }
 
-float fn_8020E1BC(const WalkerModel *model) {
+float fn_8020E1BC(const UnkWalkerModel_8020E2E0 *model) {
     return model->m_impl->m_motion ? fn_8022EEC4(model->m_impl->m_motion) : 0.0f;
 }
 
-void fn_8020E190(WalkerModel *model) {
+void fn_8020E190(UnkWalkerModel_8020E2E0 *model) {
     model->m_impl->fn_802C8F60();
 }
 
-void fn_8020E16C(WalkerModel *model) {
-    model->m_impl->Stop();
+void fn_8020E16C(UnkWalkerModel_8020E2E0 *model) {
+    model->m_impl->fn_8020EFC8();
 }
 
-bool fn_8020E140(WalkerModel *model) {
+bool fn_8020E140(UnkWalkerModel_8020E2E0 *model) {
     return model->m_impl->IsPauseRequested();
 }
 
-void fn_8020E0EC(WalkerModel *model) {
+void fn_8020E0EC(UnkWalkerModel_8020E2E0 *model) {
     model->m_impl->Resume();
 }
 
-void fn_8020E090(WalkerModel *model) {
+void fn_8020E090(UnkWalkerModel_8020E2E0 *model) {
     model->m_impl->Pause();
 }
 
-void fn_8020E068(WalkerModel *model, void *fade) {
+void fn_8020E068(UnkWalkerModel_8020E2E0 *model, void *fade) {
     fn_8022EC24(model->m_impl->m_motion, fade);
 }
 
-bool fn_8020E040(WalkerModel *model) {
+bool fn_8020E040(UnkWalkerModel_8020E2E0 *model) {
     return fn_8022EC48(model->m_impl->m_motion);
 }
 
-u32 *fn_8020E034(WalkerModel *model) {
+u32 *fn_8020E034(UnkWalkerModel_8020E2E0 *model) {
     return &model->m_impl->m_flags.m_bits;
 }
 

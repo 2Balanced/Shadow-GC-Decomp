@@ -31,24 +31,24 @@ class EnemyAIState_GunRobotAI_WeaponAttack : public TEnemyAIState {
   public:
     EnemyAIState_GunRobotAI_WeaponAttack();
     virtual ~EnemyAIState_GunRobotAI_WeaponAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunRobotAI *m_ai;
 };
 
 /* The state's object (name inferred). Inline, and the AI switches to it through
  * EnemyBaseAI::ChangeState, so it is called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetWeaponAttackState() {
+static inline TEnemyAIState *fn_8018626C() {
     static EnemyAIState_GunRobotAI_WeaponAttack s_state;
     return &s_state;
 }
 
 EnemyAIState_GunRobotAI_WeaponAttack::EnemyAIState_GunRobotAI_WeaponAttack() : m_ai(0) {}
 
-void EnemyAIState_GunRobotAI_WeaponAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunRobotAI_WeaponAttack::vf_0x0C(EnemyBaseAI *ai) {
     GunRobotAI *owner = dynamic_cast<GunRobotAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -62,7 +62,7 @@ GunRobotAI::GunRobotAI() {
 GunRobotAI::~GunRobotAI() {}
 
 void GunRobotAI::vfAI_0x38() {
-    switch (m_body->GetAppearType()) {
+    switch (m_body->fn_801954DC()) {
     case 0:
         if (m_body->vf_0x250() == 0) {
             fn_8019F944(&m_stateMachine, GetStandingState());
@@ -94,7 +94,7 @@ void GunRobotAI::vfAI_0x44() {
 }
 
 void GunRobotAI::vfAI_0x48() {
-    ChangeState(GetWeaponAttackState());
+    ChangeState(fn_8018626C());
 }
 
 void GunRobotAI::vfAI_0x58() {
@@ -102,25 +102,25 @@ void GunRobotAI::vfAI_0x58() {
     m_enemy->m_set->vfSet_0x10();
 }
 
-void EnemyAIState_GunRobotAI_WeaponAttack::Enter() {
+void EnemyAIState_GunRobotAI_WeaponAttack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x58(), true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_GunRobotAI_WeaponAttack::Update() {
+void EnemyAIState_GunRobotAI_WeaponAttack::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x4C(), true);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_body,
-                                                                    m_ai->m_enemy->GetPosition(),
+                                                                    m_ai->m_enemy->fn_8017C690(),
                                                                     30.0f));
             m_ai->m_step++;
         }
         break;
     case 1: {
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else if (m_ai->m_body->vf_0x0C()) {
             fn_8019B0B0(m_ai->m_enemy, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
@@ -137,4 +137,4 @@ void EnemyAIState_GunRobotAI_WeaponAttack::Update() {
     }
 }
 
-void EnemyAIState_GunRobotAI_WeaponAttack::Exit() {}
+void EnemyAIState_GunRobotAI_WeaponAttack::vf_0x18() {}

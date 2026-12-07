@@ -106,22 +106,22 @@ class MonsterControl : public Gadget {
   public:
     MonsterControl(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~MonsterControl();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the trigger under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8013A53C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's parameters, position and rotation (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8013A450(UnkPlacement_800C9CD0 *owner);
     /* Moves and resizes the collider to the trigger (name inferred). */
-    void UpdateCollider();
+    void fn_8013A3C0();
     /* The handle's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8013A2D4(ColliDetectArgs &args);
     /* Stops the handle's collisions; the monster calls it (name inferred). */
-    void Stop();
+    void fn_8013A298();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6090;
 
     /* 0x30 */ Vec3f m_position;
     /* 0x3C */ Vec3f m_rotation;
@@ -130,18 +130,18 @@ class MonsterControl : public Gadget {
 };
 SIZE_ASSERT(MonsterControl, 0x60);
 
-const char *MonsterControl::s_taskName = "MonsterControl";
+const char *MonsterControl::lbl_805E6090 = "MonsterControl";
 
 MonsterControl::MonsterControl(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
-    LoadFromOwner(owner);
+    m_name = lbl_805E6090;
+    fn_8013A450(owner);
     Vec3f size(m_params.sizeX, m_params.sizeY, m_params.sizeZ);
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7D04(fn_80021B08(), m_position, size, m_rotation, 0, 0x100, 10, 0, lbl_805EE698,
                     lbl_805E07A0, lbl_805E07B8, 0);
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(&m_handle->m_onContact, boost::bind(&MonsterControl::OnColliDetect, this, _1));
+    fn_800F5980(&m_handle->m_onContact, boost::bind(&MonsterControl::fn_8013A2D4, this, _1));
     m_handle->ClearFlag2();
 }
 
@@ -151,25 +151,25 @@ extern "C" void fn_8013A594(void) {}
 
 extern "C" void fn_8013A590(void) {}
 
-void MonsterControl::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void MonsterControl::fn_8013A53C(UnkPlacement_800C9CD0 *owner) {
     new MonsterControl(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void MonsterControl::Behave(float dt) {
+void MonsterControl::vf_0x10(float dt) {
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
 }
 
-void MonsterControl::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateCollider();
+void MonsterControl::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8013A450(owner);
+    fn_8013A3C0();
     if (m_handle.get() != 0) {
         fn_8015BE64(m_handle.get());
     }
 }
 
-void MonsterControl::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void MonsterControl::fn_8013A450(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.sizeX = 10.0f * m_params.sizeX;
     m_params.sizeY = 10.0f * m_params.sizeY;
@@ -178,28 +178,28 @@ void MonsterControl::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800C9ED4(owner, &m_rotation);
 }
 
-void MonsterControl::UpdateCollider() {
+void MonsterControl::fn_8013A3C0() {
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_position));
-        m_handle->m_collider->SetRotation(&m_rotation);
-        m_handle->m_collider->SetSize(m_params.sizeX, m_params.sizeY, m_params.sizeZ, -2);
+        m_handle->m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_position));
+        m_handle->m_collider->vf_0x40(&m_rotation);
+        m_handle->m_collider->vf_0x48(m_params.sizeX, m_params.sizeY, m_params.sizeZ, -2);
     }
 }
 
-void MonsterControl::OnColliDetect(ColliDetectArgs &args) {
+void MonsterControl::fn_8013A2D4(ColliDetectArgs &args) {
     if (fn_8015D2EC(args.m_info)) {
         boost::weak_ptr<CharInfo> *monster = fn_801DCB14(fn_800DDF20(), 0x4B);
         if (monster != 0) {
             boost::shared_ptr<MonsterCharInfo> info =
                 boost::static_pointer_cast<MonsterCharInfo>(monster->lock());
             if (info.get() != 0) {
-                info->Issue(m_params.mode, this);
+                info->fn_80139F98(m_params.mode, this);
             }
         }
     }
 }
 
-void MonsterControl::Stop() {
+void MonsterControl::fn_8013A298() {
     if (m_handle.get() != 0) {
         m_handle->SetFlag2();
     }
@@ -214,6 +214,6 @@ static GadgetParamDesc lbl_80528ED4[] = {
 };
 
 GadgetClassDesc lbl_80528F9C = {
-    "MonsterControl", fn_8013A594, fn_8013A590, MonsterControl::Instantiate, 0, 0, 0xBC8, 1, 0, 10,
+    "MonsterControl", fn_8013A594, fn_8013A590, MonsterControl::fn_8013A53C, 0, 0, 0xBC8, 1, 0, 10,
     lbl_80528ED4,
 };

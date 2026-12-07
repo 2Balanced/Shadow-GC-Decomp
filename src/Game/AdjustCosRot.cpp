@@ -87,7 +87,7 @@ UnkCameraState_80359164::UnkCameraState_80359164() {
 UnkCameraState_80359164::~UnkCameraState_80359164() {}
 
 /* from turned towards to by t about up (see the file comment). */
-static Vec3f Swing(const Vec3f &from, const Vec3f &to, const Vec3f &up, float t) {
+static Vec3f fn_80358F40(const Vec3f &from, const Vec3f &to, const Vec3f &up, float t) {
     Vec3f fromAlong;
     Vec3f fromAcross;
     fn_8040F990(&fromAlong, &fromAcross, &from, &up);
@@ -123,7 +123,7 @@ AdjustCosRot::AdjustCosRot(const UnkCameraBlend_8000B2C0 &blend) : CameraAdjust(
 
 AdjustCosRot::~AdjustCosRot() {}
 
-void AdjustCosRot::Start(const UnkCameraState_8000AA70 *from, CameraMode *mode) {
+void AdjustCosRot::vf_0x0C(const UnkCameraState_8000AA70 *from, CameraMode *mode) {
     UnkCameraTarget_801CFA4C *target = fn_801CFA4C(fn_80009548(), mode->field_0xA0);
     AssignVector(m_startOffset, ((VectorSubtractFn)fn_8040CD74)(&m_from.m_eye, &target->m_position));
     AssignVector(m_startDirection, ((VectorSubtractFn)fn_8040CD74)(&m_from.m_target, &m_from.m_eye));
@@ -131,7 +131,7 @@ void AdjustCosRot::Start(const UnkCameraState_8000AA70 *from, CameraMode *mode) 
     fn_8040CE74(&m_startDirection);
 }
 
-void AdjustCosRot::UpdateEye(CameraMode *mode, float dt) {
+void AdjustCosRot::vf_0x10(CameraMode *mode, float dt) {
     float fov = m_eyeRate * (ModeFov(mode) - m_from.m_fov) + m_from.m_fov;
     boost::shared_ptr<CharInfo> player(fn_800A8C54(fn_80074194(), mode->field_0xA0).lock());
     if (player.get() != 0) {
@@ -142,7 +142,7 @@ void AdjustCosRot::UpdateEye(CameraMode *mode, float dt) {
         Vec3f offset;
         fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&mode->m_eye, center));
         up = &m_state.m_up;
-        AssignVector(eye, fn_8040CDD0(&(const Vec3f &)Swing(m_startOffset, offset, *up, m_eyeRate),
+        AssignVector(eye, fn_8040CDD0(&(const Vec3f &)fn_80358F40(m_startOffset, offset, *up, m_eyeRate),
                                       center));
         Vec3f direction;
         fn_800091EC(&direction,
@@ -150,7 +150,7 @@ void AdjustCosRot::UpdateEye(CameraMode *mode, float dt) {
         float length = fn_8040CF50(&direction);
         float distance = m_eyeRate * (length - m_startDistance) + m_startDistance;
         fn_8040CE74(&direction);
-        AssignVector(look, Swing(m_startDirection, direction, *up, m_eyeRate));
+        AssignVector(look, fn_80358F40(m_startDirection, direction, *up, m_eyeRate));
         fn_8040CE74(&look);
         fn_8040CE38(&look, distance);
         fn_8000A588(&m_state, &eye, &(const Vec3f &)fn_8040CDD0(&eye, &look), fov);
@@ -159,16 +159,16 @@ void AdjustCosRot::UpdateEye(CameraMode *mode, float dt) {
     }
 }
 
-float AdjustCosRot::GetEyeRate(float time, float duration) {
+float AdjustCosRot::vf_0x14(float time, float duration) {
     float rate = std::cos(lbl_805FAD38 * (time / duration));
     return 1.0f - (rate + 1.0f) * 0.5f;
 }
 
-CameraAdjust *AdjustCosRot::Create(const UnkCameraBlend_8000B2C0 &blend) {
+CameraAdjust *AdjustCosRot::fn_80358BD0(const UnkCameraBlend_8000B2C0 &blend) {
     return new AdjustCosRot(blend);
 }
 
-s32 AdjustCosRot::GetType() {
+s32 AdjustCosRot::vf_0x08() {
     return 4;
 }
 

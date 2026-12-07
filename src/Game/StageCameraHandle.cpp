@@ -46,15 +46,15 @@ UnkCameraHandle_801CF664::~UnkCameraHandle_801CF664() {
     fn_8026F684(&m_mode);
 }
 
-void UnkCameraHandle_801CF664::Request() {
-    if (!IsRequested()) {
+void UnkCameraHandle_801CF664::fn_801CF558() {
+    if (!fn_801CA8A0()) {
         UnkCameraBlend_8000B2C0 blend(lbl_805E87E0);
         m_request = fn_8026F464(m_mode, 0x14, lbl_805E87D8, &blend, 0);
         m_active = true;
     }
 }
 
-void UnkCameraHandle_801CF664::Release() {
+void UnkCameraHandle_801CF664::fn_801CF520() {
     fn_8026F444(&m_request);
     m_active = false;
 }

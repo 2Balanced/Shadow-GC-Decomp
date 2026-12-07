@@ -20,14 +20,14 @@ class EffectSystem {
   public:
     EffectSystem() {}
     /* Sets the system up on a block of memory, and releases it again. */
-    virtual void *Initialize(void *heap, u32 size) = 0;
-    virtual void *Finalize() = 0;
+    virtual void *vf_0x08(void *heap, u32 size) = 0;
+    virtual void *vf_0x0C() = 0;
     /* Allocates and frees the effect library's memory. */
-    virtual void *Allocate(u32 size) = 0;
-    virtual void Free(void *memory) = 0;
+    virtual void *vf_0x10(u32 size) = 0;
+    virtual void vf_0x14(void *memory) = 0;
     virtual void fn_800287A0(void *memory, char value, u32 size) = 0;
     virtual void fn_80028774(void *to, const void *from, u32 size) = 0;
-    virtual void Flush(void *memory) = 0;
+    virtual void vf_0x20(void *memory) = 0;
 
 #ifdef EFFECT_SYSTEM_FULL
     /* Hands a block of the current pool back, takes one (0 if the pool is empty), and makes pool
@@ -65,13 +65,13 @@ namespace Effect {
 class EffectSystemUSA : public ::Effect::RW3::EffectSystemRW3 {
   public:
     EffectSystemUSA() {}
-    virtual void *Initialize(void *heap, u32 size);
-    virtual void *Finalize();
-    virtual void *Allocate(u32 size);
-    virtual void Free(void *memory);
+    virtual void *vf_0x08(void *heap, u32 size);
+    virtual void *vf_0x0C();
+    virtual void *vf_0x10(u32 size);
+    virtual void vf_0x14(void *memory);
     virtual void fn_800287A0(void *memory, char value, u32 size);
     virtual void fn_80028774(void *to, const void *from, u32 size);
-    virtual void Flush(void *memory);
+    virtual void vf_0x20(void *memory);
     virtual void *fn_80028730();
 
     /* 0x8 */ void *m_heap;

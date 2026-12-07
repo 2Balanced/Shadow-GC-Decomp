@@ -48,8 +48,8 @@ class NpcTarget::Impl {
   public:
     Impl();
     ~Impl();
-    void Init(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc);
-    void Update();
+    void fn_80207354(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc);
+    void fn_80207124();
 
     /* 0x00 */ PlayerTargetBase *m_owner;
     /* 0x04 */ boost::shared_ptr<Npc> m_npc;
@@ -83,7 +83,7 @@ NpcTarget::Impl::Impl() {}
 
 NpcTarget::Impl::~Impl() {}
 
-void NpcTarget::Impl::Init(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc) {
+void NpcTarget::Impl::fn_80207354(PlayerTargetBase *owner, const boost::shared_ptr<Npc> &npc) {
     m_owner = owner;
     m_npc = npc;
     m_kinds = 0;
@@ -115,9 +115,9 @@ void NpcTarget::Impl::Init(PlayerTargetBase *owner, const boost::shared_ptr<Npc>
     }
 }
 
-void NpcTarget::Impl::Update() {
+void NpcTarget::Impl::fn_80207124() {
     Vec3f direction;
-    fn_800091EC(&direction, &(const Vec3f &)m_owner->ToAimSpace(Vec3f(0.0f, 0.0f, -1.0f)));
+    fn_800091EC(&direction, &(const Vec3f &)m_owner->vf_0x2C(Vec3f(0.0f, 0.0f, -1.0f)));
     boost::shared_ptr<TargetSearchList> list;
     list.reset(fn_801E7930(fn_80060058()));
     fn_801E80C0(list.get(), m_kinds);
@@ -127,7 +127,7 @@ void NpcTarget::Impl::Update() {
 }
 
 NpcTarget::NpcTarget(const boost::shared_ptr<Npc> &npc) : PlayerTargetBase(npc), m_impl(new Impl) {
-    m_impl->Init(this, npc);
+    m_impl->fn_80207354(this, npc);
 }
 
 NpcTarget::~NpcTarget() {}
@@ -135,7 +135,7 @@ NpcTarget::~NpcTarget() {}
 void NpcTarget::vf_0x0C() {
     PlayerTargetBase::vf_0x0C();
     fn_80051A94();
-    m_impl->Update();
+    m_impl->fn_80207124();
     fn_80051A94();
 }
 

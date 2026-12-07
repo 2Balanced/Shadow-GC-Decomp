@@ -47,8 +47,8 @@ class MaterialBlinkTask : public Task {
     virtual ~MaterialBlinkTask();
     virtual void Tick(float dt);
 
-    void Clear();
-    void Apply();
+    void fn_80336928();
+    void fn_80336908();
 
     /* 0x28 */ Vec3f *m_target; /* the material's override colour */
     /* 0x2C */ Vec3f m_color;
@@ -69,14 +69,14 @@ MaterialBlinkTask::MaterialBlinkTask(Task *parent, Vec3f *color, float r, float 
 }
 
 MaterialBlinkTask::~MaterialBlinkTask() {
-    Clear();
+    fn_80336928();
 }
 
 void MaterialBlinkTask::Tick(float dt) {
     if (IsBlinkOn()) {
-        Apply();
+        fn_80336908();
     } else {
-        Clear();
+        fn_80336928();
     }
     if (!lbl_805EE1DC) {
         m_time -= dt;
@@ -86,11 +86,11 @@ void MaterialBlinkTask::Tick(float dt) {
     }
 }
 
-void MaterialBlinkTask::Clear() {
+void MaterialBlinkTask::fn_80336928() {
     SetColor(m_target, -1.0f, -1.0f, -1.0f);
 }
 
-void MaterialBlinkTask::Apply() {
+void MaterialBlinkTask::fn_80336908() {
     SetColor(m_target, m_color.x, m_color.y, m_color.z);
 }
 

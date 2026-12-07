@@ -76,7 +76,7 @@ def bases(dol, rec):
     out = []
     if lst and 0x80000000 <= lst < 0x81800000:
         a = lst
-        for _ in range(16):
+        for _ in range(64):
             r = dol.u32(a)
             if not r:
                 break

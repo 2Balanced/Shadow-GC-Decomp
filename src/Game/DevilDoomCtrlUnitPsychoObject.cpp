@@ -327,12 +327,12 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
 
 /* The place of a psycho object in its row (struct name inferred): the rows are doubly linked
  * lists of these. */
-struct PsychoObjectNode {
+struct UnkPsychoObjectNode_80323BDC {
     /* 0x00 */ float m_angle; /* around the boss */
     /* 0x04 */ s32 m_type;    /* the index in s_objects */
     /* 0x08 */ s32 m_state;
-    /* 0x0C */ PsychoObjectNode *m_next;
-    /* 0x10 */ PsychoObjectNode *m_prev;
+    /* 0x0C */ UnkPsychoObjectNode_80323BDC *m_next;
+    /* 0x10 */ UnkPsychoObjectNode_80323BDC *m_prev;
 };
 
 /* The two rows the boss keeps, DevilDoomVarParam 0x20C and 0x210 (mapped there as two words; struct
@@ -340,18 +340,18 @@ struct PsychoObjectNode {
  * which uses it, from being inlined. */
 struct DevilDoomPsychoRows {
     /* 0x000 */ u8 field_0x0[0x20C];
-    /* 0x20C */ PsychoObjectNode *m_rows[2];
+    /* 0x20C */ UnkPsychoObjectNode_80323BDC *m_rows[2];
 };
 #define PsychoRow(param, index) (reinterpret_cast<DevilDoomPsychoRows *>(param)->m_rows[index])
 
 /* Appends node to the list at head (name inferred). */
-inline void PushBack(PsychoObjectNode **head, PsychoObjectNode *node) {
+inline void PushBack(UnkPsychoObjectNode_80323BDC **head, UnkPsychoObjectNode_80323BDC *node) {
     if (*head == 0) {
         *head = node;
         node->m_prev = 0;
         node->m_next = 0;
     } else {
-        PsychoObjectNode *tail;
+        UnkPsychoObjectNode_80323BDC *tail;
         for (tail = *head; tail->m_next != 0; tail = tail->m_next) {
         }
         tail->m_next = node;
@@ -414,14 +414,14 @@ static PsychoObjectInfo lbl_8055C9C0[14] = {
 
 class DevilDoomCtrlUnit_PsychoObject : public DevilDoomCtrlUnit, public AttackCallbackContainer {
   public:
-    DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam *param, PsychoObjectNode **list, int type);
+    DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam *param, UnkPsychoObjectNode_80323BDC **list, int type);
     virtual ~DevilDoomCtrlUnit_PsychoObject();
     virtual int Tick(float dt);
     virtual void OnHit(AttackCallbackParam &param);
-    virtual void OnDamage(AttackCallbackParam &param);
+    virtual void vf_0x10(AttackCallbackParam &param);
 
     /* Names inferred. */
-    void Fall(float dt);
+    void fn_80322A70(float dt);
     void fn_80322B0C(float dt);
     Fn8040CopyVector3 fn_80322BCC();
 
@@ -448,7 +448,7 @@ class DevilDoomCtrlUnit_PsychoObject : public DevilDoomCtrlUnit, public AttackCa
         return low + (high - low) * fn_8040EE90();
     }
 
-    /* 0x10 */ PsychoObjectNode m_node;
+    /* 0x10 */ UnkPsychoObjectNode_80323BDC m_node;
     /* 0x24 */ u32 field_0x24;
     /* 0x28 */ float m_health;
     /* 0x2C */ float m_height;    /* above the boss */
@@ -486,9 +486,9 @@ DevilDoomCtrlUnit_PsychoObjectControl::DevilDoomCtrlUnit_PsychoObjectControl(Dev
 
 DevilDoomCtrlUnit_PsychoObjectControl::~DevilDoomCtrlUnit_PsychoObjectControl() {
     for (int i = 0; i < 2; i++) {
-        PsychoObjectNode *head = PsychoRow(m_owner, i);
+        UnkPsychoObjectNode_80323BDC *head = PsychoRow(m_owner, i);
         if (head != 0) {
-            for (PsychoObjectNode *node = head; node != 0; node = node->m_next) {
+            for (UnkPsychoObjectNode_80323BDC *node = head; node != 0; node = node->m_next) {
                 node->m_state = 5;
             }
         }
@@ -507,7 +507,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
         int count;
         int left;
         int row;
-        PsychoObjectNode *list = 0;
+        UnkPsychoObjectNode_80323BDC *list = 0;
         int total = 0;
         if (m_owner->m_timeRatio > 0.0f) {
             int count = (int)(m_owner->m_settings.field_0x3C * m_owner->m_timeRatio) + 1;
@@ -541,7 +541,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
         row = 0;
         for (; left != 0; left--) {
             int index = (int)(left * fn_8040EE90());
-            PsychoObjectNode *node = list;
+            UnkPsychoObjectNode_80323BDC *node = list;
             for (int i = 0; node != 0; node = node->m_next, i++) {
                 if (i == index) {
                     break;
@@ -579,7 +579,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     }
     int sent = 0;
     if (m_owner->field_0x197) {
-        PsychoObjectNode *nodes[2];
+        UnkPsychoObjectNode_80323BDC *nodes[2];
         nodes[0] = PsychoRow(m_owner, 0);
         nodes[1] = PsychoRow(m_owner, 1);
         while (nodes[0] != 0 || nodes[1] != 0) {
@@ -603,7 +603,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     }
     if (m_owner->field_0x198) {
         for (int i = 0; i < 2; i++) {
-            for (PsychoObjectNode *node = PsychoRow(m_owner, i); node != 0; node = node->m_next) {
+            for (UnkPsychoObjectNode_80323BDC *node = PsychoRow(m_owner, i); node != 0; node = node->m_next) {
                 if (node->m_state == 2) {
                     node->m_state = 3;
                 }
@@ -616,8 +616,8 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
 
 // fn_80324070: update angles
 void DevilDoomCtrlUnit_PsychoObjectControl::fn_80324070() {
-    PsychoObjectNode *prev;
-    PsychoObjectNode *node;
+    UnkPsychoObjectNode_80323BDC *prev;
+    UnkPsychoObjectNode_80323BDC *node;
     m_owner->field_0x196 = 0;
     for (int i = 0; i < 2; i++) {
         prev = 0;
@@ -646,7 +646,7 @@ void DevilDoomCtrlUnit_PsychoObjectControl::fn_80324070() {
 }
 
 DevilDoomCtrlUnit_PsychoObject::DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam *param,
-                                                               PsychoObjectNode **list, int type)
+                                                               UnkPsychoObjectNode_80323BDC **list, int type)
     : BossCtrlUnit(param), DevilDoomCtrlUnit(param), m_rotation(0.0f, 0.0f, 0.0f) {
     m_kind = 2;
     m_node.m_type = type;
@@ -676,8 +676,8 @@ DevilDoomCtrlUnit_PsychoObject::DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam
         m_node.m_prev = 0;
         m_node.m_next = 0;
     } else {
-        PsychoObjectNode *tail = *list;
-        PsychoObjectNode *next;
+        UnkPsychoObjectNode_80323BDC *tail = *list;
+        UnkPsychoObjectNode_80323BDC *next;
         while ((next = tail->m_next) != 0) {
             tail = next;
         }
@@ -841,7 +841,7 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
             break;
         }
         Unlink();
-        Fall(dt);
+        fn_80322A70(dt);
         if (m_position.y < m_owner->m_settings.field_0x44) {
             m_alphaSpeed = -1.0f;
         }
@@ -928,8 +928,8 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
     }
     if (m_collider) {
         /* Slot 0x3C reads a position from the start of what it is given. */
-        m_collider.px->SetCharInfo((CharInfo *)&m_position);
-        m_collider.px->SetRotation(&m_rotation);
+        m_collider.px->vf_0x3C((CharInfo *)&m_position);
+        m_collider.px->vf_0x40(&m_rotation);
     }
     if (m_target) {
         m_target->fn_800CCE38(&m_position);
@@ -945,7 +945,7 @@ void DevilDoomCtrlUnit_PsychoObject::OnHit(AttackCallbackParam &param) {
     m_node.m_state = 6;
 }
 
-void DevilDoomCtrlUnit_PsychoObject::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_PsychoObject::vf_0x10(AttackCallbackParam &param) {
     param.m_result = 1;
     m_health -= param.m_damage;
     if (m_health <= 0.0f) {
@@ -956,7 +956,7 @@ void DevilDoomCtrlUnit_PsychoObject::OnDamage(AttackCallbackParam &param) {
             if (command != 0) {
                 command = fn_8015F760(command, 0, lbl_8055C9C0[m_node.m_type].m_item, 1, 4);
             }
-            player->PushCommand(command);
+            player->vf_0x10(command);
         }
         m_node.m_state = 6;
     }
@@ -985,7 +985,7 @@ void DevilDoomCtrlUnit_PsychoObject::fn_80322B0C(float dt) {
     fn_8040CFF8(&m_velocity, &Ref(fn_800091A4(&acceleration, dt)));
 }
 
-void DevilDoomCtrlUnit_PsychoObject::Fall(float dt) {
+void DevilDoomCtrlUnit_PsychoObject::fn_80322A70(float dt) {
     Vec3f acceleration;
     fn_800091EC(&acceleration, &Vec3f(0.0f, m_owner->m_settings.field_0x7C, 0.0f));
     fn_8040CE04(&acceleration, &Ref(fn_800091A4(&m_velocity, m_owner->m_settings.field_0x6C)));

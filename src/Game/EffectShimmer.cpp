@@ -35,10 +35,10 @@ struct UnkShimmerDesc_8042AF58 {
 struct UnkShimmerParams0_8042AF58 {
     /* 0x00 */ s32 m_type; /* 0 */
     /* 0x04 */ s32 m_counts[2];
-    /* 0x0C */ Vec2f field_0xC;
-    /* 0x14 */ Vec2f m_amplitude;
-    /* 0x1C */ Vec2f m_cycle;
-    /* 0x24 */ Vec2f m_waveLength;
+    /* 0x0C */ UnkVec2f_8000A9E8 field_0xC;
+    /* 0x14 */ UnkVec2f_8000A9E8 m_amplitude;
+    /* 0x1C */ UnkVec2f_8000A9E8 m_cycle;
+    /* 0x24 */ UnkVec2f_8000A9E8 m_waveLength;
 };
 
 struct UnkShimmerParams1_8042AF58 {
@@ -75,19 +75,19 @@ class EffCmdAmplitudeExec : public EffCmdSingleExec {
 
 class EffCmd2DWaveLengthExec : public EffCmdVector2Exec {
   public:
-    EffCmd2DWaveLengthExec(const u8 *data, u32 *state, Vec2f *target)
+    EffCmd2DWaveLengthExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target)
         : EffCmdVector2Exec(data, state, target) {}
 };
 
 class EffCmd2DCycleExec : public EffCmdVector2Exec {
   public:
-    EffCmd2DCycleExec(const u8 *data, u32 *state, Vec2f *target)
+    EffCmd2DCycleExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target)
         : EffCmdVector2Exec(data, state, target) {}
 };
 
 class EffCmd2DAmplitudeExec : public EffCmdVector2Exec {
   public:
-    EffCmd2DAmplitudeExec(const u8 *data, u32 *state, Vec2f *target)
+    EffCmd2DAmplitudeExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target)
         : EffCmdVector2Exec(data, state, target) {}
 };
 
@@ -161,7 +161,7 @@ EffectShimmer::~EffectShimmer() {
     }
 }
 
-void EffectShimmer::ParseCommands() {
+void EffectShimmer::fn_8042AAB0() {
     while (m_cursor != 0) {
         if (m_tail != 0 && dynamic_cast<EffCmdWaitExec *>(m_tail) != 0) {
             return;
@@ -256,7 +256,7 @@ void EffectShimmer::ParseCommands() {
     }
 }
 
-void EffectShimmer::Update(float dt) {
+void EffectShimmer::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -275,12 +275,12 @@ void EffectShimmer::Update(float dt) {
         return;
     }
     fn_8042A5D0()->fn_8042A5C0(m_pool);
-    ParseCommands();
+    fn_8042AAB0();
     if (!(m_state & 1)) {
         EffectCommandExec *next;
         EffectCommandExec *exec = m_head;
         while (exec != 0) {
-            if (!exec->Exec(dt)) {
+            if (!exec->vf_0x0C(dt)) {
                 if (exec->m_prev != 0) {
                     exec->m_prev->m_next = exec->m_next;
                 }
@@ -305,7 +305,7 @@ void EffectShimmer::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    UpdateTransform(dt);
+    fn_80425C34(dt);
 }
 
 } // namespace System

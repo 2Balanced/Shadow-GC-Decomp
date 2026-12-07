@@ -52,7 +52,7 @@ InitAction::InitAction() {
 
 InitAction::~InitAction() {}
 
-void InitAction::Execute() {
+void InitAction::vf_0x08() {
     switch (lbl_805EFC20) {
     case 0:
         break;

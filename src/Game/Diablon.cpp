@@ -56,16 +56,16 @@ class Controller : public Task {
 };
 SIZE_ASSERT(Controller, 0x30);
 
-boost::shared_ptr<Diablon> Diablon::Create(Task *parent, int cameraSlot, DiablonParams *params) {
+boost::shared_ptr<Diablon> Diablon::fn_802D9B18(Task *parent, int cameraSlot, UnkDiablonParams_802D9B18 *params) {
     boost::shared_ptr<Diablon> diablon = boost::shared_ptr<Diablon>(new Diablon);
     diablon->m_cameraSlot = cameraSlot;
     diablon->m_params = params;
     diablon->m_self = diablon;
-    diablon->Setup(parent);
+    diablon->fn_802D9A34(parent);
     return diablon;
 }
 
-void Diablon::Setup(Task *parent) {
+void Diablon::fn_802D9A34(Task *parent) {
     boost::shared_ptr<Diablon> self = m_self.lock();
     field_0xCC = m_params->field_0x0;
     field_0xD0 = 0;
@@ -73,7 +73,7 @@ void Diablon::Setup(Task *parent) {
     new Executer(parent, self);
     new Effect(m_executer, self);
     m_fade.m_mode = 8;
-    m_executer->Start();
+    m_executer->fn_802DA06C();
 }
 
 Diablon::Diablon() : CharInfo(0xAC) {
@@ -87,7 +87,7 @@ Diablon::Diablon() : CharInfo(0xAC) {
 
 Diablon::~Diablon() {}
 
-void Diablon::PushCommand(CharCommand *command) {
+void Diablon::vf_0x10(CharCommand *command) {
     if (m_commandUnit.px != 0) {
         fn_801D9C0C(m_commandUnit, command);
     } else {

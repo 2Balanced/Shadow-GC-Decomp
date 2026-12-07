@@ -25,8 +25,8 @@ class UnkClumpUpdater_80015A7C;
 /* The boss's tuning values (struct name unknown; its constructor is out of line at 0x802E9FF0, in
  * Game/EggMeca511.cpp, and sets the defaults the three stages share). Offsets are from the start
  * of the struct; it sits at 0x74 in EggMecaVarParam. */
-struct EggMecaSettings {
-    EggMecaSettings();
+struct UnkEggMecaSettings_802E9FF0 {
+    UnkEggMecaSettings_802E9FF0();
 
     /* 0x000 */ float m_waitSpeed; /* the turn speeds of the modes (copied to m_turnSpeed) */
     /* 0x004 */ float m_dashSpeed;
@@ -108,7 +108,7 @@ class EggMecaVarParam : public BossVarParam {
     EggMecaVarParam();
     virtual ~EggMecaVarParam();
 
-    /* 0x074 */ EggMecaSettings m_settings;
+    /* 0x074 */ UnkEggMecaSettings_802E9FF0 m_settings;
     /* 0x194 */ Vec3f m_home; /* where the boss starts */
     /* 0x1A0 */ Vec3f m_start;
     /* 0x1AC */ u32 field_0x1AC;
@@ -209,7 +209,7 @@ class EggMecaCtrlUnit_ShockWave : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_ShockWave(EggMecaVarParam *param, int effect);
     virtual ~EggMecaCtrlUnit_ShockWave();
     virtual int Tick(float dt);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_8029FDCC(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x0C */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_collider;
     /* 0x14 */ float m_time;
@@ -224,9 +224,9 @@ class EggMecaCtrlUnit_RollUpper : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_RollUpper(EggMecaVarParam *param);
     virtual ~EggMecaCtrlUnit_RollUpper();
     virtual int Tick(float dt);
-    void OnMotion(_stMtnCallbackParam &param);
-    void Spring(float damping, float dt, float *angle, float *speed, const float *acceleration);
-    float Approach(float target, float angle, float step);
+    void fn_802A09D0(_stMtnCallbackParam &param);
+    void fn_802A08A0(float damping, float dt, float *angle, float *speed, const float *acceleration);
+    float fn_802A0828(float target, float angle, float step);
 
     /* 0x0C */ float m_dt;
     /* 0x10 */ float m_angle;
@@ -241,10 +241,10 @@ class EggMecaCtrlUnit_Bomb : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_Bomb(EggMecaVarParam *param, const Vec3f &center, float angle, float spin);
     virtual ~EggMecaCtrlUnit_Bomb();
     virtual int Tick(float dt);
-    void Spring(float damping, float dt, float *height, float *speed, const float *acceleration);
-    void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void UpdatePosition();
+    void fn_802A1288(float damping, float dt, float *height, float *speed, const float *acceleration);
+    void fn_802A137C(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A1380(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A13E4();
 
     /* 0x0C */ EggMecaVector m_center;
     /* 0x18 */ Vec3f m_prevPosition;
@@ -265,15 +265,15 @@ class EggMecaCtrlUnit_Laser : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_Laser(EggMecaVarParam *param, int index);
     virtual ~EggMecaCtrlUnit_Laser();
     virtual int Tick(float dt);
-    void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void UpdateBeam();
-    void Fire(bool attack);
+    void fn_802A2110(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A2114(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A2438();
+    void fn_802A2830(bool attack);
     void fn_802A3018(boost::shared_ptr<Effect::System::EffectElement> effect, bool attack);
     Vec3f fn_802A3070();
-    void Aim();
+    void fn_802A30B4();
     void fn_802A31A4();
-    void StopEffects();
+    void fn_802A3210();
 
     /* 0x0C */ Vec3f m_angles;
     /* 0x18 */ float m_sweep;
@@ -300,8 +300,8 @@ class EggMecaCtrlUnit_IronBall : public EggMecaCtrlUnit {
     virtual int Tick(float dt);
     bool fn_802A3490(const Vec3f *from, const Vec3f *to, Vec3f *velocity, float height,
                           float gravity);
-    void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A35D8(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A35DC(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x0C */ RpClump *m_clump;
     /* 0x10 */ RwFrame *m_frame;
@@ -326,7 +326,7 @@ class EggMecaCtrlUnit_DispEye : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_DispEye(EggMecaVarParam *param);
     virtual ~EggMecaCtrlUnit_DispEye();
     virtual int Tick(float dt);
-    void OnMotion(_stMtnCallbackParam &param);
+    void fn_802A4D44(_stMtnCallbackParam &param);
 
     /* 0x0C */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
     /* 0x14 */ UnkMotionCallback_802414D4 m_callback;
@@ -363,7 +363,7 @@ class EggMecaCtrlUnit_CheckMotionAttribute : public EggMecaCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_CheckMotionAttribute::Tick(dt);
     }
-    virtual void OnAttribute(u16 attribute, int value);
+    virtual void vf_0x10(u16 attribute, int value);
 };
 
 class EggMecaCtrlUnit_FixLookCharCamera : public EggMecaCtrlUnit,
@@ -374,7 +374,7 @@ class EggMecaCtrlUnit_FixLookCharCamera : public EggMecaCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 };
 
 /* The boss's turning toward its target. */
@@ -391,8 +391,8 @@ class EggMecaCtrlUnit_AttackCallback : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_AttackCallback(EggMecaVarParam *param);
     virtual ~EggMecaCtrlUnit_AttackCallback();
     virtual int Tick(float dt);
-    void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A6388(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802A634C(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 /* The update of the boss's target, distance and angle to it. */
@@ -411,10 +411,10 @@ class EggMecaModeCtrlUnit : public EggMecaCtrlUnit, public BossModeCtrlUnit {
     EggMecaModeCtrlUnit(EggMecaVarParam *owner);
     virtual ~EggMecaModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
-SIZE_ASSERT(EggMecaSettings, 0x120);
+SIZE_ASSERT(UnkEggMecaSettings_802E9FF0, 0x120);
 SIZE_ASSERT(EggMecaVarParam, 0x250);
 SIZE_ASSERT(EggMecaModeCtrlUnit, 0x28);
 SIZE_ASSERT(EggMecaCtrlUnit_AdjustCircleArea, 0x1C);

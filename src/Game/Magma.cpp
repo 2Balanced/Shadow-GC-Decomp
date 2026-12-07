@@ -52,20 +52,20 @@ class SetMagma : public Gadget {
   public:
     SetMagma(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetMagma();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8027B90C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement, parameters and switch id (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8027BA68(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info (name inferred). */
-    void UpdateModel();
+    void fn_8027BA1C();
     /* Moves towards the end height; true once it is there (name inferred). */
-    bool Move(float dt);
+    bool fn_8027B994(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805EABF0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -80,22 +80,22 @@ class SetMagma : public Gadget {
 };
 SIZE_ASSERT(SetMagma, 0x70);
 
-const char *SetMagma::s_taskName = "SetMagma";
+const char *SetMagma::lbl_805EABF0 = "SetMagma";
 
 SetMagma::SetMagma(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EABF0;
     m_chara = fn_8015CD90(0x7C, 4);
-    ReadPlacement(owner);
+    fn_8027BA68(owner);
     m_variant = m_params.model;
     m_model = fn_8015F800(1, "MAGMA.BIN");
     m_model->fn_80162A68(m_variant, 0);
     fn_80161FC8(m_model.get(), m_variant, m_chara);
-    UpdateModel();
+    fn_8027BA1C();
 }
 
 SetMagma::~SetMagma() {}
 
-void SetMagma::Behave(float dt) {
+void SetMagma::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -118,21 +118,21 @@ void SetMagma::Behave(float dt) {
         }
         break;
     case 2:
-        if (Move(dt)) {
+        if (fn_8027B994(dt)) {
             m_state = 3;
         }
-        UpdateModel();
+        fn_8027BA1C();
         break;
     case 3:
         break;
     }
 }
 
-void SetMagma::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetMagma::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 model = m_params.model;
 
-    ReadPlacement(owner);
-    UpdateModel();
+    fn_8027BA68(owner);
+    fn_8027BA1C();
     if (m_model.get() != 0 && model != m_params.model) {
         m_particle.reset();
         m_model->fn_80161880();
@@ -149,7 +149,7 @@ void SetMagma::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(fn_80020A20(segment, &start, &end), &lbl_805F06D8);
 }
 
-void SetMagma::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetMagma::fn_8027BA68(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -158,7 +158,7 @@ void SetMagma::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void SetMagma::UpdateModel() {
+void SetMagma::fn_8027BA1C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -166,7 +166,7 @@ void SetMagma::UpdateModel() {
     }
 }
 
-bool SetMagma::Move(float dt) {
+bool SetMagma::fn_8027B994(float dt) {
     if (m_params.y < 0.0f) {
         float end = m_start.y + m_params.y;
         m_chara->m_position.y -= m_params.speed * dt;
@@ -195,7 +195,7 @@ extern "C" void fn_8027B968(void) {
 
 extern "C" void fn_8027B964(void) {}
 
-void SetMagma::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetMagma::fn_8027B90C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetMagma(parent, owner);
 }
@@ -208,5 +208,5 @@ static GadgetParamDesc lbl_8054DBC0[] = {
 };
 
 GadgetClassDesc lbl_8054DC60 = {
-    "MAGMA", fn_8027B968, fn_8027B964, SetMagma::Instantiate, 0, 0, 0x1839, 1, 0, 10, lbl_8054DBC0,
+    "MAGMA", fn_8027B968, fn_8027B964, SetMagma::fn_8027B90C, 0, 0, 0x1839, 1, 0, 10, lbl_8054DBC0,
 };

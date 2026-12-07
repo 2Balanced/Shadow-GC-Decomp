@@ -44,7 +44,7 @@ class EffectElement;
 
 namespace Chao {
 namespace CSD {
-class CProject;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
 
@@ -106,7 +106,7 @@ SIZE_ASSERT(UnkManager_801E5E00, 0x10);
 /* The CSD project cache (see Game/AdvCsdCache.cpp). */
 struct UnkCsdCacheEntry_801E5F0C {
     /* 0x0 */ std::string m_name;
-    /* 0xC */ Chao::CSD::CProject *m_project;
+    /* 0xC */ Chao::CSD::UnkCProject_8003E808 *m_project;
 };
 SIZE_ASSERT(UnkCsdCacheEntry_801E5F0C, 0x10);
 
@@ -634,8 +634,8 @@ void fn_801E59C4(void) {
     fn_801E68A4();
     fn_801E67EC();
     fn_80170D8C();
-    FogTable::Get();
-    UnkCarResource_801B9950::GetInstance();
+    UnkFogTable_8016A108::fn_8016A4C8();
+    UnkCarResource_801B9950::fn_801B8828();
     fn_800289B0();
     fn_801E6500();
     fn_80013BC4();
@@ -713,13 +713,13 @@ void fn_801E59C4(void) {
     fn_8016F990();
     fn_80170D8C();
     fn_8009B6A0();
-    FogTable::Get();
+    UnkFogTable_8016A108::fn_8016A4C8();
     fn_8012D064();
     fn_801E6500();
     fn_801E6114();
     fn_8006D6A8();
     fn_801E265C();
-    UnkCarResource_801B9950::GetInstance();
+    UnkCarResource_801B9950::fn_801B8828();
     fn_800522A8();
 }
 

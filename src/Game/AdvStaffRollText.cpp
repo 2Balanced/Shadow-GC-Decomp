@@ -27,7 +27,7 @@ int fn_8048124C(RwStream *stream, void *data);
 
 /* The file system, a load request to it, and the release of loaded data (see Game/FogTable.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, FogRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkFogRequest_8016A108 *request, int arg2);
 void fn_80049B34(void *data);
 }
 
@@ -47,7 +47,7 @@ Text::Text(Context *context) {
     m_request.m_data = 0;
     m_request.m_size = 0;
     m_request.m_user = this;
-    m_request.m_callback = OnLoaded;
+    m_request.m_callback = fn_80343908;
     fn_80045044(fn_800371D8(), &m_request, 1);
 }
 
@@ -66,19 +66,19 @@ Text::~Text() {
     }
 }
 
-s32 Text::Update(Context *context) {
+s32 Text::fn_80343CA0(Context *context) {
     if (m_loaded != 0) {
         if (m_font == 0) {
-            m_font = new Font(context, m_textures);
+            m_font = new UnkFont_803424B0(context, m_textures);
         }
         return true;
     }
     return false;
 }
 
-void Text::Tick(Context *context) {}
+void Text::fn_80343C9C(Context *context) {}
 
-void Text::Draw(Context *context) {
+void Text::fn_803439D0(Context *context) {
     if (m_textures != 0) {
         /* Where the text goes for each layout. */
         fn_801E7410 positions[5] = {{320, 16}, {320, 16}, {32, 16}, {32, 16}, {320, 16}};
@@ -103,20 +103,20 @@ void Text::Draw(Context *context) {
         RwRGBA color;
         color = white;
         color.alpha = alpha;
-        m_font->SetOffset(position->x, position->y);
+        m_font->fn_80342DB8(position->x, position->y);
         m_font->fn_80342CDC();
-        m_font->SetColor(color);
+        m_font->fn_80342D7C(color);
         for (u32 i = 0; i < page->m_lineCount; i++) {
             if (page->m_lines[i].m_type == 1) {
                 color = yellow;
                 color.alpha = alpha;
-                m_font->SetColor(color);
+                m_font->fn_80342D7C(color);
             }
             m_font->fn_80342B94(&page->m_lines[i]);
             if (page->m_lines[i].m_type == 1) {
                 color = white;
                 color.alpha = alpha;
-                m_font->SetColor(color);
+                m_font->fn_80342D7C(color);
             }
         }
         lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, vertexAlpha);
@@ -126,7 +126,7 @@ void Text::Draw(Context *context) {
     }
 }
 
-void Text::OnLoaded(FogRequest *request) {
+void Text::fn_80343908(UnkFogRequest_8016A108 *request) {
     Text *text = (Text *)request->m_user;
     if (request->m_data != 0) {
         RwMemory memory;

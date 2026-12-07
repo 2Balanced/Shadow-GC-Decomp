@@ -10,7 +10,7 @@
  * METEOR_L (Game/Meteor.cpp) also spawns when it breaks. */
 
 /* The parameters of the METEOR_S owner record (names from its parameter table). */
-struct MeteorsParams {
+struct UnkMeteorsParams_8021FD54 {
     /* 0x00 */ float range;      /* "RANGE m" */
     /* 0x04 */ float speed;      /* "MOVE_SPD m/s" */
     /* 0x08 */ float directionX; /* "DIRECTION_X deg" */
@@ -20,13 +20,13 @@ struct MeteorsParams {
     /* 0x18 */ float spinY;      /* "ROT_SPD_Y deg/s" */
     /* 0x1C */ float lifeTime;   /* "LIFETIME s" */
 };
-SIZE_ASSERT(MeteorsParams, 0x20);
+SIZE_ASSERT(UnkMeteorsParams_8021FD54, 0x20);
 
 /* How a small meteor flies (struct name unknown; member names inferred): it waits until a character
  * comes within range, then flies along direction at speed, spinning, for lifeTime seconds. */
 struct UnkMeteorMotion_8021FCE4 {
     /* From the owner's parameters (metres and degrees). */
-    UnkMeteorMotion_8021FCE4(const MeteorsParams &params);
+    UnkMeteorMotion_8021FCE4(const UnkMeteorsParams_8021FD54 &params);
     UnkMeteorMotion_8021FCE4(const Vec3f &direction, Vec3f spin, float range, float speed,
                              float lifeTime);
     UnkMeteorMotion_8021FCE4(const UnkMeteorMotion_8021FCE4 &other);
@@ -51,7 +51,7 @@ class MeteorsTask : public Task {
     virtual ~MeteorsTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9938;
 
     /* 0x28 */ boost::shared_ptr<Meteors> m_meteors;
 };

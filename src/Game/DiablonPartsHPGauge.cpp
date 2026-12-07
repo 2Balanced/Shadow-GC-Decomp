@@ -41,7 +41,7 @@ class HPGauge : public PartsBase {
     virtual ~HPGauge();
     virtual void Tick(float dt);
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
+    static PartsBase *fn_802DA638(PartsBase *parent, const boost::shared_ptr<Diablon> &owner);
 
     /* 0x24 */ TGiHPGaugeBoss *m_gauge;
 };
@@ -65,7 +65,7 @@ void HPGauge::Tick(float dt) {
     }
 }
 
-PartsBase *HPGauge::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner) {
+PartsBase *HPGauge::fn_802DA638(PartsBase *parent, const boost::shared_ptr<Diablon> &owner) {
     return new HPGauge(parent, owner);
 }
 

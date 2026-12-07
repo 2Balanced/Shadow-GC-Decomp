@@ -95,9 +95,9 @@ struct UnkWorldEntry_8051D208 {
 extern UnkWorldEntry_8051D208 lbl_8051D208[];
 
 /* The number of alter egos (defined in Game/BlackDoom.cpp). */
-namespace BlackDoomData {
+namespace UnkBlackDoomData_805F81E8 {
 extern const s32 lbl_805F81E8;
-} // namespace BlackDoomData
+} // namespace UnkBlackDoomData_805F81E8
 
 extern "C" {
 /* Effects (see BlackDoomCtrlUnit.cpp). */
@@ -200,7 +200,7 @@ enum {
 BlackDoomCtrlUnit_AlterEgo::BlackDoomCtrlUnit_AlterEgo(BlackDoomVarParam *param)
     : BossCtrlUnit(param), BlackDoomCtrlUnit(param) {
     m_kind = 2;
-    if (m_owner->field_0x184 >= BlackDoomData::lbl_805F81E8) {
+    if (m_owner->field_0x184 >= UnkBlackDoomData_805F81E8::lbl_805F81E8) {
         m_index = -1;
         return;
     }
@@ -335,8 +335,8 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
                         &Ref(Sub(m_owner->m_attacks[m_index - 1].m_position,
                                  fn_8040CDA8(&Ref(fn_8040CEE8(&offset)), distance))));
         }
-        Turn(dt);
-        UpdateMotion(dt);
+        fn_802BF7E8(dt);
+        fn_802BF6E4(dt);
         break;
     case ALTER_EGO_DISK: {
         if (!IsPlaying(m_motion, m_owner->m_motionBase + 1)) {
@@ -386,8 +386,8 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
                 }
             }
         }
-        Turn(dt);
-        UpdateMotion(dt);
+        fn_802BF7E8(dt);
+        fn_802BF6E4(dt);
         if (fn_80416F28(m_motion, 0, 3, 1)) {
             boost::shared_ptr<EffectElement> effect;
             for (int i = 0; i < 2; i++) {
@@ -458,8 +458,8 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
             m_point = 5.0f * fn_8040EE90();
             m_timer = m_owner->m_settings.m_meteorInterval;
         }
-        Turn(dt);
-        UpdateMotion(dt);
+        fn_802BF7E8(dt);
+        fn_802BF6E4(dt);
         break;
     }
     case ALTER_EGO_BOOMERANG: {
@@ -496,8 +496,8 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
             }
             m_attribute = 0;
         }
-        Turn(dt);
-        UpdateMotion(dt);
+        fn_802BF7E8(dt);
+        fn_802BF6E4(dt);
         if (fn_80416F28(m_motion, 0, 3, 1)) {
             m_owner->m_attacks[m_index].m_state = ALTER_EGO_FADE_OUT;
         }
@@ -528,7 +528,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
 }
 
 /* Turns the alter ego towards where the boss aims. */
-void BlackDoomCtrlUnit_AlterEgo::Turn(float dt) {
+void BlackDoomCtrlUnit_AlterEgo::fn_802BF7E8(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &Ref(Sub(m_owner->m_testDestination,
                                   m_owner->m_attacks[m_index].m_position)));
@@ -549,7 +549,7 @@ void BlackDoomCtrlUnit_AlterEgo::Turn(float dt) {
 }
 
 /* Places the model and advances its motion, keeping the motion's attribute 0x5000. */
-void BlackDoomCtrlUnit_AlterEgo::UpdateMotion(float dt) {
+void BlackDoomCtrlUnit_AlterEgo::fn_802BF6E4(float dt) {
     Vec3f position;
     position.x = m_owner->m_attacks[m_index].m_position.x;
     position.y = m_owner->m_attacks[m_index].m_position.y;

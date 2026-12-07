@@ -99,22 +99,22 @@ class CatchStick : public Gadget {
   public:
     CatchStick(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CatchStick();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800F4B04(UnkPlacement_800C9CD0 *owner);
 
     /* The collider's callback (name inferred). */
-    void OnColliDetect(GadgetColliDetectArgs &args);
+    void fn_800F4B60(GadgetColliDetectArgs &args);
     /* The command unit's callback; it ignores every command (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_800F4CE0(CharCommand &command);
     /* Places the line at the character info's position and rotation (name inferred). */
-    void UpdateLine();
+    void fn_800F4CE4();
     /* Copies the owner's position, rotation and length (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800F4DD8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E54D8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -126,19 +126,19 @@ class CatchStick : public Gadget {
 SIZE_ASSERT(CatchStick, 0x50);
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct CatchStickHitContext {
-    CatchStickHitContext() {}
+struct UnkCatchStickHitContext_800F4C4C {
+    UnkCatchStickHitContext_800F4C4C() {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ boost::weak_ptr<Line> m_line;
 };
-SIZE_ASSERT(CatchStickHitContext, 0x10);
+SIZE_ASSERT(UnkCatchStickHitContext_800F4C4C, 0x10);
 
 /* Hands the stick's line to a player whose two parts are close enough to it (name inferred).
  * Retail emits it after the constructor and its template instances, so it is defined before the
  * constructor. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    CatchStickHitContext *context = static_cast<CatchStickHitContext *>(user);
+static void fn_800F5FAC(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkCatchStickHitContext_800F4C4C *context = static_cast<UnkCatchStickHitContext_800F4C4C *>(user);
 
     if (hit.get() != 0 && context != 0) {
         Player::PlayerBase *player = dynamic_cast<Player::PlayerBase *>(hit.get());
@@ -167,55 +167,55 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
                     return;
                 }
             }
-            hit->PushCommand(new Player::TouchLineCommand(context->m_chara, context->m_line, 4));
+            hit->vf_0x10(new Player::TouchLineCommand(context->m_chara, context->m_line, 4));
         }
     }
 }
 
 /* Defined after HitCharacter: retail places the Player RTTI records HitCharacter's dynamic_cast
  * emits (and their names) before s_taskName and its string. */
-const char *CatchStick::s_taskName = "CatchStick";
+const char *CatchStick::lbl_805E54D8 = "CatchStick";
 
 CatchStick::CatchStick(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E54D8;
     m_chara = fn_8015CD90(0x38, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&CatchStick::OnCommand, this, _1)));
-    LoadFromOwner(m_owner);
+                    boost::bind(&CatchStick::fn_800F4CE0, this, _1)));
+    fn_800F4DD8(m_owner);
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C78D4(fn_80021B08(), m_chara, 0x40000, 10, 0, 0.5f * m_length, 2.0f, &lbl_805E07A0,
                     &lbl_805E07B8, 0);
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(m_handle.get(), boost::bind(&CatchStick::OnColliDetect, this, _1));
+    fn_800F5980(m_handle.get(), boost::bind(&CatchStick::fn_800F4B60, this, _1));
     m_line = boost::shared_ptr<Line>(new Line());
-    UpdateLine();
+    fn_800F4CE4();
 }
 
 CatchStick::~CatchStick() {}
 
-void CatchStick::Behave(float dt) {
+void CatchStick::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 }
 
-void CatchStick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateLine();
+void CatchStick::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800F4DD8(owner);
+    fn_800F4CE4();
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetSize(2.0f, 0.0f, 0.5f * m_length, -2);
+        m_handle->m_collider->vf_0x48(2.0f, 0.0f, 0.5f * m_length, -2);
         fn_8015BE64(m_handle.get());
         fn_802E0B58(m_line.get(), &lbl_805F06D8);
     }
 }
 
-void CatchStick::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void CatchStick::fn_800F4DD8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_length, sizeof(m_length));
 }
 
-void CatchStick::UpdateLine() {
+void CatchStick::fn_800F4CE4() {
     Mtx34f matrix;
     Vec3f start(0.0f, 0.0f, 1.0f);
     Vec3f end(0.0f, 0.0f, -1.0f);
@@ -230,21 +230,21 @@ void CatchStick::UpdateLine() {
     fn_800091D0(&m_line->m_end, &(const Vec3f &)fn_8040B67C(&matrix, &end));
 }
 
-void CatchStick::OnCommand(CharCommand &command) {}
+void CatchStick::fn_800F4CE0(CharCommand &command) {}
 
-void CatchStick::OnColliDetect(GadgetColliDetectArgs &args) {
-    CatchStickHitContext context;
+void CatchStick::fn_800F4B60(GadgetColliDetectArgs &args) {
+    UnkCatchStickHitContext_800F4C4C context;
 
     context.m_chara = m_chara;
     context.m_line = m_line;
-    fn_8015AE44(args, HitCharacter, &context);
+    fn_8015AE44(args, fn_800F5FAC, &context);
 }
 
 extern "C" void fn_800F4B5C(void) {}
 
 extern "C" void fn_800F4B58(void) {}
 
-void CatchStick::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CatchStick::fn_800F4B04(UnkPlacement_800C9CD0 *owner) {
     new CatchStick(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -254,5 +254,5 @@ static GadgetParamDesc lbl_80525228[] = {
 };
 
 GadgetClassDesc lbl_80525278 = {
-    "CATCHSTICK", fn_800F4B5C, fn_800F4B58, CatchStick::Instantiate, 0, 0, 0x5A, 1, 0, 10, lbl_80525228,
+    "CATCHSTICK", fn_800F4B5C, fn_800F4B58, CatchStick::fn_800F4B04, 0, 0, 0x5A, 1, 0, 10, lbl_80525228,
 };

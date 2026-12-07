@@ -73,14 +73,14 @@ static UnkBossTargetEntry lbl_805598EC[2] = {
 static UnkBossDef lbl_80559904 = {6, 0x10, 0x13, 1, 2, lbl_80559880, lbl_805598EC, 0};
 
 /* EGG_MECA_0411 has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_80559924[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_802EA8DC();
+static void fn_802EA8AC();
+static void fn_802EA80C(UnkPlacement_800C9CD0 *owner);
 static void fn_802EA808();
 
 /* The EGG_MECA_0411 type record (a central table references it); laid out as the other bosses'. */
@@ -100,7 +100,7 @@ struct EggMeca411TypeInfo {
 SIZE_ASSERT(EggMeca411TypeInfo, 0x24);
 
 EggMeca411TypeInfo lbl_8055994C = {
-    "EGG_MECA_0411", Load, Unload, Instantiate, fn_802EA808, 0, 0xBA, 2, 0, 0xA, s_params,
+    "EGG_MECA_0411", fn_802EA8DC, fn_802EA8AC, fn_802EA80C, fn_802EA808, 0, 0xBA, 2, 0, 0xA, lbl_80559924,
 };
 
 /* EggMeca411 (class name from RTTI; vtable at 0x80559990): the boss task. */
@@ -108,20 +108,20 @@ class EggMeca411 : public BossRootTask {
   public:
     EggMeca411(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~EggMeca411();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ EggMecaVarParam m_param;
 };
 SIZE_ASSERT(EggMeca411, 0x288);
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_802EA8DC() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/EggMecaOne.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_802EA8AC() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
@@ -130,14 +130,14 @@ EggMeca411::EggMeca411(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag)
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_802EA80C(UnkPlacement_800C9CD0 *owner) {
     new EggMeca411(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
 /* The type record's callback at 0x10 (meaning unknown). */
 static void fn_802EA808() {}
 
-void EggMeca411::Init() {
+void EggMeca411::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_80559904;
     new BossCtrl(this, &m_param);

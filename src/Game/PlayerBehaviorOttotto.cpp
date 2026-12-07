@@ -36,12 +36,12 @@ class Ottotto : public Behavior {
     Ottotto(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Ottotto();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
-    virtual void Update(float dt);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_8008BC5C(const boost::shared_ptr<PlayerBase> &player);
 
     /* 0x1C */ s32 m_step; /* 0 until the voice has played */
 };
@@ -55,21 +55,21 @@ bool Ottotto::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Ottotto::Enter(int prevId, const InitializeArgs &args) {
+void Ottotto::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_80076CA8(m_player.get()->m_stateBits, 2);
     m_player.get()->m_motion->vf_0x10(0xB, 0.0f);
     m_step = 0;
 }
 
-void Ottotto::Leave(int nextId) {
+void Ottotto::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
 }
 
-void Ottotto::Update(float dt) {
+void Ottotto::vf_0x1C(float dt) {
     switch (m_step) {
     case 0:
-        m_player.get()->m_sound->StopVoice(0x15);
+        m_player.get()->m_sound->vf_0x14(0x15);
         m_step++;
         break;
     }
@@ -80,7 +80,7 @@ void Ottotto::Update(float dt) {
     }
 }
 
-Behavior *Ottotto::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Ottotto::fn_8008BC5C(const boost::shared_ptr<PlayerBase> &player) {
     return new Ottotto(player);
 }
 
@@ -89,4 +89,4 @@ Behavior *Ottotto::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds Ottotto by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0988 = {
-    Player::Behavior::Ottotto::Create, 0, 0};
+    Player::Behavior::Ottotto::fn_8008BC5C, 0, 0};

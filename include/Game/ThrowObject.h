@@ -39,15 +39,15 @@ class ThrowObject : public Task {
     virtual void Tick(float dt);
     /* Called when the object has flown its range, and when it hits something (0x8027CD7C and
      * 0x8027CD78 do nothing). */
-    virtual void OnRangeEnd();
-    virtual void OnHit();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
 
     /* The character that threw it (0x8027CD50). */
     boost::weak_ptr<CharInfo> fn_8027CD50();
     /* Where it is (0x8027CE48). */
-    ThrowObjectPosition GetPosition();
+    ThrowObjectPosition fn_8027CE48();
     /* Shows effect id along the flight (0x8027CD80). */
-    void SetEffect(int id);
+    void fn_8027CD80(int id);
 
     /* 0x28 */ boost::scoped_ptr<ThrowObjectImpl> m_impl;
     /* 0x2C */ u32 field_0x2C;

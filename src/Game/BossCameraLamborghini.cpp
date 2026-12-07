@@ -72,22 +72,22 @@ class LamborghiniImpl {
     ~LamborghiniImpl();
 
     /* Puts the camera mode on the stage camera, with blend if given (name inferred). */
-    void Start(const UnkCameraBlend_8000B2C0 *blend);
+    void fn_8031AAF4(const UnkCameraBlend_8000B2C0 *blend);
     /* Withdraws the camera mode (name inferred). */
     void Stop() {
         fn_801CEAD4(&m_handle);
     }
     /* Moves both points on by dt (name inferred). */
-    void Tick(float dt);
+    void fn_8031A410(float dt);
     void Step(float dt) {
-        Tick(dt);
+        fn_8031A410(dt);
     }
 
     /* The offsets and ranges the points follow their characters within (names inferred). */
     void fn_8031AAB4(const Vec3f *offset);
     void fn_8031AA60(const Vec3f *offset);
-    void fn_8031AAA0(const Vec2f *range);
-    void fn_8031AA4C(const Vec2f *range);
+    void fn_8031AAA0(const UnkVec2f_8000A9E8 *range);
+    void fn_8031AA4C(const UnkVec2f_8000A9E8 *range);
     /* The pitch limits of the boss seen from the player (names inferred). */
     // fn_8031A058: set pitch limits
     void fn_8031A058(float min, float max) {
@@ -96,16 +96,16 @@ class LamborghiniImpl {
     }
 
     /* Where a point following chara goes from current (names inferred). */
-    Fn8040CopyVector3 Follow(const Vec3f &current, const boost::weak_ptr<CharInfo> &chara,
-                             const Vec3f &offset, const Vec2f &range);
+    Fn8040CopyVector3 fn_8031A89C(const Vec3f &current, const boost::weak_ptr<CharInfo> &chara,
+                             const Vec3f &offset, const UnkVec2f_8000A9E8 &range);
     // fn_8031A95C: limit
     Fn8040CopyVector3 fn_8031A95C(const Vec3f &current, const Vec3f &target,
-                            const Vec2f &range);
+                            const UnkVec2f_8000A9E8 &range);
 
     /* The camera mode's events (names inferred). */
-    void OnSwitchIn(CameraModeUser::SwitchEventArgs &args);
-    void OnSwitchOut(CameraModeUser::SwitchEventArgs &args);
-    void OnUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_8031A36C(CameraModeUser::SwitchEventArgs &args);
+    void fn_8031A368(CameraModeUser::SwitchEventArgs &args);
+    void fn_8031A2C0(CameraModeUser::UpdateEventArgs &args);
 
     /* 0x00 */ boost::weak_ptr<PJSCamera::ExternalCameraRequest> m_handle;
     /* 0x08 */ boost::shared_ptr<CameraModeUser> m_mode;
@@ -119,8 +119,8 @@ class LamborghiniImpl {
     /* 0x5C */ Vec3f m_bossOffset2; /* set with m_bossOffset (meaning unknown) */
     /* 0x68 */ u8 m_turning;
     /* 0x6C */ float m_turnSign;
-    /* 0x70 */ Vec2f m_playerRange; /* x: distance, y: height */
-    /* 0x78 */ Vec2f m_bossRange;
+    /* 0x70 */ UnkVec2f_8000A9E8 m_playerRange; /* x: distance, y: height */
+    /* 0x78 */ UnkVec2f_8000A9E8 m_bossRange;
     /* 0x80 */ float m_minPitch;
     /* 0x84 */ float m_maxPitch;
     /* 0x88 */ float m_distance;
@@ -160,9 +160,9 @@ class UnkCameraCtrl_8031A268 {
 SIZE_ASSERT(UnkCameraCtrl_8031A268, 0x4);
 
 extern "C" {
-void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value);
+void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value);
 void fn_8031A0C4(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value);
-void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value);
+void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value);
 void fn_8031A10C(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value);
 void fn_8031A130(UnkCameraCtrl_8031A268 *ctrl, float dt);
 void fn_8031A164(UnkCameraCtrl_8031A268 *ctrl);
@@ -181,13 +181,13 @@ LamborghiniImpl::LamborghiniImpl(const boost::weak_ptr<CharInfo> &player,
     m_mode = fn_80009704(0, 0);
     fn_800A6A24(&m_mode.get()->m_onSwitch,
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&LamborghiniImpl::OnSwitchIn, this, _1)));
+                    boost::bind(&LamborghiniImpl::fn_8031A36C, this, _1)));
     fn_800A673C(&m_mode.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&LamborghiniImpl::OnUpdate, this, _1)));
+                    boost::bind(&LamborghiniImpl::fn_8031A2C0, this, _1)));
     fn_800A6A24(reinterpret_cast<CameraModeUser::SwitchCallback *>(m_mode.get()->field_0xB8),
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&LamborghiniImpl::OnSwitchOut, this, _1)));
+                    boost::bind(&LamborghiniImpl::fn_8031A368, this, _1)));
     fn_8040CE60(&m_playerOffset);
     fn_8040CE60(&m_playerOffset2);
     fn_8040CE60(&m_bossOffset);
@@ -207,7 +207,7 @@ LamborghiniImpl::LamborghiniImpl(const boost::weak_ptr<CharInfo> &player,
 
 LamborghiniImpl::~LamborghiniImpl() {}
 
-void LamborghiniImpl::Start(const UnkCameraBlend_8000B2C0 *blend) {
+void LamborghiniImpl::fn_8031AAF4(const UnkCameraBlend_8000B2C0 *blend) {
     if (m_handle.expired()) {
         if (blend != 0) {
             m_handle = fn_801CED24(boost::shared_ptr<CameraMode>(m_mode), 0, 4, (int)blend, 0, 0, 0);
@@ -224,7 +224,7 @@ void LamborghiniImpl::fn_8031AAB4(const Vec3f *offset) {
 }
 
 // fn_8031AAA0: set player range
-void LamborghiniImpl::fn_8031AAA0(const Vec2f *range) {
+void LamborghiniImpl::fn_8031AAA0(const UnkVec2f_8000A9E8 *range) {
     m_playerRange = *range;
 }
 
@@ -235,12 +235,12 @@ void LamborghiniImpl::fn_8031AA60(const Vec3f *offset) {
 }
 
 // fn_8031AA4C: set boss range
-void LamborghiniImpl::fn_8031AA4C(const Vec2f *range) {
+void LamborghiniImpl::fn_8031AA4C(const UnkVec2f_8000A9E8 *range) {
     m_bossRange = *range;
 }
 
 Fn8040CopyVector3 LamborghiniImpl::fn_8031A95C(const Vec3f &current, const Vec3f &target,
-                                         const Vec2f &range) {
+                                         const UnkVec2f_8000A9E8 &range) {
     Vec3f result;
     fn_800091EC(&result, &current);
     result.y = fn_80070460(result.y, target.y - range.y, target.y + range.y);
@@ -254,9 +254,9 @@ Fn8040CopyVector3 LamborghiniImpl::fn_8031A95C(const Vec3f &current, const Vec3f
     return reinterpret_cast<const Fn8040CopyVector3 &>(result);
 }
 
-Fn8040CopyVector3 LamborghiniImpl::Follow(const Vec3f &current,
+Fn8040CopyVector3 LamborghiniImpl::fn_8031A89C(const Vec3f &current,
                                           const boost::weak_ptr<CharInfo> &chara,
-                                          const Vec3f &offset, const Vec2f &range) {
+                                          const Vec3f &offset, const UnkVec2f_8000A9E8 &range) {
     if (chara.expired()) {
         return reinterpret_cast<const Fn8040CopyVector3 &>(current);
     }
@@ -266,20 +266,20 @@ Fn8040CopyVector3 LamborghiniImpl::Follow(const Vec3f &current,
     return fn_8031A95C(current, target, range);
 }
 
-void LamborghiniImpl::Tick(float dt) {
+void LamborghiniImpl::fn_8031A410(float dt) {
     if (m_boss.expired() || m_player.expired()) {
         Stop();
         return;
     }
     Vec3f player;
-    fn_800091EC(&player, &(const Vec3f &)Follow(m_playerPoint, m_player, m_playerOffset,
+    fn_800091EC(&player, &(const Vec3f &)fn_8031A89C(m_playerPoint, m_player, m_playerOffset,
                                                         m_playerRange));
     Vec3f move;
     fn_800091EC(&move,
                 &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&player, &m_playerPoint));
     Vec3f boss;
     fn_800091EC(&boss, &(const Vec3f &)fn_8040CDD0(&m_bossPoint, &move));
-    fn_800091D0(&boss, &(const Vec3f &)Follow(boss, m_boss, m_bossOffset, m_bossRange));
+    fn_800091D0(&boss, &(const Vec3f &)fn_8031A89C(boss, m_boss, m_bossOffset, m_bossRange));
     Vec3f oldOffset;
     fn_800091EC(&oldOffset,
                 &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_bossPoint, &m_playerPoint));
@@ -359,7 +359,7 @@ void LamborghiniImpl::Tick(float dt) {
     }
 }
 
-void LamborghiniImpl::OnSwitchIn(CameraModeUser::SwitchEventArgs &args) {
+void LamborghiniImpl::fn_8031A36C(CameraModeUser::SwitchEventArgs &args) {
     if (!m_player.expired()) {
         fn_800091D0(&m_playerPoint, &m_player.lock()->m_position);
     }
@@ -367,12 +367,12 @@ void LamborghiniImpl::OnSwitchIn(CameraModeUser::SwitchEventArgs &args) {
         fn_800091D0(&m_bossPoint, &m_boss.lock()->m_position);
     }
     m_turning = 0;
-    Tick(0.0f);
+    fn_8031A410(0.0f);
 }
 
-void LamborghiniImpl::OnSwitchOut(CameraModeUser::SwitchEventArgs &args) {}
+void LamborghiniImpl::fn_8031A368(CameraModeUser::SwitchEventArgs &args) {}
 
-void LamborghiniImpl::OnUpdate(CameraModeUser::UpdateEventArgs &args) {
+void LamborghiniImpl::fn_8031A2C0(CameraModeUser::UpdateEventArgs &args) {
     Vec3f target;
     fn_800091EC(&target, &m_bossPoint);
     Vec3f eye;
@@ -407,7 +407,7 @@ extern "C" UnkCameraCtrl_8031A268 *fn_8031A1AC(UnkCameraCtrl_8031A268 *ctrl, int
 }
 
 extern "C" void fn_8031A188(UnkCameraCtrl_8031A268 *ctrl, const UnkCameraBlend_8000B2C0 *blend) {
-    ctrl->m_impl.get()->Start(blend);
+    ctrl->m_impl.get()->fn_8031AAF4(blend);
 }
 
 extern "C" void fn_8031A164(UnkCameraCtrl_8031A268 *ctrl) {
@@ -422,7 +422,7 @@ extern "C" void fn_8031A10C(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value) {
     ctrl->m_impl.get()->fn_8031AAB4(value);
 }
 
-extern "C" void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value) {
+extern "C" void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value) {
     ctrl->m_impl.get()->fn_8031AAA0(value);
 }
 
@@ -430,7 +430,7 @@ extern "C" void fn_8031A0C4(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value) {
     ctrl->m_impl.get()->fn_8031AA60(value);
 }
 
-extern "C" void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value) {
+extern "C" void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const UnkVec2f_8000A9E8 *value) {
     ctrl->m_impl.get()->fn_8031AA4C(value);
 }
 

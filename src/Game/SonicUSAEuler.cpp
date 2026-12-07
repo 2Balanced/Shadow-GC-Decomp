@@ -69,8 +69,8 @@ bool fn_8000A950(float x);            /* whether x is about zero */
 Fn8040CopyVector3 fn_80016284(const Vec3f &v);
 float fn_8040C168(const Mtx34f *m, int row, int column);
 float *fn_8040C17C(Mtx34f *m, int row, int column);
-Quatf fn_8040C55C(const Mtx34f *m);
-UnkEulerMatrix_8040FEBC fn_8040B228(const Quatf &q);
+UnkQuatf_801B1DD4 fn_8040C55C(const Mtx34f *m);
+UnkEulerMatrix_8040FEBC fn_8040B228(const UnkQuatf_801B1DD4 &q);
 Fn8040CopyVector3 fn_8040B67C(const Mtx34f *m, const Vec3f *v);
 Fn8040CopyVector3 fn_8040CFB8(const Vec3f &a, const Vec3f &b);
 Fn8040CopyVector3 fn_8040CEE8(const Vec3f &v);
@@ -84,8 +84,8 @@ Fn8040CopyVector3 fn_8040D044(const Vec3f &v, float angle);
 Fn8040CopyVector3 fn_8040D0AC(const Vec3f &v, float angle);
 Fn8040CopyVector3 fn_8040D118(const Vec3f &v, float angle);
 
-Quatf fn_804102F4(const Vec3f *angles, int order);
-Vec3f fn_80410204(const Quatf &q, int order);
+UnkQuatf_801B1DD4 fn_804102F4(const Vec3f *angles, int order);
+Vec3f fn_80410204(const UnkQuatf_801B1DD4 &q, int order);
 Fn8040CopyVector3 fn_80410098(const Vec3f *v, const Vec3f *angles, int order);
 UnkEulerMatrix_8040FEBC fn_8040FFBC(const Mtx34f *m, const Vec3f *angles, int order);
 UnkEulerMatrix_8040FEBC fn_8040FEBC(const Mtx34f *m, const Vec3f *angles, int order);
@@ -99,15 +99,15 @@ void fn_8040FA20(Mtx34f *m, const Vec3f *translation);
 void fn_8040F990(Fn8040CopyVector3 *along, Fn8040CopyVector3 *across, const Vec3f *v, const Vec3f *normal);
 float fn_8040F8FC(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040F7F8(const Vec3f *direction);
-Vec2f fn_8040F760(const Vec3f *direction);
-Vec2f fn_8040F664(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F664(const Vec3f *direction);
 Vec3f fn_8040F5F4(const Vec3f *a, const Vec3f *b, int kind);
 Vec3f fn_8040F450(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040F364(const Vec3f *direction, const Vec3f *up);
 }
 
 /* The quaternion of Euler angles in an axis order. */
-Quatf fn_804102F4(const Vec3f *angles, int order) {
+UnkQuatf_801B1DD4 fn_804102F4(const Vec3f *angles, int order) {
     UnkEulerMatrix_8040FEBC m(lbl_805E0720);
     switch (order) {
     case 0:
@@ -126,11 +126,11 @@ Quatf fn_804102F4(const Vec3f *angles, int order) {
         fn_8040B80C(&m, angles->z);
         break;
     }
-    return Quatf(fn_8040C55C(&m));
+    return UnkQuatf_801B1DD4(fn_8040C55C(&m));
 }
 
 /* The Euler angles of a quaternion (only the order 2 is supported). */
-Vec3f fn_80410204(const Quatf &q, int order) {
+Vec3f fn_80410204(const UnkQuatf_801B1DD4 &q, int order) {
     UnkEulerMatrix_8040FEBC m(fn_8040B228(q));
     Vec3f up;
     Vec3f forward;
@@ -326,15 +326,15 @@ Vec3f fn_8040F7F8(const Vec3f *direction) {
 }
 
 /* The pitch and yaw of a direction (looking down -z). */
-Vec2f fn_8040F760(const Vec3f *direction) {
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction) {
     float length = fn_8000FEE4(direction->x * direction->x + direction->z * direction->z);
     float yaw = fn_80016260(-direction->x, -direction->z);
     float pitch = fn_80016260(direction->y, length);
-    return Vec2f(pitch, yaw);
+    return UnkVec2f_8000A9E8(pitch, yaw);
 }
 
 /* The pitch and yaw of a direction. */
-Vec2f fn_8040F664(const Vec3f *direction) {
+UnkVec2f_8000A9E8 fn_8040F664(const Vec3f *direction) {
     float yaw = fn_80016260(direction->x, direction->z);
     float t;
     float pitch;
@@ -348,7 +348,7 @@ Vec2f fn_8040F664(const Vec3f *direction) {
     if (t < 0.0f) {
         pitch += pitch < 0.0f ? lbl_805FAD38 : -lbl_805FAD38;
     }
-    return Vec2f(pitch, yaw);
+    return UnkVec2f_8000A9E8(pitch, yaw);
 }
 
 Vec3f fn_8040F5F4(const Vec3f *a, const Vec3f *b, int kind) {

@@ -54,7 +54,7 @@ class UnkEffectPool_8042A344;
 class EffectLocus : public EffectElement {
   public:
     virtual ~EffectLocus();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
 #ifdef EFFECT_ELEMENT_FULL
     /* A trail effect (Game/EffectLocus.cpp): it samples its matrix at a fixed rate into a list of
@@ -102,8 +102,8 @@ class EffectShimmerRW3 : public ::Effect::System::EffectShimmer {
                      ::Effect::System::EffectLaunchInfo *info,
                      ::Effect::System::EffectManager *manager);
     virtual ~EffectShimmerRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
 #ifdef EFFECT_ELEMENT_FULL
     /* The members below are Game/EffectShimmerRW3.cpp's (names inferred). */
@@ -150,9 +150,9 @@ class EffectLensFlareRW3 : public ::Effect::System::EffectLensFlare {
                        ::Effect::System::EffectLaunchInfo *info,
                        ::Effect::System::EffectManager *manager);
     virtual ~EffectLensFlareRW3();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
     /* Draws nothing (0x801D0F54). */
-    virtual void Draw() {}
+    virtual void vf_0x10() {}
 
 #ifdef EFFECT_ELEMENT_FULL
     /* 0x108 */ UnkLensFlareParam_8043232C m_startParam; /* the manager's, when it was launched */
@@ -169,8 +169,8 @@ class EffectLocusRW3 : public ::Effect::System::EffectLocus {
                    ::Effect::System::EffectLaunchInfo *info,
                    ::Effect::System::EffectManager *manager);
     virtual ~EffectLocusRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Fills m_vertices from the trail's points (0x80439B18, Game/EffectLocusRW3.cpp). */
@@ -194,8 +194,8 @@ class EffectRayRW3 : public ::Effect::System::EffectRay {
                  ::Effect::System::EffectLaunchInfo *info,
                  ::Effect::System::EffectManager *manager);
     virtual ~EffectRayRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
 #ifdef EFFECT_ELEMENT_FULL
     /* 0x134 */ struct UnkRayVertex_8042C820 *m_vertices; /* four RenderWare vertices per ray */
@@ -229,8 +229,8 @@ class EffectParticleRW3 : public ::Effect::System::EffectParticle {
                       ::Effect::System::EffectLaunchInfo *info,
                       ::Effect::System::EffectManager *manager);
     virtual ~EffectParticleRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
     /* 0x13C */ void *m_model;     /* the particles' RenderWare model data (a PTank atomic) */
     /* 0x140 */ RwFrame *m_frame;  /* its frame */
@@ -245,8 +245,8 @@ class EffectObjectRW3 : public ::Effect::System::EffectObject {
                     ::Effect::System::EffectLaunchInfo *info,
                     ::Effect::System::EffectManager *manager);
     virtual ~EffectObjectRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
     /* 0x124 */ void *m_clump;   /* the model (a RenderWare clump) */
     /* 0x128 */ void *m_uvAnim;  /* its UV animation, if any */
@@ -263,8 +263,8 @@ class EffectParticle3DRW3 : public ::Effect::System::EffectParticle {
                         ::Effect::System::EffectLaunchInfo *info,
                         ::Effect::System::EffectManager *manager);
     virtual ~EffectParticle3DRW3();
-    virtual void Update(float dt);
-    virtual void Draw();
+    virtual void vf_0x0C(float dt);
+    virtual void vf_0x10();
 
     /* 0x13C */ void *m_model;   /* the particles' RenderWare model data: a copy of the clump or
                                 * four vertices per particle */
@@ -307,7 +307,7 @@ class EffectLocusUSA : public ::Effect::RW3::EffectLocusRW3 {
                    ::Effect::System::EffectLaunchInfo *info,
                    ::Effect::System::EffectManager *manager);
     virtual ~EffectLocusUSA() {}
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x17C */ s32 m_shownDrawPass; /* the draw pass to go back to when shown (inferred) */
 };
@@ -319,7 +319,7 @@ class EffectRayUSA : public ::Effect::RW3::EffectRayRW3 {
                  ::Effect::System::EffectLaunchInfo *info,
                  ::Effect::System::EffectManager *manager);
     virtual ~EffectRayUSA() {}
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x138 */ s32 m_shownDrawPass; /* as EffectParticleUSA's */
 };
@@ -347,7 +347,7 @@ class EffectParticleUSA : public ::Effect::RW3::EffectParticleRW3 {
 #else
     virtual ~EffectParticleUSA() {}
 #endif
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x148 */ s32 m_shownDrawPass; /* the draw pass to go back to when shown (inferred) */
 };
@@ -359,7 +359,7 @@ class EffectObjectUSA : public ::Effect::RW3::EffectObjectRW3 {
                     ::Effect::System::EffectLaunchInfo *info,
                     ::Effect::System::EffectManager *manager);
     virtual ~EffectObjectUSA() {}
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x134 */ UnkClumpFade_80027D5C m_fade; /* the model's colour (Game/EffectObjectUSA.cpp) */
 };
@@ -371,7 +371,7 @@ class EffectParticle3DUSA : public ::Effect::RW3::EffectParticle3DRW3 {
                         ::Effect::System::EffectLaunchInfo *info,
                         ::Effect::System::EffectManager *manager);
     virtual ~EffectParticle3DUSA();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x17C */ s32 m_shownDrawPass;        /* as EffectParticleUSA's */
     /* 0x180 */ UnkClumpFade_80027D5C *m_fades; /* one colour fade per particle */

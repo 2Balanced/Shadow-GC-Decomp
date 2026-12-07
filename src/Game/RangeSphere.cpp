@@ -93,7 +93,7 @@ struct RangeFloat4 {
 
 typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
 
-static bool HitSphere(RangeBase *self, RangeBase *other);
+static bool fn_800351F8(RangeBase *self, RangeBase *other);
 // fn_80035010: test sphere
 bool fn_80035010(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
                        UnkColliContact_8001FF00 *result);
@@ -109,7 +109,7 @@ bool fn_80035840(const Vec3f *position, const UnkDebugLine_80020A20 *segment, fl
 
 /* The tests by the other shape's kind (sphere). */
 // lbl_805E36F0: hit table
-static HitFn lbl_805E36F0[] = {HitSphere};
+static HitFn lbl_805E36F0[] = {fn_800351F8};
 
 UnkSphere_80035CEC::UnkSphere_80035CEC(const Vec3f &center, float radius) {
     RangeFloat3 c = {0.0f, 0.0f, 0.0f};
@@ -127,8 +127,8 @@ RangeSphere::RangeSphere(const UnkColliShapeDesc_80037668 *desc, const Vec3f *po
     reinterpret_cast<RangeFloat4 *>(&m_sphere)->center = from->center;
     m_sphere.m_radius = from->radius;
     fn_80029178();
-    Update(position, &lbl_805E07B8, 0);
-    UpdateBounds();
+    vf_0x50(position, &lbl_805E07B8, 0);
+    vf_0x58();
 }
 
 RangeSphere::~RangeSphere() {}
@@ -149,7 +149,7 @@ bool RangeSphere::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkC
         }
         if (theirs != 0) {
             float radius;
-            other->GetSize(&radius, 0, 0);
+            other->vf_0x18(&radius, 0, 0);
             RangeFloat4 sphere;
             hit = vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&sphere),
                                       reinterpret_cast<const Vec3f *>(&other->m_position), radius),
@@ -240,47 +240,47 @@ bool RangeSphere::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, U
                        fn_8002A6FC());
 }
 
-void RangeSphere::Update(const Vec3f *position, const Vec3f *rotation, s32 arg) {
+void RangeSphere::vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg) {
     if (!(field_0x18 & 1) || (rotation->x == 0.0f && rotation->y == 0.0f && rotation->z == 0.0f)) {
-        fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040CDD0(position, reinterpret_cast<const Vec3f *>(&GetExtent())));
+        fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040CDD0(position, reinterpret_cast<const Vec3f *>(&vf_0x0C())));
     } else {
         RangeMatrix matrix(((TranslationFn)fn_8040B034)(position));
         fn_8001E070(&matrix.m, rotation, arg);
-        fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040B67C(&matrix.m, reinterpret_cast<const Vec3f *>(&GetExtent())));
+        fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040B67C(&matrix.m, reinterpret_cast<const Vec3f *>(&vf_0x0C())));
     }
 }
 
-void RangeSphere::SetMatrix(Mtx34f *matrix) {
-    fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040B67C(matrix, reinterpret_cast<const Vec3f *>(&GetExtent())));
+void RangeSphere::vf_0x54(Mtx34f *matrix) {
+    fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &fn_8040B67C(matrix, reinterpret_cast<const Vec3f *>(&vf_0x0C())));
 }
 
-void RangeSphere::UpdateBounds() {
+void RangeSphere::vf_0x58() {
     m_margin = fn_8002A6FC();
 }
 
-void RangeSphere::SetScale(const Vec3f *scale) {
-    Fn8040CopyVector3 offset(GetExtent());
+void RangeSphere::vf_0x24(const Vec3f *scale) {
+    Fn8040CopyVector3 offset(vf_0x0C());
     offset.x = offset.x * scale->x;
     offset.y = offset.y * scale->y;
     offset.z = offset.z * scale->z;
-    SetOffset(reinterpret_cast<const Vec3f *>(&offset));
+    vf_0x1C(reinterpret_cast<const Vec3f *>(&offset));
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), &lbl_805E07B8, 0);
+        vf_0x50(owner->vf_0x14(), &lbl_805E07B8, 0);
     }
-    SetSize(scale->x * fn_8002A6FC(), 0.0f, 0.0f);
+    vf_0x28(scale->x * fn_8002A6FC(), 0.0f, 0.0f);
 }
 
-void RangeSphere::GetSize(float *x, float *y, float *z) {
+void RangeSphere::vf_0x18(float *x, float *y, float *z) {
     *x = fn_8002A6FC();
 }
 
-void RangeSphere::SetSize(float x, float y, float z) {
+void RangeSphere::vf_0x28(float x, float y, float z) {
     fn_80034B30(x);
-    UpdateBounds();
+    vf_0x58();
 }
 
-static bool HitSphere(RangeBase *self, RangeBase *other) {
+static bool fn_800351F8(RangeBase *self, RangeBase *other) {
     RangeSphere *a = static_cast<RangeSphere *>(self);
     RangeSphere *b = static_cast<RangeSphere *>(other);
     float radius = 0.001f + (a->fn_8002A6FC() + b->fn_8002A6FC());
@@ -399,16 +399,16 @@ bool fn_80034C1C(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f 
     return false;
 }
 
-void RangeSphere::Reset() {}
+void RangeSphere::vf_0x40() {}
 
-void RangeSphere::SetBaseRotation(const Vec3f *rotation) {}
+void RangeSphere::vf_0x20(const Vec3f *rotation) {}
 
-void RangeSphere::SetOffset(const Vec3f *offset) {
+void RangeSphere::vf_0x1C(const Vec3f *offset) {
     *reinterpret_cast<Vec3f *>(m_sphere.m_center) = fn_8001DFE8(offset);
     fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
-        Update(owner->vf_0x14(), &lbl_805E07B8, 0);
+        vf_0x50(owner->vf_0x14(), &lbl_805E07B8, 0);
     }
 }
 
@@ -417,14 +417,14 @@ void RangeSphere::fn_80034B30(float radius) {
     m_sphere.m_radius = radius;
 }
 
-const Vec3f *RangeSphere::GetBaseRotation() {
+const Vec3f *RangeSphere::vf_0x10() {
     return &lbl_805E07B8;
 }
 
-Fn8040CopyVector3 RangeSphere::GetExtent() {
+Fn8040CopyVector3 RangeSphere::vf_0x0C() {
     return ((VectorCopyFn)fn_800169F8)(reinterpret_cast<const Vec3f *>(m_sphere.m_center));
 }
 
-Vec3f RangeSphere::GetRotation() {
+Vec3f RangeSphere::vf_0x08() {
     return lbl_805E07B8;
 }

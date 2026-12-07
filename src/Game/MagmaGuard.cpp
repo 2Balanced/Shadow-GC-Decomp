@@ -119,21 +119,21 @@ class SetMagmaGuard : public Gadget {
   public:
     SetMagmaGuard(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetMagmaGuard();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8022AD1C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and switch id and resets the state. */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8022B040(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the loop sound at the character info. */
-    void RebuildTransform();
+    void fn_8022AFC0();
     /* The attack collider's callback: takes the damage. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8022ADA4(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9BB0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -148,12 +148,12 @@ class SetMagmaGuard : public Gadget {
 };
 SIZE_ASSERT(SetMagmaGuard, 0x68);
 
-const char *SetMagmaGuard::s_taskName = "SetMagmaGuard";
+const char *SetMagmaGuard::lbl_805E9BB0 = "SetMagmaGuard";
 
 SetMagmaGuard::SetMagmaGuard(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9BB0;
     m_chara = fn_8015CD90(0x7D, 4);
-    LoadPlacement(owner);
+    fn_8022B040(owner);
     m_model = fn_8015F800(1, "MAGMAGUARD.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
@@ -163,16 +163,16 @@ SetMagmaGuard::SetMagmaGuard(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadge
     if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
         target->field_0x54 = 0;
         target->field_0x55 = 1;
-        target->m_attackCallback = AttackCallback(boost::bind(&SetMagmaGuard::OnAttack, this, _1));
+        target->m_attackCallback = AttackCallback(boost::bind(&SetMagmaGuard::fn_8022ADA4, this, _1));
     }
     m_sound = fn_802B4254(0, 0);
     fn_802B4510(m_sound.px, 1);
-    RebuildTransform();
+    fn_8022AFC0();
 }
 
 SetMagmaGuard::~SetMagmaGuard() {}
 
-void SetMagmaGuard::Behave(float dt) {
+void SetMagmaGuard::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -227,21 +227,21 @@ void SetMagmaGuard::Behave(float dt) {
     case 3:
         break;
     }
-    RebuildTransform();
+    fn_8022AFC0();
     if (m_flags.Test(3)) {
         fn_801D53C4(fn_80053164(), 0x784C, m_chara.px, this, 3, 0, 2);
     }
 }
 
-void SetMagmaGuard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetMagmaGuard::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8022B040(owner);
+    fn_8022AFC0();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-void SetMagmaGuard::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetMagmaGuard::fn_8022B040(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -251,7 +251,7 @@ void SetMagmaGuard::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags.Clear();
 }
 
-void SetMagmaGuard::RebuildTransform() {
+void SetMagmaGuard::fn_8022AFC0() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.px, &matrix);
@@ -265,7 +265,7 @@ void SetMagmaGuard::RebuildTransform() {
     }
 }
 
-void SetMagmaGuard::OnAttack(AttackCallbackParam &param) {
+void SetMagmaGuard::fn_8022ADA4(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitTimer > 0.0f) {
         return;
@@ -315,7 +315,7 @@ extern "C" void fn_8022AD74(void) {}
 
 namespace MagmaGuard {
 
-void SetMagmaGuard::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetMagmaGuard::fn_8022AD1C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetMagmaGuard(parent, owner);
 }
@@ -323,6 +323,6 @@ void SetMagmaGuard::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace MagmaGuard
 
 GadgetClassDesc lbl_80546A9C = {
-    "MAGMA GUARD", fn_8022AD78, fn_8022AD74, MagmaGuard::SetMagmaGuard::Instantiate, 0, 0, 0x1838, 1,
+    "MAGMA GUARD", fn_8022AD78, fn_8022AD74, MagmaGuard::SetMagmaGuard::fn_8022AD1C, 0, 0, 0x1838, 1,
     0, 10, 0,
 };

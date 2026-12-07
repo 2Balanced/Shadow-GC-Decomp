@@ -118,17 +118,17 @@ class SetSeOneShot : public Gadget {
   public:
     SetSeOneShot(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetSeOneShot();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8033D640(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void SetupCollision();
+    void fn_8033D370(UnkPlacement_800C9CD0 *owner);
+    void fn_8033D0E8();
 
-    static const char *s_taskName;
+    static const char *lbl_805ED728;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -139,22 +139,22 @@ class SetSeOneShot : public Gadget {
 };
 SIZE_ASSERT(SetSeOneShot, 0x60);
 
-const char *SetSeOneShot::s_taskName = "SetSeOneShot";
+const char *SetSeOneShot::lbl_805ED728 = "SetSeOneShot";
 
 SetSeOneShot::SetSeOneShot(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ED728;
     m_chara = fn_8015CD90(0x97, 4);
-    LoadFromOwner(owner);
-    SetupCollision();
+    fn_8033D370(owner);
+    fn_8033D0E8();
 }
 
 SetSeOneShot::~SetSeOneShot() {}
 
-void SetSeOneShot::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetSeOneShot::fn_8033D640(UnkPlacement_800C9CD0 *owner) {
     new SetSeOneShot(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void SetSeOneShot::Behave(float dt) {
+void SetSeOneShot::vf_0x10(float dt) {
     bool armed = true;
     if (m_switchId != 0 && fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
         armed = false;
@@ -188,19 +188,19 @@ void SetSeOneShot::Behave(float dt) {
     m_played = 0;
 }
 
-void SetSeOneShot::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetSeOneShot::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     SetSeOneShotParams old = m_params;
 
-    LoadFromOwner(owner);
+    fn_8033D370(owner);
     if (m_params.rangeType != old.rangeType) {
-        SetupCollision();
+        fn_8033D0E8();
     } else {
-        m_collider->SetSize(m_params.colliParam0, m_params.colliParam1, m_params.colliParam2, -2);
+        m_collider->vf_0x48(m_params.colliParam0, m_params.colliParam1, m_params.colliParam2, -2);
     }
-    m_collider->Reset();
+    m_collider->vf_0x70();
 }
 
-void SetSeOneShot::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetSeOneShot::fn_8033D370(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -208,7 +208,7 @@ void SetSeOneShot::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_played = 0;
 }
 
-void SetSeOneShot::SetupCollision() {
+void SetSeOneShot::fn_8033D0E8() {
     m_collider.reset();
     switch (m_params.rangeType) {
     case 0:
@@ -278,5 +278,5 @@ static GadgetParamDesc lbl_8055D970[] = {
 };
 
 GadgetClassDesc lbl_8055DA88 = {
-    "SET_SE_ONESHOT", 0, 0, SetSeOneShot::Instantiate, 0, 0, 0x2598, 1, 0, 10, lbl_8055D970,
+    "SET_SE_ONESHOT", 0, 0, SetSeOneShot::fn_8033D640, 0, 0, 0x2598, 1, 0, 10, lbl_8055D970,
 };

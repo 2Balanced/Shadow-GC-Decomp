@@ -56,7 +56,7 @@ void fn_8001E2DC(UnkPathManager_8001B494 *manager, PathCtrl *path);
 /* The axes a path is placed with by default (struct name unknown). */
 extern const UnkVecPair_8001C4B8 lbl_80570B50;
 
-/* Model helpers (see ArkCannon.cpp). */
+/* UnkModel_801BAF44 helpers (see ArkCannon.cpp). */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 bool fn_80161FC8(GadgetModelInfo *model, int variant, const boost::weak_ptr<CharInfo> &info);
 }
@@ -74,18 +74,18 @@ class GrindGadget : public Gadget {
   public:
     GrindGadget(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GrindGadget();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802282F0(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation (name inferred). */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80228184(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the position and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_80228104();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9B0C;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -103,17 +103,17 @@ const char *const lbl_805F6F1C = "A20401GRINDOBJ_GR.PTB";
 // lbl_805E9B08: path file
 static const char *const *lbl_805E9B08 = &lbl_805F6F18;
 
-const char *GrindGadget::s_taskName = "GrindGadget";
+const char *GrindGadget::lbl_805E9B0C = "GrindGadget";
 
 GrindGadget::GrindGadget(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), field_0x40(1), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E9B0C;
     m_chara = fn_8015CD90(0x63, 4);
-    LoadPlacement(owner);
+    fn_80228184(owner);
     m_model = fn_8015F800(1, "GRINDGADGET.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, boost::weak_ptr<CharInfo>(m_chara));
-    RebuildTransform();
+    fn_80228104();
     fn_80014E1C(&m_flags.m_bits, 0);
 }
 
@@ -136,11 +136,11 @@ extern "C" void fn_80228348(void) {
 
 extern "C" void fn_80228344(void) {}
 
-void GrindGadget::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GrindGadget::fn_802282F0(UnkPlacement_800C9CD0 *owner) {
     new GrindGadget(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GrindGadget::Behave(float dt) {
+void GrindGadget::vf_0x10(float dt) {
     if (fn_80014E34(&m_flags.m_bits, 0)) {
         if (fn_800ABDCC(&m_path)) {
             fn_8001E2DC(fn_8001B494(), &m_path);
@@ -153,20 +153,20 @@ void GrindGadget::Behave(float dt) {
     m_model->fn_80162FB0(dt);
 }
 
-void GrindGadget::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void GrindGadget::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80228184(owner);
+    fn_80228104();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     fn_80014E1C(&m_flags.m_bits, 0);
 }
 
-void GrindGadget::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GrindGadget::fn_80228184(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void GrindGadget::RebuildTransform() {
+void GrindGadget::fn_80228104() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_chara->m_position);
@@ -177,5 +177,5 @@ void GrindGadget::RebuildTransform() {
 }
 
 GadgetClassDesc lbl_80546700 = {
-    "GRINDGADGET", fn_80228348, fn_80228344, GrindGadget::Instantiate, 0, 0, 0x138D, 1, 0, 10, 0,
+    "GRINDGADGET", fn_80228348, fn_80228344, GrindGadget::fn_802282F0, 0, 0, 0x138D, 1, 0, 10, 0,
 };

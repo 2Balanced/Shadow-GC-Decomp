@@ -253,24 +253,24 @@ class Grind : public Behavior {
     Grind(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Grind();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_80081034(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80081030();
 
     bool fn_80081080();
     UnkCircuitTarget_800ABCE8 fn_80081788(int *side);
-    void UpdateSpeed(float dt);
+    void fn_8008121C(float dt);
     void fn_800813D8(float dt);
-    void Move(float dt);
-    void OnMotion(MotionEventArgs &args);
+    void fn_8008156C(float dt);
+    void fn_800816F0(MotionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E4218;
 
     /* 0x1C */ Vec3f m_offset;
     /* 0x28 */ Vec3f m_up;
@@ -286,7 +286,7 @@ class Grind : public Behavior {
 };
 SIZE_ASSERT(Grind, 0x70);
 
-const char *Grind::s_name = "Grind";
+const char *Grind::lbl_805E4218 = "Grind";
 
 /* How far a rail may be to start grinding it, how far aside the next rail is looked for, and how
  * far ahead (names inferred). The game sets them in __sinit rather than in .sdata, as an
@@ -301,7 +301,7 @@ static float lbl_805EE3F8 = DynamicFloat(30.0f);
 // lbl_805EE3FC: ahead reach
 static float lbl_805EE3FC = DynamicFloat(10.0f);
 
-Grind::Grind(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x11) {}
+Grind::Grind(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4218, 0x11) {}
 
 Grind::~Grind() {}
 
@@ -327,7 +327,7 @@ bool Grind::vf_0x0C(int prevId, const InitializeArgs &args) {
     return !(fn_8040CF2C(&toRail) > s_reach * s_reach);
 }
 
-void Grind::Enter(int prevId, const InitializeArgs &args) {
+void Grind::vf_0x10(int prevId, const InitializeArgs &args) {
     m_rail = static_cast<const InitializeArgsGrind &>(args).m_rail;
     fn_800ABAA4(&m_rail, 1);
     m_speed = fn_8040CF50(&m_player.get()->field_0x18);
@@ -348,13 +348,13 @@ void Grind::Enter(int prevId, const InitializeArgs &args) {
     m_player.get()->m_motion->vf_0x10(0x15, 10.0f);
     fn_800AA7B8(m_player.get()->m_motion, 1.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&Grind::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&Grind::fn_800816F0, this, _1));
     m_state = 0;
     fn_800AA700(m_player.get()->m_motion, 1);
     fn_800A2C70(reinterpret_cast<void *>(m_player.get()->field_0x23C));
 }
 
-void Grind::Leave(int nextId) {
+void Grind::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 8);
     fn_8006127C(&m_player.get()->m_flags, 1);
     fn_8006127C(&m_player.get()->m_flags, 6);
@@ -367,7 +367,7 @@ void Grind::Leave(int nextId) {
     fn_8007684C(&m_rail);
     m_player.get()->m_rotation.x = fn_8000AB90(0.0f);
     m_player.get()->m_rotation.z = fn_8000AB90(0.0f);
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     fn_800AA700(m_player.get()->m_motion, 0);
     fn_800A2C4C(reinterpret_cast<void *>(m_player.get()->field_0x23C));
 }
@@ -415,7 +415,7 @@ void Grind::vf_0x18(CharCommand *command) {
     }
 }
 
-void Grind::Update(float dt) {
+void Grind::vf_0x1C(float dt) {
     if (!fn_8007646C(&m_rail) || !fn_800ABB14(&m_rail, dt * m_speed)) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
         fn_8009728C(&m_player, 0);
@@ -428,7 +428,7 @@ void Grind::Update(float dt) {
         m_state = 1;
     case 1:
         if (fn_800ABB48(&m_rail) == 3) {
-            m_player.get()->PushCommand(new DamageCommand(4, 1.0f));
+            m_player.get()->vf_0x10(new DamageCommand(4, 1.0f));
         }
         sparks = true;
         if (m_flags.Test(1)) {
@@ -473,8 +473,8 @@ void Grind::Update(float dt) {
             m_state = 4;
             break;
         }
-        Move(dt);
-        UpdateSpeed(dt);
+        fn_8008156C(dt);
+        fn_8008121C(dt);
         if (m_flags.Test(0)) {
             fn_800AA7B8(m_player.get()->m_motion, 1.0f);
         } else {
@@ -482,7 +482,7 @@ void Grind::Update(float dt) {
         }
         break;
     case 2:
-        Move(dt);
+        fn_8008156C(dt);
         if (!m_flags.Test(1)) {
             m_state = 0;
             fn_8040CE60(&m_offset);
@@ -492,7 +492,7 @@ void Grind::Update(float dt) {
         fn_800813D8(dt);
         break;
     case 4:
-        Move(dt);
+        fn_8008156C(dt);
         if (m_flags.Test(7)) {
             fn_800B7BCC(&m_player);
             m_flags.Clear(7);
@@ -517,7 +517,7 @@ void Grind::Update(float dt) {
             m_flags.Clear(5);
             m_flags.Clear(6);
         }
-        Move(dt);
+        fn_8008156C(dt);
         break;
     }
     fn_8009728C(&m_player, 0);
@@ -573,7 +573,7 @@ UnkCircuitTarget_800ABCE8 Grind::fn_80081788(int *side) {
     return UnkCircuitTarget_800ABCE8();
 }
 
-void Grind::OnMotion(MotionEventArgs &args) {
+void Grind::fn_800816F0(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0xD003:
         m_flags.Set(1);
@@ -594,7 +594,7 @@ void Grind::OnMotion(MotionEventArgs &args) {
 }
 
 /* Moves the player along the rail, turning its frame towards the rail's. */
-void Grind::Move(float dt) {
+void Grind::fn_8008156C(float dt) {
     Vec3f position;
     Vec3f forward;
     Vec3f up;
@@ -645,9 +645,9 @@ void Grind::fn_800813D8(float dt) {
 }
 
 /* The speed: slower uphill and faster downhill, down to a floor; firing a weapon slows it. */
-void Grind::UpdateSpeed(float dt) {
+void Grind::fn_8008121C(float dt) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->fn_8023AEDC()) {
-        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->GetWeapon();
+        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->vf_0x18();
         float recoil = 0.0f;
         if (weapon.get() != 0) {
             recoil = weapon->vf_0x28();
@@ -696,15 +696,15 @@ bool Grind::fn_80081080() {
 
 void Grind::vf_0x20() {}
 
-Behavior *Grind::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Grind::fn_80081034(const boost::shared_ptr<PlayerBase> &player) {
     return new Grind(player);
 }
 
-void Grind::Release() {}
+void Grind::fn_80081030() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Grind by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFF64 = {
-    Player::Behavior::Grind::Create, Player::Behavior::Grind::Release, 0};
+    Player::Behavior::Grind::fn_80081034, Player::Behavior::Grind::fn_80081030, 0};

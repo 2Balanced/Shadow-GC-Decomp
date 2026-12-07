@@ -73,7 +73,7 @@ inline bool UnloadGroup(UnkSoundBank_801D8890 *bank, int group) {
     if (group < 0 || group >= 8) {
         return false;
     }
-    UnkSoundBankGroup *g = &bank->m_groups[group];
+    UnkSoundBankGroup_801D88D4 *g = &bank->m_groups[group];
     if (g->m_file != 0) {
         __dt__16UnkPath_8040E61CFv(g->m_reader, 1);
         g->m_reader = 0;
@@ -89,11 +89,11 @@ UnkSoundBank_801D8890::UnkSoundBank_801D8890() {}
 
 UnkSoundBank_801D8890::~UnkSoundBank_801D8890() {}
 
-bool UnkSoundBank_801D8890::LoadFile(const char *file, int group) {
+bool UnkSoundBank_801D8890::fn_801D875C(const char *file, int group) {
     if (group < 0 || group >= 8) {
         return false;
     }
-    UnkSoundBankGroup *g = &m_groups[group];
+    UnkSoundBankGroup_801D88D4 *g = &m_groups[group];
     if (g->m_file != 0) {
         UnloadGroup(this, group);
     }
@@ -109,7 +109,7 @@ bool UnkSoundBank_801D8890::LoadFile(const char *file, int group) {
     }
     g->m_reader = reader;
     s32 *header = g->m_reader->m_header;
-    g->m_entries = (UnkSoundBankEntry *)header[0];
+    g->m_entries = (UnkSoundBankEntry_801D5678 *)header[0];
     g->m_count = header[1];
     return true;
 }
@@ -117,24 +117,24 @@ bool UnkSoundBank_801D8890::LoadFile(const char *file, int group) {
 bool UnkSoundBank_801D8890::fn_801D8680(int stage, int group) {
     switch (group) {
     case 0:
-        return LoadFile("sound/AudioDataSystem.bin", group);
+        return fn_801D875C("sound/AudioDataSystem.bin", group);
     case 1:
-        return LoadFile("sound/AudioDataGadget.bin", group);
+        return fn_801D875C("sound/AudioDataGadget.bin", group);
     case 2:
-        return LoadFile("sound/AudioDataWeapon.bin", group);
+        return fn_801D875C("sound/AudioDataWeapon.bin", group);
     case 3:
-        return LoadFile("sound/AudioDataPlayer.bin", group);
+        return fn_801D875C("sound/AudioDataPlayer.bin", group);
     case 4:
-        return LoadFile("sound/AudioDataPlayerHero.bin", group);
+        return fn_801D875C("sound/AudioDataPlayerHero.bin", group);
     case 5:
-        return LoadFile("sound/AudioDataPlayerDark.bin", group);
+        return fn_801D875C("sound/AudioDataPlayerDark.bin", group);
     case 6:
-        return LoadFile("sound/AudioDataEnemy.bin", group);
+        return fn_801D875C("sound/AudioDataEnemy.bin", group);
     case 7:
         s32 entry;
         for (int i = 0; (entry = lbl_8053CF20[i].m_stage) != -1; i++) {
             if (stage == entry) {
-                return LoadFile(lbl_8053CF20[i].m_file, group);
+                return fn_801D875C(lbl_8053CF20[i].m_file, group);
             }
         }
         break;
@@ -146,14 +146,14 @@ bool UnkSoundBank_801D8890::fn_801D8600(int group) {
     return UnloadGroup(this, group);
 }
 
-UnkSoundBankEntry *UnkSoundBank_801D8890::fn_801D852C(int id) {
-    UnkSoundBankGroup *group = fn_801D8498(id);
+UnkSoundBankEntry_801D5678 *UnkSoundBank_801D8890::fn_801D852C(int id) {
+    UnkSoundBankGroup_801D88D4 *group = fn_801D8498(id);
     if (group == 0) {
         return 0;
     }
-    UnkSoundBankEntry *entry;
+    UnkSoundBankEntry_801D5678 *entry;
     s32 key = id & 0xFFFF;
-    UnkSoundBankEntry *found = 0;
+    UnkSoundBankEntry_801D5678 *found = 0;
     for (int i = 0; i < group->m_count; i++) {
         entry = &group->m_entries[i];
         if (key == (s32)entry->m_id) {
@@ -178,7 +178,7 @@ UnkSoundBankEntry *UnkSoundBank_801D8890::fn_801D852C(int id) {
 }
 
 // fn_801D8498: get group
-UnkSoundBankGroup *UnkSoundBank_801D8890::fn_801D8498(int id) {
+UnkSoundBankGroup_801D88D4 *UnkSoundBank_801D8890::fn_801D8498(int id) {
     int group;
     switch ((id >> 12) & 0xF) {
     case 0xE:
@@ -223,7 +223,7 @@ UnkSoundBankGroup *UnkSoundBank_801D8890::fn_801D8498(int id) {
 
 void UnkSoundBank_801D8890::fn_801D844C() {
     for (int i = 0; i < 8; i++) {
-        UnkSoundBankGroup *group = &m_groups[i];
+        UnkSoundBankGroup_801D88D4 *group = &m_groups[i];
         for (int j = 0; j < group->m_count; j++) {
             group->m_entries[j].m_playing = 0;
         }

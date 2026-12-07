@@ -26,16 +26,16 @@ struct RednerDrawArgs {
     /* 0x4 */ float m_dt;
 };
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
  * constructs it, fn_8036E114 loads a file into it). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
+    UnkCProject_8003E808();
     /* A project that plays other's data (Game/GiHPGaugeEnemy.cpp, 0x800BFF30). */
-    CProject(const CProject &other);
-    virtual ~CProject();
+    UnkCProject_8003E808(const UnkCProject_8003E808 &other);
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -63,14 +63,14 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* Loads file into resource (behaviour inferred). */
-void fn_8036E114(Chao::CSD::CProject *resource, const char *file);
+void fn_8036E114(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
 
 /* Projects (behaviour inferred): advancing and drawing, a scene by name, and fn_8036D598, whose
  * result is dropped. */
-void fn_8036DA1C(Chao::CSD::CProject *project, float dt);
-void fn_8036D94C(Chao::CSD::CProject *project);
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
+void fn_8036DA1C(Chao::CSD::UnkCProject_8003E808 *project, float dt);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
 
 /* Scenes (behaviour inferred): the motion frame, the speed, stopping and playing, two words of the
  * scene, a node by name, attaching to a node, and the pattern. */
@@ -97,11 +97,11 @@ class EggLastMechSlotDisp2D {
         ~Impl();
 
         /* The Render's draw callback (name inferred). */
-        void Draw(RednerDrawArgs &args);
+        void fn_8032DB64(RednerDrawArgs &args);
         /* Runs DisplaySml's show and hide animations (name inferred). */
-        void Tick(float dt);
+        void fn_8032DBC4(float dt);
         /* Plays DisplaySml backwards (name inferred). */
-        void Close();
+        void fn_8032DCEC();
         /* Shows reel's angle (name inferred). */
         void SetAngle(int reel, float angle);
         /* Shows the matched symbol (name inferred). */
@@ -113,11 +113,11 @@ class EggLastMechSlotDisp2D {
         }
 
         /* Loads the CSD resource every Impl plays (name inferred). */
-        static void Load();
+        static void fn_8032EA54();
 
-        static Chao::CSD::CProject *s_resource;
+        static Chao::CSD::UnkCProject_8003E808 *lbl_805F0BEC;
 
-        /* 0x00 */ Chao::CSD::CProject *m_project;
+        /* 0x00 */ Chao::CSD::UnkCProject_8003E808 *m_project;
         /* 0x04 */ RCPtr<CScene> m_large;
         /* 0x08 */ RCPtr<CScene> m_small;
         /* 0x0C */ RCPtr<CScene> m_reels[3];
@@ -212,11 +212,11 @@ using EggLastMech::EggLastMechSlotDisp2D;
 
 namespace EggLastMech {
 
-Chao::CSD::CProject *EggLastMechSlotDisp2D::Impl::s_resource;
+Chao::CSD::UnkCProject_8003E808 *EggLastMechSlotDisp2D::Impl::lbl_805F0BEC;
 
-void EggLastMechSlotDisp2D::Impl::Load() {
-    s_resource = new Chao::CSD::CProject();
-    fn_8036E114(s_resource, fn_800423B8(fn_8003F8D4(), "CsdFiles/EggBoss", 0));
+void EggLastMechSlotDisp2D::Impl::fn_8032EA54() {
+    lbl_805F0BEC = new Chao::CSD::UnkCProject_8003E808();
+    fn_8036E114(lbl_805F0BEC, fn_800423B8(fn_8003F8D4(), "CsdFiles/EggBoss", 0));
 }
 
 EggLastMechSlotDisp2D::Impl::Impl()
@@ -225,9 +225,9 @@ EggLastMechSlotDisp2D::Impl::Impl()
         m_reels[i] = 0;
     }
     m_render = fn_8004E24C(fn_80046178()->field_0x54);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Impl::Draw, this, _1));
-    if (s_resource != 0) {
-        m_project = new Chao::CSD::CProject(*s_resource);
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Impl::fn_8032DB64, this, _1));
+    if (lbl_805F0BEC != 0) {
+        m_project = new Chao::CSD::UnkCProject_8003E808(*lbl_805F0BEC);
         if (m_project != 0) {
             fn_8036D598(m_project, 0);
             m_large = fn_8036D660(m_project, "DisplayLg");
@@ -266,7 +266,7 @@ void EggLastMechSlotDisp2D::Impl::fn_8032DE1C(int symbol, int shotType) {
             fn_8036AD14(node.Get(), lbl_8050EA70[symbol]);
         }
     }
-    Close();
+    fn_8032DCEC();
 }
 
 void EggLastMechSlotDisp2D::Impl::SetAngle(int reel, float angle) {
@@ -280,7 +280,7 @@ void EggLastMechSlotDisp2D::Impl::SetAngle(int reel, float angle) {
     }
 }
 
-void EggLastMechSlotDisp2D::Impl::Close() {
+void EggLastMechSlotDisp2D::Impl::fn_8032DCEC() {
     if (m_small.Get() != 0) {
         fn_80367140(m_small.Get(), -1.0f);
         fn_803659E4(m_small.Get());
@@ -288,7 +288,7 @@ void EggLastMechSlotDisp2D::Impl::Close() {
     }
 }
 
-void EggLastMechSlotDisp2D::Impl::Tick(float dt) {
+void EggLastMechSlotDisp2D::Impl::fn_8032DBC4(float dt) {
     if (m_small.Get() != 0) {
         if (m_open) {
             m_open = 0;
@@ -317,9 +317,9 @@ void EggLastMechSlotDisp2D::Impl::Tick(float dt) {
     }
 }
 
-void EggLastMechSlotDisp2D::Impl::Draw(RednerDrawArgs &args) {
+void EggLastMechSlotDisp2D::Impl::fn_8032DB64(RednerDrawArgs &args) {
     if (m_project != 0 && !m_hidden) {
-        Tick(args.m_dt);
+        fn_8032DBC4(args.m_dt);
         fn_8036DA1C(m_project, args.m_dt);
         fn_8036D94C(m_project);
     }
@@ -353,14 +353,14 @@ extern "C" void fn_8032D9D8(EggLastMechSlotDisp2D *disp) {
 
 /* Loads the CSD resource (name inferred). */
 extern "C" void fn_8032D9B8(void) {
-    EggLastMechSlotDisp2D::Impl::Load();
+    EggLastMechSlotDisp2D::Impl::fn_8032EA54();
 }
 
 /* Frees the CSD resource (name inferred). */
 extern "C" void fn_8032D970(void) {
-    if (EggLastMechSlotDisp2D::Impl::s_resource != 0) {
-        delete EggLastMechSlotDisp2D::Impl::s_resource;
-        EggLastMechSlotDisp2D::Impl::s_resource = 0;
+    if (EggLastMechSlotDisp2D::Impl::lbl_805F0BEC != 0) {
+        delete EggLastMechSlotDisp2D::Impl::lbl_805F0BEC;
+        EggLastMechSlotDisp2D::Impl::lbl_805F0BEC = 0;
     }
 }
 

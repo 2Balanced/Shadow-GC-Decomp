@@ -24,21 +24,21 @@ class Hide : public Behavior {
     Hide(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Hide();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_801F30E0(const boost::shared_ptr<PlayerBase> &player);
 
-    static const char *s_name;
+    static const char *lbl_805E8ED8;
 };
 SIZE_ASSERT(Hide, 0x1C);
 
-const char *Hide::s_name = "Hide";
+const char *Hide::lbl_805E8ED8 = "Hide";
 
-Hide::Hide(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x23) {}
+Hide::Hide(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E8ED8, 0x23) {}
 
 Hide::~Hide() {}
 
@@ -46,21 +46,21 @@ bool Hide::vf_0x0C(int prevId, const InitializeArgs &args) {
     return prevId != 0x23;
 }
 
-void Hide::Enter(int prevId, const InitializeArgs &args) {
+void Hide::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player->m_stateBits, 0x27);
     fn_80076CA8(m_player->m_stateBits, 0x43);
 }
 
-void Hide::Leave(int nextId) {
+void Hide::vf_0x14(int nextId) {
     fn_80076CC8(m_player->m_stateBits, 0x27);
     fn_80076CC8(m_player->m_stateBits, 0x43);
 }
 
 void Hide::vf_0x18(CharCommand *command) {}
 
-void Hide::Update(float dt) {}
+void Hide::vf_0x1C(float dt) {}
 
-Behavior *Hide::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Hide::fn_801F30E0(const boost::shared_ptr<PlayerBase> &player) {
     return new Hide(player);
 }
 
@@ -68,4 +68,4 @@ Behavior *Hide::Create(const boost::shared_ptr<PlayerBase> &player) {
 } // namespace Player
 
 /* The factory record (Game/FlyTypeBehaviorFactory.cpp). */
-extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804D30E8 = {Player::Behavior::Hide::Create, 0, 0};
+extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804D30E8 = {Player::Behavior::Hide::fn_801F30E0, 0, 0};

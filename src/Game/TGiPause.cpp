@@ -57,7 +57,7 @@ void *fn_80483FBC(void *stream);
 int fn_8048124C(void *stream, void *data);
 int fn_8048CB38(void *dict);
 /* Gives a project the textures of dict (behaviour inferred). */
-void fn_800421BC(Chao::CSD::CProject *project, void *dict);
+void fn_800421BC(Chao::CSD::UnkCProject_8003E808 *project, void *dict);
 }
 
 /* Not original: an unused table that pools the unit's .rodata strings in retail's order (the
@@ -95,15 +95,15 @@ static const char *s_rodataPool[] = {
     "Chao::CSD::RCPtr<Chao::CSD::CScene>::RCObject<Chao::CSD::CScene>",
 };
 
-TGiPauseProjects::TGiPauseProjects() {}
+UnkTGiPauseProjects_800B979C::UnkTGiPauseProjects_800B979C() {}
 
 TGiPause::TGiPause(Task *parent) : Task(parent) {
     m_name = "TGiPause";
     m_flags |= 0x100;
     m_textures = 0;
-    if (Load()) {
+    if (fn_800B8820()) {
         m_render = fn_8004E24C(fn_80046178()->field_0x38);
-        fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiPause::Draw, this, _1));
+        fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiPause::fn_800B86E4, this, _1));
         m_pause = boost::shared_ptr<folderPause>(new folderPause(&m_projects.m_pause));
         m_storyRoute = boost::shared_ptr<folderStoryRoute>(new folderStoryRoute(&m_projects.m_pause));
         m_targetWindow =
@@ -120,9 +120,9 @@ TGiPause::~TGiPause() {
 
 void TGiPause::Tick(float dt) {
     if (m_projects.m_loaded != 0) {
-        int open = m_pause->Update();
-        open += m_storyRoute->Update();
-        m_targetWindow->Update();
+        int open = m_pause->fn_800B9D04();
+        open += m_storyRoute->fn_800BADF0();
+        m_targetWindow->fn_800BC0C0();
         if (lbl_805EF9F4 != 0) {
             if (open != 0) {
                 lbl_805EF9F4->field_0x4D = 0;
@@ -148,7 +148,7 @@ const char *TGiPause::fn_800B8970() {
     return fn_800423B8(fn_8003F8D4(), s_path, 0);
 }
 
-bool TGiPause::Load() {
+bool TGiPause::fn_800B8820() {
     bool loaded = false;
     if (fn_8036E114(&m_projects.m_pause, fn_800B8970()) &&
         fn_8036E114(&m_projects.m_window, fn_800423B8(fn_8003F8D4(), "CsdFiles/TWindow", 0))) {
@@ -200,12 +200,12 @@ bool TGiPause::fn_800B8740(const char *path) {
     return loaded;
 }
 
-void TGiPause::Draw(RednerDrawArgs &args) {
+void TGiPause::fn_800B86E4(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible) {
         fn_8036D94C(&m_projects.m_window);
-        m_targetWindow->Draw();
+        m_targetWindow->fn_800BBF9C();
         fn_8036D94C(&m_projects.m_pause);
-        m_pause->Draw();
+        m_pause->fn_800B9B2C();
     }
 }
 

@@ -13,13 +13,13 @@
 #include <dolphin/types.h>
 #include "size_assert.h"
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; see Game/TGi.h). */
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; see Game/TGi.h). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -131,14 +131,14 @@ void fn_80173834(int arg0, float time);
  * project (behaviour inferred; see Game/GiGameOver.cpp). */
 void *fn_8003F8D4(void);
 const char *fn_800C02CC(const char *name);
-void fn_800422A8(Chao::CSD::CProject *project, const char *file);
+void fn_800422A8(Chao::CSD::UnkCProject_8003E808 *project, const char *file);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
-void fn_8036E114(Chao::CSD::CProject *project, const char *file);
+void fn_8036E114(Chao::CSD::UnkCProject_8003E808 *project, const char *file);
 /* Projects and scenes (behaviour inferred; see Game/TGi.h). */
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-void fn_8036D94C(Chao::CSD::CProject *project);
-void fn_8036DAD4(Chao::CSD::CProject *project);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+void fn_8036DAD4(Chao::CSD::UnkCProject_8003E808 *project);
 void fn_80367238(CScene *scene, const char *motion);
 float fn_803644A0(CScene *scene, const char *motion);
 void fn_80366740(CScene *scene, float frame);
@@ -185,8 +185,8 @@ ShowAction::ShowAction() : m_state(0) {
     lbl_8057D6A0.field_0x60 = 0;
     lbl_8057D6A0.field_0xD1 = 0;
     m_render = fn_8004E24C(fn_80046178()->field_0x54);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ShowAction::Draw, this, _1));
-    m_project = new Chao::CSD::CProject();
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ShowAction::fn_8034893C, this, _1));
+    m_project = new Chao::CSD::UnkCProject_8003E808();
     if (m_project != 0) {
         fn_8003F8D4();
         fn_800422A8(m_project, fn_800C02CC("CsdFiles/2P_Start"));
@@ -207,7 +207,7 @@ ShowAction::~ShowAction() {
     fn_801D524C(fn_80053164(), "sng_stg0800.adx");
 }
 
-void ShowAction::Execute() {
+void ShowAction::vf_0x08() {
     RCPtr<CScene> scene;
     switch (m_state) {
     case 0: {
@@ -216,7 +216,7 @@ void ShowAction::Execute() {
         task->m_player = 0;
         m_state = 1;
         m_playing = 0;
-        PlayVoice(0);
+        fn_8034888C(0);
         break;
     }
     case 1:
@@ -238,7 +238,7 @@ void ShowAction::Execute() {
             task->m_player = 1;
             m_state = 2;
             m_playing = 0;
-            PlayVoice(1);
+            fn_8034888C(1);
         }
         break;
     case 2:
@@ -292,7 +292,7 @@ void ShowAction::Execute() {
     }
 }
 
-void ShowAction::Draw(RednerDrawArgs &args) {
+void ShowAction::fn_8034893C(RednerDrawArgs &args) {
     if (m_project == 0 || !m_playing) {
         return;
     }
@@ -300,7 +300,7 @@ void ShowAction::Draw(RednerDrawArgs &args) {
 }
 
 /* Plays the announcer's voice for player's introduction (name inferred). */
-void ShowAction::PlayVoice(int player) {
+void ShowAction::fn_8034888C(int player) {
     if (lbl_8057D6A0.field_0x130 == 0) {
         switch (player) {
         case 0:

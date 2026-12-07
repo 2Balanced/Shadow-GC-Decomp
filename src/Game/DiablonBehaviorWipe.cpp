@@ -26,13 +26,13 @@ class Wipe : public BehaviorBase {
   public:
     Wipe(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Wipe", 5) {}
     virtual ~Wipe();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_802E6E6C(const boost::shared_ptr<Diablon> &owner);
+    static void fn_802E6E68(void *executer);
+    static void fn_802E6E64(void *executer);
 
     /* 0x14 */ s32 m_state;
 };
@@ -40,12 +40,12 @@ SIZE_ASSERT(Wipe, 0x18);
 
 Wipe::~Wipe() {}
 
-void Wipe::Begin(int previous, const InitializeArgs &args) {
+void Wipe::vf_0x0C(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(7);
     m_state = 0;
 }
 
-void Wipe::End(int next) {
+void Wipe::vf_0x10(int next) {
     m_owner->m_flags.Reset(7);
 }
 
@@ -80,18 +80,18 @@ void Wipe::Tick(float dt) {
     }
 }
 
-boost::shared_ptr<BehaviorBase> Wipe::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Wipe::fn_802E6E6C(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Wipe(owner));
 }
 
-void Wipe::Setup(void *executer) {}
+void Wipe::fn_802E6E68(void *executer) {}
 
-void Wipe::Teardown(void *executer) {}
+void Wipe::fn_802E6E64(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
 // lbl_80507268: wipe info
 extern const Info lbl_80507268;
-const Info lbl_80507268 = {Wipe::Instantiate, Wipe::Setup, Wipe::Teardown};
+const Info lbl_80507268 = {Wipe::fn_802E6E6C, Wipe::fn_802E6E68, Wipe::fn_802E6E64};
 
 } // namespace Behavior
 } // namespace Diablon

@@ -92,20 +92,20 @@ class DiablonSet : public Gadget {
   public:
     DiablonSet(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DiablonSet();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Names inferred. */
-    static bool IsLoaded();
+    static bool fn_802D92E0();
     void fn_802D911C();
     void fn_802D8F54();
     void fn_802D8CAC();
 
-    static void LoadFiles();
-    static void DropFiles();
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802D8C40();
+    static void fn_802D8C04();
+    static void fn_802D8BB0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EC460;
 
     /* 0x30 */ s32 m_state;
     /* 0x34 */ boost::weak_ptr<Boss::Diablon::Diablon> m_boss;
@@ -113,7 +113,7 @@ class DiablonSet : public Gadget {
 };
 SIZE_ASSERT(DiablonSet, 0x40);
 
-const char *DiablonSet::s_taskName = "Diablon";
+const char *DiablonSet::lbl_805EC460 = "Diablon";
 
 DiablonSet::DiablonSet(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     m_name = "DiablonSet";
@@ -129,10 +129,10 @@ DiablonSet::~DiablonSet() {
     fn_802D8CAC();
 }
 
-void DiablonSet::Behave(float dt) {
+void DiablonSet::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
-        if (IsLoaded()) {
+        if (fn_802D92E0()) {
             fn_802D8F54();
             fn_802D911C();
             m_state++;
@@ -141,9 +141,9 @@ void DiablonSet::Behave(float dt) {
     }
 }
 
-void DiablonSet::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {}
+void DiablonSet::vf_0x18(UnkPlacement_800C9CD0 *owner) {}
 
-bool DiablonSet::IsLoaded() {
+bool DiablonSet::fn_802D92E0() {
     if (fn_80012408(fn_800122D4(), 0x16) != 3) {
         return false;
     }
@@ -159,14 +159,14 @@ void DiablonSet::fn_802D911C() {
     if (other.expired()) {
         boost::shared_ptr<CharInfo> chara = fn_80293C98(m_boss.lock()).lock();
         m_boss.lock()->field_0x78 = chara;
-        chara->PushCommand(new Player::Npc::ShowCommand(0, 4));
+        chara->vf_0x10(new Player::Npc::ShowCommand(0, 4));
     }
 }
 
 // fn_802D8F54: create boss
 void DiablonSet::fn_802D8F54() {
     if (m_boss.expired()) {
-        Boss::Diablon::DiablonParams *params;
+        Boss::Diablon::UnkDiablonParams_802D9B18 *params;
         switch (lbl_8057D6A0.m_stage) {
         case 0x263:
             params = &Boss::Diablon::lbl_80558710;
@@ -180,8 +180,8 @@ void DiablonSet::fn_802D8F54() {
             break;
         }
         boost::shared_ptr<Boss::Diablon::Diablon> boss;
-        boss = Boss::Diablon::Diablon::Create(this, 0x16, params);
-        fn_801DC984(boss.get(), s_taskName);
+        boss = Boss::Diablon::Diablon::fn_802D9B18(this, 0x16, params);
+        fn_801DC984(boss.get(), lbl_805EC460);
         m_boss = boss;
         if (m_owner != 0) {
             Vec3f position;
@@ -208,20 +208,20 @@ void DiablonSet::fn_802D8CAC() {
     }
 }
 
-void DiablonSet::LoadFiles() {
+void DiablonSet::fn_802D8C40() {
     ResourceOneFile *file = new ResourceOneFile("enemy/boss/diablon.one", false);
     fn_8001299C(fn_800122D4(), 0x16, file);
     fn_801D2DE8(1);
-    fn_80078C88()->Load(0);
+    fn_80078C88()->fn_8027AA78(0);
 }
 
-void DiablonSet::DropFiles() {
+void DiablonSet::fn_802D8C04() {
     fn_800127F8(fn_800122D4(), 0x16);
     fn_801D2D14(1);
-    fn_80078C88()->Unload(0);
+    fn_80078C88()->fn_8027AA4C(0);
 }
 
-void DiablonSet::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DiablonSet::fn_802D8BB0(UnkPlacement_800C9CD0 *owner) {
     new DiablonSet(fn_801EB304(fn_8001C4F8(), 14), owner);
 }
 
@@ -231,6 +231,6 @@ extern "C" void fn_802D8BAC(void) {}
 
 /* The record of the DIABLON gadget type (name inferred). */
 UnkGadgetClassDesc_80558BE0 lbl_80558BE0 = {
-    DiablonSet::s_taskName, DiablonSet::LoadFiles, DiablonSet::DropFiles, DiablonSet::Instantiate,
+    DiablonSet::lbl_805EC460, DiablonSet::fn_802D8C40, DiablonSet::fn_802D8C04, DiablonSet::fn_802D8BB0,
     fn_802D8BAC, 0, 0xBC, 2, 0, 10, 0,
 };

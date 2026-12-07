@@ -84,15 +84,15 @@ class TornadoCollision : public Task {
     virtual void Tick(float dt);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800DF8C4(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Hands every player touching the collider to the tornado. */
-    void Behave(float dt);
+    void fn_800DF614(float dt);
     /* Hands info to the tornado of this gadget's number; whether one took it. */
-    bool Catch(boost::shared_ptr<CharInfo> info);
+    bool fn_800DF4E8(boost::shared_ptr<CharInfo> info);
 
-    static const char *s_taskName;
+    static const char *lbl_805E50F0;
 
     /* Member names are inferred; the radius's from the parameter table. */
     /* 0x28 */ UnkPlacement_800C9CD0 *m_owner;
@@ -103,10 +103,10 @@ class TornadoCollision : public Task {
 };
 SIZE_ASSERT(TornadoCollision, 0x48);
 
-const char *TornadoCollision::s_taskName = "TornadoCollision";
+const char *TornadoCollision::lbl_805E50F0 = "TornadoCollision";
 
 TornadoCollision::TornadoCollision(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E50F0;
     if (owner != 0) {
         m_owner = owner;
         fn_800C9CD0(m_owner, this);
@@ -129,7 +129,7 @@ extern "C" void fn_800DF91C(void) {}
 
 extern "C" void fn_800DF918(void) {}
 
-void TornadoCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void TornadoCollision::fn_800DF8C4(UnkPlacement_800C9CD0 *owner) {
     new TornadoCollision(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -140,8 +140,8 @@ void TornadoCollision::Tick(float dt) {
             fn_800C9DBC(m_owner, &m_radius, 4);
             fn_800C9E60(m_owner, &m_number);
             if (m_collider.get() != 0) {
-                m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_position));
-                m_collider->SetSize(m_radius, 0.0f, 0.0f, -2);
+                m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_position));
+                m_collider->vf_0x48(m_radius, 0.0f, 0.0f, -2);
             }
             fn_800C9CF8(m_owner);
         }
@@ -154,10 +154,10 @@ void TornadoCollision::Tick(float dt) {
             return;
         }
     }
-    Behave(dt);
+    fn_800DF614(dt);
 }
 
-void TornadoCollision::Behave(float dt) {
+void TornadoCollision::fn_800DF614(float dt) {
     UnkColliContacts_8001EE04 *contacts;
     if (m_collider.get() != 0) {
         contacts = reinterpret_cast<UnkColliContacts_8001EE04 *>(
@@ -176,20 +176,20 @@ void TornadoCollision::Behave(float dt) {
                             continue;
                         }
                     }
-                    Catch(target);
+                    fn_800DF4E8(target);
                 }
             }
         }
     }
 }
 
-bool TornadoCollision::Catch(boost::shared_ptr<CharInfo> info) {
+bool TornadoCollision::fn_800DF4E8(boost::shared_ptr<CharInfo> info) {
     UnkCharEntry_801DD004 *entry = fn_801DCB14(fn_800DDF20(), 0x2A);
     while (entry != 0) {
         boost::shared_ptr<TornadoCharInfo> tornado =
             boost::static_pointer_cast<TornadoCharInfo>(entry->m_info.lock());
         if (tornado.get() != 0) {
-            if (tornado->Catch(m_number, info)) {
+            if (tornado->fn_800DF2C0(m_number, info)) {
                 return true;
             }
         }
@@ -204,6 +204,6 @@ static GadgetParamDesc lbl_80523F00[] = {
 };
 
 GadgetClassDesc lbl_80523F50 = {
-    "TORNADO_COLLI", fn_800DF91C, fn_800DF918, TornadoCollision::Instantiate, 0, 0, 0x835, 1, 0, 20,
+    "TORNADO_COLLI", fn_800DF91C, fn_800DF918, TornadoCollision::fn_800DF8C4, 0, 0, 0x835, 1, 0, 20,
     lbl_80523F00,
 };

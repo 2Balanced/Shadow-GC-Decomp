@@ -99,29 +99,29 @@ class GroundAttack : public Behavior {
     GroundAttack(const boost::shared_ptr<PlayerBase> &player);
     virtual ~GroundAttack();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800840BC(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800840B8();
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_80084108(MotionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E4278;
 
     /* 0x1C */ s32 m_step; /* the combo's step, from 1 */
     /* 0x20 */ GroundAttackFlags m_flags;
 };
 SIZE_ASSERT(GroundAttack, 0x24);
 
-const char *GroundAttack::s_name = "GroundAttack";
+const char *GroundAttack::lbl_805E4278 = "GroundAttack";
 
 GroundAttack::GroundAttack(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x19) {}
+    : Behavior(player, lbl_805E4278, 0x19) {}
 
 GroundAttack::~GroundAttack() {}
 
@@ -133,7 +133,7 @@ bool GroundAttack::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void GroundAttack::Enter(int prevId, const InitializeArgs &args) {
+void GroundAttack::vf_0x10(int prevId, const InitializeArgs &args) {
     m_step = 1;
     m_flags.Reset();
     fn_80076CA8(m_player.get()->m_stateBits, 0x3E);
@@ -150,14 +150,14 @@ void GroundAttack::Enter(int prevId, const InitializeArgs &args) {
         m_player.get()->m_motion->vf_0x10(0x1E, 0.0f);
     }
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&GroundAttack::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&GroundAttack::fn_80084108, this, _1));
 }
 
-void GroundAttack::Leave(int nextId) {
+void GroundAttack::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x3E);
     fn_8006127C(&m_player.get()->m_flags, 6);
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     AddVector(m_player->field_0x18,
               fn_800091A4(&FieldsOf(m_player.operator->())->field_0xC4, 60.0f));
 }
@@ -177,7 +177,7 @@ void GroundAttack::vf_0x18(CharCommand *command) {
     }
 }
 
-void GroundAttack::Update(float dt) {
+void GroundAttack::vf_0x1C(float dt) {
     if (m_step <= 2) {
         AddVector(m_player->field_0x24,
                   fn_800091A4(&FieldsOf(m_player.operator->())->field_0xB8, 400.0f));
@@ -223,7 +223,7 @@ void GroundAttack::Update(float dt) {
     }
 }
 
-void GroundAttack::OnMotion(MotionEventArgs &args) {
+void GroundAttack::fn_80084108(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         switch (*args.m_value) {
@@ -240,15 +240,15 @@ void GroundAttack::OnMotion(MotionEventArgs &args) {
 
 void GroundAttack::vf_0x20() {}
 
-Behavior *GroundAttack::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *GroundAttack::fn_800840BC(const boost::shared_ptr<PlayerBase> &player) {
     return new GroundAttack(player);
 }
 
-void GroundAttack::Release() {}
+void GroundAttack::fn_800840B8() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds GroundAttack by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B011C = {
-    Player::Behavior::GroundAttack::Create, Player::Behavior::GroundAttack::Release, 0};
+    Player::Behavior::GroundAttack::fn_800840BC, Player::Behavior::GroundAttack::fn_800840B8, 0};

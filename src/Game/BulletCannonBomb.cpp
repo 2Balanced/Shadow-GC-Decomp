@@ -94,8 +94,8 @@ extern "C" inline void fn_80054C6C(CharaColliAttack *attack, boost::weak_ptr<Cha
         return;
     }
     for (UnkAttackIgnoreList_80053340::iterator it =
-             reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&source->field_0x44)->Head();
-         it != reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&source->field_0x44)->End(); it++) {
+             reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&source->field_0x44)->fn_80054DC0();
+         it != reinterpret_cast<UnkAttackIgnoreList_80053340 *>(&source->field_0x44)->fn_80054D44(); it++) {
         fn_800532F8(attack, *it);
     }
 }
@@ -133,13 +133,13 @@ class CannonBomb : public BulletBase {
     virtual void Tick(float dt);
 
     /* Creates the attack collider, which ignores what previous ignored. */
-    void SetupAttack(float damage, const BulletBase &bullet, const boost::weak_ptr<CharaColliAttack> &previous);
-    void ReleaseCollider();
+    void fn_800549DC(float damage, const BulletBase &bullet, const boost::weak_ptr<CharaColliAttack> &previous);
+    void fn_8005465C();
     /* Places the collider and grows it with the blast's time. */
-    void UpdateCollider();
+    void fn_800545CC();
     /* The callbacks of the attack collision. */
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_800545C8(AttackCallbackParam &param);
+    void fn_800544F8(AttackCallbackParam &param);
 
     /* 0x3C */ float m_time;
     /* 0x40 */ float m_radius;
@@ -156,59 +156,59 @@ CannonBomb::CannonBomb(const BulletBase &bullet, int type, const boost::weak_ptr
     fn_801D54F4(fn_80053164(), s_params[m_type].sound, &m_state.m_position, 0, 1);
     Vec3f up(0.0f, 1.0f, 0.0f);
     fn_8005E32C(&m_state.m_position, &up, s_params[m_type].effect, bullet.m_owner);
-    SetupAttack(s_params[m_type].damage, bullet, attack);
+    fn_800549DC(s_params[m_type].damage, bullet, attack);
 }
 
 CannonBomb::~CannonBomb() {
-    ReleaseCollider();
+    fn_8005465C();
 }
 
 void CannonBomb::Tick(float dt) {
     m_time += dt;
     if (m_time < s_params[m_type].duration) {
-        UpdateCollider();
+        fn_800545CC();
     } else {
         delete this;
     }
 }
 
-void CannonBomb::SetupAttack(float damage, const BulletBase &bullet,
+void CannonBomb::fn_800549DC(float damage, const BulletBase &bullet,
                              const boost::weak_ptr<CharaColliAttack> &previous) {
     void *manager = fn_80021B08();
     if (m_collider.get() != 0) {
-        ReleaseCollider();
+        fn_8005465C();
     }
     Vec3f position;
     m_collider = fn_800C7EA8(0.0f, manager, &position, 0, bullet.m_attackKind, 0, bullet.m_owner, &lbl_805E07A0);
     m_attack = fn_800C4374(manager, m_collider);
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
-        fn_80054DD0(attack.get(), 5, 0x200, damage, boost::bind(&CannonBomb::OnHit, this, _1),
-                    boost::bind(&CannonBomb::OnAttackEnd, this, _1));
+        fn_80054DD0(attack.get(), 5, 0x200, damage, boost::bind(&CannonBomb::fn_800545C8, this, _1),
+                    boost::bind(&CannonBomb::fn_800544F8, this, _1));
         if (!fn_80053538(&previous)) {
             fn_80054C6C(attack.get(), previous);
         }
     }
-    UpdateCollider();
+    fn_800545CC();
 }
 
-void CannonBomb::ReleaseCollider() {
+void CannonBomb::fn_8005465C() {
     if (m_collider.get() != 0) {
         m_collider.reset();
     }
 }
 
-void CannonBomb::UpdateCollider() {
+void CannonBomb::fn_800545CC() {
     if (m_collider.get() != 0) {
         /* Slot 0x3C, which takes the position here. */
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_state.m_position));
-        m_collider->SetSize(m_radius * m_time / s_params[m_type].duration, 0.0f, 0.0f, -2);
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_state.m_position));
+        m_collider->vf_0x48(m_radius * m_time / s_params[m_type].duration, 0.0f, 0.0f, -2);
     }
 }
 
-void CannonBomb::OnHit(AttackCallbackParam &param) {}
+void CannonBomb::fn_800545C8(AttackCallbackParam &param) {}
 
-void CannonBomb::OnAttackEnd(AttackCallbackParam &param) {
+void CannonBomb::fn_800544F8(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
         /* What the attack hit at 0x8 (meaning inferred). */

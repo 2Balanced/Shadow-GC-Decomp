@@ -74,7 +74,7 @@ CameraModeSetEditor::CameraModeSetEditor(UnkCameraOwner_8000E9BC *owner, int num
 
 CameraModeSetEditor::~CameraModeSetEditor() {}
 
-void CameraModeSetEditor::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeSetEditor::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     Vec3f target;
     fn_800091EC(&target, &m_target);
     if ((fn_80051734()->m_buttons & 0x10) == 0x10 && (fn_80051734()->m_buttons & 0x8) == 0x8) {
@@ -108,15 +108,15 @@ void CameraModeSetEditor::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     fn_8000A5D4(this, &(const Vec3f &)fn_8040CDD0(&offset, &target), &target);
 }
 
-void CameraModeSetEditor::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {}
+void CameraModeSetEditor::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {}
 
 void CameraModeSetEditor::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeSetEditor::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeSetEditor::fn_801C5D58(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeSetEditor(owner, number);
 }
 
-int CameraModeSetEditor::GetModeId() {
+int CameraModeSetEditor::vf_0x08() {
     return 5;
 }
 

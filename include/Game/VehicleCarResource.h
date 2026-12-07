@@ -18,16 +18,16 @@ class UnkCarResource_801B9950 {
   public:
     UnkCarResource_801B9950();
     /* Loads the files unless they are loaded; whether it loaded them. */
-    bool Load();
-    void Reset();
+    bool fn_801B98F0();
+    void fn_801B98E4();
     /* Three of the files of a handling type (0 to 3), with the loader's offsets added. */
     const UnkCarFiles *fn_801B982C(int type, int index);
 
     /* The one instance (0x801B8828; Game/TVehicleCar.cpp). */
-    static UnkCarResource_801B9950 *GetInstance();
+    static UnkCarResource_801B9950 *fn_801B8828();
 
     /* The instance (0x805EF840). */
-    static UnkCarResource_801B9950 *s_resource;
+    static UnkCarResource_801B9950 *lbl_805EF840;
 
     /* 0x0 */ bool m_loaded;
 };

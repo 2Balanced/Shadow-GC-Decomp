@@ -101,22 +101,22 @@ class SetCollision : public Gadget {
   public:
     SetCollision(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetCollision();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011CC50(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void SetupCollision();
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8011D104();
+    void fn_8011CDC0(UnkPlacement_800C9CD0 *owner);
     void fn_8011CDBC(ColliDetectArgs &args);
     void fn_8011CD60(ColliDetectArgs &args);
     void fn_8011CD04(ColliDetectArgs &args);
     void fn_8011CCA8(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5B98;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -126,23 +126,23 @@ class SetCollision : public Gadget {
 };
 SIZE_ASSERT(SetCollision, 0x60);
 
-const char *SetCollision::s_taskName = "SetCollision";
+const char *SetCollision::lbl_805E5B98 = "SetCollision";
 
 SetCollision::SetCollision(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5B98;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
     m_chara = fn_8015CB88(0, 4, "SetCollision");
-    SetupCollision();
-    LoadFromOwner(owner);
+    fn_8011D104();
+    fn_8011CDC0(owner);
     if (m_params.appear == 1 && m_handle.get() != 0) {
-        m_handle->m_collider->TurnOff(-1);
+        m_handle->m_collider->vf_0x10(-1);
     }
 }
 
 SetCollision::~SetCollision() {}
 
-void SetCollision::Behave(float dt) {
+void SetCollision::vf_0x10(float dt) {
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
@@ -158,7 +158,7 @@ void SetCollision::Behave(float dt) {
         if (fn_8016904C(fn_800CB69C(), m_params.id) == 1) {
             m_state = 2;
             if (m_handle.get() != 0) {
-                m_handle->m_collider->TurnOn(-1);
+                m_handle->m_collider->vf_0x0C(-1);
             }
         }
         break;
@@ -180,21 +180,21 @@ void SetCollision::fn_800CBC1C() {
     }
 }
 
-void SetCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int form = m_params.form;
     int kind = m_params.kind;
 
-    LoadFromOwner(owner);
+    fn_8011CDC0(owner);
     if (form != m_params.form || kind != m_params.kind) {
         m_handle.reset();
-        SetupCollision();
+        fn_8011D104();
     }
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+        m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
     }
 }
 
-void SetCollision::SetupCollision() {
+void SetCollision::fn_8011D104() {
     Vec3f size;
     fn_800091EC(&size, &Vec3f(1.0f, 1.0f, 1.0f));
     boost::shared_ptr<CharaColliBase> collider;
@@ -286,10 +286,10 @@ void SetCollision::SetupCollision() {
         fn_800F5980(m_handle.get(), boost::bind(&SetCollision::fn_8011CCA8, this, _1));
         break;
     }
-    m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+    m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
 }
 
-void SetCollision::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetCollision::fn_8011CDC0(UnkPlacement_800C9CD0 *owner) {
     if (m_chara.get() != 0) {
         fn_800C9F14(owner, &m_chara.get()->m_position);
         fn_800C9ED4(owner, &m_chara.get()->m_rotation);
@@ -324,7 +324,7 @@ void SetCollision::fn_8011CCA8(ColliDetectArgs &args) {
     }
 }
 
-void SetCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetCollision::fn_8011CC50(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetCollision(parent, owner);
 }
@@ -379,5 +379,5 @@ static GadgetParamDesc lbl_80527300[] = {
 };
 
 GadgetClassDesc lbl_80527440 = {
-    "SETCOLLISION", 0, 0, SetCollision::SetCollision::Instantiate, 0, 0, 0x50, 1, 0, 10, lbl_80527300,
+    "SETCOLLISION", 0, 0, SetCollision::SetCollision::fn_8011CC50, 0, 0, 0x50, 1, 0, 10, lbl_80527300,
 };

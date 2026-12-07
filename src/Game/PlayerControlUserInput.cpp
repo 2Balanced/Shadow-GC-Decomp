@@ -81,9 +81,9 @@ class Target {
 
 /* The mission manager (see Game/Mission.cpp). */
 namespace Mission {
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    void SetPlayer(int player);
+    void fn_8016DE3C(int player);
     u8 fn_8016DDC4(int player);
 
     /* 0x00 */ u8 field_0x0[0x20];
@@ -102,7 +102,7 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* What a mover stands on (as declared in Game/PlayerBehaviorEdgeHang.cpp). */
 struct UnkColliMoveContact_803334A4 {
-    bool IsValid() const;
+    bool fn_803333E8() const;
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -125,7 +125,7 @@ bool fn_8006CD78(u32 *bits, int bit);
 /* The player's pad input (see Game/PlayerPadInput.h). */
 UnkPlayerInput_800A85B0 *fn_8006F8D0(PlayerBase *player);
 /* The mission manager (see Game/BASwitch.cpp). */
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 /* The stage's records and a player's record; its four button hints (meanings inferred). */
 UnkStageData_80079808 *fn_80079808(void);
 UnkPlayerInfo_80178B5C *fn_80178B5C(UnkStageData_80079808 *data, int player);
@@ -219,10 +219,10 @@ inline float Span(float length) {
     return length;
 }
 
-static float s_reach = Span(50.0f);
+static float lbl_805EE560 = Span(50.0f);
 
 /* The control's name (in .sdata, as the gadgets' s_taskName). */
-static const char *s_name = "UserInput";
+static const char *lbl_805E4888 = "UserInput";
 
 namespace Player {
 
@@ -252,7 +252,7 @@ SIZE_ASSERT(JumpDashCommand, 0x14);
 namespace Control {
 
 /* The commands a button sends when pressed and when released (name inferred). */
-struct CommandPair {
+struct UnkCommandPair_8009FA8C {
     CharCommand *m_press;
     CharCommand *m_release;
 };
@@ -273,10 +273,10 @@ class UserInput : public ControlBase {
     // fn_8009FD64: collect commands
     void fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
                          boost::shared_ptr<CharInfo> &bReceiver, boost::shared_ptr<CharInfo> &cReceiver,
-                         CommandPair *a, CommandPair *b, CommandPair *c, CommandPair *d);
+                         UnkCommandPair_8009FA8C *a, UnkCommandPair_8009FA8C *b, UnkCommandPair_8009FA8C *c, UnkCommandPair_8009FA8C *d);
     // fn_8009FA8C: show hints
-    void fn_8009FA8C(const CommandPair *a, const CommandPair *b, const CommandPair *c,
-                   const CommandPair *d);
+    void fn_8009FA8C(const UnkCommandPair_8009FA8C *a, const UnkCommandPair_8009FA8C *b, const UnkCommandPair_8009FA8C *c,
+                   const UnkCommandPair_8009FA8C *d);
     void fn_8009FA44();
 
     /* 0x14 */ boost::shared_ptr<VehicleArrow> m_arrow;
@@ -293,7 +293,7 @@ StartUseWeaponCommand::~StartUseWeaponCommand() {}
 
 namespace Control {
 
-UserInput::UserInput(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, s_name, 0) {}
+UserInput::UserInput(const boost::shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E4888, 0) {}
 
 UserInput::~UserInput() {}
 
@@ -318,23 +318,23 @@ void UserInput::vf_0x14(float dt) {
     }
     if (lbl_8057D6A0.field_0xC8 || fn_8006CD78(m_player->m_stateBits, 0x2A)) {
         if (fn_8006CD78(m_player->m_stateBits, 0x19)) {
-            m_player->PushCommand(new EndUseWeaponCommand(2));
+            m_player->vf_0x10(new EndUseWeaponCommand(2));
         }
         if (fn_8006CD78(m_player->m_stateBits, 0x10) && fn_80014E34(&m_player->m_flags, 8)) {
-            m_player->PushCommand(new ControlVehicleCommand(7, 2));
+            m_player->vf_0x10(new ControlVehicleCommand(7, 2));
         }
         fn_8009FA44();
         return;
     }
     if (fn_800A18B0(pad)) {
         if (!fn_8006CD78(m_player->m_stateBits, 0x3C)) {
-            m_player->PushCommand(new StartParallelMoveCommand(1));
+            m_player->vf_0x10(new StartParallelMoveCommand(1));
         }
     } else if (fn_8006CD78(m_player->m_stateBits, 0x3C)) {
-        m_player->PushCommand(new EndParallelMoveCommand(1));
+        m_player->vf_0x10(new EndParallelMoveCommand(1));
     }
     if (!lbl_8057D6A0.field_0x125) {
-        Mission::MissionManager *missions = fn_8006D6A8();
+        Mission::UnkMissionManager_8016D89C *missions = fn_8006D6A8();
         u32 pressed = pad->m_pressed;
         int current = missions->m_currentPlayer;
         int player = current;
@@ -349,31 +349,31 @@ void UserInput::vf_0x14(float dt) {
         }
         if (player != current) {
             if (missions->fn_8016DDC4(player)) {
-                missions->SetPlayer(player);
+                missions->fn_8016DE3C(player);
             } else {
-                m_player->m_sound->StopVoice(0);
+                m_player->m_sound->vf_0x14(0);
             }
         }
     }
     if (pad->m_released & 0x20) {
-        m_player->PushCommand(new EndAttackCommand(2));
+        m_player->vf_0x10(new EndAttackCommand(2));
     }
     if (pad->m_pressed & 0x40) {
-        m_player->PushCommand(new StartActionCommand(2));
+        m_player->vf_0x10(new StartActionCommand(2));
     }
     if (pad->m_released & 0x40) {
-        m_player->PushCommand(new EndActionCommand(2));
+        m_player->vf_0x10(new EndActionCommand(2));
     }
     Vec3f move;
     fn_800091EC(&move, &(const Vec3f &)fn_800A13C4(pad));
     if (!fn_8006CD78(m_player->m_stateBits, 0x2E) &&
         !(move.x * move.x + move.y * move.y + move.z * move.z < 0.0001f)) {
-        m_player->PushCommand(new AccelerateInputCommand(move, 1));
+        m_player->vf_0x10(new AccelerateInputCommand(move, 1));
     }
-    CommandPair a = {0, 0};
-    CommandPair b = {0, 0};
-    CommandPair c = {0, 0};
-    CommandPair d = {0, 0};
+    UnkCommandPair_8009FA8C a = {0, 0};
+    UnkCommandPair_8009FA8C b = {0, 0};
+    UnkCommandPair_8009FA8C c = {0, 0};
+    UnkCommandPair_8009FA8C d = {0, 0};
     boost::shared_ptr<CharInfo> bReceiver(m_player);
     boost::shared_ptr<CharInfo> cReceiver(m_player);
     fn_8009FD64(pad, move, bReceiver, cReceiver, &a, &b, &c, &d);
@@ -381,7 +381,7 @@ void UserInput::vf_0x14(float dt) {
     bool taken = false;
     if (c.m_press) {
         if (pad->m_pressed & 0x40) {
-            cReceiver->PushCommand(c.m_press);
+            cReceiver->vf_0x10(c.m_press);
             if (cReceiver != m_player) {
                 taken = true;
             }
@@ -391,14 +391,14 @@ void UserInput::vf_0x14(float dt) {
     }
     if (c.m_release) {
         if (pad->m_released & 0x40) {
-            cReceiver->PushCommand(c.m_release);
+            cReceiver->vf_0x10(c.m_release);
         } else {
             delete c.m_release;
         }
     }
     if (b.m_press) {
         if ((pad->m_pressed & 0x10) && !taken) {
-            bReceiver->PushCommand(b.m_press);
+            bReceiver->vf_0x10(b.m_press);
             if (bReceiver != m_player) {
                 taken = true;
             }
@@ -408,35 +408,35 @@ void UserInput::vf_0x14(float dt) {
     }
     if (b.m_release) {
         if (pad->m_released & 0x10) {
-            bReceiver->PushCommand(b.m_release);
+            bReceiver->vf_0x10(b.m_release);
         } else {
             delete b.m_release;
         }
     }
     if (a.m_press) {
         if ((pad->m_pressed & 0x20) && !taken) {
-            m_player->PushCommand(a.m_press);
+            m_player->vf_0x10(a.m_press);
         } else {
             delete a.m_press;
         }
     }
     if (a.m_release) {
         if (pad->m_released & 0x20) {
-            m_player->PushCommand(a.m_release);
+            m_player->vf_0x10(a.m_release);
         } else {
             delete a.m_release;
         }
     }
     if (d.m_press) {
         if ((pad->m_pressed & 0x80) && !taken) {
-            m_player->PushCommand(d.m_press);
+            m_player->vf_0x10(d.m_press);
         } else {
             delete d.m_press;
         }
     }
     if (d.m_release) {
         if (pad->m_released & 0x80) {
-            m_player->PushCommand(d.m_release);
+            m_player->vf_0x10(d.m_release);
         } else {
             delete d.m_release;
         }
@@ -509,7 +509,7 @@ bool UserInput::fn_800A14E4(const Vec3f &move) {
         Vec3f position;
         fn_800091EC(&position, &(const Vec3f &)target->GetPosition(m_player.get()));
         float distance = fn_8040D180(&position, &m_player->m_position);
-        if (distance < s_reach * s_reach) {
+        if (distance < lbl_805EE560 * lbl_805EE560) {
             UnkSegment_80020A20 segment;
             fn_80020A20(&segment, &m_player->m_position, &position);
             float clear = fn_800979A0(&m_player, &segment, 0, 0x1A93, 0x40000, 2);
@@ -546,8 +546,8 @@ Fn8040CopyVector3 UserInput::fn_800A13C4(const UnkPlayerInput_800A85B0 *pad) {
 
 void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
                                 boost::shared_ptr<CharInfo> &bReceiver,
-                                boost::shared_ptr<CharInfo> &cReceiver, CommandPair *a, CommandPair *b,
-                                CommandPair *c, CommandPair *d) {
+                                boost::shared_ptr<CharInfo> &cReceiver, UnkCommandPair_8009FA8C *a, UnkCommandPair_8009FA8C *b,
+                                UnkCommandPair_8009FA8C *c, UnkCommandPair_8009FA8C *d) {
     if (fn_8006CD78(m_player->m_stateBits, 0x16) || fn_8006CD78(m_player->m_stateBits, 0x14)) {
         return;
     }
@@ -660,7 +660,7 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
         case 0:
             break;
         case 0x1B:
-            chara->PushCommand(new UseCommand(boost::weak_ptr<CharInfo>(m_player->m_self)));
+            chara->vf_0x10(new UseCommand(boost::weak_ptr<CharInfo>(m_player->m_self)));
             fn_800792D4(m_player.get(), 0.25f);
             if (a->m_press) {
                 delete a->m_press;
@@ -689,9 +689,9 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
             return;
         case 0x34:
             if (!fn_8006CD78(m_player->m_stateBits, 0x33) && m_player->m_weapon) {
-                if (static_cast<s32>(chara->field_0x34) == m_player->m_weapon->GetWeaponType() &&
+                if (static_cast<s32>(chara->field_0x34) == m_player->m_weapon->vf_0x1C() &&
                     m_player->m_weapon->fn_8023AF2C()) {
-                    chara->PushCommand(new UseCommand(boost::weak_ptr<CharInfo>(m_player->m_self)));
+                    chara->vf_0x10(new UseCommand(boost::weak_ptr<CharInfo>(m_player->m_self)));
                 } else if (fn_8006CD78(m_player->m_stateBits, 0x1F)) {
                     if (!fn_8006CD78(m_player->m_stateBits, 0x1E)) {
                         if (c->m_press) {
@@ -700,7 +700,7 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
                         c->m_press = new PickupWeaponCommand(boost::weak_ptr<CharInfo>(chara), 2);
                     }
                 } else if (m_player->field_0x98 == 0.0f) {
-                    m_player->PushCommand(new PickupWeaponCommand(boost::weak_ptr<CharInfo>(chara), 2));
+                    m_player->vf_0x10(new PickupWeaponCommand(boost::weak_ptr<CharInfo>(chara), 2));
                     m_player->field_0x98 = 0.001f;
                     return;
                 }
@@ -719,7 +719,7 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
                     if (m_arrow) {
                         Vec3f seat;
                         Vec3f rotation(0.0f, 0.0f, 0.0f);
-                        vehicle->GetSeat(&seat, &rotation);
+                        vehicle->vf_0x34(&seat, &rotation);
                         fn_8033AC24(m_arrow.get(), true);
                         fn_8033ABFC(m_arrow.get(), &seat);
                     }
@@ -745,7 +745,7 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
 
     if (m_player->field_0x5C == 1) {
         UnkColliMoveContact_803334A4 *contact = fn_80078DA0(m_player.get());
-        if (contact && contact->IsValid()) {
+        if (contact && contact->fn_803333E8()) {
             boost::shared_ptr<CharInfo> chara = contact->m_chara.lock();
             switch (chara->fn_802380AC()) {
             case 0xC:
@@ -779,8 +779,8 @@ void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &mov
 }
 
 /* Shows the commands of buttons a, c and d on the player's button hints. */
-void UserInput::fn_8009FA8C(const CommandPair *a, const CommandPair *b, const CommandPair *c,
-                          const CommandPair *d) {
+void UserInput::fn_8009FA8C(const UnkCommandPair_8009FA8C *a, const UnkCommandPair_8009FA8C *b, const UnkCommandPair_8009FA8C *c,
+                          const UnkCommandPair_8009FA8C *d) {
     UnkPlayerInfo_80178B5C *info = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     int hintA = 0;
     int hintB = 0;

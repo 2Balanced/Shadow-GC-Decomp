@@ -134,25 +134,25 @@ class UpDownReel : public Gadget {
   public:
     UpDownReel(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~UpDownReel();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the reel under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012739C(UnkPlacement_800C9CD0 *owner);
 
     /* Launches the rider (name inferred). */
-    void Launch();
+    void fn_80127420();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_8012759C(CharCommand &command);
     /* Places the three model parts, the collider and the hang line (name inferred). */
-    void RebuildTransform();
+    void fn_801277C8();
     /* Copies the owner's position, rotation and parameters, and resets the state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801279B4(UnkPlacement_800C9CD0 *owner);
     /* The collider's callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80127CA8(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5D60;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_models[3]; /* the base, the reel and the rope (inferred) */
@@ -171,15 +171,15 @@ class UpDownReel : public Gadget {
 };
 
 /* What the collider's callback passes to the per-character hit function (name inferred). */
-struct UpDownReelHitContext {
-    UpDownReelHitContext() : m_hit(false) {}
+struct UnkUpDownReelHitContext_80127EDC {
+    UnkUpDownReelHitContext_80127EDC() : m_hit(false) {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ boost::weak_ptr<Line> m_line;
     /* 0x10 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x18 */ bool m_hit;
 };
-SIZE_ASSERT(UpDownReelHitContext, 0x1C);
+SIZE_ASSERT(UnkUpDownReelHitContext_80127EDC, 0x1C);
 
 } // namespace UpDownReel
 
@@ -187,12 +187,12 @@ SIZE_ASSERT(UpDownReel::UpDownReel, 0xB8);
 
 namespace UpDownReel {
 
-const char *UpDownReel::s_taskName = "UpDownReel";
+const char *UpDownReel::lbl_805E5D60 = "UpDownReel";
 
 /* Records the character the collider touched (name inferred). Retail emits it after the
  * constructor and its template instances, so it is defined before the constructor. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    UpDownReelHitContext *context = static_cast<UpDownReelHitContext *>(user);
+static void fn_801291F0(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkUpDownReelHitContext_80127EDC *context = static_cast<UnkUpDownReelHitContext_80127EDC *>(user);
 
     if (hit.get() != 0 && context != 0) {
         context->m_character = hit;
@@ -202,12 +202,12 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 
 UpDownReel::UpDownReel(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), m_hangRotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E5D60;
     m_chara = fn_8015CD90(0x18, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&UpDownReel::OnCommand, this, _1)));
+                    boost::bind(&UpDownReel::fn_8012759C, this, _1)));
 
     m_models[0] = new GadgetModelInfo(0, 0xE5);
     m_models[0]->fn_80162A68(0, 0);
@@ -220,10 +220,10 @@ UpDownReel::UpDownReel(Task *parent, UnkPlacement_800C9CD0 *owner)
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7EA8(fn_80021B08(), m_chara.get(), 0x40000, 10, 0, lbl_805EE698, &lbl_805E07A0, 12.0f);
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(m_handle.get(), boost::bind(&UpDownReel::OnColliDetect, this, _1));
+    fn_800F5980(m_handle.get(), boost::bind(&UpDownReel::fn_80127CA8, this, _1));
     m_line = boost::shared_ptr<Line>(new Line());
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_801279B4(m_owner);
+    fn_801277C8();
 }
 
 UpDownReel::~UpDownReel() {
@@ -236,7 +236,7 @@ UpDownReel::~UpDownReel() {
     }
 }
 
-void UpDownReel::Behave(float dt) {
+void UpDownReel::vf_0x10(float dt) {
     fn_8006127C(&m_flags.m_bits, 3);
 
     switch (m_state) {
@@ -274,7 +274,7 @@ void UpDownReel::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_801277C8();
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
@@ -287,7 +287,7 @@ void UpDownReel::Behave(float dt) {
     if (fn_80014E34(&m_flags.m_bits, 0)) {
         if (fn_80014E34(&m_flags.m_bits, 1)) {
             if (!fn_80014E34(&m_flags.m_bits, 2)) {
-                Launch();
+                fn_80127420();
             }
             fn_8006127C(&m_flags.m_bits, 0);
             fn_8006127C(&m_flags.m_bits, 1);
@@ -298,14 +298,14 @@ void UpDownReel::Behave(float dt) {
         } else if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
             m_hangRotation = m_rotation;
             m_hangRotation.y += lbl_805EEDE8 + m_chara->m_rotation.y;
-            rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
+            rider->vf_0x10(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
         }
     } else {
         m_rotation.y = fn_8012773C(0.0f, m_rotation.y, lbl_805EEDE4);
     }
 }
 
-void UpDownReel::OnColliDetect(ColliDetectArgs &args) {
+void UpDownReel::fn_80127CA8(ColliDetectArgs &args) {
     if (fn_80014E34(&m_flags.m_bits, 0)) {
         return;
     }
@@ -313,13 +313,13 @@ void UpDownReel::OnColliDetect(ColliDetectArgs &args) {
         return;
     }
 
-    UpDownReelHitContext context;
+    UnkUpDownReelHitContext_80127EDC context;
     context.m_chara = m_chara;
     context.m_line = m_line;
-    fn_8015AE44(args, HitCharacter, &context);
+    fn_8015AE44(args, fn_801291F0, &context);
     if (context.m_hit) {
         if (boost::shared_ptr<CharInfo> character = context.m_character.lock()) {
-            character->PushCommand(
+            character->vf_0x10(
                 new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
         }
         fn_80014E1C(&m_flags.m_bits, 3);
@@ -328,7 +328,7 @@ void UpDownReel::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void UpDownReel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void UpDownReel::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     Mtx34f matrix;
     Mtx34f launchMatrix;
     u8 segmentX[0x18];
@@ -336,8 +336,8 @@ void UpDownReel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     u8 segmentZ[0x18];
     u8 segmentLaunch[0x18];
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_801279B4(owner);
+    fn_801277C8();
     if (m_handle.get() != 0) {
         fn_8015BE64(m_handle.get());
     }
@@ -376,7 +376,7 @@ void UpDownReel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(fn_80020A20(segmentLaunch, &from, &to), &lbl_805F1370);
 }
 
-void UpDownReel::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void UpDownReel::fn_801279B4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -386,7 +386,7 @@ void UpDownReel::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_8040E970(&m_rotation);
 }
 
-void UpDownReel::RebuildTransform() {
+void UpDownReel::fn_801277C8() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -410,7 +410,7 @@ void UpDownReel::RebuildTransform() {
             Vec3f position(0.0f, -8.0f, 0.0f);
             AssignVector(position, fn_8040B67C(&matrix, &position));
             /* The collider's slot 0x3C, given the collider's position here. */
-            m_handle->m_collider->SetCharInfo((CharInfo *)&position);
+            m_handle->m_collider->vf_0x3C((CharInfo *)&position);
         }
 
         Vec3f right(10.0f, -14.0f, 0.0f);
@@ -422,7 +422,7 @@ void UpDownReel::RebuildTransform() {
     }
 }
 
-void UpDownReel::OnCommand(CharCommand &command) {
+void UpDownReel::fn_8012759C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 0) {
@@ -462,9 +462,9 @@ void UpDownReel::OnCommand(CharCommand &command) {
     }
 }
 
-void UpDownReel::Launch() {
+void UpDownReel::fn_80127420() {
     if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
-        rider->PushCommand(new ClrVelocityCommand(4));
+        rider->vf_0x10(new ClrVelocityCommand(4));
 
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -473,8 +473,8 @@ void UpDownReel::Launch() {
         Vec3f velocity(0.0f, 0.0f, 1.0f);
         AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
         fn_8040CE38(&velocity, m_params.power);
-        rider->PushCommand(new SetVelocityCommand(velocity, 4));
-        rider->PushCommand(new Player::LaunchCommand(0, 4));
+        rider->vf_0x10(new SetVelocityCommand(velocity, 4));
+        rider->vf_0x10(new Player::LaunchCommand(0, 4));
     }
 }
 
@@ -486,7 +486,7 @@ extern "C" void fn_801273F8(void) {
 
 extern "C" void fn_801273F4(void) {}
 
-void UpDownReel::UpDownReel::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void UpDownReel::UpDownReel::fn_8012739C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new UpDownReel(parent, owner);
 }
@@ -500,6 +500,6 @@ static GadgetParamDesc lbl_80527EF8[] = {
 };
 
 GadgetClassDesc lbl_80527FC0 = {
-    "UD_REEL", fn_801273F8, fn_801273F4, UpDownReel::UpDownReel::Instantiate, 0, 0, 8, 1, 0, 10,
+    "UD_REEL", fn_801273F8, fn_801273F4, UpDownReel::UpDownReel::fn_8012739C, 0, 0, 8, 1, 0, 10,
     lbl_80527EF8,
 };

@@ -43,12 +43,12 @@ class Landing : public Behavior {
     Landing(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Landing();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
-    virtual void Update(float dt);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_80088D14(const boost::shared_ptr<PlayerBase> &player);
 
     /* 0x1C */ float m_time; /* the pause before running on */
     /* 0x20 */ bool m_landed;
@@ -63,7 +63,7 @@ bool Landing::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Landing::Enter(int prevId, const InitializeArgs &args) {
+void Landing::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_80076CA8(m_player.get()->m_stateBits, 0x3E);
     fn_8006127C(&m_player.get()->m_flags, 0);
@@ -74,7 +74,7 @@ void Landing::Enter(int prevId, const InitializeArgs &args) {
     m_landed = false;
 }
 
-void Landing::Leave(int nextId) {
+void Landing::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x3E);
     fn_8006127C(&m_player.get()->m_flags, 1);
@@ -83,7 +83,7 @@ void Landing::Leave(int nextId) {
     fn_8006127C(&m_player.get()->m_flags, 7);
 }
 
-void Landing::Update(float dt) {
+void Landing::vf_0x1C(float dt) {
     fn_80079720(m_player.get());
     fn_8009728C(&m_player, 0);
     if (fn_800A9E1C(&m_player)) {
@@ -108,7 +108,7 @@ void Landing::Update(float dt) {
     }
 }
 
-Behavior *Landing::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Landing::fn_80088D14(const boost::shared_ptr<PlayerBase> &player) {
     return new Landing(player);
 }
 
@@ -117,4 +117,4 @@ Behavior *Landing::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds Landing by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0858 = {
-    Player::Behavior::Landing::Create, 0, 0};
+    Player::Behavior::Landing::fn_80088D14, 0, 0};

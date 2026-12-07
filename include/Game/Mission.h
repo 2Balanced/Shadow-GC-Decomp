@@ -18,7 +18,7 @@ namespace Mission {
 /* The message managers of Mission and CountMission, as far as the mission units call them (their
  * definitions are in Game/BasicMessage.cpp and Game/CountMessage.cpp). Behind a macro: the units
  * that only read the missions keep the members as bytes. */
-enum MissionState {
+enum UnkMissionState_802EBE68 {
     kMissionRunning,
     kMissionCleared,
     kMissionFailed,
@@ -28,7 +28,7 @@ class BasicMessageManage {
   public:
     BasicMessageManage(int id, int player);
     ~BasicMessageManage();
-    void Show(MissionState state);
+    void fn_802EBE68(UnkMissionState_802EBE68 state);
 
     u8 field_0x0[0x28];
 };
@@ -37,7 +37,7 @@ class CountMessageManage {
   public:
     CountMessageManage(int id, int player, int target);
     ~CountMessageManage();
-    void SetCount(s32 count);
+    void fn_802ED4E0(s32 count);
 
     u8 field_0x0[0x30];
 };
@@ -48,9 +48,9 @@ class Mission {
     Mission(int id, int player);
 
     /* 0x08 */ virtual ~Mission();
-    /* 0x0C */ virtual int GetType(); /* 0 here; 1 Goal, 2 Count, 3 Enemy, 7 Ring */
-    /* 0x10 */ virtual bool IsTimed();
-    /* 0x14 */ virtual float GetTimeLimit();
+    /* 0x0C */ virtual int vf_0x0C(); /* 0 here; 1 Goal, 2 Count, 3 Enemy, 7 Ring */
+    /* 0x10 */ virtual bool vf_0x10();
+    /* 0x14 */ virtual float vf_0x14();
     /* 0x18 */ virtual int GetCount(int index);
     /* 0x1C */ virtual int GetTarget();
     /* 0x20 */ virtual int GetSubTarget();
@@ -83,10 +83,10 @@ class Mission {
 
     /* Defined in Game/Mission.cpp (names inferred). Clearing and failing a mission are
      * fn_8016B2A4 and fn_8016B270 there, which the gadget units call under those names. */
-    void Update(float dt);
-    void Save();
-    void Restore();
-    void Reset();
+    void fn_8016B1D0(float dt);
+    void fn_8016B170();
+    void fn_8016B110();
+    void fn_8016B0AC();
     void fn_8016B058();
     void fn_8016AF4C();
 
@@ -112,7 +112,7 @@ class CountMission : public virtual Mission {
     CountMission(int id, int player, int target, int subTarget, int count, int subCount);
 
     virtual ~CountMission();
-    virtual int GetType();
+    virtual int vf_0x0C();
     virtual int GetCount(int index);
     virtual int GetTarget();
     virtual int GetSubTarget();

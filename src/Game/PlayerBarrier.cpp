@@ -56,7 +56,7 @@ inline boost::weak_ptr<EffectElement> &GuardEffect(PlayerMotion *motion) {
  * starts its task (null: none). */
 struct BarrierKind {
     /* 0x0 */ s32 effect;
-    /* 0x4 */ Task *(*create)(Task *parent, BarrierImpl *barrier);
+    /* 0x4 */ Task *(*create)(Task *parent, UnkBarrierImpl_8033DDC0 *barrier);
 };
 
 static const BarrierKind lbl_80510B28[4] = {
@@ -66,20 +66,20 @@ static const BarrierKind lbl_80510B28[4] = {
     {0x231, fn_8034064C},
 };
 
-BarrierImpl::BarrierImpl(const boost::shared_ptr<PlayerBase> &player) : m_player(player) {
+UnkBarrierImpl_8033DDC0::UnkBarrierImpl_8033DDC0(const boost::shared_ptr<PlayerBase> &player) : m_player(player) {
     fn_80014E04(&m_flags);
     m_task = 0;
     m_kind = 0;
     m_guardTime = 0.0f;
 }
 
-BarrierImpl::~BarrierImpl() {
+UnkBarrierImpl_8033DDC0::~UnkBarrierImpl_8033DDC0() {
     m_task = 0;
     fn_8033E09C();
     fn_8033DE98();
 }
 
-void BarrierImpl::Update(float dt) {
+void UnkBarrierImpl_8033DDC0::fn_8033E424(float dt) {
     if (fn_80014E34(&m_flags, 0)) {
         m_guardTime -= dt;
         if (m_guardTime <= 0.0f) {
@@ -94,7 +94,7 @@ void BarrierImpl::Update(float dt) {
     if (PlayerMotion *motion = m_player->m_motion) {
         boost::weak_ptr<EffectElement> &effect = BarrierEffect(motion);
         if (!effect.expired()) {
-            if (m_player->IsWeaponHidden()) {
+            if (m_player->vf_0x3C()) {
                 effect.lock()->Hide();
             } else {
                 effect.lock()->Show();
@@ -103,16 +103,16 @@ void BarrierImpl::Update(float dt) {
     }
 }
 
-void BarrierImpl::Set(Task *parent, int kind) {
+void UnkBarrierImpl_8033DDC0::fn_8033E3B8(Task *parent, int kind) {
     switch (kind) {
     case 1:
-        Start(parent, 1);
+        fn_8033E1CC(parent, 1);
         break;
     case 2:
-        Start(parent, 2);
+        fn_8033E1CC(parent, 2);
         break;
     case 3:
-        Start(parent, 3);
+        fn_8033E1CC(parent, 3);
         break;
     case 4:
         fn_8033DF68();
@@ -120,22 +120,22 @@ void BarrierImpl::Set(Task *parent, int kind) {
     }
 }
 
-void BarrierImpl::Off() {
+void UnkBarrierImpl_8033DDC0::fn_8033E370() {
     if (fn_8006CD78(m_player->m_stateBits, 0x20)) {
-        Remove();
+        fn_8033E11C();
     }
 }
 
-void BarrierImpl::Cancel() {
+void UnkBarrierImpl_8033DDC0::fn_8033E328() {
     if (fn_8006CD78(m_player->m_stateBits, 0x20)) {
         fn_8033E09C();
     }
 }
 
-void BarrierImpl::Start(Task *parent, int kind) {
+void UnkBarrierImpl_8033DDC0::fn_8033E1CC(Task *parent, int kind) {
     if (m_player->m_motion != 0) {
         if (m_kind != kind) {
-            Remove();
+            fn_8033E11C();
             m_kind = kind;
             fn_80076CA8(m_player->m_stateBits, 0x20);
             if (lbl_80510B28[m_kind].effect >= 0) {
@@ -156,7 +156,7 @@ void BarrierImpl::Start(Task *parent, int kind) {
     }
 }
 
-void BarrierImpl::Remove() {
+void UnkBarrierImpl_8033DDC0::fn_8033E11C() {
     if (PlayerMotion *motion = m_player->m_motion) {
         boost::weak_ptr<EffectElement> &effect = BarrierEffect(motion);
         if (!effect.expired()) {
@@ -172,18 +172,18 @@ void BarrierImpl::Remove() {
 }
 
 // fn_8033E09C: remove effect
-void BarrierImpl::fn_8033E09C() {
+void UnkBarrierImpl_8033DDC0::fn_8033E09C() {
     if (PlayerMotion *motion = m_player->m_motion) {
         boost::weak_ptr<EffectElement> &effect = BarrierEffect(motion);
         if (!effect.expired()) {
             effect.lock()->Retire();
         }
     }
-    Remove();
+    fn_8033E11C();
 }
 
 // fn_8033DF68: start guard
-void BarrierImpl::fn_8033DF68() {
+void UnkBarrierImpl_8033DDC0::fn_8033DF68() {
     if (m_player->m_motion != 0) {
         if (!fn_80014E34(&m_flags, 0)) {
             fn_80014E1C(&m_flags, 0);
@@ -204,7 +204,7 @@ void BarrierImpl::fn_8033DF68() {
 }
 
 // fn_8033DE98: end guard
-void BarrierImpl::fn_8033DE98() {
+void UnkBarrierImpl_8033DDC0::fn_8033DE98() {
     if (m_player->m_motion != 0) {
         if (!GuardEffect(m_player->m_motion).expired()) {
             GuardEffect(m_player->m_motion).lock()->Kill();
@@ -221,17 +221,17 @@ void BarrierImpl::fn_8033DE98() {
 }
 
 /* Deletes the barrier's state (name inferred; see checked_delete below). */
-inline void DeleteBarrierImpl(BarrierImpl *impl) {
+inline void DeleteBarrierImpl(UnkBarrierImpl_8033DDC0 *impl) {
     delete impl;
 }
 
 } // namespace Player
 
-/* Retail keeps boost::checked_delete<BarrierImpl> out of line (0x8033DE0C) and ~BarrierImpl at its
+/* Retail keeps boost::checked_delete<UnkBarrierImpl_8033DDC0> out of line (0x8033DE0C) and ~UnkBarrierImpl_8033DDC0 at its
  * own place (0x8033E594); this specialization calls an inline helper, which gives retail's code and
  * order (see docs/research-notes.md and Game/Rocket.cpp). */
 namespace boost {
-template<> inline void checked_delete<Player::BarrierImpl>(Player::BarrierImpl *x) {
+template<> inline void checked_delete<Player::UnkBarrierImpl_8033DDC0>(Player::UnkBarrierImpl_8033DDC0 *x) {
     Player::DeleteBarrierImpl(x);
 }
 } // namespace boost
@@ -245,36 +245,36 @@ class Barrier : public Task {
     virtual ~Barrier();
     virtual void Tick(float dt);
 
-    void Cancel();
-    void Off();
-    void Set(int kind);
+    void fn_8033DCBC();
+    void fn_8033DCE0();
+    void fn_8033DD04(int kind);
 
-    /* 0x28 */ boost::scoped_ptr<BarrierImpl> m_impl;
+    /* 0x28 */ boost::scoped_ptr<UnkBarrierImpl_8033DDC0> m_impl;
     /* 0x2C */ u32 field_0x2C;
 };
 SIZE_ASSERT(Barrier, 0x30);
 
 Barrier::Barrier(Task *parent, const boost::shared_ptr<PlayerBase> &player)
-    : Task(parent), m_impl(new BarrierImpl(player)) {
+    : Task(parent), m_impl(new UnkBarrierImpl_8033DDC0(player)) {
     m_name = "Barrier";
 }
 
 Barrier::~Barrier() {}
 
 void Barrier::Tick(float dt) {
-    m_impl->Update(dt);
+    m_impl->fn_8033E424(dt);
 }
 
-void Barrier::Set(int kind) {
-    m_impl->Set(this, kind);
+void Barrier::fn_8033DD04(int kind) {
+    m_impl->fn_8033E3B8(this, kind);
 }
 
-void Barrier::Off() {
-    m_impl->Off();
+void Barrier::fn_8033DCE0() {
+    m_impl->fn_8033E370();
 }
 
-void Barrier::Cancel() {
-    m_impl->Cancel();
+void Barrier::fn_8033DCBC() {
+    m_impl->fn_8033E328();
 }
 
 } // namespace Player

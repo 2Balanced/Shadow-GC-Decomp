@@ -1,6 +1,6 @@
 /* StageMovie (class name from RTTI; see Game/StageSequence.h): a stage that plays a movie file
  * ("E<number>.sfd"). It starts the movie a few frames after it is created, draws the subtitles of
- * the movie's event script ("event/event<number>.scr", a StageMovieScript) from a Render's draw
+ * the movie's event script ("event/event<number>.scr", a UnkStageMovieScript_802D2DDC) from a Render's draw
  * callback, lets the player skip movies seen before, and reports 7 once the movie ended. The file
  * name and the names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first). */
@@ -113,35 +113,35 @@ void fn_801FB0BC(UnkHintManager_801FB180 *manager,
 
 /* The subtitles of a movie (class name unknown): its event script, and the message source they
  * are shown through. */
-class StageMovieScript {
+class UnkStageMovieScript_802D2DDC {
   public:
-    StageMovieScript(const char *movieName);
-    ~StageMovieScript();
+    UnkStageMovieScript_802D2DDC(const char *movieName);
+    ~UnkStageMovieScript_802D2DDC();
 
     /* Shows the subtitles that start after frame from, up to frame to (name inferred). */
-    void Update(int from, int to);
+    void fn_802D2EFC(int from, int to);
 
     /* 0x0 */ boost::shared_ptr<UnkHintTarget_801FB180> m_message;
     /* 0x8 */ UnkScript_8004509C *m_script;
 };
-SIZE_ASSERT(StageMovieScript, 0xC);
+SIZE_ASSERT(UnkStageMovieScript_802D2DDC, 0xC);
 SIZE_ASSERT(StageMovie, 0x58);
 
 /* Deletes the script (name inferred; see checked_delete below). */
-inline void DeleteScript(StageMovieScript *script) {
+inline void DeleteScript(UnkStageMovieScript_802D2DDC *script) {
     delete script;
 }
 
-/* Retail keeps boost::checked_delete<StageMovieScript> out of line and the destructor at its own
+/* Retail keeps boost::checked_delete<UnkStageMovieScript_802D2DDC> out of line and the destructor at its own
  * place; this specialization gives that order under GC/2.7 (see docs/research-notes.md and
  * Game/EnergyCore.cpp). */
 namespace boost {
-template <> inline void checked_delete<StageMovieScript>(StageMovieScript *x) {
+template <> inline void checked_delete<UnkStageMovieScript_802D2DDC>(UnkStageMovieScript_802D2DDC *x) {
     DeleteScript(x);
 }
 } // namespace boost
 
-StageMovieScript::StageMovieScript(const char *movieName) : m_script(0) {
+UnkStageMovieScript_802D2DDC::UnkStageMovieScript_802D2DDC(const char *movieName) : m_script(0) {
     TMessageDisp *message = (TMessageDisp *)operator new(0x74);
     if (message != 0) {
         message = fn_8004ABD0(message, "Movie", 1);
@@ -160,7 +160,7 @@ StageMovieScript::StageMovieScript(const char *movieName) : m_script(0) {
     }
 }
 
-StageMovieScript::~StageMovieScript() {
+UnkStageMovieScript_802D2DDC::~UnkStageMovieScript_802D2DDC() {
     if (m_script != 0) {
         fn_80049B34(m_script);
         m_script = 0;
@@ -168,7 +168,7 @@ StageMovieScript::~StageMovieScript() {
     fn_801FAFFC(fn_80109D64());
 }
 
-void StageMovieScript::Update(int from, int to) {
+void UnkStageMovieScript_802D2DDC::fn_802D2EFC(int from, int to) {
     if (m_script != 0) {
         int messageId;
         for (int i = 0; i < m_script->m_count; i++) {
@@ -186,7 +186,7 @@ static UnkMovieStatus_805EE0B0 *fn_802D2D38();
 
 StageMovie::StageMovie(const char *fileName)
     : StageBase::Base(2), m_frame(0), m_prevFrame(0), m_firstView(1), m_delay(2), m_failures(0),
-      m_ended(0), m_state(0), m_script(new StageMovieScript(fileName)) {
+      m_ended(0), m_state(0), m_script(new UnkStageMovieScript_802D2DDC(fileName)) {
     fn_802BEB90();
     strcpy(m_fileName, fileName);
     UnkHintManager_801FB180 *manager = fn_80109D64();
@@ -211,7 +211,7 @@ int StageMovie::Tick() {
     switch (m_state) {
     case 0:
         if (m_delay == 0) {
-            if (Start()) {
+            if (fn_802D2858()) {
                 if (m_movieId != 1001) {
                     fn_80173834(1, 0.0f);
                     m_state = 1;
@@ -253,18 +253,18 @@ void StageMovie::vf_0x10() {
     m_ended = 1;
 }
 
-void StageMovie::Draw(RednerDrawArgs &args) {
+void StageMovie::fn_802D2B40(RednerDrawArgs &args) {
     if (lbl_805EE0B0 != 0) {
         fn_80036570(0, 0, 1.0f, 1.0f);
         if (lbl_805EE0B0 != 0) {
             m_frame = lbl_805EE0B0->frmid;
-            m_script->Update(m_prevFrame, m_frame);
+            m_script->fn_802D2EFC(m_prevFrame, m_frame);
             m_prevFrame = m_frame;
         }
     }
 }
 
-bool StageMovie::Start() {
+bool StageMovie::fn_802D2858() {
     fn_803AB5B8(m_fileName, "E%04d.sfd", &m_movieId);
     if (fn_80036E78(m_fileName, 0, 0, 0)) {
         fn_801E4F70(fn_800BB74C(), m_fileName);
@@ -272,7 +272,7 @@ bool StageMovie::Start() {
         return false;
     }
     m_render = fn_8004E24C(fn_80046178()->field_0x4C);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&StageMovie::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&StageMovie::fn_802D2B40, this, _1));
     int index = fn_8025D280(m_movieId);
     if (index != -1) {
         UnkSaveData_800BB74C *save = fn_800BB74C();

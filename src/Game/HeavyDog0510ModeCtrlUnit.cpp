@@ -533,7 +533,7 @@ inline int HeavyDog0510ModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *HeavyDog0510ModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *HeavyDog0510ModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     case 2:

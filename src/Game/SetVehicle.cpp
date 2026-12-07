@@ -61,14 +61,14 @@ class SetVehicleTask : public Gadget {
   public:
     SetVehicleTask(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetVehicleTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011E120(UnkPlacement_800C9CD0 *owner);
 
     /* Marks the vehicle finished and forgets it (name inferred). */
-    void ReleaseVehicle();
+    void fn_8011E17C();
     /* Creates the vehicle once the switch allows it, replacing one of another type (name
      * inferred). */
     void fn_8011E1A0();
@@ -117,10 +117,10 @@ SetVehicleTask::SetVehicleTask(Task *parent, UnkPlacement_800C9CD0 *owner)
 }
 
 SetVehicleTask::~SetVehicleTask() {
-    ReleaseVehicle();
+    fn_8011E17C();
 }
 
-void SetVehicleTask::Behave(float dt) {
+void SetVehicleTask::vf_0x10(float dt) {
     if (!m_done) {
         if (m_block.px == 0 || !fn_80039EDC(m_block)) {
             fn_8011E1A0();
@@ -136,7 +136,7 @@ void SetVehicleTask::Behave(float dt) {
     }
 }
 
-void SetVehicleTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetVehicleTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_vehicleType, sizeof(m_vehicleType));
@@ -153,7 +153,7 @@ bool SetVehicleTask::fn_8011E23C() {
     u8 switchId = m_switchId;
 
     if (switchId != 0 && fn_8016904C(fn_800CB69C(), switchId) != 1) {
-        ReleaseVehicle();
+        fn_8011E17C();
         if (m_owner != 0) {
             fn_800C9AD4(m_owner);
         }
@@ -169,7 +169,7 @@ void SetVehicleTask::fn_8011E1A0() {
             if (m_vehicleType == fn_801B5B08(m_vehicle)) {
                 return;
             }
-            ReleaseVehicle();
+            fn_8011E17C();
         }
 
         int type = m_vehicleType;
@@ -183,7 +183,7 @@ void SetVehicleTask::fn_8011E1A0() {
     }
 }
 
-void SetVehicleTask::ReleaseVehicle() {
+void SetVehicleTask::fn_8011E17C() {
     if (m_vehicle != 0) {
         m_vehicle->m_flags |= 1;
         m_vehicle = 0;
@@ -198,7 +198,7 @@ extern "C" void fn_8011E174(void) {}
 
 namespace SetVehicle {
 
-void SetVehicleTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetVehicleTask::fn_8011E120(UnkPlacement_800C9CD0 *owner) {
     new SetVehicleTask(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -225,6 +225,6 @@ static GadgetParamDesc lbl_80527620[] = {
 };
 
 GadgetClassDesc lbl_80527670 = {
-    "SET_VEHICLE", fn_8011E178, fn_8011E174, SetVehicle::SetVehicleTask::Instantiate, 0, 0, 0x4F, 1, 0,
+    "SET_VEHICLE", fn_8011E178, fn_8011E174, SetVehicle::SetVehicleTask::fn_8011E120, 0, 0, 0x4F, 1, 0,
     10, lbl_80527620,
 };

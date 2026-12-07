@@ -33,7 +33,7 @@ fn_80061F0C Target::fn_801E7410() {
     return m_position;
 }
 
-fn_80061F0C Target::GetPosition(const Vec3f *from) {
+fn_80061F0C Target::vf_0x08(const Vec3f *from) {
     return m_position;
 }
 

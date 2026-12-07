@@ -20,7 +20,7 @@ class ControlBase;
 class Factory {
   public:
     virtual ~Factory() {}
-    virtual boost::shared_ptr<ControlBase> Create(int id) = 0;
+    virtual boost::shared_ptr<ControlBase> vf_0x0C(int id) = 0;
 };
 
 } // namespace Control
@@ -33,7 +33,7 @@ class Behavior;
 class Factory {
   public:
     virtual ~Factory() {}
-    virtual boost::shared_ptr<Behavior> Create(int id) = 0;
+    virtual boost::shared_ptr<Behavior> vf_0x0C(int id) = 0;
 };
 
 } // namespace Behavior

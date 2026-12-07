@@ -78,7 +78,7 @@ CameraStart::CameraStart(Task *parent) : Task(parent) {
 }
 
 void CameraStart::Tick(float dt) {
-    fn_8000DCC0()->SetLayout(lbl_8057D6A0.m_split);
+    fn_8000DCC0()->fn_80271D84(lbl_8057D6A0.m_split);
 }
 
 CameraEnd::CameraEnd(Task *parent) : Task(parent) {

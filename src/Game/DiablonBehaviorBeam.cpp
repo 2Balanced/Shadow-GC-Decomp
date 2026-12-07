@@ -26,13 +26,13 @@ class Beam : public BehaviorBase {
   public:
     Beam(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Beam", 4) {}
     virtual ~Beam();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_802E625C(const boost::shared_ptr<Diablon> &owner);
+    static void fn_802E6258(void *executer);
+    static void fn_802E6254(void *executer);
 
     /* 0x14 */ bool m_firing; /* the parts were told to fire and not yet to stop (name inferred) */
     /* 0x18 */ float m_timer;
@@ -42,13 +42,13 @@ SIZE_ASSERT(Beam, 0x20);
 
 Beam::~Beam() {}
 
-void Beam::Begin(int previous, const InitializeArgs &args) {
+void Beam::vf_0x0C(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(7);
     m_firing = false;
     m_state = 0;
 }
 
-void Beam::End(int next) {
+void Beam::vf_0x10(int next) {
     m_owner->m_flags.Reset(7);
     if (m_firing && m_owner->m_executer != 0) {
         fn_802D9E4C(m_owner->m_executer, Parts::Action(7));
@@ -89,18 +89,18 @@ void Beam::Tick(float dt) {
     }
 }
 
-boost::shared_ptr<BehaviorBase> Beam::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Beam::fn_802E625C(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Beam(owner));
 }
 
-void Beam::Setup(void *executer) {}
+void Beam::fn_802E6258(void *executer) {}
 
-void Beam::Teardown(void *executer) {}
+void Beam::fn_802E6254(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
 // lbl_80507018: beam info
 extern const Info lbl_80507018;
-const Info lbl_80507018 = {Beam::Instantiate, Beam::Setup, Beam::Teardown};
+const Info lbl_80507018 = {Beam::fn_802E625C, Beam::fn_802E6258, Beam::fn_802E6254};
 
 } // namespace Behavior
 } // namespace Diablon

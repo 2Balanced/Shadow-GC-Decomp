@@ -71,7 +71,7 @@ void fn_8019AA40(Enemy *enemy, u16 sound, bool positional);
  * Game/Enemy.cpp). */
 float fn_8040E99C(float angle);
 float fn_80016260(float x, float z);
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 /* Vector helpers (see Game/Enemy.cpp): -v, v turned about y by angle, v normalized, v scaled,
  * v += value. */
 Vec3f fn_80016284(const Vec3f *v);
@@ -160,7 +160,7 @@ class UnkCommand_0x17 : public CharCommand {
 
 EnemyAIState_EnemyBaseAI_None::EnemyAIState_EnemyBaseAI_None() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_None::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_None::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -169,7 +169,7 @@ void EnemyAIState_EnemyBaseAI_None::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Idle::EnemyAIState_EnemyBaseAI_Idle() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Idle::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Idle::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -178,7 +178,7 @@ void EnemyAIState_EnemyBaseAI_Idle::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_CaptureWait::EnemyAIState_EnemyBaseAI_CaptureWait() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_CaptureWait::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_CaptureWait::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -187,7 +187,7 @@ void EnemyAIState_EnemyBaseAI_CaptureWait::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_WarpWait::EnemyAIState_EnemyBaseAI_WarpWait() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_WarpWait::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_WarpWait::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -196,7 +196,7 @@ void EnemyAIState_EnemyBaseAI_WarpWait::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Wait::EnemyAIState_EnemyBaseAI_Wait() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Wait::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Wait::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -205,7 +205,7 @@ void EnemyAIState_EnemyBaseAI_Wait::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Guard::EnemyAIState_EnemyBaseAI_Guard() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Guard::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Guard::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -214,7 +214,7 @@ void EnemyAIState_EnemyBaseAI_Guard::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Caution::EnemyAIState_EnemyBaseAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -223,7 +223,7 @@ void EnemyAIState_EnemyBaseAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_GoHome::EnemyAIState_EnemyBaseAI_GoHome() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_GoHome::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_GoHome::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -232,7 +232,7 @@ void EnemyAIState_EnemyBaseAI_GoHome::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_WaitFinishDamaged::EnemyAIState_EnemyBaseAI_WaitFinishDamaged() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -241,7 +241,7 @@ void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_WaitFinishFalling::EnemyAIState_EnemyBaseAI_WaitFinishFalling() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_WaitFinishFalling::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_WaitFinishFalling::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -250,7 +250,7 @@ void EnemyAIState_EnemyBaseAI_WaitFinishFalling::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Dead::EnemyAIState_EnemyBaseAI_Dead() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Dead::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Dead::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -259,7 +259,7 @@ void EnemyAIState_EnemyBaseAI_Dead::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EnemyBaseAI_Recover::EnemyAIState_EnemyBaseAI_Recover() : m_ai(0) {}
 
-void EnemyAIState_EnemyBaseAI_Recover::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EnemyBaseAI_Recover::vf_0x0C(EnemyBaseAI *ai) {
     EnemyBaseAI *owner = dynamic_cast<EnemyBaseAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -286,14 +286,14 @@ extern "C" void fn_8019F9F0(UnkAIStateMachine_8019F944 *machine) {
 extern "C" void fn_8019F944(UnkAIStateMachine_8019F944 *machine, TEnemyAIState *state) {
     if (!machine->m_locked) {
         if (machine->m_current != 0) {
-            machine->m_current->SetOwner(machine->m_owner);
-            machine->m_current->Exit();
+            machine->m_current->vf_0x0C(machine->m_owner);
+            machine->m_current->vf_0x18();
         }
         if (state != 0) {
             machine->m_previous = machine->m_current;
             machine->m_current = state;
-            machine->m_current->SetOwner(machine->m_owner);
-            machine->m_current->Enter();
+            machine->m_current->vf_0x0C(machine->m_owner);
+            machine->m_current->vf_0x10();
         }
     }
 }
@@ -325,7 +325,7 @@ extern "C" void fn_8019F74C(UnkAITarget_8019F65C *target) {
     target->m_valid = true;
     AssignVector(target->m_offset,
                  ((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<Vec3f *>(target->m_ai->vfCtrl_0x10()),
-                                                 target->m_enemy->GetPosition()));
+                                                 target->m_enemy->fn_8017C690()));
     Vec3f ground;
     ConstructVector(&ground, target->m_offset);
     ground.y = 0.0f;
@@ -401,7 +401,7 @@ extern "C" bool fn_8019F53C(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
 /* Turns the enemy a step toward direction, about x and y, and levels its roll; true once it
  * faces it (name inferred). */
 extern "C" bool fn_8019F2E0(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
-    Vec2f angles = fn_8040F760(direction);
+    UnkVec2f_8000A9E8 angles = fn_8040F760(direction);
     if (angles.x > Radians(45.0f)) {
         angles.x = Radians(45.0f);
     } else if (angles.x < Radians(-45.0f)) {
@@ -490,8 +490,8 @@ void EnemyBaseAI::vfAI_0x2C() {
         }
     } else if (lbl_8057D6A0[0xC8] != 0) {
         fn_8019F944(&m_stateMachine, fn_8019D5B4());
-    } else if (fn_80014E34(&m_enemy->m_status->vfStat_0xA8()->m_bits, 5)) {
-        fn_8006127C(&m_enemy->m_status->vfStat_0xA8()->m_bits, 5);
+    } else if (fn_80014E34(&m_enemy->m_status->vf_0xA8()->m_bits, 5)) {
+        fn_8006127C(&m_enemy->m_status->vf_0xA8()->m_bits, 5);
         vfAI_0x50();
     } else if (m_enemy->m_status->vfStat_0x50()) {
         fn_8019F9F0(&m_stateMachine);
@@ -511,8 +511,8 @@ extern "C" void vfCtrl_0x0C__11EnemyBaseAIFv(EnemyBaseAI *ai, float dt) {
     ai->field_0x20 = dt;
     ai->vfAI_0x2C();
     if (ai->m_stateMachine.m_current != 0) {
-        ai->m_stateMachine.m_current->SetOwner(ai->m_stateMachine.m_owner);
-        ai->m_stateMachine.m_current->Update();
+        ai->m_stateMachine.m_current->vf_0x0C(ai->m_stateMachine.m_owner);
+        ai->m_stateMachine.m_current->vf_0x14();
     }
     ai->fn_8019E794();
 }
@@ -581,16 +581,16 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         break;
     case 0x1A:
         if (*reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]) - ai->m_enemy->field_0xF8 < 10 &&
-            !fn_80014E34(&ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 0xE) &&
+            !fn_80014E34(&ai->m_enemy->m_status->vf_0xA8()->m_bits, 0xE) &&
             !ai->m_enemy->m_status->vfStat_0x58()) {
-            ai->m_enemy->m_status->vfStat_0xA8()->Set(0xE);
+            ai->m_enemy->m_status->vf_0xA8()->Set(0xE);
             fn_8019F9F0(&ai->m_stateMachine);
             fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::fn_8019E5B8());
         }
         command.Flags() |= 2;
         break;
     case 0x1B:
-        if (*((FlagSetFn)fn_80014E1C)(&ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 0xE) != 0 &&
+        if (*((FlagSetFn)fn_80014E1C)(&ai->m_enemy->m_status->vf_0xA8()->m_bits, 0xE) != 0 &&
             !ai->m_enemy->m_status->vfStat_0x58()) {
             fn_8019F9F0(&ai->m_stateMachine);
             ai->vfAI_0x3C();
@@ -599,13 +599,13 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         break;
     case 0x10: {
         RecoverCommand &recover = static_cast<RecoverCommand &>(command);
-        ai->m_enemy->m_status->vfStat_0xB4(recover.m_amount);
+        ai->m_enemy->m_status->vf_0xB4(recover.m_amount);
         Mtx34f *matrix = ai->m_enemy->m_disp->GetPartMatrix(ai->m_enemy->m_para->vfPara_0x3C());
         if (matrix != 0) {
             fn_801A1ED8(matrix, 0x2AA);
             fn_8019AA40(ai->m_enemy, 0xE02F, true);
         }
-        if (!fn_80014E34(&ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 0xD) &&
+        if (!fn_80014E34(&ai->m_enemy->m_status->vf_0xA8()->m_bits, 0xD) &&
             !recover.m_source.expired()) {
             UnkPlacement_800C9CD0 *placement =
                 reinterpret_cast<UnkPlacement_800C9CD0 *>(ai->m_enemy->m_set->vfSet_0x2C());
@@ -642,14 +642,14 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
                 }
             }
             Vec3f *rotation = ai->m_enemy->GetRotation();
-            fn_8028CFC4(vacuum, render, ai->m_enemy->GetPosition(), rotation, 0);
+            fn_8028CFC4(vacuum, render, ai->m_enemy->fn_8017C690(), rotation, 0);
             if (boost::shared_ptr<CharInfo> attacker = fn_801DADFC(vacuum).lock()) {
                 ai->m_enemy->m_status->vfStat_0x98(attacker);
                 if (fn_8021C958(attacker)) {
-                    ai->m_enemy->m_status->vfStat_0xA8()->Set(0xC);
+                    ai->m_enemy->m_status->vf_0xA8()->Set(0xC);
                 }
             }
-            ai->m_enemy->m_status->vfStat_0x94(1);
+            ai->m_enemy->m_status->vf_0x94(1);
             ai->m_enemy->m_status->vfStat_0xA0();
             if (ai->m_enemy->m_type == 0) {
                 ai->m_enemy->m_set->vfSet_0x18();
@@ -663,19 +663,19 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
     }
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(fn_8017D014(ai->m_enemy)));
+        command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_8017D014(ai->m_enemy)));
     }
 }
 
 /* The position of the player the enemy keeps track of, or the enemy's own without one (name
  * inferred). */
 void *EnemyBaseAI::vfCtrl_0x10() {
-    boost::weak_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), m_enemy->GetPosition());
+    boost::weak_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), m_enemy->fn_8017C690());
     if (!target.expired()) {
         boost::shared_ptr<CharInfo> chara = target.lock();
         return &chara->m_position;
     }
-    return m_enemy->GetPosition();
+    return m_enemy->fn_8017C690();
 }
 
 /* The rotation of player 1, or the enemy's own without one (name inferred). */
@@ -704,14 +704,14 @@ float EnemyBaseAI::vfCtrl_0x18() {
  * inline copy does not do; hence this definition by its linker name (not original; as with
  * EnemyCtrlFunc's default in Game/GunRobot.cpp). */
 extern "C" Fn8040CopyVector3 vfCtrl_0x1C__11EnemyBaseAIFf(EnemyBaseAI *ai, float range) {
-    boost::weak_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), ai->m_enemy->GetPosition());
+    boost::weak_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), ai->m_enemy->fn_8017C690());
     if (!target.expired()) {
         boost::shared_ptr<Player::PlayerBase> player =
             boost::dynamic_pointer_cast<Player::PlayerBase>(target.lock());
         if (player->field_0x54 != -1) {
             UnkCamera_80009370 *camera = fn_80009370(fn_80009548(), player->field_0x54);
             Vec3f enemyScreen;
-            ConstructVector(&enemyScreen, fn_8000F57C(camera, ai->m_enemy->GetPosition(), 0));
+            ConstructVector(&enemyScreen, fn_8000F57C(camera, ai->m_enemy->fn_8017C690(), 0));
             bool enemyOnScreen = true;
             if (enemyScreen.x < -1.0f || enemyScreen.x > 1.0f || enemyScreen.y < -1.0f ||
                 enemyScreen.y > 1.0f || enemyScreen.z > 0.0f) {
@@ -735,7 +735,7 @@ extern "C" Fn8040CopyVector3 vfCtrl_0x1C__11EnemyBaseAIFf(EnemyBaseAI *ai, float
                 }
                 Vec3f *playerPosition = &player->m_position;
                 Vec3f side;
-                ConstructVector(&side, ((VectorSubtractFn)fn_8040CD74)(ai->m_enemy->GetPosition(),
+                ConstructVector(&side, ((VectorSubtractFn)fn_8040CD74)(ai->m_enemy->fn_8017C690(),
                                                                        playerPosition));
                 side.y = 0.0f;
                 fn_8040CE74(&side);
@@ -761,7 +761,7 @@ extern "C" Fn8040CopyVector3 vfCtrl_0x1C__11EnemyBaseAIFf(EnemyBaseAI *ai, float
             return *reinterpret_cast<Fn8040CopyVector3 *>(&point);
         }
     }
-    return *reinterpret_cast<Fn8040CopyVector3 *>(ai->m_enemy->GetPosition());
+    return *reinterpret_cast<Fn8040CopyVector3 *>(ai->m_enemy->fn_8017C690());
 }
 
 // fn_8019D504: vf ai 0x 34
@@ -819,20 +819,20 @@ void EnemyBaseAI::vfAI_0x60() {
 /* ------------------------------------------------------------------------------------------- */
 /* The states. */
 
-void EnemyAIState_EnemyBaseAI_None::Enter() {}
+void EnemyAIState_EnemyBaseAI_None::vf_0x10() {}
 
-void EnemyAIState_EnemyBaseAI_None::Update() {}
+void EnemyAIState_EnemyBaseAI_None::vf_0x14() {}
 
-void EnemyAIState_EnemyBaseAI_None::Exit() {}
+void EnemyAIState_EnemyBaseAI_None::vf_0x18() {}
 
-void EnemyAIState_EnemyBaseAI_Idle::Enter() {
+void EnemyAIState_EnemyBaseAI_Idle::vf_0x10() {
     if (m_ai->m_enemy->m_status->vfStat_0x24() != m_ai->m_enemy->m_para->vfPara_0x48()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     }
     fn_8019F9FC(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_Idle::Update() {
+void EnemyAIState_EnemyBaseAI_Idle::vf_0x14() {
     if (lbl_8057D6A0[0xC8] == 0) {
         fn_8019F9F0(&m_ai->m_stateMachine);
         fn_8019F898(&m_ai->m_stateMachine);
@@ -841,48 +841,48 @@ void EnemyAIState_EnemyBaseAI_Idle::Update() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Idle::Exit() {
+void EnemyAIState_EnemyBaseAI_Idle::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_CaptureWait::Enter() {
+void EnemyAIState_EnemyBaseAI_CaptureWait::vf_0x10() {
     if (m_ai->m_enemy->m_status->vfStat_0x24() != m_ai->m_enemy->m_para->vfPara_0x48()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     }
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, false);
-    m_ai->m_enemy->m_status->vfStat_0x90(false);
-    m_ai->m_enemy->m_status->vfStat_0x80(false);
+    m_ai->m_enemy->m_status->vf_0x7C(false, false);
+    m_ai->m_enemy->m_status->vf_0x90(false);
+    m_ai->m_enemy->m_status->vf_0x80(false);
     fn_8019F9FC(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_CaptureWait::Update() {
+void EnemyAIState_EnemyBaseAI_CaptureWait::vf_0x14() {
     m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     }
 }
 
-void EnemyAIState_EnemyBaseAI_CaptureWait::Exit() {
+void EnemyAIState_EnemyBaseAI_CaptureWait::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
-    m_ai->m_enemy->m_status->vfStat_0x90(true);
-    m_ai->m_enemy->m_status->vfStat_0x7C(true, true);
-    m_ai->m_enemy->m_status->vfStat_0x80(true);
+    m_ai->m_enemy->m_status->vf_0x90(true);
+    m_ai->m_enemy->m_status->vf_0x7C(true, true);
+    m_ai->m_enemy->m_status->vf_0x80(true);
 }
 
-void EnemyAIState_EnemyBaseAI_WarpWait::Enter() {
+void EnemyAIState_EnemyBaseAI_WarpWait::vf_0x10() {
     if (m_ai->m_enemy->m_status->vfStat_0x24() != m_ai->m_enemy->m_para->vfPara_0x48()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     }
     m_ai->m_enemy->m_disp->vfDisp_0x54();
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, false);
-    m_ai->m_enemy->m_status->vfStat_0x90(false);
-    m_ai->m_enemy->m_status->vfStat_0xA8()->Set(10);
+    m_ai->m_enemy->m_status->vf_0x7C(false, false);
+    m_ai->m_enemy->m_status->vf_0x90(false);
+    m_ai->m_enemy->m_status->vf_0xA8()->Set(10);
     fn_8019AAD4(m_ai->m_enemy, 0.0f);
     m_ai->SetTimer(0.5f);
     fn_8019F9FC(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_WarpWait::Update() {
+void EnemyAIState_EnemyBaseAI_WarpWait::vf_0x14() {
     if (m_ai->IsTimeUp()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
         m_ai->vfAI_0x38();
@@ -891,21 +891,21 @@ void EnemyAIState_EnemyBaseAI_WarpWait::Update() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_WarpWait::Exit() {
+void EnemyAIState_EnemyBaseAI_WarpWait::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
-    m_ai->m_enemy->m_status->vfStat_0x90(true);
-    m_ai->m_enemy->m_status->vfStat_0x7C(true, true);
-    fn_8006127C(&m_ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 10);
+    m_ai->m_enemy->m_status->vf_0x90(true);
+    m_ai->m_enemy->m_status->vf_0x7C(true, true);
+    fn_8006127C(&m_ai->m_enemy->m_status->vf_0xA8()->m_bits, 10);
 }
 
-void EnemyAIState_EnemyBaseAI_Caution::Enter() {
+void EnemyAIState_EnemyBaseAI_Caution::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), false);
     fn_8019B0B0(m_ai->m_enemy, fn_8019F65C(&m_ai->m_target));
     m_ai->SetTimer(3.0f);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_EnemyBaseAI_Caution::Update() {
+void EnemyAIState_EnemyBaseAI_Caution::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         m_ai->m_enemy->m_disp->vfDisp_0x30(0.2f);
@@ -923,35 +923,35 @@ void EnemyAIState_EnemyBaseAI_Caution::Update() {
         break;
     }
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
-        fn_8019F944(&m_ai->m_stateMachine, EnemyBaseAI::GetGoHomeState());
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
+        fn_8019F944(&m_ai->m_stateMachine, EnemyBaseAI::fn_8019BC58());
 
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Caution::Exit() {}
+void EnemyAIState_EnemyBaseAI_Caution::vf_0x18() {}
 
-void EnemyAIState_EnemyBaseAI_Guard::Enter() {
+void EnemyAIState_EnemyBaseAI_Guard::vf_0x10() {
     if (m_ai->m_enemy->m_status->vfStat_0x24() != m_ai->m_enemy->m_para->vfPara_0x64()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x64(), true);
     }
     m_ai->SetTimer(1.0f);
 }
 
-void EnemyAIState_EnemyBaseAI_Guard::Update() {
+void EnemyAIState_EnemyBaseAI_Guard::vf_0x14() {
     fn_8019F53C(&m_ai->m_turn, fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C() || m_ai->IsTimeUp()) {
         m_ai->vfAI_0x3C();
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Guard::Exit() {}
+void EnemyAIState_EnemyBaseAI_Guard::vf_0x18() {}
 
-void EnemyAIState_EnemyBaseAI_Wait::Enter() {
+void EnemyAIState_EnemyBaseAI_Wait::vf_0x10() {
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
     Vec3f offset;
     ConstructVector(&offset, ((VectorSubtractFn)fn_8040CD74)(&m_ai->m_enemy->field_0x6C,
-                                                            m_ai->m_enemy->GetPosition()));
+                                                            m_ai->m_enemy->fn_8017C690()));
     offset.y = 0.0f;
     if (fn_8019B298(m_ai->m_enemy, &m_ai->m_enemy->field_0x6C) < 10.0f &&
         std::fabs(fn_8019B184(m_ai->m_enemy, &offset)) < Radians(1.0f)) {
@@ -963,7 +963,7 @@ void EnemyAIState_EnemyBaseAI_Wait::Enter() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Wait::Update() {
+void EnemyAIState_EnemyBaseAI_Wait::vf_0x14() {
     if (fn_8019AF04(m_ai->m_enemy)) {
         m_ai->vfAI_0x44();
         return;
@@ -990,71 +990,71 @@ void EnemyAIState_EnemyBaseAI_Wait::Update() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Wait::Exit() {}
+void EnemyAIState_EnemyBaseAI_Wait::vf_0x18() {}
 
 /* Not called anywhere: the linker strips it from the game. Retail has the out-of-line copy of
  * GetGoHomeState right after GoHome's functions, although Caution's Update is its only caller;
  * compiling a change to the state at this point of the file puts it there (name inferred). */
 void ChangeToGoHomeState(EnemyBaseAI *ai) {
-    fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::GetGoHomeState());
+    fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::fn_8019BC58());
 }
 
 
-void EnemyAIState_EnemyBaseAI_GoHome::Enter() {
+void EnemyAIState_EnemyBaseAI_GoHome::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
 }
 
-void EnemyAIState_EnemyBaseAI_GoHome::Update() {
+void EnemyAIState_EnemyBaseAI_GoHome::vf_0x14() {
     if (m_ai->m_enemy->vf_0x0C()) {
         m_ai->vfAI_0x3C();
     }
 }
 
-void EnemyAIState_EnemyBaseAI_GoHome::Exit() {}
+void EnemyAIState_EnemyBaseAI_GoHome::vf_0x18() {}
 
-void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::Enter() {
+void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
-    m_ai->m_enemy->m_status->vfStat_0xA8()->Set(2);
+    m_ai->m_enemy->m_status->vf_0xA8()->Set(2);
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x5C(), true);
 }
 
-void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::Update() {
+void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::vf_0x14() {
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
         m_ai->vfAI_0x3C();
     }
 }
 
-void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::Exit() {
-    fn_8006127C(&m_ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 2);
+void EnemyAIState_EnemyBaseAI_WaitFinishDamaged::vf_0x18() {
+    fn_8006127C(&m_ai->m_enemy->m_status->vf_0xA8()->m_bits, 2);
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_WaitFinishFalling::Enter() {
+void EnemyAIState_EnemyBaseAI_WaitFinishFalling::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x50(), true);
 }
 
-void EnemyAIState_EnemyBaseAI_WaitFinishFalling::Update() {
+void EnemyAIState_EnemyBaseAI_WaitFinishFalling::vf_0x14() {
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
         fn_8019F898(&m_ai->m_stateMachine);
     }
 }
 
-void EnemyAIState_EnemyBaseAI_WaitFinishFalling::Exit() {
+void EnemyAIState_EnemyBaseAI_WaitFinishFalling::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_Dead::Enter() {
+void EnemyAIState_EnemyBaseAI_Dead::vf_0x10() {
     fn_8019F9FC(&m_ai->m_stateMachine);
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x60(), true);
     m_ai->SetTimer(0.5f);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_EnemyBaseAI_Dead::Update() {
+void EnemyAIState_EnemyBaseAI_Dead::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->IsTimeUp() || m_ai->m_enemy->m_status->vfStat_0x2C()) {
@@ -1068,20 +1068,20 @@ void EnemyAIState_EnemyBaseAI_Dead::Update() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Dead::Exit() {
+void EnemyAIState_EnemyBaseAI_Dead::vf_0x18() {
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
-void EnemyAIState_EnemyBaseAI_Recover::Enter() {
-    m_ai->m_enemy->m_status->vfStat_0xA8()->Set(0xD);
+void EnemyAIState_EnemyBaseAI_Recover::vf_0x10() {
+    m_ai->m_enemy->m_status->vf_0xA8()->Set(0xD);
     if (m_ai->m_enemy->m_status->vfStat_0x24() != m_ai->m_enemy->m_para->vfPara_0x48()) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     }
-    m_ai->m_enemy->m_status->vfStat_0x7C(false, true);
+    m_ai->m_enemy->m_status->vf_0x7C(false, true);
     m_ai->SetTimer(60.0f);
 }
 
-void EnemyAIState_EnemyBaseAI_Recover::Update() {
+void EnemyAIState_EnemyBaseAI_Recover::vf_0x14() {
     if (m_ai->IsTimeUp() || m_ai->m_enemy->m_status->vfStat_0x4C()) {
         m_ai->vfAI_0x3C();
     } else if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
@@ -1089,7 +1089,7 @@ void EnemyAIState_EnemyBaseAI_Recover::Update() {
     }
 }
 
-void EnemyAIState_EnemyBaseAI_Recover::Exit() {
-    m_ai->m_enemy->m_status->vfStat_0x7C(true, true);
-    fn_8006127C(&m_ai->m_enemy->m_status->vfStat_0xA8()->m_bits, 0xD);
+void EnemyAIState_EnemyBaseAI_Recover::vf_0x18() {
+    m_ai->m_enemy->m_status->vf_0x7C(true, true);
+    fn_8006127C(&m_ai->m_enemy->m_status->vf_0xA8()->m_bits, 0xD);
 }

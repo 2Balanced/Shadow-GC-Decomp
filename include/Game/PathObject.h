@@ -10,7 +10,7 @@ class CharInfo;
 /* A message a path object's controller passes on (struct name unknown; layout from
  * SetEggBalloon's handler, 0x80145BB8; member names inferred). Type 0x303 starts an attack of
  * kind m_kind for m_time seconds, 0x304 stops it. */
-struct UnkPathObjectMessage {
+struct UnkPathObjectMessage_80145BB8 {
     /* 0x00 */ u8 field_0x0[0x4];
     /* 0x04 */ u16 m_type;
     /* 0x06 */ u8 field_0x6[0x14 - 0x6];
@@ -31,19 +31,19 @@ class PathObject {
     /* Per-frame work. */
     virtual void Tick(float dt) = 0;
     /* Loads the model and sets the object up. */
-    virtual void Init() = 0;
+    virtual void vf_0x10() = 0;
     virtual void vf_0x14() = 0;
     /* Places the model. */
-    virtual void UpdateMatrix() = 0;
+    virtual void vf_0x18() = 0;
     /* True once the object is done. */
-    virtual bool HasEnded() = 0;
+    virtual bool vf_0x1C() = 0;
     /* The object's character info. */
-    virtual boost::weak_ptr<CharInfo> GetCharInfo() = 0;
+    virtual boost::weak_ptr<CharInfo> vf_0x20() = 0;
     virtual void vf_0x24() {}
     /* Called by the controller (0x802742D4; meaning unknown). */
     virtual void vf_0x28() {}
     /* Handles a message from the controller. */
-    virtual void OnMessage(UnkPathObjectMessage *message) {}
+    virtual void vf_0x2C(UnkPathObjectMessage_80145BB8 *message) {}
 };
 SIZE_ASSERT(PathObject, 0x4);
 

@@ -160,7 +160,7 @@ class UnkCharCommandManager_8009978C {
     /* Delivers and deletes the commands of the current bank (name inferred). */
     void fn_801DA204(float dt);
     /* Deletes the commands of level in the current bank (name inferred). */
-    void Clear(int level);
+    void fn_801DA0DC(int level);
     /* Files command for unit at its level, or deletes it while the task does not run (name
      * inferred). */
     bool fn_801D9F3C(CharCommand *command, boost::shared_ptr<CharCommandUnit> unit, u8 set, u8 mask);
@@ -183,7 +183,7 @@ class CharCommandManagerTask : public Task {
     virtual ~CharCommandManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8B68;
 };
 SIZE_ASSERT(CharCommandManagerTask, 0x28);
 
@@ -230,7 +230,7 @@ void UnkCharCommandManager_8009978C::fn_801DA204(float dt) {
     m_dispatching = false;
 }
 
-void UnkCharCommandManager_8009978C::Clear(int level) {
+void UnkCharCommandManager_8009978C::fn_801DA0DC(int level) {
     for (CharCommand **it = m_queues[m_bank][level].begin(); it != m_queues[m_bank][level].end();
          it++) {
         delete *it;
@@ -267,9 +267,9 @@ bool UnkCharCommandManager_8009978C::fn_801D9F3C(CharCommand *command,
 /* Deletes the commands of level unless a level below it is being delivered (name inferred). */
 extern "C" void fn_801D9F00(UnkCharCommandManager_8009978C *manager, int level) {
     if (manager->m_level == 7) {
-        manager->Clear(level);
+        manager->fn_801DA0DC(level);
     } else if (level > manager->m_level) {
-        manager->Clear(level);
+        manager->fn_801DA0DC(level);
     }
 }
 
@@ -289,15 +289,15 @@ extern "C" void fn_801D9E4C(UnkCharCommandManager_8009978C *manager) {
 /* Deletes every command of the current bank and empties every queue (name inferred). */
 extern "C" void fn_801D9E00(UnkCharCommandManager_8009978C *manager) {
     for (int level = 0; level < 7; level++) {
-        manager->Clear(level);
+        manager->fn_801DA0DC(level);
     }
     fn_801D9E4C(manager);
 }
 
-const char *CharCommandManagerTask::s_taskName = "CharCommandManagerTask";
+const char *CharCommandManagerTask::lbl_805E8B68 = "CharCommandManagerTask";
 
 CharCommandManagerTask::CharCommandManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8B68;
     m_flags |= 0x100;
     fn_80014E1C(&fn_8009978C()->m_flags.m_bits, 0);
 }

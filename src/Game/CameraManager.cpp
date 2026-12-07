@@ -93,7 +93,7 @@ void __dt__24UnkScreenHolder_8000DCC0Fv(void *object, int flags);
 boost::shared_ptr<CameraShake> fn_8000EDD0(int kind, float strength);
 /* Placement setters (Game/CameraState.cpp, Game/CameraAdjust.cpp). */
 void fn_8000A3F0(CameraState *state, float value);
-void fn_8000AF60(CameraState *state, const Vec2f *window);
+void fn_8000AF60(CameraState *state, const UnkVec2f_8000A9E8 *window);
 }
 
 /* The screen accessor's statics: the pointer ends the unit's .sbss, behind the instance pointers of
@@ -103,7 +103,7 @@ extern UnkScreenHolder_8000DCC0 *lbl_805EDFC8;
 static s8 lbl_805EDFB0;
 // lbl_8056EE50: screen record
 static u32 lbl_8056EE50[3];
-static u32 s_screen[0x6C / 4];
+static u32 lbl_8056EE5C[0x6C / 4];
 
 /* The placement of a mode. */
 // fn_8000DA1C: mode state
@@ -134,11 +134,11 @@ inline void fn_800A82E8() {}
 extern "C" inline UnkScreenHolder_8000DCC0 *fn_8000DCC0(void) {
     if (lbl_805EDFC8 == 0) {
         if (!lbl_805EDFB0) {
-            __register_global_object(__ct__24UnkScreenHolder_8000DCC0Fv(s_screen),
+            __register_global_object(__ct__24UnkScreenHolder_8000DCC0Fv(lbl_8056EE5C),
                                      (void *)__dt__24UnkScreenHolder_8000DCC0Fv, lbl_8056EE50);
             lbl_805EDFB0 = 1;
         }
-        lbl_805EDFC8 = reinterpret_cast<UnkScreenHolder_8000DCC0 *>(s_screen);
+        lbl_805EDFC8 = reinterpret_cast<UnkScreenHolder_8000DCC0 *>(lbl_8056EE5C);
     }
     fn_800A82E8();
     return lbl_805EDFC8;
@@ -190,7 +190,7 @@ extern "C" void fn_8000D988(CameraManager *manager, int index, float value) {
     }
 }
 
-extern "C" void fn_8000D968(CameraState *state, const Vec2f *window) {
+extern "C" void fn_8000D968(CameraState *state, const UnkVec2f_8000A9E8 *window) {
     fn_8000AF60(state, window);
 }
 
@@ -241,7 +241,7 @@ extern "C" void fn_8000D1E0(CameraManager *manager, CameraFactory *factory) {
 extern "C" void fn_8000D170(CameraManager *manager, float dt) {
     for (UnitPtr *it = manager->m_units.begin(); it != manager->m_units.end(); it++) {
         if ((*it)->field_0x0) {
-            (*it)->Update(dt);
+            (*it)->fn_80270618(dt);
         }
     }
 }

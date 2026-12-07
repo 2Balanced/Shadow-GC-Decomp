@@ -132,8 +132,8 @@ EffectRayRW3::~EffectRayRW3() {
     }
 }
 
-void EffectRayRW3::Update(float dt) {
-    EffectRay::Update(dt);
+void EffectRayRW3::vf_0x0C(float dt) {
+    EffectRay::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4)) {
         if (m_activeCount == 0) {
             return;
@@ -141,7 +141,7 @@ void EffectRayRW3::Update(float dt) {
     }
 }
 
-void EffectRayRW3::Draw() {
+void EffectRayRW3::vf_0x10() {
     if (!(m_flags & 1)) {
         return;
     }

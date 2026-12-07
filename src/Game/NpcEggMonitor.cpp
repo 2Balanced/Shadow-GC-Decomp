@@ -22,7 +22,7 @@ namespace EggMonitor {
 /* The EggMonitor NPC's motion (Game/NpcEggMonitorMotion.cpp; only its maker is declared here). */
 class MotionImpl {
   public:
-    static Task *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static Task *fn_801FD67C(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 } // namespace EggMonitor
 } // namespace Npc
@@ -36,12 +36,12 @@ shared_ptr<Player::Behavior::Factory> fn_80296A90(const shared_ptr<Npc> &npc);
 }
 
 /* The NPC's name, which is also its root task's (name inferred). */
-static const char s_name[] = "EggMonitor";
+static const char lbl_804EE838[] = "EggMonitor";
 
 /* The range the constructor sets at 0x274 and the one it passes on (names inferred). */
 // lbl_805EFCE0: value 274
 static const float lbl_805EFCE0 = NpcValue(5.0f);
-static const float s_range = NpcValue(2.0f);
+static const float lbl_805EFCE4 = NpcValue(2.0f);
 
 /* The game state (struct name unknown; see Game/MissionManager.h): the stage played. */
 struct UnkGameState_8057D6A0 {
@@ -67,20 +67,20 @@ class NpcEggMonitor : public Npc {
     virtual void vf_0x30();
 
     /* Makes the NPC. */
-    static shared_ptr<Npc> Create();
+    static shared_ptr<Npc> fn_802107B0();
 };
 SIZE_ASSERT(NpcEggMonitor, 0x294);
 
-shared_ptr<Npc> NpcEggMonitor::Create() {
+shared_ptr<Npc> NpcEggMonitor::fn_802107B0() {
     shared_ptr<Npc> npc = shared_ptr<Npc>(new NpcEggMonitor);
     npc->m_self = npc;
     npc->vf_0x30();
     return npc;
 }
 
-NpcEggMonitor::NpcEggMonitor() : Npc(2, 0xB, s_name, 0) {
+NpcEggMonitor::NpcEggMonitor() : Npc(2, 0xB, lbl_804EE838, 0) {
     field_0x274 = lbl_805EFCE0;
-    fn_80073820(this, s_range);
+    fn_80073820(this, lbl_805EFCE4);
     if (lbl_8057D6A0.m_stage == 0x192) {
         fn_80073A14(this, 2);
     }
@@ -92,14 +92,14 @@ void NpcEggMonitor::vf_0x30() {
     shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(m_self.lock());
     m_layerTask = fn_80075E30(fn_801EB304(fn_8001C4F8(), 7), npc);
     m_rootTask = new Task(fn_801EB304(fn_8001C4F8(), 13));
-    m_rootTask->m_name = s_name;
+    m_rootTask->m_name = lbl_804EE838;
     fn_800B8310(m_layerTask, m_self);
     PlayerBase::vf_0x30();
     m_target = new NpcTarget(npc);
     new Controller(m_layerTask, npc);
     fn_80094088(m_rootTask, npc);
-    FlyType::FlyTypeExecuter::Create(m_rootTask, npc);
-    EggMonitor::MotionImpl::Create(m_rootTask, npc);
+    FlyType::FlyTypeExecuter::fn_801EC2B8(m_rootTask, npc);
+    EggMonitor::MotionImpl::fn_801FD67C(m_rootTask, npc);
     new Attack(m_rootTask, npc);
     new Effect(m_rootTask, npc);
     fn_802DB6F4(m_rootTask, npc);
@@ -116,7 +116,7 @@ void NpcEggMonitor::vf_0x30() {
 
 /* Makes the EggMonitor NPC, registers it with the NPCs and starts its control 2 (name inferred). */
 extern "C" weak_ptr<CharInfo> fn_802102C4(void) {
-    shared_ptr<Npc> npc = Player::Npc::EggMonitor::NpcEggMonitor::Create();
+    shared_ptr<Npc> npc = Player::Npc::EggMonitor::NpcEggMonitor::fn_802107B0();
     if (npc) {
         fn_80074D94(fn_8006F754(), npc);
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));

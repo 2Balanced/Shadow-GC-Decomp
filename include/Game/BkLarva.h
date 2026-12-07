@@ -54,7 +54,7 @@ void fn_80049B34(void *data);
 class SetEnemyBase : public Task {
   public:
     SetEnemyBase(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-        m_name = s_taskName;
+        m_name = lbl_805E7674;
         m_owner = 0;
         m_blocks = 0;
         if (owner != 0) {
@@ -65,12 +65,12 @@ class SetEnemyBase : public Task {
     virtual ~SetEnemyBase();
     virtual void Tick(float dt);
     /* The object's own frame update, called while its record exists. */
-    virtual void Behave(float dt) = 0;
+    virtual void vf_0x10(float dt) = 0;
     /* Picks up parameters that were changed on the record. */
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner) = 0;
+    virtual void vf_0x14(UnkPlacement_800C9CD0 *owner) = 0;
 
     /* "SetEnemyBase". */
-    static const char *s_taskName;
+    static const char *lbl_805E7674;
 
     /* 0x28 */ UnkPlacement_800C9CD0 *m_owner;
     /* 0x2C */ s32 m_blockCount;
@@ -80,10 +80,10 @@ class SetEnemyBase : public Task {
 SIZE_ASSERT(SetEnemyBase, 0x38);
 
 /* The parameters of BK_LARVA (names from the parameter table). */
-struct BkLarvaParams {
+struct UnkBkLarvaParams_8018A3D4 {
     /* Out of line in retail (0x8018A3D4, a weak copy): it calls Reset, an inline function, so
      * GC/2.7 does not inline it (not original; Reset's name is inferred). */
-    BkLarvaParams() {
+    UnkBkLarvaParams_8018A3D4() {
         Reset();
     }
     void Reset() {
@@ -112,7 +112,7 @@ struct BkLarvaParams {
     /* 0x24 */ s32 AppearType; /* 0 NORMAL, 1 DROP */
     /* 0x28 */ float Offset_Y;
 };
-SIZE_ASSERT(BkLarvaParams, 0x2C);
+SIZE_ASSERT(UnkBkLarvaParams_8018A3D4, 0x2C);
 
 /* SBkLarvaStateData (class name from RTTI; vtable 0x80530878): what a generator keeps on its
  * placement record: the number of larvae still alive (names inferred). */
@@ -131,18 +131,18 @@ class BkLarvaGenerator : public SetEnemyBase {
   public:
     BkLarvaGenerator(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BkLarvaGenerator();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the generator under task layer 14. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801894B0(UnkPlacement_800C9CD0 *owner);
 
     /* Reads the placement, the parameters and the saved state, and builds the matrices. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8018962C(UnkPlacement_800C9CD0 *owner);
     /* Stores the number of larvae alive on the placement record. */
     void fn_80189A4C();
     /* The command unit's callback. */
-    void OnCommand(CharCommand &command);
+    void fn_80189610(CharCommand &command);
     /* The slowest and fastest speed of a larva hop (GetMinSpeed is out of line at 0x80189600 and
      * GetMaxSpeed has a weak copy at 0x8018B114; GetBaseSpeed is not original). */
     float fn_80189600();
@@ -153,12 +153,12 @@ class BkLarvaGenerator : public SetEnemyBase {
         return field_0x13C + GetBaseSpeed();
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E7688;
 
     /* 0x038 */ boost::shared_ptr<UnkEnemyInfo_8017D014> m_chara;
     /* 0x040 */ Vec3f m_position;
     /* 0x04C */ Vec3f m_rotation;
-    /* 0x058 */ BkLarvaParams m_params;
+    /* 0x058 */ UnkBkLarvaParams_8018A3D4 m_params;
     /* 0x084 */ s32 m_state; /* 0 loading, 1 waiting for the blocks, 2 spawning, 3 running */
     /* 0x088 */ UnkEnemyArea_8018A374 m_area;
     /* 0x0CC */ Mtx34f m_matrix;
@@ -181,18 +181,18 @@ class BkLarva : public Task {
     virtual void Tick(float dt);
 
     /* Places the larva at a random point of the generator's area. */
-    void Place();
+    void fn_8018B3F0();
     /* Moves the larva and its model. */
-    void Move(float dt);
+    void fn_8018B12C(float dt);
     /* Pushes the larva away from the larvae it touches. */
     void fn_8018A92C();
     /* The command unit's callback. */
-    void OnCommand(CharCommand &command);
+    void fn_8018A6D0(CharCommand &command);
     /* The collider's callbacks. */
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttacked(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_8018A644(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_8018A41C(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E7670;
 
     /* 0x28 */ s32 m_index;
     /* 0x2C */ s32 m_motion;

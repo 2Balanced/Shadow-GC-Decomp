@@ -55,15 +55,15 @@ class PickupWeapon : public Behavior {
     PickupWeapon(const boost::shared_ptr<PlayerBase> &player);
     virtual ~PickupWeapon();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
-    virtual void Update(float dt);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_8008CCA8(const boost::shared_ptr<PlayerBase> &player);
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_8008CCF4(MotionEventArgs &args);
 
     /* 0x1C */ s32 m_step; /* 0 picking up, 1 dropping, 3 picking up again, 4 done */
     /* 0x20 */ bool m_motionEvent; /* the motion reached its event (0x5000) */
@@ -82,13 +82,13 @@ bool PickupWeapon::vf_0x0C(int prevId, const InitializeArgs &args) {
     if (prevId == 0x16) {
         return false;
     }
-    if (pickup->m_weapon.expired() && m_player.get()->m_weapon->GetWeaponType() == 0) {
+    if (pickup->m_weapon.expired() && m_player.get()->m_weapon->vf_0x1C() == 0) {
         return false;
     }
     return true;
 }
 
-void PickupWeapon::Enter(int prevId, const InitializeArgs &args) {
+void PickupWeapon::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsPickupWeapon *pickup =
         dynamic_cast<const InitializeArgsPickupWeapon *>(&args);
     if (pickup->m_weapon.expired()) {
@@ -109,23 +109,23 @@ void PickupWeapon::Enter(int prevId, const InitializeArgs &args) {
         m_weapon = pickup->m_weapon;
     }
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&PickupWeapon::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&PickupWeapon::fn_8008CCF4, this, _1));
     m_motionEvent = false;
     fn_8040CE60(&m_player.get()->field_0x18);
 }
 
-void PickupWeapon::Leave(int nextId) {
-    PlayerMotionEventCallback(m_player.get()).Clear();
+void PickupWeapon::vf_0x14(int nextId) {
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
 }
 
-void PickupWeapon::Update(float dt) {
+void PickupWeapon::vf_0x1C(float dt) {
     if (m_motionEvent) {
         switch (m_step) {
         case 0: {
             {
                 boost::shared_ptr<CharInfo> weapon = m_weapon.lock();
                 if (weapon) {
-                    weapon->PushCommand(new UseCommand(m_player.get()->m_self));
+                    weapon->vf_0x10(new UseCommand(m_player.get()->m_self));
                 }
             }
             m_step = 4;
@@ -157,7 +157,7 @@ void PickupWeapon::Update(float dt) {
     }
 }
 
-void PickupWeapon::OnMotion(MotionEventArgs &args) {
+void PickupWeapon::fn_8008CCF4(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         m_motionEvent = true;
@@ -167,7 +167,7 @@ void PickupWeapon::OnMotion(MotionEventArgs &args) {
 
 void PickupWeapon::vf_0x20() {}
 
-Behavior *PickupWeapon::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *PickupWeapon::fn_8008CCA8(const boost::shared_ptr<PlayerBase> &player) {
     return new PickupWeapon(player);
 }
 
@@ -176,4 +176,4 @@ Behavior *PickupWeapon::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds PickupWeapon by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0C90 = {
-    Player::Behavior::PickupWeapon::Create, 0, 0};
+    Player::Behavior::PickupWeapon::fn_8008CCA8, 0, 0};

@@ -46,7 +46,7 @@ static const RwRGBA s_black = {0, 0, 0, 0};
 
 TimeupAction::TimeupAction() {
     m_state = 0;
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     fn_800A8D48(fn_80074194());
     fn_800A8CF4(fn_80074194());
@@ -55,7 +55,7 @@ TimeupAction::TimeupAction() {
 
 TimeupAction::~TimeupAction() {}
 
-void TimeupAction::Execute() {
+void TimeupAction::vf_0x08() {
     int index = lbl_8057D6A0.m_stageIndex;
     fn_800B74B4();
     const UnkStageInfo_804C4A18 *info = &lbl_804C4A18[index];

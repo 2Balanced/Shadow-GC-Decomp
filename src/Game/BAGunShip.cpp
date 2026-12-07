@@ -204,7 +204,7 @@ extern int lbl_805EE588;
 int fn_8020642C(const boost::shared_ptr<CharInfo> &character, int message);
 
 /* Fires a bullet of type for a shot (behaviour inferred; see WeaponSplitter.cpp). */
-void fn_80051C34(int type, const Weapon::ShotInfo *info);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *info);
 /* Throws a weapon of type from position (see ScatteringWeapon.cpp). */
 void fn_80221BA8(const Vec3f *position, const Vec3f *direction,
                  const Vec3f *velocity, int type, int arg);
@@ -276,28 +276,28 @@ class BAGunShip : public Gadget {
   public:
     BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BAGunShip();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802FE24C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802FE88C(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the target (name inferred). */
-    void UpdatePosition();
+    void fn_802FE80C();
     /* The collider's callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_802FE7A0(ColliDetectArgs &args);
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_802FE61C(AttackCallbackParam &param);
     /* Breaks the gunship into its debris (name inferred). */
-    void Break();
+    void fn_802FE4A0();
     /* Fires at the player; returns the time to the next shot (name inferred). */
-    float Shoot();
+    float fn_802FE2D0();
 
-    static const char *s_fileName;
-    static const char *s_debrisFileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECCB8;
+    static const char *lbl_805ECCBC;
+    static const char *lbl_805ECCC0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -320,15 +320,15 @@ class BAGunShip : public Gadget {
 };
 SIZE_ASSERT(BAGunShip, 0xB0);
 
-const char *BAGunShip::s_fileName = "BAGUNSHIP.BIN";
-const char *BAGunShip::s_debrisFileName = "DM0000GUNSHIPBRK.DFF";
-const char *BAGunShip::s_taskName = "BAGunShip";
+const char *BAGunShip::lbl_805ECCB8 = "BAGUNSHIP.BIN";
+const char *BAGunShip::lbl_805ECCBC = "DM0000GUNSHIPBRK.DFF";
+const char *BAGunShip::lbl_805ECCC0 = "BAGunShip";
 
 BAGunShip::BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECCC0;
     m_chara = fn_8015CD90(0x8D, 4);
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_802FE88C(owner);
+    m_model = fn_8015F800(1, lbl_805ECCB8);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
@@ -339,7 +339,7 @@ BAGunShip::BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&BAGunShip::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&BAGunShip::fn_802FE61C, this, _1));
     }
     {
         Vec3f offset(0.0f, 0.0f, 0.0f);
@@ -348,7 +348,7 @@ BAGunShip::BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
             fn_800C7A84(fn_80021B08(), m_chara, 0x40100, 10, 0, &offset, &rotation,
                         m_params.height, m_params.radius, 0);
         m_handle = fn_8015B8C4(collider);
-        fn_800F5980(m_handle.px, boost::bind(&BAGunShip::OnColliDetect, this, _1));
+        fn_800F5980(m_handle.px, boost::bind(&BAGunShip::fn_802FE7A0, this, _1));
     }
     {
         UnkFrameSearch_80169E8C search;
@@ -365,14 +365,14 @@ BAGunShip::BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
     }
     m_target = fn_801E72DC(0x800);
     m_target->TurnOff();
-    UpdatePosition();
+    fn_802FE80C();
 }
 
 BAGunShip::~BAGunShip() {
     fn_801E7108(&m_target);
 }
 
-void BAGunShip::Behave(float dt) {
+void BAGunShip::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -458,7 +458,7 @@ void BAGunShip::Behave(float dt) {
             }
         } else if (m_flags2.Test(0)) {
             if (m_shotTimer <= 0.0f) {
-                m_shotTimer = Shoot();
+                m_shotTimer = fn_802FE2D0();
                 m_flags2.Clear(1);
             } else if (m_shotTimer <= 1.0f && !m_flags2.Test(1)) {
                 m_flags2.Set(1);
@@ -471,7 +471,7 @@ void BAGunShip::Behave(float dt) {
     case 4:
         if (m_flags2.Test(0)) {
             if (m_shotTimer <= 0.0f) {
-                m_shotTimer = Shoot();
+                m_shotTimer = fn_802FE2D0();
                 m_flags2.Clear(1);
             } else if (m_shotTimer <= 1.0f && !m_flags2.Test(1)) {
                 m_flags2.Set(1);
@@ -492,7 +492,7 @@ void BAGunShip::Behave(float dt) {
         }
         break;
     case 6: {
-        Break();
+        fn_802FE4A0();
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
         Vec3f rotation = m_chara->m_rotation;
@@ -515,22 +515,22 @@ void BAGunShip::Behave(float dt) {
     if (m_generator.px != 0) {
         fn_8027C6A8(m_generator.px, dt);
     }
-    UpdatePosition();
+    fn_802FE80C();
 }
 
-void BAGunShip::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void BAGunShip::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802FE88C(owner);
+    fn_802FE80C();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
     }
     if (m_handle.px != 0) {
-        m_handle->m_collider->SetSize(m_params.radius, 0.0f, m_params.height, -2);
+        m_handle->m_collider->vf_0x48(m_params.radius, 0.0f, m_params.height, -2);
         fn_8015BE64(m_handle.px);
     }
 }
 
-void BAGunShip::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BAGunShip::fn_802FE88C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -552,7 +552,7 @@ void BAGunShip::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BAGunShip::UpdatePosition() {
+void BAGunShip::fn_802FE80C() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -566,16 +566,16 @@ void BAGunShip::UpdatePosition() {
     }
 }
 
-void BAGunShip::OnColliDetect(ColliDetectArgs &args) {
+void BAGunShip::fn_802FE7A0(ColliDetectArgs &args) {
     if (m_state == 2 && fn_8015AC84(args)) {
         m_timer = 1.0f;
         m_state = 1;
         fn_80160A84(m_model.px, 0, 1);
-        UpdatePosition();
+        fn_802FE80C();
     }
 }
 
-void BAGunShip::OnAttack(AttackCallbackParam &param) {
+void BAGunShip::fn_802FE61C(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitCooldown > 0.0f) {
         return;
@@ -602,8 +602,8 @@ void BAGunShip::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void BAGunShip::Break() {
-    s32 model = fn_80012700(fn_800122D4(), 1, s_debrisFileName);
+void BAGunShip::fn_802FE4A0() {
+    s32 model = fn_80012700(fn_800122D4(), 1, lbl_805ECCBC);
     if (model != 0) {
         Vec3f position(0.0f, 0.0f, 0.0f);
         boost::weak_ptr<_stMtnPlayWork> motion = fn_801602B4(m_model.px, 0);
@@ -623,7 +623,7 @@ void BAGunShip::Break() {
     }
 }
 
-float BAGunShip::Shoot() {
+float BAGunShip::fn_802FE2D0() {
     if (m_muzzle != 0) {
         RwMatrix *ltm = RwFrameGetLTM(m_muzzle);
         Vec3f muzzle(ltm->pos.x, ltm->pos.y, ltm->pos.z);
@@ -641,7 +641,7 @@ float BAGunShip::Shoot() {
         if (direction.y > 0.0f) {
             direction.y = 0.0f;
         }
-        Weapon::ShotInfo shot(m_chara, true, muzzle, direction, Vec3f(0.0f, 0.0f, 0.0f));
+        Weapon::UnkShotInfo_80051D10 shot(m_chara, true, muzzle, direction, Vec3f(0.0f, 0.0f, 0.0f));
         fn_80051C34(0x1D, &shot);
         fn_801D54F4(fn_80053164(), 0x7930, m_chara.px, 0, 1);
     }
@@ -651,14 +651,14 @@ float BAGunShip::Shoot() {
 } // namespace BAGunShip
 
 extern "C" void fn_802FE2A8(void) {
-    fn_8006B474(BAGunShip::BAGunShip::s_fileName, 1);
+    fn_8006B474(BAGunShip::BAGunShip::lbl_805ECCB8, 1);
 }
 
 extern "C" void fn_802FE2A4(void) {}
 
 namespace BAGunShip {
 
-void BAGunShip::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BAGunShip::fn_802FE24C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BAGunShip(parent, owner);
 }
@@ -691,6 +691,6 @@ static GadgetParamDesc lbl_8055A888[] = {
 };
 
 GadgetClassDesc lbl_8055AA18 = {
-    "BA GUNSHIP", fn_802FE2A8, fn_802FE2A4, BAGunShip::BAGunShip::Instantiate, 0, 0, 0x17D4, 1, 0, 10,
+    "BA GUNSHIP", fn_802FE2A8, fn_802FE2A4, BAGunShip::BAGunShip::fn_802FE24C, 0, 0, 0x17D4, 1, 0, 10,
     lbl_8055A888,
 };

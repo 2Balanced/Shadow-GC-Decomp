@@ -18,20 +18,20 @@
 using Chao::CSD::CTexList;
 using Chao::CSD::RCPtr;
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in TGi.h, which
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in TGi.h, which
  * gives its size). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 };
 } // namespace CSD
 } // namespace Chao
-SIZE_ASSERT(Chao::CSD::CProject, 0x4C);
+SIZE_ASSERT(Chao::CSD::UnkCProject_8003E808, 0x4C);
 
 /* The value a project returns from fn_8036D598 (class name unknown; declared as in TGi.h). */
 class UnkCsdHandle_80042DF0 {
@@ -70,10 +70,10 @@ extern "C" {
 void *fn_8003F8D4(void);
 void *fn_800423B8(void *manager, const char *name, int arg2);
 /* Builds the project from loaded data; nonzero on success (behaviour inferred). */
-int fn_8036E114(Chao::CSD::CProject *project, void *data);
+int fn_8036E114(Chao::CSD::UnkCProject_8003E808 *project, void *data);
 /* Projects (behaviour inferred; see Game/AdvStoryLibrary.cpp). */
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-RCPtr<CTexList> fn_8036C628(Chao::CSD::CProject *project);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+RCPtr<CTexList> fn_8036C628(Chao::CSD::UnkCProject_8003E808 *project);
 
 /* Starts loading a movie file, and a call made once it started (behaviour inferred; see
  * Game/AdvMovie.cpp). */
@@ -103,7 +103,7 @@ static const char lbl_805FA2A0[] = "Op.sfd";
 static const char *s_rodataPool[2] = {"csdFiles/Logo", "csdFiles/Logo_JP"};
 
 /* The scene of the project. */
-static const char *const s_sceneNames[1] = {"GC"};
+static const char *const lbl_805FA2AC[1] = {"GC"};
 
 namespace AdvReal {
 namespace Logo {
@@ -116,17 +116,17 @@ class Impl {
         lbl_8057D6A0.m_logoLock = 0;
     }
 
-    bool Tick();
-    bool Draw();
+    bool fn_80344244();
+    bool fn_80344180();
     void fn_80344140();
-    void Start();
-    bool Load();
+    void fn_803440B0();
+    bool fn_80343FC4();
 
     /* Member names are inferred. */
     /* 0x00 */ u8 m_busy;
     /* 0x01 */ u8 field_0x1[3]; /* (the scene set's own type has byte alignment) */
     /* 0x04 */ UnkCsdSceneSet_8003D5D8 m_scenes;
-    /* 0x10 */ Chao::CSD::CProject m_project;
+    /* 0x10 */ Chao::CSD::UnkCProject_8003E808 m_project;
     /* 0x5C */ u8 m_loaded;
     /* 0x60 */ s32 m_frame;
     /* 0x64 */ s32 m_state; /* 0 fading in, 1 loading, 2 playing, 3 done, 4 failed */
@@ -138,7 +138,7 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -156,13 +156,13 @@ Impl::Impl() : m_loaded(0), m_frame(0), m_state(1) {
     fn_80173834(0, 0.0f);
 }
 
-bool Impl::Tick() {
+bool Impl::fn_80344244() {
     switch (m_state) {
     case 0:
         fn_80344140();
         return true;
     case 1:
-        Start();
+        fn_803440B0();
         break;
     case 2:
         if (!m_busy) {
@@ -188,7 +188,7 @@ bool Impl::Tick() {
     return true;
 }
 
-bool Impl::Draw() {
+bool Impl::fn_80344180() {
     if (m_loaded) {
         if (SameTexList(fn_8036C628(&m_project), lbl_805EE110)) {
             return false;
@@ -206,10 +206,10 @@ void Impl::fn_80344140() {
     }
 }
 
-void Impl::Start() {
-    if (Load()) {
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
+void Impl::fn_803440B0() {
+    if (fn_80343FC4()) {
+        fn_8003CEAC(&m_scenes, lbl_805FA2AC[0])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_805FA2AC[0], true);
         m_state = 2;
         fn_802C839C(fn_801E5CA8(), 0);
         fn_80173834(1, 0.0f);
@@ -219,7 +219,7 @@ void Impl::Start() {
     }
 }
 
-bool Impl::Load() {
+bool Impl::fn_80343FC4() {
     const char *file;
     switch (lbl_8057D6A0.m_region) {
     case 0:
@@ -231,7 +231,7 @@ bool Impl::Load() {
     }
     if (fn_8036E114(&m_project, fn_800423B8(fn_8003F8D4(), file, 0))) {
         UnkCsdHandle_80042DF0 project = fn_8036D598(&m_project, 0);
-        fn_8003CEF8(&m_scenes, project, s_sceneNames, 1);
+        fn_8003CEF8(&m_scenes, project, lbl_805FA2AC, 1);
         return true;
     }
     return false;
@@ -242,11 +242,11 @@ Phase::Phase() : m_impl(new Impl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_80344244();
 }
 
-bool Phase::Draw() {
-    return m_impl->Draw();
+bool Phase::vf_0x10() {
+    return m_impl->fn_80344180();
 }
 
 } // namespace Logo

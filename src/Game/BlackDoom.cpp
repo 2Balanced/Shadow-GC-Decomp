@@ -77,14 +77,14 @@ static UnkBossTargetEntry lbl_8054E298[2] = {
 static UnkBossDef lbl_8054E2B0 = {3, 4, 5, 1, 2, lbl_8054E250, lbl_8054E298, 0};
 
 /* BLACK_DOOM has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_8054E2D0[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_802838D4();
+static void fn_802838A4();
+static void fn_80283518(UnkPlacement_800C9CD0 *owner);
 static void fn_80283514();
 
 /* The BLACK_DOOM type record (a central table references it); laid out as DEVIL_DOOM's (see
@@ -105,7 +105,7 @@ struct BlackDoomTypeInfo {
 SIZE_ASSERT(BlackDoomTypeInfo, 0x24);
 
 BlackDoomTypeInfo lbl_8054E2F8 = {
-    "BLACK_DOOM", Load, Unload, Instantiate, fn_80283514, 0, 0xB8, 2, 0, 0xA, s_params,
+    "BLACK_DOOM", fn_802838D4, fn_802838A4, fn_80283518, fn_80283514, 0, 0xB8, 2, 0, 0xA, lbl_8054E2D0,
 };
 
 /* BlackDoom (class name from RTTI; vtable at 0x8054E33C): the boss task. */
@@ -113,7 +113,7 @@ class BlackDoom : public BossRootTask {
   public:
     BlackDoom(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~BlackDoom();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ BlackDoomVarParam m_param;
 };
@@ -122,13 +122,13 @@ SIZE_ASSERT(BlackDoom, 0x2C0);
 
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_802838D4() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/BlackDoomOne.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_802838A4() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
@@ -165,7 +165,7 @@ BlackDoom::BlackDoom(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag)
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_80283518(UnkPlacement_800C9CD0 *owner) {
     new BlackDoom(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
@@ -182,14 +182,14 @@ inline const std::type_info &TaskType() {
 }
 
 /* The number of alter egos the boss starts with (name inferred). Retail reads it from .sdata2,
- * which a const defined after its use reproduces (as HeavyDog::kMaxLaunchers in
+ * which a const defined after its use reproduces (as UnkHeavyDog_805F7558::kMaxLaunchers in
  * Game/HeavyDogCtrlUnit.cpp). */
-namespace BlackDoomData {
+namespace UnkBlackDoomData_805F81E8 {
 // lbl_805F81E8: k alter ego count
 extern const s32 lbl_805F81E8;
-} // namespace BlackDoomData
+} // namespace UnkBlackDoomData_805F81E8
 
-void BlackDoom::Init() {
+void BlackDoom::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_8054E2B0;
     new BossCtrl(this, &m_param);
@@ -204,7 +204,7 @@ void BlackDoom::Init() {
     fn_803358D0(&m_param, new BossCtrlUnit_DispGauge(&m_param));
     fn_803358D0(&m_param, new BossCtrlUnit_CheckEvent(&m_param));
     fn_803358D0(&m_param, new BlackDoomCtrlUnit_FixLookCharCamera(&m_param));
-    for (int i = 0; i < BlackDoomData::lbl_805F81E8; i++) {
+    for (int i = 0; i < UnkBlackDoomData_805F81E8::lbl_805F81E8; i++) {
         fn_803358D0(&m_param, new BlackDoomCtrlUnit_AlterEgo(&m_param));
     }
     Vec3f corners[4];
@@ -249,9 +249,9 @@ void BlackDoom::Init() {
     }
 }
 
-namespace BlackDoomData {
+namespace UnkBlackDoomData_805F81E8 {
 const s32 lbl_805F81E8 = 10;
-} // namespace BlackDoomData
+} // namespace UnkBlackDoomData_805F81E8
 
 BlackDoomVarParam::~BlackDoomVarParam() {}
 

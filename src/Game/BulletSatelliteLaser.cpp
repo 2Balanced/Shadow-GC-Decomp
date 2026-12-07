@@ -21,13 +21,13 @@
 #include "size_assert.h"
 
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 
 /* Target (class name from RTTI): a point other objects can aim at. Only its first virtual
  * function, which returns the point for an observer, is used here (name inferred). */
 class Target {
   public:
-    virtual Vec3f GetPosition(const CharInfo *seenBy);
+    virtual Vec3f vf_0x08(const CharInfo *seenBy);
 };
 
 extern "C" {
@@ -55,7 +55,7 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DF48(int pattern, int arg1);
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float m_reach;
 };
@@ -65,7 +65,7 @@ namespace BulletSatelliteLaser {
 
 class SatelliteLaser : public Task {
   public:
-    SatelliteLaser(const ShotInfo &info, int size);
+    SatelliteLaser(const UnkShotInfo_80051D10 &info, int size);
     virtual ~SatelliteLaser();
     virtual void Tick(float dt);
 
@@ -91,7 +91,7 @@ inline float Plain(float value) {
     return value;
 }
 
-SatelliteLaser::SatelliteLaser(const ShotInfo &info, int size)
+SatelliteLaser::SatelliteLaser(const UnkShotInfo_80051D10 &info, int size)
     : Task(fn_801EB304(fn_8001C4F8(), 11)) {
     m_name = "SatelliteLaser";
     m_owner = info.m_owner;
@@ -108,7 +108,7 @@ SatelliteLaser::SatelliteLaser(const ShotInfo &info, int size)
         return;
     }
     Target *point = target.get();
-    fn_800091D0(&m_position, &(const Vec3f &)point->GetPosition(owner.get()));
+    fn_800091D0(&m_position, &(const Vec3f &)point->vf_0x08(owner.get()));
     m_effect = fn_8005E3D0(0x28B, owner);
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
@@ -158,12 +158,12 @@ void SatelliteLaser::fn_8027AF24() {
 
 /* The records' callbacks (names inferred). */
 // fn_8027AEE0: create small
-static void fn_8027AEE0(const ShotInfo &info) {
+static void fn_8027AEE0(const UnkShotInfo_80051D10 &info) {
     new SatelliteLaser(info, 0);
 }
 
 // fn_8027AE9C: create large
-static void fn_8027AE9C(const ShotInfo &info) {
+static void fn_8027AE9C(const UnkShotInfo_80051D10 &info) {
     new SatelliteLaser(info, 1);
 }
 

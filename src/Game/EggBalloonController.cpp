@@ -95,7 +95,7 @@ namespace EggBalloonController {
 
 /* How far the balloon is turned from its path's direction (name inferred). A call, so the static
  * initializer stores it, as in retail. */
-static const float s_turn = fn_8000AB90(180.0f);
+static const float lbl_805F01AC = fn_8000AB90(180.0f);
 
 /* The five paths the balloon follows in turn: path id, the id of its alternative, and whether the
  * alternative is taken (as in BKTankController.cpp). */
@@ -106,7 +106,7 @@ struct PathEntry {
     u8 field_0xC;
 };
 
-static PathEntry s_paths[5] = {
+static PathEntry lbl_8054CFA0[5] = {
     {0x64, 0x64, 0, 1},
     {0x65, 0x65, 0, 1},
     {0x66, 0x66, 0, 1},
@@ -116,17 +116,17 @@ static PathEntry s_paths[5] = {
 
 /* The balloon's position on its paths (class name inferred): the current path and the distance
  * along it, and a speed that moves toward a target speed by one unit per second. */
-class BalloonPath {
+class UnkBalloonPath_802749E8 {
   public:
-    BalloonPath();
+    UnkBalloonPath_802749E8();
     /* Sets path m_index up; false if there is none. */
-    bool SelectPath();
+    bool fn_80274BF0();
     /* Moves target along the path by a frame; true at the end of the path. */
-    bool Move(boost::weak_ptr<CharInfo> target);
+    bool fn_80274AA8(boost::weak_ptr<CharInfo> target);
     /* Goes on to the next path; false after the last. */
-    bool Next();
+    bool fn_80274A68();
     /* Puts the balloon on path index, rate (0 to 1) of the way along it, unless it is past it. */
-    void Set(int index, float rate);
+    void fn_802749E8(int index, float rate);
 
     /* 0x00 */ PathCtrl m_ctrl;
     /* 0x58 */ s32 m_index;
@@ -135,24 +135,24 @@ class BalloonPath {
     /* 0x64 */ float m_targetSpeed;
     /* 0x68 */ float field_0x68;
 };
-SIZE_ASSERT(BalloonPath, 0x6C);
+SIZE_ASSERT(UnkBalloonPath_802749E8, 0x6C);
 
-BalloonPath::BalloonPath() {
+UnkBalloonPath_802749E8::UnkBalloonPath_802749E8() {
     m_index = 0;
     m_distance = 0.0f;
     m_speed = 0.5f;
     m_targetSpeed = 0.5f;
     field_0x68 = 0.0f;
     for (int i = 0; i < 5; i++) {
-        s_paths[i].m_useAlt = 0;
+        lbl_8054CFA0[i].m_useAlt = 0;
     }
-    SelectPath();
+    fn_80274BF0();
 }
 
-bool BalloonPath::SelectPath() {
+bool UnkBalloonPath_802749E8::fn_80274BF0() {
     m_targetSpeed = 0.5f;
     m_speed = 0.5f;
-    PathEntry *entry = &s_paths[m_index];
+    PathEntry *entry = &lbl_8054CFA0[m_index];
     s32 id;
     if (entry->m_useAlt == 1) {
         id = entry->m_altId;
@@ -167,7 +167,7 @@ bool BalloonPath::SelectPath() {
     return false;
 }
 
-bool BalloonPath::Move(boost::weak_ptr<CharInfo> target) {
+bool UnkBalloonPath_802749E8::fn_80274AA8(boost::weak_ptr<CharInfo> target) {
     if (boost::shared_ptr<CharInfo> character = target.lock()) {
         if (!fn_80169CD0()) {
             if (m_targetSpeed > m_speed) {
@@ -190,34 +190,34 @@ bool BalloonPath::Move(boost::weak_ptr<CharInfo> target) {
     return false;
 }
 
-bool BalloonPath::Next() {
+bool UnkBalloonPath_802749E8::fn_80274A68() {
     ++m_index;
     if (m_index >= 5) {
         return false;
     }
-    return SelectPath();
+    return fn_80274BF0();
 }
 
-void BalloonPath::Set(int index, float rate) {
+void UnkBalloonPath_802749E8::fn_802749E8(int index, float rate) {
     if (index >= m_index) {
         m_index = index;
-        SelectPath();
+        fn_80274BF0();
         if (0.0f <= rate && rate <= 1.0f) {
             m_distance = rate * fn_800183D8(&m_ctrl);
         }
     }
 }
 
-const char *Controller::s_taskName = "EggBalloon::Controller";
+const char *Controller::lbl_805EA9D8 = "EggBalloon::Controller";
 
 Controller::Controller(Task *parent, boost::shared_ptr<PathObject> object) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805EA9D8;
     m_chara = fn_8015CD90(0x3F, 4);
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Controller::OnCommand, this, _1)));
+                    boost::bind(&Controller::fn_80273B98, this, _1)));
     m_object = object;
     m_state = 0;
     m_timer = 0.0f;
@@ -261,38 +261,38 @@ void Controller::Tick(float dt) {
     switch (m_state) {
     case 0:
         if (fn_80012408(fn_800122D4(), 1) == 3 && fn_80177CF8() == 1) {
-            m_object->Init();
+            m_object->vf_0x10();
             m_state = 1;
-            m_path = new BalloonPath;
-            boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-            m_path->Move(info);
+            m_path = new UnkBalloonPath_802749E8;
+            boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+            m_path->fn_80274AA8(info);
             if (boost::shared_ptr<CharInfo> character = info.lock()) {
-                character->m_rotation.y += s_turn;
+                character->m_rotation.y += lbl_805F01AC;
                 character->m_rotation.x = 0.0f;
                 character->m_rotation.z = 0.0f;
             }
-            m_object->UpdateMatrix();
+            m_object->vf_0x18();
         }
         break;
     case 1:
         if (m_object.get() != 0) {
             bool done = false;
             if (!m_flags.Test(0) && !m_flags.Test(1)) {
-                boost::weak_ptr<CharInfo> info = m_object->GetCharInfo();
-                done = m_path->Move(info);
+                boost::weak_ptr<CharInfo> info = m_object->vf_0x20();
+                done = m_path->fn_80274AA8(info);
                 if (boost::shared_ptr<CharInfo> character = info.lock()) {
-                    character->m_rotation.y += s_turn;
+                    character->m_rotation.y += lbl_805F01AC;
                     character->m_rotation.x = 0.0f;
                     character->m_rotation.z = 0.0f;
                     fn_801D53C4(fn_80053164(), 0x754C, character.get(), this, 3, 0, 2);
                 }
             }
-            m_object->UpdateMatrix();
+            m_object->vf_0x18();
             m_object->Tick(dt);
-            if (done && !m_path->Next()) {
+            if (done && !m_path->fn_80274A68()) {
                 m_state = 3;
             }
-            if (m_object->HasEnded()) {
+            if (m_object->vf_0x1C()) {
                 m_state = 2;
             }
         }
@@ -327,7 +327,7 @@ void Controller::Tick(float dt) {
     }
 }
 
-void Controller::OnCommand(CharCommand &command) {
+void Controller::fn_80273B98(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x301:
         if (dynamic_cast<GadgetCommand::MoveStartCommand *>(&command) != 0) {
@@ -351,7 +351,7 @@ void Controller::OnCommand(CharCommand &command) {
             if (m_path != 0) {
                 s32 index = change->m_index;
                 if (index >= 0 && index < 5) {
-                    s_paths[index].m_useAlt = s_paths[index].m_useAlt == 1 ? 0 : 1;
+                    lbl_8054CFA0[index].m_useAlt = lbl_8054CFA0[index].m_useAlt == 1 ? 0 : 1;
                 }
             }
         }
@@ -369,19 +369,19 @@ void Controller::OnCommand(CharCommand &command) {
             int index = (int)set->m_position.x;
             float rate = set->m_position.y;
             if (m_path != 0) {
-                m_path->Set(index, rate);
+                m_path->fn_802749E8(index, rate);
             }
             m_flags.Clear(0);
         }
         break;
     case 0x303:
         if (m_object.get() != 0) {
-            m_object->OnMessage(reinterpret_cast<UnkPathObjectMessage *>(&command));
+            m_object->vf_0x2C(reinterpret_cast<UnkPathObjectMessage_80145BB8 *>(&command));
         }
         break;
     case 0x304:
         if (m_object.get() != 0) {
-            m_object->OnMessage(reinterpret_cast<UnkPathObjectMessage *>(&command));
+            m_object->vf_0x2C(reinterpret_cast<UnkPathObjectMessage_80145BB8 *>(&command));
         }
         break;
     }

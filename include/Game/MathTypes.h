@@ -8,19 +8,19 @@
  * and sizes follow the loads and stores in game code. */
 
 /* Two floats. */
-struct Vec2f {
-    Vec2f() {}
+struct UnkVec2f_8000A9E8 {
+    UnkVec2f_8000A9E8() {}
 #ifdef MATHTYPES_VEC2F_SET
     /* Opt-in (Game/UnkEventCamera_80171F80.cpp): the component constructor through Set, so that,
-     * calling an inline, it is never expanded (as Vector3's copy constructor) and a named Vec2f is
+     * calling an inline, it is never expanded (as Vector3's copy constructor) and a named UnkVec2f_8000A9E8 is
      * built by the out-of-line copy (0x80171D6C). Every other unit expands the constructor. */
-    Vec2f(float x_, float y_) { Set(x_, y_); }
+    UnkVec2f_8000A9E8(float x_, float y_) { Set(x_, y_); }
     void Set(float x_, float y_) {
         x = x_;
         y = y_;
     }
 #else
-    Vec2f(float x_, float y_) : x(x_), y(y_) {}
+    UnkVec2f_8000A9E8(float x_, float y_) : x(x_), y(y_) {}
 #endif
 
     float x;

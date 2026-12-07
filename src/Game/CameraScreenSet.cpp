@@ -15,9 +15,9 @@
 using SonicteamUSA::System::Camera::CameraScreen;
 
 /* A point or a size on the screen, in pixels (see Game/ScreenViewport.cpp). */
-struct ScreenPoint {
-    ScreenPoint(s32 x, s32 y) : x(x), y(y) {}
-    ScreenPoint(const ScreenPoint &point) : x(point.x), y(point.y) {}
+struct UnkScreenPoint_80045EFC {
+    UnkScreenPoint_80045EFC(s32 x, s32 y) : x(x), y(y) {}
+    UnkScreenPoint_80045EFC(const UnkScreenPoint_80045EFC &point) : x(point.x), y(point.y) {}
 
     s32 x;
     s32 y;
@@ -50,20 +50,20 @@ class UnkCamera_80009370;
 /* The view window's aspect (the camera code reads it too). */
 float lbl_805EA980 = 1.3195877f;
 
-static ScreenPoint lbl_805F0150(640, 480);
+static UnkScreenPoint_80045EFC lbl_805F0150(640, 480);
 /* The view window of the full screen. */
-static Vec2f lbl_805F0158(0.5f * lbl_805EA980, 0.5f);
+static UnkVec2f_8000A9E8 lbl_805F0158(0.5f * lbl_805EA980, 0.5f);
 /* The screen size (Game/ScreenViewport.cpp reads it). */
 extern "C" {
-ScreenPoint lbl_805F0160(640, 480);
+UnkScreenPoint_80045EFC lbl_805F0160(640, 480);
 }
-static ScreenPoint lbl_805F0168(lbl_805F0150);
+static UnkScreenPoint_80045EFC lbl_805F0168(lbl_805F0150);
 /* The player of the current viewport, and the current viewport (names inferred). */
 s32 lbl_805F0170;
 s32 lbl_805F0174;
 
 /* The initial view window (see the camera code). */
-extern Vec2f lbl_805EDFA8;
+extern UnkVec2f_8000A9E8 lbl_805EDFA8;
 
 extern "C" {
 /* RenderWare (by their arguments): RwCameraCreate, RwFrameCreate, RwRasterCreate,
@@ -72,7 +72,7 @@ extern "C" {
 UnkScreen_8000DCC0 *fn_80485A58(void);
 struct RwFrame *fn_80486D00(void);
 RwRaster *fn_80489E74(s32 width, s32 height, s32 depth, s32 flags);
-UnkScreen_8000DCC0 *fn_80485950(UnkScreen_8000DCC0 *camera, const Vec2f *window);
+UnkScreen_8000DCC0 *fn_80485950(UnkScreen_8000DCC0 *camera, const UnkVec2f_8000A9E8 *window);
 UnkScreen_8000DCC0 *fn_8048560C(UnkScreen_8000DCC0 *camera, float farPlane);
 UnkScreen_8000DCC0 *fn_80485550(UnkScreen_8000DCC0 *camera, float nearPlane);
 UnkRwMatrix_80271BA8 *fn_8047EBA0(UnkRwMatrix_80271BA8 *matrix);
@@ -82,25 +82,25 @@ UnkRwMatrix_80271BA8 *RwFrameGetLTM(struct RwFrame *frame);
 /* Whether two floats are about equal (behaviour inferred). */
 bool fn_801C455C(float a, float b);
 /* a - b for two-float vectors (behaviour inferred). */
-void fn_801C2800(Vec2f *out, const Vec2f *a, const Vec2f *b);
+void fn_801C2800(UnkVec2f_8000A9E8 *out, const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b);
 /* The camera manager, a player's camera placement and camera, and a camera's view window
  * (behaviour inferred). */
 UnkCameraManager_80009548 *fn_80009548(void);
 const Mtx34f *fn_800D4E3C(UnkCameraManager_80009548 *manager, int player);
 UnkCamera_80009370 *fn_80009370(UnkCameraManager_80009548 *manager, int player);
-const Vec2f *fn_801C2508(UnkCamera_80009370 *camera);
+const UnkVec2f_8000A9E8 *fn_801C2508(UnkCamera_80009370 *camera);
 /* The view window of a size (behaviour inferred). */
-void fn_8000F860(Vec2f *out, const Vec2f *size);
+void fn_8000F860(UnkVec2f_8000A9E8 *out, const UnkVec2f_8000A9E8 *size);
 /* The viewports (see Game/ScreenViewport.cpp). */
 s32 fn_80272EC0(s32 layout, s32 player);
 s32 fn_80272EAC(s32 viewport);
-void fn_80272DB0(Vec2f *scale, s32 viewport);
+void fn_80272DB0(UnkVec2f_8000A9E8 *scale, s32 viewport);
 }
 
 UnkScreenHolder_8000DCC0::UnkScreenHolder_8000DCC0()
     : m_camera(0), m_raster(0), m_parentRaster(0), m_zRaster(0), m_ownRaster(0), m_layout(1),
       m_viewWindow(lbl_805EDFA8) {
-    Create();
+    fn_802717C0();
 }
 
 UnkScreenHolder_8000DCC0::~UnkScreenHolder_8000DCC0() {
@@ -121,14 +121,14 @@ extern "C" int fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8
     return fn_80272EC0(holder->m_layout, player);
 }
 
-void UnkScreenHolder_8000DCC0::SetLayout(int layout) {
+void UnkScreenHolder_8000DCC0::fn_80271D84(int layout) {
     m_layout = layout;
 }
 
 // fn_80271D28: set viewport
 void UnkScreenHolder_8000DCC0::fn_80271D28(int viewport) {
     if (viewport != -1 && viewport != lbl_805F0174) {
-        m_screens.at(viewport)->Apply();
+        m_screens.at(viewport)->fn_80272BFC();
         lbl_805F0174 = viewport;
         lbl_805F0170 = fn_80272EAC(viewport);
     }
@@ -157,13 +157,13 @@ void UnkScreenHolder_8000DCC0::fn_80271BA8(int player) {
     fn_80487820(frame);
     fn_804876E8(frame, &matrix, 2);
     UnkCamera_80009370 *camera = fn_80009370(manager, player);
-    Vec2f scale;
+    UnkVec2f_8000A9E8 scale;
     fn_80272DB0(&scale, fn_80272EC0(m_layout, player));
-    Vec2f window(*fn_801C2508(camera));
+    UnkVec2f_8000A9E8 window(*fn_801C2508(camera));
     window.x *= scale.x;
     window.y *= scale.y;
     if (!fn_801C455C(m_viewWindow.x, window.x) || !fn_801C455C(m_viewWindow.y, window.y)) {
-        Vec2f view;
+        UnkVec2f_8000A9E8 view;
         fn_8000F860(&view, &window);
         fn_80485950(m_camera, &view);
         m_viewWindow.x = window.x;
@@ -173,8 +173,8 @@ void UnkScreenHolder_8000DCC0::fn_80271BA8(int player) {
 
 /* Whether two view windows are about equal. */
 // fn_80271B58: same window
-static bool fn_80271B58(const Vec2f *a, const Vec2f *b) {
-    Vec2f d;
+static bool fn_80271B58(const UnkVec2f_8000A9E8 *a, const UnkVec2f_8000A9E8 *b) {
+    UnkVec2f_8000A9E8 d;
     fn_801C2800(&d, a, b);
     return d.x * d.x + d.y * d.y < 0.0001f;
 }
@@ -199,7 +199,7 @@ void UnkScreenHolder_8000DCC0::fn_80271A68() {
     fn_80487820(frame);
     m_cameraWindow = m_camera->m_viewWindow;
     if (!fn_80271B58(&lbl_805F0158, &m_cameraWindow)) {
-        Vec2f window(lbl_805F0158);
+        UnkVec2f_8000A9E8 window(lbl_805F0158);
         fn_80485950(m_camera, &window);
     }
 }
@@ -227,12 +227,12 @@ void UnkScreenHolder_8000DCC0::fn_8027195C() {
     UnkScreen_8000DCC0 *camera = m_camera;
     if (!fn_801C455C(m_cameraWindow.x, camera->m_viewWindow.x) ||
         !fn_801C455C(m_cameraWindow.y, camera->m_viewWindow.y)) {
-        Vec2f window = m_cameraWindow;
+        UnkVec2f_8000A9E8 window = m_cameraWindow;
         fn_80485950(m_camera, &window);
     }
 }
 
-void UnkScreenHolder_8000DCC0::Create() {
+void UnkScreenHolder_8000DCC0::fn_802717C0() {
     if (m_camera == 0) {
         m_camera = fn_80485A58();
         if (m_camera != 0) {
@@ -243,7 +243,7 @@ void UnkScreenHolder_8000DCC0::Create() {
             m_camera->m_raster = m_raster;
             m_camera->m_zRaster = m_zRaster;
             if (m_camera->m_frame != 0 && m_camera->m_raster != 0 && m_camera->m_zRaster != 0) {
-                Vec2f window(lbl_805F0158);
+                UnkVec2f_8000A9E8 window(lbl_805F0158);
                 fn_80485950(m_camera, &window);
                 fn_8048560C(m_camera, 30000.0f);
                 fn_80485550(m_camera, 1.0f);

@@ -7,7 +7,7 @@
 #include "size_assert.h"
 
 /* A pair of floats the defaults copy (meaning unknown). */
-extern Vec2f lbl_805F1358;
+extern UnkVec2f_8000A9E8 lbl_805F1358;
 
 /* The one copy of the word array's Reset (see Game/UnkWords_8007A4D4.h). */
 template <> void UnkWordArray_8007A4D4<3>::Reset() {
@@ -19,16 +19,16 @@ template <> void UnkWordArray_8007A4D4<3>::Reset() {
 namespace PJSCamera {
 
 PJSCameraTargetInfo::PJSCameraTargetInfo() {
-    Reset();
+    vf_0x08();
 }
 
 PJSCameraTargetInfo::~PJSCameraTargetInfo() {}
 
-void PJSCameraTargetInfo::Assign(const SonicteamUSA::System::Camera::CameraTargetInfo &other) {
+void PJSCameraTargetInfo::vf_0x0C(const SonicteamUSA::System::Camera::CameraTargetInfo &other) {
     *this = static_cast<const PJSCameraTargetInfo &>(other);
 }
 
-void PJSCameraTargetInfo::Reset() {
+void PJSCameraTargetInfo::vf_0x08() {
     fn_800091D0(&m_position, fn_800091D0(&field_0xC, &lbl_805E07A0));
     Vec3f up(0.0f, 1.0f, 0.0f);
     fn_800091D0(&field_0x18, &up);

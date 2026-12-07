@@ -33,8 +33,8 @@ struct RwIm2DVertex_8042E208 {
     /* 0x14 */ float v;
 };
 
-struct RwRaster_8042E208 {
-    /* 0x00 */ RwRaster_8042E208 *parent;
+struct UnkRwRaster_8042F29C {
+    /* 0x00 */ UnkRwRaster_8042F29C *parent;
     /* 0x04 */ u8 field_0x4[0xC - 0x4];
     /* 0x0C */ s32 width;
     /* 0x10 */ s32 height;
@@ -42,8 +42,8 @@ struct RwRaster_8042E208 {
 
 struct RwCamera_8042E208 {
     /* 0x00 */ u8 field_0x0[0x60];
-    /* 0x60 */ RwRaster_8042E208 *frameBuffer;
-    /* 0x64 */ RwRaster_8042E208 *zBuffer;
+    /* 0x60 */ UnkRwRaster_8042F29C *frameBuffer;
+    /* 0x64 */ UnkRwRaster_8042F29C *zBuffer;
     /* 0x68 */ u8 field_0x68[0x80 - 0x68];
     /* 0x80 */ float farPlane;
 };
@@ -83,15 +83,15 @@ extern RwGlobals_8042E208 *lbl_805F15B4;
  * RwCameraEndUpdate and RwCameraClear (behaviour inferred), a raster call that copies the frame
  * into a raster (0x804951B8; purpose inferred), and the camera's world and its removal from it
  * (as in Game/CameraRender.cpp). */
-RwRaster_8042E208 *fn_80489E74(s32 width, s32 height, s32 depth, s32 flags);
-RwRaster_8042E208 *fn_80489DC4(RwRaster_8042E208 *subRaster, RwRaster_8042E208 *raster,
+UnkRwRaster_8042F29C *fn_80489E74(s32 width, s32 height, s32 depth, s32 flags);
+UnkRwRaster_8042F29C *fn_80489DC4(UnkRwRaster_8042F29C *subRaster, UnkRwRaster_8042F29C *raster,
                                RwRect_8042E208 *rect);
-int fn_80489BDC(RwRaster_8042E208 *raster);
-RwRaster_8042E208 *fn_80489B2C(RwRaster_8042E208 *raster, s16 *x, s16 *y);
+int fn_80489BDC(UnkRwRaster_8042F29C *raster);
+UnkRwRaster_8042F29C *fn_80489B2C(UnkRwRaster_8042F29C *raster, s16 *x, s16 *y);
 RwCamera_8042E208 *fn_804854DC(RwCamera_8042E208 *camera);
 RwCamera_8042E208 *fn_804854B4(RwCamera_8042E208 *camera);
 RwCamera_8042E208 *fn_804857BC(RwCamera_8042E208 *camera, RwRGBA_8042E208 *color, int clearMode);
-void fn_804951B8(RwRaster_8042E208 *raster, int flags);
+void fn_804951B8(UnkRwRaster_8042F29C *raster, int flags);
 void *fn_804621B0(RwCamera_8042E208 *camera);
 void fn_80462184(void *world, RwCamera_8042E208 *camera);
 }
@@ -159,16 +159,16 @@ class UnkGlare_80430524 {
             m_raster = 0;
         }
     }
-    void Draw();
-    void fn_8042F29C(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY, float step);
+    void fn_8042E208();
+    void fn_8042F29C(UnkRwRaster_8042F29C **rasters, s32 *index, s32 countX, s32 countY, float step);
     void fn_8042F800(float x, float y, float w, float h, float u0, float v0, float u1, float v1);
     void PostGlare();
     void PreGlare();
-    UnkGlareParam_80430524 GetParam();
+    UnkGlareParam_80430524 fn_804303D8();
     void SetParam(const UnkGlareParam_80430524 &param);
     void SetParam(const UnkGlareParam_80430524 *param);
 
-    inline void Add(RwRaster_8042E208 *dims, RwRaster_8042E208 *texture) {
+    inline void Add(UnkRwRaster_8042F29C *dims, UnkRwRaster_8042F29C *texture) {
         if (fn_804854DC(m_camera)) {
             fn_8042F800(0.0f, 0.0f, dims->width, dims->height, m_u[m_index[0]][0], m_v[m_index[0]][0],
                     m_u[m_index[0]][1], m_v[m_index[0]][1]);
@@ -185,7 +185,7 @@ class UnkGlare_80430524 {
      * brightness byte gets r4 and the vertex pointer r5 in the colour loop, as in retail; as
      * statements of Draw (named locals and a SetColor call) the two trade places, and the first
      * Add of the "separate" branch then holds its rasters in r31/r29 instead of r29/r31. */
-    inline void Shrink(RwRaster_8042E208 *dst, RwRaster_8042E208 *src, u8 color) {
+    inline void Shrink(UnkRwRaster_8042F29C *dst, UnkRwRaster_8042F29C *src, u8 color) {
         for (int i = 0; i < 4; i++) {
             m_quad[i].red = color;
             m_quad[i].green = color;
@@ -212,12 +212,12 @@ class UnkGlare_80430524 {
         }
     }
 
-    /* 0x00 */ RwRaster_8042E208 *m_frameBuffer; /* the camera's, saved by PreGlare */
-    /* 0x04 */ RwRaster_8042E208 *m_zBuffer;
-    /* 0x08 */ RwRaster_8042E208 *m_rasters[3][2];
-    /* 0x20 */ RwRaster_8042E208 *m_owned[3][2]; /* the ones the glare created */
+    /* 0x00 */ UnkRwRaster_8042F29C *m_frameBuffer; /* the camera's, saved by PreGlare */
+    /* 0x04 */ UnkRwRaster_8042F29C *m_zBuffer;
+    /* 0x08 */ UnkRwRaster_8042F29C *m_rasters[3][2];
+    /* 0x20 */ UnkRwRaster_8042F29C *m_owned[3][2]; /* the ones the glare created */
     /* 0x38 */ s32 m_index[3]; /* the level being drawn, then the raster in use of levels 1, 2 */
-    /* 0x44 */ RwRaster_8042E208 *m_raster;
+    /* 0x44 */ UnkRwRaster_8042F29C *m_raster;
     /* 0x48 */ RwIm2DVertex_8042E208 m_quad[4];
     /* 0xA8 */ float m_u[3][2]; /* each level's texture coordinates */
     /* 0xC0 */ float m_v[3][2];
@@ -231,8 +231,8 @@ SIZE_ASSERT(UnkGlare_80430524, 0x104);
 /* The effect manager's members this unit uses (layout from their uses). */
 struct UnkManagerView_80430A08 {
     /* 0x00 */ u8 field_0x0[0x34];
-    /* 0x34 */ RwRaster_8042E208 *screenRaster; /* the RenderWare manager's, 0x804325E8 */
-    /* 0x38 */ RwRaster_8042E208 *screenRaster2;
+    /* 0x34 */ UnkRwRaster_8042F29C *screenRaster; /* the RenderWare manager's, 0x804325E8 */
+    /* 0x38 */ UnkRwRaster_8042F29C *screenRaster2;
     /* 0x3C */ UnkGlare_80430524 *glare;
 };
 
@@ -279,7 +279,7 @@ void fn_804308C0(EffectManagerRW3 *manager, const UnkGlareParam_80430524 &param)
 
 UnkGlareParam_80430524 fn_80430844(EffectManagerRW3 *manager) {
     if (View(manager)->glare) {
-        return View(manager)->glare->GetParam();
+        return View(manager)->glare->fn_804303D8();
     }
     UnkGlareParam_80430524 param;
     return param;
@@ -362,7 +362,7 @@ void UnkGlare_80430524::SetParam(const UnkGlareParam_80430524 &param) {
     m_param = param;
 }
 
-UnkGlareParam_80430524 UnkGlare_80430524::GetParam() {
+UnkGlareParam_80430524 UnkGlare_80430524::fn_804303D8() {
     return m_param;
 }
 
@@ -508,7 +508,7 @@ void UnkGlare_80430524::PostGlare() {
         fn_804854B4(m_camera);
     }
     fn_804951B8(m_rasters[0][0], 0);
-    Draw();
+    fn_8042E208();
     if (!fn_804854DC(m_camera)) {
         return;
     }
@@ -566,7 +566,7 @@ void UnkGlare_80430524::fn_8042F800(float x, float y, float w, float h, float u0
 }
 
 // fn_8042F29C: blur
-void UnkGlare_80430524::fn_8042F29C(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY,
+void UnkGlare_80430524::fn_8042F29C(UnkRwRaster_8042F29C **rasters, s32 *index, s32 countX, s32 countY,
                              float step) {
     RwRGBA_8042E208 clear = {0, 0, 0, 0xFF};
     if (countX) {
@@ -623,7 +623,7 @@ void UnkGlare_80430524::fn_8042F29C(RwRaster_8042E208 **rasters, s32 *index, s32
     }
 }
 
-void UnkGlare_80430524::Draw() {
+void UnkGlare_80430524::fn_8042E208() {
     if (m_param.large) {
         m_index[0] = 0;
         Shrink(m_rasters[1][m_index[1]], m_rasters[0][0], m_param.largeColor * lbl_8056AC30);

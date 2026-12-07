@@ -24,10 +24,10 @@ inline bool fn_8015A858(Gadget *gadget);
 inline bool fn_8015A818(Gadget *gadget);
 }
 
-const char *Gadget::s_taskName = "Gadget";
+const char *Gadget::lbl_805E6598 = "Gadget";
 
 Gadget::Gadget(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6598;
     m_owner = 0;
     if (owner != 0) {
         m_owner = owner;
@@ -43,12 +43,12 @@ Gadget::~Gadget() {
 }
 
 void Gadget::Tick(float dt) {
-    if (!HasEnded()) {
-        Behave(dt);
+    if (!vf_0x1C()) {
+        vf_0x10(dt);
     }
 }
 
-bool Gadget::HasEnded() {
+bool Gadget::vf_0x1C() {
     if (fn_8015A858(this)) {
         m_flags |= 1;
         return true;

@@ -115,19 +115,19 @@ class RainEffect : public Gadget {
   public:
     RainEffect(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~RainEffect();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800D519C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800D4F00(UnkPlacement_800C9CD0 *owner);
     /* Places and sizes the collider. */
-    void UpdateCollider();
+    void fn_800D4E84();
     /* Puts the model in front of the camera. */
-    void RebuildTransform();
+    void fn_800D4D58();
 
-    static const char *s_taskName;
+    static const char *lbl_805E4EF0;
 
     /* 0x30 */ Vec3f m_position;
     /* 0x3C */ Vec3f m_rotation;
@@ -140,7 +140,7 @@ class RainEffect : public Gadget {
 };
 SIZE_ASSERT(RainEffect, 0x88);
 
-const char *RainEffect::s_taskName = "RainEffect";
+const char *RainEffect::lbl_805E4EF0 = "RainEffect";
 
 /* The two thunderclaps. */
 // lbl_805F31F8: thunder sounds
@@ -148,11 +148,11 @@ static const u16 lbl_805F31F8[2] = {0x7340, 0x7341};
 
 RainEffect::RainEffect(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), m_raining(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E4EF0;
     m_model = fn_8015F800(1, "RAINEFFECT.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80162790(m_model.get());
-    LoadFromOwner(owner);
+    fn_800D4F00(owner);
     Vec3f size(m_params.width, m_params.height, m_params.depth);
     m_collider = fn_800C7D04(fn_80021B08(), m_position, size, m_rotation, 0, 0, 0xE, 0,
                              lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0);
@@ -168,11 +168,11 @@ extern "C" void fn_800D525C(void) {
 
 extern "C" void fn_800D5258(void) {}
 
-void RainEffect::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void RainEffect::fn_800D519C(UnkPlacement_800C9CD0 *owner) {
     new RainEffect(fn_800D51EC()->m_postTask, owner);
 }
 
-void RainEffect::Behave(float dt) {
+void RainEffect::vf_0x10(float dt) {
     UnkSphere_80021C04 sphere;
 
     fn_80021C04(&sphere, fn_80010244(fn_80009548(), 0), 0.0f);
@@ -196,20 +196,20 @@ void RainEffect::Behave(float dt) {
         m_raining = 0;
     }
     if (m_raining == 1) {
-        RebuildTransform();
+        fn_800D4D58();
     }
     m_model->fn_80162FB0(dt);
 }
 
-void RainEffect::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateCollider();
-    RebuildTransform();
-    m_collider->Reset();
+void RainEffect::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800D4F00(owner);
+    fn_800D4E84();
+    fn_800D4D58();
+    m_collider->vf_0x70();
     m_model->fn_80162EF4();
 }
 
-void RainEffect::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void RainEffect::fn_800D4F00(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -218,13 +218,13 @@ void RainEffect::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_params.depth = 0.5f * (10.0f * m_params.depth);
 }
 
-void RainEffect::UpdateCollider() {
-    m_collider->SetCharInfo((CharInfo *)&m_position);
-    m_collider->SetRotation(&m_rotation);
-    m_collider->SetSize(m_params.width, m_params.height, m_params.depth, -2);
+void RainEffect::fn_800D4E84() {
+    m_collider->vf_0x3C((CharInfo *)&m_position);
+    m_collider->vf_0x40(&m_rotation);
+    m_collider->vf_0x48(m_params.width, m_params.height, m_params.depth, -2);
 }
 
-void RainEffect::RebuildTransform() {
+void RainEffect::fn_800D4D58() {
     /* How far in front of the camera the model is put, and how much larger than the screen it is
      * drawn. */
     float distance = 1.1f;
@@ -251,5 +251,5 @@ static GadgetParamDesc lbl_80523238[] = {
 };
 
 GadgetClassDesc lbl_805232D8 = {
-    "RainEffect", fn_800D525C, fn_800D5258, RainEffect::Instantiate, 0, 0, 0x106D, 1, 0, 10, lbl_80523238,
+    "RainEffect", fn_800D525C, fn_800D5258, RainEffect::fn_800D519C, 0, 0, 0x106D, 1, 0, 10, lbl_80523238,
 };

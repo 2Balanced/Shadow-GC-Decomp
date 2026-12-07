@@ -31,11 +31,11 @@ class WeaponStickBase : public WeaponBase {
     /* reach: how far the swing hits (inferred from the values the Katana passes). */
     WeaponStickBase(const boost::weak_ptr<CharInfo> &owner, int type, float reach);
     virtual ~WeaponStickBase();
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
     /* Starts a swing (meaning inferred). */
-    virtual void SwingHeld();
+    virtual void vf_0x30();
     /* Ends a swing (meaning inferred). */
-    virtual void SwingReleased();
+    virtual void vf_0x34();
     /* Plays the n-th swing sound at the weapon's position. */
     virtual void vf_0x38(int n);
 

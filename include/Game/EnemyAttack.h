@@ -18,18 +18,18 @@ class CharInfo;
 class EnemyAttack {
   public:
     /* What Set is passed (struct name unknown). */
-    struct Desc {
+    struct UnkDesc_802B01B0 {
         /* The shape the collider is made of (struct name unknown): its kind (BkChaos passes 0 with
          * a sphere and 3 with a cylinder) and the shape. */
-        struct Shape {
-            Shape(s32 kind, const void *shape) : m_kind(kind), m_shape(shape) {}
+        struct UnkShape_802B0200 {
+            UnkShape_802B0200(s32 kind, const void *shape) : m_kind(kind), m_shape(shape) {}
 
             /* 0x0 */ s32 m_kind;
             /* 0x4 */ const void *m_shape;
         };
 
         /* Inline (BkChaos emits a weak copy, 0x802B0200). */
-        Desc(s32 type, s32 damage, Shape shape, const boost::weak_ptr<CharInfo> &owner)
+        UnkDesc_802B01B0(s32 type, s32 damage, UnkShape_802B0200 shape, const boost::weak_ptr<CharInfo> &owner)
             : m_type(type), m_damage(damage), field_0x8(shape.m_kind),
               field_0xC(reinterpret_cast<u32>(shape.m_shape)), m_owner(owner) {}
 
@@ -43,16 +43,16 @@ class EnemyAttack {
     EnemyAttack();
     ~EnemyAttack();
 
-    void Set(const Desc &desc, CharInfo *info); /* 0x802DC764 */
-    void Update();                              /* 0x802DC724 */
-    void Reset();                               /* 0x802DC6FC */
-    void Create(const Desc &desc);              /* 0x802DC324 */
-    void Release();                             /* 0x802DC000 */
-    void SetCharInfo(CharInfo *info);           /* 0x802DBFC8 */
+    void fn_802DC764(const UnkDesc_802B01B0 &desc, CharInfo *info); /* 0x802DC764 */
+    void fn_802DC724();                              /* 0x802DC724 */
+    void fn_802DC6FC();                               /* 0x802DC6FC */
+    void fn_802DC324(const UnkDesc_802B01B0 &desc);              /* 0x802DC324 */
+    void fn_802DC000();                             /* 0x802DC000 */
+    void fn_802DBFC8(CharInfo *info);           /* 0x802DBFC8 */
 
     /* The attack collision's callbacks. */
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHitEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802DBEF4(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802DBE54(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x00 */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_collider;
     /* 0x08 */ boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> m_attack;

@@ -12,7 +12,7 @@
 namespace Mission {
 
 /* One hint of a mission (0x18 bytes in the tables). */
-struct MessageInfo {
+struct UnkMessageInfo_802ED8F0 {
     /* 0x00 */ int m_hintId;  /* the hint the hint manager plays */
     /* 0x04 */ int m_kind;    /* 0 BasicMessage, 1 CountMessage, 2 TimerMessage */
     /* 0x08 */ int m_trigger; /* BasicMessage: the mission state that shows it */
@@ -21,11 +21,11 @@ struct MessageInfo {
     /* 0x14 */ s32 m_player; /* -1: any player. s32 (long), not int: the managers compare it with
                               * an int and pass it on as one, and the game loads it twice. */
 };
-SIZE_ASSERT(MessageInfo, 0x18);
+SIZE_ASSERT(UnkMessageInfo_802ED8F0, 0x18);
 
 /* A mission number's hints. */
 struct MessageTableEntry {
-    /* 0x0 */ const MessageInfo *m_infos;
+    /* 0x0 */ const UnkMessageInfo_802ED8F0 *m_infos;
     /* 0x4 */ int m_count;
 };
 SIZE_ASSERT(MessageTableEntry, 0x8);
@@ -33,11 +33,11 @@ SIZE_ASSERT(MessageTableEntry, 0x8);
 /* One hint on screen. */
 class Message {
   public:
-    Message(const MessageInfo *info);
+    Message(const UnkMessageInfo_802ED8F0 *info);
     virtual ~Message();
-    virtual void Show(int player);
+    virtual void vf_0x0C(int player);
 
-    /* 0x4 */ const MessageInfo *m_info;
+    /* 0x4 */ const UnkMessageInfo_802ED8F0 *m_info;
 };
 SIZE_ASSERT(Message, 0x8);
 
@@ -47,11 +47,11 @@ class MessageManage {
     MessageManage(int id, int player);
     ~MessageManage() {}
 
-    virtual void Save() = 0;
-    virtual void Restore() = 0;
+    virtual void vf_0x08() = 0;
+    virtual void vf_0x0C() = 0;
     virtual void Reset() = 0;
 
-    /* 0x4 */ const MessageInfo *m_infos;
+    /* 0x4 */ const UnkMessageInfo_802ED8F0 *m_infos;
     /* 0x8 */ int m_infoCount;
     /* 0xC */ int m_player;
 };

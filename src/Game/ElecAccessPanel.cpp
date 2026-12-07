@@ -109,30 +109,30 @@ class ElecAccessPanel : public Gadget {
   public:
     ElecAccessPanel(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecAccessPanel();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the panel under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8024898C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and switch number into the gadget. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80248B28(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the positioned object at the character info's position. */
-    void RebuildTransform();
+    void fn_80248B7C();
     /* Shows the lit parts and starts the fade. */
-    void Activate();
+    void fn_80248A48();
     /* The collider's callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80248A10(ColliDetectArgs &args);
 
     /* Shows (show != 0) or hides the parts of the model. */
-    static UnkModelPart_8015FA78 *ShowParts(UnkModelPart_8015FA78 *part, u32 show);
+    static UnkModelPart_8015FA78 *fn_80248AE0(UnkModelPart_8015FA78 *part, u32 show);
 
     /* The panel's state kept by the owner (name inferred). */
     ElecAccessPanelData *GetData();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA1A0;
 
     /* Member names are inferred. */
     /* 0x30 */ GadgetModelInfo *m_model;
@@ -152,10 +152,10 @@ inline void TurnSwitchOn(u8 id) {
 }
 
 /* The material's colours while the panel lights up (names inferred). */
-static UnkColor_8040D2D8 s_black(0, 0, 0, 0);
+static UnkColor_8040D2D8 lbl_805EFF84(0, 0, 0, 0);
 static UnkColor_8040D2D8 lbl_805EFF88(0xFF, 0xFF, 0xFF, 0xFF);
 
-const char *ElecAccessPanel::s_taskName = "ElecAccessPanel";
+const char *ElecAccessPanel::lbl_805EA1A0 = "ElecAccessPanel";
 
 inline ElecAccessPanelData *ElecAccessPanel::GetData() {
     return dynamic_cast<ElecAccessPanelData *>(m_owner->m_adapterState);
@@ -163,21 +163,21 @@ inline ElecAccessPanelData *ElecAccessPanel::GetData() {
 
 /* Turns the panel's switch on and lights the panel for the first character the collision reports
  * (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_802496C0(boost::shared_ptr<CharInfo> hit, void *user) {
     ElecAccessPanel **panel = (ElecAccessPanel **)user;
 
     if (panel != 0) {
         if (fn_8016904C(fn_800CB69C(), (*panel)->m_switchId) != 1) {
             fn_801690D0(fn_800CB69C(), (*panel)->m_switchId, 1);
-            (*panel)->Activate();
+            (*panel)->fn_80248A48();
         }
     }
 }
 
 ElecAccessPanel::ElecAccessPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA1A0;
     m_chara = fn_8015CB88(0x59, 4, "ElecAccessPanel");
-    ReadPlacement(owner);
+    fn_80248B28(owner);
     if (owner->m_adapterState == 0) {
         ElecAccessPanelData *data = new ElecAccessPanelData;
         fn_800C9930(owner, data);
@@ -199,9 +199,9 @@ ElecAccessPanel::ElecAccessPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : G
     if (fn_8016904C(fn_800CB69C(), m_switchId) != 1) {
         m_state = 0;
         data->m_state = 0;
-        fn_8015FA78(m_model, ShowParts, 0);
+        fn_8015FA78(m_model, fn_80248AE0, 0);
         m_model->fn_80161F08("col", m_chara);
-        fn_800D0B64(m_model->field_0x4, boost::bind(&ElecAccessPanel::OnColliDetect, this, _1));
+        fn_800D0B64(m_model->field_0x4, boost::bind(&ElecAccessPanel::fn_80248A10, this, _1));
     } else {
         m_state = 3;
         data->m_state = 3;
@@ -210,7 +210,7 @@ ElecAccessPanel::ElecAccessPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : G
         animation->color.g = 0xFF;
         animation->color.b = 0xFF;
         animation->color.a = 0xFF;
-        fn_8015FA78(m_model, ShowParts, 1);
+        fn_8015FA78(m_model, fn_80248AE0, 1);
     }
 }
 
@@ -221,7 +221,7 @@ ElecAccessPanel::~ElecAccessPanel() {
     }
 }
 
-void ElecAccessPanel::Behave(float dt) {
+void ElecAccessPanel::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -251,29 +251,29 @@ void ElecAccessPanel::Behave(float dt) {
             fn_800CC978(&m_sound);
             m_state = 3;
         }
-        fn_80154C6C(fn_801621F0(m_model, "mat"), &s_black, &lbl_805EFF88, m_timer, 0.0f, 0.5f);
+        fn_80154C6C(fn_801621F0(m_model, "mat"), &lbl_805EFF84, &lbl_805EFF88, m_timer, 0.0f, 0.5f);
         break;
     case 3:
         fn_801D53C4(fn_80053164(), 0x7249, m_chara.px, this, 3, 0, 5);
         break;
     }
 
-    RebuildTransform();
+    fn_80248B7C();
 }
 
-void ElecAccessPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecAccessPanel::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80248B28(owner);
 }
 
 void ElecAccessPanel::fn_800CBC1C() {
-    RebuildTransform();
+    fn_80248B7C();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecAccessPanel::RebuildTransform() {
+void ElecAccessPanel::fn_80248B7C() {
     if (m_model != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -293,13 +293,13 @@ void ElecAccessPanel::RebuildTransform() {
     }
 }
 
-void ElecAccessPanel::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecAccessPanel::fn_80248B28(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara.px->m_position);
     fn_800C9ED4(owner, &m_chara.px->m_rotation);
     fn_800C9E60(owner, &m_switchId);
 }
 
-UnkModelPart_8015FA78 *ElecAccessPanel::ShowParts(UnkModelPart_8015FA78 *part, u32 show) {
+UnkModelPart_8015FA78 *ElecAccessPanel::fn_80248AE0(UnkModelPart_8015FA78 *part, u32 show) {
     if (show != 0) {
         fn_80038F94(part->m_object);
     } else {
@@ -308,10 +308,10 @@ UnkModelPart_8015FA78 *ElecAccessPanel::ShowParts(UnkModelPart_8015FA78 *part, u
     return part;
 }
 
-void ElecAccessPanel::Activate() {
+void ElecAccessPanel::fn_80248A48() {
     m_state = 1;
     m_timer = 0.0f;
-    fn_8015FA78(m_model, ShowParts, 1);
+    fn_8015FA78(m_model, fn_80248AE0, 1);
     UnkMaterialAnim_801621F0 *animation = fn_801621F0(m_model, "mat");
     animation->color.r = 0;
     animation->color.g = 0;
@@ -321,10 +321,10 @@ void ElecAccessPanel::Activate() {
     fn_800C985C(m_owner);
 }
 
-void ElecAccessPanel::OnColliDetect(ColliDetectArgs &args) {
+void ElecAccessPanel::fn_80248A10(ColliDetectArgs &args) {
     ElecAccessPanel *self = this;
 
-    fn_8015AA84(args, HitCharacter, &self);
+    fn_8015AA84(args, fn_802496C0, &self);
 }
 
 extern "C" void fn_802489E4(void) {
@@ -333,10 +333,10 @@ extern "C" void fn_802489E4(void) {
 
 extern "C" void fn_802489E0(void) {}
 
-void ElecAccessPanel::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecAccessPanel::fn_8024898C(UnkPlacement_800C9CD0 *owner) {
     new ElecAccessPanel(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80548B70 = {
-    "ELEC_ACCESS", fn_802489E4, fn_802489E0, ElecAccessPanel::Instantiate, 0, 0, 0x7DD, 1, 0, 10, 0,
+    "ELEC_ACCESS", fn_802489E4, fn_802489E0, ElecAccessPanel::fn_8024898C, 0, 0, 0x7DD, 1, 0, 10, 0,
 };

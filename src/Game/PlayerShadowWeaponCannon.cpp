@@ -33,7 +33,7 @@ void fn_80425E4C(Effect::System::EffectElement *effect, const Vec3f *position);
 void fn_80425D94(Effect::System::EffectElement *effect, const Vec3f *rotation);
 /* The normalised vector, and the angles of a direction (behaviour inferred). */
 Vec3f fn_8040CEE8(const Vec3f *vector);
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 }
 
 namespace {
@@ -45,7 +45,7 @@ class ControlCannon : public ControlWeaponBase {
   public:
     ControlCannon(ShadowWeapon *owner, const boost::shared_ptr<Weapon::WeaponBase> &weapon);
     virtual ~ControlCannon();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* Starts the sight effect. */
     void fn_8023B998();
@@ -74,7 +74,7 @@ ControlCannon::~ControlCannon() {
     }
 }
 
-void ControlCannon::Update(float dt) {
+void ControlCannon::vf_0x0C(float dt) {
     if (fn_80014E34(&m_owner->m_player->m_flags, 7)) {
         m_owner->fn_8023ACA4();
     } else {
@@ -93,7 +93,7 @@ void ControlCannon::Update(float dt) {
     if (m_owner->m_flags.Test(2) && fn_800AA640(m_owner->m_player->m_motion) &&
         m_reload == 0.0f && !fn_8006CD78(m_owner->m_player->m_stateBits, 0x11) &&
         !fn_8006CD78(m_owner->m_player->m_stateBits, 0x12)) {
-        m_reload = m_cannon->ReloadTime();
+        m_reload = m_cannon->vf_0x30();
     }
     if (m_cannon->ShotCount()) {
         m_shots++;
@@ -120,7 +120,7 @@ void ControlCannon::Update(float dt) {
 void ControlCannon::fn_8023B998() {
     if (m_sight.expired()) {
         int id;
-        switch (m_cannon->TypeId()) {
+        switch (m_cannon->fn_8023B548()) {
         case 15:
         case 16:
             id = 0x17B;
@@ -152,13 +152,13 @@ void ControlCannon::fn_8023B784() {
             return;
         }
     }
-    if (m_owner->m_player->IsWeaponHidden()) {
+    if (m_owner->m_player->vf_0x3C()) {
         return;
     }
     if (fn_800AA640(m_owner->m_player->m_motion)) {
-        Weapon::Bullet::HitResult hit = m_cannon->AimHit();
+        Weapon::Bullet::HitResult hit = m_cannon->vf_0x34();
         if (hit.m_hit) {
-            Vec2f angles = fn_8040F760(
+            UnkVec2f_8000A9E8 angles = fn_8040F760(
                 (const Vec3f &)fn_8040CEE8(reinterpret_cast<const Vec3f *>(&hit.field_0x18)));
             Vec3f rotation(angles.x, angles.y, 0.0f);
             fn_80425E4C(effect.get(), reinterpret_cast<const Vec3f *>(&hit.m_position));

@@ -20,7 +20,7 @@
 #include "size_assert.h"
 
 using Weapon::Bullet::BulletBase;
-using Weapon::Bullet::BulletManager;
+using Weapon::Bullet::UnkBulletManager_80058B5C;
 using Weapon::Bullet::BulletPosition;
 
 /* The links of a node of a list of pointers; the node keeps its value after them (see
@@ -54,7 +54,7 @@ UnkPtrListPosition_8001B674 fn_8001B674(UnkPtrList_8001B5B8 *list);
 void fn_8001B42C(UnkPtrList_8001B5B8 *list, void *const &value);
 void fn_8001D820(UnkPtrList_8001B5B8 *list, void *const &value);
 /* The bullet manager (Game/BulletBase.cpp). */
-BulletManager *fn_800522A8(void);
+UnkBulletManager_80058B5C *fn_800522A8(void);
 /* The resource loader and a clump of one of its resources (see Game/NpcMotion.cpp). */
 void *fn_800122D4(void);
 RpClump *fn_8001277C(void *loader, int group, int index);
@@ -103,7 +103,7 @@ namespace Bullet {
 
 /* The bullets: the game's list of pointers holding BulletBase pointers. Its members are inline and
  * emitted after their first user, as the game's list template's are (names inferred). */
-class BulletList : public UnkPtrList_8001B5B8 {
+class UnkBulletList_80058DB4 : public UnkPtrList_8001B5B8 {
   public:
     struct Node : public UnkPtrListLink_8001B5B8 {
         /* 0x8 */ BulletBase *value;
@@ -135,53 +135,53 @@ class BulletList : public UnkPtrList_8001B5B8 {
         /* 0x0 */ UnkPtrListLink_8001B5B8 *m_node;
     };
 
-    BulletList() {
+    UnkBulletList_80058DB4() {
         BulletListKeep();
         fn_8001BE04(this);
     }
-    ~BulletList() {
+    ~UnkBulletList_80058DB4() {
         BulletListKeep();
         fn_8001B5B8(this, 0);
     }
 
-    iterator begin() {
+    iterator fn_80058E60() {
         return iterator(fn_8001B6B0(this));
     }
-    iterator end() {
+    iterator fn_80058DB4() {
         return iterator(fn_8001B674(this));
     }
-    BulletBase *&front() {
+    BulletBase *&fn_80058F28() {
         return reinterpret_cast<BulletBase *&>(fn_80058F48(this));
     }
-    void push_back(BulletBase *const &value) {
+    void fn_80058FE0(BulletBase *const &value) {
         BulletListKeep();
         fn_8001D820(this, reinterpret_cast<void *const &>(value));
     }
-    void remove(BulletBase *const &value) {
+    void fn_80058F98(BulletBase *const &value) {
         BulletListKeep();
         fn_8001B42C(this, reinterpret_cast<void *const &>(value));
     }
 };
-SIZE_ASSERT(BulletList, 0xC);
+SIZE_ASSERT(UnkBulletList_80058DB4, 0xC);
 
 /* What the manager keeps behind its pointer (class name unknown). */
-class BulletManager::Impl {
+class UnkBulletManager_80058B5C::Impl {
   public:
     Impl();
     ~Impl();
 
-    void Add(BulletBase *bullet);
-    void Remove(BulletBase *bullet);
+    void fn_80058FB8(BulletBase *bullet);
+    void fn_80058F70(BulletBase *bullet);
     /* Deletes every bullet. */
     void fn_80058E9C();
     /* Ticks every bullet with its owner's frame time. */
-    void Tick(float dt);
+    void fn_80058CA8(float dt);
 
-    /* 0x0 */ BulletList m_bullets;
+    /* 0x0 */ UnkBulletList_80058DB4 m_bullets;
 };
 
 /* Deletes the list (name inferred; see checked_delete below). */
-inline void DeleteBulletManagerImpl(BulletManager::Impl *impl) {
+inline void DeleteBulletManagerImpl(UnkBulletManager_80058B5C::Impl *impl) {
     delete impl;
 }
 
@@ -191,7 +191,7 @@ inline void DeleteBulletManagerImpl(BulletManager::Impl *impl) {
 /* Retail keeps boost::checked_delete of the list out of line and its destructor at its own place:
  * this specialization calls an inline helper, which gives that (see Game/EnergyCore.cpp). */
 namespace boost {
-template <> inline void checked_delete<BulletManager::Impl>(BulletManager::Impl *x) {
+template <> inline void checked_delete<UnkBulletManager_80058B5C::Impl>(UnkBulletManager_80058B5C::Impl *x) {
     Weapon::Bullet::DeleteBulletManagerImpl(x);
 }
 } // namespace boost
@@ -236,7 +236,7 @@ class UnkBulletModel_8005930C {
   public:
     UnkBulletModel_8005930C(int group, int id);
     ~UnkBulletModel_8005930C();
-    void Update(const BulletPosition *state);
+    void fn_800590F8(const BulletPosition *state);
 
     /* 0x0 */ RpClump *m_clump;
     /* 0x4 */ RwFrame *m_frame;
@@ -285,7 +285,7 @@ extern "C" inline RwMatrix fn_800591F0(const Mtx34f *matrix) {
     return result;
 }
 
-void UnkBulletModel_8005930C::Update(const BulletPosition *state) {
+void UnkBulletModel_8005930C::fn_800590F8(const BulletPosition *state) {
     RwFrame *frame = m_frame;
     if (frame != 0) {
         Mtx34f matrix;
@@ -302,28 +302,28 @@ void UnkBulletModel_8005930C::Update(const BulletPosition *state) {
 namespace Weapon {
 namespace Bullet {
 
-BulletManager::Impl::Impl() {}
+UnkBulletManager_80058B5C::Impl::Impl() {}
 
-BulletManager::Impl::~Impl() {}
+UnkBulletManager_80058B5C::Impl::~Impl() {}
 
-void BulletManager::Impl::Add(BulletBase *bullet) {
-    m_bullets.push_back(bullet);
+void UnkBulletManager_80058B5C::Impl::fn_80058FB8(BulletBase *bullet) {
+    m_bullets.fn_80058FE0(bullet);
 }
 
-void BulletManager::Impl::Remove(BulletBase *bullet) {
-    m_bullets.remove(bullet);
+void UnkBulletManager_80058B5C::Impl::fn_80058F70(BulletBase *bullet) {
+    m_bullets.fn_80058F98(bullet);
 }
 
 // fn_80058E9C: delete all
-void BulletManager::Impl::fn_80058E9C() {
+void UnkBulletManager_80058B5C::Impl::fn_80058E9C() {
     /* Each bullet removes itself when it is deleted. */
     while (fn_80058F00(&m_bullets) != 0) {
-        delete m_bullets.front();
+        delete m_bullets.fn_80058F28();
     }
 }
 
-void BulletManager::Impl::Tick(float dt) {
-    for (BulletList::iterator it = m_bullets.begin(); it != m_bullets.end();) {
+void UnkBulletManager_80058B5C::Impl::fn_80058CA8(float dt) {
+    for (UnkBulletList_80058DB4::iterator it = m_bullets.fn_80058E60(); it != m_bullets.fn_80058DB4();) {
         BulletBase *bullet = *it++;
         float time = dt;
         if (!bullet->m_owner.expired()) {
@@ -334,23 +334,23 @@ void BulletManager::Impl::Tick(float dt) {
     }
 }
 
-BulletManager::BulletManager() : m_impl(new Impl) {}
+UnkBulletManager_80058B5C::UnkBulletManager_80058B5C() : m_impl(new Impl) {}
 
-BulletManager::~BulletManager() {}
+UnkBulletManager_80058B5C::~UnkBulletManager_80058B5C() {}
 
-void BulletManager::Add(BulletBase *bullet) {
-    m_impl->Add(bullet);
+void UnkBulletManager_80058B5C::fn_80058B80(BulletBase *bullet) {
+    m_impl->fn_80058FB8(bullet);
 }
 
-void BulletManager::Remove(BulletBase *bullet) {
-    m_impl->Remove(bullet);
+void UnkBulletManager_80058B5C::fn_80058B5C(BulletBase *bullet) {
+    m_impl->fn_80058F70(bullet);
 }
 
 } // namespace Bullet
 } // namespace Weapon
 
 /* Deletes every bullet (name inferred; other units call it by its address). */
-extern "C" void fn_80058B38(BulletManager *manager) {
+extern "C" void fn_80058B38(UnkBulletManager_80058B5C *manager) {
     manager->m_impl->fn_80058E9C();
 }
 
@@ -375,7 +375,7 @@ BulletManagerTask::~BulletManagerTask() {
 }
 
 void BulletManagerTask::Tick(float dt) {
-    fn_800522A8()->m_impl->Tick(dt);
+    fn_800522A8()->m_impl->fn_80058CA8(dt);
 }
 
 } // namespace Bullet

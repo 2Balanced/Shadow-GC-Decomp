@@ -12,11 +12,11 @@ using SonicteamUSA::System::DebugDispSphere;
 DebugDispSphere::DebugDispSphere(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius)
     : DebugDispBase(color), m_sphere(center, radius) {}
 
-void DebugDispSphere::Draw() {
-    Render(fn_800169F8(&m_sphere.m_center), m_color, m_sphere.m_radius);
+void DebugDispSphere::vf_0x0C() {
+    fn_802E2838(fn_800169F8(&m_sphere.m_center), m_color, m_sphere.m_radius);
 }
 
-void DebugDispSphere::Render(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius) {
+void DebugDispSphere::fn_802E2838(const Vec3f &center, const UnkColor_8040D2D8 &color, float radius) {
     RpClump *clump;
     Mtx34f matrix;
     Mtx34f translation;

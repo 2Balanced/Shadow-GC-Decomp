@@ -109,7 +109,7 @@ float fn_8040F8FC(const Vec3f *a, const Vec3f *b);
 extern const float lbl_805FAD38; /* pi */
 /* A zero field of view and window (meaning inferred). */
 extern const float lbl_805F1708;
-extern Vec2f lbl_805EDFA8;
+extern UnkVec2f_8000A9E8 lbl_805EDFA8;
 
 /* A 32-bit flag word set up through its out-of-line constructor (fn_8000AAEC; see
  * Game/CameraModeGeneral.cpp). */
@@ -138,7 +138,7 @@ inline bool IsNearZero(const Vec3f &v) {
     return v.x * v.x + v.y * v.y + v.z * v.z < 0.0001f;
 }
 
-inline bool IsNearZero(const Vec2f &v) {
+inline bool IsNearZero(const UnkVec2f_8000A9E8 &v) {
     return v.x * v.x + v.y * v.y < 0.0001f;
 }
 
@@ -146,11 +146,11 @@ inline bool IsNearZero(const Vec2f &v) {
  * bit 8 gives 8. The slot's GetFlags and ChangeState both expand it; ChangeState's saved registers
  * (the flags' address above the flags, both above the mode pointers of the handle tests) only come
  * out as retail's when these two are an inline function's locals, see the header comment. The
- * bit test is called directly: through SetCameraFlags::Test, itself inline, the function is not
+ * bit test is called directly: through UnkSetCameraFlags_801C7E80::Test, itself inline, the function is not
  * expanded (-inline level=1). */
-inline u32 AreaRequestFlags(const SetCameraData *data) {
+inline u32 AreaRequestFlags(const UnkSetCameraData_801C7D58 *data) {
     u32 flags = 0;
-    const SetCameraFlags &areaFlags = data->m_flags;
+    const UnkSetCameraFlags_801C7E80 &areaFlags = data->m_flags;
     if (fn_80014E34(&areaFlags.m_bits, 5)) {
         flags |= 1;
     }
@@ -171,22 +171,22 @@ class UnkStageCameraSlot_801C9200 {
   public:
     UnkStageCameraSlot_801C9200();
     ~UnkStageCameraSlot_801C9200();
-    void fn_801C9110(const SetCameraData *data, int player);
+    void fn_801C9110(const UnkSetCameraData_801C7D58 *data, int player);
     // fn_801C9018: set external
     void fn_801C9018(boost::shared_ptr<CameraMode> mode, int blendKind,
                      const UnkCameraBlend_8000B2C0 *blend, u32 flags, int option);
-    void Reset();
+    void fn_801C8F9C();
     void fn_801C8F54();
     bool fn_801C8E9C(boost::shared_ptr<CameraMode> mode);
     // fn_801C8E14: set default
     void fn_801C8E14(const boost::shared_ptr<CameraMode> &mode, int blendKind,
                     const UnkCameraBlend_8000B2C0 *blend, u32 flags);
-    boost::shared_ptr<CameraMode> GetMode() const;
+    boost::shared_ptr<CameraMode> fn_801C8DC4() const;
     int fn_801C8D94() const;
     const UnkCameraBlend_8000B2C0 *fn_801C8D64() const;
-    u32 GetFlags() const;
+    u32 fn_801C8CC4() const;
 
-    const SetCameraData *GetAreaData() const {
+    const UnkSetCameraData_801C7D58 *GetAreaData() const {
         return m_areaData;
     }
     void ClearExternal() {
@@ -211,7 +211,7 @@ class UnkStageCameraSlot_801C9200 {
     /* 0x10 */ const UnkCameraBlend_8000B2C0 *m_defaultBlend;
     /* 0x14 */ u32 m_defaultFlags;
     /* 0x18 */ boost::shared_ptr<CameraMode> m_areaMode;
-    /* 0x20 */ const SetCameraData *m_areaData;
+    /* 0x20 */ const UnkSetCameraData_801C7D58 *m_areaData;
     /* 0x24 */ boost::shared_ptr<CameraMode> m_externalMode;
     /* 0x2C */ s32 m_externalBlendKind;
     /* 0x30 */ UnkCameraBlend_8000B2C0 *m_externalBlend; /* a copy the slot owns */
@@ -229,26 +229,26 @@ class UnkStageCamera_801CBB30 {
   public:
     UnkStageCamera_801CBB30(int player);
     ~UnkStageCamera_801CBB30();
-    void Reset();
-    void AddRequest(boost::shared_ptr<ExternalCameraRequest> request);
-    void RemoveRequest(boost::shared_ptr<ExternalCameraRequest> request);
+    void fn_801CB894();
+    void fn_801CB804(boost::shared_ptr<ExternalCameraRequest> request);
+    void fn_801CB580(boost::shared_ptr<ExternalCameraRequest> request);
     void fn_801CB408();
     void fn_801CB394(float dt, boost::shared_ptr<CharInfo> chara);
     void fn_801CB330(float dt, boost::shared_ptr<CharInfo> chara);
     void fn_801CB174(float dt, boost::shared_ptr<CharInfo> chara);
     void fn_801CB028(float dt, boost::shared_ptr<CharInfo> chara);
-    void SetExternalMode(boost::shared_ptr<CameraMode> mode, int blendKind,
+    void fn_801CAFA0(boost::shared_ptr<CameraMode> mode, int blendKind,
                          const UnkCameraBlend_8000B2C0 *blend, u32 flags, int option);
-    void ReleaseExternalMode(boost::shared_ptr<CameraMode> mode);
+    void fn_801CAF2C(boost::shared_ptr<CameraMode> mode);
     void fn_801CABEC();
     void fn_801CA9D8(float dt, boost::shared_ptr<CharInfo> chara);
     void ResetTime();
     // fn_801CA918: select area
     bool fn_801CA918(boost::shared_ptr<CharInfo> chara, int priority, bool line,
                     ExternalCameraRequest *request);
-    void ChangeState(int state, SetCameraArea *area, ExternalCameraRequest *request);
-    SetCameraArea *fn_801C9DF0(boost::shared_ptr<CharInfo> chara, int priority, bool line);
-    SetCameraArea *fn_801C9D38(boost::shared_ptr<CharInfo> chara, int order, bool line);
+    void fn_801C9EA4(int state, UnkSetCameraArea_801C88A8 *area, ExternalCameraRequest *request);
+    UnkSetCameraArea_801C88A8 *fn_801C9DF0(boost::shared_ptr<CharInfo> chara, int priority, bool line);
+    UnkSetCameraArea_801C88A8 *fn_801C9D38(boost::shared_ptr<CharInfo> chara, int order, bool line);
     void fn_801C9B00();
     void fn_801C98D8();
 
@@ -263,11 +263,11 @@ class UnkStageCamera_801CBB30 {
     /* 0x6C */ s32 m_state;
     /* 0x70 */ UnkFlags_8000AAEC m_flags;
     /* 0x74 */ UnkFlags_8000AAEC m_input;
-    /* 0x78 */ SetCameraArea *m_area;
+    /* 0x78 */ UnkSetCameraArea_801C88A8 *m_area;
     /* 0x7C */ boost::shared_ptr<CameraRequest> m_request;
     /* 0x84 */ std::list<boost::shared_ptr<ExternalCameraRequest> > m_requests;
-    /* 0x90 */ std::vector<SetCameraArea *> m_priorityAreas; /* by priority, highest first */
-    /* 0x9C */ std::vector<SetCameraArea *> m_orderAreas;    /* by order */
+    /* 0x90 */ std::vector<UnkSetCameraArea_801C88A8 *> m_priorityAreas; /* by priority, highest first */
+    /* 0x9C */ std::vector<UnkSetCameraArea_801C88A8 *> m_orderAreas;    /* by order */
 };
 SIZE_ASSERT(UnkStageCamera_801CBB30, 0xA8);
 
@@ -300,31 +300,31 @@ UnkStageCamera_801CBB30::~UnkStageCamera_801CBB30() {
     fn_801CE760(fn_80099954(), m_manager);
 }
 
-void UnkStageCamera_801CBB30::Reset() {
+void UnkStageCamera_801CBB30::fn_801CB894() {
     if (m_state != 3) {
         fn_8000D534(fn_80009548(), 0);
-        ChangeState(0, 0, 0);
+        fn_801C9EA4(0, 0, 0);
     }
 }
 
-void UnkStageCamera_801CBB30::AddRequest(boost::shared_ptr<ExternalCameraRequest> request) {
+void UnkStageCamera_801CBB30::fn_801CB804(boost::shared_ptr<ExternalCameraRequest> request) {
     m_requests.push_front(request);
-    ChangeState(3, 0, 0);
+    fn_801C9EA4(3, 0, 0);
 }
 
-void UnkStageCamera_801CBB30::RemoveRequest(boost::shared_ptr<ExternalCameraRequest> request) {
+void UnkStageCamera_801CBB30::fn_801CB580(boost::shared_ptr<ExternalCameraRequest> request) {
     m_requests.remove(request);
     if (m_requests.empty()) {
         boost::shared_ptr<CharInfo> chara = fn_800A8C54(fn_80074194(), m_player).lock();
         if (chara.get() != 0) {
             if (!fn_801CA918(chara, -1, false, request.get())) {
-                ChangeState(1, 0, request.get());
+                fn_801C9EA4(1, 0, request.get());
             }
         } else {
-            ChangeState(0, 0, request.get());
+            fn_801C9EA4(0, 0, request.get());
         }
     } else {
-        ChangeState(3, 0, request.get());
+        fn_801C9EA4(3, 0, request.get());
     }
 }
 
@@ -333,7 +333,7 @@ void UnkStageCamera_801CBB30::fn_801CB408() {
     if (fn_80074470()->m_prevState == 9) {
         if (m_state != 4) {
             m_flags.Set(4);
-            ChangeState(4, 0, 0);
+            fn_801C9EA4(4, 0, 0);
         }
         return;
     }
@@ -362,7 +362,7 @@ void UnkStageCamera_801CBB30::fn_801CB408() {
 // fn_801CB394: update none
 void UnkStageCamera_801CBB30::fn_801CB394(float dt, boost::shared_ptr<CharInfo> chara) {
     if (!fn_801CA918(chara, -1, false, 0)) {
-        ChangeState(1, 0, 0);
+        fn_801C9EA4(1, 0, 0);
     }
 }
 
@@ -377,14 +377,14 @@ void UnkStageCamera_801CBB30::fn_801CB174(float dt, boost::shared_ptr<CharInfo> 
     if (m_slot.m_state == 1) {
         bool inside = false;
         if (m_area != 0) {
-            inside = m_area->Check(chara, m_target, false);
+            inside = m_area->fn_801C88A8(chara, m_target, false);
         }
         if (inside) {
             fn_801CA918(chara, m_area->m_data->m_priority + 1, true, 0);
         } else if (!fn_801CA918(chara, -1, true, 0)) {
             if (fn_801C9D38(chara, 1, true)) {
                 m_slot.fn_801C8F54();
-                ChangeState(1, 0, 0);
+                fn_801C9EA4(1, 0, 0);
             }
         }
     } else {
@@ -398,31 +398,31 @@ void UnkStageCamera_801CBB30::fn_801CB174(float dt, boost::shared_ptr<CharInfo> 
 void UnkStageCamera_801CBB30::fn_801CB028(float dt, boost::shared_ptr<CharInfo> chara) {
     bool inside;
     if (m_area->m_data->m_shape.m_kind != 4) {
-        inside = m_area->Check(chara, m_target, false);
+        inside = m_area->fn_801C88A8(chara, m_target, false);
     } else {
         inside = true;
     }
     if (inside) {
         fn_801CA918(chara, m_area->m_data->m_priority + 1, true, 0);
     } else if (!fn_801CA918(chara, -1, true, 0)) {
-        ChangeState(1, 0, 0);
+        fn_801C9EA4(1, 0, 0);
     }
     fn_801CABEC();
     fn_801CA9D8(dt, chara);
 }
 
-void UnkStageCamera_801CBB30::SetExternalMode(boost::shared_ptr<CameraMode> mode, int blendKind,
+void UnkStageCamera_801CBB30::fn_801CAFA0(boost::shared_ptr<CameraMode> mode, int blendKind,
                                               const UnkCameraBlend_8000B2C0 *blend, u32 flags,
                                               int option) {
     m_slot.fn_801C9018(mode, blendKind, blend, flags, option);
     if (m_state == 1) {
-        ChangeState(1, 0, 0);
+        fn_801C9EA4(1, 0, 0);
     }
 }
 
-void UnkStageCamera_801CBB30::ReleaseExternalMode(boost::shared_ptr<CameraMode> mode) {
+void UnkStageCamera_801CBB30::fn_801CAF2C(boost::shared_ptr<CameraMode> mode) {
     if (m_slot.fn_801C8E9C(mode) && m_state == 1) {
-        ChangeState(1, 0, 0);
+        fn_801C9EA4(1, 0, 0);
     }
 }
 
@@ -438,24 +438,24 @@ void UnkStageCamera_801CBB30::fn_801CABEC() {
                 if (m_area->m_data->m_flags.Test(3)) {
                     return;
                 }
-                if (m_area->m_data->m_modeKind == m_handle.m_mode->GetModeId()) {
+                if (m_area->m_data->m_modeKind == m_handle.m_mode->vf_0x08()) {
                     m_handle.m_active = true;
                 } else {
-                    m_handle.Request();
+                    m_handle.fn_801CF558();
                     m_flags.Set(0);
                 }
             }
             break;
         case 1:
             if (m_slot.m_state == 1) {
-                const SetCameraData *data = m_slot.GetAreaData();
+                const UnkSetCameraData_801C7D58 *data = m_slot.GetAreaData();
                 if (data->m_flags.Test(3)) {
                     return;
                 }
-                if (data->m_modeKind == m_handle.m_mode->GetModeId()) {
+                if (data->m_modeKind == m_handle.m_mode->vf_0x08()) {
                     m_handle.m_active = true;
                 } else {
-                    m_handle.Request();
+                    m_handle.fn_801CF558();
                     m_flags.Set(0);
                 }
             }
@@ -463,11 +463,11 @@ void UnkStageCamera_801CBB30::fn_801CABEC() {
                 return;
             }
             {
-                boost::shared_ptr<CameraMode> mode = m_slot.GetMode();
-                if (mode->GetModeId() == m_handle.m_mode->GetModeId()) {
+                boost::shared_ptr<CameraMode> mode = m_slot.fn_801C8DC4();
+                if (mode->vf_0x08() == m_handle.m_mode->vf_0x08()) {
                     m_handle.m_active = true;
                 } else {
-                    m_handle.Request();
+                    m_handle.fn_801CF558();
                     m_flags.Set(0);
                 }
             }
@@ -475,10 +475,10 @@ void UnkStageCamera_801CBB30::fn_801CABEC() {
         case 3: {
             boost::shared_ptr<ExternalCameraRequest> top = m_requests.front();
             if (top.get() != 0 && (top->m_flags & 1)) {
-                if (m_request->GetMode()->GetModeId() == m_handle.m_mode->GetModeId()) {
+                if (m_request->fn_801CA8B0()->vf_0x08() == m_handle.m_mode->vf_0x08()) {
                     m_handle.m_active = true;
                 } else {
-                    m_handle.Request();
+                    m_handle.fn_801CF558();
                     m_flags.Set(0);
                 }
             }
@@ -494,10 +494,10 @@ void UnkStageCamera_801CBB30::fn_801CABEC() {
         if (m_flags.Test(3)) {
             flags |= 2;
         }
-        if (m_handle.IsRequested()) {
+        if (m_handle.fn_801CA8A0()) {
             m_handle.m_mode->vf_0x18(flags);
         } else {
-            m_request->GetMode()->vf_0x18(flags);
+            m_request->fn_801CA8B0()->vf_0x18(flags);
         }
         m_time = 0.0f;
     }
@@ -508,12 +508,12 @@ void UnkStageCamera_801CBB30::fn_801CA9D8(float dt, boost::shared_ptr<CharInfo> 
     if (m_handle.m_active && m_time <= 2.0f) {
         m_time += dt;
     }
-    if (m_handle.IsRequested() && !m_flags.Test(0)) {
+    if (m_handle.fn_801CA8A0() && !m_flags.Test(0)) {
         if (m_time > 2.0f && !IsNearZero(chara->field_0x18)) {
             Vec3f handleLook;
             fn_800091EC(&handleLook, &(const Vec3f &)fn_8000A3BC(m_handle.m_mode.get()));
             Vec3f requestLook;
-            fn_800091EC(&requestLook, &(const Vec3f &)fn_8000A3BC(m_request->GetMode().get()));
+            fn_800091EC(&requestLook, &(const Vec3f &)fn_8000A3BC(m_request->fn_801CA8B0().get()));
             Vec3f a;
             Vec3f b;
             fn_800091D0(&a, &handleLook);
@@ -530,14 +530,14 @@ void UnkStageCamera_801CBB30::fn_801CA9D8(float dt, boost::shared_ptr<CharInfo> 
                 angleY < 20.0f * (lbl_805FAD38 / 180.0f)) {
                 UnkCameraBlend_8000B2C0 blend(2.0f);
                 fn_8000EC44(m_request.get(), 2, &blend);
-                m_handle.Release();
+                m_handle.fn_801CF520();
                 m_time = 0.0f;
                 m_flags.Set(0);
                 return;
             }
         }
         if (m_flags.Test(5)) {
-            m_handle.Release();
+            m_handle.fn_801CF520();
             m_time = 0.0f;
             m_flags.Set(0);
         }
@@ -553,13 +553,13 @@ void UnkStageCamera_801CBB30::ResetTime() {
 
 bool UnkStageCamera_801CBB30::fn_801CA918(boost::shared_ptr<CharInfo> chara, int priority,
                                          bool line, ExternalCameraRequest *request) {
-    SetCameraArea *area = fn_801C9DF0(chara, priority, line);
+    UnkSetCameraArea_801C88A8 *area = fn_801C9DF0(chara, priority, line);
     if (area != 0) {
         if (area != m_area) {
             if (area->m_data->m_priority == -1) {
-                ChangeState(1, area, request);
+                fn_801C9EA4(1, area, request);
             } else {
-                ChangeState(2, area, request);
+                fn_801C9EA4(2, area, request);
             }
         }
         return true;
@@ -567,7 +567,7 @@ bool UnkStageCamera_801CBB30::fn_801CA918(boost::shared_ptr<CharInfo> chara, int
     return false;
 }
 
-void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
+void UnkStageCamera_801CBB30::fn_801C9EA4(int state, UnkSetCameraArea_801C88A8 *area,
                                           ExternalCameraRequest *request) {
     fn_8026F444(&m_request);
     switch (m_state) {
@@ -604,22 +604,22 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
         boost::shared_ptr<ExternalCameraRequest> top = m_requests.front();
         if (top.get() != 0) {
             if (top->m_flags & 4) {
-                m_postProcess->Reset();
+                m_postProcess->fn_801CCC7C();
             }
-            m_request = fn_8026F464(top->GetMode(), 0x13, top->m_blendKindIn, &top->m_blendIn, 0);
+            m_request = fn_8026F464(top->fn_801CA8D0(), 0x13, top->m_blendKindIn, &top->m_blendIn, 0);
         }
         break;
     }
     case 0:
-        m_slot.Reset();
-        m_postProcess->Reset();
+        m_slot.fn_801C8F9C();
+        m_postProcess->fn_801CCC7C();
         break;
     case 1: {
         if (area != 0) {
             m_slot.fn_801C9110(area->m_data, m_player);
         }
-        boost::shared_ptr<CameraMode> mode = m_slot.GetMode();
-        u32 flags = m_slot.GetFlags() | 2;
+        boost::shared_ptr<CameraMode> mode = m_slot.fn_801C8DC4();
+        u32 flags = m_slot.fn_801C8CC4() | 2;
         int blendKind;
         const UnkCameraBlend_8000B2C0 *blend;
         if (m_state == 0) {
@@ -660,22 +660,22 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
     if (m_handle.m_active) {
         switch (state) {
         case 0:
-            m_handle.Release();
+            m_handle.fn_801CF520();
             break;
         case 3: {
             boost::shared_ptr<ExternalCameraRequest> top = m_requests.front();
             if (top.get() != 0 && m_request.get() != 0) {
                 if (top->m_flags & 2) {
-                    if (m_request->GetMode()->GetModeId() == m_handle.m_mode->GetModeId()) {
-                        if (m_handle.IsRequested()) {
-                            m_handle.Release();
+                    if (m_request->fn_801CA8B0()->vf_0x08() == m_handle.m_mode->vf_0x08()) {
+                        if (m_handle.fn_801CA8A0()) {
+                            m_handle.fn_801CF520();
                             m_handle.m_active = true;
                         }
-                    } else if (!m_handle.IsRequested()) {
-                        m_handle.Request();
+                    } else if (!m_handle.fn_801CA8A0()) {
+                        m_handle.fn_801CF558();
                     }
                 } else {
-                    m_handle.Release();
+                    m_handle.fn_801CF520();
                 }
             }
             break;
@@ -683,41 +683,41 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
         case 2:
             if (area != 0) {
                 if (area->m_data->m_flags.Test(3) || area->m_data->m_flags.Test(4)) {
-                    m_handle.Release();
-                } else if (area->m_data->m_modeKind == m_handle.m_mode->GetModeId()) {
-                    if (m_handle.IsRequested()) {
-                        m_handle.Release();
+                    m_handle.fn_801CF520();
+                } else if (area->m_data->m_modeKind == m_handle.m_mode->vf_0x08()) {
+                    if (m_handle.fn_801CA8A0()) {
+                        m_handle.fn_801CF520();
                         m_handle.m_active = true;
                     }
-                } else if (!m_handle.IsRequested()) {
-                    m_handle.Request();
+                } else if (!m_handle.fn_801CA8A0()) {
+                    m_handle.fn_801CF558();
                 }
             }
             break;
         case 1:
             if (m_slot.m_state == 1) {
-                const SetCameraData *data = m_slot.m_areaData;
+                const UnkSetCameraData_801C7D58 *data = m_slot.m_areaData;
                 if (data->m_flags.Test(3) || data->m_flags.Test(4)) {
-                    m_handle.Release();
-                } else if (data->m_modeKind == m_handle.m_mode->GetModeId()) {
-                    if (m_handle.IsRequested()) {
-                        m_handle.Release();
+                    m_handle.fn_801CF520();
+                } else if (data->m_modeKind == m_handle.m_mode->vf_0x08()) {
+                    if (m_handle.fn_801CA8A0()) {
+                        m_handle.fn_801CF520();
                         m_handle.m_active = true;
                     }
-                } else if (!m_handle.IsRequested()) {
-                    m_handle.Request();
+                } else if (!m_handle.fn_801CA8A0()) {
+                    m_handle.fn_801CF558();
                 }
             } else if (m_slot.m_state == 2 && (m_slot.m_externalOption & 1)) {
-                m_handle.Release();
+                m_handle.fn_801CF520();
             } else {
-                boost::shared_ptr<CameraMode> mode = m_slot.GetMode();
-                if (mode->GetModeId() == m_handle.m_mode->GetModeId()) {
-                    if (m_handle.IsRequested()) {
-                        m_handle.Release();
+                boost::shared_ptr<CameraMode> mode = m_slot.fn_801C8DC4();
+                if (mode->vf_0x08() == m_handle.m_mode->vf_0x08()) {
+                    if (m_handle.fn_801CA8A0()) {
+                        m_handle.fn_801CF520();
                         m_handle.m_active = true;
                     }
-                } else if (!m_handle.IsRequested()) {
-                    m_handle.Request();
+                } else if (!m_handle.fn_801CA8A0()) {
+                    m_handle.fn_801CF558();
                 }
             }
             break;
@@ -729,16 +729,16 @@ void UnkStageCamera_801CBB30::ChangeState(int state, SetCameraArea *area,
 }
 
 // fn_801C9DF0: find priority area
-SetCameraArea *UnkStageCamera_801CBB30::fn_801C9DF0(boost::shared_ptr<CharInfo> chara,
+UnkSetCameraArea_801C88A8 *UnkStageCamera_801CBB30::fn_801C9DF0(boost::shared_ptr<CharInfo> chara,
                                                          int priority, bool line) {
-    std::vector<SetCameraArea *>::iterator it = m_priorityAreas.begin();
-    SetCameraArea *found = 0;
+    std::vector<UnkSetCameraArea_801C88A8 *>::iterator it = m_priorityAreas.begin();
+    UnkSetCameraArea_801C88A8 *found = 0;
     for (; it != m_priorityAreas.end(); ++it) {
-        SetCameraArea *area = *it;
+        UnkSetCameraArea_801C88A8 *area = *it;
         if (area->m_data->m_priority < priority) {
             break;
         }
-        if (area->Check(chara, m_target, line)) {
+        if (area->fn_801C88A8(chara, m_target, line)) {
             found = area;
             break;
         }
@@ -747,19 +747,19 @@ SetCameraArea *UnkStageCamera_801CBB30::fn_801C9DF0(boost::shared_ptr<CharInfo> 
 }
 
 // fn_801C9D38: find order area
-SetCameraArea *UnkStageCamera_801CBB30::fn_801C9D38(boost::shared_ptr<CharInfo> chara,
+UnkSetCameraArea_801C88A8 *UnkStageCamera_801CBB30::fn_801C9D38(boost::shared_ptr<CharInfo> chara,
                                                       int order, bool line) {
-    std::vector<SetCameraArea *>::iterator it = m_orderAreas.begin();
-    SetCameraArea *found = 0;
+    std::vector<UnkSetCameraArea_801C88A8 *>::iterator it = m_orderAreas.begin();
+    UnkSetCameraArea_801C88A8 *found = 0;
     for (; it != m_orderAreas.end(); ++it) {
-        SetCameraArea *area = *it;
+        UnkSetCameraArea_801C88A8 *area = *it;
         if (area->m_data->m_order < order) {
             continue;
         }
         if (area->m_data->m_order > order) {
             break;
         }
-        if (area->Check(chara, m_target, line)) {
+        if (area->fn_801C88A8(chara, m_target, line)) {
             found = area;
             break;
         }
@@ -776,9 +776,9 @@ void UnkStageCamera_801CBB30::fn_801C9B00() {
     m_orderAreas.clear();
     if (num > 0) {
         int bit = lbl_8057D6A0.field_0x125 ? 1 : 0;
-        SetCameraData **it;
-        SetCameraData **begin = data->Begin();
-        SetCameraData **end = data->End();
+        UnkSetCameraData_801C7D58 **it;
+        UnkSetCameraData_801C7D58 **begin = data->fn_801C9CF0();
+        UnkSetCameraData_801C7D58 **end = data->fn_801C9CCC();
         int priorityCount = 0;
         int orderCount = 0;
         for (it = begin; it != end; ++it) {
@@ -794,7 +794,7 @@ void UnkStageCamera_801CBB30::fn_801C9B00() {
         m_orderAreas.reserve(orderCount);
         for (it = begin; it != end; ++it) {
             if ((*it)->m_flags.Test(bit)) {
-                SetCameraArea *area = new SetCameraArea(*it);
+                UnkSetCameraArea_801C88A8 *area = new UnkSetCameraArea_801C88A8(*it);
                 if (area->m_data->m_modeKind == 0) {
                     m_orderAreas.push_back(area);
                 } else {
@@ -810,7 +810,7 @@ void UnkStageCamera_801CBB30::fn_801C98D8() {
     fn_8026F444(&m_request);
     m_area = 0;
     m_state = 0;
-    std::vector<SetCameraArea *>::iterator it;
+    std::vector<UnkSetCameraArea_801C88A8 *>::iterator it;
     for (it = m_priorityAreas.begin(); it != m_priorityAreas.end(); ++it) {
         delete *it;
     }
@@ -822,17 +822,17 @@ void UnkStageCamera_801CBB30::fn_801C98D8() {
     m_requests.clear();
 }
 
-const char *StageCameraManager::s_taskName = "StageCameraManager";
+const char *StageCameraManager::lbl_805E8790 = "StageCameraManager";
 
 StageCameraManager::StageCameraManager(Task *parent, int player)
     : Task(parent), m_impl(new UnkStageCamera_801CBB30(player)), field_0x2C(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E8790;
     m_impl->m_manager = this;
     m_impl->m_postProcess = new StageCameraPostProcess(fn_800D51EC()->m_postTask, this);
-    m_impl->m_postProcess->Reset();
+    m_impl->m_postProcess->fn_801CCC7C();
     m_impl->m_target = fn_801C0B98(fn_80009548(), player);
     m_impl->fn_801C9B00();
-    m_impl->m_slot.fn_801C8E14(m_impl->m_general.GetMode(), lbl_805E87D8, &lbl_8058135C, 0);
+    m_impl->m_slot.fn_801C8E14(m_impl->m_general.fn_801C98B8(), lbl_805E87D8, &lbl_8058135C, 0);
 }
 
 StageCameraManager::~StageCameraManager() {
@@ -865,30 +865,30 @@ void StageCameraManager::Tick(float dt) {
     m_impl->m_flags.Clear();
 }
 
-void StageCameraManager::Reset() {
-    m_impl->Reset();
+void StageCameraManager::fn_801C94E0() {
+    m_impl->fn_801CB894();
 }
 
-int StageCameraManager::GetPlayer() {
+int StageCameraManager::fn_801C94D4() {
     return m_impl->m_player;
 }
 
-void StageCameraManager::AddRequest(boost::shared_ptr<ExternalCameraRequest> request) {
-    m_impl->AddRequest(request);
+void StageCameraManager::fn_801C948C(boost::shared_ptr<ExternalCameraRequest> request) {
+    m_impl->fn_801CB804(request);
 }
 
-void StageCameraManager::RemoveRequest(boost::shared_ptr<ExternalCameraRequest> request) {
-    m_impl->RemoveRequest(request);
+void StageCameraManager::fn_801C93B4(boost::shared_ptr<ExternalCameraRequest> request) {
+    m_impl->fn_801CB580(request);
 }
 
-void StageCameraManager::SetExternalMode(boost::shared_ptr<CameraMode> mode, int blendKind,
+void StageCameraManager::fn_801C934C(boost::shared_ptr<CameraMode> mode, int blendKind,
                                          const UnkCameraBlend_8000B2C0 *blend, u32 flags,
                                          int arg) {
-    m_impl->SetExternalMode(mode, blendKind, blend, flags, arg);
+    m_impl->fn_801CAFA0(mode, blendKind, blend, flags, arg);
 }
 
-void StageCameraManager::ReleaseExternalMode(boost::shared_ptr<CameraMode> mode) {
-    m_impl->ReleaseExternalMode(mode);
+void StageCameraManager::fn_801C9304(boost::shared_ptr<CameraMode> mode) {
+    m_impl->fn_801CAF2C(mode);
 }
 
 UnkStageCameraSlot_801C9200::UnkStageCameraSlot_801C9200()
@@ -906,7 +906,7 @@ UnkStageCameraSlot_801C9200::~UnkStageCameraSlot_801C9200() {
 }
 
 // fn_801C9110: set area
-void UnkStageCameraSlot_801C9200::fn_801C9110(const SetCameraData *data, int player) {
+void UnkStageCameraSlot_801C9200::fn_801C9110(const UnkSetCameraData_801C7D58 *data, int player) {
     m_areaMode = fn_8026F6A4(data->m_modeKind, &data->m_args, player);
     m_areaData = data;
     if (m_state == 0) {
@@ -928,7 +928,7 @@ void UnkStageCameraSlot_801C9200::fn_801C9018(boost::shared_ptr<CameraMode> mode
     m_state = 2;
 }
 
-void UnkStageCameraSlot_801C9200::Reset() {
+void UnkStageCameraSlot_801C9200::fn_801C8F9C() {
     ClearExternal();
     ClearArea();
     m_state = 0;
@@ -962,7 +962,7 @@ void UnkStageCameraSlot_801C9200::fn_801C8E14(const boost::shared_ptr<CameraMode
     m_defaultFlags = flags;
 }
 
-boost::shared_ptr<CameraMode> UnkStageCameraSlot_801C9200::GetMode() const {
+boost::shared_ptr<CameraMode> UnkStageCameraSlot_801C9200::fn_801C8DC4() const {
     if (m_state == 2) {
         return m_externalMode;
     }
@@ -994,7 +994,7 @@ const UnkCameraBlend_8000B2C0 *UnkStageCameraSlot_801C9200::fn_801C8D64() const 
     return m_defaultBlend;
 }
 
-u32 UnkStageCameraSlot_801C9200::GetFlags() const {
+u32 UnkStageCameraSlot_801C9200::fn_801C8CC4() const {
     if (m_state == 2) {
         return m_externalFlags;
     }

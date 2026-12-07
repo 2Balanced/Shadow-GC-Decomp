@@ -45,16 +45,16 @@ class UnkCandleSwitchManager_801660A0 {
     void fn_80165EFC();
     /* Sets every count back to its start (when the stage restarts, inferred). */
     void fn_80165D4C();
-    void Register(u8 id, int target, int start);
+    void fn_80165A08(u8 id, int target, int start);
     bool fn_80165944(u8 id) const;
-    void Add(u8 id, int amount);
+    void fn_801658AC(u8 id, int amount);
 #ifdef TRIGERCOUNTER_MAP
     /* Not called anywhere (see its definition). */
     bool IsReached(u8 id) const;
-    boost::shared_ptr<TrigerCounter> Get(u8 id) const;
+    boost::shared_ptr<TrigerCounter> fn_80165770(u8 id) const;
 #endif
 
-    static UnkCandleSwitchManager_801660A0 *s_cached;
+    static UnkCandleSwitchManager_801660A0 *lbl_805EEE60;
 
 #ifdef TRIGERCOUNTER_MAP
     /* 0x00 */ std::map<u8, boost::shared_ptr<TrigerCounter> > m_counters;

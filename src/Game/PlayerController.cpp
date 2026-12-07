@@ -109,7 +109,7 @@ class Controller::Impl {
     Impl(const boost::shared_ptr<PlayerBase> &player);
     ~Impl();
 
-    void Update(float dt);
+    void fn_8009F5D8(float dt);
     void fn_8009F574(const boost::shared_ptr<Control::Factory> &factory);
     bool fn_8009F398(const InitializeArgs &args);
     boost::shared_ptr<ControlBase> GetControl() const;
@@ -166,26 +166,26 @@ Controller::Impl::~Impl() {}
 
 /* Updates the pad, the player's timers, hits and deaths, the circuit path and the weapon, then
  * the control (name inferred). */
-void Controller::Impl::Update(float dt) {
+void Controller::Impl::fn_8009F5D8(float dt) {
     float time = **reinterpret_cast<float **>(m_player->field_0x60);
-    fn_8006F8D0(m_player.get())->Update(dt);
+    fn_8006F8D0(m_player.get())->fn_800A85B0(dt);
     fn_8009EF64(time);
     fn_8009EED0();
     fn_8009EDB0();
     if (fn_8009F29C()) {
         switch (fn_800ABB48(&m_path)) {
         case 1:
-            m_player->PushCommand(new SetLoopPathCommand(m_path, 2));
+            m_player->vf_0x10(new SetLoopPathCommand(m_path, 2));
             break;
         case 2:
         case 3:
-            m_player->PushCommand(new GrindCommand(m_path, 2));
+            m_player->vf_0x10(new GrindCommand(m_path, 2));
             break;
         }
     }
     if (!fn_80014E34(&Fields(m_player.get())->m_flags, 7) && fn_8006CD78(Fields(m_player.get())->m_stateBits, 0x19) &&
         fn_8009F234()) {
-        m_player->PushCommand(new CancelUseWeaponCommand(2));
+        m_player->vf_0x10(new CancelUseWeaponCommand(2));
     }
     if (m_control.get() != 0) {
         boost::shared_ptr<ControlBase> control = m_control;
@@ -202,7 +202,7 @@ void Controller::Impl::fn_8009F574(const boost::shared_ptr<Control::Factory> &fa
 // fn_8009F398: switch control
 bool Controller::Impl::fn_8009F398(const InitializeArgs &args) {
     int previous = 0;
-    boost::shared_ptr<ControlBase> control = m_factory->Create(args.m_id);
+    boost::shared_ptr<ControlBase> control = m_factory->vf_0x0C(args.m_id);
     if (m_control.get() != 0) {
         previous = m_control->field_0x10;
         m_control->Leave(args.m_id);
@@ -331,7 +331,7 @@ void Controller::Impl::fn_8009EED0() {
         hit = true;
     }
     if (hit) {
-        m_player->PushCommand(new DamageCommand(4, 10.0f));
+        m_player->vf_0x10(new DamageCommand(4, 10.0f));
     }
 }
 
@@ -350,7 +350,7 @@ void Controller::Impl::fn_8009EDB0() {
         dead = true;
     }
     if (dead) {
-        m_player->PushCommand(new DeadCommand(4));
+        m_player->vf_0x10(new DeadCommand(4));
     }
 }
 
@@ -365,7 +365,7 @@ Controller::~Controller() {
 }
 
 void Controller::Tick(float dt) {
-    m_impl->Update(dt);
+    m_impl->fn_8009F5D8(dt);
 }
 
 } // namespace Player

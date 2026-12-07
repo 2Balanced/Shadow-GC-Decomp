@@ -12,10 +12,10 @@ namespace Chao {
 namespace CSD {
 
 /* The RenderWare platform (IsSwapped is left to the class that derives from it). */
-class CPlatformRW : public CPlatform {
+class UnkCPlatformRW_80362DB0 : public UnkCPlatform_80361E80 {
   public:
-    CPlatformRW() {}
-    virtual ~CPlatformRW();
+    UnkCPlatformRW_80362DB0() {}
+    virtual ~UnkCPlatformRW_80362DB0();
     virtual void fn_80362E7C(const char *message);
     virtual void SetBlend(s32 blend, const void *state, s32 count);
     virtual void fn_803632A0(s32 alpha, const void *state, s32 count);

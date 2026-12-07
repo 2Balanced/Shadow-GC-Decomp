@@ -190,8 +190,8 @@ struct RocketFlags {
 };
 
 /* What the collision callback passes to FindRider: the first character found (name inferred). */
-struct RiderSearch {
-    RiderSearch() : m_found(false) {}
+struct UnkRiderSearch_80115BDC {
+    UnkRiderSearch_80115BDC() : m_found(false) {}
 
     /* 0x0 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x8 */ bool m_found;
@@ -205,14 +205,14 @@ class Rocket {
     ~Rocket();
 
     /* Method names are inferred. */
-    void Tick(float dt);
-    void UpdateModel();
-    void SetPlacement(const Vec3f *position, Vec3f *rotation);
+    void fn_80115F64(float dt);
+    void fn_80115E9C();
+    void fn_80115E34(const Vec3f *position, Vec3f *rotation);
     void SetVelocity(const Vec3f *velocity);
-    void OnCommand(CharCommand &command);
+    void fn_80115CC8(CharCommand &command);
     /* Moves the rocket by its velocity; true once it is out of range. */
-    bool Move();
-    void OnColliDetect(ColliDetectArgs &args);
+    bool fn_80115C60();
+    void fn_80115A24(ColliDetectArgs &args);
 
     /* Whether the rocket is done (flag bit 2). */
     bool IsDone() {
@@ -268,7 +268,7 @@ class RocketTask : public Task {
     virtual ~RocketTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5A18;
 
     /* 0x28 */ boost::shared_ptr<Rocket> m_rocket;
 };
@@ -286,18 +286,18 @@ class RocketBase : public Gadget {
   public:
     RocketBase(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~RocketBase();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801148DC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void UpdateModel();
-    void OnCommand(CharCommand &command);
+    void fn_80114D0C(UnkPlacement_800C9CD0 *owner);
+    void fn_80114B40();
+    void fn_80114964(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5A1C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -312,13 +312,13 @@ class RocketBase : public Gadget {
 };
 SIZE_ASSERT(RocketBase, 0xA0);
 
-const char *RocketTask::s_taskName = "RocketTask";
-const char *RocketBase::s_taskName = "RocketBase";
+const char *RocketTask::lbl_805E5A18 = "RocketTask";
+const char *RocketBase::lbl_805E5A1C = "RocketBase";
 
 /* Remembers the first character of a collision event (name inferred). */
 // fn_80116FEC: find rider
 static void fn_80116FEC(boost::shared_ptr<CharInfo> hit, void *user) {
-    RiderSearch *search = static_cast<RiderSearch *>(user);
+    UnkRiderSearch_80115BDC *search = static_cast<UnkRiderSearch_80115BDC *>(user);
     if (search != 0 && !search->m_found && hit.get() != 0) {
         search->m_character = hit;
         search->m_found = true;
@@ -333,7 +333,7 @@ Rocket::Rocket(const boost::weak_ptr<CharInfo> &base) : m_hangRotation(0.0f, 0.0
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Rocket::OnCommand, this, _1)));
+                    boost::bind(&Rocket::fn_80115CC8, this, _1)));
     if (boost::shared_ptr<CharInfo> owner = m_base.lock()) {
         fn_800091D0(&m_chara->m_position, &owner->m_position);
         CopyRotation(m_chara->m_rotation, owner->m_rotation);
@@ -344,15 +344,15 @@ Rocket::Rocket(const boost::weak_ptr<CharInfo> &base) : m_hangRotation(0.0f, 0.0
     m_model->fn_80161F08("rocket", m_chara);
     fn_800D0B64(m_model->field_0x4,
                 boost::function1<void, ColliDetectArgs &>(
-                    boost::bind(&Rocket::OnColliDetect, this, _1)));
-    UpdateModel();
+                    boost::bind(&Rocket::fn_80115A24, this, _1)));
+    fn_80115E9C();
 }
 
 Rocket::~Rocket() {
     fn_8034DB60(&m_vibration);
 }
 
-void Rocket::Tick(float dt) {
+void Rocket::fn_80115F64(float dt) {
     m_flags.Reset(1);
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -366,7 +366,7 @@ void Rocket::Tick(float dt) {
         break;
     case 1:
         if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
-            rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition,
+            rider->vf_0x10(new Player::TouchHangCommand(m_chara, &m_hangPosition,
                                                             &m_hangRotation, 4, 4));
         }
         m_timer -= dt;
@@ -388,24 +388,24 @@ void Rocket::Tick(float dt) {
         }
         break;
     case 2:
-        if (Move()) {
+        if (fn_80115C60()) {
             fn_8034DB60(&m_vibration);
             m_state = 3;
             m_timer = 5.0f;
-            UpdateModel();
+            fn_80115E9C();
             fn_80292A64(&m_rider, &m_hangPosition, &m_hangRotation);
             if (boost::shared_ptr<CharInfo> base = m_base.lock()) {
-                base->PushCommand(new ReadyCommand(m_chara));
+                base->vf_0x10(new ReadyCommand(m_chara));
             }
         } else {
             if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
-                rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition,
+                rider->vf_0x10(new Player::TouchHangCommand(m_chara, &m_hangPosition,
                                                                 &m_hangRotation, 4, 4));
             }
         }
         break;
     case 3:
-        Move();
+        fn_80115C60();
         m_timer -= dt;
         if (m_timer < 0.0f) {
             m_state = 4;
@@ -415,10 +415,10 @@ void Rocket::Tick(float dt) {
         m_flags.Set(2);
         break;
     }
-    UpdateModel();
+    fn_80115E9C();
 }
 
-void Rocket::UpdateModel() {
+void Rocket::fn_80115E9C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -435,24 +435,24 @@ void Rocket::UpdateModel() {
     }
 }
 
-void Rocket::SetPlacement(const Vec3f *position, Vec3f *rotation) {
+void Rocket::fn_80115E34(const Vec3f *position, Vec3f *rotation) {
     fn_800091D0(&m_chara->m_position, position);
     CopyRotation(m_chara->m_rotation, *rotation);
     fn_800091D0(&m_start, &m_chara->m_position);
-    UpdateModel();
+    fn_80115E9C();
 }
 
 void Rocket::SetVelocity(const Vec3f *velocity) {
     fn_800091D0(&m_velocity, velocity);
 }
 
-void Rocket::OnCommand(CharCommand &command) {
+void Rocket::fn_80115CC8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB:
         if (!m_flags.Test(0)) {
             m_flags.Set(0);
             if (boost::shared_ptr<CharInfo> base = m_base.lock()) {
-                base->PushCommand(new UseCommand(m_chara));
+                base->vf_0x10(new UseCommand(m_chara));
             }
         }
         break;
@@ -467,7 +467,7 @@ void Rocket::OnCommand(CharCommand &command) {
     }
 }
 
-bool Rocket::Move() {
+bool Rocket::fn_80115C60() {
     AddVector(m_chara->m_position, m_velocity);
     Vec3f offset;
     fn_800091EC(&offset, &Subtract(&Vec3f(), &m_chara.px->m_position, &m_start));
@@ -477,13 +477,13 @@ bool Rocket::Move() {
     return false;
 }
 
-void Rocket::OnColliDetect(ColliDetectArgs &args) {
+void Rocket::fn_80115A24(ColliDetectArgs &args) {
     if (m_state == 0 && !m_flags.Test(1)) {
-        RiderSearch search;
+        UnkRiderSearch_80115BDC search;
         fn_8015AE44(args, fn_80116FEC, &search);
         if (search.m_found) {
             if (boost::shared_ptr<CharInfo> rider = search.m_character.lock()) {
-                rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition,
+                rider->vf_0x10(new Player::TouchHangCommand(m_chara, &m_hangPosition,
                                                                 &m_hangRotation, 4, 4));
                 m_rider = search.m_character;
                 m_flags.Set(1);
@@ -493,27 +493,27 @@ void Rocket::OnColliDetect(ColliDetectArgs &args) {
 }
 
 RocketTask::RocketTask(Task *parent, boost::shared_ptr<Rocket> rocket) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E5A18;
     m_rocket = rocket;
 }
 
 RocketTask::~RocketTask() {}
 
 void RocketTask::Tick(float dt) {
-    m_rocket->Tick(dt);
+    m_rocket->fn_80115F64(dt);
     if (m_rocket->IsDone()) {
         m_flags |= 1;
     }
 }
 
 RocketBase::RocketBase(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5A1C;
     m_chara = fn_8015CB88(0x1E, 4, "RocketBase");
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&RocketBase::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&RocketBase::fn_80114964, this, _1)));
+    fn_80114D0C(owner);
     m_model = fn_8015F800(0, "ROCKET.BIN");
     fn_801629D8(m_model.get(), "base", 0);
     m_model->fn_80161F08("base", m_chara);
@@ -534,19 +534,19 @@ RocketBase::RocketBase(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
             m_armMatrix = m_arm->modelling;
         }
     }
-    UpdateModel();
+    fn_80114B40();
 }
 
 RocketBase::~RocketBase() {}
 
-void RocketBase::Behave(float dt) {
+void RocketBase::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
     if (m_rocket.get() != 0) {
-        m_rocket->Tick(dt);
+        m_rocket->fn_80115F64(dt);
     }
-    UpdateModel();
+    fn_80114B40();
 
     switch (m_state) {
     case 0:
@@ -560,9 +560,9 @@ void RocketBase::Behave(float dt) {
     }
 }
 
-void RocketBase::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateModel();
+void RocketBase::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80114D0C(owner);
+    fn_80114B40();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
 
@@ -583,7 +583,7 @@ void RocketBase::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void RocketBase::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void RocketBase::fn_80114D0C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -591,7 +591,7 @@ void RocketBase::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     field_0x9C = 0.0f;
 }
 
-void RocketBase::UpdateModel() {
+void RocketBase::fn_80114B40() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -619,13 +619,13 @@ void RocketBase::UpdateModel() {
         Vec3f velocity;
         fn_800091EC(&velocity, &(const Vec3f &)fn_8040B67C(&matrix, &direction));
         fn_8040CE38(&velocity, 14.0f);
-        m_rocket->SetPlacement(&position, &rotation);
+        m_rocket->fn_80115E34(&position, &rotation);
         m_rocket->SetVelocity(&velocity);
         m_rocket->fn_80168798(m_params.distance);
     }
 }
 
-void RocketBase::OnCommand(CharCommand &command) {
+void RocketBase::fn_80114964(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xD:
         if (m_state == 1) {
@@ -649,7 +649,7 @@ extern "C" void fn_80114938(void) {
 
 extern "C" void fn_80114934(void) {}
 
-void RocketBase::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void RocketBase::fn_801148DC(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new RocketBase(parent, owner);
 }
@@ -663,6 +663,6 @@ static GadgetParamDesc lbl_80526CD4[] = {
 } // namespace Rocket
 
 GadgetClassDesc lbl_80526D4C = {
-    "ROCKET", Rocket::fn_80114938, Rocket::fn_80114934, Rocket::RocketBase::Instantiate, 0, 0, 0xE, 1, 0,
+    "ROCKET", Rocket::fn_80114938, Rocket::fn_80114934, Rocket::RocketBase::fn_801148DC, 0, 0, 0xE, 1, 0,
     10, Rocket::lbl_80526CD4,
 };

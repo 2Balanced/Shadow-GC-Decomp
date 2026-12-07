@@ -14,7 +14,7 @@ class TimerMessage : public Message {
   public:
     /* Trigger 0 shows it m_ratio seconds after the start, 1 at that fraction of the time, 2 with
      * m_ratio seconds left. */
-    TimerMessage(const MessageInfo *info, float time) : Message(info) {
+    TimerMessage(const UnkMessageInfo_802ED8F0 *info, float time) : Message(info) {
         switch (info->m_trigger) {
         case 0:
             m_time = time - m_info->m_ratio;
@@ -40,12 +40,12 @@ class TimerMessageManage : public MessageManage {
   public:
     TimerMessageManage(int id, int player, float time);
     ~TimerMessageManage();
-    virtual void Save();
-    virtual void Restore();
+    virtual void vf_0x08();
+    virtual void vf_0x0C();
     virtual void Reset();
 
-    void Update(float time);
-    void UpdateNext();
+    void fn_802EF224(float time);
+    void fn_802EEC4C();
 
     /* 0x10 */ float m_time;
     /* 0x14 */ float m_next; /* the time left that shows the next message; -1: none left */

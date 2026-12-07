@@ -131,7 +131,7 @@ void EnemyDispCommon::vfDisp_0x08() {
     fn_800122D4();
     vfDisp_0x64();
     if (m_render.get() != 0) {
-        fn_802CD728(m_render.get(), m_enemy->GetPosition(), m_enemy->GetRotation());
+        fn_802CD728(m_render.get(), m_enemy->fn_8017C690(), m_enemy->GetRotation());
         fn_802CD824(m_render.get(), 0.0f);
         fn_802CD5CC(m_render.get());
         fn_802CD638(m_render.get(), m_enemy->field_0xEC);
@@ -168,7 +168,7 @@ void EnemyDispCommon::vfDisp_0x5C() {
         if (motion != 0 && (matrix = fn_801A46E4(motion, m_enemy->m_para->vfPara_0x3C())) != 0) {
             fn_8040FAA0(&position, matrix);
         } else {
-            fn_800091D0(&position, m_enemy->GetPosition());
+            fn_800091D0(&position, m_enemy->fn_8017C690());
         }
         fn_80356544(&(const Vec3f &)Vec3f(position.x, m_enemy->m_move->vfMove_0x28(), position.z),
                     m_enemy->m_move->vfMove_0x30(),
@@ -183,15 +183,15 @@ extern "C" void fn_801A102C(EnemyDispCommon *disp) {
     if (disp->m_gauge.get() != 0) {
         if (!disp->m_enemy->m_status->vfStat_0x40()) {
             float ratio = 0.0f;
-            float maxHealth = disp->m_enemy->m_status->vfStat_0xB0();
+            float maxHealth = disp->m_enemy->m_status->vf_0xB0();
             if (!fn_8000A950(maxHealth)) {
-                ratio = disp->m_enemy->m_status->vfStat_0xAC() / maxHealth;
+                ratio = disp->m_enemy->m_status->vf_0xAC() / maxHealth;
                 fn_800BEFD0(disp->m_gauge.get(), maxHealth);
             }
             fn_800BF0B0(disp->m_gauge.get(), ratio);
             Mtx34f *matrix = disp->GetPartMatrix(disp->m_enemy->m_para->vfPara_0x3C());
             Vec3f position;
-            ConstructVector(&position, *disp->m_enemy->GetPosition());
+            ConstructVector(&position, *disp->m_enemy->fn_8017C690());
             if (matrix != 0) {
                 fn_8040FAA0(&position, matrix);
                 position.y += 0.5f * reinterpret_cast<float *>(disp->m_enemy->m_para->vfPara_0x1C())[1];
@@ -227,7 +227,7 @@ extern "C" void fn_801A102C(EnemyDispCommon *disp) {
 extern "C" void vfDisp_0x0C__15EnemyDispCommonFv(EnemyDispCommon *disp, float dt) {
     EnemyRender *render = disp->m_render.get();
     if (render != 0) {
-        fn_802CD728(render, disp->m_enemy->GetPosition(), disp->m_enemy->GetRotation());
+        fn_802CD728(render, disp->m_enemy->fn_8017C690(), disp->m_enemy->GetRotation());
         fn_802CD824(disp->m_render.get(), dt);
     }
 }
@@ -235,7 +235,7 @@ extern "C" void vfDisp_0x0C__15EnemyDispCommonFv(EnemyDispCommon *disp, float dt
 void EnemyDispCommon::vfDisp_0x10(float dt) {
     if (m_render.get() != 0) {
         Vec3f position;
-        ConstructVector(&position, *m_enemy->GetPosition());
+        ConstructVector(&position, *m_enemy->fn_8017C690());
         if (m_enemy->m_status->vfStat_0x24() != m_enemy->m_para->vfPara_0x5C() &&
             m_enemy->m_status->vfStat_0x24() != m_enemy->m_para->vfPara_0x60()) {
             if (m_enemy->m_status->vfStat_0x4C() && !m_enemy->m_status->vfStat_0x60()) {
@@ -349,33 +349,33 @@ extern "C" void vfDisp_0x48__15EnemyDispCommonFv(EnemyDispCommon *disp, const Ve
     case 0:
         if (disp->m_enemy->m_type == 0) {
             if ((int)(2.0f * fn_8040EE90()) != 0) {
-                fn_801D54F4(fn_80053164(), 0x6000, disp->m_enemy->GetPosition(), 0, 1);
+                fn_801D54F4(fn_80053164(), 0x6000, disp->m_enemy->fn_8017C690(), 0, 1);
             } else {
-                fn_801D54F4(fn_80053164(), 0x6001, disp->m_enemy->GetPosition(), 0, 1);
+                fn_801D54F4(fn_80053164(), 0x6001, disp->m_enemy->fn_8017C690(), 0, 1);
             }
             fn_801A1F54(position, &rotation, 0x225);
         } else {
             if ((int)(2.0f * fn_8040EE90()) != 0) {
-                fn_801D54F4(fn_80053164(), 0x6002, disp->m_enemy->GetPosition(), 0, 1);
+                fn_801D54F4(fn_80053164(), 0x6002, disp->m_enemy->fn_8017C690(), 0, 1);
             } else {
-                fn_801D54F4(fn_80053164(), 0x6003, disp->m_enemy->GetPosition(), 0, 1);
+                fn_801D54F4(fn_80053164(), 0x6003, disp->m_enemy->fn_8017C690(), 0, 1);
             }
             fn_801A1F54(position, &rotation, 0x6A);
         }
         break;
     case 2:
         if ((int)(2.0f * fn_8040EE90()) != 0) {
-            fn_801D54F4(fn_80053164(), 0x6004, disp->m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6004, disp->m_enemy->fn_8017C690(), 0, 1);
         } else {
-            fn_801D54F4(fn_80053164(), 0x6005, disp->m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6005, disp->m_enemy->fn_8017C690(), 0, 1);
         }
         fn_801A1F54(position, &rotation, 0x69);
         break;
     case 1:
         if ((int)(2.0f * fn_8040EE90()) != 0) {
-            fn_801D54F4(fn_80053164(), 0x6002, disp->m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6002, disp->m_enemy->fn_8017C690(), 0, 1);
         } else {
-            fn_801D54F4(fn_80053164(), 0x6003, disp->m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6003, disp->m_enemy->fn_8017C690(), 0, 1);
         }
         fn_801A1F54(position, &rotation, 0x6A);
         break;
@@ -391,18 +391,18 @@ void EnemyDispCommon::vfDisp_0x4C() {
             if (m_enemy->m_type != 0) {
                 fn_801A1ED8(matrix, 0x72);
                 if (m_enemy->m_type == 2) {
-                    fn_801D54F4(fn_80053164(), 0x6008, m_enemy->GetPosition(), 0, 1);
+                    fn_801D54F4(fn_80053164(), 0x6008, m_enemy->fn_8017C690(), 0, 1);
                 } else {
-                    fn_801D54F4(fn_80053164(), 0x6007, m_enemy->GetPosition(), 0, 1);
+                    fn_801D54F4(fn_80053164(), 0x6007, m_enemy->fn_8017C690(), 0, 1);
                 }
             }
             break;
         case 2:
-            fn_801D54F4(fn_80053164(), 0x6009, m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6009, m_enemy->fn_8017C690(), 0, 1);
             fn_801A1ED8(matrix, 0x78);
             break;
         case 1:
-            fn_801D54F4(fn_80053164(), 0x6007, m_enemy->GetPosition(), 0, 1);
+            fn_801D54F4(fn_80053164(), 0x6007, m_enemy->fn_8017C690(), 0, 1);
             fn_801A1ED8(matrix, 0x72);
             break;
         }

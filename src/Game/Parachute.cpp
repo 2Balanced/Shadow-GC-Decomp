@@ -141,9 +141,9 @@ class Parachute : public Task {
     virtual ~Parachute();
     virtual void Tick(float dt);
 
-    void UpdateModel();
-    void Fall(float dt);
-    void OnCommand(CharCommand &command);
+    void fn_80292DA8();
+    void fn_80292B54(float dt);
+    void fn_80292ACC(CharCommand &command);
 
     static bool fn_802937E4(UnkCollision_80021E24 *hit);
 
@@ -160,7 +160,7 @@ class Parachute : public Task {
 SIZE_ASSERT(Parachute, 0x68);
 
 /* The model file (name inferred). */
-static const char *s_fileName = "ROCKET.BIN";
+static const char *lbl_805EB400 = "ROCKET.BIN";
 
 /* A float initialized at startup (struct name unknown; retail sets both values below in the
  * unit's static initializer). */
@@ -173,7 +173,7 @@ struct UnkStaticFloat {
 /* How far below the parachute the ground probe reaches, and a turn speed of 2 degrees that
  * nothing reads (names inferred). */
 static UnkStaticFloat lbl_805F032C(20.0f);
-static UnkStaticFloat s_turnSpeed(2.0f * (lbl_805FAD38 / 180.0f));
+static UnkStaticFloat lbl_805F0330(2.0f * (lbl_805FAD38 / 180.0f));
 
 /* The ground probe's filter: not characters of types 1, 2 and 0xD (name inferred). */
 // fn_802937E4: is landable
@@ -194,19 +194,19 @@ Parachute::Parachute(Task *parent, const boost::weak_ptr<CharInfo> &chara,
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Parachute::OnCommand, this, _1)));
+                    boost::bind(&Parachute::fn_80292ACC, this, _1)));
     fn_800091D0(&m_chara->m_position, position);
     CopyRotation(m_chara->m_rotation, *rotation);
     fn_800091D0(&m_origin, fn_800091D0(&m_previous, &m_chara->m_position));
-    m_model = fn_8015F800(0, s_fileName);
+    m_model = fn_8015F800(0, lbl_805EB400);
     m_model->fn_80162A68(2, 0);
     m_model->fn_80160C28(2);
     m_model->fn_80160B18(2);
     if (boost::shared_ptr<CharInfo> player = m_player.lock()) {
-        player->PushCommand(new Player::TouchHangCommand(m_chara, &m_chara->m_position,
+        player->vf_0x10(new Player::TouchHangCommand(m_chara, &m_chara->m_position,
                                                          &m_chara->m_rotation, 3, 4));
     }
-    UpdateModel();
+    fn_80292DA8();
     m_status.Clear();
     m_status.Set(1);
     m_sweepFlags.Set(1);
@@ -217,15 +217,15 @@ Parachute::~Parachute() {}
 
 void Parachute::Tick(float dt) {
     if (m_status.Test(1)) {
-        Fall(dt);
+        fn_80292B54(dt);
     }
-    UpdateModel();
+    fn_80292DA8();
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
     if (!m_status.Test(0)) {
         if (boost::shared_ptr<CharInfo> player = m_player.lock()) {
-            player->PushCommand(new Player::TouchHangCommand(m_chara, &m_chara->m_position,
+            player->vf_0x10(new Player::TouchHangCommand(m_chara, &m_chara->m_position,
                                                              &m_chara->m_rotation, 3, 4));
         }
     }
@@ -238,7 +238,7 @@ void Parachute::Tick(float dt) {
         break;
     case 2:
         if (boost::shared_ptr<CharInfo> player = m_player.lock()) {
-            player->PushCommand(new Player::CancelBehaviorCommand(4));
+            player->vf_0x10(new Player::CancelBehaviorCommand(4));
         }
         m_state = 3;
         break;
@@ -248,7 +248,7 @@ void Parachute::Tick(float dt) {
     }
 }
 
-void Parachute::UpdateModel() {
+void Parachute::fn_80292DA8() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -256,7 +256,7 @@ void Parachute::UpdateModel() {
     }
 }
 
-void Parachute::Fall(float dt) {
+void Parachute::fn_80292B54(float dt) {
     fn_804103E8(&m_chara->m_position, &m_chara->field_0x18, &m_chara->field_0x24, 1.0f, dt);
     m_chara->m_position.y -= 66.0f * dt;
     Vec3f delta;
@@ -300,7 +300,7 @@ void Parachute::Fall(float dt) {
     fn_801D53C4(fn_80053164(), 0x100D, 0, this, 2, 0, 2);
 }
 
-void Parachute::OnCommand(CharCommand &command) {
+void Parachute::fn_80292ACC(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xC:
         m_status.Set(0);

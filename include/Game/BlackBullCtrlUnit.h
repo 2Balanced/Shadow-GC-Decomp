@@ -94,8 +94,8 @@ class BlackBullVarParam : public BossVarParam {
 
 /* The 0412 stage's tuning values (struct name unknown; its constructor is out of line at
  * 0x80243BC4, in Game/BlackBull0412.cpp). Member names and meanings are inferred. */
-struct BlackBull0412Settings {
-    BlackBull0412Settings();
+struct UnkBlackBull0412Settings_80243BC4 {
+    UnkBlackBull0412Settings_80243BC4();
 
     /* 0x00 */ float field_0x0;
     /* 0x04 */ float field_0x4;
@@ -118,7 +118,7 @@ class BlackBull0412VarParam : public BlackBullVarParam {
     BlackBull0412VarParam();
     virtual ~BlackBull0412VarParam();
 
-    /* 0x188 */ BlackBull0412Settings m_settings;
+    /* 0x188 */ UnkBlackBull0412Settings_80243BC4 m_settings;
 };
 
 /* BlackBullCtrlUnit (class name from RTTI; vtable at 0x805471D8): the base of the boss's units. */

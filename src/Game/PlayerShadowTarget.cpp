@@ -97,8 +97,8 @@ float fn_8040CE74(Vec3f *vector);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 /* A rotation about axis, and a direction's angles (behaviour inferred). */
 Mtx34f fn_8040FD8C(const Vec3f *axis, float angle);
-Vec2f fn_8040F760(const Vec3f &direction);
-Vec3f fn_800576CC(const Vec2f &angles);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
+Vec3f fn_800576CC(const UnkVec2f_8000A9E8 &angles);
 }
 
 /* fn_8040CD74 returns lhs - rhs through its first argument, as a function returning a Vec3f does
@@ -152,13 +152,13 @@ class PlayerTarget : public PlayerTargetBase {
     virtual ~PlayerTarget();
     virtual void vf_0x0C();
     virtual bool vf_0x10();
-    virtual bool HasTarget();
+    virtual bool vf_0x14();
     virtual void vf_0x18(const Vec3f &position, float time);
     virtual AimPosition vf_0x1C();
-    virtual AimPosition GetTargetPosition();
-    virtual weak_ptr<Target> GetTarget();
+    virtual AimPosition vf_0x20();
+    virtual weak_ptr<Target> vf_0x24();
     virtual weak_ptr<Target> vf_0x28();
-    virtual Vec3f ToAimSpace(const Vec3f &vector);
+    virtual Vec3f vf_0x2C(const Vec3f &vector);
 
     /* 0x18 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -191,14 +191,14 @@ class PlayerTarget::Impl {
   public:
     Impl();
     ~Impl();
-    void Init(PlayerTargetBase *owner, const shared_ptr<PlayerBase> &player);
-    void Update();
+    void fn_800B73E0(PlayerTargetBase *owner, const shared_ptr<PlayerBase> &player);
+    void fn_800B72C8();
     void fn_800B7288(const Vec3f &position, float time);
     AimPosition fn_800B7264();
-    AimPosition GetTargetPosition();
+    AimPosition fn_800B7240();
     Vec3f fn_800B71B4(const Vec3f &vector);
     Vec3f fn_800B6FE0(const Vec3f &position);
-    void Search();
+    void fn_800B6A50();
 
     /* 0x00 */ TargetFlags m_flags;
     /* 0x04 */ float m_lookTime;   /* how long the aim stays on m_lookAt */
@@ -259,7 +259,7 @@ extern "C" UnkObject_800B74B4 *fn_800B74B4(void) {
 namespace Player {
 namespace Shadow {
 
-void PlayerTarget::Impl::Init(PlayerTargetBase *owner, const shared_ptr<PlayerBase> &player) {
+void PlayerTarget::Impl::fn_800B73E0(PlayerTargetBase *owner, const shared_ptr<PlayerBase> &player) {
     m_owner = owner;
     m_player = player;
     shared_ptr<Target> target = fn_80206574(m_owner).lock();
@@ -278,7 +278,7 @@ void PlayerTarget::Impl::Init(PlayerTargetBase *owner, const shared_ptr<PlayerBa
     }
 }
 
-void PlayerTarget::Impl::Update() {
+void PlayerTarget::Impl::fn_800B72C8() {
     float dt = fn_80087F84(m_player.get());
     if (m_lookTime > 0.0f) {
         m_lookTime = fn_80070494(m_lookTime - dt, 0.0f);
@@ -287,7 +287,7 @@ void PlayerTarget::Impl::Update() {
         m_holdTime = fn_80070494(m_holdTime - dt, 0.0f);
     }
     fn_80051A94();
-    Search();
+    fn_800B6A50();
     fn_80051A94();
     if (fn_800AA640(m_player.get()->m_motion)) {
         m_holdTime = 1.0f;
@@ -312,7 +312,7 @@ AimPosition PlayerTarget::Impl::fn_800B7264() {
     return m_aim;
 }
 
-AimPosition PlayerTarget::Impl::GetTargetPosition() {
+AimPosition PlayerTarget::Impl::fn_800B7240() {
     return m_target;
 }
 
@@ -349,7 +349,7 @@ Vec3f PlayerTarget::Impl::fn_800B6FE0(const Vec3f &position) {
     return Add(Fields(m_player.operator->())->m_position, fn_800091A4(&to, distance));
 }
 
-void PlayerTarget::Impl::Search() {
+void PlayerTarget::Impl::fn_800B6A50() {
     Vec3f direction;
     Construct(direction, Vec3f(0.0f, 0.0f, -1.0f));
     Assign(direction, fn_8040D0AC(&direction, m_owner->fn_80206AD4()));
@@ -402,21 +402,21 @@ void PlayerTarget::Impl::Search() {
 
 PlayerTarget::PlayerTarget(const shared_ptr<PlayerBase> &player)
     : PlayerTargetBase(player), m_impl(new Impl) {
-    m_impl->Init(this, player);
+    m_impl->fn_800B73E0(this, player);
 }
 
 PlayerTarget::~PlayerTarget() {}
 
 void PlayerTarget::vf_0x0C() {
     PlayerTargetBase::vf_0x0C();
-    m_impl->Update();
+    m_impl->fn_800B72C8();
 }
 
 bool PlayerTarget::vf_0x10() {
     return fn_80014E34(&m_impl->m_flags.m_bits, 1);
 }
 
-bool PlayerTarget::HasTarget() {
+bool PlayerTarget::vf_0x14() {
     return fn_80014E34(&m_impl->m_flags.m_bits, 0);
 }
 
@@ -428,11 +428,11 @@ AimPosition PlayerTarget::vf_0x1C() {
     return m_impl->fn_800B7264();
 }
 
-AimPosition PlayerTarget::GetTargetPosition() {
-    return m_impl->GetTargetPosition();
+AimPosition PlayerTarget::vf_0x20() {
+    return m_impl->fn_800B7240();
 }
 
-weak_ptr<Target> PlayerTarget::GetTarget() {
+weak_ptr<Target> PlayerTarget::vf_0x24() {
     return m_impl->m_lockOn;
 }
 
@@ -440,7 +440,7 @@ weak_ptr<Target> PlayerTarget::vf_0x28() {
     return m_impl->m_nearest;
 }
 
-Vec3f PlayerTarget::ToAimSpace(const Vec3f &vector) {
+Vec3f PlayerTarget::vf_0x2C(const Vec3f &vector) {
     Vec3f turned;
     Assign(turned, fn_8040D118(&vector, m_impl->m_angles.x));
     Assign(turned, fn_8040D0AC(&turned, m_impl->m_angles.y));

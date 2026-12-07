@@ -186,7 +186,7 @@ void UnkEventModel_80170A9C::fn_8017079C() {
     memset(m_parts, 0, sizeof(m_parts));
 }
 
-bool UnkEventModel_80170A9C::LoadClump(UnkOneFile_8004CFB0 *archive, int index) {
+bool UnkEventModel_80170A9C::fn_80170730(UnkOneFile_8004CFB0 *archive, int index) {
     fn_8004BB24(archive, index, (void (*)(void *, void *))fn_8017066C, this);
     m_clumpState = 1;
     fn_8016F9E0(fn_8004CA28(archive, index));
@@ -234,7 +234,7 @@ void UnkEventModel_80170A9C::fn_801705EC(void *data, void *user) {
     model->fn_8017000C();
 }
 
-bool UnkEventModel_80170A9C::LoadMotion(UnkOneFile_8004CFB0 *archive, int index, int part,
+bool UnkEventModel_80170A9C::fn_80170540(UnkOneFile_8004CFB0 *archive, int index, int part,
                                         int motion) {
     UnkEventMotionRequest *request = (UnkEventMotionRequest *)fn_80049B90(8, 2);
     request->m_part = &m_parts[part];
@@ -382,7 +382,7 @@ void UnkEventModel_80170A9C::fn_8017000C() {
     }
 }
 
-bool UnkEventModel_80170A9C::IsLoading() {
+bool UnkEventModel_80170A9C::fn_8016FEC4() {
     bool loading = false;
     bool partLoading;
     int i;
@@ -444,8 +444,8 @@ inline void UnkEventModel_80170A9C::UpdatePartMotions() {
     }
 }
 
-void UnkEventModel_80170A9C::Update(float previous, float time) {
-    if (IsLoading()) {
+void UnkEventModel_80170A9C::fn_8016FAAC(float previous, float time) {
+    if (fn_8016FEC4()) {
         for (int i = 0; i < 32; i++) {
             if (m_pending[i].m_data != 0) {
                 m_pending[i].m_callback(m_pending[i].m_data, m_pending[i].m_user);
@@ -564,27 +564,27 @@ inline void MoveClump(RpClump *clump, void *world) {
     }
 }
 
-bool UnkEventModel_80170A9C::Show() {
+bool UnkEventModel_80170A9C::fn_8016F88C() {
     bool shown = false;
     m_visible = 1;
     RpClump *clump = fn_8027E4D8();
     if (clump != 0) {
         MoveClump(clump, fn_8003A840()->fn_800593D0(m_layer));
         shown = true;
-        fn_8016F990()->Attach(m_clump);
+        fn_8016F990()->fn_80328344(m_clump);
     }
     for (int i = 1; i < 20; i++) {
         RpClump *partClump = m_parts[i].fn_8027E4D8();
         if (partClump != 0) {
             MoveClump(partClump, fn_8003A840()->fn_800593D0(m_layer));
             shown = true;
-            fn_8016F990()->Attach(m_parts[i].m_clump);
+            fn_8016F990()->fn_80328344(m_parts[i].m_clump);
         }
     }
     return shown;
 }
 
-bool UnkEventModel_80170A9C::Hide() {
+bool UnkEventModel_80170A9C::fn_8016F7F4() {
     bool hidden;
     m_visible = 0;
     if (field_0x2C != 0) {
@@ -606,7 +606,7 @@ bool UnkEventModel_80170A9C::Hide() {
     return hidden;
 }
 
-void UnkEventModel_80170A9C::Follow(UnkEventModel_80170A9C *target, int node) {
+void UnkEventModel_80170A9C::fn_8016F7D0(UnkEventModel_80170A9C *target, int node) {
     if (target == 0) {
         return;
     }
@@ -638,7 +638,7 @@ RpAtomic *UnkEventModel_80170A9C::fn_8016F6D8(RpAtomic *atomic, void *data) {
     return atomic;
 }
 
-RwFrame *UnkEventModel_80170A9C::FindFrame(const char *name) {
+RwFrame *UnkEventModel_80170A9C::fn_8016F67C(const char *name) {
     RwFrame *frame;
     memset(&frame, 0, sizeof(frame));
     if (m_clump != 0) {

@@ -31,9 +31,9 @@ inline void MotionCallbackContainer::OnMotion(_stMtnCallbackParam &param) {}
 
 inline void AttackCallbackContainer::OnHit(AttackCallbackParam &param) {}
 
-inline void AttackCallbackContainer::OnEnd(AttackCallbackParam &param) {}
+inline void AttackCallbackContainer::vf_0x0C(AttackCallbackParam &param) {}
 
-inline void AttackCallbackContainer::OnDamage(AttackCallbackParam &param) {}
+inline void AttackCallbackContainer::vf_0x10(AttackCallbackParam &param) {}
 
 // fn_8033637C: get callback
 MotionCallbackFunction MotionCallbackContainer::fn_8033637C() {
@@ -47,12 +47,12 @@ AttackCallback AttackCallbackContainer::fn_80335FFC() {
 
 // fn_80335D6C: get end callback
 AttackCallback AttackCallbackContainer::fn_80335D6C() {
-    return boost::bind(&AttackCallbackContainer::OnEnd, this, _1);
+    return boost::bind(&AttackCallbackContainer::vf_0x0C, this, _1);
 }
 
 // fn_80335A80: get damage callback
 AttackCallback AttackCallbackContainer::fn_80335A80() {
-    return boost::bind(&AttackCallbackContainer::OnDamage, this, _1);
+    return boost::bind(&AttackCallbackContainer::vf_0x10, this, _1);
 }
 
 extern "C" {
@@ -65,8 +65,8 @@ void fn_803358D0(BossVarParam *param, BossCtrlUnit *unit) {
  * object (name inferred). */
 void fn_80335844(_stMtnCallbackParam *param) {
     UnkMotionCallback_802414D4 *callback = static_cast<UnkMotionCallback_802414D4 *>(param->m_data);
-    if (callback != 0 && !callback->IsEmpty()) {
-        callback->Call(*param);
+    if (callback != 0 && !callback->fn_803358C0()) {
+        callback->fn_80335894(*param);
     }
 }
 }

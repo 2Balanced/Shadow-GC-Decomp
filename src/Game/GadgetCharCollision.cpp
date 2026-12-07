@@ -90,19 +90,19 @@ extern "C" void fn_8015BE9C(GadgetCharCollision *handle, float dt) {
                     /* Retail tests each callback through function1's operator!, out of line. */
                     if (!handle->m_onEnter.m_function == false) {
                         args.m_contacts = contacts;
-                        handle->m_onEnter.CallIfSet(args);
+                        handle->m_onEnter.fn_8015C004(args);
                     }
                     handle->m_flags |= GadgetCharCollision::FLAG_TOUCHING;
                 }
                 if (!handle->m_onContact.m_function == false) {
                     args.m_contacts = contacts;
-                    handle->m_onContact.CallIfSet(args);
+                    handle->m_onContact.fn_8015C004(args);
                 }
             }
         } else if (handle->m_flags & GadgetCharCollision::FLAG_TOUCHING) {
             if (!handle->m_onLeave.m_function == false) {
                 args.m_contacts = 0;
-                handle->m_onLeave.CallIfSet(args);
+                handle->m_onLeave.fn_8015C004(args);
             }
             handle->m_flags &= ~GadgetCharCollision::FLAG_TOUCHING;
         }
@@ -119,7 +119,7 @@ extern "C" void fn_8015BE9C(GadgetCharCollision *handle, float dt) {
 /* Re-registers the handle's collider. */
 extern "C" void fn_8015BE64(GadgetCharCollision *handle) {
     if (handle->m_collider.get() != 0) {
-        handle->m_collider->Reset();
+        handle->m_collider->vf_0x70();
     }
 }
 

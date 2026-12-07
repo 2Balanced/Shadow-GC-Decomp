@@ -101,17 +101,17 @@ class UnkLightColliList_801E6500 : public UnkPtrList_8001B5B8 {
         fn_8001B5B8(this, 0);
     }
 
-    iterator begin() {
+    iterator fn_801EDDD8() {
         return iterator(fn_8001B6B0(this));
     }
-    iterator end() {
+    iterator fn_801EDBF8() {
         return iterator(fn_8001B674(this));
     }
-    void push_back(LightColli *const &value) {
+    void fn_801EFDF4(LightColli *const &value) {
         UnkLightColliListKeep();
         fn_8001D820(this, reinterpret_cast<void *const &>(value));
     }
-    void remove(LightColli *const &value) {
+    void fn_801EF920(LightColli *const &value) {
         UnkLightColliListKeep();
         fn_8001B42C(this, reinterpret_cast<void *const &>(value));
     }
@@ -139,7 +139,7 @@ class UnkLightColliState_801E6500 {
     /* Sets the light number chara returns to; -1 only registers chara, with 0 (name inferred). */
     void fn_801EDA60(boost::weak_ptr<CharInfo> chara, int light);
     /* Takes chara out of the colliders of type 1 (name inferred). */
-    void Leave(boost::weak_ptr<CharInfo> chara);
+    void fn_801EDACC(boost::weak_ptr<CharInfo> chara);
 
     /* 0x00 */ LightColliMasterTask *m_task;
     /* 0x04 */ UnkLightColliList_801E6500 m_colliders;

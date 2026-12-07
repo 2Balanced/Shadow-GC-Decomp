@@ -29,7 +29,7 @@ class ControlStick : public ControlWeaponBase {
   public:
     ControlStick(ShadowWeapon *owner, const boost::shared_ptr<Weapon::WeaponBase> &weapon);
     virtual ~ControlStick();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x08 */ boost::shared_ptr<Weapon::WeaponStickBase> m_stick;
 };
@@ -42,11 +42,11 @@ ControlStick::ControlStick(ShadowWeapon *owner, const boost::shared_ptr<Weapon::
 
 ControlStick::~ControlStick() {}
 
-void ControlStick::Update(float) {
+void ControlStick::vf_0x0C(float) {
     if (m_owner->m_flags.Test(0)) {
-        m_stick->SwingHeld();
+        m_stick->vf_0x30();
     } else {
-        m_stick->SwingReleased();
+        m_stick->vf_0x34();
     }
     if (fn_80067894(m_stick.get()) > 0) {
         m_owner->m_flags.Set(4);

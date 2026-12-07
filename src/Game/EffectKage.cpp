@@ -61,9 +61,9 @@ namespace {
 /* The placement of one shadow (struct name inferred); its copies go through fn_8040C148. The
  * conversion from a plain matrix is a member template defined after the class: retail emits it
  * with the unit's late template instances, after the task's constructor. */
-struct KageMatrix : public Mtx34f {
-    template <class M> KageMatrix(const M &matrix);
-    KageMatrix(const KageMatrix &matrix) {
+struct UnkKageMatrix_80356830 : public Mtx34f {
+    template <class M> UnkKageMatrix_80356830(const M &matrix);
+    UnkKageMatrix_80356830(const UnkKageMatrix_80356830 &matrix) {
         fn_80028774(matrix);
     }
 
@@ -79,13 +79,13 @@ class KageTask : public Task {
     virtual void Tick(float dt);
 
     /* The draw callback: one shadow per matrix. */
-    void Draw(RednerDrawArgs &args);
+    void fn_80356718(RednerDrawArgs &args);
     /* Adds a shadow for this frame. */
-    void Add(KageMatrix matrix);
+    void fn_803568C4(UnkKageMatrix_80356830 matrix);
 
     /* 0x28 */ RpClump *m_clump;
     /* 0x2C */ boost::shared_ptr<Render> m_render;
-    /* 0x34 */ std::list<KageMatrix> m_matrices;
+    /* 0x34 */ std::list<UnkKageMatrix_80356830> m_matrices;
     /* 0x40 */ s32 m_state; /* 1 once the model is loaded and the callback registered */
     /* 0x44 */ u32 field_0x44;
 };
@@ -94,7 +94,7 @@ SIZE_ASSERT(KageTask, 0x48);
 // lbl_805F0E44: task
 KageTask *lbl_805F0E44;
 
-template <class M> KageMatrix::KageMatrix(const M &matrix) {
+template <class M> UnkKageMatrix_80356830::UnkKageMatrix_80356830(const M &matrix) {
     fn_80028774(matrix);
 }
 
@@ -113,13 +113,13 @@ KageTask::~KageTask() {
 void KageTask::Tick(float dt) {
     switch (m_state) {
     case 0:
-        if (fn_80078C88()->IsLoaded(12)) {
+        if (fn_80078C88()->fn_8027AAA4(12)) {
             void *loader = fn_800122D4();
-            s32 handle = fn_80078C88()->GetHandle(12);
+            s32 handle = fn_80078C88()->fn_8027AB1C(12);
             m_clump = fn_8001277C(loader, handle, 8);
             if (m_clump != 0) {
                 m_render = fn_8004E24C(fn_80046178()->field_0x18);
-                fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&KageTask::Draw, this, _1));
+                fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&KageTask::fn_80356718, this, _1));
                 m_state++;
             }
         }
@@ -128,13 +128,13 @@ void KageTask::Tick(float dt) {
     m_matrices.clear();
 }
 
-void KageTask::Add(KageMatrix matrix) {
+void KageTask::fn_803568C4(UnkKageMatrix_80356830 matrix) {
     m_matrices.push_back(matrix);
 }
 
-void KageTask::Draw(RednerDrawArgs &args) {
+void KageTask::fn_80356718(RednerDrawArgs &args) {
     RwFrame *frame = m_clump->frame;
-    for (std::list<KageMatrix>::iterator it = m_matrices.begin(); it != m_matrices.end(); it++) {
+    for (std::list<UnkKageMatrix_80356830>::iterator it = m_matrices.begin(); it != m_matrices.end(); it++) {
         frame->modelling = fn_800591F0(&*it);
         fn_8048722C(frame);
         fn_80456BC4(m_clump);
@@ -173,7 +173,7 @@ extern "C" void fn_80356544(const Vec3f *position, const Vec3f *up, const Vec3f 
         fn_8040B884(&matrix, angles.x);
         fn_8040B80C(&matrix, angles.z);
         fn_8040B720(&matrix, size, 0.0f, size * aspect);
-        lbl_805F0E44->Add(matrix);
+        lbl_805F0E44->fn_803568C4(matrix);
     }
 }
 
@@ -196,7 +196,7 @@ extern "C" void fn_80356400(const Vec3f *position, const Vec3f *normal, float si
                         &(const Mtx34f &)fn_8040FD8C(&(const Vec3f &)fn_8040CEE8(&axis), angle));
         }
         fn_8040B720(&matrix, size, 0.0f, size);
-        lbl_805F0E44->Add(matrix);
+        lbl_805F0E44->fn_803568C4(matrix);
     }
 }
 

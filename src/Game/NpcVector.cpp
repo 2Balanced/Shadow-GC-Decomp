@@ -28,10 +28,10 @@ shared_ptr<Player::Behavior::Factory> fn_80295DE4(const shared_ptr<Npc> &npc);
 }
 
 /* The NPC's name, which is also its root task's (name inferred). */
-static const char s_name[] = "Vector";
+static const char lbl_805F6BB8[] = "Vector";
 
 /* The range the constructor sets (name inferred). */
-static const float s_range = NpcValue(9.0f);
+static const float lbl_805EFD18 = NpcValue(9.0f);
 
 namespace Player {
 namespace Npc {
@@ -40,7 +40,7 @@ namespace Vector {
 /* Vector's motion (Game/NpcVectorMotion.cpp; only its maker is declared here). */
 class MotionImpl {
   public:
-    static Task *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static Task *fn_80216934(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 
 class NpcVector : public Npc {
@@ -50,19 +50,19 @@ class NpcVector : public Npc {
     virtual void vf_0x30();
 
     /* Makes Vector and sets it up. */
-    static shared_ptr<Npc> Create();
+    static shared_ptr<Npc> fn_80216614();
 };
 SIZE_ASSERT(NpcVector, 0x294);
 
-shared_ptr<Npc> NpcVector::Create() {
+shared_ptr<Npc> NpcVector::fn_80216614() {
     shared_ptr<Npc> npc = shared_ptr<Npc>(new NpcVector);
     npc->m_self = npc;
     npc->vf_0x30();
     return npc;
 }
 
-NpcVector::NpcVector() : Npc(2, 7, s_name, 2) {
-    SetNpcRange(this, s_range);
+NpcVector::NpcVector() : Npc(2, 7, lbl_805F6BB8, 2) {
+    SetNpcRange(this, lbl_805EFD18);
 }
 
 NpcVector::~NpcVector() {}
@@ -71,14 +71,14 @@ void NpcVector::vf_0x30() {
     shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(m_self.lock());
     m_layerTask = fn_80075E30(fn_801EB304(fn_8001C4F8(), 7), npc);
     m_rootTask = new Task(fn_801EB304(fn_8001C4F8(), 13));
-    m_rootTask->m_name = s_name;
+    m_rootTask->m_name = lbl_805F6BB8;
     fn_800B8310(m_layerTask, m_self);
     PlayerBase::vf_0x30();
     m_target = new NpcTarget(npc);
     new Controller(m_layerTask, npc);
     fn_80094088(m_rootTask, npc);
-    SonicType::SonicTypeExecuter::Create(m_rootTask, npc);
-    MotionImpl::Create(m_rootTask, npc);
+    SonicType::SonicTypeExecuter::fn_80072030(m_rootTask, npc);
+    MotionImpl::fn_80216934(m_rootTask, npc);
     new Attack(m_rootTask, npc);
     new Effect(m_rootTask, npc);
     fn_802DB664(m_rootTask, npc);
@@ -97,7 +97,7 @@ using Player::Npc::Vector::NpcVector;
 
 /* Makes Vector, registers it with the NPCs and starts its control 2 (name inferred). */
 extern "C" weak_ptr<CharInfo> fn_80216154(void) {
-    shared_ptr<Npc> npc = NpcVector::Create();
+    shared_ptr<Npc> npc = NpcVector::fn_80216614();
     if (npc) {
         fn_80074D94(fn_8006F754(), npc);
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));

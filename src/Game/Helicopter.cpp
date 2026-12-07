@@ -310,16 +310,16 @@ class Helicopter : public Gadget {
   public:
     Helicopter(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Helicopter();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F853C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802F7FB4(UnkPlacement_800C9CD0 *owner);
     /* Places the model, the targets and the hang point (name inferred). */
-    void RebuildTransform();
+    void fn_802F7E78();
     /* The two move types (names inferred). */
     void fn_802F7CF8(float dt);
     void fn_802F7C28(float dt);
@@ -333,13 +333,13 @@ class Helicopter : public Gadget {
     /* Catches the player when it touches a skid (name inferred). */
     void fn_802F75F8(ColliDetectArgs &args, bool front);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_802F753C(CharCommand &command);
     /* Lets the hanging character go (name inferred). */
-    void LetGo();
+    void fn_802F7494();
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_802F7378(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ECB78;
 
     /* Member names are inferred. */
     /* 0x30 */ HelicopterParams m_params;
@@ -407,17 +407,17 @@ struct SkidSegment {
 static SkidSegment lbl_80584B9C(&lbl_80584B84);
 static SkidSegment lbl_80584BB4(&lbl_80584B90);
 
-const char *Helicopter::s_taskName = "Helicopter";
+const char *Helicopter::lbl_805ECB78 = "Helicopter";
 
 Helicopter::Helicopter(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_flags2(0), m_hangRotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805ECB78;
     m_chara = fn_8015CD90(0x53, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Helicopter::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&Helicopter::fn_802F753C, this, _1)));
+    fn_802F7FB4(owner);
     m_target = fn_801E7128(m_chara, 0xA800);
     m_frontTarget = fn_801E7128(m_chara, 0x8400);
     m_backTarget = fn_801E7128(m_chara, 0x8400);
@@ -431,7 +431,7 @@ Helicopter::Helicopter(Task *parent, UnkPlacement_800C9CD0 *owner)
     {
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&Helicopter::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&Helicopter::fn_802F7378, this, _1));
         }
     }
     {
@@ -448,7 +448,7 @@ Helicopter::Helicopter(Task *parent, UnkPlacement_800C9CD0 *owner)
         m_backHandle = fn_8015B8C4(back);
         fn_800F5980(m_backHandle.get(), boost::bind(&Helicopter::fn_802F7880, this, _1));
     }
-    RebuildTransform();
+    fn_802F7E78();
     m_particles = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 ref;
@@ -469,11 +469,11 @@ extern "C" void fn_802F8594(void) {
 
 extern "C" void fn_802F8590(void) {}
 
-void Helicopter::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Helicopter::fn_802F853C(UnkPlacement_800C9CD0 *owner) {
     new Helicopter(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void Helicopter::Behave(float dt) {
+void Helicopter::vf_0x10(float dt) {
     if (m_flags2.Test(0)) {
         if (m_particles.get() != 0) {
             fn_80166F88(m_particles.px);
@@ -493,7 +493,7 @@ void Helicopter::Behave(float dt) {
             fn_8015D93C(&debris);
         }
         fn_8000D664(fn_80009548(), 0, 0.7f, 1.6f, 8.0f);
-        LetGo();
+        fn_802F7494();
         m_sound.fn_801D455C();
         fn_801D54F4(fn_80053164(), 0x713C, m_chara.get(), 0, 1);
         fn_800C9AD4(m_owner);
@@ -523,10 +523,10 @@ void Helicopter::Behave(float dt) {
         if (rider.get() != 0) {
             fn_802F78C8(rider);
         } else {
-            LetGo();
+            fn_802F7494();
         }
     }
-    RebuildTransform();
+    fn_802F7E78();
     m_model->fn_80162FB0(dt);
     fn_8015BE9C(m_frontHandle.get(), dt);
     fn_8015BE9C(m_backHandle.get(), dt);
@@ -535,9 +535,9 @@ void Helicopter::Behave(float dt) {
     }
 }
 
-void Helicopter::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void Helicopter::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802F7FB4(owner);
+    fn_802F7E78();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     switch ((s32)m_params.moveType) {
@@ -558,7 +558,7 @@ void Helicopter::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Helicopter::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Helicopter::fn_802F7FB4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_chara->m_rotation.x = 0.0f;
@@ -591,7 +591,7 @@ void Helicopter::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_turnSpeed = 0.0f;
 }
 
-void Helicopter::RebuildTransform() {
+void Helicopter::fn_802F7E78() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -710,7 +710,7 @@ void Helicopter::fn_802F79A4(float dt) {
 
 // fn_802F78C8: hang character
 void Helicopter::fn_802F78C8(boost::shared_ptr<CharInfo> character) {
-    character->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
+    character->vf_0x10(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
 }
 
 // fn_802F78A4: on colli detect front
@@ -756,7 +756,7 @@ void Helicopter::fn_802F75F8(ColliDetectArgs &args, bool front) {
     }
 }
 
-void Helicopter::OnCommand(CharCommand &command) {
+void Helicopter::fn_802F753C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB:
         if (m_flags2.Test(1)) {
@@ -768,13 +768,13 @@ void Helicopter::OnCommand(CharCommand &command) {
         }
         break;
     case 0xC:
-        LetGo();
+        fn_802F7494();
         break;
     }
     command.field_0x4[3] |= 2;
 }
 
-void Helicopter::LetGo() {
+void Helicopter::fn_802F7494() {
     m_flags2.Clear(2);
     m_flags2.Clear(1);
     m_frontHandle->TurnOn();
@@ -791,7 +791,7 @@ bool IsZeroOutOfLine(const Vec3f &vector) {
     return IsZero(vector);
 }
 
-void Helicopter::OnAttack(AttackCallbackParam &param) {
+void Helicopter::fn_802F7378(AttackCallbackParam &param) {
     param.m_result = 5;
     boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock();
     if (attack.get() != 0 && (attack->m_flags & 2) == 0) {
@@ -848,7 +848,7 @@ static GadgetParamDesc lbl_8055A3F0[] = {
 };
 
 GadgetClassDesc lbl_8055A508 = {
-    "Helicopter", fn_802F8594, fn_802F8590, Helicopter::Instantiate, 0, 0, 0xFA2, 1, 0, 10,
+    "Helicopter", fn_802F8594, fn_802F8590, Helicopter::fn_802F853C, 0, 0, 0xFA2, 1, 0, 10,
     lbl_8055A3F0,
 };
 

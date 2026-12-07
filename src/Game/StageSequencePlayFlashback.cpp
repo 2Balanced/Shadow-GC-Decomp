@@ -96,11 +96,11 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_80354270();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_80354240();
     /* Queues the flashbacks of the route (name inferred). */
-    bool Build();
+    bool fn_80353FC8();
 
     /* 0x00 */ boost::shared_ptr<StageBase::Base> m_stage;
     /* 0x08 */ u8 field_0x8[0x8C - 0x8];
@@ -134,14 +134,14 @@ namespace PlayFlashback {
 phaseImpl::phaseImpl() {
     m_skipped = 0;
     lbl_8057D6A0.m_flashback = 1;
-    Build();
+    fn_80353FC8();
 }
 
 phaseImpl::~phaseImpl() {
     lbl_8057D6A0.m_flashback = 0;
 }
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_80354270() {
     if (m_stage && m_stage->Tick() == 1) {
         if (fn_80044E10() == 0 && !m_skipped && fn_80356260(2, 4)) {
             fn_801D560C(fn_80053164(), 0xE004, 0, 0);
@@ -159,7 +159,7 @@ bool phaseImpl::Tick() {
                 char name[0x20];
                 sprintf(name, "E%04d.sfd", entry->m_event);
                 m_stage = boost::shared_ptr<StageBase::Base>(new StageMovie(name));
-                queue->Pop();
+                queue->fn_803546D4();
             } else {
                 fn_800CBBFC(lbl_8057D6A0.field_0x148, 0, 3);
                 m_stage = boost::shared_ptr<StageBase::Base>(new StageManager(entry->m_stageId, 0));
@@ -170,11 +170,11 @@ bool phaseImpl::Tick() {
     return false;
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_80354240() {
     m_stage->vf_0x10();
 }
 
-bool phaseImpl::Build() {
+bool phaseImpl::fn_80353FC8() {
     UnkEvent_8025D41C event;
     UnkRouteInfo_801E515C route;
     UnkFlashbackQueue_803546C0 *queue;
@@ -183,7 +183,7 @@ bool phaseImpl::Build() {
     int routeId = lbl_80584720.m_route;
     fn_801E515C(fn_800BB74C(), &route, routeId);
     queue = &lbl_80584720.m_flashbacks;
-    queue->Clear();
+    queue->fn_8035477C();
     int prev = -1;
     int stage = 5;
     int next;
@@ -198,7 +198,7 @@ bool phaseImpl::Build() {
             UnkFlashbackEntry_803546C0 entry;
             entry.m_event = event.m_movieId;
             entry.m_stageId = event.m_stageId;
-            queue->Push(&entry);
+            queue->fn_80354750(&entry);
         }
         prev = stage;
         if (step >= 7) {
@@ -275,11 +275,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_80354270();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_80354240();
 }
 
 } // namespace PlayFlashback

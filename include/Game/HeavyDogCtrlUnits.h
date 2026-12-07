@@ -93,7 +93,7 @@ class HeavyDogCtrlUnit_CheckMotionAttribute : public HeavyDogCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_CheckMotionAttribute::Tick(dt);
     }
-    virtual void OnAttribute(u16 attribute, int value);
+    virtual void vf_0x10(u16 attribute, int value);
 };
 
 /* HeavyDogCtrlUnit_CheckLauncherNum (vtable at 0x80548E04): plays sound when a launcher is
@@ -162,7 +162,7 @@ class HeavyDogCtrlUnit_RocketLauncher : public HeavyDogCtrlUnit,
     HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarParam *param, int motion);
     virtual ~HeavyDogCtrlUnit_RocketLauncher();
     virtual int Tick(float dt);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual void OnMotion(_stMtnCallbackParam &param);
 
     /* 0x14 */ float m_dt;
@@ -194,7 +194,7 @@ class HeavyDogCtrlUnit_AttackCallbackCanopy : public HeavyDogCtrlUnit_AttackCall
         : BossCtrlUnit(param), HeavyDogCtrlUnit_AttackCallback(param, index) {}
     virtual ~HeavyDogCtrlUnit_AttackCallbackCanopy() {}
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 class HeavyDogCtrlUnit_AttackCallbackBody : public HeavyDogCtrlUnit_AttackCallback {
@@ -203,7 +203,7 @@ class HeavyDogCtrlUnit_AttackCallbackBody : public HeavyDogCtrlUnit_AttackCallba
         : BossCtrlUnit(param), HeavyDogCtrlUnit_AttackCallback(param, index) {}
     virtual ~HeavyDogCtrlUnit_AttackCallbackBody() {}
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 /* HeavyDogCtrlUnit_GetStatus (vtable at 0x80549054): follows the player. */

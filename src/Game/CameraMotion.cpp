@@ -129,7 +129,7 @@ extern "C" void fn_8000F8B4(u32 *header) {
 }
 
 /* The view window of view angles: the tangents of their halves. */
-extern "C" void fn_8000F860(Vec2f *out, const Vec2f *angles) {
+extern "C" void fn_8000F860(UnkVec2f_8000A9E8 *out, const UnkVec2f_8000A9E8 *angles) {
     out->x = fn_8000F3D4(0.5f * angles->x);
     out->y = fn_8000F3D4(0.5f * angles->y);
 }

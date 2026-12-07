@@ -38,24 +38,24 @@ class WeaponVacuumBase : public WeaponBase {
     WeaponVacuumBase(const boost::weak_ptr<CharInfo> &owner, int type);
     virtual ~WeaponVacuumBase() {}
     /* Places the weapon and its model (0x80239EF0). */
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
     /* Updates the model and latches the counters (0x80239EA4). */
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
     /* Starts and stops pulling (flag bits 0 and 1; 0x80239CEC and 0x80239CAC). */
-    virtual void StartVacuum();
-    virtual void StopVacuum();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
     /* Add count to the counters at 0x4C and 0x54 (0x80239C9C and 0x80239C8C). */
     virtual void vf_0x38(int count);
     virtual void vf_0x3C(int count);
     /* Lets the object go with velocity added to its motion (0x80239A34). */
-    virtual void LetGo(const Vec3f &velocity);
+    virtual void vf_0x40(const Vec3f &velocity);
     /* The muzzle matrix. */
-    virtual const Mtx34f *GetMuzzle() = 0;
+    virtual const Mtx34f *vf_0x44() = 0;
     /* Takes the ammo left (Player::Shadow's vacuum control passes it; behaviour inferred). */
     virtual void vf_0x48(int ammo) {}
 
     /* The nearest target within range in front of the muzzle (0x80239604). */
-    boost::weak_ptr<Target> FindTarget(float range);
+    boost::weak_ptr<Target> fn_80239604(float range);
     /* Sets or clears flag bit 2 (0x80239D8C). */
     void fn_80239D8C(bool set);
     /* The counter latched from 0x4C (0x80239DCC). */

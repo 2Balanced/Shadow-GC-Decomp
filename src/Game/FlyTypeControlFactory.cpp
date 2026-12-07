@@ -32,7 +32,7 @@ class FlyTypeControlFactory : public Control::Factory {
   public:
     FlyTypeControlFactory(const shared_ptr<Npc> &npc);
     virtual ~FlyTypeControlFactory();
-    virtual shared_ptr<ControlBase> Create(int id);
+    virtual shared_ptr<ControlBase> vf_0x0C(int id);
 
     /* 0x4 */ shared_ptr<Npc> m_npc;
 };
@@ -42,7 +42,7 @@ FlyTypeControlFactory::FlyTypeControlFactory(const shared_ptr<Npc> &npc) : m_npc
 
 FlyTypeControlFactory::~FlyTypeControlFactory() {}
 
-shared_ptr<ControlBase> FlyTypeControlFactory::Create(int id) {
+shared_ptr<ControlBase> FlyTypeControlFactory::vf_0x0C(int id) {
     shared_ptr<ControlBase> control;
     switch (id) {
     case 0:

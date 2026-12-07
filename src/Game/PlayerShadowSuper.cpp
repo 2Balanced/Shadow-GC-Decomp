@@ -212,7 +212,7 @@ class Super : public Task {
     virtual void Tick(float dt);
 
     /* Ends Super Shadow: the models fade out, then the task ends. */
-    void Finish();
+    void fn_8027E0D8();
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;
     /* 0x2C */ u32 pad_0x2C; /* the allocation is 0x30 bytes */
@@ -224,17 +224,17 @@ class Super::Impl {
   public:
     Impl(const boost::shared_ptr<PlayerBase> &player);
     ~Impl();
-    bool Update(float dt);
-    void Load();
-    void ResetFade();
-    void FadeOut(float dt);
+    bool fn_8027EEA8(float dt);
+    void fn_8027EE1C();
+    void fn_8027EDD8();
+    void fn_8027ED60(float dt);
     void fn_8027EB78();
     void fn_8027EAA0();
-    void UpdateModels(float dt);
-    void UpdateVisibility();
+    void fn_8027E70C(float dt);
+    void fn_8027E59C();
     void fn_8027E4E0();
     void fn_8027E3E0();
-    void AddToWorld(RpClump *clump);
+    void fn_8027E358(RpClump *clump);
 
     /* 0x00 */ Super **m_slot;
     /* 0x04 */ boost::shared_ptr<PlayerBase> m_player;
@@ -273,7 +273,7 @@ namespace Shadow {
 Super::Impl::Impl(const boost::shared_ptr<PlayerBase> &player) : m_player(player) {
     fn_80027D5C(&m_fade);
     m_hidden = false;
-    fn_80078C88()->Load(0xE);
+    fn_80078C88()->fn_8027AA78(0xE);
     fn_801D2DE8(2);
     int i;
     for (i = 0; i < 4; i++) {
@@ -298,7 +298,7 @@ Super::Impl::Impl(const boost::shared_ptr<PlayerBase> &player) : m_player(player
     fn_80079334(m_player.get(), true);
     {
         boost::weak_ptr<CharInfo> owner = Ref(fn_800AADA4(m_player->m_charaSlots, 1));
-        m_player->m_weapon->GiveWeapon(fn_802F0740(owner), 999);
+        m_player->m_weapon->vf_0x14(fn_802F0740(owner), 999);
         fn_80076CA8(m_player->m_stateBits, 0x33);
     }
     m_state = 0;
@@ -306,45 +306,45 @@ Super::Impl::Impl(const boost::shared_ptr<PlayerBase> &player) : m_player(player
 
 Super::Impl::~Impl() {
     fn_8027EAA0();
-    fn_80078C88()->Unload(0xE);
+    fn_80078C88()->fn_8027AA4C(0xE);
     fn_801D2D14(2);
 }
 
-bool Super::Impl::Update(float dt) {
+bool Super::Impl::fn_8027EEA8(float dt) {
     switch (m_state) {
     case 0:
-        Load();
+        fn_8027EE1C();
         break;
     case 1:
-        ResetFade();
+        fn_8027EDD8();
         break;
     case 2:
-        FadeOut(dt);
+        fn_8027ED60(dt);
         if (m_alpha <= 0.0f) {
             fn_8027E3E0();
             return false;
         }
         break;
     }
-    UpdateModels(dt);
-    UpdateVisibility();
+    fn_8027E70C(dt);
+    fn_8027E59C();
     return true;
 }
 
-void Super::Impl::Load() {
-    if (fn_80078C88()->IsLoaded(0xE)) {
+void Super::Impl::fn_8027EE1C() {
+    if (fn_80078C88()->fn_8027AAA4(0xE)) {
         fn_8027EB78();
         m_state = 1;
         if (m_player->m_motion) {
             void *loader = fn_800122D4();
-            s32 handle = fn_80078C88()->GetHandle(0xE);
+            s32 handle = fn_80078C88()->fn_8027AB1C(0xE);
             PlayerBase *player = m_player.get();
             player->m_motion->field_0x3E4 = fn_80012608(loader, handle, 0xE);
         }
     }
 }
 
-void Super::Impl::ResetFade() {
+void Super::Impl::fn_8027EDD8() {
     m_alpha = 1.0f;
     m_fade.m_color[3] = m_alpha;
     if (m_player->m_motion) {
@@ -352,7 +352,7 @@ void Super::Impl::ResetFade() {
     }
 }
 
-void Super::Impl::FadeOut(float dt) {
+void Super::Impl::fn_8027ED60(float dt) {
     m_alpha -= dt / 0.3f;
     m_alpha = *fn_80070494(&m_alpha, &lbl_805EAC98);
     m_fade.m_color[3] = m_alpha;
@@ -364,7 +364,7 @@ void Super::Impl::FadeOut(float dt) {
 // fn_8027EB78: create models
 void Super::Impl::fn_8027EB78() {
     void *loader = fn_800122D4();
-    s32 handle = fn_80078C88()->GetHandle(0xE);
+    s32 handle = fn_80078C88()->fn_8027AB1C(0xE);
     if (m_player->m_motion) {
         _stMtnPlayWork *works[4];
         works[1] = works[0] = fn_800AA758(m_player->m_motion);
@@ -467,7 +467,7 @@ inline RwMatrix ToRwMatrix(const Mtx34f *node) {
     return matrix;
 }
 
-void Super::Impl::UpdateModels(float dt) {
+void Super::Impl::fn_8027E70C(float dt) {
     int i;
     for (i = 0; i < 4; i++) {
         if (m_parts[i]) {
@@ -506,8 +506,8 @@ void Super::Impl::UpdateModels(float dt) {
     }
 }
 
-void Super::Impl::UpdateVisibility() {
-    if (m_player->IsWeaponHidden()) {
+void Super::Impl::fn_8027E59C() {
+    if (m_player->vf_0x3C()) {
         if (!m_hidden) {
             m_hidden = true;
             for (int i = 0; i < 4; i++) {
@@ -547,17 +547,17 @@ void Super::Impl::fn_8027E4E0() {
     int i;
     for (i = 0; i < 4; i++) {
         if (m_parts[i]) {
-            AddToWorld(m_parts[i]->m_clump);
+            fn_8027E358(m_parts[i]->m_clump);
         }
     }
     for (i = 0; i < 2; i++) {
         if (m_nodeModels[i]) {
-            AddToWorld(m_nodeModels[i]);
+            fn_8027E358(m_nodeModels[i]);
         }
     }
     for (i = 0; i < 5; i++) {
         if (m_models[i]) {
-            AddToWorld(m_models[i]);
+            fn_8027E358(m_models[i]);
         }
     }
 }
@@ -582,7 +582,7 @@ void Super::Impl::fn_8027E3E0() {
     }
 }
 
-void Super::Impl::AddToWorld(RpClump *clump) {
+void Super::Impl::fn_8027E358(RpClump *clump) {
     if (clump) {
         int area = fn_80169350(fn_80169364(clump));
         fn_8003A840(area);
@@ -615,12 +615,12 @@ Super::~Super() {
 }
 
 void Super::Tick(float dt) {
-    if (!m_impl->Update(dt)) {
+    if (!m_impl->fn_8027EEA8(dt)) {
         m_flags |= 1;
     }
 }
 
-void Super::Finish() {
+void Super::fn_8027E0D8() {
     if (m_impl->m_slot) {
         *m_impl->m_slot = 0;
         m_impl->m_slot = 0;

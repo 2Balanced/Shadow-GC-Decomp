@@ -77,7 +77,7 @@ class Executer : public Task {
     virtual void Tick(float dt);
 
     /* Makes the boss's body, health gauge and camera control (name inferred). */
-    void Start();
+    void fn_802DA06C();
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;
     /* 0x2C */ u32 field_0x2C; /* never touched (size from the allocation) */
@@ -131,8 +131,8 @@ class BehaviorBase {
     virtual ~BehaviorBase();
     /* The executer starts a behavior with the id of the behavior before it and the arguments it
      * was switched with (see fn_802DA29C), and ends it with the id of the next one. */
-    virtual void Begin(int previous, const InitializeArgs &args) = 0;
-    virtual void End(int next) = 0;
+    virtual void vf_0x0C(int previous, const InitializeArgs &args) = 0;
+    virtual void vf_0x10(int next) = 0;
     virtual void Tick(float dt) = 0;
 
     /* The behavior's id (name inferred). */
@@ -201,7 +201,7 @@ class PartsBase {
     PartsBase(PartsBase *parent, const char *name, const boost::shared_ptr<Diablon> &owner);
     virtual ~PartsBase();
     virtual void Tick(float dt);               /* 0x802D5F1C */
-    virtual void OnAction(const Action &action); /* 0x802D5F20 */
+    virtual void vf_0x10(const Action &action); /* 0x802D5F20 */
 
     /* Passes action to every part below this one (0x802D5F24), and ticks them, deleting those
      * that finished (0x802D5FB0) (names inferred). */
@@ -251,15 +251,15 @@ class ModelBase : public PartsBase {
     virtual void Tick(float dt);
 
     u32 *fn_802DA7AC();                     /* 0x802DA7AC */
-    const Mtx34f *GetNodeMatrix(int index);   /* 0x802DA7B8 */
+    const Mtx34f *fn_802DA7B8(int index);   /* 0x802DA7B8 */
     void fn_802DA7DC(const Mtx34f *matrix); /* 0x802DA7DC */
     const Mtx34f *fn_802DA7E8();          /* 0x802DA7E8 */
-    void *GetMotion();                        /* 0x802DA7F4 */
+    void *fn_802DA7F4();                        /* 0x802DA7F4 */
     int fn_802DA800();                     /* 0x802DA800 */
     void fn_802DA80C(float speed);         /* 0x802DA80C */
-    void PlayMotions(int motion, int next, float blend); /* 0x802DA838 */
-    void SetMotionNode(int node, int motion); /* 0x802DA85C */
-    void PlayMotion(int motion, float blend); /* 0x802DA880 */
+    void fn_802DA838(int motion, int next, float blend); /* 0x802DA838 */
+    void fn_802DA85C(int node, int motion); /* 0x802DA85C */
+    void fn_802DA880(int motion, float blend); /* 0x802DA880 */
 
     /* 0x24 */ boost::scoped_ptr<UnkModel_802DB4D0> m_model;
 };
@@ -268,7 +268,7 @@ SIZE_ASSERT(ModelBase, 0x28);
 } // namespace Parts
 
 /* The boss's tuning values (struct name unknown; the tables are in Game/DiablonParam.cpp). */
-struct DiablonParams {
+struct UnkDiablonParams_802D9B18 {
     /* 0x00 */ s32 field_0x0;
     /* 0x04 */ float field_0x4;
     /* 0x08 */ float m_barrierDownTime; /* how long the barrier stays down once flag 3 is set (inferred) */
@@ -325,12 +325,12 @@ struct DiablonParams {
     /* 0xDC */ float field_0xDC;
     /* 0xE0 */ float field_0xE0;
 };
-SIZE_ASSERT(DiablonParams, 0xE4);
+SIZE_ASSERT(UnkDiablonParams_802D9B18, 0xE4);
 
 /* The tuning tables of the boss's stages (Game/DiablonParam.cpp). */
-extern DiablonParams lbl_80558710;
-extern DiablonParams lbl_805587F4;
-extern DiablonParams lbl_805588D8;
+extern UnkDiablonParams_802D9B18 lbl_80558710;
+extern UnkDiablonParams_802D9B18 lbl_805587F4;
+extern UnkDiablonParams_802D9B18 lbl_805588D8;
 
 /* Diablon (class name from RTTI; vtable 0x80558C54, Game/Diablon.cpp): the boss's character
  * info. Its methods that other units call keep their fn_ names (see the end of this header). */
@@ -338,11 +338,11 @@ class Diablon : public CharInfo {
   public:
     Diablon();
     virtual ~Diablon();
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
 
     /* Makes the boss and its tasks (names inferred). */
-    static boost::shared_ptr<Diablon> Create(Task *parent, int cameraSlot, DiablonParams *params);
-    void Setup(Task *parent);
+    static boost::shared_ptr<Diablon> fn_802D9B18(Task *parent, int cameraSlot, UnkDiablonParams_802D9B18 *params);
+    void fn_802D9A34(Task *parent);
 
     /* 0x64 */ Controller *m_controller; /* set while its controller exists */
     /* 0x68 */ Executer *m_executer;
@@ -353,7 +353,7 @@ class Diablon : public CharInfo {
     /* 0x80 */ Parts::PartsBase *m_rootPart; /* the root of the parts tree (the executer's) */
     /* 0x84 */ s32 m_cameraSlot; /* the resource slot of the boss's camera paths (name inferred) */
     /* 0x88 */ UnkBitFlags_802D4ED4<32> m_flags;
-    /* 0x8C */ DiablonParams *m_params;
+    /* 0x8C */ UnkDiablonParams_802D9B18 *m_params;
     /* 0x90 */ boost::weak_ptr<Diablon> m_self;
     /* 0x98 */ UnkClumpFade_80027D5C m_fade; /* passed with the controller when the boss is hit */
     /* 0xC4 */ boost::shared_ptr<CharCommandUnit> m_commandUnit;
@@ -371,7 +371,7 @@ class DiablonDesireBase : public Boss::Desire::DesireBase {
   public:
     DiablonDesireBase(const boost::shared_ptr<Diablon> &owner, const char *name, int arg);
     virtual ~DiablonDesireBase();
-    virtual void Begin(); /* 0x802D5E5C */
+    virtual void vf_0x10(); /* 0x802D5E5C */
 
     /* 0x14 */ boost::shared_ptr<Diablon> m_owner;
 };

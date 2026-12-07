@@ -33,7 +33,7 @@ Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 void fn_8000B21C(u32 *flags, const u32 *source);
 bool fn_8000B044(float value);
 void fn_8000AF74(CameraAdjust *adjust, const CameraState *from, CameraMode *mode);
-void fn_8000AF60(CameraState *state, const Vec2f *window);
+void fn_8000AF60(CameraState *state, const UnkVec2f_8000A9E8 *window);
 const CameraState *fn_8000ADD0(CameraAdjust *adjust, CameraMode *mode, float dt);
 void fn_8000AD90(CameraAdjust *adjust, CameraMode *mode);
 bool fn_8000AD08(const Vec3f *a, const Vec3f *b);
@@ -54,7 +54,7 @@ inline bool IsZero(const Vec3f &v) {
 }
 
 /* The view window of a placement (a mode starts with a placement). */
-#define WINDOW(state) (*reinterpret_cast<Vec2f *>((state).field_0x1C))
+#define WINDOW(state) (*reinterpret_cast<UnkVec2f_8000A9E8 *>((state).field_0x1C))
 /* Copied whole as two words by the placement's assignment. */
 struct UnkCameraWindow_8000B074 {
     u32 m_words[2];
@@ -118,10 +118,10 @@ void fn_8000AF74(CameraAdjust *adjust, const CameraState *from, CameraMode *mode
     if (fn_8000B044(adjust->m_blend.field_0x4) || adjust->m_blend.field_0x4 <= 0.0f) {
         adjust->m_lookStatus = 2;
     }
-    adjust->Start(from, mode);
+    adjust->vf_0x0C(from, mode);
 }
 
-void fn_8000AF60(CameraState *state, const Vec2f *window) {
+void fn_8000AF60(CameraState *state, const UnkVec2f_8000A9E8 *window) {
     WINDOW(*state).x = window->x;
     WINDOW(*state).y = window->y;
 }
@@ -134,13 +134,13 @@ const CameraState *fn_8000ADD0(CameraAdjust *adjust, CameraMode *mode, float dt)
     int eyeDone = false;
     int lookDone = false;
     if (adjust->m_eyeStatus == 1) {
-        adjust->m_eyeRate = adjust->GetEyeRate(adjust->m_time, adjust->m_blend.m_time);
+        adjust->m_eyeRate = adjust->vf_0x14(adjust->m_time, adjust->m_blend.m_time);
         if (adjust->m_time > adjust->m_blend.m_time) {
             eyeDone = true;
             adjust->m_eyeRate = 1.0f;
         }
         fn_8000ABA8(adjust, mode);
-        adjust->UpdateEye(mode, dt);
+        adjust->vf_0x10(mode, dt);
         if (eyeDone) {
             adjust->m_eyeStatus = 2;
         }
@@ -170,7 +170,7 @@ namespace SonicteamUSA {
 namespace System {
 namespace Camera {
 
-float CameraAdjust::GetEyeRate(float time, float duration) {
+float CameraAdjust::vf_0x14(float time, float duration) {
     return time / duration;
 }
 

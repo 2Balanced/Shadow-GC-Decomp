@@ -36,19 +36,19 @@ struct UnkScore {
 SIZE_ASSERT(UnkScore, 0xC);
 
 /* A checkpoint; its rotation starts at zero. */
-struct UnkCheckpoint {
-    UnkCheckpoint() : m_rotation(0.0f, 0.0f, 0.0f) {}
+struct UnkCheckpoint_80178DE4 {
+    UnkCheckpoint_80178DE4() : m_rotation(0.0f, 0.0f, 0.0f) {}
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_rotation;
     /* 0x18 */ u8 m_valid;
 };
-SIZE_ASSERT(UnkCheckpoint, 0x1C);
+SIZE_ASSERT(UnkCheckpoint_80178DE4, 0x1C);
 
 /* The checkpoints of both players. Retail keeps the constructor out of line; the call of an
  * (empty) inline function does that under GC/2.7, whose inliner otherwise expands it. */
-struct UnkCheckpoints {
-    UnkCheckpoints() {
+struct UnkCheckpoints_80178D9C {
+    UnkCheckpoints_80178D9C() {
         Init();
     }
     void Init() {}
@@ -56,9 +56,9 @@ struct UnkCheckpoints {
     /* 0x000 */ s32 m_last;
     /* 0x004 */ s32 m_frame;
     /* 0x008 */ float m_time;
-    /* 0x00C */ UnkCheckpoint m_points[2][32];
+    /* 0x00C */ UnkCheckpoint_80178DE4 m_points[2][32];
 };
-SIZE_ASSERT(UnkCheckpoints, 0x70C);
+SIZE_ASSERT(UnkCheckpoints_80178D9C, 0x70C);
 
 struct UnkCounters {
     /* 0x00 */ s32 m_counts[3];
@@ -93,7 +93,7 @@ struct UnkObject_80079808 {
         return 0;
     }
 
-    /* 0x000 */ UnkCheckpoints m_checkpoints;
+    /* 0x000 */ UnkCheckpoints_80178D9C m_checkpoints;
     /* 0x70C */ UnkScore m_scores[2];
     /* 0x724 */ u32 field_0x724;
     /* 0x728 */ UnkPlayerRecord_80178B5C m_records[2];
@@ -105,7 +105,7 @@ extern "C" {
 extern const float lbl_805F4BF0[2];
 void fn_8016F674(UnkFloatPair *pair, float value);
 void fn_8016F62C(UnkCounters *counters);
-void fn_8016F4E8(UnkCheckpoints *points);
+void fn_8016F4E8(UnkCheckpoints_80178D9C *points);
 void fn_8016F2DC(s32 *rings);
 int fn_8016F288(s32 *rings, int count);
 void fn_8016F1C8(UnkScore *scores, int max);

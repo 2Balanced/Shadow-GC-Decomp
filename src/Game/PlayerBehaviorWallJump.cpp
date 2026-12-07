@@ -101,20 +101,20 @@ class WallJump : public Behavior {
     WallJump(const boost::shared_ptr<PlayerBase> &player);
     virtual ~WallJump();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800924B8(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800924B4();
 
-    void OnCollision(CollisionEventArgs &args);
+    void fn_80092500(CollisionEventArgs &args);
     bool fn_800925FC(const Vec3f *from, const Vec3f *offset);
     bool fn_80092694(const Vec3f &normal, const Vec3f &direction);
 
-    static const char *s_name;
+    static const char *lbl_805E4550;
 
     /* 0x1C */ Vec3f m_direction;    /* the jump's direction */
     /* 0x28 */ Vec3f m_lastVelocity; /* the player's velocity at the end of the last frame */
@@ -123,9 +123,9 @@ class WallJump : public Behavior {
 };
 SIZE_ASSERT(WallJump, 0x3C);
 
-const char *WallJump::s_name = "WallJump";
+const char *WallJump::lbl_805E4550 = "WallJump";
 
-WallJump::WallJump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x10) {}
+WallJump::WallJump(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4550, 0x10) {}
 
 WallJump::~WallJump() {}
 
@@ -135,10 +135,10 @@ bool WallJump::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void WallJump::Enter(int prevId, const InitializeArgs &args) {
+void WallJump::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsWallJump *jump = dynamic_cast<const InitializeArgsWallJump *>(&args);
     PlayerCollisionEventCallback(m_player.get()) =
-        CollisionEventCallback(boost::bind(&WallJump::OnCollision, this, _1));
+        CollisionEventCallback(boost::bind(&WallJump::fn_80092500, this, _1));
     m_player.get()->m_motion->vf_0x10(0x10, 10.0f);
     fn_800091D0(&m_direction, reinterpret_cast<const Vec3f *>(&jump->m_direction));
     field_0x34 = 0;
@@ -152,17 +152,17 @@ void WallJump::Enter(int prevId, const InitializeArgs &args) {
         m_time = 0.75f;
         fn_800091D0(&m_player.px->field_0x18, &(const Vec3f &)fn_8040CDA8(&m_direction, 60.0f));
     }
-    m_player.get()->m_sound->StopVoice(3);
+    m_player.get()->m_sound->vf_0x14(3);
 }
 
-void WallJump::Leave(int nextId) {
+void WallJump::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 5);
-    PlayerCollisionEventCallback(m_player.get()).Clear();
+    PlayerCollisionEventCallback(m_player.get()).fn_800858B0();
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
 }
 
-void WallJump::Update(float dt) {
+void WallJump::vf_0x1C(float dt) {
     m_time -= dt;
     if (m_time < 0.0f) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
@@ -209,7 +209,7 @@ bool WallJump::fn_800925FC(const Vec3f *from, const Vec3f *offset) {
     return attributes & lbl_805E4514;
 }
 
-void WallJump::OnCollision(CollisionEventArgs &args) {
+void WallJump::fn_80092500(CollisionEventArgs &args) {
     UnkColliContactNode_800587A0 *contact = args.m_contact;
     void *object = contact->m_object;
     /* The attributes as GetAttributes reads them, written out (as the game colours the
@@ -229,15 +229,15 @@ void WallJump::OnCollision(CollisionEventArgs &args) {
     }
 }
 
-Behavior *WallJump::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *WallJump::fn_800924B8(const boost::shared_ptr<PlayerBase> &player) {
     return new WallJump(player);
 }
 
-void WallJump::Release() {}
+void WallJump::fn_800924B4() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds WallJump by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B13DC = {
-    Player::Behavior::WallJump::Create, Player::Behavior::WallJump::Release, 0};
+    Player::Behavior::WallJump::fn_800924B8, Player::Behavior::WallJump::fn_800924B4, 0};

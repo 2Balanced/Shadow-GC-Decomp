@@ -230,7 +230,7 @@ class BlackDoomModeCtrlUnit_ATK_DISK : public BlackDoomCtrlUnit {
         fn_804165D8(m_owner->m_motion, 0, -1, -1);
         fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 1);
         fn_80416148(m_owner->m_motion, 0, 10.0f);
-        UpdatePositions();
+        fn_80284BE4();
         boost::shared_ptr<EffectElement> effect;
         for (int i = 0; i < 2; i++) {
             m_effects[i] = fn_800A31F0()->Launch(m_owner->m_effects, 6);
@@ -259,7 +259,7 @@ class BlackDoomModeCtrlUnit_ATK_DISK : public BlackDoomCtrlUnit {
     virtual int Tick(float dt);
 
     /* Places the disks at the boss's hands (name inferred). */
-    void UpdatePositions() {
+    void fn_80284BE4() {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
         fn_8040B59C(&matrix, &m_owner->m_chara->m_position);
@@ -291,7 +291,7 @@ class BlackDoomModeCtrlUnit_ATK_METEOR : public BlackDoomCtrlUnit {
         fn_804165D8(m_owner->m_motion, 0, -1, -1);
         fn_80417568(m_owner->m_motion, m_owner->m_motionBase + 3);
         fn_80416148(m_owner->m_motion, 0, 10.0f);
-        UpdatePositions();
+        fn_802847CC();
         m_owner->m_attribute = 0;
         m_count = 5;
         m_index = 5.0f * fn_8040EE90();
@@ -314,7 +314,7 @@ class BlackDoomModeCtrlUnit_ATK_METEOR : public BlackDoomCtrlUnit {
     virtual int Tick(float dt);
 
     /* Places the meteors around the boss (name inferred). */
-    void UpdatePositions() {
+    void fn_802847CC() {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
         fn_8040B59C(&matrix, &m_owner->m_chara->m_position);
@@ -606,7 +606,7 @@ BlackDoomModeCtrlUnit_ATK_METEOR::~BlackDoomModeCtrlUnit_ATK_METEOR() {
 
 int BlackDoomModeCtrlUnit_ATK_METEOR::Tick(float dt) {
     m_time -= dt;
-    UpdatePositions();
+    fn_802847CC();
     if (m_playing) {
         fn_801D53C4(fn_80053164(), 0x8031, m_owner->m_chara, this, 3, 0, 3);
     }
@@ -659,7 +659,7 @@ BlackDoomModeCtrlUnit_ATK_DISK::~BlackDoomModeCtrlUnit_ATK_DISK() {
 }
 
 int BlackDoomModeCtrlUnit_ATK_DISK::Tick(float dt) {
-    UpdatePositions();
+    fn_80284BE4();
     fn_801D53C4(fn_80053164(), 0x8031, m_owner->m_chara, this, 3, 0, 3);
     if (m_owner->m_attribute) {
         Vec3f velocity;
@@ -888,7 +888,7 @@ int BlackDoomModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *BlackDoomModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *BlackDoomModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     default:

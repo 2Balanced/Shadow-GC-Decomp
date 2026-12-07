@@ -64,12 +64,12 @@ WeaponVacuumBase::WeaponVacuumBase(const boost::weak_ptr<CharInfo> &owner, int t
     field_0x54 = 0;
 }
 
-void WeaponVacuumBase::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void WeaponVacuumBase::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void WeaponVacuumBase::Tick(float dt) {
+void WeaponVacuumBase::vf_0x10(float dt) {
     m_model->fn_800632A0(dt);
     field_0x48 = field_0x4C;
     field_0x4C = 0;
@@ -95,7 +95,7 @@ bool WeaponVacuumBase::fn_80239DD4() {
         return false;
     }
     boost::shared_ptr<VacuumObject> object = m_object.lock();
-    return fn_80014E34(object->GetFlags(), 0);
+    return fn_80014E34(object->fn_802380B8(), 0);
 }
 
 s32 WeaponVacuumBase::fn_80239DCC() {
@@ -110,7 +110,7 @@ void WeaponVacuumBase::fn_80239D8C(bool set) {
     }
 }
 
-void WeaponVacuumBase::StartVacuum() {
+void WeaponVacuumBase::vf_0x30() {
     fn_80014E1C(&m_flags.m_bits, 0);
     boost::shared_ptr<CharInfo> owner = fn_80065034(this).lock();
     if (owner && owner->field_0x5C != 1) {
@@ -118,7 +118,7 @@ void WeaponVacuumBase::StartVacuum() {
     }
 }
 
-void WeaponVacuumBase::StopVacuum() {
+void WeaponVacuumBase::vf_0x34() {
     fn_8006127C(&m_flags.m_bits, 0);
     fn_8006127C(&m_flags.m_bits, 1);
 }
@@ -136,7 +136,7 @@ void WeaponVacuumBase::fn_80239C28(const boost::weak_ptr<VacuumObject> &object) 
     m_object = object;
 }
 
-void WeaponVacuumBase::LetGo(const Vec3f &velocity) {
+void WeaponVacuumBase::vf_0x40(const Vec3f &velocity) {
     if (!m_object.expired()) {
         boost::shared_ptr<VacuumObject> object = m_object.lock();
         Mtx34f muzzle;
@@ -149,7 +149,7 @@ void WeaponVacuumBase::LetGo(const Vec3f &velocity) {
     }
 }
 
-boost::weak_ptr<Target> WeaponVacuumBase::FindTarget(float range) {
+boost::weak_ptr<Target> WeaponVacuumBase::fn_80239604(float range) {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));

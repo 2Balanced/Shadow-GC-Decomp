@@ -202,8 +202,8 @@ void fn_8004AD5C(OneFileReadCallback callback, u32 size, void *arg);
 Task *lbl_805EE190;
 s32 lbl_805EE194;
 
-template <class T> class TOneFileAsyncManagerT;
-typedef TOneFileAsyncManagerT<Task> TOneFileAsyncManager;
+template <class T> class UnkTOneFileAsyncManagerT_8004B114;
+typedef UnkTOneFileAsyncManagerT_8004B114<Task> TOneFileAsyncManager;
 
 extern "C" {
 TOneFileAsyncManager *fn_8004B13C(void);
@@ -211,9 +211,9 @@ bool fn_8004D4D4(TOneFileAsyncManager *manager);
 }
 
 /* The reads running in the background. */
-template <class T> class TOneFileAsyncManagerT {
+template <class T> class UnkTOneFileAsyncManagerT_8004B114 {
   public:
-    TOneFileAsyncManagerT();
+    UnkTOneFileAsyncManagerT_8004B114();
 
     int Count() {
         return m_tasks.size();
@@ -222,7 +222,7 @@ template <class T> class TOneFileAsyncManagerT {
     bool Add(T *task, UnkOneFile_8004CFB0 *file, int index);
     bool Remove(T *task);
 
-    static TOneFileAsyncManagerT *s_cached;
+    static UnkTOneFileAsyncManagerT_8004B114 *s_cached;
     // lbl_805EE1A0: busy
     static bool lbl_805EE1A0;
     /* The name of the tasks listed. */
@@ -255,14 +255,14 @@ template <class T> struct UnkManagerCopies_8004B13C {
 };
 template struct UnkManagerCopies_8004B13C<TOneFileAsyncManager>;
 
-template <class T> const char *TOneFileAsyncManagerT<T>::s_taskName = "TOneFileAsync";
+template <class T> const char *UnkTOneFileAsyncManagerT_8004B114<T>::s_taskName = "TOneFileAsync";
 
-template <class T> TOneFileAsyncManagerT<T>::TOneFileAsyncManagerT() {
+template <class T> UnkTOneFileAsyncManagerT_8004B114<T>::UnkTOneFileAsyncManagerT_8004B114() {
     m_tasks.reserve(0x80);
     m_tasks.clear();
 }
 
-template <class T> bool TOneFileAsyncManagerT<T>::Add(T *task, UnkOneFile_8004CFB0 *file, int index) {
+template <class T> bool UnkTOneFileAsyncManagerT_8004B114<T>::Add(T *task, UnkOneFile_8004CFB0 *file, int index) {
     lbl_805EE1A0 = true;
     if (fn_8004D4D4(this)) {
         fn_8025D1C4(fn_80014B90(), this, 1, "TOneFileAsyncManager");
@@ -279,7 +279,7 @@ template <class T> bool TOneFileAsyncManagerT<T>::Add(T *task, UnkOneFile_8004CF
     return true;
 }
 
-template <class T> bool TOneFileAsyncManagerT<T>::Remove(T *task) {
+template <class T> bool UnkTOneFileAsyncManagerT_8004B114<T>::Remove(T *task) {
     lbl_805EE1A0 = true;
     for (T **it = m_tasks.begin(); it != m_tasks.end(); it++) {
         if (*it == task) {

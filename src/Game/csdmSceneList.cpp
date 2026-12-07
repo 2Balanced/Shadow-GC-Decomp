@@ -35,8 +35,8 @@
 namespace Chao {
 namespace CSD {
 
-void CSceneList::Add(const RCPtr<CScene> &scene) {
-    m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->GetOwner(), scene));
+void CSceneList::fn_8036F4F0(const RCPtr<CScene> &scene) {
+    m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->fn_803674F8(), scene));
 }
 
 /* The key a scene is filed under (name and form inferred): read through an inline function, the

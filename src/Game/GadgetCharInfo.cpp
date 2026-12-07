@@ -43,7 +43,7 @@ GadgetCharInfo::GadgetCharInfo(int type) : CharInfo(type) {
 
 GadgetCharInfo::~GadgetCharInfo() {}
 
-void GadgetCharInfo::PushCommand(CharCommand *command) {
+void GadgetCharInfo::vf_0x10(CharCommand *command) {
     if (m_commandUnit.get() != 0) {
         fn_801D9C0C(m_commandUnit, command);
     } else {

@@ -17,7 +17,7 @@
  * and reads its casts at +4 only with copy propagation off for it (see there). Three stand-ins
  * that the linker drops shape the data: UnusedAllocMessage pools the node allocator's message
  * ahead of the tree's insert message in .rodata, UnusedNodeCopy (defined last) has the compiler
- * emit the weak RCObject<CNode> vtables after CFontList's in .data, where retail leaves their
+ * emit the weak RCObject<CNode> vtables after UnkCFontList_80364538's in .data, where retail leaves their
  * space, and Game/TCsdSystem.cpp defines the weak CFunctorBase vtable of RCPtr<unsigned char>
  * ahead of this unit, so that this unit's copy is the zero-filled space retail has (its contents
  * would pull in the functor's destructor). Game/AdvSynopsis.cpp's stand-ins set an RCPtr<CNode>
@@ -57,33 +57,33 @@ void UnusedAllocMessage() {
 
 template <>
 // fn_80367A70: on subject destroyed
-void CObserver<CScene>::fn_80367A70(CScene *subject) {
+void UnkCObserver_80365054<CScene>::fn_80367A70(CScene *subject) {
     m_subjects.remove(subject);
 }
 
 template <>
-CObserver<CScene>::~CObserver() {}
+UnkCObserver_80365054<CScene>::~UnkCObserver_80365054() {}
 
 template <>
-CSubject<CScene, CSceneObserver>::~CSubject() {}
+UnkCSubject_803652BC<CScene, UnkCSceneObserver_80365018>::~UnkCSubject_803652BC() {}
 
 CScene::~CScene() {
-    Notify(&CSceneObserver::fn_80367A70, GetSubject());
+    Notify(&UnkCSceneObserver_80365018::fn_80367A70, GetSubject());
     m_observers.clear();
     NodeMap::const_iterator it;
     for (it = m_nodes.begin(); it != m_nodes.end();) {
         (it++)->second->DetachScene();
     }
     if (m_motion != 0) {
-        m_motion->~CMotion();
+        m_motion->~UnkCMotion_8036716C();
         m_motion = 0;
     }
     if (m_fontList != 0) {
-        m_fontList->~CFontList();
+        m_fontList->~UnkCFontList_80364538();
         m_fontList = 0;
     }
     if (m_palette != 0) {
-        m_palette->~CMotionPalette();
+        m_palette->~UnkCMotionPalette_8036706C();
         m_palette = 0;
     }
     fn_80360528(m_pool);
@@ -93,22 +93,22 @@ CScene::~CScene() {
     }
 }
 
-void CScene::CopyFrom(const CResourceBase<SSceneInfo> &base) {
+void CScene::CopyFrom(const CResourceBase<UnkSSceneInfo_8035CDCC> &base) {
     const CScene &other = static_cast<const CScene &>(base);
-    CResourceBase<SSceneInfo>::CopyFrom(other);
+    CResourceBase<UnkSSceneInfo_8035CDCC>::CopyFrom(other);
     if (m_motion != 0) {
-        m_motion->~CMotion();
+        m_motion->~UnkCMotion_8036716C();
         m_motion = 0;
     }
     if (other.m_motion != 0) {
-        m_motion = new (m_pool->m_motion) CMotion(other.m_motion);
+        m_motion = new (m_pool->m_motion) UnkCMotion_8036716C(other.m_motion);
     }
     if (m_fontList != 0) {
-        m_fontList->~CFontList();
+        m_fontList->~UnkCFontList_80364538();
         m_fontList = 0;
     }
     if (other.m_fontList != 0) {
-        m_fontList = new (m_pool->m_fontList) CFontList(other.m_fontList);
+        m_fontList = new (m_pool->m_fontList) UnkCFontList_80364538(other.m_fontList);
     }
     fn_80366FD0();
     m_parent = other.m_parent;
@@ -123,7 +123,7 @@ void CScene::CopyFrom(const CResourceBase<SSceneInfo> &base) {
     m_motionIndex = other.m_motionIndex;
 }
 
-void CScene::Reset() {
+void CScene::fn_80367500() {
     m_motion = 0;
     m_fontList = 0;
     m_motionIndex = -1;
@@ -142,28 +142,28 @@ void CScene::Reset() {
     }
 }
 
-void *CScene::GetOwner() {
+void *CScene::fn_803674F8() {
     return m_owner;
 }
 
 /* (Not used by the game; the linker drops it.) */
-void CScene::SetMotion(const CMotion *motion) {
+void CScene::SetMotion(const UnkCMotion_8036716C *motion) {
     ClearMotion();
     if (motion != 0) {
-        m_motion = new (m_pool->m_motion) CMotion(motion);
+        m_motion = new (m_pool->m_motion) UnkCMotion_8036716C(motion);
     }
 }
 
 extern "C" void fn_80367274(CScene *scene, s32 index) {
     if (index != scene->m_motionIndex && index < scene->m_resource->m_motionCount) {
         if (scene->m_motion != 0) {
-            scene->m_motion->~CMotion();
+            scene->m_motion->~UnkCMotion_8036716C();
             scene->m_motion = 0;
         }
-        scene->m_motion = new (scene->m_pool->m_motion) CMotion(&scene->m_resource->m_motions[index], scene->m_data);
+        scene->m_motion = new (scene->m_pool->m_motion) UnkCMotion_8036716C(&scene->m_resource->m_motions[index], scene->m_data);
         scene->m_motionIndex = index;
         if (scene->m_resource->m_version >= 2 && scene->m_resource->m_motionFrames != 0) {
-            SVec2 *frames = scene->m_resource->m_motionFrames;
+            UnkSVec2_8035E9B4 *frames = scene->m_resource->m_motionFrames;
             scene->m_startFrame = frames[index].m_x;
             scene->m_endFrame = frames[index].m_y;
         }
@@ -180,14 +180,14 @@ extern "C" void fn_80367238(CScene *scene, const char *name) {
 /* (Not used by the game; the linker drops it.) */
 void CScene::ClearMotion() {
     if (m_motion != 0) {
-        m_motion->~CMotion();
+        m_motion->~UnkCMotion_8036716C();
         m_motion = 0;
     }
 }
 
 // fn_80367148: find motion
 s32 CScene::fn_80367148(const char *name) {
-    return fn_8035E104((const SScene2 *)m_resource, name);
+    return fn_8035E104((const UnkSScene2_8035E104 *)m_resource, name);
 }
 
 extern "C" void fn_80367140(CScene *scene, float speed) {
@@ -201,15 +201,15 @@ extern "C" float fn_80367138(CScene *scene) {
 // fn_80366FD0: init state
 void CScene::fn_80366FD0() {
     if (m_palette != 0) {
-        m_palette->~CMotionPalette();
+        m_palette->~UnkCMotionPalette_8036706C();
         m_palette = 0;
     }
-    SSceneInfo *info = m_resource;
+    UnkSSceneInfo_8035CDCC *info = m_resource;
     if (info != 0) {
         if (m_fontList != 0) {
-            m_palette = new (m_pool->m_palette) CMotionPalette(info, m_fontList->m_resource);
+            m_palette = new (m_pool->m_palette) UnkCMotionPalette_8036706C(info, m_fontList->m_resource);
         } else {
-            m_palette = new (m_pool->m_palette) CMotionPalette(info, 0);
+            m_palette = new (m_pool->m_palette) UnkCMotionPalette_8036706C(info, 0);
         }
     }
 }
@@ -224,7 +224,7 @@ void CScene::Update(float dt) {
     if (m_resource == 0) {
         return;
     }
-    Notify(&CSceneObserver::OnUpdate, this);
+    Notify(&UnkCSceneObserver_80365018::OnUpdate, this);
     FunctorList::iterator update = m_onUpdate.begin();
     while (update != m_onUpdate.end()) {
         if (!(*update->Get())(this)) {
@@ -235,7 +235,7 @@ void CScene::Update(float dt) {
     }
     if (m_prevFrame >= m_endFrame && m_speed > 0.0f) {
         m_playMode.OnEnd(this);
-        Notify(&CSceneObserver::OnEnd, this);
+        Notify(&UnkCSceneObserver_80365018::OnEnd, this);
         FunctorList::iterator end = m_onEnd.begin();
         while (end != m_onEnd.end()) {
             if (!(*end->Get())(this)) {
@@ -247,7 +247,7 @@ void CScene::Update(float dt) {
     }
     if (m_prevFrame <= m_startFrame && m_speed < 0.0f) {
         m_playMode.OnStart(this);
-        Notify(&CSceneObserver::OnStart, this);
+        Notify(&UnkCSceneObserver_80365018::OnStart, this);
         FunctorList::iterator start = m_onStart.begin();
         while (start != m_onStart.end()) {
             if (!(*start->Get())(this)) {
@@ -257,15 +257,15 @@ void CScene::Update(float dt) {
             }
         }
     }
-    SMotion *motion = 0;
+    UnkSMotion_8035E15C *motion = 0;
     if (m_motion != 0) {
         motion = m_motion->m_resource;
     }
-    SCast *parent = 0;
+    UnkSCast_8035CDCC *parent = 0;
     if (m_parent.Get() != 0) {
         parent = m_parent->m_pattern->m_resource;
     } else if (m_pattern != 0) {
-        m_pattern->Update();
+        m_pattern->fn_803698CC();
         parent = m_pattern->m_resource;
     }
     void *fontList = 0;
@@ -274,10 +274,10 @@ void CScene::Update(float dt) {
     }
     NodeMap::const_iterator node;
     for (node = m_nodes.begin(); node != m_nodes.end(); ++node) {
-        (*node).second->Update();
+        (*node).second->fn_8036A728();
     }
     fn_8035E15C(m_palette->m_resource, m_resource, motion, fontList, parent, m_frame);
-    Notify(&CSceneObserver::fn_8036F970, this);
+    Notify(&UnkCSceneObserver_80365018::fn_8036F970, this);
     FunctorList::iterator post = m_onPostUpdate.begin();
     while (post != m_onPostUpdate.end()) {
         if (!(*post->Get())(this)) {
@@ -307,7 +307,7 @@ void CScene::Render(const RCPtr<CTexList> &texList) {
     if (m_resource == 0) {
         return;
     }
-    Notify(&CSceneObserver::fn_8036F974, this);
+    Notify(&UnkCSceneObserver_80365018::fn_8036F974, this);
     FunctorList::iterator it = m_onDraw.begin();
     while (it != m_onDraw.end()) {
         if (!(*it->Get())(this)) {
@@ -323,7 +323,7 @@ void CScene::Render(const RCPtr<CTexList> &texList) {
     }
     fn_8035EAEC(m_resource, texList, fontList, m_palette->m_resource);
     fn_80361E80(fn_80361F14());
-    Notify(&CSceneObserver::fn_8036F978, this);
+    Notify(&UnkCSceneObserver_80365018::fn_8036F978, this);
     FunctorList::iterator post = m_onPostDraw.begin();
     while (post != m_onPostDraw.end()) {
         if (!(*post->Get())(this)) {
@@ -360,35 +360,35 @@ extern "C" float fn_80366728(CScene *scene) {
 }
 
 extern "C" RCPtr<CNode> fn_803666B4(CScene *scene, const char *name) {
-    SNameIndex2 entry = scene->fn_80366640(name);
+    UnkSNameIndex2_80366468 entry = scene->fn_80366640(name);
     if (entry.m_name != 0) {
-        return scene->GetNode(&entry);
+        return scene->fn_80366468(&entry);
     }
     return RCPtr<CNode>(0);
 }
 
 // fn_80366640: find node entry
-SNameIndex2 CScene::fn_80366640(const char *name) {
-    SNameIndex2 *found = FindEntry(name, (const SNameTable2Owner *)m_resource);
+UnkSNameIndex2_80366468 CScene::fn_80366640(const char *name) {
+    UnkSNameIndex2_80366468 *found = fn_8035C0AC(name, (const UnkSNameTable2Owner_8035C0AC *)m_resource);
     if (found != 0) {
         return *found;
     }
-    SNameIndex2 none;
+    UnkSNameIndex2_80366468 none;
     none.m_name = 0;
     return none;
 }
 
-RCPtr<CNode> CScene::GetNode(const SNameIndex2 *entry) {
+RCPtr<CNode> CScene::fn_80366468(const UnkSNameIndex2_80366468 *entry) {
     if (entry != 0) {
-        SCastIndex index(entry->m_index, entry->m_value);
+        UnkSCastIndex_803647A0 index(entry->m_index, entry->m_value);
         NodeMap::iterator it = m_nodes.find(index);
         if (it != m_nodes.end()) {
             return (*it).second;
         }
-        SCastInfo *info = m_resource->m_layers[entry->m_index].m_casts[entry->m_value];
+        UnkSCastInfo_8035CDCC *info = m_resource->m_layers[entry->m_index].m_casts[entry->m_value];
         RCPtr<CNode> node(new ("csdmScene.cpp", 0x3ce) CNode(info, &m_data, m_palette, entry, this, m_fontList),
                           s_deleteTag);
-        m_nodes.insert(std::pair<SCastIndex, RCPtr<CNode> >(index, node));
+        m_nodes.insert(std::pair<UnkSCastIndex_803647A0, RCPtr<CNode> >(index, node));
         return node;
     }
     return RCPtr<CNode>(0);
@@ -397,7 +397,7 @@ RCPtr<CNode> CScene::GetNode(const SNameIndex2 *entry) {
 extern "C" void fn_803663C0(CScene *scene, const RCPtr<CNode> &parent) {
     scene->m_parent = parent;
     if (scene->m_parent.Get() != 0 && scene->fn_8036635C()) {
-        scene->m_parent->Refresh();
+        scene->m_parent->fn_8036A20C();
     }
     if (scene->m_pattern != 0) {
         delete scene->m_pattern;
@@ -412,10 +412,10 @@ extern "C" void fn_803663C0(CScene *scene, const RCPtr<CNode> &parent) {
 #pragma opt_propagation off
 // fn_8036635C: is parent visible
 s32 CScene::fn_8036635C() {
-    SSceneState *state = m_palette->m_resource;
-    SSceneInfo *info = m_resource;
+    UnkSSceneState_8035E15C *state = m_palette->m_resource;
+    UnkSSceneInfo_8035CDCC *info = m_resource;
     for (s32 i = 0; i < state->m_layerCount; i++) {
-        SLayer *layer = &state->m_layers[i];
+        UnkSLayer_8035DE60 *layer = &state->m_layers[i];
         if (layer->m_casts[info->m_layers[i].m_root].m_matrix.m_scale != 0) {
             return 1;
         }
@@ -424,24 +424,24 @@ s32 CScene::fn_8036635C() {
 }
 #pragma opt_propagation reset
 
-void CScene::SetPattern(CMotionPattern *pattern) {
+void CScene::fn_80365F84(UnkCMotionPattern_80365A40 *pattern) {
     if (m_pattern != 0) {
         delete m_pattern;
         m_pattern = 0;
     }
     m_parent = 0;
     if (pattern != 0) {
-        m_pattern = new ("csdmScene.cpp", 0x44e) CMotionPattern(pattern);
+        m_pattern = new ("csdmScene.cpp", 0x44e) UnkCMotionPattern_80365A40(pattern);
     }
 }
 
 /* The cast that places the whole scene (made the first time it is asked for). */
-CMotionPattern *CScene::GetPattern() {
+UnkCMotionPattern_80365A40 *CScene::fn_80365BC4() {
     if (m_pattern != 0) {
         return m_pattern;
     }
-    CMotionPattern *pattern = new ("csdmScene.cpp", 0x464) CMotionPattern(fn_80365BA0());
-    SetPattern(pattern);
+    UnkCMotionPattern_80365A40 *pattern = new ("csdmScene.cpp", 0x464) UnkCMotionPattern_80365A40(fn_80365BA0());
+    fn_80365F84(pattern);
     delete pattern;
     return m_pattern;
 }
@@ -455,10 +455,10 @@ float CScene::fn_80365BA0() {
 }
 
 extern "C" void fn_80365B40(CScene *scene, s32 hide) {
-    scene->GetPattern()->fn_80365B74(hide);
+    scene->fn_80365BC4()->fn_80365B74(hide);
 }
 
-extern "C" void fn_80365B18(CScene *scene, const SVec2 &position) {
+extern "C" void fn_80365B18(CScene *scene, const UnkSVec2_8035E9B4 &position) {
     fn_80365AC8(scene, position.m_x, position.m_y);
 }
 
@@ -469,16 +469,16 @@ extern "C" void fn_80365AC8(CScene *scene, float x, float y) {
     lx = x;
     ly = y;
     fn_80361B30(&lx, &ly);
-    scene->GetPattern()->SetPosition(lx, ly);
+    scene->fn_80365BC4()->SetPosition(lx, ly);
 }
 
 /* (Not used by the game; the linker drops it.) */
 void CScene::SetPosition(float x, float y) {
-    GetPattern()->SetPosition(x, y);
+    fn_80365BC4()->SetPosition(x, y);
 }
 
 extern "C" void fn_803659FC(CScene *scene, float x, float y) {
-    scene->GetPattern()->SetScale(x, y);
+    scene->fn_80365BC4()->fn_80365A40(x, y);
 }
 
 extern "C" void fn_803659F0(CScene *scene) {
@@ -504,19 +504,19 @@ extern "C" void fn_803659CC(CScene *scene, s32 mode) {
 
 /* (Not used by the game; the linker drops it.) */
 #pragma dont_inline on
-void CScene::Unused(CSceneObserver *observer, CNode *node, CNodeObserver *nodeObserver, const SCastIndex &index) {
+void CScene::Unused(UnkCSceneObserver_80365018 *observer, CNode *node, UnkCNodeObserver_803655F0 *nodeObserver, const UnkSCastIndex_803647A0 &index) {
     fn_80365958(observer);
     m_nodes.clear();
-    m_nodes.insert(std::pair<SCastIndex, RCPtr<CNode> >(index, m_parent));
-    SCastIndex other(1, 2);
+    m_nodes.insert(std::pair<UnkSCastIndex_803647A0, RCPtr<CNode> >(index, m_parent));
+    UnkSCastIndex_803647A0 other(1, 2);
     NodeMap::iterator it = m_nodes.begin();
     NodeMap::const_iterator copy;
     copy = it;
     m_parent.Set(node, s_deleteTag);
-    node->CSubject<CNode, CNodeObserver>::GetSubject();
+    node->UnkCSubject_803652BC<CNode, UnkCNodeObserver_803655F0>::GetSubject();
     nodeObserver->m_subjects.remove(node);
-    CSubject<CScene, CSceneObserver>::GetSubject();
-    Notify(&CObserver<CScene>::RemoveSubject, this);
+    UnkCSubject_803652BC<CScene, UnkCSceneObserver_80365018>::GetSubject();
+    Notify(&UnkCObserver_80365054<CScene>::RemoveSubject, this);
     observer->RemoveSubject(this);
 }
 #pragma dont_inline reset
@@ -528,7 +528,7 @@ float CScene::fn_80365424() {
 
 /* (Not used by the game; the linker drops it.) */
 CScene::CScene(const CScene &other) : m_parent(other.m_parent), m_pool(0) {
-    Reset();
+    fn_80367500();
     CopyFrom(other);
 }
 
@@ -537,13 +537,13 @@ void CScene::fn_803649F8(float time) {
     lbl_8055FCF8 = time;
 }
 
-void CScene::Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void *owner, CProject *project,
-                        const CFontList *fontList) {
-    Reset();
+void CScene::fn_803648DC(UnkSSceneInfo_8035CDCC *info, const RCPtr<unsigned char> &data, void *owner, UnkCProject_8003E808 *project,
+                        const UnkCFontList_80364538 *fontList) {
+    fn_80367500();
     Set(info, data);
     m_owner = owner;
     if (fontList != 0) {
-        m_fontList = new (m_pool->m_fontList) CFontList(fontList);
+        m_fontList = new (m_pool->m_fontList) UnkCFontList_80364538(fontList);
     }
     fn_80366FD0();
     fn_8036674C();
@@ -551,17 +551,17 @@ void CScene::Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void
     m_project = project;
 }
 
-void CScene::SetFontList(const CFontList *fontList) {
+void CScene::fn_80364538(const UnkCFontList_80364538 *fontList) {
     if (m_fontList != 0) {
-        m_fontList->~CFontList();
+        m_fontList->~UnkCFontList_80364538();
         m_fontList = 0;
     }
     NodeMap::iterator it;
     for (it = m_nodes.begin(); it != m_nodes.end(); ++it) {
-        (*it).second->SetFontList(fontList);
+        (*it).second->fn_8036A8E0(fontList);
     }
     if (fontList != 0) {
-        m_fontList = new (m_pool->m_fontList) CFontList(fontList);
+        m_fontList = new (m_pool->m_fontList) UnkCFontList_80364538(fontList);
         fn_80361418(m_palette->m_resource, m_resource, m_fontList->m_resource);
     }
 }
@@ -569,7 +569,7 @@ void CScene::SetFontList(const CFontList *fontList) {
 /* Rebuilds the run-time state's layers. */
 // fn_8036450C: rebuild state
 void CScene::fn_8036450C() {
-    m_palette->Rebuild(this, m_fontList);
+    m_palette->fn_8036872C(this, m_fontList);
 }
 
 // fn_803644E4: get motion start frame
@@ -612,7 +612,7 @@ CScene *CScene::GetSubject() {
 }
 
 /* (Not original; never called, the linker drops it.) Defined last, so that the compiler emits the
- * weak RCObject<CNode> vtables, whose space retail leaves in .data, after CFontList's rather than
+ * weak RCObject<CNode> vtables, whose space retail leaves in .data, after UnkCFontList_80364538's rather than
  * where CScene::Unused needs them (wave 40). Its callees are the ones the game keeps at
  * 0x8003DFB0-0x8003E388, so this unit's .text keeps its layout. */
 void UnusedNodeCopy(const RCPtr<CNode> &node) {

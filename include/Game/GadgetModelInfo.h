@@ -178,10 +178,10 @@ struct GadgetModelTexture {
 };
 
 /* A loaded part (the values of the list at 0x4C). */
-struct GadgetModelPart {
-    GadgetModelPart();
-    ~GadgetModelPart();
-    void Release();
+struct UnkGadgetModelPart_8015FB10 {
+    UnkGadgetModelPart_8015FB10();
+    ~UnkGadgetModelPart_8015FB10();
+    void fn_80162944();
 
     /* 0x00 */ RpClump *m_clump;
     /* 0x04 */ RwFrame *m_frame;
@@ -195,8 +195,8 @@ struct GadgetModelPart {
 };
 
 /* A playing motion (the values of the list at 0x58). */
-struct GadgetModelMotion {
-    GadgetModelMotion() : m_name(0) {
+struct UnkGadgetModelMotion_8015FFCC {
+    UnkGadgetModelMotion_8015FFCC() : m_name(0) {
         m_updater = 0;
         m_anim = 0;
         m_base = 0;
@@ -217,13 +217,13 @@ struct GadgetModelMotion {
 };
 
 /* A collider of the model (the values of the list at 0x64). */
-struct GadgetModelCollider {
-    GadgetModelCollider() : m_name(0) {
+struct UnkGadgetModelCollider_8015FB84 {
+    UnkGadgetModelCollider_8015FB84() : m_name(0) {
         m_desc = 0;
         m_flags = 0;
     }
 
-    void Release();
+    void fn_8016193C();
 
     /* 0x00 */ const char *m_name;
     /* 0x04 */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_colli;
@@ -231,16 +231,16 @@ struct GadgetModelCollider {
     /* 0x10 */ u32 m_flags; /* bit 0: touched */
 };
 
-typedef std::list<GadgetModelPart>::iterator PartIter;
-typedef std::list<GadgetModelMotion>::iterator MotionIter;
-typedef std::list<GadgetModelCollider>::iterator ColliderIter;
+typedef std::list<UnkGadgetModelPart_8015FB10>::iterator PartIter;
+typedef std::list<UnkGadgetModelMotion_8015FFCC>::iterator MotionIter;
+typedef std::list<UnkGadgetModelCollider_8015FB84>::iterator ColliderIter;
 
 /* A collision callback of the model (class name unknown): a function1 over the collision event,
  * which fn_800D0B64 assigns. */
 class UnkModelCallback_800D0B64 {
   public:
     /* Calls the function when one is set (inline, defined in Game/GadgetModelInfo.cpp). */
-    inline void CallIfSet(ColliDetectArgs &args) const;
+    inline void fn_801633A0(ColliDetectArgs &args) const;
 
     /* 0x0 */ boost::function1<void, ColliDetectArgs &> m_function;
 };
@@ -279,15 +279,15 @@ class GadgetModelInfo {
 
 #ifdef GADGETMODELINFO_IMPL
     /* Method names are inferred. */
-    void Init();
-    bool StartMotion(int index);
-    bool AddCollider(int index, boost::weak_ptr<CharInfo> info);
-    bool AddCollider(int index, boost::weak_ptr<CharInfo> info, _stMtnPlayWork *work);
+    void fn_80163D8C();
+    bool fn_80160C90(int index);
+    bool fn_80162084(int index, boost::weak_ptr<CharInfo> info);
+    bool fn_80161CDC(int index, boost::weak_ptr<CharInfo> info, _stMtnPlayWork *work);
     bool fn_80162AD0(int index, int animated);
     bool fn_8016248C(int index);
     void fn_80162644();
     void fn_80163534();
-    void RemoveFromWorld();
+    void fn_801635D8();
     void fn_80163660();
     void fn_80163770(int area);
     void fn_80163830();
@@ -306,9 +306,9 @@ class GadgetModelInfo {
     /* 0x40 */ float m_blinkTime;
     /* 0x44 */ float m_alpha;
     /* 0x48 */ float m_fadeSpeed;
-    /* 0x4C */ std::list<GadgetModelPart> m_parts;
-    /* 0x58 */ std::list<GadgetModelMotion> m_motions;
-    /* 0x64 */ std::list<GadgetModelCollider> m_colliders;
+    /* 0x4C */ std::list<UnkGadgetModelPart_8015FB10> m_parts;
+    /* 0x58 */ std::list<UnkGadgetModelMotion_8015FFCC> m_motions;
+    /* 0x64 */ std::list<UnkGadgetModelCollider_8015FB84> m_colliders;
     /* 0x70 */ s32 m_fileGroup; /* passed to the file manager with every file */
 #else
     /* 0x04 */ u8 field_0x4[0x74 - 0x4];

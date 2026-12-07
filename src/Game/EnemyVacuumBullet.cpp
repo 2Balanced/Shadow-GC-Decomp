@@ -43,7 +43,7 @@ class TEnemyVacuumBullet : public ThrowObject {
                        const Vec3f &velocity, const Vec3f &rotation);
     virtual ~TEnemyVacuumBullet();
     virtual void Tick(float dt);
-    virtual void OnHit();
+    virtual void vf_0x14();
 
     /* 0x30 */ boost::shared_ptr<EnemyRender> m_render;
     /* 0x38 */ Vec3f m_rotation;
@@ -60,8 +60,8 @@ inline float Plain(float value) {
 }
 
 /* The bullet's collision radius and range (names inferred). */
-static const float s_radius = Plain(3.0f);
-static const float s_range = Plain(500.0f);
+static const float lbl_805F0288 = Plain(3.0f);
+static const float lbl_805F028C = Plain(500.0f);
 
 namespace {
 
@@ -69,11 +69,11 @@ TEnemyVacuumBullet::TEnemyVacuumBullet(const boost::weak_ptr<CharInfo> &thrower,
                                        const boost::shared_ptr<EnemyRender> &render,
                                        const Vec3f &position, const Vec3f &velocity,
                                        const Vec3f &rotation)
-    : ThrowObject(thrower, position, velocity, Vec3f(0.0f, 0.0f, 0.0f), s_radius, s_range),
+    : ThrowObject(thrower, position, velocity, Vec3f(0.0f, 0.0f, 0.0f), lbl_805F0288, lbl_805F028C),
       m_render(render), m_rotation(0.0f, 0.0f, 0.0f) {
     m_name = "EnemyVacuumBullet";
     m_rotation = rotation;
-    SetEffect(0x254);
+    fn_8027CD80(0x254);
 }
 
 TEnemyVacuumBullet::~TEnemyVacuumBullet() {}
@@ -90,13 +90,13 @@ void TEnemyVacuumBullet::Tick(float dt) {
     }
     m_rotation.x = fn_8040E99C(m_rotation.x + dt * fn_8028CFBC());
     m_rotation.z = fn_8040E99C(m_rotation.z + dt * lbl_805EFEE8);
-    fn_802CD728(m_render.get(), &(const Vec3f &)GetPosition(), &m_rotation);
+    fn_802CD728(m_render.get(), &(const Vec3f &)fn_8027CE48(), &m_rotation);
     fn_802CD824(m_render.get(), dt);
     fn_802CD7E8(m_render.get());
 }
 
-void TEnemyVacuumBullet::OnHit() {
-    fn_801D2AFC(0, &(const Vec3f &)GetPosition(), &lbl_805E07A0, 0x2D4, 0);
+void TEnemyVacuumBullet::vf_0x14() {
+    fn_801D2AFC(0, &(const Vec3f &)fn_8027CE48(), &lbl_805E07A0, 0x2D4, 0);
 }
 
 } // namespace

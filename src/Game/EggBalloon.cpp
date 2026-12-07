@@ -178,7 +178,7 @@ void fn_802B44C8(GiMissionTarget *sound, const Vec3f *position);
 void fn_801D54F4(void *manager, int id, GadgetCharInfo *source, int arg3, int arg4);
 
 /* Fires a bullet of type for a shot (see BAGunShip.cpp). */
-void fn_80051C34(int type, const Weapon::ShotInfo *info);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *info);
 /* Launches the effect param describes on a task layer (see EggLastMech.cpp). */
 void fn_80209B58(Task *layer, int arg1, const UnkEffectParam_80194C1C *param);
 
@@ -232,16 +232,16 @@ class SetEggBalloon : public PathObject {
     SetEggBalloon();
     virtual ~SetEggBalloon();
     virtual void Tick(float dt);
-    virtual void Init();
+    virtual void vf_0x10();
     virtual void vf_0x14();
-    virtual void UpdateMatrix();
-    virtual bool HasEnded();
-    virtual boost::weak_ptr<CharInfo> GetCharInfo() {
+    virtual void vf_0x18();
+    virtual bool vf_0x1C();
+    virtual boost::weak_ptr<CharInfo> vf_0x20() {
         return m_chara;
     }
     virtual void vf_0x24();
     virtual void vf_0x28();
-    virtual void OnMessage(UnkPathObjectMessage *message);
+    virtual void vf_0x2C(UnkPathObjectMessage_80145BB8 *message);
 
     /* Forgets the frames and removes the targets. */
     void fn_802552A4() {
@@ -256,23 +256,23 @@ class SetEggBalloon : public PathObject {
         }
     }
     /* The attack collision's callback. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80146898(AttackCallbackParam &param);
     /* Moves to stage stage (0-3) as the health drops. */
-    void ChangeStage(int stage);
+    void fn_8014656C(int stage);
     /* Finds the model frames of model variant set. */
-    void FindFrames(int set);
+    void fn_801463D8(int set);
     /* Turns the cannons. */
-    void UpdateAim();
+    void fn_801462F8();
     /* Turns cannons start to end toward the nearest character. */
     void fn_80146080(int start, int end);
     /* Fires when the attack timer has run out. */
-    void UpdateAttack();
+    void fn_80145FB0();
     /* Finds the cannon frames of model variant set. */
     void fn_80145E84(int set);
     /* Drops a bomb; returns the time to the next one. */
     float fn_80145A94();
     /* Fires the running group of cannons; returns the time to the next shot. */
-    float Shoot();
+    float fn_8014591C();
 
     /* 0x04 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x0C */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -295,11 +295,11 @@ class SetEggBalloon : public PathObject {
     /* 0x21C */ UnkZeroVector3_80147830 m_cannonAngles[6];
     /* 0x264 */ boost::shared_ptr<Target> m_targets[6];
 
-    static const char *s_fileName;
+    static const char *lbl_805E6288;
 };
 SIZE_ASSERT(SetEggBalloon, 0x294);
 
-const char *SetEggBalloon::s_fileName = "EGGBALLOON.BIN";
+const char *SetEggBalloon::lbl_805E6288 = "EGGBALLOON.BIN";
 
 /* fn_8015FA78's callback: finds frame frameId in the model part numbered part. */
 // fn_8014788C: find part frame
@@ -324,9 +324,9 @@ SetEggBalloon::~SetEggBalloon() {
     fn_802552A4();
 }
 
-void SetEggBalloon::Init() {
+void SetEggBalloon::vf_0x10() {
     m_chara = fn_8015CB88(0x3D, 4, "SetEggBalloon");
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805E6288);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
@@ -336,14 +336,14 @@ void SetEggBalloon::Init() {
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&SetEggBalloon::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&SetEggBalloon::fn_80146898, this, _1));
     }
-    FindFrames(0);
+    fn_801463D8(0);
     m_sound = fn_802B4254(2, 0);
     fn_802B4510(m_sound.get(), 1);
     fn_802B4498(m_sound.get(), 300.0f);
     fn_80145E84(0);
-    UpdateMatrix();
+    vf_0x18();
     m_hitCooldown = 0.0f;
     m_attackTime = 0.0f;
     m_shotTimer = 0.0f;
@@ -402,7 +402,7 @@ void SetEggBalloon::Tick(float dt) {
         break;
     case 2:
         if (m_health < 300.0f) {
-            ChangeStage(0);
+            fn_8014656C(0);
             m_state = 3;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -412,7 +412,7 @@ void SetEggBalloon::Tick(float dt) {
         break;
     case 3:
         if (m_health < 200.0f) {
-            ChangeStage(1);
+            fn_8014656C(1);
             m_state = 4;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -422,7 +422,7 @@ void SetEggBalloon::Tick(float dt) {
         break;
     case 4:
         if (m_health < 100.0f) {
-            ChangeStage(2);
+            fn_8014656C(2);
             m_state = 5;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
@@ -432,7 +432,7 @@ void SetEggBalloon::Tick(float dt) {
         break;
     case 5:
         if (m_health <= 0.0f) {
-            ChangeStage(3);
+            fn_8014656C(3);
             m_state = 6;
         }
         break;
@@ -458,14 +458,14 @@ void SetEggBalloon::Tick(float dt) {
     }
 
     if (active) {
-        UpdateAim();
+        fn_801462F8();
         if (m_attackTime > 0.0f) {
-            UpdateAttack();
+            fn_80145FB0();
         }
     }
 }
 
-void SetEggBalloon::UpdateMatrix() {
+void SetEggBalloon::vf_0x18() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -491,7 +491,7 @@ void SetEggBalloon::UpdateMatrix() {
     }
 }
 
-bool SetEggBalloon::HasEnded() {
+bool SetEggBalloon::vf_0x1C() {
     return m_flags.Test(0);
 }
 
@@ -516,7 +516,7 @@ void SetEggBalloon::vf_0x28() {
     }
 }
 
-void SetEggBalloon::OnAttack(AttackCallbackParam &param) {
+void SetEggBalloon::fn_80146898(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitCooldown > 0.0f) {
         return;
@@ -542,7 +542,7 @@ void SetEggBalloon::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void SetEggBalloon::ChangeStage(int stage) {
+void SetEggBalloon::fn_8014656C(int stage) {
     switch (stage) {
     case 0:
         fn_802552A4();
@@ -554,9 +554,9 @@ void SetEggBalloon::ChangeStage(int stage) {
         m_model->fn_80160C28(1);
         m_model->fn_8015FF60();
         fn_80160A84(m_model.get(), 1, 1);
-        FindFrames(1);
+        fn_801463D8(1);
         fn_80145E84(1);
-        UpdateMatrix();
+        vf_0x18();
         if (m_model.get() != 0) {
             UnkParticleAttach_80169D00 attach;
             m_smoke = fn_80166AF4();
@@ -601,7 +601,7 @@ void SetEggBalloon::ChangeStage(int stage) {
     }
 }
 
-void SetEggBalloon::FindFrames(int set) {
+void SetEggBalloon::fn_801463D8(int set) {
     static const u32 s_hatchIds[2] = {30, 20};
     static const s32 s_muzzleParts[2][6] = {{1, 2, 3, 4, 5, 6}, {8, 9, 10, 11, 12, 13}};
     static const u32 s_aimIds[6] = {1, 2, 3, 4, 5, 6};
@@ -634,7 +634,7 @@ void SetEggBalloon::FindFrames(int set) {
     }
 }
 
-void SetEggBalloon::UpdateAim() {
+void SetEggBalloon::fn_801462F8() {
     if (m_flags.Test(5)) {
         fn_80146080(3, 6);
     } else if (m_flags.Test(6)) {
@@ -697,17 +697,17 @@ void SetEggBalloon::fn_80146080(int start, int end) {
     }
 }
 
-void SetEggBalloon::UpdateAttack() {
+void SetEggBalloon::fn_80145FB0() {
     if (m_flags.Test(1)) {
         if (m_shotTimer > 0.0f) {
             return;
         }
-        m_shotTimer = Shoot();
+        m_shotTimer = fn_8014591C();
     } else if (m_flags.Test(2)) {
         if (m_shotTimer > 0.0f) {
             return;
         }
-        m_shotTimer = Shoot();
+        m_shotTimer = fn_8014591C();
     } else if (m_flags.Test(3)) {
         if (m_shotTimer > 0.0f) {
             return;
@@ -733,7 +733,7 @@ void SetEggBalloon::fn_80145E84(int set) {
     }
 }
 
-void SetEggBalloon::OnMessage(UnkPathObjectMessage *message) {
+void SetEggBalloon::vf_0x2C(UnkPathObjectMessage_80145BB8 *message) {
     switch (message->m_type) {
     case 0x303:
         switch (message->m_kind) {
@@ -825,7 +825,7 @@ float SetEggBalloon::fn_80145A94() {
     return m_shotInterval;
 }
 
-float SetEggBalloon::Shoot() {
+float SetEggBalloon::fn_8014591C() {
     static const RwV3d s_forward = {0.0f, 0.0f, 1.0f};
 
     int start;
@@ -847,7 +847,7 @@ float SetEggBalloon::Shoot() {
             fn_80482504(&direction, &direction, ltm);
             Vec3f muzzle(position.x, position.y, position.z);
             Vec3f aim(direction.x, direction.y, direction.z);
-            Weapon::ShotInfo shot(m_chara, true, muzzle, aim);
+            Weapon::UnkShotInfo_80051D10 shot(m_chara, true, muzzle, aim);
             fn_80051C34(0x11, &shot);
         }
     }

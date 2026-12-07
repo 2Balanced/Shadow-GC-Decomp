@@ -80,7 +80,7 @@ class UnkPlayerHistory_800A82C8 {
     ~UnkPlayerHistory_800A82C8();
     void fn_800A82EC();
     void fn_800A82E8();
-    UnkPlayerRecord_800A849C *Get(int back);
+    UnkPlayerRecord_800A849C *fn_800A82C8(int back);
 
     /* 0x00 */ u8 field_0x0[0x20];
 };
@@ -141,12 +141,12 @@ namespace Player {
 /* The character's collision mover (Game/PlayerCharaColliMove.cpp). */
 class CharaColliMove {
   public:
-    void Init();
-    void SetCallback(const CharaColliMoveCallback &callback);
-    void SetContact(const UnkColliMoveContact_803334A4 &contact);
-    void ClearContact();
-    const UnkColliMoveContact_803334A4 *GetContact() const;
-    UnkCopyVector3_800091EC GetVelocity() const;
+    void fn_800946BC();
+    void fn_800949E4(const CharaColliMoveCallback &callback);
+    void fn_8009414C(const UnkColliMoveContact_803334A4 &contact);
+    void fn_80094104();
+    const UnkColliMoveContact_803334A4 *fn_800940F8() const;
+    UnkCopyVector3_800091EC fn_800940D0() const;
 };
 
 /* The character's aim (only its virtual destructor is used here). */
@@ -205,7 +205,7 @@ void fn_800936F4(shared_ptr<PlayerBase> *player, float dt);
 void fn_800935B4(UnkShadow_8009368C *shadow, const Vec3f *position, const Vec3f *direction, int arg3);
 /* Vector and matrix routines. */
 void fn_8040CE60(Vec3f *vector); /* sets the vector to zero */
-void fn_8040C908(Quatf *q);      /* sets the identity */
+void fn_8040C908(UnkQuatf_801B1DD4 *q);      /* sets the identity */
 Mtx34f fn_8040BEF8(const Mtx34f *matrix); /* inverse */
 Vec3f fn_8040B67C(const Mtx34f *m, const Vec3f *point);
 Vec3f fn_8040D044(const Vec3f *v, float angle); /* turned about z */
@@ -236,14 +236,14 @@ template <class T> struct Instance {
 template <class T> T *Instance<T>::s_instance;
 
 /* A quaternion's assignment (other units call it by its address). */
-inline void CopyQuat(Quatf *q, const Quatf *value) {
+inline void CopyQuat(UnkQuatf_801B1DD4 *q, const UnkQuatf_801B1DD4 *value) {
     q->x = value->x;
     q->y = value->y;
     q->z = value->z;
     q->w = value->w;
 }
 
-extern "C" inline void fn_8007A34C(Quatf *q, const Quatf *value) {
+extern "C" inline void fn_8007A34C(UnkQuatf_801B1DD4 *q, const UnkQuatf_801B1DD4 *value) {
     CopyQuat(q, value);
 }
 
@@ -301,18 +301,18 @@ PlayerBase::PlayerBase(int type, int kind, const char *name)
         m_weightCount[i] = 0;
         m_weight[i] = 1.0f;
     }
-    fn_80078C88()->Load(fn_8027A994(m_kind));
+    fn_80078C88()->fn_8027AA78(fn_8027A994(m_kind));
 }
 
 } // namespace Player
 
 /* The game's character file manager, made on first use (other units call it by its address). */
-extern "C" inline CharacterFileManager *fn_80078C88(void) {
-    if (Instance<CharacterFileManager>::s_instance == 0) {
-        static CharacterFileManager s_manager;
-        Instance<CharacterFileManager>::s_instance = &Ref(s_manager);
+extern "C" inline UnkCharacterFileManager_8027A9A8 *fn_80078C88(void) {
+    if (Instance<UnkCharacterFileManager_8027A9A8>::s_instance == 0) {
+        static UnkCharacterFileManager_8027A9A8 s_manager;
+        Instance<UnkCharacterFileManager_8027A9A8>::s_instance = &Ref(s_manager);
     }
-    return Instance<CharacterFileManager>::s_instance;
+    return Instance<UnkCharacterFileManager_8027A9A8>::s_instance;
 }
 
 namespace Player {
@@ -331,7 +331,7 @@ PlayerBase::~PlayerBase() {
         delete m_data;
         m_data = 0;
     }
-    fn_80078C88()->Unload(fn_8027A994(m_kind));
+    fn_80078C88()->fn_8027AA4C(fn_8027A994(m_kind));
     __dt__18UnkShadow_8009368CFv(field_0x270, -1);
 }
 
@@ -341,7 +341,7 @@ void PlayerBase::vf_0x30() {
     m_charaSlots = new UnkCharaSlots_800AADA4(m_self.lock());
 }
 
-void PlayerBase::PushCommand(CharCommand *command) {
+void PlayerBase::vf_0x10(CharCommand *command) {
     fn_801D9C0C(m_commandUnit, command);
 }
 
@@ -472,7 +472,7 @@ extern "C" {
 /* Starts the character's action if it may. */
 void fn_80079404(PlayerBase *player) {
     if (TestBit(&player->m_stateBits, 0x14) || TestBit(&player->m_stateBits, 0x15)) {
-        player->PushCommand(new Player::StartActionCommand(0));
+        player->vf_0x10(new Player::StartActionCommand(0));
     }
 }
 
@@ -627,35 +627,35 @@ void fn_80078E84(PlayerBase *player) {
 
 void fn_80078E58(PlayerBase *player, const CharaColliMoveCallback &callback) {
     if (player->m_colliMove) {
-        player->m_colliMove->SetCallback(callback);
+        player->m_colliMove->fn_800949E4(callback);
     }
 }
 
 void fn_80078E2C(PlayerBase *player) {
     if (player->m_colliMove) {
-        player->m_colliMove->Init();
+        player->m_colliMove->fn_800946BC();
     }
 }
 
 void fn_80078E00(PlayerBase *player, const UnkColliMoveContact_803334A4 &contact) {
     if (player->m_colliMove) {
-        player->m_colliMove->SetContact(contact);
+        player->m_colliMove->fn_8009414C(contact);
     }
 }
 
 void fn_80078DD4(PlayerBase *player) {
     if (player->m_colliMove) {
-        player->m_colliMove->ClearContact();
+        player->m_colliMove->fn_80094104();
     }
 }
 
 const UnkColliMoveContact_803334A4 *fn_80078DA0(const PlayerBase *player) {
-    return player->m_colliMove ? player->m_colliMove->GetContact() : 0;
+    return player->m_colliMove ? player->m_colliMove->fn_800940F8() : 0;
 }
 
 UnkCopyVector3_800091EC fn_80078D58(const PlayerBase *player) {
     if (player->m_colliMove) {
-        return player->m_colliMove->GetVelocity();
+        return player->m_colliMove->fn_800940D0();
     }
     return AsCopy(lbl_805E07A0);
 }
@@ -669,13 +669,13 @@ void fn_80078D10(PlayerBase *player) {
 }
 
 UnkPlayerRecord_800A849C *fn_80078CEC(PlayerBase *player, int back) {
-    return player->m_history->Get(back);
+    return player->m_history->fn_800A82C8(back);
 }
 
 
 /* The loader slot of the character's file. */
 s32 fn_80078C4C(PlayerBase *player) {
-    return fn_80078C88()->GetHandle(fn_8027A994(player->m_kind));
+    return fn_80078C88()->fn_8027AB1C(fn_8027A994(player->m_kind));
 }
 
 /* Takes the character's tasks and parts down (Game/PlayerManageUnit.cpp and
@@ -701,7 +701,7 @@ void fn_80078B54(PlayerBase *player) {
         delete player->m_charaSlots;
         player->m_charaSlots = 0;
     }
-    player->m_commandUnit->m_callback.Clear();
+    player->m_commandUnit->m_callback.fn_80078C2C();
 }
 
 } // extern "C"

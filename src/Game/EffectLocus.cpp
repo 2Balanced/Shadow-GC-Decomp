@@ -49,12 +49,12 @@ extern "C" {
 /* Square root, a rotation's quaternion, the rotation between two quaternions at t, a
  * quaternion's matrix and a matrix scaled by a vector (behaviour inferred). */
 float fn_8000FEE4(float x);
-Quatf fn_8040C55C(const Mtx34f *matrix);
-Quatf fn_8040C3EC(const Quatf *from, const Quatf *to, float t);
-Mtx34f fn_8040B228(const Quatf *rotation);
+UnkQuatf_801B1DD4 fn_8040C55C(const Mtx34f *matrix);
+UnkQuatf_801B1DD4 fn_8040C3EC(const UnkQuatf_801B1DD4 *from, const UnkQuatf_801B1DD4 *to, float t);
+Mtx34f fn_8040B228(const UnkQuatf_801B1DD4 *rotation);
 void fn_8040B790(Mtx34f *matrix, const Vec3f *scale);
 /* The out-of-line assignment of a quaternion (as in Game/EffBelt.cpp). */
-void fn_8007A34C(Quatf *q, const Quatf *value);
+void fn_8007A34C(UnkQuatf_801B1DD4 *q, const UnkQuatf_801B1DD4 *value);
 }
 
 namespace Effect {
@@ -311,9 +311,9 @@ void EffectLocus::fn_8042B938(float dt) {
     } else {
         fn_8040C148(&matrix, &m_worldMatrix);
     }
-    Quatf fromRotation;
-    Quatf rotation;
-    fn_8007A34C(&rotation, &(const Quatf &)fn_8040C55C(&matrix));
+    UnkQuatf_801B1DD4 fromRotation;
+    UnkQuatf_801B1DD4 rotation;
+    fn_8007A34C(&rotation, &(const UnkQuatf_801B1DD4 &)fn_8040C55C(&matrix));
     float scaleX = fn_8000FEE4(matrix.values[0][0] * matrix.values[0][0] + matrix.values[1][0] * matrix.values[1][0] +
                                matrix.values[2][0] * matrix.values[2][0]);
     float scaleY = fn_8000FEE4(matrix.values[0][1] * matrix.values[0][1] + matrix.values[1][1] * matrix.values[1][1] +
@@ -368,7 +368,7 @@ void EffectLocus::fn_8042B938(float dt) {
             m_head = point;
         }
         float t = m_interval / m_elapsed;
-        fn_8007A34C(&fromRotation, &(const Quatf &)fn_8040C55C(from));
+        fn_8007A34C(&fromRotation, &(const UnkQuatf_801B1DD4 &)fn_8040C55C(from));
         Vec3f scale;
         scale.x = fn_8000FEE4(from->values[0][0] * from->values[0][0] + from->values[1][0] * from->values[1][0] +
                               from->values[2][0] * from->values[2][0]);
@@ -378,7 +378,7 @@ void EffectLocus::fn_8042B938(float dt) {
                               from->values[2][2] * from->values[2][2]);
         fn_8040C148(&point->m_matrix,
                     &(const Mtx34f &)fn_8040B228(
-                        &(const Quatf &)fn_8040C3EC(&fromRotation, &rotation, t)));
+                        &(const UnkQuatf_801B1DD4 &)fn_8040C3EC(&fromRotation, &rotation, t)));
         float s = 1.0f - t;
         point->m_matrix.values[0][3] = s * from->values[0][3] + t * matrix.values[0][3];
         point->m_matrix.values[1][3] = s * from->values[1][3] + t * matrix.values[1][3];
@@ -412,7 +412,7 @@ inline void EffectLocus_RemovePoint(EffectLocus *locus, EffectLocusExecUnit *poi
     locus->m_removedCount++;
 }
 
-void EffectLocus::Update(float dt) {
+void EffectLocus::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -435,7 +435,7 @@ void EffectLocus::Update(float dt) {
         EffectCommandExec *next;
         EffectCommandExec *command = m_commandHead;
         while (command) {
-            if (!command->Exec(dt)) {
+            if (!command->vf_0x0C(dt)) {
                 if (command->m_prev) {
                     command->m_prev->m_next = command->m_next;
                 }
@@ -460,7 +460,7 @@ void EffectLocus::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    UpdateTransform(dt);
+    fn_80425C34(dt);
     if (m_flags & 0x10) {
         if ((m_config & 0x40000) && m_commandHead) {
             fn_8042B938(dt);

@@ -34,14 +34,14 @@ class Impl {
     Impl();
     ~Impl() {}
 
-    bool Update();
+    bool fn_8035974C();
 
     /* 0x0 */ s32 m_state; /* 0 probe, 1 mount, 2 wait for the card, 3 search, 4 done, 5 failed */
     /* 0x4 */ s32 m_probe; /* the slot's CARDProbeEx result */
 };
 SIZE_ASSERT(Impl, 0x8);
 
-bool Impl::Update() {
+bool Impl::fn_8035974C() {
     TMemoryCardCtrl *ctrl = fn_801E5B80()->m_ctrl;
     if (ctrl == 0) {
         return false;
@@ -156,8 +156,8 @@ Phase::Phase() : CycleBase(PHASE_CHECK_MODULE), m_impl(new Impl) {}
 
 Phase::~Phase() {}
 
-bool Phase::Update() {
-    return m_impl->Update();
+bool Phase::vf_0x0C() {
+    return m_impl->fn_8035974C();
 }
 
 } // namespace CheckModule

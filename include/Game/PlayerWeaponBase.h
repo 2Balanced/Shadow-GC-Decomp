@@ -84,7 +84,7 @@ struct UnkMotionNode_800AA760 {
     /* The members as Game/PlayerMotion.cpp keeps them (names inferred): the node's position,
      * front and up vectors, how far it moved in the frame, and whether it is kept up to date. */
     UnkMotionNode_800AA760() {}
-    void Update();
+    void fn_800AAB78();
 
     /* 0x00 */ const Mtx34f *m_matrix;
     /* 0x04 */ Vec3f m_position;
@@ -119,7 +119,7 @@ class PlayerMotion : public Task {
      * Player::Npc::EggMonitor::MotionImpl, Game/NpcEggMonitorMotion.cpp). */
     virtual void vf_0x14(UnkClumpList_8006CAE4 *list) = 0;
     /* Selects the pose for a held weapon (0: none; the value comes from the weapon type). */
-    virtual void SetWeaponPose(int pose);
+    virtual void vf_0x18(int pose);
 #ifdef PLAYER_MOTION_SLOT_ARGS
     /* Slots 0x1C, 0x2C-0x38 with the arguments Player::Shadow::ShadowMotion gives them
      * (Game/PlayerShadowMotion.cpp): a hand motion played with a blend, an inverse-kinematics
@@ -139,7 +139,7 @@ class PlayerMotion : public Task {
     virtual void vf_0x24();
 #endif
     /* Installs the inverse-kinematics callback of a slot. */
-    virtual void SetIKCallback(int slot, const IKCallback &callback);
+    virtual void vf_0x28(int slot, const IKCallback &callback);
     /* Slots 0x2C-0x38 (bodies at 0x8006C0A4, 0x8006C0A8, 0x800AA748, 0x800AA740; names unknown). */
 #ifdef PLAYER_MOTION_SLOT_ARGS
     virtual void vf_0x2C(int slot, float weight);
@@ -155,8 +155,8 @@ class PlayerMotion : public Task {
     /* Slots 0x3C and 0x40, pure here (their two zero words end PlayerMotion's vtable in retail):
      * shows and hides the model (names from Player::Shadow::ShadowMotion and Player::Npc::NpcMotion,
      * which declare them again). */
-    virtual void Show() = 0;
-    virtual void Hide() = 0;
+    virtual void vf_0x3C() = 0;
+    virtual void vf_0x40() = 0;
 
     /* Members as Player::Npc::NpcMotion (Game/NpcMotion.cpp) and its subclasses use them (names
      * and meanings inferred). */
@@ -232,7 +232,7 @@ class PlayerTargetBase {
 #endif
     /* Whether a target is locked on, its position, and the target (behaviour inferred from
      * Game/PlayerShadowWeaponGun.cpp). */
-    virtual bool HasTarget();
+    virtual bool vf_0x14();
 #ifdef PLAYER_TARGET_SLOT_18_ARGS
     /* Slot 0x18 with the arguments Player::Shadow::PlayerTarget takes
      * (Game/PlayerShadowTarget.cpp): a position to aim at for a time (meanings inferred). The
@@ -242,11 +242,11 @@ class PlayerTargetBase {
     virtual void vf_0x18();
 #endif
     virtual AimPosition vf_0x1C();
-    virtual AimPosition GetTargetPosition();
-    virtual boost::weak_ptr<Target> GetTarget();
+    virtual AimPosition vf_0x20();
+    virtual boost::weak_ptr<Target> vf_0x24();
     virtual boost::weak_ptr<Target> vf_0x28();
     /* Turns a vector into the aim's frame (behaviour inferred). */
-    virtual Vec3f ToAimSpace(const Vec3f &vector);
+    virtual Vec3f vf_0x2C(const Vec3f &vector);
 
     /* The turn rate (0x80206AD4; name inferred). */
     float fn_80206AD4();
@@ -273,22 +273,22 @@ class WeaponBase : public Task {
     /* Defined in the class (empty): the game's copy at 0x800ADDD8 is the one emitted by
      * Game/PlayerShadow.cpp, the first unit to call the slot. Only defined there (see GetWeapon
      * below). */
-    virtual void GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {}
+    virtual void vf_0x14(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {}
 #else
-    virtual void GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
+    virtual void vf_0x14(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
 #endif
 #ifdef PLAYER_WEAPON_BASE_GET_WEAPON_INLINE
     /* Defined in the class: the game's copy at 0x800813B8 is the one emitted by
      * Game/PlayerBehaviorGrind.cpp, the first unit to call the slot. Only defined there
      * (PLAYER_WEAPON_BASE_GET_WEAPON_INLINE): a virtual call emits a copy, which the game does not
      * keep elsewhere. */
-    virtual boost::shared_ptr<Weapon::WeaponBase> GetWeapon() {
+    virtual boost::shared_ptr<Weapon::WeaponBase> vf_0x18() {
         return boost::shared_ptr<Weapon::WeaponBase>();
     }
 #else
-    virtual boost::shared_ptr<Weapon::WeaponBase> GetWeapon();
+    virtual boost::shared_ptr<Weapon::WeaponBase> vf_0x18();
 #endif
-    virtual int GetWeaponType() = 0;
+    virtual int vf_0x1C() = 0;
     virtual int fn_8023B178() = 0;
     virtual float fn_8023B138() = 0;
     virtual void fn_8023B0E8() = 0;

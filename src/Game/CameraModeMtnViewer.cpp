@@ -72,13 +72,13 @@ class CameraModeMtnViewer : public CameraMode {
   public:
     CameraModeMtnViewer(UnkCameraOwner_8000E9BC *owner, int screen) : CameraMode(owner, screen) {}
 
-    static CameraMode *Create(UnkCameraOwner_8000E9BC *owner, int screen);
+    static CameraMode *fn_80008D4C(UnkCameraOwner_8000E9BC *owner, int screen);
 
-    virtual int GetModeId() {
+    virtual int vf_0x08() {
         return -0x3FF;
     }
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
     virtual ~CameraModeMtnViewer();
 };
@@ -147,7 +147,7 @@ void *fn_80009208(void) {
 
 } // extern "C"
 
-void CameraModeMtnViewer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeMtnViewer::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     UnkPad_8040DB6C *pad = fn_8040DB6C(fn_80009208(), 0);
     if (pad == 0 || (pad->m_down & 0x4000) == 0x4000 || (pad->m_down & 0x8000) == 0x8000) {
         return;
@@ -213,7 +213,7 @@ inline void SetLookAt(CameraMode *mode, const Vector3 &eye, const Vector3 &targe
     fn_8000A5D4(mode, V(eye), V(target));
 }
 
-void CameraModeMtnViewer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeMtnViewer::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     fn_8000DA1C(this)->m_fov = 0.0f;
     SetLookAt(this, Vector3(0.0f, 10.0f, 20.0f), *reinterpret_cast<const Vector3 *>(&m_target));
     SetLookAt(this, *reinterpret_cast<const Vector3 *>(&m_eye), Vector3(0.0f, 0.0f, 0.0f));
@@ -221,6 +221,6 @@ void CameraModeMtnViewer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeMtnViewer::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeMtnViewer::Create(UnkCameraOwner_8000E9BC *owner, int screen) {
+CameraMode *CameraModeMtnViewer::fn_80008D4C(UnkCameraOwner_8000E9BC *owner, int screen) {
     return new CameraModeMtnViewer(owner, screen);
 }

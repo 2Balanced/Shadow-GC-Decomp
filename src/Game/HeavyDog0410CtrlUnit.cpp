@@ -177,7 +177,7 @@ class HeavyDog0410CtrlUnit_Mine : public HeavyDog0410CtrlUnit, public AttackCall
                               const Vec3f &velocity, const Vec3f &target);
     virtual ~HeavyDog0410CtrlUnit_Mine();
     virtual int Tick(float dt);
-    virtual void OnDamage(AttackCallbackParam &param);
+    virtual void vf_0x10(AttackCallbackParam &param);
 
     /* 0x14 */ RpClump *m_clumps[2];
     /* 0x1C */ RwFrame *m_frames[2];
@@ -358,12 +358,12 @@ int HeavyDog0410CtrlUnit_Mine::Tick(float dt) {
     if (m_collider) {
         /* Slot 0x3C, called with the mine's position (a character info starts with its
          * position). */
-        m_collider->SetCharInfo((CharInfo *)&m_position);
+        m_collider->vf_0x3C((CharInfo *)&m_position);
     }
     return false;
 }
 
-void HeavyDog0410CtrlUnit_Mine::OnDamage(AttackCallbackParam &param) {
+void HeavyDog0410CtrlUnit_Mine::vf_0x10(AttackCallbackParam &param) {
     param.m_result = 1;
     boost::shared_ptr<CharaColliAttack> attacker(param.m_attacker.lock());
     if (attacker->m_flags & 8) {

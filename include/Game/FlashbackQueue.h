@@ -22,11 +22,11 @@ class UnkFlashbackQueue_803546C0 {
     UnkFlashbackEntry_803546C0 *fn_803546C0();
     /* Removes the front entry; returns a copy of the first entry ever popped (a function-local
      * static), or null when the queue is empty (0x803546D4). */
-    UnkFlashbackEntry_803546C0 *Pop();
+    UnkFlashbackEntry_803546C0 *fn_803546D4();
     /* Appends an entry (0x80354750). */
-    void Push(UnkFlashbackEntry_803546C0 *entry);
+    void fn_80354750(UnkFlashbackEntry_803546C0 *entry);
     /* Empties the queue (0x8035477C). */
-    void Clear();
+    void fn_8035477C();
 
     /* 0x000 */ UnkFlashbackEntry_803546C0 m_entries[64];
     /* 0x200 */ s32 m_count;

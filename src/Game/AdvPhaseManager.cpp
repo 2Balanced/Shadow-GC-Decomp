@@ -74,22 +74,22 @@ extern "C" bool fn_802B7528(UnkManager_801E5E00 *manager, s32 id) {
     return true;
 }
 
-bool UnkManager_801E5E00::Update() {
-    ChangePhase();
+bool UnkManager_801E5E00::fn_802B74D8() {
+    fn_802B6470();
     if (m_phase.get() != 0) {
         return m_phase->Tick();
     }
     return false;
 }
 
-bool UnkManager_801E5E00::Draw() {
+bool UnkManager_801E5E00::fn_802B7498() {
     if (m_phase.get() != 0) {
-        return m_phase->Draw();
+        return m_phase->vf_0x10();
     }
     return false;
 }
 
-void UnkManager_801E5E00::ChangePhase() {
+void UnkManager_801E5E00::fn_802B6470() {
     if (m_request != m_current) {
         m_current = m_request;
         m_phase.reset();

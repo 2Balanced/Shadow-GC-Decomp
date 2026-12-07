@@ -78,9 +78,9 @@ class BossSonicExecuter : public Executer {
     virtual ~BossSonicExecuter();
     virtual void Tick(float dt);
 
-    void OnCommand(CharCommand &command);
+    void fn_80338FF4(CharCommand &command);
 
-    static BossSonicExecuter *Create(Task *parent, const shared_ptr<Npc> &npc,
+    static BossSonicExecuter *fn_80338F9C(Task *parent, const shared_ptr<Npc> &npc,
                                      const shared_ptr<BossSonicWork> &work);
 
     /* 0x50 */ shared_ptr<Npc> m_npc;
@@ -92,7 +92,7 @@ BossSonicExecuter::BossSonicExecuter(Task *parent, const shared_ptr<Npc> &npc, c
     : Executer(parent, shared_ptr<PlayerBase>(npc)), m_npc(npc), m_work(work) {
     m_name = "BossSonicExecuter";
     fn_800729B0(&GetCommandUnit(m_player.get())->m_callback,
-                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&BossSonicExecuter::OnCommand, this, _1)));
+                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&BossSonicExecuter::fn_80338FF4, this, _1)));
 }
 
 BossSonicExecuter::~BossSonicExecuter() {}
@@ -106,7 +106,7 @@ void BossSonicExecuter::Tick(float dt) {
     }
 }
 
-void BossSonicExecuter::OnCommand(CharCommand &command) {
+void BossSonicExecuter::fn_80338FF4(CharCommand &command) {
     if (command.TypeId() != 1) {
         fn_80078D10(m_player.get());
     }
@@ -162,11 +162,11 @@ void BossSonicExecuter::OnCommand(CharCommand &command) {
         break;
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
+        command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
     }
 }
 
-BossSonicExecuter *BossSonicExecuter::Create(Task *parent, const shared_ptr<Npc> &npc,
+BossSonicExecuter *BossSonicExecuter::fn_80338F9C(Task *parent, const shared_ptr<Npc> &npc,
                                              const shared_ptr<BossSonicWork> &work) {
     return new BossSonicExecuter(parent, npc, work);
 }

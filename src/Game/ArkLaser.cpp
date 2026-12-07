@@ -157,26 +157,26 @@ class ArkLaser : public Gadget {
   public:
     ArkLaser(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ArkLaser();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8026E3AC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8026E0F8(UnkPlacement_800C9CD0 *owner);
     /* Places the model. */
-    void RebuildTransform();
+    void fn_8026E0B0();
     /* Enters state. */
-    void SetState(int state);
+    void fn_8026DECC(int state);
     /* Leaves state from and enters state to (the model and effect side). */
-    void ChangeState(int from, int to);
+    void fn_8026DCE0(int from, int to);
     /* The callbacks of the collision's attack: hitting something and the end of a hit. */
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
+    void fn_8026DBB8(AttackCallbackParam &param);
+    void fn_8026DBB4(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA928;
 
     /* Member names are inferred. */
     /* 0x30 */ ArkLaserParams m_params;
@@ -190,25 +190,25 @@ class ArkLaser : public Gadget {
 };
 SIZE_ASSERT(ArkLaser, 0x80);
 
-const char *ArkLaser::s_taskName = "ArkLaser";
+const char *ArkLaser::lbl_805EA928 = "ArkLaser";
 
 ArkLaser::ArkLaser(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA928;
     m_effect.reset();
     m_chara = fn_8015CD90(0x6E, 4);
-    ReadPlacement(owner);
+    fn_8026E0F8(owner);
     m_model = fn_8015F800(1, "ARKLASER.BIN");
     Vec3f rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
     m_collider = fn_800C7A84(fn_80021B08(), m_chara, 0x140000, 7, 0, &lbl_805E07A0, &rotation,
                              0.5f * m_params.length, lbl_805F0130, 0);
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider).lock();
-        fn_80054DD0(attack.get(), 4, 0x100, 1.0f, boost::bind(&ArkLaser::OnHit, this, _1),
-                    boost::bind(&ArkLaser::OnHitEnd, this, _1));
+        fn_80054DD0(attack.get(), 4, 0x100, 1.0f, boost::bind(&ArkLaser::fn_8026DBB8, this, _1),
+                    boost::bind(&ArkLaser::fn_8026DBB4, this, _1));
         attack->field_0x54 = 0;
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
     }
-    SetState(1);
+    fn_8026DECC(1);
 }
 
 ArkLaser::~ArkLaser() {
@@ -228,79 +228,79 @@ extern "C" void fn_8026E404(void) {
 
 extern "C" void fn_8026E400(void) {}
 
-void ArkLaser::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ArkLaser::fn_8026E3AC(UnkPlacement_800C9CD0 *owner) {
     new ArkLaser(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void ArkLaser::Behave(float dt) {
+void ArkLaser::vf_0x10(float dt) {
     switch (m_state) {
     case 1:
         m_timer += dt;
         if (m_timer >= 1.0f) {
-            SetState(2);
+            fn_8026DECC(2);
         }
         break;
     case 2: {
         int done = fn_80416F28(fn_801602B4(m_model.get(), 0).lock().get(), 0, 3, 1);
         if (done) {
-            SetState(3);
+            fn_8026DECC(3);
         }
         break;
     }
     case 3:
         m_timer += dt;
         if (m_timer >= m_params.shotTime) {
-            SetState(4);
+            fn_8026DECC(4);
         }
         break;
     case 4: {
         int done = fn_80416F28(fn_801602B4(m_model.get(), 0).lock().get(), 0, 3, 1);
         if (done) {
-            SetState(5);
+            fn_8026DECC(5);
         }
         break;
     }
     case 5:
         m_timer += dt;
         if (m_timer >= m_params.waitTime) {
-            SetState(1);
+            fn_8026DECC(1);
         }
         break;
     case 6:
-        SetState(1);
+        fn_8026DECC(1);
         break;
     }
     m_model->fn_80162FB0(dt);
 }
 
-void ArkLaser::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    SetState(6);
-    RebuildTransform();
-    m_collider->SetSize(lbl_805F0130, 0.0f, 0.5f * m_params.length, -2);
+void ArkLaser::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8026E0F8(owner);
+    fn_8026DECC(6);
+    fn_8026E0B0();
+    m_collider->vf_0x48(lbl_805F0130, 0.0f, 0.5f * m_params.length, -2);
     m_model->fn_80162EF4();
-    m_collider->Reset();
+    m_collider->vf_0x70();
 }
 
-void ArkLaser::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ArkLaser::fn_8026E0F8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void ArkLaser::RebuildTransform() {
+void ArkLaser::fn_8026E0B0() {
     Mtx34f matrix;
 
     CalcMatrix(&matrix, m_chara->m_position, m_chara->m_rotation, m_params.length);
     m_model->fn_801633DC(&matrix);
 }
 
-void ArkLaser::SetState(int state) {
+void ArkLaser::fn_8026DECC(int state) {
     switch (m_state) {
     case 3: {
         boost::shared_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), m_collider).lock();
         attack->field_0x54 = 0;
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
         m_sound.fn_801D455C();
         break;
     }
@@ -316,16 +316,16 @@ void ArkLaser::SetState(int state) {
     case 3: {
         boost::shared_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), m_collider).lock();
         attack->field_0x54 = 1;
-        m_collider->TurnOn(-1);
+        m_collider->vf_0x0C(-1);
         m_sound = fn_801D3E58(0x7738, m_chara.get(), this);
         break;
     }
     }
-    ChangeState(m_state, state);
+    fn_8026DCE0(m_state, state);
     m_state = state;
 }
 
-void ArkLaser::ChangeState(int from, int to) {
+void ArkLaser::fn_8026DCE0(int from, int to) {
     switch (from) {
     case 1: {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
@@ -357,7 +357,7 @@ void ArkLaser::ChangeState(int from, int to) {
         m_model->fn_80162A68(0, 0);
         m_model->fn_80160C28(0);
         fn_80160A84(m_model.get(), 0, 1);
-        RebuildTransform();
+        fn_8026E0B0();
         break;
     case 4:
         fn_80160A84(m_model.get(), 0, 2);
@@ -369,7 +369,7 @@ void ArkLaser::ChangeState(int from, int to) {
     }
 }
 
-void ArkLaser::OnHit(AttackCallbackParam &param) {
+void ArkLaser::fn_8026DBB8(AttackCallbackParam &param) {
     Vec3f tip(0.0f, 0.5f * m_params.length, 0.0f);
     Mtx34f matrix;
 
@@ -393,7 +393,7 @@ void ArkLaser::OnHit(AttackCallbackParam &param) {
     param.m_damage = 1.0f;
 }
 
-void ArkLaser::OnHitEnd(AttackCallbackParam &param) {}
+void ArkLaser::fn_8026DBB4(AttackCallbackParam &param) {}
 
 static GadgetParamDesc lbl_8054CB08[] = {
     {4, "Length point", 0, 0, 0, 100.0f, 0.0f, 65536.0f, fn_800CBC20, 0},
@@ -403,5 +403,5 @@ static GadgetParamDesc lbl_8054CB08[] = {
 };
 
 GadgetClassDesc lbl_8054CBA8 = {
-    "ArkLaser", fn_8026E404, fn_8026E400, ArkLaser::Instantiate, 0, 0, 0x14BE, 1, 0, 10, lbl_8054CB08,
+    "ArkLaser", fn_8026E404, fn_8026E400, ArkLaser::fn_8026E3AC, 0, 0, 0x14BE, 1, 0, 10, lbl_8054CB08,
 };

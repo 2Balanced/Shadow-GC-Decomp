@@ -101,15 +101,15 @@ SIZE_ASSERT(BlackDoomSettings, 0x7C);
 /* One of the boss's queued attacks (struct name unknown): its empty constructor is out of line at
  * 0x802838A0. m_state counts from 0 (free) on; ATK_READY moves it on. Attack i is the one alter
  * ego i (BlackDoomCtrlUnit_AlterEgo) makes: m_position and m_rotation place the alter ego. */
-struct BlackDoomAttack {
-    BlackDoomAttack() {}
+struct UnkBlackDoomAttack_802838A0 {
+    UnkBlackDoomAttack_802838A0() {}
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ u8 field_0x4;
     /* 0x08 */ Vec3f m_position;
     /* 0x14 */ float m_rotation;
 };
-SIZE_ASSERT(BlackDoomAttack, 0x18);
+SIZE_ASSERT(UnkBlackDoomAttack_802838A0, 0x18);
 
 /* The data of the motion attribute 0x5000 (struct name unknown); the attack modes act on it. */
 struct BlackDoomAttribute {
@@ -160,7 +160,7 @@ class BlackDoomVarParam : public BossVarParam {
     /* 0x188 */ s32 m_alterEgos; /* meaning inferred */
     /* 0x18C */ s32 m_attackStep;
     /* 0x190 */ float m_attackTime;
-    /* 0x194 */ BlackDoomAttack m_attacks[10];
+    /* 0x194 */ UnkBlackDoomAttack_802838A0 m_attacks[10];
     /* 0x284 */ const BlackDoomAttribute *m_attribute; /* set by the motion's attribute callback */
 };
 SIZE_ASSERT(BlackDoomVarParam, 0x288);
@@ -210,7 +210,7 @@ class BlackDoomCtrlUnit_CheckMotionAttribute : public BlackDoomCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_CheckMotionAttribute::Tick(dt);
     }
-    virtual void OnAttribute(u16 attribute, int value);
+    virtual void vf_0x10(u16 attribute, int value);
 };
 
 /* A boomerang thrown from position along velocity; it bounces off walls and ends after
@@ -242,7 +242,7 @@ class BlackDoomCtrlUnit_Meteor : public BlackDoomCtrlUnit, public AttackCallback
     virtual ~BlackDoomCtrlUnit_Meteor();
     virtual int Tick(float dt);
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x10 */ u32 field_0x10;
     /* 0x14 */ u8 m_hit;
@@ -288,7 +288,7 @@ class BlackDoomCtrlUnit_FixLookCharCamera : public BlackDoomCtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 };
 
 /* Moves the boss around the corners of the arena and turns it to its target (vtable at
@@ -307,7 +307,7 @@ class BlackDoomCtrlUnit_AttackCallback : public BlackDoomCtrlUnit, public Attack
     virtual ~BlackDoomCtrlUnit_AttackCallback();
     virtual int Tick(float dt);
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 };
 
 /* Updates the boss's view of the player and its damage state (vtable at 0x8054E230). */
@@ -339,8 +339,8 @@ class BlackDoomCtrlUnit_AlterEgo : public BlackDoomCtrlUnit {
     virtual ~BlackDoomCtrlUnit_AlterEgo();
     virtual int Tick(float dt);
 
-    void Turn(float dt);
-    void UpdateMotion(float dt);
+    void fn_802BF7E8(float dt);
+    void fn_802BF6E4(float dt);
     void fn_802BF5F0();
     void fn_802BF494();
 
@@ -369,7 +369,7 @@ class BlackDoomModeCtrlUnit : public BlackDoomCtrlUnit, public BossModeCtrlUnit 
     BlackDoomModeCtrlUnit(BlackDoomVarParam *owner);
     virtual ~BlackDoomModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 #endif

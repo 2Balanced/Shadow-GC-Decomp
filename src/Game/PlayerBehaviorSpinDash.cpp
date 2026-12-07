@@ -124,25 +124,25 @@ class SpinDash : public Behavior {
     SpinDash(const boost::shared_ptr<PlayerBase> &player);
     virtual ~SpinDash();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008EBB8(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008EBB4();
 
-    bool CanStand();
-    bool ChangeHeight(bool lower);
-    void StopEffect();
-    void StartEffect();
+    bool fn_8008EC04();
+    bool fn_8008EC40(bool lower);
+    void fn_8008ECDC();
+    void fn_8008ED2C();
     void fn_8008ED8C(float dt);
     void fn_8008F044(float dt);
     void fn_8008F1AC();
 
-    static const char *s_name;
+    static const char *lbl_805E4480;
 
     /* 0x1C */ s32 m_mode;      /* 0 crouching, 1 charging, 2 rolling */
     /* 0x20 */ float m_height;  /* the player's height before the spin dash */
@@ -154,7 +154,7 @@ class SpinDash : public Behavior {
 };
 SIZE_ASSERT(SpinDash, 0x54);
 
-const char *SpinDash::s_name = "SpinDash";
+const char *SpinDash::lbl_805E4480 = "SpinDash";
 
 /* The fastest a roll leaves the ground (name inferred). */
 // lbl_805E4484: max roll speed
@@ -170,7 +170,7 @@ inline float DynamicFloat(float value) {
 static const float s_lowHeight = DynamicFloat(2.0f);
 static const float s_heightStep = DynamicFloat(0.25f);
 
-SpinDash::SpinDash(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x12) {}
+SpinDash::SpinDash(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4480, 0x12) {}
 
 SpinDash::~SpinDash() {}
 
@@ -178,7 +178,7 @@ bool SpinDash::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void SpinDash::Enter(int prevId, const InitializeArgs &args) {
+void SpinDash::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x3E);
     fn_80014E1C(&m_player.get()->m_flags, 1);
     fn_80076CA8(m_player.get()->m_stateBits, 0);
@@ -188,18 +188,18 @@ void SpinDash::Enter(int prevId, const InitializeArgs &args) {
     m_charge = 0.0f;
     m_mode = 0;
     m_released = false;
-    m_voice = m_player.get()->m_sound->PlayVoice(0xC, reinterpret_cast<s32>(this));
+    m_voice = m_player.get()->m_sound->vf_0x18(0xC, reinterpret_cast<s32>(this));
     m_effect = fn_800A2794(reinterpret_cast<void *>(m_player.get()->field_0x23C),
                            &m_player.get()->m_position, &m_player.get()->m_rotation, 0x31F);
 }
 
-void SpinDash::Leave(int nextId) {
+void SpinDash::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x3E);
     fn_8006127C(&m_player.get()->m_flags, 1);
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 9);
     SetHeight(m_player.operator->(), m_height);
-    StopEffect();
+    fn_8008ECDC();
     m_voice.fn_801D455C();
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
@@ -214,20 +214,20 @@ void SpinDash::vf_0x18(CharCommand *command) {
         command->Flags() |= 2;
         break;
     case 0x104:
-        if (!CanStand()) {
+        if (!fn_8008EC04()) {
             command->Flags() |= 2;
         }
         break;
     case 0x113:
-        if (!CanStand()) {
-            m_player.get()->m_sound->StopVoice(0);
+        if (!fn_8008EC04()) {
+            m_player.get()->m_sound->vf_0x14(0);
             command->Flags() |= 2;
         }
         break;
     }
 }
 
-void SpinDash::Update(float dt) {
+void SpinDash::vf_0x1C(float dt) {
     switch (m_mode) {
     case 0:
         fn_8008F1AC();
@@ -244,7 +244,7 @@ void SpinDash::Update(float dt) {
     if (!m_effect.expired()) {
         boost::shared_ptr<EffectElement> effect = m_effect.lock();
         fn_80425E68(effect.px, fn_800AA760(m_player.get()->m_motion, 0)->m_matrix);
-        if (m_player.get()->IsWeaponHidden()) {
+        if (m_player.get()->vf_0x3C()) {
             effect->Hide();
         } else {
             effect->Show();
@@ -256,7 +256,7 @@ void SpinDash::Update(float dt) {
         fn_8040F990(&along, &across, &m_player.get()->field_0x18,
                     &FieldsOf(m_player.get())->m_groundNormal);
         float acrossSpeed = fn_8040CF2C(&across);
-        if (fn_8040CF2C(&along) > acrossSpeed && CanStand()) {
+        if (fn_8040CF2C(&along) > acrossSpeed && fn_8008EC04()) {
             if (fn_8040CF2C(&along) > lbl_805E4484 * lbl_805E4484) {
                 fn_800091D0(&along, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&along),
                                                                 lbl_805E4484));
@@ -275,7 +275,7 @@ void SpinDash::Update(float dt) {
 
 // fn_8008F1AC: update crouch
 void SpinDash::fn_8008F1AC() {
-    if (ChangeHeight(true)) {
+    if (fn_8008EC40(true)) {
         m_mode = 1;
     }
 }
@@ -290,12 +290,12 @@ void SpinDash::fn_8008F044(float dt) {
     if (m_released) {
         float charge = m_charge > 1.0f ? 1.0f : m_charge;
         fn_80076CA8(m_player.get()->m_stateBits, 9);
-        StartEffect();
+        fn_8008ED2C();
         m_rollTime = 2.0f * charge;
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_800796DC(m_player.get()),
                                                 850.0f * charge + 150.0f));
-        m_player.get()->m_sound->StopVoice(0xD);
+        m_player.get()->m_sound->vf_0x14(0xD);
         fn_8034DF48(1, m_player.get()->field_0x54);
         fn_80076CC8(m_player.get()->m_stateBits, 0x3E);
         m_mode = 2;
@@ -347,8 +347,8 @@ void SpinDash::fn_8008ED8C(float dt) {
     float speed = fn_8040CF2C(&m_player.get()->field_0x18);
     m_rollTime -= dt;
     if (m_rollTime <= 0.0f || speed < 22500.0f) {
-        if (fn_800A9E1C(&m_player) && CanStand()) {
-            StopEffect();
+        if (fn_800A9E1C(&m_player) && fn_8008EC04()) {
+            fn_8008ECDC();
             fn_800A7F14(m_player.get()->m_behaviors,
                         &(const InitializeArgs &)InitializeArgsGround(false));
         } else {
@@ -360,20 +360,20 @@ void SpinDash::fn_8008ED8C(float dt) {
     }
 }
 
-void SpinDash::StartEffect() {
+void SpinDash::fn_8008ED2C() {
     fn_800A2D54(reinterpret_cast<void *>(m_player.get()->field_0x23C),
                 s_lowHeight - 0.099999994f);
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
     fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 5);
 }
 
-void SpinDash::StopEffect() {
+void SpinDash::fn_8008ECDC() {
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
 }
 
-bool SpinDash::ChangeHeight(bool lower) {
+bool SpinDash::fn_8008EC40(bool lower) {
     bool reached = false;
     float height = m_player.get()->field_0x274;
     if (lower) {
@@ -393,21 +393,21 @@ bool SpinDash::ChangeHeight(bool lower) {
     return reached;
 }
 
-bool SpinDash::CanStand() {
+bool SpinDash::fn_8008EC04() {
     return fn_80096D3C(&m_player, 2.0f * m_height - m_player.get()->field_0x274);
 }
 
 void SpinDash::vf_0x20() {}
 
-Behavior *SpinDash::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *SpinDash::fn_8008EBB8(const boost::shared_ptr<PlayerBase> &player) {
     return new SpinDash(player);
 }
 
-void SpinDash::Release() {}
+void SpinDash::fn_8008EBB4() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds SpinDash by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0DB4 = {
-    Player::Behavior::SpinDash::Create, Player::Behavior::SpinDash::Release, 0};
+    Player::Behavior::SpinDash::fn_8008EBB8, Player::Behavior::SpinDash::fn_8008EBB4, 0};

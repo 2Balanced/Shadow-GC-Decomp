@@ -22,7 +22,7 @@ namespace Bomb {
 /* BombBlast (class name from the mangled name): the blast of a bomb. */
 class BombBlast {
   public:
-    static void Instantiate(const Vec3f &position);
+    static void fn_800ED9E8(const Vec3f &position);
 };
 } // namespace Bomb
 
@@ -30,7 +30,7 @@ namespace HealingUnit {
 /* HealingBlast (class name from the mangled name): the blast of a healing bomb. */
 class HealingBlast {
   public:
-    static void Instantiate(const boost::weak_ptr<CharInfo> &owner, const Vec3f &position,
+    static void fn_80107060(const boost::weak_ptr<CharInfo> &owner, const Vec3f &position,
                             int arg);
 };
 } // namespace HealingUnit
@@ -44,11 +44,11 @@ class Bomb : public ThrowObject {
          const Vec3f &acceleration, float spin, float scale, float range);
     virtual ~Bomb();
     virtual void Tick(float dt);
-    virtual void OnRangeEnd();
-    virtual void OnHit();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
 
     /* Places the model (name inferred). */
-    void UpdateModel();
+    void fn_8033EDC4();
 
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
     /* 0x38 */ s32 m_type;      /* 0 a bomb, 1 a healing bomb */
@@ -71,7 +71,7 @@ inline float Plain(float value) {
  * inferred). */
 // lbl_805F0D30: gravity
 static const float lbl_805F0D30 = Plain(5.0f);
-static const float s_range = Plain(600.0f);
+static const float lbl_805F0D34 = Plain(600.0f);
 static Vec3f lbl_805857B8(0.0f, 0.0f, 0.0f);
 
 namespace ThrowVacuumBomb {
@@ -98,31 +98,31 @@ void Bomb::Tick(float dt) {
     fn_8040C148(&rotation, &lbl_805E0720);
     fn_8040B884(&rotation, m_spin * dt);
     fn_8040C148(&m_matrix, &(const Mtx34f &)fn_8001E044(&m_matrix, &rotation));
-    UpdateModel();
+    fn_8033EDC4();
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void Bomb::OnRangeEnd() {}
+void Bomb::vf_0x10() {}
 
-void Bomb::OnHit() {
+void Bomb::vf_0x14() {
     Vec3f position;
-    fn_800091EC(&position, &(const Vec3f &)GetPosition());
+    fn_800091EC(&position, &(const Vec3f &)fn_8027CE48());
     switch (m_type) {
     case 0:
-        ::Bomb::BombBlast::Instantiate(position);
+        ::Bomb::BombBlast::fn_800ED9E8(position);
         break;
     case 1:
-        HealingUnit::HealingBlast::Instantiate(fn_8027CD50(), position, 0);
+        HealingUnit::HealingBlast::fn_80107060(fn_8027CD50(), position, 0);
         break;
     }
 }
 
-void Bomb::UpdateModel() {
+void Bomb::fn_8033EDC4() {
     if (m_model.get() != 0) {
         Vec3f position;
-        fn_800091EC(&position, &(const Vec3f &)GetPosition());
+        fn_800091EC(&position, &(const Vec3f &)fn_8027CE48());
         Mtx34f matrix;
         Mtx34f translation;
         fn_8040B034(&translation, &position);
@@ -141,6 +141,6 @@ extern "C" void fn_8033ED10(const boost::weak_ptr<CharInfo> &thrower,
                             const Vec3f &position, const Vec3f &rotation, const Vec3f &velocity,
                             float spin, float scale) {
     ThrowVacuumBomb::Bomb *bomb = new ThrowVacuumBomb::Bomb(thrower, model, type, position, rotation, velocity, lbl_805857B8,
-                          spin, scale, s_range);
-    bomb->SetEffect(0x254);
+                          spin, scale, lbl_805F0D34);
+    bomb->fn_8027CD80(0x254);
 }

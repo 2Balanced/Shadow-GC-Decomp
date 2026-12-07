@@ -78,7 +78,7 @@ class BossCtrl::Impl {
   public:
     Impl(Task *parent, BossCtrl *owner, BossVarParam *param);
     ~Impl();
-    void Tick(float dt);
+    void fn_80179BB0(float dt);
 
     /* 0x00 */ BossCtrl *m_owner;
     /* 0x04 */ Task *m_parent; /* the boss task: the parent of the tasks created here */
@@ -118,7 +118,7 @@ BossCtrl::Impl::~Impl() {
     m_units.Clear();
 }
 
-void BossCtrl::Impl::Tick(float dt) {
+void BossCtrl::Impl::fn_80179BB0(float dt) {
     for (int kind = 0; kind < 3; kind++) {
         PooledList<BossCtrlUnit>::iterator it(m_units.Head());
         while (it != m_units.End()) {
@@ -144,5 +144,5 @@ BossCtrl::BossCtrl(Task *parent, BossVarParam *param) : Task(parent), m_impl(new
 BossCtrl::~BossCtrl() {}
 
 void BossCtrl::Tick(float dt) {
-    m_impl->Tick(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_80179BB0(lbl_8057D6A0.m_frameTime);
 }

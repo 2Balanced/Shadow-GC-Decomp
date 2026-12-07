@@ -50,7 +50,7 @@ HideCommand::HideCommand() : NpcCommand(0x401, 4) {}
 
 HideCommand::~HideCommand() {}
 
-void HideCommand::Reject(const weak_ptr<CharInfo> &receiver) {
+void HideCommand::vf_0x0C(const weak_ptr<CharInfo> &receiver) {
     if (shared_ptr<CharInfo> character = receiver.lock()) {
         shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(character);
         if (fn_80073708(npc.get())) {
@@ -61,7 +61,7 @@ void HideCommand::Reject(const weak_ptr<CharInfo> &receiver) {
     }
 }
 
-const char *HideCommand::GetName() {
+const char *HideCommand::vf_0x14() {
     return "Hide";
 }
 
@@ -71,7 +71,7 @@ ShowCommand::ShowCommand(int arg0, int arg1) : NpcCommand(0x402, arg1) {
 
 ShowCommand::~ShowCommand() {}
 
-void ShowCommand::Reject(const weak_ptr<CharInfo> &receiver) {
+void ShowCommand::vf_0x0C(const weak_ptr<CharInfo> &receiver) {
     if (shared_ptr<CharInfo> character = receiver.lock()) {
         shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(character);
         switch (field_0x14) {
@@ -97,7 +97,7 @@ void ShowCommand::Reject(const weak_ptr<CharInfo> &receiver) {
     }
 }
 
-const char *ShowCommand::GetName() {
+const char *ShowCommand::vf_0x14() {
     return "Show";
 }
 
@@ -108,7 +108,7 @@ EnemyDeadByPlayerCommand::EnemyDeadByPlayerCommand(int kind, int count) : NpcCom
 
 EnemyDeadByPlayerCommand::~EnemyDeadByPlayerCommand() {}
 
-void EnemyDeadByPlayerCommand::Reject(const weak_ptr<CharInfo> &receiver) {
+void EnemyDeadByPlayerCommand::vf_0x0C(const weak_ptr<CharInfo> &receiver) {
     if (shared_ptr<CharInfo> character = receiver.lock()) {
         shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(character);
         fn_802F28A8(npc, m_kind, m_count);
@@ -116,7 +116,7 @@ void EnemyDeadByPlayerCommand::Reject(const weak_ptr<CharInfo> &receiver) {
     }
 }
 
-const char *EnemyDeadByPlayerCommand::GetName() {
+const char *EnemyDeadByPlayerCommand::vf_0x14() {
     return "EnemyDeadByPlayer";
 }
 

@@ -134,8 +134,8 @@ void EnemyWeapon::Tick(float dt) {
             fn_801AB48C(this, dt);
             break;
         default:
-            m_weapon->SetTransform(&m_position, &m_rotation);
-            m_weapon->Tick(dt);
+            m_weapon->vf_0x0C(&m_position, &m_rotation);
+            m_weapon->vf_0x10(dt);
             break;
         }
     }
@@ -143,8 +143,8 @@ void EnemyWeapon::Tick(float dt) {
 
 /* Runs a stick weapon (name inferred). */
 void fn_801AB48C(EnemyWeapon *weapon, float dt) {
-    weapon->m_weapon->SetTransform(&weapon->m_position, &weapon->m_rotation);
-    weapon->m_weapon->Tick(dt);
+    weapon->m_weapon->vf_0x0C(&weapon->m_position, &weapon->m_rotation);
+    weapon->m_weapon->vf_0x10(dt);
 }
 
 void fn_801AB3F0(EnemyWeapon *weapon) {
@@ -173,7 +173,7 @@ void fn_801AB310(EnemyWeapon *weapon) {
         boost::shared_ptr<WeaponGunBase> gun = boost::dynamic_pointer_cast<WeaponGunBase>(weapon->m_weapon);
         if (gun) {
             Vec3f aim(0.0f, 0.0f, 0.0f);
-            gun->Fire(&aim);
+            gun->vf_0x30(&aim);
         }
     }
 }
@@ -185,7 +185,7 @@ void fn_801AB244(EnemyWeapon *weapon) {
         boost::shared_ptr<WeaponCannonBase> cannon =
             boost::dynamic_pointer_cast<WeaponCannonBase>(weapon->m_weapon);
         if (cannon) {
-            cannon->ReloadTime();
+            cannon->vf_0x30();
         }
     }
 }
@@ -220,7 +220,7 @@ void fn_801AADC0(EnemyWeapon *weapon) {
                         boost::shared_ptr<Player::PlayerBase> base =
                             boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
                         if (base && base->m_target) {
-                            target->SetTarget(fn_80206574(base->m_target));
+                            target->fn_80061054(fn_80206574(base->m_target));
                             target->fn_80060F70();
                         }
                     }
@@ -241,7 +241,7 @@ void fn_801AAC90(EnemyWeapon *weapon) {
         boost::shared_ptr<WeaponLaserBase> laser = boost::dynamic_pointer_cast<WeaponLaserBase>(weapon->m_weapon);
         if (laser) {
             Vec3f aim(0.0f, 0.0f, 0.0f);
-            laser->Fire(&aim);
+            laser->vf_0x30(&aim);
         }
     }
 }
@@ -263,14 +263,14 @@ bool fn_801AAC40(EnemyWeapon *weapon) {
 void fn_801AABD4(EnemyWeapon *weapon) {
     boost::shared_ptr<WeaponStickBase> stick = boost::dynamic_pointer_cast<WeaponStickBase>(weapon->m_weapon);
     if (stick) {
-        stick->SwingHeld();
+        stick->vf_0x30();
     }
 }
 
 void fn_801AAB68(EnemyWeapon *weapon) {
     boost::shared_ptr<WeaponStickBase> stick = boost::dynamic_pointer_cast<WeaponStickBase>(weapon->m_weapon);
     if (stick) {
-        stick->SwingReleased();
+        stick->vf_0x34();
     }
 }
 
@@ -286,7 +286,7 @@ void fn_801AA9E8(EnemyWeapon *weapon) {
     boost::shared_ptr<WeaponVacuumBase> vacuum =
         boost::dynamic_pointer_cast<WeaponVacuumBase>(weapon->m_weapon);
     if (vacuum) {
-        vacuum->StartVacuum();
+        vacuum->vf_0x30();
     }
 }
 
@@ -294,7 +294,7 @@ void fn_801AA8EC(EnemyWeapon *weapon) {
     boost::shared_ptr<WeaponVacuumBase> vacuum =
         boost::dynamic_pointer_cast<WeaponVacuumBase>(weapon->m_weapon);
     if (vacuum) {
-        vacuum->StopVacuum();
+        vacuum->vf_0x34();
     }
 }
 
@@ -304,18 +304,18 @@ void fn_801AA8E4(EnemyWeapon *weapon, float alpha) {
 
 void fn_801AA8A0(EnemyWeapon *weapon, const Vec3f *velocity) {
     if (weapon->m_weapon) {
-        fn_80221BA8(&weapon->m_position, &weapon->m_rotation, velocity, weapon->m_weapon->TypeId(), -1);
+        fn_80221BA8(&weapon->m_position, &weapon->m_rotation, velocity, weapon->m_weapon->fn_8023B548(), -1);
     }
 }
 
 void fn_801AA868(EnemyWeapon *weapon) {
     if (weapon->m_weapon) {
-        weapon->m_weapon->Show();
+        weapon->m_weapon->vf_0x14();
     }
 }
 
 void fn_801AA830(EnemyWeapon *weapon) {
     if (weapon->m_weapon) {
-        weapon->m_weapon->Hide();
+        weapon->m_weapon->vf_0x18();
     }
 }

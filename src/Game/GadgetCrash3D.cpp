@@ -216,7 +216,7 @@ struct UnkCrash3DParam_8015F4AC {
     UnkCrash3DParam_8015F4AC(int index);
     UnkCrash3DParam_8015F4AC &operator=(const UnkCrash3DParam_8015F4AC &other);
     /* Drops ground onto the ground below position. */
-    void FindGround();
+    void fn_8015F358();
 
     /* An entry of the piece table: the number of pieces of a model. */
     struct Entry {
@@ -253,7 +253,7 @@ class TObjEffCrash3D : public Task {
     virtual ~TObjEffCrash3D();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6610;
 
     /* 0x28 */ Vec3f m_position;
     /* 0x34 */ Vec3f m_rotation;
@@ -268,9 +268,9 @@ class TObjEffCrash3DChildObj : public Task {
     virtual ~TObjEffCrash3DChildObj();
     virtual void Tick(float dt);
 
-    void UpdateFrame();
+    void fn_8015E734();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6614;
 
     /* 0x28 */ Vec3f m_position;
     /* 0x34 */ Vec3f m_velocity;
@@ -311,7 +311,7 @@ class TObjEffCrash3DR : public Task {
     /* The atomic of the clump hanging from frame. */
     RpAtomic *GetFrameAtomic(RwFrame *frame);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6618;
 
     /* 0x28 */ Vec3f m_position;
     /* 0x34 */ Vec3f m_rotation;
@@ -332,11 +332,11 @@ class TObjEffCrash3DRChildObj : public Task {
     virtual ~TObjEffCrash3DRChildObj();
     virtual void Tick(float dt);
 
-    void UpdateFrame();
+    void fn_8015DC68();
     /* Unused (see its definition; name inferred). */
     void ResetHealth();
 
-    static const char *s_taskName;
+    static const char *lbl_805E661C;
 
     /* 0x28 */ Vec3f m_position;
     /* 0x34 */ Vec3f m_velocity;
@@ -357,10 +357,10 @@ class TObjEffCrash3DRChildObj : public Task {
 };
 SIZE_ASSERT(TObjEffCrash3DRChildObj, 0x88);
 
-const char *TObjEffCrash3D::s_taskName = "TObjEffCrash3D";
-const char *TObjEffCrash3DChildObj::s_taskName = "TObjEffCrash3DChildObj";
-const char *TObjEffCrash3DR::s_taskName = "TObjEffCrash3DR";
-const char *TObjEffCrash3DRChildObj::s_taskName = "TObjEffCrash3DRChildObj";
+const char *TObjEffCrash3D::lbl_805E6610 = "TObjEffCrash3D";
+const char *TObjEffCrash3DChildObj::lbl_805E6614 = "TObjEffCrash3DChildObj";
+const char *TObjEffCrash3DR::lbl_805E6618 = "TObjEffCrash3DR";
+const char *TObjEffCrash3DRChildObj::lbl_805E661C = "TObjEffCrash3DRChildObj";
 
 /* The random generator, the life of a piece (a base plus a random part), the time a settled piece
  * blinks, two objects released at shutdown, the parameter tables, and the atomic FindAtomic
@@ -377,7 +377,7 @@ float lbl_805EF1EC;
 UnkObject *lbl_805EF1F0;
 // lbl_805EF1F4: object 1
 UnkObject *lbl_805EF1F4;
-UnkCrash3DParam_8015F4AC *s_params;
+UnkCrash3DParam_8015F4AC *lbl_805EF1F8;
 // lbl_805EF1FC: debris params
 UnkDebrisParam_8015F0B8 *lbl_805EF1FC;
 // lbl_805EF200: found atomic
@@ -439,7 +439,7 @@ UnkCrash3DParam_8015F4AC::UnkCrash3DParam_8015F4AC() {
 
 UnkCrash3DParam_8015F4AC::UnkCrash3DParam_8015F4AC(int index) {
     if (index < 32) {
-        *this = s_params[index];
+        *this = lbl_805EF1F8[index];
     }
     parent = fn_801EB304(fn_8001C4F8(), 11);
     fn_8040CE60(&position);
@@ -462,7 +462,7 @@ UnkCrash3DParam_8015F4AC &UnkCrash3DParam_8015F4AC::operator=(const UnkCrash3DPa
     return *this;
 }
 
-void UnkCrash3DParam_8015F4AC::FindGround() {
+void UnkCrash3DParam_8015F4AC::fn_8015F358() {
     UnkLine_80020A20 line;
     Vec3f start;
     Vec3f end;
@@ -557,7 +557,7 @@ extern "C" void fn_8015F018(void) {
     lbl_805EF1E4 = 160;
     lbl_805EF1E8 = 45;
     lbl_805EF1EC = 55.0f;
-    s_params = new UnkCrash3DParam_8015F4AC[32];
+    lbl_805EF1F8 = new UnkCrash3DParam_8015F4AC[32];
     lbl_805EF1FC = new UnkDebrisParam_8015F0B8[32];
 }
 
@@ -573,8 +573,8 @@ extern "C" void fn_8015EF54(void) {
         delete lbl_805EF1F0;
         lbl_805EF1F0 = 0;
     }
-    delete[] s_params;
-    s_params = 0;
+    delete[] lbl_805EF1F8;
+    lbl_805EF1F8 = 0;
     if (lbl_805EF1E0 != 0) {
         delete lbl_805EF1E0;
         lbl_805EF1E0 = 0;
@@ -582,7 +582,7 @@ extern "C" void fn_8015EF54(void) {
 }
 
 TObjEffCrash3D::TObjEffCrash3D(UnkCrash3DParam_8015F4AC &param) : Task(param.parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6610;
     fn_800091D0(&m_position, &param.position);
     fn_800091D0(&m_rotation, &param.rotation);
     for (int i = 0; i < param.modelCount; i++) {
@@ -609,7 +609,7 @@ TObjEffCrash3DChildObj::TObjEffCrash3DChildObj(Task *parent, const Vec3f *positi
                                                float speed, int type, float height, float ground,
                                                int arg9, int order)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6614;
     fn_800091D0(&m_position, position);
     fn_800091D0(&m_rotation, rotation);
     m_order = order;
@@ -668,7 +668,7 @@ TObjEffCrash3DChildObj::TObjEffCrash3DChildObj(Task *parent, const Vec3f *positi
     void *world = GetAreaWorld(m_clump);
     SetClumpWorld(m_clump, world);
     fn_800389F8(m_clump, arg9);
-    UpdateFrame();
+    fn_8015E734();
 }
 
 TObjEffCrash3DChildObj::~TObjEffCrash3DChildObj() {
@@ -682,7 +682,7 @@ TObjEffCrash3DChildObj::~TObjEffCrash3DChildObj() {
     }
 }
 
-void TObjEffCrash3DChildObj::UpdateFrame() {
+void TObjEffCrash3DChildObj::fn_8015E734() {
     if (m_clump != 0) {
         RwV3d v;
         CopyToRwV3d(v, m_position);
@@ -744,7 +744,7 @@ void TObjEffCrash3DChildObj::Tick(float dt) {
             m_state = 3;
             m_life = 0;
         }
-        UpdateFrame();
+        fn_8015E734();
         break;
     case 3:
         m_flags |= 1;
@@ -772,7 +772,7 @@ inline RpHAnimHierarchy *GetHierarchy(RpClump *clump) {
 }
 
 TObjEffCrash3DR::TObjEffCrash3DR(UnkDebrisParam_8015F0B8 &param) : Task(param.parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6618;
     fn_800091D0(&m_position, &param.position);
     fn_800091D0(&m_rotation, &param.rotation);
     field_0x48 = param.field_0x50;
@@ -846,7 +846,7 @@ TObjEffCrash3DRChildObj::TObjEffCrash3DRChildObj(Task *parent, const Vec3f *posi
                                                  RpAtomic *atomic, u8 bounce, s16 life, int order,
                                                  float speed, float ground)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E661C;
     fn_800091D0(&m_scale, scale);
     m_bounce = bounce;
     m_order = order;
@@ -911,7 +911,7 @@ TObjEffCrash3DRChildObj::TObjEffCrash3DRChildObj(Task *parent, const Vec3f *posi
     m_frame = frame;
     m_atomic = atomic;
     RW_MATRIX_SET_IDENTITY(&m_frame->modelling);
-    UpdateFrame();
+    fn_8015DC68();
     field_0x74 = 0;
 }
 
@@ -922,7 +922,7 @@ void TObjEffCrash3DRChildObj::ResetHealth() {
     m_health = 1.0f;
 }
 
-void TObjEffCrash3DRChildObj::UpdateFrame() {
+void TObjEffCrash3DRChildObj::fn_8015DC68() {
     if (m_frame != 0) {
         RwV3d v;
         CopyToRwV3d(v, m_position);
@@ -997,7 +997,7 @@ void TObjEffCrash3DRChildObj::Tick(float dt) {
                 m_atomic->object.flags |= 4;
             }
         }
-        UpdateFrame();
+        fn_8015DC68();
         break;
     case 3:
         m_flags |= 1;

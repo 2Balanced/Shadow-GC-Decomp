@@ -18,7 +18,7 @@ class UnkGadgetRegistry_80260E48 {
     ~UnkGadgetRegistry_80260E48();
 
     /* Collects the owners of gadget type typeId (name inferred). */
-    void Load(u16 typeId);
+    void fn_80260D58(u16 typeId);
 
     /* 0x0 */ std::multimap<unsigned char, UnkPlacement_800C9CD0 *> m_owners;
 };

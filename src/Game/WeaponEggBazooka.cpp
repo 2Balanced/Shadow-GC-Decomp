@@ -38,7 +38,7 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "EggBazooka";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804EB3A4[] = {
     {-1, 0x2328, 0x30, -1, 0, 0},
     {0x233C, -1, 0x31, -1, 0, 0},
 };
@@ -47,7 +47,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F64A0[] = {0x2329, 0x2332};
 
 // lbl_804EB3D4: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804EB3D4 = {s_effects, 2, lbl_805F64A0, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804EB3D4 = {lbl_804EB3A4, 2, lbl_805F64A0, 2};
 
 // lbl_804EB3E4: item effects
 static const UnkWeaponEffect_80063428 lbl_804EB3E4[] = {
@@ -70,8 +70,8 @@ class EggBazooka : public WeaponCannonBase {
     virtual ~EggBazooka() {}
     virtual void vf_0x38();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_801F3CA0(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_801F3C60();
 };
 SIZE_ASSERT(EggBazooka, 0x3C);
 
@@ -98,7 +98,7 @@ void EggBazooka::vf_0x38() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_801F3D34() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x30, 0);
     fn_8006B50C(0x31, 0);
@@ -106,24 +106,24 @@ static void Initialize() {
     fn_8005B760(0x11);
 }
 
-static void Finalize() {
+static void fn_801F3CFC() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(0x11);
 }
 
-Weapon::WeaponBase *Weapon::EggBazooka::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::EggBazooka::fn_801F3CA0(const boost::weak_ptr<CharInfo> &owner) {
     return new EggBazooka(owner);
 }
 
-Weapon::Item *Weapon::EggBazooka::CreateItem() {
+Weapon::Item *Weapon::EggBazooka::fn_801F3C60() {
     return new Item(&lbl_804EB414);
 }
 
 UnkWeaponTaskInfo lbl_80541DA8 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00E10400, 0, 0,
+    s_taskName, fn_801F3D34, fn_801F3CFC, 0, 0, 0x80, 0x00E10400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_80541DCC = {
-    s_taskName, Weapon::EggBazooka::Instantiate, Weapon::EggBazooka::CreateItem, 0, Span(1.0f),
+    s_taskName, Weapon::EggBazooka::fn_801F3CA0, Weapon::EggBazooka::fn_801F3C60, 0, Span(1.0f),
     Span(5.0f), 6, 1, 0x2004, 1.0f, 1.0f, 0x3F800000,
 };

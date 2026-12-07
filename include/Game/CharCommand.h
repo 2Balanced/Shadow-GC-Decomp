@@ -62,7 +62,7 @@ class CharCommand {
 #endif
     /* The default handling of a command its receiver does not take (slot 0x0C; empty in CharCommand,
      * 0x801D9CFC; name inferred from EggLastMech, which passes itself as receiver). */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     /* The command described for debug output: its name, then the values of the commands that
      * override it (slot 0x10; name unknown). */
@@ -71,7 +71,7 @@ class CharCommand {
     virtual void vf_0x10() const;
 #endif
     /* The command's name, for debug messages (slot 0x14; name inferred from EggLastMech). */
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
 #ifdef CHARCOMMAND_IMPLEMENTATION
     u8 &Flags() {
@@ -139,7 +139,7 @@ class AccelerateInputCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_direction;
 };
@@ -162,11 +162,11 @@ class SetPositionCommand : public CharCommand {
 #else
     SetPositionCommand(const Vec3f &position, int arg1);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_position;
 };
@@ -189,11 +189,11 @@ class SetAngleCommand : public CharCommand {
 #else
     SetAngleCommand(const Vec3f &angles, int arg1, int arg2);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_angles;
     /* 0x20 */ s32 field_0x20; /* the rotation order, compared with CharInfo::field_0x30 */
@@ -213,8 +213,8 @@ class ClrVelocityCommand : public CharCommand {
 #else
     ClrVelocityCommand(int arg0);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
-    virtual const char *GetName();
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
+    virtual const char *vf_0x14();
 };
 SIZE_ASSERT(ClrVelocityCommand, 0x14);
 
@@ -234,11 +234,11 @@ class SetVelocityCommand : public CharCommand {
 #else
     SetVelocityCommand(const Vec3f &velocity, int arg1);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_velocity;
 };
@@ -257,11 +257,11 @@ class AccelerateCommand : public CharCommand {
 #else
     AccelerateCommand(const Vec3f &velocity, int arg1);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_velocity;
 };
@@ -275,7 +275,7 @@ class DamageCommand : public CharCommand {
     DamageCommand(const Vec3f &direction, int arg1, float amount);
     /* The same with a zero direction (constructor 0x801DB864; used by WEIGHT). */
     DamageCommand(int arg1, float amount);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ float m_amount;
     /* 0x18 */ Vec3f m_direction;
@@ -296,7 +296,7 @@ class DeadCommand : public CharCommand {
 #else
     DeadCommand(int arg0);
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 };
 SIZE_ASSERT(DeadCommand, 0x14);
 
@@ -306,7 +306,7 @@ SIZE_ASSERT(DeadCommand, 0x14);
 class SwitchCommand : public CharCommand {
   public:
     SwitchCommand(int index) : CharCommand(CommandType(9), 4), m_index(index) {}
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
@@ -329,7 +329,7 @@ class WallJumpCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x1C */ Vec3f m_position;
@@ -346,7 +346,7 @@ class RideCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_partner;
     /* 0x1C */ Vec3f m_position;
@@ -359,7 +359,7 @@ class LeaveCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_partner;
     /* 0x1C */ Vec3f m_position;
@@ -373,7 +373,7 @@ class UseCommand : public CharCommand {
     /* The command without a target (0x801DB480). */
     UseCommand(const boost::weak_ptr<CharInfo> &user);
     UseCommand(const boost::weak_ptr<CharInfo> &user, const boost::weak_ptr<Target> &target);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_user;
     /* 0x1C */ boost::weak_ptr<Target> m_target; /* the target used (from RegularRing) */
@@ -385,7 +385,7 @@ SIZE_ASSERT(UseCommand, 0x24);
 class ReadyCommand : public CharCommand {
   public:
     ReadyCommand(const boost::weak_ptr<CharInfo> &character);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_character;
 };
@@ -395,7 +395,7 @@ SIZE_ASSERT(ReadyCommand, 0x1C);
 class CancelCommand : public CharCommand {
   public:
     CancelCommand(const boost::weak_ptr<CharInfo> &character);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_character;
 };
@@ -406,7 +406,7 @@ SIZE_ASSERT(CancelCommand, 0x1C);
 class RecoverCommand : public CharCommand {
   public:
     RecoverCommand(const boost::weak_ptr<CharInfo> &source, float amount);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_source;
     /* 0x1C */ float m_amount;
@@ -419,7 +419,7 @@ class PickupCommand : public CharCommand {
   public:
     PickupCommand(const boost::weak_ptr<CharInfo> &character, const Vec3f &arg1, float arg2,
                   const Vec3f &arg3);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
 #ifdef CHARCOMMAND_IMPLEMENTATION
     /* 0x14 */ CommandVec3f field_0x14;
@@ -441,7 +441,7 @@ SIZE_ASSERT(PickupCommand, 0x38);
 class CastCommand : public CharCommand {
   public:
     CastCommand(const boost::weak_ptr<CharInfo> &character, const Vec3f &direction);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x1C */ Vec3f m_direction;
@@ -451,7 +451,7 @@ SIZE_ASSERT(CastCommand, 0x28);
 class ThrowCommand : public CharCommand {
   public:
     ThrowCommand(const boost::weak_ptr<CharInfo> &character, const Vec3f &direction);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x1C */ Vec3f m_direction;
@@ -470,7 +470,7 @@ class VacuumCommand : public CharCommand {
     /* Pulls target in for owner, with no weapon (0x801DB004; from
      * Game/PlayerBarrierMagnetEffect.cpp, where owner is the player). */
     VacuumCommand(const boost::weak_ptr<Target> &target, const boost::weak_ptr<CharInfo> &owner);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<Target> m_target;
     /* 0x1C */ boost::weak_ptr<Weapon::WeaponVacuumBase> m_weapon;
@@ -488,7 +488,7 @@ class ControlVehicleCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ s32 m_action;
 };
@@ -504,7 +504,7 @@ class AnnounceAttackCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_attacker;
     /* 0x1C */ s32 field_0x1C;
@@ -520,7 +520,7 @@ class SetTransparentCommand : public CharCommand {
 #ifdef CHARCOMMAND_IMPLEMENTATION
     virtual std::string vf_0x10() const;
 #endif
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ u8 m_transparent;
     /* 0x18 */ float m_alpha;
@@ -532,7 +532,7 @@ SIZE_ASSERT(SetTransparentCommand, 0x20);
 class SetLightCommand : public CharCommand {
   public:
     SetLightCommand(int light);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ s32 m_light;
 };
@@ -545,7 +545,7 @@ class GenerateCommand : public CharCommand {
   public:
     /* rotation is not const: the constructor reloads each angle after the previous store. */
     GenerateCommand(const Vec3f &position, Vec3f &rotation);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ Vec3f m_position;
     /* 0x20 */ Vec3f m_rotation;
@@ -557,7 +557,7 @@ SIZE_ASSERT(GenerateCommand, 0x2C);
 class BindCommand : public CharCommand {
   public:
     BindCommand(const boost::weak_ptr<CharInfo> &binder);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_binder;
 };
@@ -566,7 +566,7 @@ SIZE_ASSERT(BindCommand, 0x1C);
 class ReleaseCommand : public CharCommand {
   public:
     ReleaseCommand(const boost::weak_ptr<CharInfo> &binder);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_binder;
 };
@@ -577,7 +577,7 @@ SIZE_ASSERT(ReleaseCommand, 0x1C);
 class ScoreCommand : public CharCommand {
   public:
     ScoreCommand(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 
     /* 0x14 */ s32 m_values[5];
 };
@@ -588,7 +588,7 @@ class SpringCommand : public CharCommand {
   public:
     SpringCommand();
     virtual ~SpringCommand();
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 };
 SIZE_ASSERT(SpringCommand, 0x14);
 
@@ -621,10 +621,10 @@ class PlayerCommand : public CharCommand {
     virtual ~PlayerCommand();
 #endif
     /* The command's name, looked up by its id (0x8009CCE4). */
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* The receiver as a player, or null (0x8009CC30; name inferred). */
-    boost::shared_ptr<PlayerBase> GetPlayer(const boost::weak_ptr<CharInfo> &receiver);
+    boost::shared_ptr<PlayerBase> fn_8009CC30(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 };
 
@@ -632,7 +632,7 @@ class LaunchCommand : public PlayerCommand {
   public:
     LaunchCommand(int arg0, int arg1);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* 0x14 */ u32 field_0x14;
@@ -649,7 +649,7 @@ class IgnoreInputCommand : public PlayerCommand {
     /* 0x800774C4: stores the two integers at 0x18 and 0x1C (meanings unknown). */
     IgnoreInputCommand(int arg0, int arg1);
 #if defined(CHARCOMMAND_PLAYER_COMMANDS) || defined(CHARCOMMAND_TORNADO)
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* The layout as both constructors fill it: (arg0, time) stores time, 0 and arg0; (arg0, arg1)
@@ -663,7 +663,7 @@ class ActingAccelerateCommand : public PlayerCommand {
   public:
     ActingAccelerateCommand(const Vec3f &velocity, float time);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* 0x14 */ float m_time;
@@ -683,7 +683,7 @@ class StartJumpCommand : public PlayerCommand {
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* A jump in direction (normalized; zero when it is too short; 0x8009C900). */
     StartJumpCommand(const Vec3f &direction, int arg1);
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
     virtual std::string vf_0x10() const;
 #endif
 
@@ -698,7 +698,7 @@ class SetGravityCommand : public PlayerCommand {
     SetGravityCommand(const Vec3f &direction, int arg1);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     virtual ~SetGravityCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
     virtual std::string vf_0x10() const;
 #endif
 
@@ -714,7 +714,7 @@ class TurnOverCommand : public PlayerCommand {
   public:
     TurnOverCommand(const boost::weak_ptr<Target> &target, int arg1)
         : PlayerCommand(0x11F, arg1), m_target(target) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Target> m_target;
 };
@@ -723,7 +723,7 @@ class PickupObjectCommand : public PlayerCommand {
   public:
     PickupObjectCommand(const boost::weak_ptr<Target> &target, int arg1)
         : PlayerCommand(0x11D, arg1), m_target(target) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Target> m_target;
 };
@@ -741,7 +741,7 @@ class SetLoopPathCommand : public PlayerCommand {
         : PlayerCommand(0x10C, arg1), m_path(path) {}
 #endif
 #if defined(CHARCOMMAND_PLAYER_COMMANDS) || defined(CHARCOMMAND_PLAYER_CONTROLLER)
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_path;
@@ -760,20 +760,20 @@ class ResetCommand : public PlayerCommand {
   public:
     ResetCommand();
     virtual ~ResetCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Resets the stage camera of the player's number. */
 class ResetCameraCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Command 0x135: ends what the player's controller acts out. */
 class CancelActingCommand : public PlayerCommand {
   public:
     CancelActingCommand(int arg1);
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Command 0x133: turns the player's aim to m_position for m_time. */
@@ -781,7 +781,7 @@ class SetLookAtPositionCommand : public PlayerCommand {
   public:
     SetLookAtPositionCommand(const Vec3f &position, float time);
     virtual ~SetLookAtPositionCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ Vec3f m_position;
     /* 0x20 */ float m_time;
@@ -791,7 +791,7 @@ class SetLookAtPositionCommand : public PlayerCommand {
  * it, with its own declaration). */
 class ElectricCircuitCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_target;
     /* 0x1C */ u8 field_0x1C;
@@ -802,7 +802,7 @@ class ToSuperCommand : public PlayerCommand {
   public:
     ToSuperCommand(bool on);
     virtual ~ToSuperCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ s32 m_on;
 };
@@ -815,7 +815,7 @@ class SetExternalMotionCommand : public PlayerCommand {
      * which defines the body; its weak copy is 0x801BC8A0). */
     SetExternalMotionCommand(const s32 *motions, int arg1, float time);
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
     virtual std::string vf_0x10() const;
 
     /* 0x14 */ s32 m_motions[3];
@@ -825,7 +825,7 @@ class SetExternalMotionCommand : public PlayerCommand {
 /* Makes the player invincible, or not (m_on). */
 class InvincibleCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ bool m_on;
 };
@@ -833,12 +833,12 @@ class InvincibleCommand : public PlayerCommand {
 /* Clear and set the player's parallel-move state (bit 0x3C). */
 class EndParallelMoveCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class StartParallelMoveCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Command 0x123: puts the player in m_vehicle (behavior 0x1B). */
@@ -846,7 +846,7 @@ class GetOnVehicleCommand : public PlayerCommand {
   public:
     GetOnVehicleCommand(const boost::weak_ptr<Vehicle::TVehicleBase> &vehicle, int arg1);
     virtual ~GetOnVehicleCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Vehicle::TVehicleBase> m_vehicle;
 };
@@ -854,7 +854,7 @@ class GetOnVehicleCommand : public PlayerCommand {
 /* Makes the player throw the object it carries (behavior 0xA). */
 class ThrowCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<PickupCharInfo> m_object;
 };
@@ -862,7 +862,7 @@ class ThrowCommand : public PlayerCommand {
 /* Hands the player to its approach control (control 1) towards m_target. */
 class ApproachControlCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ s32 m_kind;
     /* 0x18 */ boost::weak_ptr<Target> m_target;
@@ -872,7 +872,7 @@ class ApproachControlCommand : public PlayerCommand {
  * m_showIcon is set (Game/GadgetModelInfo.cpp builds it). */
 class GetItemCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ s32 m_item;
     /* 0x18 */ s32 m_value;
@@ -882,13 +882,13 @@ class GetItemCommand : public PlayerCommand {
 /* Makes the player drop its weapon. */
 class CastWeaponCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Makes the player pick up m_weapon. */
 class PickupWeaponCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_weapon;
 };
@@ -897,35 +897,35 @@ class PickupWeaponCommand : public PlayerCommand {
  * (0x14 and 0x12) and the slide (7): each switches the player's behavior. */
 class ChaosControlCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class ChaosBlastCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class LightDashCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* The dark spin and the grind along a circuit target (behaviors 0x13 and 0x11). */
 class DarkSpinCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_target;
 };
 
 class SpinDashCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class GrindCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_rail;
 };
@@ -939,25 +939,25 @@ class HomingAttackCommand : public PlayerCommand {
     HomingAttackCommand(const boost::weak_ptr<Target> &target, int arg1)
         : PlayerCommand(0x10A, arg1), m_target(target) {}
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Target> m_target;
 };
 
 class SlidingCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Commands the behaviors take; Reject only marks them handled. */
 class EndActionCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class EndAttackCommand : public PlayerCommand {
   public:
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Starts the attack of the player's weapon. */
@@ -967,7 +967,7 @@ class StartAttackCommand : public PlayerCommand {
     /* Inline (Game/NpcControlSonicType.cpp has the copy linked). */
     StartAttackCommand(int arg1) : PlayerCommand(0x102, arg1) {}
 #endif
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 #ifdef CHARCOMMAND_INLINE_BASE
@@ -987,7 +987,7 @@ class EndJumpCommand : public PlayerCommand {
 class InvincibleCommand : public PlayerCommand {
   public:
     InvincibleCommand(bool on, int arg1) : PlayerCommand(0x126, arg1), m_on(on) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ bool m_on;
 };
@@ -999,7 +999,7 @@ class InvincibleCommand : public PlayerCommand {
 class GrindCommand : public PlayerCommand {
   public:
     GrindCommand(const UnkCircuitTarget_800ABCE8 &rail, int arg1) : PlayerCommand(0x10D, arg1), m_rail(rail) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_rail;
 };
@@ -1017,32 +1017,32 @@ inline int UserInputCommandId(int id) {
 class EndActionCommand : public PlayerCommand {
   public:
     EndActionCommand(int arg1) : PlayerCommand(UserInputCommandId(0x107), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class EndAttackCommand : public PlayerCommand {
   public:
     EndAttackCommand(int arg1) : PlayerCommand(UserInputCommandId(0x103), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class EndParallelMoveCommand : public PlayerCommand {
   public:
     EndParallelMoveCommand(int arg1) : PlayerCommand(UserInputCommandId(0x125), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class StartParallelMoveCommand : public PlayerCommand {
   public:
     StartParallelMoveCommand(int arg1) : PlayerCommand(UserInputCommandId(0x124), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class PickupWeaponCommand : public PlayerCommand {
   public:
     PickupWeaponCommand(const boost::weak_ptr<CharInfo> &weapon, int arg1)
         : PlayerCommand(UserInputCommandId(0x118), arg1), m_weapon(weapon) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<CharInfo> m_weapon;
 };
@@ -1051,7 +1051,7 @@ class ApproachControlCommand : public PlayerCommand {
   public:
     ApproachControlCommand(int kind, const boost::weak_ptr<Target> &target, int arg1)
         : PlayerCommand(UserInputCommandId(0x11C), arg1), m_kind(kind), m_target(target) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ s32 m_kind;
     /* 0x18 */ boost::weak_ptr<Target> m_target;
@@ -1060,26 +1060,26 @@ class ApproachControlCommand : public PlayerCommand {
 class SpinDashCommand : public PlayerCommand {
   public:
     SpinDashCommand(int arg1) : PlayerCommand(UserInputCommandId(0x10E), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class SlidingCommand : public PlayerCommand {
   public:
     SlidingCommand(int arg1) : PlayerCommand(UserInputCommandId(0x109), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class LightDashCommand : public PlayerCommand {
   public:
     LightDashCommand(int arg1) : PlayerCommand(UserInputCommandId(0x110), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class DarkSpinCommand : public PlayerCommand {
   public:
     DarkSpinCommand(const UnkCircuitTarget_800ABCE8 &target, int arg1)
         : PlayerCommand(UserInputCommandId(0x10F), arg1), m_target(target) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ UnkCircuitTarget_800ABCE8 m_target;
 };
@@ -1088,7 +1088,7 @@ class ThrowCommand : public PlayerCommand {
   public:
     ThrowCommand(const boost::weak_ptr<PickupCharInfo> &object, int arg1)
         : PlayerCommand(UserInputCommandId(0x11E), arg1), m_object(object) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<PickupCharInfo> m_object;
 };
@@ -1096,19 +1096,19 @@ class ThrowCommand : public PlayerCommand {
 class CastWeaponCommand : public PlayerCommand {
   public:
     CastWeaponCommand(int arg1) : PlayerCommand(UserInputCommandId(0x119), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class ChaosControlCommand : public PlayerCommand {
   public:
     ChaosControlCommand(int arg1) : PlayerCommand(UserInputCommandId(0x114), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class ChaosBlastCommand : public PlayerCommand {
   public:
     ChaosBlastCommand(int arg1) : PlayerCommand(UserInputCommandId(0x113), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Command 0x123 (constructor 0x8009AC80, in Game/PlayerCommands.cpp). */
@@ -1116,7 +1116,7 @@ class GetOnVehicleCommand : public PlayerCommand {
   public:
     GetOnVehicleCommand(const boost::weak_ptr<Vehicle::TVehicleBase> &vehicle, int arg1);
     virtual ~GetOnVehicleCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Vehicle::TVehicleBase> m_vehicle;
 };
@@ -1125,7 +1125,7 @@ class GetOnVehicleCommand : public PlayerCommand {
 class HomingAttackCommand : public PlayerCommand {
   public:
     HomingAttackCommand(const boost::weak_ptr<Target> &target, int arg1);
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ boost::weak_ptr<Target> m_target;
 };
@@ -1134,7 +1134,7 @@ class HomingAttackCommand : public PlayerCommand {
 class StartAttackCommand : public PlayerCommand {
   public:
     StartAttackCommand(int arg1);
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* EndJumpCommand (see above; constructor 0x8006FED8, in Game/NpcControlSonicType.cpp). */

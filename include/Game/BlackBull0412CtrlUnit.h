@@ -18,7 +18,7 @@ class BlackBull0412ModeCtrlUnit : public BlackBull0412CtrlUnit, public BossModeC
     BlackBull0412ModeCtrlUnit(BlackBull0412VarParam *owner);
     virtual ~BlackBull0412ModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 /* BlackBull0412CtrlUnit_FixLookCharCamera (vtable at 0x8054CA48) and
@@ -32,7 +32,7 @@ class BlackBull0412CtrlUnit_FixLookCharCamera : public BlackBull0412CtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 
     /* 0x40 */ s32 m_view;
 };

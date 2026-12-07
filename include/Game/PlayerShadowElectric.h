@@ -21,7 +21,7 @@ class Electric : public Task {
     virtual void Tick(float dt);
 
     /* Ends the aura: it fades out, and the task ends with it. */
-    void Stop();
+    void fn_8028D834();
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;
     /* 0x2C */ u32 field_0x2C; /* (the constructor leaves it alone; meaning unknown) */

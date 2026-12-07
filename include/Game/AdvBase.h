@@ -16,7 +16,7 @@ class AdvBase {
     AdvBase();
     virtual ~AdvBase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 };
 
 } // namespace AdvReal

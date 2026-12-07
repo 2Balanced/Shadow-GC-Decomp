@@ -14,7 +14,7 @@ class TimerCountMission : public CountMission, public TimerMission {
     virtual void OnSave();
     virtual void OnRestore();
     virtual void OnReset();
-    virtual int GetType();
+    virtual int vf_0x0C();
     virtual void OnUpdate();
     virtual int GetCount(int index);
     virtual int GetTarget();
@@ -45,7 +45,7 @@ void TimerCountMission::OnReset() {
     TimerMission::OnReset();
 }
 
-int TimerCountMission::GetType() {
+int TimerCountMission::vf_0x0C() {
     return 6;
 }
 

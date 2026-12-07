@@ -57,7 +57,7 @@ class BkWormBase : public EnemyWalkerCommon {
     BkWormBase();
     virtual ~BkWormBase();
     virtual void vfDisp_0x10(float dt);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual void vfStat_0xA0();
@@ -73,10 +73,10 @@ class BkWormBase : public EnemyWalkerCommon {
      * one from matrix along target (names inferred). */
     void fn_80192394();
     void fn_80192268();
-    void Shoot(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &target, int type);
+    void fn_80192608(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &target, int type);
     /* Stops effect index of m_effects, and starts it at position (names inferred). */
-    void StopEffect(int index);
-    void StartEffect(const Vec3f *position, int index);
+    void fn_80192744(int index);
+    void fn_801927CC(const Vec3f *position, int index);
     /* The time between appearances (IntervalSec; weak copy first at 0x801832F8; name inferred). */
     float fn_801832F8() {
         return m_params.IntervalSec;
@@ -105,8 +105,8 @@ class BkWormAI : public EnemyBaseAI {
     /* Shows the worm above ground, or hides it (name inferred). */
     void SetAppeared(bool appeared) {
         m_enemy->m_status->vfStat_0x3C(!appeared);
-        m_enemy->m_status->vfStat_0x7C(appeared, appeared);
-        m_enemy->m_status->vfStat_0x90(appeared);
+        m_enemy->m_status->vf_0x7C(appeared, appeared);
+        m_enemy->m_status->vf_0x90(appeared);
     }
 #endif
 
@@ -125,11 +125,11 @@ class BkWorm : public EnemyTemplate<BkWormBase, BkWormAI> {
     virtual bool vfMove_0x10();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80191CF8(UnkPlacement_800C9CD0 *placement);
+    static void fn_80191D78();
+    static void fn_80191D50();
 
-    static const char *s_taskName;
+    static const char *lbl_805E7A40;
 };
 SIZE_ASSERT(BkWorm, 0x3A0);
 

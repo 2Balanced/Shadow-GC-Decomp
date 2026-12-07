@@ -115,18 +115,18 @@ class PickupObject : public Behavior {
     PickupObject(const boost::shared_ptr<PlayerBase> &player);
     virtual ~PickupObject();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_8008BE98(const boost::shared_ptr<PlayerBase> &player);
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_8008BEE4(MotionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E43E8;
 
     /* 0x1C */ boost::weak_ptr<PickupCharInfo> m_object;
     /* 0x24 */ PickupObjectFlags m_flags;
@@ -134,13 +134,13 @@ class PickupObject : public Behavior {
 };
 SIZE_ASSERT(PickupObject, 0x2C);
 
-const char *PickupObject::s_name = "PickupObject";
+const char *PickupObject::lbl_805E43E8 = "PickupObject";
 
 /* Where the player holds the object, before turning it by the player's rotation. */
 static Vec3f lbl_805767B0(1.68f, 3.394f, 0.117f);
 
 PickupObject::PickupObject(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x15) {}
+    : Behavior(player, lbl_805E43E8, 0x15) {}
 
 PickupObject::~PickupObject() {}
 
@@ -159,13 +159,13 @@ bool PickupObject::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void PickupObject::Enter(int prevId, const InitializeArgs &args) {
+void PickupObject::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsPickupObject &pickup =
         dynamic_cast<const InitializeArgsPickupObject &>(args);
     fn_8007922C(m_player.get());
     m_player.get()->m_motion->vf_0x10(0x19, 5.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&PickupObject::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&PickupObject::fn_8008BEE4, this, _1));
     boost::shared_ptr<Target> target = pickup.m_target.lock();
     boost::shared_ptr<CharInfo> owner = target->m_owner.lock();
     m_object = boost::dynamic_pointer_cast<PickupCharInfo>(owner);
@@ -174,9 +174,9 @@ void PickupObject::Enter(int prevId, const InitializeArgs &args) {
     m_player.get()->vf_0x40(m_object);
 }
 
-void PickupObject::Leave(int nextId) {
+void PickupObject::vf_0x14(int nextId) {
     fn_800791BC(m_player.get());
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     m_object.reset();
     if (!m_flags.Test(1)) {
         m_player.get()->vf_0x44();
@@ -196,7 +196,7 @@ void PickupObject::vf_0x18(CharCommand *command) {
     }
 }
 
-void PickupObject::Update(float dt) {
+void PickupObject::vf_0x1C(float dt) {
     if (m_object.expired()) {
         m_flags.Set(3);
     } else {
@@ -204,11 +204,11 @@ void PickupObject::Update(float dt) {
         switch (m_step) {
         case 0:
             if (m_flags.Test(0)) {
-                object->PushCommand(new PickupCommand(
+                object->vf_0x10(new PickupCommand(
                     m_player.px->m_self,
                     Add(m_player.px->m_position, fn_80079628(m_player.get(), &lbl_805767B0)),
                     0.4f, FieldsOf(m_player.get())->m_jumpUp));
-                m_player.get()->m_sound->StopVoice(0x16);
+                m_player.get()->m_sound->vf_0x14(0x16);
                 m_step++;
             }
             break;
@@ -229,7 +229,7 @@ void PickupObject::Update(float dt) {
     }
 }
 
-void PickupObject::OnMotion(MotionEventArgs &args) {
+void PickupObject::fn_8008BEE4(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         switch (*args.m_value) {
@@ -243,7 +243,7 @@ void PickupObject::OnMotion(MotionEventArgs &args) {
 
 void PickupObject::vf_0x20() {}
 
-Behavior *PickupObject::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *PickupObject::fn_8008BE98(const boost::shared_ptr<PlayerBase> &player) {
     return new PickupObject(player);
 }
 
@@ -252,4 +252,4 @@ Behavior *PickupObject::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds PickupObject by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0AF8 = {
-    Player::Behavior::PickupObject::Create, 0, 0};
+    Player::Behavior::PickupObject::fn_8008BE98, 0, 0};

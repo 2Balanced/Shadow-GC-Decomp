@@ -129,7 +129,7 @@ BlackBull0210CtrlUnit_FixLookCharCamera::BlackBull0210CtrlUnit_FixLookCharCamera
     fn_800091D0(&m_offset, &lbl_805E07A0);
 }
 
-bool BlackBull0210CtrlUnit_FixLookCharCamera::IsEnabled() {
+bool BlackBull0210CtrlUnit_FixLookCharCamera::vf_0x10() {
     if (m_owner->field_0x15C < m_owner->m_cameraNear &&
         m_owner->m_height < reinterpret_cast<CharInfo *>(m_owner->m_chara)->m_position.y) {
         return false;

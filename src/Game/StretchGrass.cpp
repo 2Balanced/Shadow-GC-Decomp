@@ -168,8 +168,8 @@ struct StretchGrassParams {
 SIZE_ASSERT(StretchGrassParams, 0x14);
 
 /* The state the gadget shares with its hit function and its drawing (names inferred). */
-struct StretchGrassState {
-    StretchGrassState()
+struct UnkStretchGrassState_8014D2EC {
+    UnkStretchGrassState_8014D2EC()
         : m_state(0), m_stretch(0.0f), m_speed(0.0f), m_position(0.0f, 0.0f, 0.0f),
           m_rotation(0.0f, 0.0f, 0.0f), m_timer(0.0f), m_released(false) {}
 
@@ -181,42 +181,42 @@ struct StretchGrassState {
     /* 0x24 */ float m_timer;
     /* 0x28 */ bool m_released; /* the character left */
 };
-SIZE_ASSERT(StretchGrassState, 0x2C);
+SIZE_ASSERT(UnkStretchGrassState_8014D2EC, 0x2C);
 
 class SetStretchGrass : public Gadget {
   public:
     SetStretchGrass(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetStretchGrass();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8014BD14(UnkPlacement_800C9CD0 *owner);
 
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_8014BDC4(CharCommand &command);
     /* The Render callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_8014BDDC(RednerDrawArgs &args);
     /* Moves the target to the character info (name inferred). */
-    void UpdateTarget();
+    void fn_8014BF30();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8014BF64(UnkPlacement_800C9CD0 *owner);
     /* Not called anywhere (see its definition). */
     void LaunchDirectionOutOfLine(Vec3f *direction);
 
     // lbl_805E6368: render name
     static const char *lbl_805E6368; /* (name inferred) */
-    static const char *s_taskName;
+    static const char *lbl_805E636C;
 
     /* Member names are inferred. */
     /* 0x30 */ StretchGrassParams m_params;
-    /* 0x44 */ StretchGrassState m_state;
+    /* 0x44 */ UnkStretchGrassState_8014D2EC m_state;
     /* 0x70 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x78 */ RpClump *m_clump;    /* JG0404STRETCH.DFF */
     /* 0x7C */ RpClump *m_clumpOne; /* JG0404STRETCHONE.DFF */
     /* 0x80 */ void *m_anim;        /* JG0404STRETCH.DMA */
     /* 0x84 */ float m_drawStretch;
-    /* 0x88 */ StretchGrassState *m_drawState;
+    /* 0x88 */ UnkStretchGrassState_8014D2EC *m_drawState;
     /* 0x8C */ boost::shared_ptr<CharaColliBase> m_collider;
     /* 0x94 */ boost::shared_ptr<Target> m_target;
     /* 0x9C */ boost::shared_ptr<Render> m_render;
@@ -227,25 +227,25 @@ class SetStretchGrass : public Gadget {
 SIZE_ASSERT(SetStretchGrass, 0xC0);
 
 /* What Behave passes to the per-character hit function (name inferred). */
-struct StretchGrassHitContext {
-    StretchGrassHitContext() {}
+struct UnkStretchGrassHitContext_8014C4BC {
+    UnkStretchGrassHitContext_8014C4BC() {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ StretchGrassParams *m_params;
-    /* 0x0C */ StretchGrassState *m_state;
+    /* 0x0C */ UnkStretchGrassState_8014D2EC *m_state;
     /* 0x10 */ Vec3f *m_holdPosition;
     /* 0x14 */ Vec3f *m_holdRotation;
 };
-SIZE_ASSERT(StretchGrassHitContext, 0x18);
+SIZE_ASSERT(UnkStretchGrassHitContext_8014C4BC, 0x18);
 
 } // namespace StretchGrass
 
 using StretchGrass::SetStretchGrass;
-using StretchGrass::StretchGrassHitContext;
-using StretchGrass::StretchGrassState;
+using StretchGrass::UnkStretchGrassHitContext_8014C4BC;
+using StretchGrass::UnkStretchGrassState_8014D2EC;
 
 const char *SetStretchGrass::lbl_805E6368 = "SetStretchGrass";
-const char *SetStretchGrass::s_taskName = "SetStretchGrass";
+const char *SetStretchGrass::lbl_805E636C = "SetStretchGrass";
 
 /* Half a turn, in radians (name inferred). */
 // lbl_805EF0BC: half turn
@@ -253,7 +253,7 @@ static const float lbl_805EF0BC = 180.0f * (lbl_805FAD38 / 180.0f);
 
 /* The grass that holds a character (name inferred). */
 // lbl_805EF0C0: holder
-static StretchGrassState *lbl_805EF0C0;
+static UnkStretchGrassState_8014D2EC *lbl_805EF0C0;
 
 /* Launch speed for each level. */
 static const float lbl_804C1268[8] = {
@@ -287,8 +287,8 @@ static RpAtomic *fn_8014D7F8(RpAtomic *atomic, void *data) {
  * inferred). The level interpolation converts float to int and back; retail shares one stack slot
  * for both conversions, and so does GC/2.7 once the difference to the next table entry is a local
  * reduced with -= (delta = next; delta -= speed; see Game/LongSpring.cpp). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    StretchGrassHitContext *context = static_cast<StretchGrassHitContext *>(user);
+static void fn_8014D324(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkStretchGrassHitContext_8014C4BC *context = static_cast<UnkStretchGrassHitContext_8014C4BC *>(user);
 
     if (context == 0) {
         return;
@@ -304,17 +304,17 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         context->m_state->m_speed = 0.063f;
         context->m_state->m_released = false;
         lbl_805EF0C0 = context->m_state;
-        hit->PushCommand(new Player::StartExternalControlCommand(
+        hit->vf_0x10(new Player::StartExternalControlCommand(
             boost::weak_ptr<CharInfo>(context->m_chara), context->m_holdPosition,
             context->m_holdRotation, 1, 4));
-        hit->PushCommand(new Player::SetMotionCommand(3, 4, 0.0f));
+        hit->vf_0x10(new Player::SetMotionCommand(3, 4, 0.0f));
     } else if (context->m_state->m_state == 2) {
     } else if (context->m_state->m_state == 5) {
     } else if (context->m_state->m_state == 3) {
         if (!context->m_state->m_released) {
-            hit->PushCommand(new Player::IgnoreInputCommand(0, context->m_params->sec));
-            hit->PushCommand(new ClrVelocityCommand(4));
-            hit->PushCommand(new SetPositionCommand(self->m_position, 4));
+            hit->vf_0x10(new Player::IgnoreInputCommand(0, context->m_params->sec));
+            hit->vf_0x10(new ClrVelocityCommand(4));
+            hit->vf_0x10(new SetPositionCommand(self->m_position, 4));
 
             int level = context->m_params->level;
             float speed = lbl_804C1268[level];
@@ -334,8 +334,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
             Vec3f velocity(0.0f, 0.0f, 1.0f);
             AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
             fn_8040CE38(&velocity, speed);
-            hit->PushCommand(new SetVelocityCommand(velocity, 4));
-            hit->PushCommand(new Player::LaunchCommand(0, 4));
+            hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+            hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
             fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
             context->m_state->m_released = true;
@@ -348,15 +348,15 @@ namespace StretchGrass {
 SetStretchGrass::SetStretchGrass(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_clump(0), m_clumpOne(0), m_anim(0), m_drawStretch(0.0f), m_drawState(0),
       m_holdRotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E636C;
     m_chara = fn_8015CD90(0x28, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SetStretchGrass::OnCommand, this, _1)));
+                    boost::bind(&SetStretchGrass::fn_8014BDC4, this, _1)));
     m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x40000, 10, 0, &lbl_805E07A0, 10.0f);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, lbl_805E6368);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetStretchGrass::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetStretchGrass::fn_8014BDDC, this, _1));
     m_clump = static_cast<RpClump *>(fn_80012700(fn_800122D4(), 1, "JG0404STRETCH.DFF"));
     m_clumpOne = static_cast<RpClump *>(fn_80012700(fn_800122D4(), 1, "JG0404STRETCHONE.DFF"));
     m_anim = fn_80012700(fn_800122D4(), 1, "JG0404STRETCH.DMA");
@@ -366,8 +366,8 @@ SetStretchGrass::SetStretchGrass(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_80038B18(m_clumpOne);
     fn_80037A80(m_clump, m_anim);
     m_target = fn_801E72DC(0x400);
-    LoadFromOwner(m_owner);
-    UpdateTarget();
+    fn_8014BF64(m_owner);
+    fn_8014BF30();
 }
 
 SetStretchGrass::~SetStretchGrass() {
@@ -377,7 +377,7 @@ SetStretchGrass::~SetStretchGrass() {
     }
 }
 
-void SetStretchGrass::Behave(float dt) {
+void SetStretchGrass::vf_0x10(float dt) {
     bool moved = false;
 
     switch (m_state.m_state) {
@@ -456,20 +456,20 @@ void SetStretchGrass::Behave(float dt) {
             args.m_contacts = contacts;
             args.m_index = 0;
 
-            StretchGrassHitContext context;
+            UnkStretchGrassHitContext_8014C4BC context;
             context.m_chara = m_chara;
             context.m_params = &m_params;
             context.m_state = &m_state;
             context.m_holdPosition = &m_holdPosition;
             context.m_holdRotation = &m_holdRotation;
-            fn_8015AE44(args, HitCharacter, &context);
+            fn_8015AE44(args, fn_8014D324, &context);
         }
     }
 }
 
-void SetStretchGrass::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateTarget();
+void SetStretchGrass::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8014BF64(owner);
+    fn_8014BF30();
 
     Mtx34f matrix;
     Vec3f start(0.0f, 0.0f, 0.0f);
@@ -487,7 +487,7 @@ void SetStretchGrass::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(fn_80020A20(segment, &start, &end), &lbl_805F06D8);
 
     if (m_collider.get() != 0) {
-        m_collider->Reset();
+        m_collider->vf_0x70();
     }
 }
 
@@ -502,7 +502,7 @@ void SetStretchGrass::LaunchDirectionOutOfLine(Vec3f *direction) {
     *direction = launch;
 }
 
-void SetStretchGrass::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetStretchGrass::fn_8014BF64(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_state.m_position);
     fn_800C9ED4(owner, &m_state.m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -512,13 +512,13 @@ void SetStretchGrass::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetStretchGrass::UpdateTarget() {
+void SetStretchGrass::fn_8014BF30() {
     if (m_target.get() != 0) {
         m_target->fn_800CCE38(&m_chara->m_position);
     }
 }
 
-void SetStretchGrass::Draw(RednerDrawArgs &args) {
+void SetStretchGrass::fn_8014BDDC(RednerDrawArgs &args) {
     RwSphere sphere;
 
     sphere.radius = 1000.0f;
@@ -547,7 +547,7 @@ void SetStretchGrass::Draw(RednerDrawArgs &args) {
     }
 }
 
-void SetStretchGrass::OnCommand(CharCommand &command) {
+void SetStretchGrass::fn_8014BDC4(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xC: /* LeaveCommand */
         m_state.m_released = true;
@@ -568,7 +568,7 @@ extern "C" void fn_8014BD68(void) {}
 
 namespace StretchGrass {
 
-void SetStretchGrass::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetStretchGrass::fn_8014BD14(UnkPlacement_800C9CD0 *owner) {
     new SetStretchGrass(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -584,6 +584,6 @@ static GadgetParamDesc lbl_8052A200[] = {
 };
 
 GadgetClassDesc lbl_8052A2F0 = {
-    "NOBI_KUSA", fn_8014BD6C, fn_8014BD68, StretchGrass::SetStretchGrass::Instantiate, 0, 0, 0x1137, 1, 0,
+    "NOBI_KUSA", fn_8014BD6C, fn_8014BD68, StretchGrass::SetStretchGrass::fn_8014BD14, 0, 0, 0x1137, 1, 0,
     10, lbl_8052A200,
 };

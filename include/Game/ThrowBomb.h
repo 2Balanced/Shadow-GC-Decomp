@@ -17,14 +17,14 @@ struct UnkEffectParam_80194C1C;
 class ThrowBomb {
   public:
     /* Places the bomb's model (slot 0x08). */
-    virtual void SetMatrix(const Mtx34f &matrix) = 0;
+    virtual void vf_0x08(const Mtx34f &matrix) = 0;
     /* Throws the bomb from param's position with its velocity (slot 0x0C). */
-    virtual void Throw(const UnkEffectParam_80194C1C &param) = 0;
+    virtual void vf_0x0C(const UnkEffectParam_80194C1C &param) = 0;
     /* Removes the bomb (slot 0x10). */
-    virtual void Remove() = 0;
+    virtual void vf_0x10() = 0;
     /* The model's alpha (slots 0x14 and 0x18). */
-    virtual void SetAlpha(float alpha) = 0;
-    virtual float GetAlpha() = 0;
+    virtual void vf_0x14(float alpha) = 0;
+    virtual float vf_0x18() = 0;
     virtual ~ThrowBomb() = 0;
 };
 

@@ -378,9 +378,9 @@ char *fn_803AC6C0(char *string, const char *find);
 void fn_8040B790(Mtx34f *m, const Vec3f *scale);
 void fn_8041116C(Mtx34f *out, const Mtx34f *m);
 void fn_8042062C(Mtx34f *out, const Mtx34f *from, const Mtx34f *to, float t);
-void fn_804208EC(Quatf *out, const Mtx34f *m);
-void fn_80420724(Quatf *out, const Quatf *from, const Quatf *to, float t);
-void fn_80420B60(Mtx34f *out, const Quatf *q);
+void fn_804208EC(UnkQuatf_801B1DD4 *out, const Mtx34f *m);
+void fn_80420724(UnkQuatf_801B1DD4 *out, const UnkQuatf_801B1DD4 *from, const UnkQuatf_801B1DD4 *to, float t);
+void fn_80420B60(Mtx34f *out, const UnkQuatf_801B1DD4 *q);
 u32 fn_80410684(const char *name);
 MotionBody *fn_8041C5A8(MotionBody *body, MotionSource **cursor, u32 key);
 void fn_804201C0(void *data);
@@ -728,9 +728,9 @@ inline MotionModel *FindFrame(MotionModel *model, u32 key) {
 // DEFINITIONS
 /* Blends the rotations of two matrices through quaternions. */
 extern "C" void fn_8042062C(Mtx34f *out, const Mtx34f *from, const Mtx34f *to, float t) {
-    Quatf blended;
-    Quatf b;
-    Quatf a;
+    UnkQuatf_801B1DD4 blended;
+    UnkQuatf_801B1DD4 b;
+    UnkQuatf_801B1DD4 a;
 
     fn_804208EC(&a, from);
     fn_804208EC(&b, to);

@@ -273,33 +273,33 @@ class UnkWeaponModelImpl_8006465C {
     ~UnkWeaponModelImpl_8006465C();
 
     /* Places the model by position and rotation, and by a world matrix. */
-    void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    void SetMatrix(const Mtx34f *matrix);
+    void fn_800644DC(const Vec3f *position, const Vec3f *rotation);
+    void fn_80064410(const Mtx34f *matrix);
     /* Runs the blink, the parts and the nodes. */
-    void Update(float dt);
+    void fn_80064320(float dt);
     /* Restarts the parts' motions, and chooses motion state of each part. */
-    void Restart();
-    void SetState(int state);
+    void fn_800642B4();
+    void fn_80064178(int state);
     /* The matrix of node id (node 0 for an id out of range). */
     const Mtx34f *fn_8006414C(int id);
     /* Ends the blink, and shows and hides the parts. */
     void fn_800640FC();
-    void Hide();
-    void Show();
+    void fn_8006407C();
+    void fn_80063FFC();
     /* Gives the parts' clumps a fade. */
-    void SetFade(UnkClumpFade_80027D5C *fade);
+    void fn_80063F94(UnkClumpFade_80027D5C *fade);
     /* Moves the parts with their frames and motions, advancing their clumps by dt. */
     void fn_80063DAC(float dt, float speed);
     /* Loads and frees the parts. */
-    void LoadParts(s32 slot, const UnkWeaponEffectSet_80063428 *desc);
-    void DestroyParts();
+    void fn_80063AE8(s32 slot, const UnkWeaponEffectSet_80063428 *desc);
+    void fn_80063A40();
     /* Gives the parts' clumps the default fade. */
-    void ResetFade();
+    void fn_80063A18();
     /* Sets up the motions of part. */
-    void SetupPart(s32 slot, Part *part, const UnkWeaponEffect_80063428 *desc);
+    void fn_80063828(s32 slot, Part *part, const UnkWeaponEffect_80063428 *desc);
     /* Finds the nodes' frames, and keeps their world matrices. */
-    void CreateNodes(const UnkWeaponEffectSet_80063428 *desc);
-    void UpdateNodes();
+    void fn_800636AC(const UnkWeaponEffectSet_80063428 *desc);
+    void fn_80063628();
 
     /* 0x00 */ s32 m_partCount;
     /* 0x04 */ s32 m_nodeCount;
@@ -346,16 +346,16 @@ UnkWeaponModelImpl_8006465C::UnkWeaponModelImpl_8006465C(s32 slot, const boost::
     m_flags.ClearAll();
     m_state = 0;
     m_frame = fn_80486D00();
-    LoadParts(slot, desc);
-    CreateNodes(desc);
+    fn_80063AE8(slot, desc);
+    fn_800636AC(desc);
 }
 
 UnkWeaponModelImpl_8006465C::~UnkWeaponModelImpl_8006465C() {
-    DestroyParts();
+    fn_80063A40();
     fn_80486E2C(m_frame);
 }
 
-void UnkWeaponModelImpl_8006465C::SetTransform(const Vec3f *position, const Vec3f *rotation) {
+void UnkWeaponModelImpl_8006465C::fn_800644DC(const Vec3f *position, const Vec3f *rotation) {
     RwFrame *frame = m_frame;
     Mtx34f matrix;
     Mtx34f translation;
@@ -369,19 +369,19 @@ void UnkWeaponModelImpl_8006465C::SetTransform(const Vec3f *position, const Vec3
     fn_80063DAC(0.0f, 0.0f);
 }
 
-void UnkWeaponModelImpl_8006465C::SetMatrix(const Mtx34f *matrix) {
+void UnkWeaponModelImpl_8006465C::fn_80064410(const Mtx34f *matrix) {
     RwFrame *frame = m_frame;
     frame->modelling = fn_800591F0(matrix);
     fn_8048722C(m_frame);
     fn_80063DAC(0.0f, 0.0f);
 }
 
-void UnkWeaponModelImpl_8006465C::Update(float dt) {
+void UnkWeaponModelImpl_8006465C::fn_80064320(float dt) {
     if (m_flags.Test(1)) {
         if (lbl_805EE1DC || !(lbl_8057D6A0.field_0x88 & 1)) {
-            Show();
+            fn_80063FFC();
         } else {
-            Hide();
+            fn_8006407C();
         }
     }
     float speed;
@@ -391,10 +391,10 @@ void UnkWeaponModelImpl_8006465C::Update(float dt) {
         speed = reinterpret_cast<UnkCharTime *&>(m_owner.lock()->field_0x60)->m_speed;
     }
     fn_80063DAC(dt, speed);
-    UpdateNodes();
+    fn_80063628();
 }
 
-void UnkWeaponModelImpl_8006465C::Restart() {
+void UnkWeaponModelImpl_8006465C::fn_800642B4() {
     for (int i = 0; i < m_partCount; i++) {
         _stMtnPlayWork *motion = m_parts[i].m_motion;
         if (motion != 0) {
@@ -403,7 +403,7 @@ void UnkWeaponModelImpl_8006465C::Restart() {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::SetState(int state) {
+void UnkWeaponModelImpl_8006465C::fn_80064178(int state) {
     if (m_state != state) {
         m_state = state;
         for (int i = 0; i < m_partCount; i++) {
@@ -442,11 +442,11 @@ const Mtx34f *UnkWeaponModelImpl_8006465C::fn_8006414C(int id) {
 void UnkWeaponModelImpl_8006465C::fn_800640FC() {
     m_flags.Clear(1);
     if (m_flags.Test(0)) {
-        Show();
+        fn_80063FFC();
     }
 }
 
-void UnkWeaponModelImpl_8006465C::Hide() {
+void UnkWeaponModelImpl_8006465C::fn_8006407C() {
     if (!m_flags.Test(0)) {
         for (int i = 0; i < m_partCount; i++) {
             RpClump *clump = m_parts[i].m_clump;
@@ -458,7 +458,7 @@ void UnkWeaponModelImpl_8006465C::Hide() {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::Show() {
+void UnkWeaponModelImpl_8006465C::fn_80063FFC() {
     if (m_flags.Test(0)) {
         for (int i = 0; i < m_partCount; i++) {
             RpClump *clump = m_parts[i].m_clump;
@@ -470,7 +470,7 @@ void UnkWeaponModelImpl_8006465C::Show() {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::SetFade(UnkClumpFade_80027D5C *fade) {
+void UnkWeaponModelImpl_8006465C::fn_80063F94(UnkClumpFade_80027D5C *fade) {
     for (int i = 0; i < m_partCount; i++) {
         RpClump *clump = m_parts[i].m_clump;
         if (clump != 0) {
@@ -511,7 +511,7 @@ void UnkWeaponModelImpl_8006465C::fn_80063DAC(float dt, float speed) {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::LoadParts(s32 slot, const UnkWeaponEffectSet_80063428 *desc) {
+void UnkWeaponModelImpl_8006465C::fn_80063AE8(s32 slot, const UnkWeaponEffectSet_80063428 *desc) {
     m_partCount = desc->m_effectCount;
     m_parts.reset(new Part[m_partCount]);
     void *manager = fn_800122D4();
@@ -539,12 +539,12 @@ void UnkWeaponModelImpl_8006465C::LoadParts(s32 slot, const UnkWeaponEffectSet_8
                 part->m_frame = fn_804872D8(part->m_clump->frame);
             }
         }
-        SetupPart(slot, part, partDesc);
+        fn_80063828(slot, part, partDesc);
     }
-    ResetFade();
+    fn_80063A18();
 }
 
-void UnkWeaponModelImpl_8006465C::DestroyParts() {
+void UnkWeaponModelImpl_8006465C::fn_80063A40() {
     for (int i = 0; i < m_partCount; i++) {
         Part *part = &m_parts[i];
         if (part->m_updater != 0) {
@@ -565,11 +565,11 @@ void UnkWeaponModelImpl_8006465C::DestroyParts() {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::ResetFade() {
-    SetFade(&lbl_80575EA8);
+void UnkWeaponModelImpl_8006465C::fn_80063A18() {
+    fn_80063F94(&lbl_80575EA8);
 }
 
-void UnkWeaponModelImpl_8006465C::SetupPart(s32 slot, Part *part, const UnkWeaponEffect_80063428 *desc) {
+void UnkWeaponModelImpl_8006465C::fn_80063828(s32 slot, Part *part, const UnkWeaponEffect_80063428 *desc) {
     part->m_motionCount = desc->m_subCount;
     part->m_motions.reset(new Motion[part->m_motionCount]);
     if (part->m_motionCount > 0) {
@@ -592,11 +592,11 @@ void UnkWeaponModelImpl_8006465C::SetupPart(s32 slot, Part *part, const UnkWeapo
             }
         }
         m_state = -1;
-        SetState(0);
+        fn_80064178(0);
     }
 }
 
-void UnkWeaponModelImpl_8006465C::CreateNodes(const UnkWeaponEffectSet_80063428 *desc) {
+void UnkWeaponModelImpl_8006465C::fn_800636AC(const UnkWeaponEffectSet_80063428 *desc) {
     m_nodeCount = desc->m_soundCount;
     m_nodes.reset(new Node[m_nodeCount]);
     for (int i = 0; i < m_nodeCount; i++) {
@@ -604,7 +604,7 @@ void UnkWeaponModelImpl_8006465C::CreateNodes(const UnkWeaponEffectSet_80063428 
     }
 }
 
-void UnkWeaponModelImpl_8006465C::UpdateNodes() {
+void UnkWeaponModelImpl_8006465C::fn_80063628() {
     for (int i = 0; i < m_nodeCount; i++) {
         AssignMatrix(m_nodes[i].m_matrix, fn_802C8068(m_nodes[i].m_frame));
     }
@@ -646,23 +646,23 @@ UnkWeaponModel_80063428::UnkWeaponModel_80063428(const boost::weak_ptr<CharInfo>
 UnkWeaponModel_80063428::~UnkWeaponModel_80063428() {}
 
 void UnkWeaponModel_80063428::fn_800632E8(const Vec3f *position, const Vec3f *rotation) {
-    m_impl->SetTransform(position, rotation);
+    m_impl->fn_800644DC(position, rotation);
 }
 
 void UnkWeaponModel_80063428::fn_800632C4(const Mtx34f *matrix) {
-    m_impl->SetMatrix(matrix);
+    m_impl->fn_80064410(matrix);
 }
 
 void UnkWeaponModel_80063428::fn_800632A0(float dt) {
-    m_impl->Update(dt);
+    m_impl->fn_80064320(dt);
 }
 
 void UnkWeaponModel_80063428::fn_8006327C() {
-    m_impl->Restart();
+    m_impl->fn_800642B4();
 }
 
 void UnkWeaponModel_80063428::fn_80063258(int state) {
-    m_impl->SetState(state);
+    m_impl->fn_80064178(state);
 }
 
 const Mtx34f *UnkWeaponModel_80063428::fn_80063234(int id) {
@@ -678,14 +678,14 @@ extern "C" void fn_800631FC(UnkWeaponModel_80063428 *model, int part, const Vec3
 
 /* The Impl (an inline function in the original: it calls the inline scoped_ptr::get, so it is
  * emitted as a weak copy after its first caller). */
-inline Impl *GetImpl(UnkWeaponModel_80063428 *model) {
+inline Impl *fn_800631A4(UnkWeaponModel_80063428 *model) {
     return model->m_impl.get();
 }
 
 namespace Weapon {
 
 void UnkWeaponModel_80063428::fn_800631D0() {
-    UnkWeaponModelImpl_8006465C *impl = GetImpl(this);
+    UnkWeaponModelImpl_8006465C *impl = fn_800631A4(this);
     impl->m_flags.Set(1);
 }
 
@@ -697,22 +697,22 @@ extern "C" void fn_800631AC(UnkWeaponModel_80063428 *model) {
 }
 
 extern "C" bool fn_80063178(UnkWeaponModel_80063428 *model) {
-    UnkWeaponModelImpl_8006465C *impl = GetImpl(model);
+    UnkWeaponModelImpl_8006465C *impl = fn_800631A4(model);
     return impl->m_flags.Test(1);
 }
 
 namespace Weapon {
 
 void UnkWeaponModel_80063428::fn_80063154() {
-    m_impl->Hide();
+    m_impl->fn_8006407C();
 }
 
 void UnkWeaponModel_80063428::fn_80063130() {
-    m_impl->Show();
+    m_impl->fn_80063FFC();
 }
 
 void UnkWeaponModel_80063428::fn_8006310C(void *arg) {
-    m_impl->SetFade(static_cast<UnkClumpFade_80027D5C *>(arg));
+    m_impl->fn_80063F94(static_cast<UnkClumpFade_80027D5C *>(arg));
 }
 
 } // namespace Weapon

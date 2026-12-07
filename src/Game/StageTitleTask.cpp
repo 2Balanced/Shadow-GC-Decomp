@@ -39,13 +39,13 @@ class UnkObject_801E67EC {
     UnkObject_801E67EC();
 
     /* Loads the title of stage (name inferred). */
-    bool Load(int stage);
+    bool fn_80208F04(int stage);
     /* Advances and draws the title; false while nothing is loaded (name inferred). */
-    bool Update();
+    bool fn_80208E5C();
     /* Starts showing the loaded title (name inferred). */
-    void Show();
+    void fn_80208DD4();
     /* Unloads the title and ends its task (name inferred). */
-    void Stop();
+    void fn_80208D84();
 
     /* 0x00 */ TPjsCsd m_csd;
     /* 0x54 */ s32 m_state; /* 0 none, 1 loaded, 2 to show, 3 shown, 4 loading */
@@ -118,7 +118,7 @@ SIZE_ASSERT(StageTitleTask, 0x28);
  * with two more neighbours, is not reached by passing one to three of the strings through an
  * inline identity function (14 rows, or 19 with its parameter written to).
  */
-bool UnkObject_801E67EC::Load(int stage) {
+bool UnkObject_801E67EC::fn_80208F04(int stage) {
     char path[0x80];
     if (m_state != 0) {
         return false;
@@ -144,7 +144,7 @@ bool UnkObject_801E67EC::Load(int stage) {
     return false;
 }
 
-bool UnkObject_801E67EC::Update() {
+bool UnkObject_801E67EC::fn_80208E5C() {
     switch (m_state) {
     case 0:
         return false;
@@ -157,7 +157,7 @@ bool UnkObject_801E67EC::Update() {
         m_state = 3;
     case 3:
         if (!m_csd.m_playing) {
-            Stop();
+            fn_80208D84();
         } else {
             fn_8003FE2C(m_csd);
             fn_8003FDF4(m_csd);
@@ -169,7 +169,7 @@ bool UnkObject_801E67EC::Update() {
     return true;
 }
 
-void UnkObject_801E67EC::Show() {
+void UnkObject_801E67EC::fn_80208DD4() {
     if (m_state != 0) {
         m_state = 2;
         if (m_task == 0) {
@@ -178,7 +178,7 @@ void UnkObject_801E67EC::Show() {
     }
 }
 
-void UnkObject_801E67EC::Stop() {
+void UnkObject_801E67EC::fn_80208D84() {
     fn_8003E490(m_csd);
     m_state = 0;
     if (m_task != 0) {
@@ -194,5 +194,5 @@ UnkObject_801E67EC::UnkObject_801E67EC() {
 StageTitleTask::~StageTitleTask() {}
 
 void StageTitleTask::Tick(float dt) {
-    fn_801E67EC()->Update();
+    fn_801E67EC()->fn_80208E5C();
 }

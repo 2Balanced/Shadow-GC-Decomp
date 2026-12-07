@@ -41,40 +41,40 @@ namespace ShootingGame {
 class ManagerTask : public Task {
   public:
     ManagerTask(Task *parent) : Task(parent) {
-        m_name = s_taskName;
+        m_name = lbl_805E6120;
     }
     virtual ~ManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6120;
 };
 SIZE_ASSERT(ManagerTask, 0x28);
 
-const char *ManagerTask::s_taskName = "ShootingGame::ManagerTask";
+const char *ManagerTask::lbl_805E6120 = "ShootingGame::ManagerTask";
 
 } // namespace ShootingGame
 
-using ShootingGame::BalloonEntry;
+using ShootingGame::UnkBalloonEntry_8013D86C;
 using ShootingGame::BalloonPosition;
-using ShootingGame::BalloonTable;
+using ShootingGame::UnkBalloonTable_8013D818;
 using ShootingGame::ManagerTask;
 
 /* The table and the task (names inferred). */
-BalloonTable *lbl_805EEFC0;
+UnkBalloonTable_8013D818 *lbl_805EEFC0;
 ManagerTask *lbl_805EEFC4;
 
-BalloonEntry::BalloonEntry() : x(0.0f), y(0.0f), z(0.0f), w(0.0f), m_count(0), m_state(0) {
+UnkBalloonEntry_8013D86C::UnkBalloonEntry_8013D86C() : x(0.0f), y(0.0f), z(0.0f), w(0.0f), m_count(0), m_state(0) {
     fn_80014E04(&m_flags);
 }
 
-BalloonTable::BalloonTable() {
-    memset(this, 0, sizeof(BalloonTable));
+UnkBalloonTable_8013D818::UnkBalloonTable_8013D818() {
+    memset(this, 0, sizeof(UnkBalloonTable_8013D818));
 }
 
 extern "C" {
 
 /* Adds delta to the balloon's count; a non-positive delta plays a sound (name inferred). */
-void fn_8013D7BC(BalloonTable *table, int id, int delta) {
+void fn_8013D7BC(UnkBalloonTable_8013D818 *table, int id, int delta) {
     if (id >= 0 && id < 0x100) {
         table->m_entries[id].m_count += delta;
         if (delta <= 0) {
@@ -84,7 +84,7 @@ void fn_8013D7BC(BalloonTable *table, int id, int delta) {
 }
 
 /* Returns the balloon's count (name inferred). */
-s32 fn_8013D794(BalloonTable *table, int id) {
+s32 fn_8013D794(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         return table->m_entries[id].m_count;
     }
@@ -92,7 +92,7 @@ s32 fn_8013D794(BalloonTable *table, int id) {
 }
 
 /* Resets the balloon and plays a sound (name inferred). */
-void fn_8013D72C(BalloonTable *table, int id) {
+void fn_8013D72C(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         table->m_entries[id].m_count = 0;
         table->m_entries[id].m_state = 1;
@@ -103,7 +103,7 @@ void fn_8013D72C(BalloonTable *table, int id) {
 
 /* Records a hit on the balloon by character: the first hit rewards the character by the
  * balloon's count and spawns the matching Gong task (name inferred). */
-void fn_8013D5BC(BalloonTable *table, int id, boost::weak_ptr<CharInfo> &character) {
+void fn_8013D5BC(UnkBalloonTable_8013D818 *table, int id, boost::weak_ptr<CharInfo> &character) {
     if (id >= 0 && id < 0x100) {
         table->m_entries[id].m_state = 3;
         if (!fn_80014E34(&table->m_entries[id].m_flags, 0)) {
@@ -140,7 +140,7 @@ void fn_8013D5BC(BalloonTable *table, int id, boost::weak_ptr<CharInfo> &charact
 }
 
 /* Clears the balloon's count and flags (name inferred). */
-void fn_8013D568(BalloonTable *table, int id) {
+void fn_8013D568(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         table->m_entries[id].m_count = 0;
         table->m_entries[id].m_state = 2;
@@ -149,14 +149,14 @@ void fn_8013D568(BalloonTable *table, int id) {
 }
 
 /* Sets flag bit 1 of the balloon (name inferred). */
-void fn_8013D524(BalloonTable *table, int id) {
+void fn_8013D524(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         fn_80014E1C(&table->m_entries[id].m_flags, 1);
     }
 }
 
 /* Tests flag bit 1 of the balloon (name inferred). */
-bool fn_8013D4D8(BalloonTable *table, int id) {
+bool fn_8013D4D8(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         return fn_80014E34(&table->m_entries[id].m_flags, 1);
     }
@@ -165,7 +165,7 @@ bool fn_8013D4D8(BalloonTable *table, int id) {
 
 /* Records the balloon's position (name inferred). The pointer is not const: with a const one
  * GC/2.7 loads all four floats before the first store, where retail interleaves them. */
-void fn_8013D49C(BalloonTable *table, int id, BalloonPosition *position) {
+void fn_8013D49C(UnkBalloonTable_8013D818 *table, int id, BalloonPosition *position) {
     if (id >= 0 && id < 0x100) {
         table->m_entries[id].x = position->x;
         table->m_entries[id].y = position->y;
@@ -175,7 +175,7 @@ void fn_8013D49C(BalloonTable *table, int id, BalloonPosition *position) {
 }
 
 /* Returns the word at 0xC of the balloon's position (name inferred). */
-float fn_8013D474(BalloonTable *table, int id) {
+float fn_8013D474(UnkBalloonTable_8013D818 *table, int id) {
     if (id >= 0 && id < 0x100) {
         return table->m_entries[id].w;
     }
@@ -186,7 +186,7 @@ ManagerTask *fn_8013D280(void);
 
 /* Creates the table and the task (name inferred; PARK_BALLOON's load callback). */
 void fn_8013D434(void) {
-    lbl_805EEFC0 = new BalloonTable;
+    lbl_805EEFC0 = new UnkBalloonTable_8013D818;
     lbl_805EEFC4 = fn_8013D280();
 }
 
@@ -207,9 +207,9 @@ void fn_8013D3DC(void) {
 ManagerTask::~ManagerTask() {}
 
 // fn_8013D33C: is action done
-bool StageActionManager::fn_8013D33C() {
+bool UnkStageActionManager_800744DC::fn_8013D33C() {
     if (m_action) {
-        return m_action->IsDone();
+        return m_action->vf_0x0C();
     }
     return true;
 }
@@ -217,7 +217,7 @@ bool StageActionManager::fn_8013D33C() {
 void ManagerTask::Tick(float dt) {
     if (fn_80074470()->m_prevState != 3 && fn_80074470()->fn_8013D33C()) {
         if (lbl_805EEFC0 != 0) {
-            memset(lbl_805EEFC0, 0, sizeof(BalloonTable));
+            memset(lbl_805EEFC0, 0, sizeof(UnkBalloonTable_8013D818));
         }
     }
 }

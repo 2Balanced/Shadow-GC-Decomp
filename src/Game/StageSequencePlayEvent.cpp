@@ -29,9 +29,9 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_802D0810();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_802D07E0();
 
     /* 0x0 */ boost::shared_ptr<StageBase::Base> m_stage;
 };
@@ -65,11 +65,11 @@ phaseImpl::phaseImpl()
 
 phaseImpl::~phaseImpl() {}
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_802D0810() {
     return (u8)(m_stage->Tick() == 1);
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_802D07E0() {
     m_stage->vf_0x10();
 }
 
@@ -78,11 +78,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_802D0810();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_802D07E0();
 }
 
 } // namespace PlayEvent

@@ -18,9 +18,9 @@ class CounterAttack : public BossSonicDesireBase {
     CounterAttack(const boost::shared_ptr<BossSonicWork> &work) : BossSonicDesireBase(work, "CounterAttack", 2) {}
     virtual ~CounterAttack();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_80337BF8(const boost::shared_ptr<BossSonicWork> &work);
 };
 SIZE_ASSERT(CounterAttack, 0x1C);
 
@@ -33,16 +33,16 @@ void CounterAttack::Tick(float dt) {
     }
 }
 
-void CounterAttack::Begin() {
-    BossSonicDesireBase::Begin();
+void CounterAttack::vf_0x10() {
+    BossSonicDesireBase::vf_0x10();
     if (m_work->m_flags.Test(1)) {
         m_work->m_flags.Clear(1);
-        m_work->m_mode.Request(4);
+        m_work->m_mode.fn_8033A8DC(4);
     }
     m_desire = 0.0f;
 }
 
-boost::shared_ptr<BossSonicDesireBase> CounterAttack::Instantiate(const boost::shared_ptr<BossSonicWork> &work) {
+boost::shared_ptr<BossSonicDesireBase> CounterAttack::fn_80337BF8(const boost::shared_ptr<BossSonicWork> &work) {
     return boost::shared_ptr<BossSonicDesireBase>(new CounterAttack(work));
 }
 

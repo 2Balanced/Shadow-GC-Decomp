@@ -103,14 +103,14 @@ static UnkBossFocus lbl_805EA290 = {&lbl_80583EC4, 36.0f};
 static UnkBossDef lbl_8054911C = {3, 4, 5, 1, 1, lbl_80549098, lbl_80549104, &lbl_805EA290};
 
 /* HEAVY_DOG_0410 has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_8054913C[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_8024F218();
+static void fn_8024F1E8();
+static void fn_8024ECD4(UnkPlacement_800C9CD0 *owner);
 static void fn_8024ECD0();
 
 /* The HEAVY_DOG_0410 type record (a central table references it); laid out as
@@ -131,7 +131,7 @@ struct HeavyDog0410TypeInfo {
 SIZE_ASSERT(HeavyDog0410TypeInfo, 0x24);
 
 HeavyDog0410TypeInfo lbl_80549164 = {
-    "HEAVY_DOG_0410", Load, Unload, Instantiate, fn_8024ECD0, 0, 0xB6, 2, 0, 0xA, s_params,
+    "HEAVY_DOG_0410", fn_8024F218, fn_8024F1E8, fn_8024ECD4, fn_8024ECD0, 0, 0xB6, 2, 0, 0xA, lbl_8054913C,
 };
 
 /* HeavyDog0410 (class name from RTTI; vtable at 0x805491A8): the boss task. */
@@ -139,20 +139,20 @@ class HeavyDog0410 : public BossRootTask {
   public:
     HeavyDog0410(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~HeavyDog0410();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ HeavyDog0410VarParam m_param;
 };
 SIZE_ASSERT(HeavyDog0410, 0x238);
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_8024F218() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/HeavyDog0410One.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_8024F1E8() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
@@ -196,7 +196,7 @@ HeavyDog0410::HeavyDog0410(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_8024ECD4(UnkPlacement_800C9CD0 *owner) {
     new HeavyDog0410(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
@@ -211,7 +211,7 @@ inline HeavyDog0410CtrlUnit::~HeavyDog0410CtrlUnit() {}
 inline HeavyDog0410ModeCtrlUnit::HeavyDog0410ModeCtrlUnit(HeavyDog0410VarParam *owner)
     : BossCtrlUnit(owner), HeavyDog0410CtrlUnit(owner), BossModeCtrlUnit(owner) {}
 
-void HeavyDog0410::Init() {
+void HeavyDog0410::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_8054911C;
     new BossCtrl(this, &m_param);

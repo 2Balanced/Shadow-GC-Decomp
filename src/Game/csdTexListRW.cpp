@@ -4,7 +4,7 @@
  * name are inferred.
  *
  * Code generation: the library's flags with deferred inlining (cflags_csd_rw), so functions come out
- * in reverse definition order and CRasterArray's constructor and destructor, defined first, are
+ * in reverse definition order and UnkCRasterArray_80363A60's constructor and destructor, defined first, are
  * inlined into Load and the destructor (the derived texture list of the game's platform unit calls
  * them out of line). CSD_RCPTR_DEALLOC_CTOR declares RCPtr's constructor with a deallocation tag
  * (see Game/CsdRCPtr.h). */
@@ -19,25 +19,25 @@
 namespace Chao {
 namespace CSD {
 
-/* The tag Create passes to RCPtr, an object of its own in .bss (one byte; read as an RCDeleteTag,
+/* The tag Create passes to RCPtr, an object of its own in .bss (one byte; read as an UnkRCDeleteTag_8003F4BC,
  * whose constructor is not trivial and would need a static initializer here). */
 static u8 s_deleteTag;
 
 // fn_80363B70: count texture
-RwTexture *CRasterArray::fn_80363B70(RwTexture *texture, void *data) {
+RwTexture *UnkCRasterArray_80363A60::fn_80363B70(RwTexture *texture, void *data) {
     ++*(s32 *)data;
     return texture;
 }
 
 // fn_80363B54: collect raster
-RwTexture *CRasterArray::fn_80363B54(RwTexture *texture, void *data) {
+RwTexture *UnkCRasterArray_80363A60::fn_80363B54(RwTexture *texture, void *data) {
     RwRaster ***cursor = (RwRaster ***)data;
     **cursor = texture->raster;
     (*cursor)++;
     return texture;
 }
 
-CRasterArray::CRasterArray(RwTexDictionary *dict) : m_rasters(0), m_count(0) {
+UnkCRasterArray_80363A60::UnkCRasterArray_80363A60(RwTexDictionary *dict) : m_rasters(0), m_count(0) {
     if (dict == 0) {
         return;
     }
@@ -52,13 +52,13 @@ CRasterArray::CRasterArray(RwTexDictionary *dict) : m_rasters(0), m_count(0) {
 }
 
 
-CRasterArray::~CRasterArray() {
+UnkCRasterArray_80363A60::~UnkCRasterArray_80363A60() {
     if (m_rasters != 0) {
         fn_80360528(m_rasters);
     }
 }
 
-CTexListRW::~CTexListRW() {
+UnkCTexListRW_80363370::~UnkCTexListRW_80363370() {
     if (m_rasters != 0) {
         delete m_rasters;
     }
@@ -67,7 +67,7 @@ CTexListRW::~CTexListRW() {
     }
 }
 
-s32 CTexListRW::Load(const void *data, u32 size) {
+s32 UnkCTexListRW_80363370::Load(const void *data, u32 size) {
     if (size != 0) {
         RwMemory memory;
         memory.length = size;
@@ -83,7 +83,7 @@ s32 CTexListRW::Load(const void *data, u32 size) {
             return false;
         }
     }
-    m_rasters = new CRasterArray(m_dictionary);
+    m_rasters = new UnkCRasterArray_80363A60(m_dictionary);
     if (m_rasters == 0) {
         return false;
     }
@@ -91,7 +91,7 @@ s32 CTexListRW::Load(const void *data, u32 size) {
 }
 
 
-void CTexListRW::SetTexture(s32 index, const void *state, s32 count) {
+void UnkCTexListRW_80363370::SetTexture(s32 index, const void *state, s32 count) {
     if (index < 0) {
         lbl_805F15B4->fpRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)0);
     } else {
@@ -105,7 +105,7 @@ void CTexListRW::SetTexture(s32 index, const void *state, s32 count) {
     }
 }
 
-void CTexListRW::SetWrap(s32 s, s32 t, const void *state, s32 count) {
+void UnkCTexListRW_80363370::SetWrap(s32 s, s32 t, const void *state, s32 count) {
     s32 modeS;
     s32 modeT;
     switch (s) {
@@ -128,7 +128,7 @@ void CTexListRW::SetWrap(s32 s, s32 t, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATETEXTUREADDRESSV, (void *)modeT);
 }
 
-void CTexListRW::SetFilter(s32 index, s32 filter, const void *state, s32 count) {
+void UnkCTexListRW_80363370::SetFilter(s32 index, s32 filter, const void *state, s32 count) {
     s32 mode;
     switch (filter) {
     case 0:
@@ -141,11 +141,11 @@ void CTexListRW::SetFilter(s32 index, s32 filter, const void *state, s32 count) 
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATETEXTUREFILTER, (void *)mode);
 }
 
-RCPtr<CTexList> CTexListRW::Create() {
-    return RCPtr<CTexList>(new CTexListRW, *(RCDeleteTag *)&s_deleteTag);
+RCPtr<CTexList> UnkCTexListRW_80363370::Create() {
+    return RCPtr<CTexList>(new UnkCTexListRW_80363370, *(UnkRCDeleteTag_8003F4BC *)&s_deleteTag);
 }
 
-u32 CTexListRW::GetType() {
+u32 UnkCTexListRW_80363370::GetType() {
     return '.RWT';
 }
 

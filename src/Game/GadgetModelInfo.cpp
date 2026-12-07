@@ -450,7 +450,7 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
     }
 }
 
-inline void GadgetModelMotion::Release() {
+inline void UnkGadgetModelMotion_8015FFCC::Release() {
     m_name = 0;
     if (m_updater != 0) {
         delete m_updater;
@@ -621,17 +621,17 @@ static RpAtomic *fn_80164014(RpAtomic *atomic, void *data) {
 GadgetModelInfo::GadgetModelInfo(int arg0, int modelId) {
     m_fileGroup = arg0;
     m_data = fn_8001277C(fn_800122D4(), m_fileGroup, modelId);
-    Init();
+    fn_80163D8C();
 }
 
 GadgetModelInfo::GadgetModelInfo(int arg0, const char *path) {
     m_fileGroup = arg0;
     m_data = (GadgetModelData *)fn_80012700(fn_800122D4(), m_fileGroup, path);
-    Init();
+    fn_80163D8C();
 }
 
 /* Resets the state and empties the lists (name inferred). */
-void GadgetModelInfo::Init() {
+void GadgetModelInfo::fn_80163D8C() {
     m_variantIndex = 0;
     m_partCount = 0;
     m_variant = 0;
@@ -702,7 +702,7 @@ void GadgetModelInfo::fn_80163660() {
 }
 
 /* Takes every part out of its world (name inferred). */
-void GadgetModelInfo::RemoveFromWorld() {
+void GadgetModelInfo::fn_801635D8() {
     for (PartIter it = m_parts.begin(); it != m_parts.end(); it++) {
         void *world = fn_8046256C(it->m_clump);
         if (world != 0) {
@@ -772,20 +772,20 @@ void GadgetModelInfo::fn_80162FB0(float dt) {
                     if (!!m_onEnter.m_function) {
                         args.m_contacts = contacts;
                         args.m_index = reinterpret_cast<s32>(this);
-                        m_onEnter.CallIfSet(args);
+                        m_onEnter.fn_801633A0(args);
                     }
                     it->m_flags |= 1;
                 }
                 if (!!m_onContact.m_function) {
                     args.m_contacts = contacts;
                     args.m_index = reinterpret_cast<s32>(this);
-                    m_onContact.CallIfSet(args);
+                    m_onContact.fn_801633A0(args);
                 }
             } else if (it->m_flags & 1) {
                 if (!!m_onLeave.m_function) {
                     args.m_index = reinterpret_cast<s32>(this);
                     args.m_contacts = 0;
-                    m_onLeave.CallIfSet(args);
+                    m_onLeave.fn_801633A0(args);
                 }
                 it->m_flags &= ~1;
             }
@@ -883,11 +883,11 @@ extern "C" bool fn_80162EA8(GadgetModelInfo *model, int id) {
     return false;
 }
 
-GadgetModelPart::GadgetModelPart()
+UnkGadgetModelPart_8015FB10::UnkGadgetModelPart_8015FB10()
     : m_clump(0), m_frame(0), m_uvAnimName(0), m_texture(), m_desc(0), m_matrix(0), m_flags(0),
       m_material(0), field_0x20(0) {}
 
-GadgetModelPart::~GadgetModelPart() {}
+UnkGadgetModelPart_8015FB10::~UnkGadgetModelPart_8015FB10() {}
 
 /* Loads the parts of variant index: each part's clump, animated textures, texture, render layer
  * and material state, turned and placed as its descriptor says (name inferred). */
@@ -898,7 +898,7 @@ bool GadgetModelInfo::fn_80162AD0(int index, int animated) {
     }
     m_variantIndex = index;
     m_variant = &m_data->m_variants[m_variantIndex];
-    GadgetModelPart part;
+    UnkGadgetModelPart_8015FB10 part;
     void *manager = fn_800122D4();
     for (int i = 0; i < m_variant->m_partCount; i++) {
         part.m_desc = &m_data->m_parts[m_variant->m_parts[i].m_part];
@@ -969,7 +969,7 @@ extern "C" bool fn_801629D8(GadgetModelInfo *model, const char *name, int animat
 }
 
 /* Frees what the part loaded (name inferred). */
-void GadgetModelPart::Release() {
+void UnkGadgetModelPart_8015FB10::fn_80162944() {
     if (field_0x20 != 0) {
         delete field_0x20;
         field_0x20 = 0;
@@ -993,7 +993,7 @@ void GadgetModelPart::Release() {
 
 void GadgetModelInfo::fn_80162804() {
     fn_80163534();
-    RemoveFromWorld();
+    fn_801635D8();
     for (PartIter it = m_parts.begin(); it != m_parts.end(); ++it) {
         if (it->m_uvAnimName != 0) {
             fn_801EB550(fn_8010A458(), it->m_uvAnimName);
@@ -1006,7 +1006,7 @@ void GadgetModelInfo::fn_80162804() {
             }
             fn_80457468(it->m_clump);
         }
-        it->Release();
+        it->fn_80162944();
     }
     m_parts.clear();
     m_flags.Reset(2);
@@ -1158,7 +1158,7 @@ extern "C" UnkMaterialAnim_801621F0 *fn_801621F0(GadgetModelInfo *model, const c
 }
 
 /* Builds collider index of the model over info (name inferred). */
-bool GadgetModelInfo::AddCollider(int index, boost::weak_ptr<CharInfo> info) {
+bool GadgetModelInfo::fn_80162084(int index, boost::weak_ptr<CharInfo> info) {
     if (m_data->m_colliderCount <= 0) {
         return false;
     }
@@ -1168,7 +1168,7 @@ bool GadgetModelInfo::AddCollider(int index, boost::weak_ptr<CharInfo> info) {
     const GadgetModelColliderDesc *desc = &m_data->m_colliders[index];
     void *file = fn_80012700(fn_800122D4(), m_fileGroup, desc->m_fileName);
     if (file != 0) {
-        GadgetModelCollider collider;
+        UnkGadgetModelCollider_8015FB84 collider;
         collider.m_name = desc->m_name;
         collider.m_colli = fn_800C81F4(fn_80021B08(), boost::weak_ptr<CharInfo>(info), file,
                                        lbl_804C2880[desc->m_group], 0);
@@ -1190,7 +1190,7 @@ extern "C" bool fn_80161FC8(GadgetModelInfo *model, int id, const boost::weak_pt
     }
     for (int i = 0; i < model->m_data->m_colliderCount; i++) {
         if (model->m_data->m_colliders[i].m_id == id) {
-            return model->AddCollider(i, info);
+            return model->fn_80162084(i, info);
         }
     }
     return false;
@@ -1202,18 +1202,18 @@ bool GadgetModelInfo::fn_80161F08(const char *node, const boost::weak_ptr<CharIn
     }
     for (int i = 0; i < m_data->m_colliderCount; i++) {
         if (strcmp(m_data->m_colliders[i].m_name, node) == 0) {
-            return AddCollider(i, info);
+            return fn_80162084(i, info);
         }
     }
     return false;
 }
 
 /* Builds collider index of the model over info, moved by work (name inferred). */
-bool GadgetModelInfo::AddCollider(int index, boost::weak_ptr<CharInfo> info, _stMtnPlayWork *work) {
+bool GadgetModelInfo::fn_80161CDC(int index, boost::weak_ptr<CharInfo> info, _stMtnPlayWork *work) {
     const GadgetModelColliderDesc *desc = &m_data->m_colliders[index];
     void *file = fn_80012700(fn_800122D4(), m_fileGroup, desc->m_fileName);
     if (file != 0) {
-        GadgetModelCollider collider;
+        UnkGadgetModelCollider_8015FB84 collider;
         collider.m_name = desc->m_name;
         collider.m_colli = fn_800C7F7C(fn_80021B08(), boost::weak_ptr<CharInfo>(info), file, work,
                                        lbl_804C2880[desc->m_group], 0);
@@ -1243,7 +1243,7 @@ extern "C" bool fn_80161BD8(GadgetModelInfo *model, int id, const boost::weak_pt
     }
     for (int i = 0; i < model->m_data->m_colliderCount; i++) {
         if (model->m_data->m_colliders[i].m_id == id) {
-            return model->AddCollider(i, info, work);
+            return model->fn_80161CDC(i, info, work);
         }
     }
     return false;
@@ -1267,7 +1267,7 @@ extern "C" bool fn_80161AB8(GadgetModelInfo *model, const char *name,
     }
     for (int i = 0; i < model->m_data->m_colliderCount; i++) {
         if (strcmp(model->m_data->m_colliders[i].m_name, name) == 0) {
-            return model->AddCollider(i, info, work);
+            return model->fn_80161CDC(i, info, work);
         }
     }
     return false;
@@ -1278,7 +1278,7 @@ extern "C" bool fn_80161A24(GadgetModelInfo *model, int id) {
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (it->m_desc->m_id == id) {
-            it->Release();
+            it->fn_8016193C();
             model->m_colliders.erase(it);
             return true;
         }
@@ -1290,7 +1290,7 @@ extern "C" bool fn_8016198C(GadgetModelInfo *model, const char *name) {
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (strcmp(it->m_name, name) == 0) {
-            it->Release();
+            it->fn_8016193C();
             model->m_colliders.erase(it);
             return true;
         }
@@ -1299,7 +1299,7 @@ extern "C" bool fn_8016198C(GadgetModelInfo *model, const char *name) {
 }
 
 /* Drops the collider (name inferred). */
-void GadgetModelCollider::Release() {
+void UnkGadgetModelCollider_8015FB84::fn_8016193C() {
     if (m_colli.get() != 0) {
         fn_800C78B0(fn_80021B08(), &m_colli);
     }
@@ -1311,7 +1311,7 @@ void GadgetModelCollider::Release() {
 void GadgetModelInfo::fn_80161880() {
     for (ColliderIter it = m_colliders.begin(); it != m_colliders.end();
          ++it) {
-        it->Release();
+        it->fn_8016193C();
     }
     m_colliders.clear();
 }
@@ -1320,7 +1320,7 @@ void GadgetModelInfo::fn_801617D0(int id, int arg1, float x, float y, float z) {
     for (ColliderIter it = m_colliders.begin(); it != m_colliders.end();
          ++it) {
         if (it->m_desc->m_id == id) {
-            it->m_colli->SetSize(x, y, z, arg1);
+            it->m_colli->vf_0x48(x, y, z, arg1);
         }
     }
 }
@@ -1330,7 +1330,7 @@ extern "C" void fn_80161740(GadgetModelInfo *model, int id, const Vec3f *offset,
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (it->m_desc->m_id == id) {
-            it->m_colli->SetOffset(offset, arg3);
+            it->m_colli->vf_0x4C(offset, arg3);
         }
     }
 }
@@ -1415,7 +1415,7 @@ extern "C" void fn_80161230(GadgetModelInfo *model, int id, int arg2) {
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (it->m_desc->m_id == id) {
-            it->m_colli->TurnOff(arg2);
+            it->m_colli->vf_0x10(arg2);
         }
     }
 }
@@ -1424,7 +1424,7 @@ extern "C" void fn_801611A4(GadgetModelInfo *model, const char *name, int arg2) 
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (strcmp(it->m_name, name) == 0) {
-            it->m_colli->TurnOff(arg2);
+            it->m_colli->vf_0x10(arg2);
         }
     }
 }
@@ -1433,7 +1433,7 @@ extern "C" void fn_8016111C(GadgetModelInfo *model, int id, int arg2) {
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (it->m_desc->m_id == id) {
-            it->m_colli->TurnOn(arg2);
+            it->m_colli->vf_0x0C(arg2);
         }
     }
 }
@@ -1442,7 +1442,7 @@ extern "C" void fn_80161090(GadgetModelInfo *model, const char *name, int arg2) 
     for (ColliderIter it = model->m_colliders.begin();
          it != model->m_colliders.end(); ++it) {
         if (strcmp(it->m_name, name) == 0) {
-            it->m_colli->TurnOn(arg2);
+            it->m_colli->vf_0x0C(arg2);
         }
     }
 }
@@ -1450,7 +1450,7 @@ extern "C" void fn_80161090(GadgetModelInfo *model, const char *name, int arg2) 
 void GadgetModelInfo::fn_8016108C() {}
 
 /* Starts motion index on its part (name inferred). */
-bool GadgetModelInfo::StartMotion(int index) {
+bool GadgetModelInfo::fn_80160C90(int index) {
     const GadgetModelMotionDesc *desc = &m_data->m_motions[index];
     for (PartIter it = m_parts.begin(); it != m_parts.end(); ++it) {
         if (strcmp(desc->m_partName, it->m_desc->m_name) == 0) {
@@ -1466,7 +1466,7 @@ bool GadgetModelInfo::StartMotion(int index) {
             }
             _stMtnPlayWork *work = fn_8041B908(anim, 1);
             UnkClumpUpdater_80015A7C *updater = new UnkClumpUpdater_80015A7C(it->m_clump, work);
-            GadgetModelMotion motion;
+            UnkGadgetModelMotion_8015FFCC motion;
             motion.m_name = desc->m_name;
             motion.m_work = boost::shared_ptr<_stMtnPlayWork>(work, fn_8041B884);
             motion.m_anim = anim;
@@ -1484,7 +1484,7 @@ bool GadgetModelInfo::StartMotion(int index) {
 bool GadgetModelInfo::fn_80160C28(int id) {
     for (int i = 0; i < m_data->m_motionCount; i++) {
         if (m_data->m_motions[i].m_id == id) {
-            return StartMotion(i);
+            return fn_80160C90(i);
         }
     }
     return false;
@@ -1496,7 +1496,7 @@ bool GadgetModelInfo::fn_80160BA0(const char *motion) {
     }
     for (int i = 0; i < m_data->m_motionCount; i++) {
         if (strcmp(m_data->m_motions[i].m_name, motion) == 0) {
-            return StartMotion(i);
+            return fn_80160C90(i);
         }
     }
     return false;
@@ -1710,7 +1710,7 @@ extern "C" int fn_8015FF44(GadgetModelInfo *model) {
 /* Sets the alpha of every part (from 0 to 1) and takes the parts to the transparent area. */
 extern "C" void fn_8015FDD8(GadgetModelInfo *model, float alpha) {
     if (!model->m_flags.Test(6)) {
-        model->RemoveFromWorld();
+        model->fn_801635D8();
         model->fn_80163770(10);
         u8 value = 255.0f * alpha;
         for (PartIter it = model->m_parts.begin();
@@ -1741,7 +1741,7 @@ extern "C" void fn_8015FD10(GadgetModelInfo *model) {
                 (*it).m_material->m_flags.Reset(1);
             }
         }
-        model->RemoveFromWorld();
+        model->fn_801635D8();
         model->fn_80163830();
         model->m_flags.Reset(6);
     }
@@ -1870,7 +1870,7 @@ extern "C" bool fn_8015F6EC(boost::shared_ptr<CharInfo> target, int id, int arg2
     if (command != 0) {
         command = fn_8015F760((UnkGetItemCommand_8015F760 *)command, id, arg2, arg3, 4);
     }
-    target->PushCommand(command);
+    target->vf_0x10(command);
     return true;
 }
 
@@ -1895,7 +1895,7 @@ extern "C" void fn_8015F5D8(const Vec3f *position, float size) {
     fn_802E0B58(fn_80020A20(zSegment, &low, &high), &lbl_805F06D8);
 }
 
-inline void UnkModelCallback_800D0B64::CallIfSet(ColliDetectArgs &args) const {
+inline void UnkModelCallback_800D0B64::fn_801633A0(ColliDetectArgs &args) const {
     if (!m_function.empty()) {
         m_function(args);
     }

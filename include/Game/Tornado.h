@@ -21,7 +21,7 @@ class TornadoCharInfo : public GadgetCharInfo {
     }
 
     /* Hands info to the tornado when its number is id; whether it did (name inferred; 0x800DF2C0). */
-    bool Catch(int id, boost::shared_ptr<CharInfo> info);
+    bool fn_800DF2C0(int id, boost::shared_ptr<CharInfo> info);
 
     /* 0x6C */ Tornado *m_tornado;
 };

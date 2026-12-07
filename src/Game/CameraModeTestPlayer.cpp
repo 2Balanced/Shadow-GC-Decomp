@@ -70,7 +70,7 @@ namespace PJSCamera {
 
 CameraModeTestPlayer::~CameraModeTestPlayer() {}
 
-void CameraModeTestPlayer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeTestPlayer::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara;
     chara = fn_800A8C54(fn_80074194(), field_0xA0).lock();
     if (chara.get() != 0) {
@@ -127,7 +127,7 @@ void CameraModeTestPlayer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     }
 }
 
-void CameraModeTestPlayer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeTestPlayer::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     if (arg->field_0xC != 0) {
         fn_8000A544(fn_8000DA1C(this), fn_80009370(fn_80009548(), 0));
     }
@@ -135,11 +135,11 @@ void CameraModeTestPlayer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeTestPlayer::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeTestPlayer::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeTestPlayer::fn_801C6070(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeTestPlayer(owner, number);
 }
 
-int CameraModeTestPlayer::GetModeId() {
+int CameraModeTestPlayer::vf_0x08() {
     return 2;
 }
 

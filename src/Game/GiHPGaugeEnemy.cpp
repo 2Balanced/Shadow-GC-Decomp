@@ -57,14 +57,14 @@ class UnkScreenHolder_8000DCC0 {
 };
 
 /* A rectangle on the screen (see Game/ScreenViewport.cpp). */
-struct ScreenPoint {
+struct UnkScreenPoint_80045EFC {
     s32 x;
     s32 y;
 };
 
-struct ScreenRect {
-    ScreenPoint position;
-    ScreenPoint size;
+struct UnkScreenRect_80045EFC {
+    UnkScreenPoint_80045EFC position;
+    UnkScreenPoint_80045EFC size;
 };
 
 /* The containers of a CSD project, as far as its constructor uses them (the library's own
@@ -72,17 +72,17 @@ struct ScreenRect {
  * constructors, which the game links out of line. */
 namespace Chao {
 namespace CSD {
-struct LessName;
-struct SReorder;
+struct UnkLessName_8003F0A8;
+struct UnkSReorder_8003E874;
 struct Project;
 class CTexList;
-class CFontList;
-class CProject;
+class UnkCFontList_80364538;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
 
 /* Prepares a project (behaviour inferred; Game/csdmProject.cpp). */
-extern "C" void fn_8036E39C(Chao::CSD::CProject *project);
+extern "C" void fn_8036E39C(Chao::CSD::UnkCProject_8003E808 *project);
 
 namespace std {
 template <class Key, class T, class Compare> class multimap {
@@ -118,30 +118,30 @@ template <class T> class CResourceBase {
     /* 0x8 */ T *m_resource;
 };
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
  * constructs an empty one, fn_8036E114 loads a file into it). The copy constructor makes a project
  * that plays a loaded one's data. */
-class CProject : public CResourceBase<Project> {
+class UnkCProject_8003E808 : public CResourceBase<Project> {
   public:
-    CProject();
-    CProject(const CProject &other) {
+    UnkCProject_8003E808();
+    UnkCProject_8003E808(const UnkCProject_8003E808 &other) {
         __csd_project_nothing();
         fn_8036E39C(this);
         CopyFrom(other);
     }
-    virtual ~CProject();
+    virtual ~UnkCProject_8003E808();
     virtual void CopyFrom(const CResourceBase<Project> &other);
 
     static void *operator new(u32 size) {
         return fn_803605AC()->Alloc(size, "csdBase.h", 40);
     }
 
-    /* 0x0C */ std::multimap<const char *, RCPtr<CScene>, LessName> m_scenes;
+    /* 0x0C */ std::multimap<const char *, RCPtr<CScene>, UnkLessName_8003F0A8> m_scenes;
     /* 0x1C */ std::multimap<float, RCPtr<CScene>, std::less<float> > m_order;
     /* 0x2C */ RCPtr<CTexList> m_texList;
-    /* 0x30 */ CFontList *m_fontList;
+    /* 0x30 */ UnkCFontList_80364538 *m_fontList;
     /* 0x34 */ std::list<RCPtr<CScene> > m_removals;
-    /* 0x40 */ std::list<SReorder> m_reorders;
+    /* 0x40 */ std::list<UnkSReorder_8003E874> m_reorders;
 };
 
 /* A node of a scene (as far as this unit uses it). */
@@ -154,9 +154,9 @@ class CNode {
 } // namespace CSD
 } // namespace Chao
 
-using Chao::CSD::CProject;
+using Chao::CSD::UnkCProject_8003E808;
 
-SIZE_ASSERT(CProject, 0x4C);
+SIZE_ASSERT(UnkCProject_8003E808, 0x4C);
 
 /* The value a project returns from fn_8036D598 (class name unknown). */
 class UnkCsdHandle_80042DF0 {
@@ -175,14 +175,14 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* Loads file into resource (behaviour inferred). */
-void fn_8036E114(CProject *resource, const char *file);
+void fn_8036E114(UnkCProject_8003E808 *resource, const char *file);
 
 /* Projects (behaviour inferred): advancing and drawing, a scene by name, and fn_8036D598, whose
  * result is dropped. */
-void fn_8036DAD4(CProject *project);
-void fn_8036D94C(CProject *project);
-RCPtr<CScene> fn_8036D660(CProject *project, const char *name);
-UnkCsdHandle_80042DF0 fn_8036D598(CProject *project, int arg1);
+void fn_8036DAD4(UnkCProject_8003E808 *project);
+void fn_8036D94C(UnkCProject_8003E808 *project);
+RCPtr<CScene> fn_8036D660(UnkCProject_8003E808 *project, const char *name);
+UnkCsdHandle_80042DF0 fn_8036D598(UnkCProject_8003E808 *project, int arg1);
 
 /* Scenes (behaviour inferred): the motion frame, the position, the scale, and a node by name. */
 void fn_80366740(CScene *scene, float frame);
@@ -201,12 +201,12 @@ Vec3f fn_8000F654(const Vec3f *position, s32 player);
 
 /* A viewport's rectangle and the full screen's (Game/ScreenViewport.cpp), and a rectangle's left,
  * top, right and bottom edges. */
-const ScreenRect *fn_80272E94(s32 viewport);
-const ScreenRect *fn_80272E7C(s32 viewport);
-s32 fn_8000F850(const ScreenRect *rect);
-s32 fn_8000F858(const ScreenRect *rect);
-s32 fn_80063018(const ScreenRect *rect);
-s32 fn_80063008(const ScreenRect *rect);
+const UnkScreenRect_80045EFC *fn_80272E94(s32 viewport);
+const UnkScreenRect_80045EFC *fn_80272E7C(s32 viewport);
+s32 fn_8000F850(const UnkScreenRect_80045EFC *rect);
+s32 fn_8000F858(const UnkScreenRect_80045EFC *rect);
+s32 fn_80063018(const UnkScreenRect_80045EFC *rect);
+s32 fn_80063008(const UnkScreenRect_80045EFC *rect);
 
 bool fn_800BF124(GiHPGaugeEnemy *gauge);
 }
@@ -222,11 +222,11 @@ class GiHPGaugeEnemyImpl {
     ~GiHPGaugeEnemyImpl();
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_800BF24C(RednerDrawArgs &args);
     /* Widens the outline by the maximum health (name inferred). */
     void fn_800BF3A8(RCPtr<CScene> scene);
     /* Places the scene at the point within viewport; false when it is not shown (name inferred). */
-    bool Place(RCPtr<CScene> scene, s32 viewport);
+    bool fn_800BF5F0(RCPtr<CScene> scene, s32 viewport);
 
     /* Setters (names inferred). */
     void SetMaxHealth(float value) {
@@ -255,10 +255,10 @@ class GiHPGaugeEnemyImpl {
         return m_visible;
     }
 
-    static CProject *s_resource;
+    static UnkCProject_8003E808 *lbl_805EE674;
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ CProject *m_project;
+    /* 0x08 */ UnkCProject_8003E808 *m_project;
     /* 0x0C */ bool m_visible;
     /* 0x10 */ float m_ratio; /* the health left, 0 to 1 (meaning inferred) */
     /* 0x14 */ float m_scale; /* the scene's scale at depth 1 (meaning inferred) */
@@ -333,14 +333,14 @@ static const char *s_rodataPool[] = {
     "boost::checked_deleter<GiHPGaugeEnemy>",
 };
 
-CProject *GiHPGaugeEnemyImpl::s_resource;
+UnkCProject_8003E808 *GiHPGaugeEnemyImpl::lbl_805EE674;
 
 GiHPGaugeEnemyImpl::GiHPGaugeEnemyImpl()
     : m_visible(false), m_ratio(1.0f), m_scale(50.0f), m_near(20.0f), m_far(200.0f), m_maxHealth(-1.0f) {
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiHPGaugeEnemyImpl::Draw, this, _1));
-    if (s_resource != 0) {
-        m_project = new CProject(*s_resource);
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiHPGaugeEnemyImpl::fn_800BF24C, this, _1));
+    if (lbl_805EE674 != 0) {
+        m_project = new UnkCProject_8003E808(*lbl_805EE674);
         if (m_project != 0) {
             fn_8036D598(m_project, 0);
             RCPtr<CScene> scene = fn_8036D660(m_project, "HPBar");
@@ -367,7 +367,7 @@ GiHPGaugeEnemyImpl::~GiHPGaugeEnemyImpl() {
     }
 }
 
-bool GiHPGaugeEnemyImpl::Place(RCPtr<CScene> scene, s32 viewport) {
+bool GiHPGaugeEnemyImpl::fn_800BF5F0(RCPtr<CScene> scene, s32 viewport) {
     UnkScreenHolder_8000DCC0 *holder = fn_8000DCC0();
     AssignVector(m_screen, fn_8000F654(&m_position, lbl_805F0170));
     if (m_screen.z < holder->m_camera->m_nearPlane) {
@@ -382,13 +382,13 @@ bool GiHPGaugeEnemyImpl::Place(RCPtr<CScene> scene, s32 viewport) {
     if (m_screen.z > m_far) {
         return false;
     }
-    const ScreenRect *rect = fn_80272E94(viewport);
+    const UnkScreenRect_80045EFC *rect = fn_80272E94(viewport);
     if (m_screen.x > fn_80063018(rect) || m_screen.x < fn_8000F850(rect) || m_screen.y > fn_80063008(rect) ||
         m_screen.y < fn_8000F858(rect)) {
         return false;
     }
     m_scaleX = m_scaleY = m_scale / m_screen.z;
-    const ScreenRect *full = fn_80272E7C(viewport);
+    const UnkScreenRect_80045EFC *full = fn_80272E7C(viewport);
     m_scaleX = m_scaleX * rect->size.x / full->size.x;
     m_scaleY = m_scaleY * rect->size.y / full->size.y;
     fn_80365AC8(scene.Get(), m_screen.x - rect->position.x, m_screen.y - rect->position.y);
@@ -412,12 +412,12 @@ void GiHPGaugeEnemyImpl::fn_800BF3A8(RCPtr<CScene> scene) {
     right.Get()->fn_8036A3B8(m_rightX * width);
 }
 
-void GiHPGaugeEnemyImpl::Draw(RednerDrawArgs &args) {
+void GiHPGaugeEnemyImpl::fn_800BF24C(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible && m_visible && m_project != 0) {
         RCPtr<CScene> scene = fn_8036D660(m_project, "HPBar");
         if (scene.Get() != 0) {
             s32 viewport = fn_800623A0(fn_8000DCC0());
-            if (!Place(scene, viewport)) {
+            if (!fn_800BF5F0(scene, viewport)) {
                 return;
             }
             fn_800BF3A8(scene);
@@ -476,14 +476,14 @@ extern "C" boost::shared_ptr<GiHPGaugeEnemy> fn_800BED6C(void) {
 
 /* Loads the CSD resource (name inferred). */
 extern "C" void fn_800BECF8(void) {
-    GiHPGaugeEnemyImpl::s_resource = new CProject();
-    fn_8036E114(GiHPGaugeEnemyImpl::s_resource, fn_800423B8(fn_8003F8D4(), "CsdFiles/HPBar", 0));
+    GiHPGaugeEnemyImpl::lbl_805EE674 = new UnkCProject_8003E808();
+    fn_8036E114(GiHPGaugeEnemyImpl::lbl_805EE674, fn_800423B8(fn_8003F8D4(), "CsdFiles/HPBar", 0));
 }
 
 /* Frees the CSD resource (name inferred). */
 extern "C" void fn_800BECB0(void) {
-    if (GiHPGaugeEnemyImpl::s_resource != 0) {
-        delete GiHPGaugeEnemyImpl::s_resource;
+    if (GiHPGaugeEnemyImpl::lbl_805EE674 != 0) {
+        delete GiHPGaugeEnemyImpl::lbl_805EE674;
     }
-    GiHPGaugeEnemyImpl::s_resource = 0;
+    GiHPGaugeEnemyImpl::lbl_805EE674 = 0;
 }

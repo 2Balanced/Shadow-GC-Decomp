@@ -78,7 +78,7 @@ using SonicteamUSA::System::PathCtrl;
 using SonicteamUSA::System::PathData;
 using SonicteamUSA::System::PathList;
 using SonicteamUSA::System::PathPoint;
-using SonicteamUSA::System::PathPoints;
+using SonicteamUSA::System::UnkPathPoints_8001995C;
 using SonicteamUSA::System::UnkJointList_80016BB4;
 using SonicteamUSA::System::UnkPathLink_80017DBC;
 
@@ -324,7 +324,7 @@ void fn_800193B8(Mtx34f *m, const Vec3f *rotation, int order);
 }
 
 /* Adds a path (below). */
-extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, PathPoints *points,
+extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, UnkPathPoints_8001995C *points,
                                              PathCtrl *path, bool ownsPoints);
 
 namespace ret {
@@ -383,8 +383,8 @@ extern "C" void fn_8001E2DC(UnkPathManager_8001B494 *manager, PathCtrl *path) {
 }
 
 /* Adds the paths of a null-terminated table, then links them. */
-extern "C" void fn_8001E20C(UnkPathManager_8001B494 *manager, PathPoints **paths) {
-    for (PathPoints *points = *paths++; points != 0; points = *paths++) {
+extern "C" void fn_8001E20C(UnkPathManager_8001B494 *manager, UnkPathPoints_8001995C **paths) {
+    for (UnkPathPoints_8001995C *points = *paths++; points != 0; points = *paths++) {
         fn_8001D514(manager, points, 0, false);
     }
     PathLinkIterator it;
@@ -475,13 +475,13 @@ inline const std::type_info &PathDeleterType() {
 
 /* Adds a copy of a path placed at position, turned by rotation (in the axis order given) and to the
  * axes given. source is a pointer to const: see the top of the file. */
-extern "C" void fn_8001DB08(UnkPathManager_8001B494 *manager, const PathPoints *source, const Vec3f *position,
+extern "C" void fn_8001DB08(UnkPathManager_8001B494 *manager, const UnkPathPoints_8001995C *source, const Vec3f *position,
                             Vec3f rotation, int order, PathCtrl *path, const UnkVecPair_8001C4B8 *axes) {
     Mtx34f turn;
     Mtx34f flip;
     Mtx34f matrix;
     Vec3f min;
-    PathPoints *points = (PathPoints *)fn_80049B90(source->m_count * sizeof(PathPoint) + sizeof(PathPoints), 2);
+    UnkPathPoints_8001995C *points = (UnkPathPoints_8001995C *)fn_80049B90(source->m_count * sizeof(PathPoint) + sizeof(UnkPathPoints_8001995C), 2);
     PathPoint *to = (PathPoint *)(points + 1);
     PathPoint *from;
     bool turned = false;
@@ -575,11 +575,11 @@ extern "C" void fn_8001DB08(UnkPathManager_8001B494 *manager, const PathPoints *
 
 /* Adds the paths of a null-terminated table that the filter accepts, placed at position, turned
  * and to the axes given, then links them. */
-extern "C" void fn_8001D9C0(UnkPathManager_8001B494 *manager, PathPoints **paths, const Vec3f *position,
+extern "C" void fn_8001D9C0(UnkPathManager_8001B494 *manager, UnkPathPoints_8001995C **paths, const Vec3f *position,
                             Vec3f rotation, int order, PathCtrl *path, const UnkVecPair_8001C4B8 *axes,
                             UnkPathFilter_8001CDA0 filter, int arg) {
-    PathPoints *points;
-    PathPoints **next = paths;
+    UnkPathPoints_8001995C *points;
+    UnkPathPoints_8001995C **next = paths;
     while ((points = *next++) != 0) {
         UnkPathFilterParam_8001CDA0 param = {points->m_flags, arg};
         if (filter == 0 || filter(&param)) {
@@ -598,7 +598,7 @@ extern "C" void fn_8001D9C0(UnkPathManager_8001B494 *manager, PathPoints **paths
 
 /* Adds a path: links it to the links it meets, or makes it a link of its own; path (when given)
  * is put at the link's start. Returns the link. */
-extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, PathPoints *points, PathCtrl *path,
+extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, UnkPathPoints_8001995C *points, PathCtrl *path,
                                  bool ownsPoints) {
     PathPtr data;
     UnkPathLink_80017DBC *link = 0;
@@ -670,7 +670,7 @@ extern "C" bool fn_8001CDA0(UnkPathManager_8001B494 *manager, PathCtrl *path, co
                 (data->m_min.x - radius <= position->x && data->m_min.y - radius <= position->y &&
                  data->m_min.z - radius <= position->z && position->x <= radius + data->m_max.x &&
                  position->y <= radius + data->m_max.y && position->z <= radius + data->m_max.z)) {
-                PathPoints *points = data->m_points;
+                UnkPathPoints_8001995C *points = data->m_points;
                 for (int i = 0; i < (int)points->m_count - 1; i++) {
                     PathPoint *a = &points->m_points[i];
                     PathPoint *b = &points->m_points[i + 1];

@@ -45,7 +45,7 @@ SIZE_ASSERT(UnkPadState_8040DD24, 0x28);
 /* A pad of the pad manager (class name unknown). */
 struct UnkPad_8040DB6C {
     /* Its state (name inferred; a weak function of this unit, 0x80333094). */
-    const UnkPadState_8040DD24 &GetState() const {
+    const UnkPadState_8040DD24 &fn_80333094() const {
         return m_state;
     }
 
@@ -123,9 +123,9 @@ class UnkProgressiveDialog_80332BEC {
           m_skip(skip), m_textReady(0) {}
 
     /* Asks; true for progressive mode. */
-    BOOL Run();
+    BOOL fn_80332BEC();
     /* Runs a frame; false once the prompt has faded out. */
-    BOOL Tick();
+    BOOL fn_80332918();
 
     /* Draws the mode the answer set (name inferred). */
     void DrawAnswer() {
@@ -208,7 +208,7 @@ static BOOL fn_80332FC4(UnkPadState_8040DD24 *state) {
     for (u32 i = 0; i < fn_8040DB78(fn_80009208()); i++) {
         UnkPad_8040DB6C *pad = fn_8040DB6C(fn_80009208(), i);
         if (pad != 0 && pad->field_0x28 == 0) {
-            *state = pad->GetState();
+            *state = pad->fn_80333094();
             found = TRUE;
             break;
         }
@@ -253,7 +253,7 @@ extern "C" void fn_80332E7C(UnkVideoSetup_80332E7C *setup) {
     s32 skip = reset & (fn_8037707C() == 1);
     UnkProgressiveDialog_80332BEC *dialog = new UnkProgressiveDialog_80332BEC(setup, skip);
     if (dialog != 0) {
-        progressive = dialog->Run();
+        progressive = dialog->fn_80332BEC();
         if (dialog != 0) {
             delete dialog;
             dialog = 0;
@@ -266,12 +266,12 @@ extern "C" void fn_80332E7C(UnkVideoSetup_80332E7C *setup) {
     lbl_805F0C50 = 0;
 }
 
-BOOL UnkProgressiveDialog_80332BEC::Run() {
+BOOL UnkProgressiveDialog_80332BEC::fn_80332BEC() {
     if (m_skip == 0) {
         m_language = fn_80374308();
         m_textReady = 1;
         if (fn_8032C190() != 0) {
-            while (Tick()) {
+            while (fn_80332918()) {
                 fn_8032BB78(0);
                 if (m_state == 0) {
                     DrawQuestion();
@@ -294,7 +294,7 @@ BOOL UnkProgressiveDialog_80332BEC::Run() {
     return FALSE;
 }
 
-BOOL UnkProgressiveDialog_80332BEC::Tick() {
+BOOL UnkProgressiveDialog_80332BEC::fn_80332918() {
     if (m_fade == 0) {
         if (m_timer++ >= 30) {
             m_fade = 1;

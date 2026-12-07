@@ -52,14 +52,14 @@ namespace Npc {
 namespace SonicType {
 class SonicTypeExecuter {
   public:
-    static SonicTypeExecuter *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static SonicTypeExecuter *fn_80072030(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 } // namespace SonicType
 
 namespace FlyType {
 class FlyTypeExecuter {
   public:
-    static FlyTypeExecuter *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static FlyTypeExecuter *fn_801EC2B8(Task *parent, const boost::shared_ptr<Npc> &npc);
 };
 } // namespace FlyType
 

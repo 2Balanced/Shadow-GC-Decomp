@@ -157,7 +157,7 @@ void fn_80074B58(UnkCharManager_8006F754 *manager) {
          ++it) {
         shared_ptr<NpcManageUnit> unit = *it;
         if (fn_80073A08(unit->m_npc.get()) == player) {
-            unit->m_npc->PushCommand(new Player::Npc::ShowCommand(2, 0));
+            unit->m_npc->vf_0x10(new Player::Npc::ShowCommand(2, 0));
         }
     }
 }
@@ -178,9 +178,9 @@ void fn_800749FC(UnkCharManager_8006F754 *manager, int player) {
         shared_ptr<NpcManageUnit> unit = *it;
         shared_ptr<Npc> npc = unit->m_npc;
         if (fn_80073A08(npc.get()) == player) {
-            npc->PushCommand(new Player::Npc::ShowCommand(1, 4));
+            npc->vf_0x10(new Player::Npc::ShowCommand(1, 4));
         } else {
-            npc->PushCommand(new Player::Npc::HideCommand());
+            npc->vf_0x10(new Player::Npc::HideCommand());
         }
     }
 }

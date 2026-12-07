@@ -22,11 +22,11 @@ Vec3f fn_8040D0AC(const Vec3f *vector, float angle); /* turned about y */
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value); /* vector += value */
 void fn_8040CE38(Vec3f *vector, float scale);         /* vector *= scale */
 float fn_8040CE74(Vec3f *vector);                     /* normalised in place */
-Vec2f fn_8040F760(const Vec3f *direction);            /* its pitch and yaw */
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);            /* its pitch and yaw */
 void fn_8040B33C(Mtx34f *out, const Vec3f *eye, const Vec3f *up, const Vec3f *target);
 void fn_800498A0(Mtx34f *matrix, const Vec3f *axis, float angle);
 /* The view window of the screen (behaviour inferred). */
-Vec2f fn_8000F41C(void);
+UnkVec2f_8000A9E8 fn_8000F41C(void);
 }
 
 /* fn_8040CD74 called as returning a - b by value (see Game/BKTank.cpp). */
@@ -58,13 +58,13 @@ inline float fn_8000AB90(float degrees) {
 extern const Vec3f lbl_8056EE28;
 extern const Vec3f lbl_8056EE34;
 extern const float lbl_805F1708;
-extern const Vec2f lbl_805EDFA8;
+extern const UnkVec2f_8000A9E8 lbl_805EDFA8;
 extern const Vec3f lbl_8056EE40;
 
 const Vec3f lbl_8056EE28(0.0f, 20.0f, 20.0f);
 const Vec3f lbl_8056EE34(0.0f, 0.0f, 0.0f);
 const float lbl_805F1708 = 0.0f;
-const Vec2f lbl_805EDFA8(fn_8000AB90(63.250149f), fn_8000AB90(53.130096f));
+const UnkVec2f_8000A9E8 lbl_805EDFA8(fn_8000AB90(63.250149f), fn_8000AB90(53.130096f));
 const Vec3f lbl_8056EE40(0.0f, 1.0f, 0.0f);
 
 /* A matrix built from its columns: the axes and the position (class name unknown). */
@@ -99,17 +99,17 @@ UnkCameraState_8000AA70::UnkCameraState_8000AA70() {
     fn_800091EC(&m_eye, &lbl_8056EE28);
     fn_800091EC(&m_target, &lbl_8056EE34);
     m_fov = lbl_805F1708;
-    *reinterpret_cast<Vec2f *>(field_0x1C) = lbl_805EDFA8;
+    *reinterpret_cast<UnkVec2f_8000A9E8 *>(field_0x1C) = lbl_805EDFA8;
     fn_800091EC(&m_up, &lbl_8056EE40);
     fn_8000AAEC(reinterpret_cast<u32 *>(field_0x30), 0);
 }
 
 UnkCameraState_8000AA70::UnkCameraState_8000AA70(const Vec3f *eye, const Vec3f *target, float fov,
-                                                 const Vec2f *window) {
+                                                 const UnkVec2f_8000A9E8 *window) {
     fn_800091EC(&m_eye, eye);
     fn_800091EC(&m_target, target);
     m_fov = fov;
-    *reinterpret_cast<Vec2f *>(field_0x1C) = *window;
+    *reinterpret_cast<UnkVec2f_8000A9E8 *>(field_0x1C) = *window;
     fn_800091EC(&m_up, &lbl_8056EE40);
     fn_8000AAEC(reinterpret_cast<u32 *>(field_0x30), 0);
 }
@@ -191,7 +191,7 @@ Vec3f fn_8000A610(const CameraState *state) {
     Vec3f look;
     fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(state));
     fn_8040CE74(&look);
-    const Vec2f &angles = fn_8040F760(&look);
+    const UnkVec2f_8000A9E8 &angles = fn_8040F760(&look);
     return Vec3f(angles.x, angles.y, state->m_fov);
 }
 
@@ -242,7 +242,7 @@ void fn_8000A430(CameraState *state, float distance) {
 
 /* Sets the view window to the screen's. */
 void fn_8000A3F0(CameraState *state) {
-    *reinterpret_cast<Vec2f *>(state->field_0x1C) = fn_8000F41C();
+    *reinterpret_cast<UnkVec2f_8000A9E8 *>(state->field_0x1C) = fn_8000F41C();
 }
 
 /* The line of sight: the point looked at minus the eye. */

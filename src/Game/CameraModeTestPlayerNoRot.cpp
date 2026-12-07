@@ -69,7 +69,7 @@ CameraModeTestPlayerNoRot::CameraModeTestPlayerNoRot(UnkCameraOwner_8000E9BC *ow
 
 CameraModeTestPlayerNoRot::~CameraModeTestPlayerNoRot() {}
 
-void CameraModeTestPlayerNoRot::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeTestPlayerNoRot::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara;
     chara = fn_800A8C54(fn_80074194(), field_0xA0).lock();
     if (chara.get() != 0) {
@@ -112,7 +112,7 @@ void CameraModeTestPlayerNoRot::Update(float dt, UnkCameraUpdateArg_800099B8 *ar
     }
 }
 
-void CameraModeTestPlayerNoRot::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeTestPlayerNoRot::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8B74(fn_80074194(), lbl_805EE588).lock());
     if (chara.get() != 0) {
         fn_8000A544(fn_8000DA1C(this), fn_80009370(fn_80009548(), 0));
@@ -123,11 +123,11 @@ void CameraModeTestPlayerNoRot::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeTestPlayerNoRot::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeTestPlayerNoRot::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeTestPlayerNoRot::fn_801C64B4(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeTestPlayerNoRot(owner, number);
 }
 
-int CameraModeTestPlayerNoRot::GetModeId() {
+int CameraModeTestPlayerNoRot::vf_0x08() {
     return 3;
 }
 

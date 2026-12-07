@@ -27,20 +27,20 @@ class Footing : public Gadget {
   public:
     Footing(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Footing();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the footing under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80149308(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and "model" parameter into the gadget (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801493F8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_8014938C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E62F0;
 
     /* 0x30 */ int m_modelIndex; /* the model shown (name inferred) */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -50,18 +50,18 @@ class Footing : public Gadget {
 };
 SIZE_ASSERT(Footing, 0x48);
 
-const char *Footing::s_taskName = "Footing";
+const char *Footing::lbl_805E62F0 = "Footing";
 
 Footing::Footing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E62F0;
     fn_800C9DBC(owner, &m_modelParam, sizeof(m_modelParam));
     m_chara = fn_8015CD90(4, 4);
     m_modelIndex = m_modelParam;
     m_model = new GadgetModelInfo(1, "FOOTING.BIN");
     m_model->fn_80162A68(m_modelIndex, 0);
     fn_80161FC8(m_model, m_modelIndex, m_chara);
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_801493F8(m_owner);
+    fn_8014938C();
 }
 
 Footing::~Footing() {
@@ -71,15 +71,15 @@ Footing::~Footing() {
     }
 }
 
-void Footing::Behave(float dt) {
+void Footing::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void Footing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void Footing::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801493F8(owner);
+    fn_8014938C();
     if (m_model != 0) {
         if (m_modelParam != m_modelIndex) {
             int count = fn_8015FF44(m_model);
@@ -102,13 +102,13 @@ void Footing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Footing::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Footing::fn_801493F8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_modelParam, sizeof(m_modelParam));
 }
 
-void Footing::RebuildTransform() {
+void Footing::fn_8014938C() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -125,7 +125,7 @@ extern "C" void fn_80149360(void) {
 
 extern "C" void fn_8014935C(void) {}
 
-void Footing::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Footing::fn_80149308(UnkPlacement_800C9CD0 *owner) {
     new Footing(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -135,5 +135,5 @@ static GadgetParamDesc lbl_80529D18[] = {
 };
 
 GadgetClassDesc lbl_80529D68 = {
-    "FOOTING", fn_80149360, fn_8014935C, Footing::Instantiate, 0, 0, 0x1130, 1, 0, 10, lbl_80529D18,
+    "FOOTING", fn_80149360, fn_8014935C, Footing::fn_80149308, 0, 0, 0x1130, 1, 0, 10, lbl_80529D18,
 };

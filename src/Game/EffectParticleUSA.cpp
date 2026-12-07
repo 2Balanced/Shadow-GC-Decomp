@@ -134,8 +134,8 @@ EffectParticleUSA::EffectParticleUSA(const UnkEffectDesc_801D0AFC *desc, EffectL
  * class, GC/2.7 emits it after the unit's last function). */
 EffectParticleUSA::~EffectParticleUSA() {}
 
-void EffectParticleUSA::Update(float dt) {
-    EffectParticleRW3::Update(dt);
+void EffectParticleUSA::vf_0x0C(float dt) {
+    EffectParticleRW3::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && (m_request & 2)) {
         if (m_request & 4) {
             if (m_drawPass != 5) {
@@ -223,8 +223,8 @@ EffectParticle3DUSA::~EffectParticle3DUSA() {
     }
 }
 
-void EffectParticle3DUSA::Update(float dt) {
-    EffectParticle3DRW3::Update(dt);
+void EffectParticle3DUSA::vf_0x0C(float dt) {
+    EffectParticle3DRW3::vf_0x0C(dt);
     if (!(m_flags & 1) || (m_flags & 4)) {
     } else if (m_clump != 0) {
         EffectParticleExecUnit *particle = m_particles;

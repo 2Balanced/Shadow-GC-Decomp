@@ -1,5 +1,5 @@
-/* EnemyHint (class name inferred; the unit has no RTTI): the one-time hint messages enemies show.
- * GunSoldier keeps an EnemyHint and calls Show(index) for situations 0-4; each index shows its
+/* UnkEnemyHint_802FA9C0 (class name inferred; the unit has no RTTI): the one-time hint messages enemies show.
+ * GunSoldier keeps an UnkEnemyHint_802FA9C0 and calls Show(index) for situations 0-4; each index shows its
  * hint the first time only. The message ids depend on the stage: a table holds, for each of nine
  * stages, five entries of one or two candidate ids, one of which is picked at random. ShowBossHint
  * shows the hint of a boss stage (used by EggLastMech). File name inferred from the class. Names
@@ -134,7 +134,7 @@ static const EnemyHintEntry lbl_8050A928[5] = {
     {2, lbl_805F95D8}, {2, lbl_805F95E0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
 
 // fn_802FAB88: show boss hint
-void EnemyHint::fn_802FAB88(int index) {
+void UnkEnemyHint_802FA9C0::fn_802FAB88(int index) {
     if (index == -2) {
         fn_801FABE4(fn_80109D64());
     } else if (index != -1) {
@@ -199,11 +199,11 @@ static void fn_802FAA58(int index) {
     }
 }
 
-EnemyHint::EnemyHint() : m_shown(0) {}
+UnkEnemyHint_802FA9C0::UnkEnemyHint_802FA9C0() : m_shown(0) {}
 
-EnemyHint::~EnemyHint() {}
+UnkEnemyHint_802FA9C0::~UnkEnemyHint_802FA9C0() {}
 
-void EnemyHint::Show(int index) {
+void UnkEnemyHint_802FA9C0::fn_802FA9C0(int index) {
     if ((m_shown & (1 << index)) == 0) {
         fn_802FAA58(index);
         m_shown |= 1 << index;

@@ -12,12 +12,12 @@
  * those callers, as GC/2.7 would inline them.
  *
  * Wave 39 finding, measured but not kept: the five interpolators and EvaluateTrack very probably
- * return CValue by value, and CValue has a constructor. A class with a user-declared constructor
+ * return UnkCValue_8035C414 by value, and UnkCValue_8035C414 has a constructor. A class with a user-declared constructor
  * is returned through a result pointer in r3 (a plain 4-byte union comes back in r3 itself), and
  * that is the only shape that gives retail's Interpolate, which saves the result pointer in r31
- * and reloads it for the return after the switch only. With `struct CValue { CValue() {} union
- * { s32 m_int; f32 m_float; }; };` in Game/CsdLib.h, `CValue Interpolate(float, const SKey *,
- * const SKey *)` with `case N: return InterpolateX(frame, k0, k1);` and a trailing `return
+ * and reloads it for the return after the switch only. With `struct UnkCValue_8035C414 { UnkCValue_8035C414() {} union
+ * { s32 m_int; f32 m_float; }; };` in Game/CsdLib.h, `UnkCValue_8035C414 Interpolate(float, const UnkSKey_8035C7D4 *,
+ * const UnkSKey_8035C7D4 *)` with `case N: return InterpolateX(frame, k0, k1);` and a trailing `return
  * InterpolateConst(...)`, Interpolate matches, EvaluateTrack has retail's size, and
  * InterpolateColor matches with `*(s32 *)&v = *(s32 *)c;`. It was reverted because EvaluateTrack
  * and EvaluateCast, which match as written here, then each keep 4 rows: retail puts the result
@@ -57,7 +57,7 @@
  * through a pointer to const has no edge to the stmw, so DrawLayer, DrawSprite and DrawQuads take
  * their layer or cast as a pointer to const (retail reads it before or right after the parameter
  * copies) and LoadFile its file as a pointer to non-const (retail reads the id after them); their
- * symbols were renamed for the new parameter types. Open: Interpolate (the by-value CValue shape of
+ * symbols were renamed for the new parameter types. Open: Interpolate (the by-value UnkCValue_8035C414 shape of
  * wave 39, which reaches EvaluateTrack and Game/csdAccess.cpp's GetAttribute) and
  * InterpolateHermite (scheduling, as above).
  * Wave 53 (agent G4, NonMatching, 51 of 53): InterpolateHermite 29 rows to 9 (see there).
@@ -75,13 +75,13 @@
  * (Game/csdAccess.cpp) by value as well and still leaves EvaluateTrack's case 6.
  * Wave 54 (agent G3, Matching, linked): InterpolateHermite matches written out with the Hermite
  * weights as named locals (see there). The interpolators, Interpolate and EvaluateTrack return
- * CValue by value, CValue having a constructor in this unit only (CSD_CVALUE_CTOR in
+ * UnkCValue_8035C414 by value, UnkCValue_8035C414 having a constructor in this unit only (CSD_CVALUE_CTOR in
  * Game/CsdLib.h, so no other unit's @N locals move). The two frame orders wave 53 left are both
  * GC/2.7 placing named locals above every temporary while an inline's locals and a temporary
  * bound to a reference are placed with the temporaries, in source order: EvaluateTrack's case 6
  * binds MakePatternFrame's result to a const reference (retail's word at 8, below the call's
  * temporary at 12) and EvaluateCast reads GetAttribute's value through an inline's local word
- * (GetAttributeTo; as a CValue the copy is folded into the destination), so GetAttribute keeps its
+ * (GetAttributeTo; as a UnkCValue_8035C414 the copy is folded into the destination), so GetAttribute keeps its
  * pointer form and Game/csdAccess.cpp and Game/csdmNode.cpp are untouched
  * (probes/Game_csdLoader_W54G3l..p.py). Linking it needed Game/AdvSynopsis.cpp to stop
  * instantiating RCPtr<CTexList>::operator=(CTexList *), whose weak copy there was kept ahead of
@@ -155,11 +155,11 @@ namespace Chao {
 namespace CSD {
 
 /* The owner of a motion name table (name inferred). */
-struct SScene2 {
+struct UnkSScene2_8035E104 {
     u8 field_0x0[0x34];
     s32 m_motionCount;
     u8 field_0x38[4];
-    SNameIndex *m_motionNames;
+    UnkSNameIndex_8035BA28 *m_motionNames;
 };
 
 
@@ -189,7 +189,7 @@ float fn_8035C770(s32 index, s32 pattern, float frac) {
 }
 
 // fn_8035C7D4: interpolate color
-CValue fn_8035C7D4(float frame, const SKey *k0, const SKey *k1) {
+UnkCValue_8035C414 fn_8035C7D4(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
     u8 c0[4];
     u8 c1[4];
     *(s32 *)c0 = k0->m_value.m_int;
@@ -204,7 +204,7 @@ CValue fn_8035C7D4(float frame, const SKey *k0, const SKey *k1) {
     for (s32 i = 0; i < 4; i++) {
         c[i] = (u8)((float)c0[i] * (1.0f - t) + (float)c1[i] * t);
     }
-    CValue v;
+    UnkCValue_8035C414 v;
     *(s32 *)&v = *(s32 *)c;
     return v;
 }
@@ -217,7 +217,7 @@ CValue fn_8035C7D4(float frame, const SKey *k0, const SKey *k1) {
  * out's (its load comes first), the value difference as a local and t*t as one declared right
  * after t (later positions swap its register with the difference's; as an expression the cube's
  * operands turn round). */
-inline float KeyRatio(float frame, const SKey *k0, const SKey *k1) {
+inline float KeyRatio(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
     if (k1->m_frame - k0->m_frame <= 0) {
         return 0.0f;
     }
@@ -225,7 +225,7 @@ inline float KeyRatio(float frame, const SKey *k0, const SKey *k1) {
 }
 
 // fn_8035C8D8: interpolate hermite
-CValue fn_8035C8D8(float frame, const SKey *k0, const SKey *k1) {
+UnkCValue_8035C414 fn_8035C8D8(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
     float t = KeyRatio(frame, k0, k1);
     float t2 = t * t;
     float v0 = k0->m_value.m_float;
@@ -236,33 +236,33 @@ CValue fn_8035C8D8(float frame, const SKey *k0, const SKey *k1) {
     float di = d * in;
     float a = -2.0f * dv + d * (in + tout); /* weight of t^3 */
     float b = 3.0f * dv - d * (2.0f * in + tout); /* weight of t^2 */
-    CValue v;
+    UnkCValue_8035C414 v;
     v.m_float = v0 + (di * t + (a * (t2 * t) + b * t2));
     return v;
 }
 
 // fn_8035C9D4: interpolate linear
-CValue fn_8035C9D4(float frame, const SKey *k0, const SKey *k1) {
+UnkCValue_8035C414 fn_8035C9D4(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
     float t;
     if (k1->m_frame - k0->m_frame <= 0) {
         t = 0.0f;
     } else {
         t = (frame - (float)k0->m_frame) / (float)(k1->m_frame - k0->m_frame);
     }
-    CValue v;
+    UnkCValue_8035C414 v;
     v.m_float = k0->m_value.m_float * (1.0f - t) + k1->m_value.m_float * t;
     return v;
 }
 
 // fn_8035CA64: interpolate const
-CValue fn_8035CA64(float frame, const SKey *k0, const SKey *k1) {
-    CValue v;
+UnkCValue_8035C414 fn_8035CA64(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
+    UnkCValue_8035C414 v;
     v.m_int = k0->m_value.m_int;
     return v;
 }
 
 // fn_8035CA70: interpolate
-CValue fn_8035CA70(float frame, const SKey *k0, const SKey *k1) {
+UnkCValue_8035C414 fn_8035CA70(float frame, const UnkSKey_8035C7D4 *k0, const UnkSKey_8035C7D4 *k1) {
     switch (k0->m_interp) {
     case 0:
         return fn_8035CA64(frame, k0, k1);
@@ -276,7 +276,7 @@ CValue fn_8035CA70(float frame, const SKey *k0, const SKey *k1) {
 
 
 // fn_8035CAE0: evaluate track
-CValue fn_8035CAE0(float frame, float speed, const STrack *track, s32 attr, s32 *playing) {
+UnkCValue_8035C414 fn_8035CAE0(float frame, float speed, const UnkSTrack_8035CAE0 *track, s32 attr, s32 *playing) {
     if ((float)track->m_keys[track->m_keyCount - 1].m_frame <= frame) {
         if (track->m_loop == 2) {
             s32 last = track->m_keys[track->m_keyCount - 1].m_frame;
@@ -301,8 +301,8 @@ CValue fn_8035CAE0(float frame, float speed, const STrack *track, s32 attr, s32 
         }
         return track->m_keys[0].m_value;
     }
-    const SKey *k0 = 0;
-    const SKey *k1 = 0;
+    const UnkSKey_8035C7D4 *k0 = 0;
+    const UnkSKey_8035C7D4 *k1 = 0;
     for (s32 i = 0; i < track->m_keyCount; i++) {
         k0 = k1;
         k1 = &track->m_keys[i];
@@ -326,8 +326,8 @@ CValue fn_8035CAE0(float frame, float speed, const STrack *track, s32 attr, s32 
     case 5:
         return fn_8035CA70(frame, k0, k1);
     case 6: {
-        CValue tmp = fn_8035CA70(frame, k0, k1);
-        CValue v;
+        UnkCValue_8035C414 tmp = fn_8035CA70(frame, k0, k1);
+        UnkCValue_8035C414 v;
         v.m_int = tmp.m_int;
         float t;
         if (k1->m_value.m_float == k0->m_value.m_float) {
@@ -336,7 +336,7 @@ CValue fn_8035CAE0(float frame, float speed, const STrack *track, s32 attr, s32 
             t = (v.m_float - k0->m_value.m_float) / (k1->m_value.m_float - k0->m_value.m_float);
         }
         const float &r = fn_8035C770((s32)k0->m_value.m_float, (s32)k1->m_value.m_float, t);
-        return *(const CValue *)&r;
+        return *(const UnkCValue_8035C414 *)&r;
     }
     case 7:
     case 8:
@@ -358,12 +358,12 @@ CValue fn_8035CAE0(float frame, float speed, const STrack *track, s32 attr, s32 
 
 
 
-void SetPattern(SCast *cast, const SCastInfo *info, const SSceneInfo *data) {
+void fn_8035CDCC(UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSSceneInfo_8035CDCC *data) {
     SVertexT texTmp0[4];
     SVertexT texTmp1[4];
     SVertex tmp0[4];
     SVertex tmp1[4];
-    SVec2 uv[2];
+    UnkSVec2_8035E9B4 uv[2];
     s32 index0;
     s32 index1;
     float frac;
@@ -470,10 +470,10 @@ void SetPattern(SCast *cast, const SCastInfo *info, const SSceneInfo *data) {
     }
 }
 
-void fn_8035E9B4(SVec2 *out, const SCast *cast, const SVec2 *in);
+void fn_8035E9B4(UnkSVec2_8035E9B4 *out, const UnkSCast_8035CDCC *cast, const UnkSVec2_8035E9B4 *in);
 
 // fn_8035D2C8: transform cast
-void fn_8035D2C8(SCast *cast, const SSceneInfo *info) {
+void fn_8035D2C8(UnkSCast_8035CDCC *cast, const UnkSSceneInfo_8035CDCC *info) {
     float aspect = 1.3333f;
     if (info->m_version >= 1) {
         aspect = info->m_aspect;
@@ -515,7 +515,7 @@ void fn_8035D2C8(SCast *cast, const SSceneInfo *info) {
 
 
 // fn_8035D464: apply cast color
-void fn_8035D464(SCast *cast) {
+void fn_8035D464(UnkSCast_8035CDCC *cast) {
     u32 color = cast->m_color;
     if (cast->m_textures != 0) {
         SVertexT *src = (SVertexT *)cast->m_vertices;
@@ -550,7 +550,7 @@ void fn_8035D464(SCast *cast) {
     }
 }
 // fn_8035D5A8: set corner colors
-void fn_8035D5A8(SCast *cast) {
+void fn_8035D5A8(UnkSCast_8035CDCC *cast) {
     if (cast->m_textures != 0) {
         for (s32 q = 0; q < cast->m_quadCount; q++) {
             for (s32 i = 0; i < 4; i++) {
@@ -567,10 +567,10 @@ void fn_8035D5A8(SCast *cast) {
 }
 
 // fn_8035D66C: update cast
-void fn_8035D66C(SCast *cast, const SCastInfo *info, const SCast *parent, const SSceneInfo *scene) {
+void fn_8035D66C(UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSCast_8035CDCC *parent, const UnkSSceneInfo_8035CDCC *scene) {
     u32 mode = info->m_mode;
     if (cast->m_changed & 0x10000) {
-        SMatrix *m = GetMatrix();
+        UnkSMatrix_8035F84C *m = GetMatrix();
         float x = cast->m_x;
         float y = cast->m_y;
         fn_80361A34(&x, &y);
@@ -700,18 +700,18 @@ void fn_8035D66C(SCast *cast, const SCastInfo *info, const SCast *parent, const 
 
 /* Reads attribute attr into dst through a local word (wave 54, agent G3, probes/Game_csdLoader_W54G3o.py,
  * _W54G3p.py): as the inline's local it is placed below EvaluateTrack's result temporary, as in
- * retail (a named local in EvaluateCast is placed above it); as a CValue, which has a constructor
+ * retail (a named local in EvaluateCast is placed above it); as a UnkCValue_8035C414, which has a constructor
  * in this unit, the copy is folded into dst. */
-inline void GetAttributeTo(CValue *dst, s32 attr, u32 mask, const CValue *present) {
+inline void GetAttributeTo(UnkCValue_8035C414 *dst, s32 attr, u32 mask, const UnkCValue_8035C414 *present) {
     s32 v;
-    fn_8035C414((CValue *)&v, attr, mask, present);
+    fn_8035C414((UnkCValue_8035C414 *)&v, attr, mask, present);
     dst->m_int = v;
 }
 
 // fn_8035DAA8: evaluate cast
-void fn_8035DAA8(float frame, float speed, SCast *cast, const SCastInfo *info, const SCastMotion *motion,
-                  const SSceneInfo *scene) {
-    CValue *values = (CValue *)&cast->m_attrHide;
+void fn_8035DAA8(float frame, float speed, UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSCastMotion_8035DAA8 *motion,
+                  const UnkSSceneInfo_8035CDCC *scene) {
+    UnkCValue_8035C414 *values = (UnkCValue_8035C414 *)&cast->m_attrHide;
     s32 track = 0;
     s32 pending = 0x7FFF;
     for (s32 i = 0; i < 15; i++) {
@@ -754,8 +754,8 @@ void fn_8035DAA8(float frame, float speed, SCast *cast, const SCastInfo *info, c
 
 
 // fn_8035DC68: update cast frame
-void fn_8035DC68(float frame, float speed, SCast *cast, const SCastInfo *info, const SCastMotion *motion,
-                     const SCast *parent, const SSceneInfo *scene, s32 force) {
+void fn_8035DC68(float frame, float speed, UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSCastMotion_8035DAA8 *motion,
+                     const UnkSCast_8035CDCC *parent, const UnkSSceneInfo_8035CDCC *scene, s32 force) {
     if (cast->m_vertices == 0) {
         return;
     }
@@ -780,7 +780,7 @@ void fn_8035DC68(float frame, float speed, SCast *cast, const SCastInfo *info, c
                 cast->m_changed |= 0x48000;
             }
             if (pattern != cast->m_pattern) {
-                SetPattern(cast, info, scene);
+                fn_8035CDCC(cast, info, scene);
             }
             if (!corners) {
                 fn_8035D5A8(cast);
@@ -801,10 +801,10 @@ void fn_8035DC68(float frame, float speed, SCast *cast, const SCastInfo *info, c
 
 
 // fn_8035DE60: update cast tree
-void fn_8035DE60(float frame, float speed, SLayer *layer, s32 index, const SLayerInfo *info,
-                    const SLayerMotion *motion, void *texList, SCast *parent, const SSceneInfo *scene, s32 force,
+void fn_8035DE60(float frame, float speed, UnkSLayer_8035DE60 *layer, s32 index, const UnkSLayerInfo_8035DE60 *info,
+                    const UnkSLayerMotion_8035DE60 *motion, void *texList, UnkSCast_8035CDCC *parent, const UnkSSceneInfo_8035CDCC *scene, s32 force,
                     s32 depth) {
-    SCast *cast = &layer->m_casts[index];
+    UnkSCast_8035CDCC *cast = &layer->m_casts[index];
     if (depth > 0) {
         cast->m_parent = parent;
     } else {
@@ -864,12 +864,12 @@ void fn_8035DE60(float frame, float speed, SLayer *layer, s32 index, const SLaye
 }
 
 // fn_8035E104: find motion index
-s32 fn_8035E104(const SScene2 *owner, const char *name) {
-    SNameIndex key;
+s32 fn_8035E104(const UnkSScene2_8035E104 *owner, const char *name) {
+    UnkSNameIndex_8035BA28 key;
     key.m_name = name;
     key.m_index = -1;
-    SNameIndex *found =
-        (SNameIndex *)fn_803A7B40(&key, owner->m_motionNames, owner->m_motionCount, sizeof(SNameIndex), fn_8035C3C4);
+    UnkSNameIndex_8035BA28 *found =
+        (UnkSNameIndex_8035BA28 *)fn_803A7B40(&key, owner->m_motionNames, owner->m_motionCount, sizeof(UnkSNameIndex_8035BA28), fn_8035C3C4);
     if (found != 0) {
         return found->m_index;
     }
@@ -877,7 +877,7 @@ s32 fn_8035E104(const SScene2 *owner, const char *name) {
 }
 
 // fn_8035E15C: update scene
-void fn_8035E15C(SSceneState *state, const SSceneInfo *info, const SMotion *motion, void *texList, SCast *parent,
+void fn_8035E15C(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info, const UnkSMotion_8035E15C *motion, void *texList, UnkSCast_8035CDCC *parent,
                  float frame) {
     if (frame < 0.0f) {
         frame = 0.0f;
@@ -946,10 +946,10 @@ void fn_8035E15C(SSceneState *state, const SSceneInfo *info, const SMotion *moti
     state->m_updated = 1;
     if (motion != 0) {
         for (s32 i = 0; i < info->m_layerCount; i++) {
-            const SLayerMotion *layerMotion = &motion->m_layers[i];
-            const SLayerInfo *layerInfo = &info->m_layers[i];
+            const UnkSLayerMotion_8035DE60 *layerMotion = &motion->m_layers[i];
+            const UnkSLayerInfo_8035DE60 *layerInfo = &info->m_layers[i];
             s32 root = layerInfo->m_root;
-            SLayer *layer = &state->m_layers[i];
+            UnkSLayer_8035DE60 *layer = &state->m_layers[i];
             if (root >= 0) {
                 if ((force & 4) || (force & 2) || (!(force & 1) && layer->m_updated == 0)) {
                     layer->m_updated = 1;
@@ -962,9 +962,9 @@ void fn_8035E15C(SSceneState *state, const SSceneInfo *info, const SMotion *moti
         }
     } else {
         for (s32 i = 0; i < info->m_layerCount; i++) {
-            const SLayerInfo *layerInfo = &info->m_layers[i];
+            const UnkSLayerInfo_8035DE60 *layerInfo = &info->m_layers[i];
             s32 root = layerInfo->m_root;
-            SLayer *layer = &state->m_layers[i];
+            UnkSLayer_8035DE60 *layer = &state->m_layers[i];
             if (root >= 0) {
                 if ((force & 4) || (force & 2) || (!(force & 1) && layer->m_updated == 0)) {
                     layer->m_updated = 1;
@@ -1011,8 +1011,8 @@ void fn_8035E528(void *p, s32 size) {
 
 
 /* The cached render state (names inferred). */
-struct SRenderState {
-    SRenderState() : m_beginCount(0), m_valid(0), m_dirty(0) {
+struct UnkSRenderState_8035EB70 {
+    UnkSRenderState_8035EB70() : m_beginCount(0), m_valid(0), m_dirty(0) {
         m_texture = 0;
         m_wrapS = -1;
         m_wrapT = -1;
@@ -1031,18 +1031,18 @@ struct SRenderState {
         }
     }
 
-    void SetParams(const s32 *params);
-    void Reset();
+    void fn_8035EB70(const s32 *params);
+    void fn_8035EBA8();
     void fn_8035EE80();
-    void End();
-    void Begin();
+    void fn_8035EEC0();
+    void fn_8035EEF8();
     void fn_8035EF3C(s32 textured);
-    void Apply();
-    void SetAlpha(s32 alpha);
-    void SetBlend(s32 blend);
-    void SetFilter(s32 filter);
-    void SetWrap(s32 s, s32 t);
-    void SetTexture(const RCPtr<CTexList> &texList, s32 index);
+    void fn_8035EF58();
+    void fn_8035F148(s32 alpha);
+    void fn_8035F164(s32 blend);
+    void fn_8035F180(s32 filter);
+    void fn_8035F19C(s32 s, s32 t);
+    void fn_8035F1C8(const RCPtr<CTexList> &texList, s32 index);
 
     /* 0x00 */ s32 m_beginCount;
     /* 0x04 */ s32 m_valid;
@@ -1060,35 +1060,35 @@ struct SRenderState {
     /* 0x3C */ s32 m_lastParams[3];
 };
 
-SRenderState *fn_8035F25C();
+UnkSRenderState_8035EB70 *fn_8035F25C();
 
 
 /* Wave 52 (agent G5, probes/Game_csdLoader_W52G5g.py): matches. The cast is a pointer to const
  * (its texture list is read ahead of the stmw, as in DrawSprite); the untextured quad copies each
- * position as an SVec2 read through the vertex's address (`*(SVec2 *)&v[n + k]`: retail forms
+ * position as an UnkSVec2_8035E9B4 read through the vertex's address (`*(UnkSVec2_8035E9B4 *)&v[n + k]`: retail forms
  * (n + k) * 20 with a mulli for k > 0) and each colour as a plain field of the transformed vertex
  * (n * 20 + 20k + 8 off the loop's offset, read with lwzx); the quad count is read in the loop
  * test (hoisted by the optimizer, so it ranks below the named locals), the texture list is
  * declared first and n is stepped before q. */
 // fn_8035E564: draw quads
-void fn_8035E564(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, void *unused, const SCast *cast) {
+void fn_8035E564(void *scene, const UnkSCastInfo_8035CDCC *info, const RCPtr<CTexList> &texList, void *unused, const UnkSCast_8035CDCC *cast) {
     s32 *textures;
     if (cast->m_textures == 0) {
         return;
     }
     const s32 *params = cast->m_params;
-    fn_8035F25C()->SetParams(params);
+    fn_8035F25C()->fn_8035EB70(params);
     if (cast->m_textures != 0) {
         s32 filter = fn_80361714(info);
-        fn_8035F25C()->SetFilter(filter);
-        fn_8035F25C()->SetWrap(fn_803616F0(info), fn_803616E4(info));
+        fn_8035F25C()->fn_8035F180(filter);
+        fn_8035F25C()->fn_8035F19C(fn_803616F0(info), fn_803616E4(info));
     }
     switch (fn_8036172C(info)) {
     case 0:
-        fn_8035F25C()->SetBlend(1);
+        fn_8035F25C()->fn_8035F164(1);
         break;
     case 1:
-        fn_8035F25C()->SetBlend(0);
+        fn_8035F25C()->fn_8035F164(0);
         break;
     }
     s32 alpha;
@@ -1107,27 +1107,27 @@ void fn_8035E564(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texL
         alpha = 1;
         break;
     }
-    fn_8035F25C()->SetAlpha(alpha);
+    fn_8035F25C()->fn_8035F148(alpha);
     textures = cast->m_textures;
     s32 n = 0;
     for (s32 q = 0; q < cast->m_quadCount; n += 4, q++) {
         if (textures[q] >= 0) {
             fn_8035F25C()->fn_8035EF3C(1);
-            fn_8035F25C()->SetTexture(texList, cast->m_textures[q]);
-            fn_8035F25C()->Apply();
+            fn_8035F25C()->fn_8035F1C8(texList, cast->m_textures[q]);
+            fn_8035F25C()->fn_8035EF58();
             fn_80361F14()->fn_803631DC(&((SVertexT *)cast->m_transformed)[n], 4, params, 3);
         } else {
             SVertex vertices[4];
-            vertices[0].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n];
+            vertices[0].m_pos = *(UnkSVec2_8035E9B4 *)&((SVertexT *)cast->m_transformed)[n];
             vertices[0].m_color = ((const SVertexT *)cast->m_transformed)[n].m_color;
-            vertices[1].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 1];
+            vertices[1].m_pos = *(UnkSVec2_8035E9B4 *)&((SVertexT *)cast->m_transformed)[n + 1];
             vertices[1].m_color = ((const SVertexT *)cast->m_transformed)[n + 1].m_color;
-            vertices[2].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 2];
+            vertices[2].m_pos = *(UnkSVec2_8035E9B4 *)&((SVertexT *)cast->m_transformed)[n + 2];
             vertices[2].m_color = ((const SVertexT *)cast->m_transformed)[n + 2].m_color;
-            vertices[3].m_pos = *(SVec2 *)&((SVertexT *)cast->m_transformed)[n + 3];
+            vertices[3].m_pos = *(UnkSVec2_8035E9B4 *)&((SVertexT *)cast->m_transformed)[n + 3];
             vertices[3].m_color = ((const SVertexT *)cast->m_transformed)[n + 3].m_color;
             fn_8035F25C()->fn_8035EF3C(0);
-            fn_8035F25C()->Apply();
+            fn_8035F25C()->fn_8035EF58();
             fn_80361F14()->Draw(vertices, 4, params, 3);
         }
     }
@@ -1139,24 +1139,24 @@ void fn_8035E564(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texL
  * the cast again) and the wrap modes read in SetWrap's argument list (evaluated right to left: T,
  * then S). */
 // fn_8035E7F8: draw sprite
-void fn_8035E7F8(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, const SCast *cast) {
+void fn_8035E7F8(void *scene, const UnkSCastInfo_8035CDCC *info, const RCPtr<CTexList> &texList, const UnkSCast_8035CDCC *cast) {
     s32 *textures = cast->m_textures;
     const s32 *params = cast->m_params;
     if (textures != 0) {
-        fn_8035F25C()->SetTexture(texList, *textures);
+        fn_8035F25C()->fn_8035F1C8(texList, *textures);
     }
-    fn_8035F25C()->SetParams(cast->m_params);
+    fn_8035F25C()->fn_8035EB70(cast->m_params);
     if (cast->m_textures != 0) {
         s32 filter = fn_80361714(info);
-        fn_8035F25C()->SetFilter(filter);
-        fn_8035F25C()->SetWrap(fn_803616F0(info), fn_803616E4(info));
+        fn_8035F25C()->fn_8035F180(filter);
+        fn_8035F25C()->fn_8035F19C(fn_803616F0(info), fn_803616E4(info));
     }
     switch (fn_8036172C(info)) {
     case 0:
-        fn_8035F25C()->SetBlend(1);
+        fn_8035F25C()->fn_8035F164(1);
         break;
     case 1:
-        fn_8035F25C()->SetBlend(0);
+        fn_8035F25C()->fn_8035F164(0);
         break;
     }
     s32 alpha;
@@ -1175,21 +1175,21 @@ void fn_8035E7F8(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texL
         alpha = 1;
         break;
     }
-    fn_8035F25C()->SetAlpha(alpha);
+    fn_8035F25C()->fn_8035F148(alpha);
     if (cast->m_textures != 0) {
         fn_8035F25C()->fn_8035EF3C(1);
-        fn_8035F25C()->Apply();
+        fn_8035F25C()->fn_8035EF58();
         fn_80361F14()->fn_803631DC(cast->m_transformed, 4, params, 3);
     } else {
         fn_8035F25C()->fn_8035EF3C(0);
-        fn_8035F25C()->Apply();
+        fn_8035F25C()->fn_8035EF58();
         fn_80361F14()->Draw(cast->m_transformed, 4, params, 3);
     }
 }
 
 
 // fn_8035E9B4: transform vertex
-void fn_8035E9B4(SVec2 *out, const SCast *cast, const SVec2 *in) {
+void fn_8035E9B4(UnkSVec2_8035E9B4 *out, const UnkSCast_8035CDCC *cast, const UnkSVec2_8035E9B4 *in) {
     float y = in->m_y;
     float x = in->m_x;
     float rx = cast->m_matrix.m[2] + (cast->m_matrix.m[0] * x + cast->m_matrix.m[1] * y);
@@ -1200,7 +1200,7 @@ void fn_8035E9B4(SVec2 *out, const SCast *cast, const SVec2 *in) {
 
 
 // fn_8035E9F8: draw cast
-void fn_8035E9F8(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texList, void *unused, SCast *cast) {
+void fn_8035E9F8(void *scene, const UnkSCastInfo_8035CDCC *info, const RCPtr<CTexList> &texList, void *unused, UnkSCast_8035CDCC *cast) {
     if (info->field_0x8 != 0 && cast->m_hide == 0 && cast->m_updated != 0) {
         switch (info->m_type) {
         case 0:
@@ -1223,10 +1223,10 @@ void fn_8035E9F8(void *scene, const SCastInfo *info, const RCPtr<CTexList> &texL
  * after the info's casts, as in retail. Casts, a const local, opt_propagation off and
  * opt_pointer_analysis on do not drop the edge (the alias object is the parameter's). */
 #pragma dont_inline on
-void DrawLayer(void *scene, const SLayerInfo *info, const RCPtr<CTexList> &texList, void *unused, const SLayer *layer) {
+void fn_8035EA74(void *scene, const UnkSLayerInfo_8035DE60 *info, const RCPtr<CTexList> &texList, void *unused, const UnkSLayer_8035DE60 *layer) {
     s32 count;
-    SCast *states;
-    SCastInfo **casts;
+    UnkSCast_8035CDCC *states;
+    UnkSCastInfo_8035CDCC **casts;
     s32 i;
     casts = info->m_casts;
     states = layer->m_casts;
@@ -1239,22 +1239,22 @@ void DrawLayer(void *scene, const SLayerInfo *info, const RCPtr<CTexList> &texLi
 
 
 // fn_8035EAEC: draw scene
-void fn_8035EAEC(SSceneInfo *scene, const RCPtr<CTexList> &texList, void *unused, SSceneState *state) {
+void fn_8035EAEC(UnkSSceneInfo_8035CDCC *scene, const RCPtr<CTexList> &texList, void *unused, UnkSSceneState_8035E15C *state) {
     s32 count;
-    SLayer *states;
-    SLayerInfo *layers;
-    fn_8035F25C()->Begin();
+    UnkSLayer_8035DE60 *states;
+    UnkSLayerInfo_8035DE60 *layers;
+    fn_8035F25C()->fn_8035EEF8();
     layers = scene->m_layers;
     states = state->m_layers;
     count = scene->m_layerCount;
     for (s32 i = 0; i < count; i++) {
-        DrawLayer(scene, &layers[i], texList, unused, &states[i]);
+        fn_8035EA74(scene, &layers[i], texList, unused, &states[i]);
     }
-    fn_8035F25C()->End();
+    fn_8035F25C()->fn_8035EEC0();
 }
 
 
-void SRenderState::SetParams(const s32 *params) {
+void UnkSRenderState_8035EB70::fn_8035EB70(const s32 *params) {
     for (s32 i = 0; i < 3; i++) {
         if (m_params[i] != params[i]) {
             m_params[i] = params[i];
@@ -1263,7 +1263,7 @@ void SRenderState::SetParams(const s32 *params) {
     }
 }
 
-void SRenderState::Reset() {
+void UnkSRenderState_8035EB70::fn_8035EBA8() {
     fn_80361E80(fn_80361F14());
     m_texList = (CTexList *)0;
     if (m_valid != 0) {
@@ -1276,21 +1276,21 @@ void SRenderState::Reset() {
 }
 
 // fn_8035EE80: invalidate
-void SRenderState::fn_8035EE80() {
+void UnkSRenderState_8035EB70::fn_8035EE80() {
     fn_80361EC4(fn_80361F14());
     m_valid = 0;
     m_dirty = 1;
 }
 
-void SRenderState::End() {
+void UnkSRenderState_8035EB70::fn_8035EEC0() {
     m_beginCount--;
     if (m_beginCount == 0) {
-        Reset();
+        fn_8035EBA8();
     }
 }
 
 #pragma dont_inline on
-void SRenderState::Begin() {
+void UnkSRenderState_8035EB70::fn_8035EEF8() {
     if (m_beginCount == 0) {
         fn_8035EE80();
     }
@@ -1299,7 +1299,7 @@ void SRenderState::Begin() {
 #pragma dont_inline reset
 
 // fn_8035EF3C: set textured
-void SRenderState::fn_8035EF3C(s32 textured) {
+void UnkSRenderState_8035EB70::fn_8035EF3C(s32 textured) {
     if (m_textured == textured) {
         return;
     }
@@ -1307,7 +1307,7 @@ void SRenderState::fn_8035EF3C(s32 textured) {
     m_dirty = 1;
 }
 
-void SRenderState::Apply() {
+void UnkSRenderState_8035EB70::fn_8035EF58() {
     if (m_dirty == 0) {
         return;
     }
@@ -1337,7 +1337,7 @@ void SRenderState::Apply() {
     m_dirty = 0;
 }
 
-void SRenderState::SetAlpha(s32 alpha) {
+void UnkSRenderState_8035EB70::fn_8035F148(s32 alpha) {
     if (m_alpha == alpha) {
         return;
     }
@@ -1345,7 +1345,7 @@ void SRenderState::SetAlpha(s32 alpha) {
     m_dirty = 1;
 }
 
-void SRenderState::SetBlend(s32 blend) {
+void UnkSRenderState_8035EB70::fn_8035F164(s32 blend) {
     if (m_blend == blend) {
         return;
     }
@@ -1353,7 +1353,7 @@ void SRenderState::SetBlend(s32 blend) {
     m_dirty = 1;
 }
 
-void SRenderState::SetFilter(s32 filter) {
+void UnkSRenderState_8035EB70::fn_8035F180(s32 filter) {
     if (m_filter == filter) {
         return;
     }
@@ -1361,7 +1361,7 @@ void SRenderState::SetFilter(s32 filter) {
     m_dirty = 1;
 }
 
-void SRenderState::SetWrap(s32 s, s32 t) {
+void UnkSRenderState_8035EB70::fn_8035F19C(s32 s, s32 t) {
     if (m_wrapS == s && m_wrapT == t) {
         return;
     }
@@ -1377,7 +1377,7 @@ inline int SameTexList(const RCPtr<CTexList> &a, const RCPtr<CTexList> &b) {
     return a.m_object == b.m_object;
 }
 
-void SRenderState::SetTexture(const RCPtr<CTexList> &texList, s32 index) {
+void UnkSRenderState_8035EB70::fn_8035F1C8(const RCPtr<CTexList> &texList, s32 index) {
     if (!SameTexList(m_texList, texList) || m_texture != index) {
         m_texList = texList;
         m_texture = index;
@@ -1386,8 +1386,8 @@ void SRenderState::SetTexture(const RCPtr<CTexList> &texList, s32 index) {
 }
 
 // fn_8035F25C: get render state
-SRenderState *fn_8035F25C() {
-    static SRenderState s_state;
+UnkSRenderState_8035EB70 *fn_8035F25C() {
+    static UnkSRenderState_8035EB70 s_state;
     return &s_state;
 }
 
@@ -1400,7 +1400,7 @@ void fn_8035F394() {
 }
 
 /* Starts the library up (name inferred). */
-void Initialize() {
+void fn_8035F3B8() {
     fn_803603F4();
     fn_80362444();
 }
@@ -1412,7 +1412,7 @@ void Initialize() {
  * parameter copies (retail reads it after them); the swapped branch steps one byte pointer from the
  * file (`p = data; n = p[1]; p += 8;`), which puts its addi after the call's &n as in retail. */
 #pragma dont_inline on
-void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size) {
+void fn_8035F3DC(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size) {
     u32 texturesLen;
     if (*(const u32 *)data == 'CPAF') {
         const u8 *p = (const u8 *)data + 8;
@@ -1525,25 +1525,25 @@ void fn_8035F574(void **project, void *data) {
 }
 
 
-struct SProjectNode;
-void fn_8035F778(SProjectNode *node);
+struct UnkSProjectNode_8035F778;
+void fn_8035F778(UnkSProjectNode_8035F778 *node);
 
-struct SProjectRoot {
-    SProjectNode *m_root;
+struct UnkSProjectRoot_8035F694 {
+    UnkSProjectNode_8035F778 *m_root;
 };
 
-void fn_8035F7F8(SProjectRoot *project);
+void fn_8035F7F8(UnkSProjectRoot_8035F694 *project);
 
 /* Relocates a loaded project file and prepares its casts. */
-void LoadProject(SProjectRoot **project, void *data) {
+void fn_8035F694(UnkSProjectRoot_8035F694 **project, void *data) {
     fn_8035F574((void **)project, data);
     fn_8035F7F8(*project);
 }
 
 /* Sets the derived flags of a layer's casts. */
 // fn_8035F6C8: prepare layer
-void fn_8035F6C8(SLayerInfo *layer) {
-    SCastInfo *cast;
+void fn_8035F6C8(UnkSLayerInfo_8035DE60 *layer) {
+    UnkSCastInfo_8035CDCC *cast;
     s32 i;
     u32 flags;
     for (i = 0; i < layer->m_castCount; i++) {
@@ -1563,7 +1563,7 @@ void fn_8035F6C8(SLayerInfo *layer) {
 
 #pragma dont_inline on
 // fn_8035F724: prepare scene
-void fn_8035F724(SSceneInfo *scene) {
+void fn_8035F724(UnkSSceneInfo_8035CDCC *scene) {
     for (s32 i = 0; i < scene->m_layerCount; i++) {
         fn_8035F6C8(&scene->m_layers[i]);
     }
@@ -1571,18 +1571,18 @@ void fn_8035F724(SSceneInfo *scene) {
 #pragma dont_inline reset
 
 /* A node of a project's scene tree (see Game/csdAccess.cpp). */
-struct SProjectNode {
+struct UnkSProjectNode_8035F778 {
     s32 m_sceneCount;
-    SSceneInfo **m_scenes;
+    UnkSSceneInfo_8035CDCC **m_scenes;
     void *m_sceneIndex;
     s32 m_childCount;
-    SProjectNode *m_children;
+    UnkSProjectNode_8035F778 *m_children;
     void *m_childIndex;
 };
 
 #pragma dont_inline on
 // fn_8035F778: prepare tree
-void fn_8035F778(SProjectNode *node) {
+void fn_8035F778(UnkSProjectNode_8035F778 *node) {
     for (s32 i = 0; i < node->m_sceneCount; i++) {
         fn_8035F724(node->m_scenes[i]);
     }
@@ -1593,7 +1593,7 @@ void fn_8035F778(SProjectNode *node) {
 #pragma dont_inline reset
 
 // fn_8035F7F8: prepare project
-void fn_8035F7F8(SProjectRoot *project) {
+void fn_8035F7F8(UnkSProjectRoot_8035F694 *project) {
     fn_8035F778(project->m_root);
 }
 

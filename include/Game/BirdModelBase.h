@@ -9,7 +9,7 @@
 
 /* The motion table a bird's model is built with (layout in Game/AirBoltModel.cpp; the motion
  * object at 0x8022F058 reads it). */
-struct BirdMotionTable;
+struct UnkBirdMotionTable_8022F058;
 
 namespace Vehicle {
 namespace BirdBase {
@@ -22,24 +22,24 @@ class BirdModelBase {
   public:
     class Impl;
 
-    BirdModelBase(CharInfo *owner, const BirdMotionTable *table);
+    BirdModelBase(CharInfo *owner, const UnkBirdMotionTable_8022F058 *table);
     virtual ~BirdModelBase();
 
     /* Passes arg on to the motion object (0x8022EC24; meaning unknown). */
     void fn_802C8F14(void *arg);
     /* Pauses the motion and drops a pending pause request. */
-    void Stop();
+    void fn_802C8F3C();
     /* Asks the motion to pause or resume on the next Update. */
     void fn_802C8F60();
     /* The motion's current time (meaning inferred). */
-    float GetMotionTime();
+    float fn_802C8F98();
     /* The model's frame number index (meaning inferred). */
-    void *GetFrame(int index);
+    void *fn_802C8FC4(int index);
     /* Places the model. */
-    void SetPlacement(const Vec3f *position, const Vec3f *rotation);
+    void fn_802C9000(const Vec3f *position, const Vec3f *rotation);
     /* Switches the flying state (meanings inferred from the motions each one plays). */
-    void SetState(int state);
-    void Update(float dt);
+    void fn_802C9044(int state);
+    void fn_802C9068(float dt);
 
     /* 0x4 */ boost::scoped_ptr<Impl> m_impl;
 };

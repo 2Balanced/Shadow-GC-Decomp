@@ -36,7 +36,7 @@ struct UnkScatterRequest_800B7E40 {
 namespace ScatteringRing {
 class ScatteringRing {
   public:
-    static void Instantiate(UnkScatterRequest_800B7E40 &request, bool flag);
+    static void fn_8011B22C(UnkScatterRequest_800B7E40 &request, bool flag);
 };
 } // namespace ScatteringRing
 
@@ -105,7 +105,7 @@ class ResetCameraCommand : public PlayerCommand {
     }
 
     ResetCameraCommand(int arg1) : PlayerCommand(Id(), arg1) {}
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 /* Commands 0x137, 0x135 and 0x12F (class names from RTTI; as in Game/CharCommand.h). */
@@ -113,20 +113,20 @@ class ResetCommand : public PlayerCommand {
   public:
     ResetCommand();
     virtual ~ResetCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class CancelActingCommand : public PlayerCommand {
   public:
     CancelActingCommand(int arg1);
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 };
 
 class ToSuperCommand : public PlayerCommand {
   public:
     ToSuperCommand(bool on);
     virtual ~ToSuperCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 
     /* 0x14 */ s32 m_on;
 };
@@ -139,11 +139,11 @@ extern "C" void fn_800B8000(const weak_ptr<CharInfo> &character, const Vec3f &po
     if (player) {
         fn_800A7F14(player->m_behaviors,
                     &(const Player::Behavior::InitializeArgs &)Player::Behavior::InitializeArgs(0));
-        player->PushCommand(new ClrVelocityCommand(0));
-        player->PushCommand(new SetPositionCommand(position, 0));
-        player->PushCommand(new SetAngleCommand(angle, 2, 0));
-        player->PushCommand(new Player::ResetCameraCommand(0));
-        player->PushCommand(new Player::CancelActingCommand(0));
+        player->vf_0x10(new ClrVelocityCommand(0));
+        player->vf_0x10(new SetPositionCommand(position, 0));
+        player->vf_0x10(new SetAngleCommand(angle, 2, 0));
+        player->vf_0x10(new Player::ResetCameraCommand(0));
+        player->vf_0x10(new Player::CancelActingCommand(0));
     }
 }
 
@@ -155,14 +155,14 @@ extern "C" void fn_800B7F88(int id, const Vec3f &position, const Vec3f &angle) {
 extern "C" void fn_800B7EF8(const weak_ptr<CharInfo> &character) {
     if (!character.expired()) {
         shared_ptr<CharInfo> chara = character.lock();
-        chara->PushCommand(new Player::ResetCommand);
+        chara->vf_0x10(new Player::ResetCommand);
     }
 }
 
 extern "C" void fn_800B7E44(int id) {
     shared_ptr<CharInfo> chara = fn_800A8B74(fn_80074194(), id).lock();
     if (chara) {
-        chara->PushCommand(new Player::ToSuperCommand(true));
+        chara->vf_0x10(new Player::ToSuperCommand(true));
     }
 }
 
@@ -182,7 +182,7 @@ extern "C" void fn_800B7D48(const shared_ptr<PlayerBase> &player, int count) {
                     UnkScatterRequest_800B7E40 request;
                     Assign(request.position, Fields(player.get())->m_position);
                     request.count = count;
-                    ScatteringRing::ScatteringRing::Instantiate(request, false);
+                    ScatteringRing::ScatteringRing::fn_8011B22C(request, false);
                 }
                 fn_80178B20(info, -count);
             }
@@ -193,10 +193,10 @@ extern "C" void fn_800B7D48(const shared_ptr<PlayerBase> &player, int count) {
 extern "C" void fn_800B7BCC(const shared_ptr<PlayerBase> &player) {
     shared_ptr<PickupCharInfo> object = player.get()->vf_0x4C().lock();
     if (object) {
-        object->PushCommand(new ThrowCommand(weak_ptr<CharInfo>(player.get()->m_self),
+        object->vf_0x10(new ThrowCommand(weak_ptr<CharInfo>(player.get()->m_self),
                                              Fields(player.get())->m_up));
         player.get()->vf_0x44();
-        player.get()->m_sound->StopVoice(0x17);
+        player.get()->m_sound->vf_0x14(0x17);
     }
 }
 

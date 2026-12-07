@@ -32,7 +32,7 @@ boost::weak_ptr<CharInfo> fn_800A8C54(UnkCharaList_80074194 *list, int index);
 Vec3f fn_800796DC(Player::PlayerBase *player);
 Vec3f fn_80079698(Player::PlayerBase *player);
 /* Sets a camera placement's view window (behaviour from its body). */
-void fn_8000AF60(UnkCameraState_8000AA70 *state, const Vec2f *window);
+void fn_8000AF60(UnkCameraState_8000AA70 *state, const UnkVec2f_8000A9E8 *window);
 /* Whether value is about zero (behaviour inferred). */
 bool fn_8000B044(float value);
 
@@ -66,11 +66,11 @@ inline Vec3f &operator+=(Vec3f &vector, const Vec3f &value) {
 
 /* The view window of a mode's arguments (behaviour from their bodies; emitted out of line here,
  * where they are first used). */
-extern "C" inline Vec2f fn_801C51C0(const UnkCameraModeArgs_8000EBB0 *args) {
-    return Vec2f(args->m_view.m_windowX, args->m_view.m_windowY);
+extern "C" inline UnkVec2f_8000A9E8 fn_801C51C0(const UnkCameraModeArgs_8000EBB0 *args) {
+    return UnkVec2f_8000A9E8(args->m_view.m_windowX, args->m_view.m_windowY);
 }
 
-extern "C" inline Vec2f fn_801C5194(const UnkCameraModeArgs_8000EBB0 *args) {
+extern "C" inline UnkVec2f_8000A9E8 fn_801C5194(const UnkCameraModeArgs_8000EBB0 *args) {
     return fn_801C51C0(args);
 }
 
@@ -102,8 +102,8 @@ class UnkLookFrontCamera_801C557C {
     UnkLookFrontCamera_801C557C();
     ~UnkLookFrontCamera_801C557C() {}
 
-    void Track(float dt, CameraMode *mode, boost::shared_ptr<Player::Player> player);
-    void Turn(float maxYaw, float maxPitch, const Vec3f *velocity);
+    void fn_801C51D4(float dt, CameraMode *mode, boost::shared_ptr<Player::Player> player);
+    void fn_801C5330(float maxYaw, float maxPitch, const Vec3f *velocity);
 
     /* 0x00 */ float m_lookAhead;  /* the point looked at, ahead of the player */
     /* 0x04 */ float m_eyeDistance; /* the eye, behind that point */
@@ -120,7 +120,7 @@ UnkLookFrontCamera_801C557C::UnkLookFrontCamera_801C557C()
     : m_lookAhead(lbl_805EF8F8), m_eyeDistance(lbl_805EF8FC), m_eyeHeight(lbl_805EF900),
       m_yawSpeed(120.0f), m_pitchSpeed(60.0f), m_maxYaw(155.0f) {}
 
-void UnkLookFrontCamera_801C557C::Turn(float maxYaw, float maxPitch, const Vec3f *velocity) {
+void UnkLookFrontCamera_801C557C::fn_801C5330(float maxYaw, float maxPitch, const Vec3f *velocity) {
     if (!fn_8000B044(fn_8040CF50(velocity))) {
         Vec3f move;
         fn_800091EC(&move, velocity);
@@ -169,10 +169,10 @@ void UnkLookFrontCamera_801C557C::Turn(float maxYaw, float maxPitch, const Vec3f
     }
 }
 
-void UnkLookFrontCamera_801C557C::Track(float dt, CameraMode *mode,
+void UnkLookFrontCamera_801C557C::fn_801C51D4(float dt, CameraMode *mode,
                                         boost::shared_ptr<Player::Player> player) {
     if (fn_8040CF50(&player->field_0x18) > lbl_805EF904) {
-        Turn(dt * fn_8000AB90(m_yawSpeed), dt * fn_8000AB90(m_pitchSpeed), &player->field_0x18);
+        fn_801C5330(dt * fn_8000AB90(m_yawSpeed), dt * fn_8000AB90(m_pitchSpeed), &player->field_0x18);
 
     }
     Vec3f ahead;
@@ -199,7 +199,7 @@ CameraModeLookFront::CameraModeLookFront(UnkCameraOwner_8000E9BC *owner, int num
     if (owner != 0) {
         const UnkCameraModeArgs_8000EBB0 *args =
             reinterpret_cast<const UnkCameraModeArgs_8000EBB0 *>(owner);
-        fn_8000AF60(fn_8000DA1C(this), &(const Vec2f &)fn_801C5194(args));
+        fn_8000AF60(fn_8000DA1C(this), &(const UnkVec2f_8000A9E8 &)fn_801C5194(args));
         m_impl->m_lookAhead = args->m_distance;
         m_impl->m_eyeDistance = args->m_height;
         m_impl->m_eyeHeight = args->field_0x54;
@@ -211,16 +211,16 @@ CameraModeLookFront::CameraModeLookFront(UnkCameraOwner_8000E9BC *owner, int num
 
 CameraModeLookFront::~CameraModeLookFront() {}
 
-void CameraModeLookFront::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeLookFront::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
     boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() == 0) {
         return;
     }
-    m_impl->Track(dt, this, player);
+    m_impl->fn_801C51D4(dt, this, player);
 }
 
-void CameraModeLookFront::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeLookFront::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     boost::shared_ptr<CharInfo> chara(fn_800A8C54(fn_80074194(), field_0xA0).lock());
     boost::shared_ptr<Player::Player> player(boost::static_pointer_cast<Player::Player>(chara));
     if (player.get() != 0) {
@@ -237,11 +237,11 @@ void CameraModeLookFront::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeLookFront::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeLookFront::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeLookFront::fn_801C4D68(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeLookFront(owner, number);
 }
 
-int CameraModeLookFront::GetModeId() {
+int CameraModeLookFront::vf_0x08() {
     return 11;
 }
 

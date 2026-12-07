@@ -8,7 +8,7 @@
  * digests differ from the standard ones. The unit was built with automatic inlining: MD5Final
  * carries an inlined copy of Update, which `#pragma auto_inline on` reproduces.
  *
- * Matching since wave 52 (agent G4, probes/Game_MemoryCardCrypt_W52G4.py). CardDes::Crypt's S-box
+ * Matching since wave 52 (agent G4, probes/Game_MemoryCardCrypt_W52G4.py). UnkCardDes_80297AB0::Crypt's S-box
  * step was the last residue for nine waves (about 150 spellings, probes/Game_MemoryCardCrypt_W43*.py to
  * _W50s1.py): retail keeps the row's high bit and the column in one register (r21) and the row in
  * the mixed pointer's (r20). Two things give that. (1) The column variable first holds the row's
@@ -137,9 +137,9 @@ static const int lbl_804FB878[16] = {
 /* Bit n of a byte string, most significant bit first. */
 #define GETBIT(data, n) (((data)[(n) / 8] & (1 << (7 - (n) % 8))) != 0)
 
-CardMd5::CardMd5() {}
+UnkCardMd5_80297FF4::UnkCardMd5_80297FF4() {}
 
-CardMd5::~CardMd5() {
+UnkCardMd5_80297FF4::~UnkCardMd5_80297FF4() {
     memset(m_count, 0, sizeof(m_count));
     memset(m_state, 0, sizeof(m_state));
     memset(m_buffer, 0, sizeof(m_buffer));
@@ -158,7 +158,7 @@ CardMd5::~CardMd5() {
     }
 
 // fn_802982F8: transform
-void CardMd5::fn_802982F8(u32 *state, u32 *block) {
+void UnkCardMd5_80297FF4::fn_802982F8(u32 *state, u32 *block) {
     u32 a = state[0];
     u32 b = state[1];
     u32 c = state[2];
@@ -238,7 +238,7 @@ void CardMd5::fn_802982F8(u32 *state, u32 *block) {
     state[3] += d;
 }
 
-void CardMd5::Init() {
+void UnkCardMd5_80297FF4::fn_802982B8() {
     m_count[0] = 0;
     m_count[1] = 0;
     m_state[0] = 0x67452301;
@@ -247,7 +247,7 @@ void CardMd5::Init() {
     m_state[3] = 0x10325476;
 }
 
-void CardMd5::Update(const void *input, u32 size) {
+void UnkCardMd5_80297FF4::fn_802981C0(const void *input, u32 size) {
     const u8 *data = (const u8 *)input;
     u32 block[16];
     int index;
@@ -274,7 +274,7 @@ void CardMd5::Update(const void *input, u32 size) {
 }
 
 // fn_80297FF4: final
-void CardMd5::fn_80297FF4(u8 *digest) {
+void UnkCardMd5_80297FF4::fn_80297FF4(u8 *digest) {
     u8 padding[64];
     u32 tail[16];
     int index;
@@ -288,7 +288,7 @@ void CardMd5::fn_80297FF4(u8 *digest) {
     index = (m_count[0] >> 3) & 0x3F;
     size = (index < 56) ? (56 - index) : (120 - index);
 
-    Update(padding, size);
+    fn_802981C0(padding, size);
 
     for (i = 0, j = 0; i < 14; i++, j += 4) {
         tail[i] = ((u32)m_buffer[j + 3] << 24) | ((u32)m_buffer[j + 2] << 16) |
@@ -304,15 +304,15 @@ void CardMd5::fn_80297FF4(u8 *digest) {
     }
 }
 
-CardDes::CardDes() {
+UnkCardDes_80297AB0::UnkCardDes_80297AB0() {
     memset(m_keys, 0, sizeof(m_keys));
 }
 
-CardDes::~CardDes() {
+UnkCardDes_80297AB0::~UnkCardDes_80297AB0() {
     memset(m_keys, 0, sizeof(m_keys));
 }
 
-void CardDes::SetKey(const char *key) {
+void UnkCardDes_80297AB0::fn_80297E18(const char *key) {
     char bits[56];
     char rotated[56];
     int i;
@@ -351,7 +351,7 @@ static inline void SBox(int n, const char *x, char *out, int &row) {
 }
 
 // fn_80297AB0: crypt
-void CardDes::fn_80297AB0(const char *in, char *out, int encrypt) {
+void UnkCardDes_80297AB0::fn_80297AB0(const char *in, char *out, int encrypt) {
     int k;
     char mixed[48];
     char lr[64];

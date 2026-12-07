@@ -57,6 +57,7 @@
 #include "Game/CharaColliBaseCharInfo.h"
 #include "Game/MathTypes.h"
 #include "Game/TVehicleBase.h"
+#include "Game/CollisionResultList.h"
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
@@ -136,7 +137,7 @@ struct UnkColliContactIter_8001EDFC {
 };
 
 /* The hits of a test (see Game/VehicleColliMove.cpp) and the first of them. */
-struct CollisionResultList;
+using SonicteamUSA::System::Collision::CollisionResultList;
 struct UnkLineHit_8002735C {
     /* 0x00 */ u8 field_0x0[0x14];
     /* 0x14 */ void *m_object;
@@ -232,7 +233,7 @@ inline float Dot(const Vec3f &a, const Vec3f &b) {
 }
 
 /* Accepts a candidate hit of the tests (name inferred). */
-static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
+static bool fn_801C0570(UnkCollisionCandidate_80021934 *candidate) {
     const UnkSweepFilter_801BFF9C *filter = candidate->m_filter;
     u32 mask = filter->m_mask;
     if (candidate->m_collider != 0) {
@@ -252,7 +253,7 @@ static bool AcceptHit(UnkCollisionCandidate_80021934 *candidate) {
 /* The sweep's query and the world it runs in (names inferred). */
 static inline CollisionResultList *SweepHits(void *world, const UnkSphere_80021C04 *sphere, const Vec3f *move,
                                              CollisionResultList *previous, const UnkSweepFilter_801BFF9C *filter) {
-    return fn_80021934(world, sphere, move, 3, 1, previous, AcceptHit, filter, 0);
+    return fn_80021934(world, sphere, move, 3, 1, previous, fn_801C0570, filter, 0);
 }
 
 static inline void *SweepWorld() {
@@ -395,7 +396,7 @@ extern "C" float fn_801BFDD0(TVehicleBase *vehicle, Vec3f *hitPosition, Vec3f *h
         filter.m_body = fn_801B6350(vehicle);
         filter.m_other = fn_801B6380(vehicle);
     }
-    CollisionResultList *hits = fn_80021FE4(world, line, 3, arg5, AcceptHit, &filter);
+    CollisionResultList *hits = fn_80021FE4(world, line, 3, arg5, fn_801C0570, &filter);
     if (hits != 0) {
         object = fn_8002735C(hits)->m_object;
         float distance = fn_80097D0C(object);

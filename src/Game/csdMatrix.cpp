@@ -93,10 +93,10 @@ namespace Chao {
 namespace CSD {
 
 /* A stack on a vector (name inferred). */
-template <class T> class CStack : public std::vector<T> {
+template <class T> class UnkCStack_8035F84C : public std::vector<T> {
   public:
-    CStack() {}
-    ~CStack() {}
+    UnkCStack_8035F84C() {}
+    ~UnkCStack_8035F84C() {}
     // fn_8035F84C: top
     T &fn_8035F84C() {
         return std::vector<T>::back();
@@ -111,7 +111,7 @@ template <class T> class CStack : public std::vector<T> {
 
 /* A 2x3 matrix with two optional companion matrices: the matrix without the translation, and the
  * rotation alone (names inferred). */
-struct SMatrix {
+struct UnkSMatrix_8035F84C {
     /* 0x00 */ f32 m[6];
     /* 0x18 */ f32 *m_scale;
     /* 0x1C */ f32 *m_base;
@@ -119,35 +119,35 @@ struct SMatrix {
 
 #pragma pool_data on
 // lbl_80585958: stack
-static CStack<SMatrix *> *lbl_80585958;
+static UnkCStack_8035F84C<UnkSMatrix_8035F84C *> *lbl_80585958;
 // lbl_8058595C: identity
-static SMatrix lbl_8058595C;
-static SMatrix *s_parent;
-static SMatrix *s_current;
+static UnkSMatrix_8035F84C lbl_8058595C;
+static UnkSMatrix_8035F84C *lbl_8058597C;
+static UnkSMatrix_8035F84C *lbl_80585980;
 #pragma pool_data off
 
-SMatrix *GetMatrix() {
+UnkSMatrix_8035F84C *GetMatrix() {
     return lbl_80585958->fn_8035F84C();
 }
 
 // fn_8035F8A4: scale matrix
 void fn_8035F8A4(float x, float y) {
-    s_current->m[0] = s_parent->m[0] * x;
-    s_current->m[1] = s_parent->m[1] * y;
-    s_current->m[3] = s_parent->m[3] * x;
-    s_current->m[4] = s_parent->m[4] * y;
-    if (s_current->m_scale != 0) {
-        s_current->m_scale[0] = s_parent->m_scale[0] * x;
-        s_current->m_scale[1] = s_parent->m_scale[1] * y;
-        s_current->m_scale[3] = s_parent->m_scale[3] * x;
-        s_current->m_scale[4] = s_parent->m_scale[4] * y;
+    lbl_80585980->m[0] = lbl_8058597C->m[0] * x;
+    lbl_80585980->m[1] = lbl_8058597C->m[1] * y;
+    lbl_80585980->m[3] = lbl_8058597C->m[3] * x;
+    lbl_80585980->m[4] = lbl_8058597C->m[4] * y;
+    if (lbl_80585980->m_scale != 0) {
+        lbl_80585980->m_scale[0] = lbl_8058597C->m_scale[0] * x;
+        lbl_80585980->m_scale[1] = lbl_8058597C->m_scale[1] * y;
+        lbl_80585980->m_scale[3] = lbl_8058597C->m_scale[3] * x;
+        lbl_80585980->m_scale[4] = lbl_8058597C->m_scale[4] * y;
     }
-    if (s_current != s_parent) {
-        s_current->m[2] = s_parent->m[2];
-        s_current->m[5] = s_parent->m[5];
-        if (s_current->m_base != 0) {
-            f32 *dst = s_current->m_base;
-            f32 *src = s_parent->m_base;
+    if (lbl_80585980 != lbl_8058597C) {
+        lbl_80585980->m[2] = lbl_8058597C->m[2];
+        lbl_80585980->m[5] = lbl_8058597C->m[5];
+        if (lbl_80585980->m_base != 0) {
+            f32 *dst = lbl_80585980->m_base;
+            f32 *src = lbl_8058597C->m_base;
             dst[0] = src[0];
             dst[1] = src[1];
             dst[2] = src[2];
@@ -173,25 +173,25 @@ void fn_8035FA00(float angle) {
     float c = (float)cos(rad);
     float s = (float)sin(rad);
     float ns = -1.0f * s;
-    float m0 = s_parent->m[0];
-    float m3 = s_parent->m[3];
-    s_current->m[0] = m0 * c + s_parent->m[1] * ns;
-    s_current->m[1] = m0 * s + s_parent->m[1] * c;
-    s_current->m[2] = s_parent->m[2];
-    s_current->m[3] = s_parent->m[3] * c + s_parent->m[4] * ns;
-    s_current->m[4] = m3 * s + s_parent->m[4] * c;
-    s_current->m[5] = s_parent->m[5];
-    if (s_current->m_base != 0) {
-        float b0 = s_parent->m_base[0];
-        float b3 = s_parent->m_base[3];
-        s_current->m_base[0] = b0 * c + s_parent->m_base[1] * ns;
-        s_current->m_base[1] = b0 * s + s_parent->m_base[1] * c;
-        s_current->m_base[3] = s_parent->m_base[3] * c + s_parent->m_base[4] * ns;
-        s_current->m_base[4] = b3 * s + s_parent->m_base[4] * c;
+    float m0 = lbl_8058597C->m[0];
+    float m3 = lbl_8058597C->m[3];
+    lbl_80585980->m[0] = m0 * c + lbl_8058597C->m[1] * ns;
+    lbl_80585980->m[1] = m0 * s + lbl_8058597C->m[1] * c;
+    lbl_80585980->m[2] = lbl_8058597C->m[2];
+    lbl_80585980->m[3] = lbl_8058597C->m[3] * c + lbl_8058597C->m[4] * ns;
+    lbl_80585980->m[4] = m3 * s + lbl_8058597C->m[4] * c;
+    lbl_80585980->m[5] = lbl_8058597C->m[5];
+    if (lbl_80585980->m_base != 0) {
+        float b0 = lbl_8058597C->m_base[0];
+        float b3 = lbl_8058597C->m_base[3];
+        lbl_80585980->m_base[0] = b0 * c + lbl_8058597C->m_base[1] * ns;
+        lbl_80585980->m_base[1] = b0 * s + lbl_8058597C->m_base[1] * c;
+        lbl_80585980->m_base[3] = lbl_8058597C->m_base[3] * c + lbl_8058597C->m_base[4] * ns;
+        lbl_80585980->m_base[4] = b3 * s + lbl_8058597C->m_base[4] * c;
     }
-    if (s_current != s_parent) {
-        if (s_current->m_scale != 0) {
-            CopyMatrix(s_current->m_scale, s_parent->m_scale);
+    if (lbl_80585980 != lbl_8058597C) {
+        if (lbl_80585980->m_scale != 0) {
+            CopyMatrix(lbl_80585980->m_scale, lbl_8058597C->m_scale);
         }
     }
 }
@@ -199,93 +199,93 @@ void fn_8035FA00(float angle) {
 
 // fn_8035FBFC: translate matrix 1
 void fn_8035FBFC(float x, float y) {
-    s_current->m[2] = s_parent->m[0] * x + s_parent->m[2];
-    s_current->m[5] = y;
-    if (s_current == s_parent) {
+    lbl_80585980->m[2] = lbl_8058597C->m[0] * x + lbl_8058597C->m[2];
+    lbl_80585980->m[5] = y;
+    if (lbl_80585980 == lbl_8058597C) {
         return;
     }
-    s_current->m[0] = s_parent->m[0];
-    s_current->m[1] = s_parent->m[1];
-    s_current->m[3] = s_parent->m[3];
-    s_current->m[4] = s_parent->m[4];
-    if (s_current->m_base != 0) {
-        s_current->m_base[0] = s_parent->m_base[0];
-        s_current->m_base[1] = s_parent->m_base[1];
-        s_current->m_base[3] = s_parent->m_base[3];
-        s_current->m_base[4] = s_parent->m_base[4];
+    lbl_80585980->m[0] = lbl_8058597C->m[0];
+    lbl_80585980->m[1] = lbl_8058597C->m[1];
+    lbl_80585980->m[3] = lbl_8058597C->m[3];
+    lbl_80585980->m[4] = lbl_8058597C->m[4];
+    if (lbl_80585980->m_base != 0) {
+        lbl_80585980->m_base[0] = lbl_8058597C->m_base[0];
+        lbl_80585980->m_base[1] = lbl_8058597C->m_base[1];
+        lbl_80585980->m_base[3] = lbl_8058597C->m_base[3];
+        lbl_80585980->m_base[4] = lbl_8058597C->m_base[4];
     }
-    if (s_current->m_scale != 0) {
-        s_current->m_scale[0] = s_parent->m_scale[0];
-        s_current->m_scale[1] = s_parent->m_scale[1];
-        s_current->m_scale[3] = s_parent->m_scale[3];
-        s_current->m_scale[4] = s_parent->m_scale[4];
+    if (lbl_80585980->m_scale != 0) {
+        lbl_80585980->m_scale[0] = lbl_8058597C->m_scale[0];
+        lbl_80585980->m_scale[1] = lbl_8058597C->m_scale[1];
+        lbl_80585980->m_scale[3] = lbl_8058597C->m_scale[3];
+        lbl_80585980->m_scale[4] = lbl_8058597C->m_scale[4];
     }
 }
 
 // fn_8035FD58: translate matrix 2
 void fn_8035FD58(float x, float y) {
-    s_current->m[2] = x;
-    s_current->m[5] = s_parent->m[4] * y + s_parent->m[5];
-    if (s_current == s_parent) {
+    lbl_80585980->m[2] = x;
+    lbl_80585980->m[5] = lbl_8058597C->m[4] * y + lbl_8058597C->m[5];
+    if (lbl_80585980 == lbl_8058597C) {
         return;
     }
-    s_current->m[0] = s_parent->m[0];
-    s_current->m[1] = s_parent->m[1];
-    s_current->m[3] = s_parent->m[3];
-    s_current->m[4] = s_parent->m[4];
-    if (s_current->m_base != 0) {
-        s_current->m_base[0] = s_parent->m_base[0];
-        s_current->m_base[1] = s_parent->m_base[1];
-        s_current->m_base[3] = s_parent->m_base[3];
-        s_current->m_base[4] = s_parent->m_base[4];
+    lbl_80585980->m[0] = lbl_8058597C->m[0];
+    lbl_80585980->m[1] = lbl_8058597C->m[1];
+    lbl_80585980->m[3] = lbl_8058597C->m[3];
+    lbl_80585980->m[4] = lbl_8058597C->m[4];
+    if (lbl_80585980->m_base != 0) {
+        lbl_80585980->m_base[0] = lbl_8058597C->m_base[0];
+        lbl_80585980->m_base[1] = lbl_8058597C->m_base[1];
+        lbl_80585980->m_base[3] = lbl_8058597C->m_base[3];
+        lbl_80585980->m_base[4] = lbl_8058597C->m_base[4];
     }
-    if (s_current->m_scale != 0) {
-        s_current->m_scale[0] = s_parent->m_scale[0];
-        s_current->m_scale[1] = s_parent->m_scale[1];
-        s_current->m_scale[3] = s_parent->m_scale[3];
-        s_current->m_scale[4] = s_parent->m_scale[4];
+    if (lbl_80585980->m_scale != 0) {
+        lbl_80585980->m_scale[0] = lbl_8058597C->m_scale[0];
+        lbl_80585980->m_scale[1] = lbl_8058597C->m_scale[1];
+        lbl_80585980->m_scale[3] = lbl_8058597C->m_scale[3];
+        lbl_80585980->m_scale[4] = lbl_8058597C->m_scale[4];
     }
 }
 
 // fn_8035FEB4: translate matrix 0
 void fn_8035FEB4(float x, float y) {
-    s_current->m[2] = x;
-    s_current->m[5] = y;
-    if (s_current == s_parent) {
+    lbl_80585980->m[2] = x;
+    lbl_80585980->m[5] = y;
+    if (lbl_80585980 == lbl_8058597C) {
         return;
     }
-    s_current->m[0] = s_parent->m[0];
-    s_current->m[1] = s_parent->m[1];
-    s_current->m[3] = s_parent->m[3];
-    s_current->m[4] = s_parent->m[4];
-    if (s_current->m_base != 0) {
-        s_current->m_base[0] = s_parent->m_base[0];
-        s_current->m_base[1] = s_parent->m_base[1];
-        s_current->m_base[3] = s_parent->m_base[3];
-        s_current->m_base[4] = s_parent->m_base[4];
+    lbl_80585980->m[0] = lbl_8058597C->m[0];
+    lbl_80585980->m[1] = lbl_8058597C->m[1];
+    lbl_80585980->m[3] = lbl_8058597C->m[3];
+    lbl_80585980->m[4] = lbl_8058597C->m[4];
+    if (lbl_80585980->m_base != 0) {
+        lbl_80585980->m_base[0] = lbl_8058597C->m_base[0];
+        lbl_80585980->m_base[1] = lbl_8058597C->m_base[1];
+        lbl_80585980->m_base[3] = lbl_8058597C->m_base[3];
+        lbl_80585980->m_base[4] = lbl_8058597C->m_base[4];
     }
-    if (s_current->m_scale != 0) {
-        s_current->m_scale[0] = s_parent->m_scale[0];
-        s_current->m_scale[1] = s_parent->m_scale[1];
-        s_current->m_scale[3] = s_parent->m_scale[3];
-        s_current->m_scale[4] = s_parent->m_scale[4];
+    if (lbl_80585980->m_scale != 0) {
+        lbl_80585980->m_scale[0] = lbl_8058597C->m_scale[0];
+        lbl_80585980->m_scale[1] = lbl_8058597C->m_scale[1];
+        lbl_80585980->m_scale[3] = lbl_8058597C->m_scale[3];
+        lbl_80585980->m_scale[4] = lbl_8058597C->m_scale[4];
     }
 }
 
 // fn_80360000: translate matrix 3
 void fn_80360000(float x, float y) {
-    s_current->m[2] = s_parent->m[2] + (s_parent->m[0] * x + s_parent->m[1] * y);
-    s_current->m[5] = s_parent->m[5] + (s_parent->m[3] * x + s_parent->m[4] * y);
-    if (s_current == s_parent) {
+    lbl_80585980->m[2] = lbl_8058597C->m[2] + (lbl_8058597C->m[0] * x + lbl_8058597C->m[1] * y);
+    lbl_80585980->m[5] = lbl_8058597C->m[5] + (lbl_8058597C->m[3] * x + lbl_8058597C->m[4] * y);
+    if (lbl_80585980 == lbl_8058597C) {
         return;
     }
-    s_current->m[0] = s_parent->m[0];
-    s_current->m[1] = s_parent->m[1];
-    s_current->m[3] = s_parent->m[3];
-    s_current->m[4] = s_parent->m[4];
-    if (s_current->m_base != 0) {
-        f32 *dst = s_current->m_base;
-        f32 *src = s_parent->m_base;
+    lbl_80585980->m[0] = lbl_8058597C->m[0];
+    lbl_80585980->m[1] = lbl_8058597C->m[1];
+    lbl_80585980->m[3] = lbl_8058597C->m[3];
+    lbl_80585980->m[4] = lbl_8058597C->m[4];
+    if (lbl_80585980->m_base != 0) {
+        f32 *dst = lbl_80585980->m_base;
+        f32 *src = lbl_8058597C->m_base;
         dst[0] = src[0];
         dst[1] = src[1];
         dst[2] = src[2];
@@ -293,9 +293,9 @@ void fn_80360000(float x, float y) {
         dst[4] = src[4];
         dst[5] = src[5];
     }
-    if (s_current->m_scale != 0) {
-        f32 *dst = s_current->m_scale;
-        f32 *src = s_parent->m_scale;
+    if (lbl_80585980->m_scale != 0) {
+        f32 *dst = lbl_80585980->m_scale;
+        f32 *src = lbl_8058597C->m_scale;
         dst[0] = src[0];
         dst[1] = src[1];
         dst[2] = src[2];
@@ -307,7 +307,7 @@ void fn_80360000(float x, float y) {
 
 // fn_80360144: load matrix
 void fn_80360144() {
-    s_parent = lbl_80585958->fn_8035F84C();
+    lbl_8058597C = lbl_80585958->fn_8035F84C();
 }
 
 } // namespace CSD
@@ -325,7 +325,7 @@ inline void SetIdentity(f32 *p) {
 }
 
 /* Sets a matrix and its companions to the identity (called by Game/csdAccess.cpp). */
-extern "C" void fn_8036017C(SMatrix *m) {
+extern "C" void fn_8036017C(UnkSMatrix_8035F84C *m) {
     SetIdentity(m->m);
     if (m->m_scale != 0) {
         SetIdentity(m->m_scale);
@@ -345,10 +345,10 @@ void fn_80360200() {
 
 #pragma pool_data on
 // fn_8036025C: push matrix
-void fn_8036025C(SMatrix *m) {
-    s_parent = lbl_80585958->fn_8035F84C();
+void fn_8036025C(UnkSMatrix_8035F84C *m) {
+    lbl_8058597C = lbl_80585958->fn_8035F84C();
     lbl_80585958->Push(m);
-    s_current = lbl_80585958->fn_8035F84C();
+    lbl_80585980 = lbl_80585958->fn_8035F84C();
 }
 #pragma pool_data off
 
@@ -364,7 +364,7 @@ void fn_803602F8() {
 
 // fn_803603F4: init matrix
 void fn_803603F4() {
-    lbl_80585958 = new CStack<SMatrix *>;
+    lbl_80585958 = new UnkCStack_8035F84C<UnkSMatrix_8035F84C *>;
     lbl_80585958->reserve(32);
     lbl_8058595C.m_scale = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x35);
     lbl_8058595C.m_base = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x36);

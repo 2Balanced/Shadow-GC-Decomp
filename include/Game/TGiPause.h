@@ -40,18 +40,18 @@ extern "C" TPauseManager *fn_800BADE8(void);
  * project's scene list Root/Pause. */
 class folderPause {
   public:
-    folderPause(Chao::CSD::CProject *project);
+    folderPause(Chao::CSD::UnkCProject_8003E808 *project);
     ~folderPause();
 
     /* Advances the menu; true while a scene is still playing (name inferred). */
-    bool Update();
+    bool fn_800B9D04();
     /* Draws the mission's text (name inferred). */
-    void Draw();
+    void fn_800B9B2C();
     /* Finds the scenes and hides the missing missions' icons (name inferred). The constructor
      * passes the manager's player in r5 and nothing reads it: an unused parameter. */
-    void InitScenes(Chao::CSD::CProject *project, s32 player);
+    void fn_800BA734(Chao::CSD::UnkCProject_8003E808 *project, s32 player);
     /* Opens the menu (name inferred). */
-    void Open();
+    void fn_800BA1A8();
     /* Follows the manager's cursor and player (names inferred). */
     void fn_800BA110();
     void fn_800B9FAC();
@@ -78,18 +78,18 @@ SIZE_ASSERT(folderPause, 0xCC);
  * the project's scene list Root/StoryRoute. */
 class folderStoryRoute {
   public:
-    folderStoryRoute(Chao::CSD::CProject *project);
+    folderStoryRoute(Chao::CSD::UnkCProject_8003E808 *project);
     ~folderStoryRoute();
 
     /* Advances the chart; true while a scene is still playing (name inferred). */
-    bool Update();
+    bool fn_800BADF0();
     /* Finds the scenes (name inferred). The constructor passes the manager's player in r5 and
      * nothing reads it: an unused parameter, as in folderPause. */
-    void InitScenes(Chao::CSD::CProject *project, s32 player);
+    void fn_800BBA1C(Chao::CSD::UnkCProject_8003E808 *project, s32 player);
     /* Shows the stages and endings reached, the lines gone along and the player icons (names
      * inferred). */
     void fn_800BB7A4();
-    void UpdateLines();
+    void fn_800BB3B4();
     void fn_800BAF94();
 
     /* 0x00 */ s32 m_state;
@@ -110,22 +110,22 @@ SIZE_ASSERT(folderStoryRoute, 0x150);
 class folderTargetWindow {
   public:
     /* A panel (struct name and member names inferred). */
-    struct Panel {
+    struct UnkPanel_800BC694 {
         /* 0x00 */ s32 m_state;
         /* 0x04 */ u8 m_selected; /* the pause menu shows this panel's player */
         /* 0x05 */ u8 m_counting; /* the player's mission counts something */
         /* 0x08 */ TPjsSceneTour m_scene;
     };
 
-    folderTargetWindow(Chao::CSD::CProject *project);
+    folderTargetWindow(Chao::CSD::UnkCProject_8003E808 *project);
     ~folderTargetWindow();
 
     /* Advances the window; true while a scene is still playing (name inferred). */
-    bool Update();
+    bool fn_800BC0C0();
     /* Draws the counts (name inferred). */
-    void Draw();
+    void fn_800BBF9C();
     /* Finds the scenes and loads the font (name inferred). */
-    void InitScenes(Chao::CSD::CProject *project);
+    void fn_800BC4D0(Chao::CSD::UnkCProject_8003E808 *project);
     /* Draws the count of panel index's mission (name inferred). */
     void fn_800BC364(int index);
     /* Sets up the number display, and scales its digits (names inferred). */
@@ -133,19 +133,19 @@ class folderTargetWindow {
     void fn_800BC004(float scale);
 
     /* 0x000 */ UnkCsdHandle_80042DF0 m_sceneList;
-    /* 0x004 */ Panel m_panels[2];
+    /* 0x004 */ UnkPanel_800BC694 m_panels[2];
     /* 0x03C */ TGiNumberDisplay m_numbers;
 };
 SIZE_ASSERT(folderTargetWindow, 0x51C);
 
 /* The CSD projects of the pause screen (struct name unknown). */
-struct TGiPauseProjects {
-    TGiPauseProjects();
-    ~TGiPauseProjects() {}
+struct UnkTGiPauseProjects_800B979C {
+    UnkTGiPauseProjects_800B979C();
+    ~UnkTGiPauseProjects_800B979C() {}
 
     /* 0x00 */ s32 m_loaded;
-    /* 0x04 */ Chao::CSD::CProject m_pause;  /* CsdFiles/pause/pause... */
-    /* 0x50 */ Chao::CSD::CProject m_window; /* CsdFiles/TWindow */
+    /* 0x04 */ Chao::CSD::UnkCProject_8003E808 m_pause;  /* CsdFiles/pause/pause... */
+    /* 0x50 */ Chao::CSD::UnkCProject_8003E808 m_window; /* CsdFiles/TWindow */
 };
 
 class TGiPause : public Task {
@@ -157,13 +157,13 @@ class TGiPause : public Task {
     /* The path of the pause menu's project (name inferred). */
     static const char *fn_800B8970();
     /* Loads the projects and the textures; true on success (name inferred). */
-    bool Load();
+    bool fn_800B8820();
     /* Loads the texture dictionary in file path (name inferred). */
     bool fn_800B8740(const char *path);
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_800B86E4(RednerDrawArgs &args);
 
-    /* 0x28 */ TGiPauseProjects m_projects;
+    /* 0x28 */ UnkTGiPauseProjects_800B979C m_projects;
     /* 0xC4 */ boost::shared_ptr<folderPause> m_pause;
     /* 0xCC */ boost::shared_ptr<folderStoryRoute> m_storyRoute;
     /* 0xD4 */ boost::shared_ptr<folderTargetWindow> m_targetWindow;

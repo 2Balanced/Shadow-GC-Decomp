@@ -24,7 +24,7 @@ void OSInitThreadQueue(UnkOSThreadQueue_80377634 *queue);
 
 using SonicteamUSA::System::Thread;
 
-s32 UnkThreadList_801E2178::Register(Thread *thread) {
+s32 UnkThreadList_801E2178::fn_80359530(Thread *thread) {
     BOOL level = OSDisableInterrupts();
     OSDisableScheduler();
     s32 id = m_next;
@@ -101,7 +101,7 @@ Thread::Thread(u32 stackSize) {
     memset(m_stack, 0xCD, 0x10);
     fn_80377BFC(&m_thread, fn_803591BC, this, m_stack + size, size, m_priority, 1);
     fn_80378084(&m_thread);
-    m_id = fn_801E2178()->Register(this);
+    m_id = fn_801E2178()->fn_80359530(this);
 }
 
 Thread::~Thread() {
@@ -116,7 +116,7 @@ Thread::~Thread() {
     fn_801E2178()->fn_80359510(m_id);
 }
 
-bool Thread::Run() {
+bool Thread::vf_0x0C() {
     return true;
 }
 
@@ -130,7 +130,7 @@ static void *fn_803591BC(void *param) {
     if (thread != 0 && !thread->m_finished) {
         bool running = true;
         while (running && thread->m_active) {
-            running = thread->Run();
+            running = thread->vf_0x0C();
             fn_80377BC0();
         }
         thread->m_active = false;

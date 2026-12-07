@@ -129,7 +129,7 @@ class TStageInitalizeTask : public Task {
     /* Places the players once player's block is ready (name inferred). */
     bool fn_80176FE8(bool first);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6970;
 
     /* 0x28 */ u32 m_waits; /* 1: first player's block, 2: second player's */
     /* 0x2C */ s32 m_readyFrames;
@@ -153,10 +153,10 @@ SIZE_ASSERT(TStageKeyNoInput, 0x34);
 
 TStageInitalizeTask::~TStageInitalizeTask() {}
 
-const char *TStageInitalizeTask::s_taskName = "TStageInitalizeTask";
+const char *TStageInitalizeTask::lbl_805E6970 = "TStageInitalizeTask";
 
 TStageInitalizeTask::TStageInitalizeTask(Task *parent, u32 waits) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6970;
     m_waits = waits;
     m_moved = 0;
     m_readyFrames = 0;

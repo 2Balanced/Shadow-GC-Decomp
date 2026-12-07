@@ -105,7 +105,7 @@ SIZE_ASSERT(PathPoint, 0x20);
 
 /* A path as loaded: its point count, length and points, then the flags and bounds (the largest
  * coordinates first) PathData copies, and its name. */
-struct PathPoints {
+struct UnkPathPoints_8001995C {
     /* 0x00 */ u32 m_count;
     /* 0x04 */ float m_length;
     /* 0x08 */ PathPoint *m_points;
@@ -193,7 +193,7 @@ struct UnkPathLink_80017DBC {
 class PathData {
   public:
 #ifdef PATHDATA_CODE
-    PathData(const PathPoints *points, bool ownsPoints);
+    PathData(const UnkPathPoints_8001995C *points, bool ownsPoints);
     static void *operator new(size_t size);
 
     void fn_80019684();
@@ -204,7 +204,7 @@ class PathData {
     /* 0x08 */ float m_linkOffset;
     /* 0x0C */ Fn8040CopyVector3 m_max;
     /* 0x18 */ Fn8040CopyVector3 m_min;
-    /* 0x24 */ PathPoints *m_points;
+    /* 0x24 */ UnkPathPoints_8001995C *m_points;
     /* 0x28 */ std::__podvec<float> m_distances;
     /* 0x34 */ UnkJointList_80016BB4 m_startJoints;
     /* 0x40 */ UnkJointList_80016BB4 m_endJoints;
@@ -222,13 +222,13 @@ typedef boost::function1<JointPathData *, BranchCallBackParam &> BranchCallBack;
 
 /* The branch callback slot of a PathCtrl (at 0x44; name as in Game/PlayerPath.cpp). */
 struct UnkBranchSlot_800AC16C {
-    bool IsSet() {
-        return HasTarget();
+    bool fn_80017988() {
+        return fn_800179A8();
     }
-    bool HasTarget() const {
+    bool fn_800179A8() const {
         return !m_callback.empty();
     }
-    SonicteamUSA::System::JointPathData *Call(SonicteamUSA::System::BranchCallBackParam &param) {
+    SonicteamUSA::System::JointPathData *fn_80017954(SonicteamUSA::System::BranchCallBackParam &param) {
         if (m_callback.empty()) {
             return 0;
         }

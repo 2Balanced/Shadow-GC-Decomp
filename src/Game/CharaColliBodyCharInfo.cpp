@@ -63,8 +63,8 @@ void CharaColliBodyCharInfo::vf_0x88() {
     }
 }
 
-void CharaColliBodyCharInfo::SetRotation(const Vec3f *rotation) {}
+void CharaColliBodyCharInfo::vf_0x40(const Vec3f *rotation) {}
 
-void CharaColliBodyCharInfo::SetCharInfo(CharInfo *info) {}
+void CharaColliBodyCharInfo::vf_0x3C(CharInfo *info) {}
 
 CharaColliBodyCharInfo::~CharaColliBodyCharInfo() {}

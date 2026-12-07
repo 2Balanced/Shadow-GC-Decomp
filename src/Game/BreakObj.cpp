@@ -79,22 +79,22 @@ class BreakObj : public Gadget {
   public:
     BreakObj(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BreakObj();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800F134C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and kind into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800F16D8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and Y rotation (name inferred). */
-    void RebuildTransform();
+    void fn_800F166C();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800F1528(AttackCallbackParam &param);
     /* Spawns the debris of the kind with its sound and effect (name inferred). */
-    void Break();
+    void fn_800F13D0();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5410;
 
     /* Member names are inferred. */
     /* 0x30 */ s32 m_variant; /* the kind the model shows */
@@ -105,10 +105,10 @@ class BreakObj : public Gadget {
 };
 SIZE_ASSERT(BreakObj, 0x48);
 
-const char *BreakObj::s_taskName = "BreakObj";
+const char *BreakObj::lbl_805E5410 = "BreakObj";
 
 BreakObj::BreakObj(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5410;
     fn_800C9DBC(owner, &m_kind, sizeof(m_kind));
     m_chara = fn_8015CD90(0x11, 4);
     m_model = new GadgetModelInfo(0, "BREAKOBJ.BIN");
@@ -120,12 +120,12 @@ BreakObj::BreakObj(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&BreakObj::OnAttack, this, _1));
+                AttackCallback(boost::bind(&BreakObj::fn_800F1528, this, _1));
         }
     }
     m_state = 0;
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_800F16D8(m_owner);
+    fn_800F166C();
 }
 
 BreakObj::~BreakObj() {
@@ -135,7 +135,7 @@ BreakObj::~BreakObj() {
     }
 }
 
-void BreakObj::Behave(float dt) {
+void BreakObj::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -147,16 +147,16 @@ void BreakObj::Behave(float dt) {
     case 1:
         break;
     case 2:
-        Break();
+        fn_800F13D0();
         fn_800C9B34(m_owner);
         m_flags |= 1;
         break;
     }
 }
 
-void BreakObj::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void BreakObj::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800F16D8(owner);
+    fn_800F166C();
     if (m_model != 0) {
         if (m_kind != m_variant) {
             if (!fn_80162EA8(m_model)) {
@@ -172,7 +172,7 @@ void BreakObj::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                     collision->field_0x54 = 0;
                     collision->field_0x55 = 1;
                     collision->m_attackCallback =
-                        AttackCallback(boost::bind(&BreakObj::OnAttack, this, _1));
+                        AttackCallback(boost::bind(&BreakObj::fn_800F1528, this, _1));
                 }
             }
         }
@@ -180,13 +180,13 @@ void BreakObj::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BreakObj::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BreakObj::fn_800F16D8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_kind, sizeof(m_kind));
 }
 
-void BreakObj::RebuildTransform() {
+void BreakObj::fn_800F166C() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -197,7 +197,7 @@ void BreakObj::RebuildTransform() {
     }
 }
 
-void BreakObj::OnAttack(AttackCallbackParam &param) {
+void BreakObj::fn_800F1528(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (collision->m_flags & 2) {
@@ -222,7 +222,7 @@ void BreakObj::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void BreakObj::Break() {
+void BreakObj::fn_800F13D0() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, m_kind + 1000);
         if (part != 0) {
@@ -251,7 +251,7 @@ extern "C" void fn_800F13A4(void) {
 
 extern "C" void fn_800F13A0(void) {}
 
-void BreakObj::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BreakObj::fn_800F134C(UnkPlacement_800C9CD0 *owner) {
     new BreakObj(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -261,5 +261,5 @@ static GadgetParamDesc lbl_80524E40[] = {
 };
 
 GadgetClassDesc lbl_80524E90 = {
-    "BRK_OBJ", fn_800F13A4, fn_800F13A0, BreakObj::Instantiate, 0, 0, 0x1B, 1, 0, 10, lbl_80524E40,
+    "BRK_OBJ", fn_800F13A4, fn_800F13A0, BreakObj::fn_800F134C, 0, 0, 0x1B, 1, 0, 10, lbl_80524E40,
 };

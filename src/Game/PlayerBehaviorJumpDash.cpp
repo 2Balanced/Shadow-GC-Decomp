@@ -102,17 +102,17 @@ class JumpDash : public Behavior {
     JumpDash(const boost::shared_ptr<PlayerBase> &player);
     virtual ~JumpDash();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
-    virtual void Update(float dt);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800880B0(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800880AC();
 
-    void OnCollision(CollisionEventArgs &args);
+    void fn_800880F8(CollisionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E4350;
 
     /* 0x1C */ s32 m_step;
     /* 0x20 */ float m_time;     /* the dash's time left */
@@ -120,9 +120,9 @@ class JumpDash : public Behavior {
 };
 SIZE_ASSERT(JumpDash, 0x28);
 
-const char *JumpDash::s_name = "JumpDash";
+const char *JumpDash::lbl_805E4350 = "JumpDash";
 
-JumpDash::JumpDash(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 6) {}
+JumpDash::JumpDash(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4350, 6) {}
 
 JumpDash::~JumpDash() {}
 
@@ -142,7 +142,7 @@ bool JumpDash::vf_0x0C(int prevId, const InitializeArgs &args) {
     return false;
 }
 
-void JumpDash::Enter(int prevId, const InitializeArgs &args) {
+void JumpDash::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 5);
     fn_80076CC8(m_player.get()->m_stateBits, 0x32);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x25)) {
@@ -155,26 +155,26 @@ void JumpDash::Enter(int prevId, const InitializeArgs &args) {
         fn_80076CA8(m_player.get()->m_stateBits, 0);
         m_player.get()->m_motion->vf_0x10(6, 5.0f);
         PlayerCollisionEventCallback(m_player.get()) =
-            CollisionEventCallback(boost::bind(&JumpDash::OnCollision, this, _1));
+            CollisionEventCallback(boost::bind(&JumpDash::fn_800880F8, this, _1));
     }
     m_step = 0;
-    m_player.get()->m_sound->StopVoice(4);
+    m_player.get()->m_sound->vf_0x14(4);
     fn_800A2D54(reinterpret_cast<void *>(m_player.get()->field_0x23C), 5.0f);
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
     fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 5);
 }
 
-void JumpDash::Leave(int nextId) {
+void JumpDash::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 5);
     fn_8006127C(&m_player.get()->m_flags, 7);
-    PlayerCollisionEventCallback(m_player.get()).Clear();
+    PlayerCollisionEventCallback(m_player.get()).fn_800858B0();
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
 }
 
-void JumpDash::Update(float dt) {
+void JumpDash::vf_0x1C(float dt) {
     Vec3f front;
     fn_800091EC(&front, &(const Vec3f &)fn_800796DC(m_player.get()));
     switch (m_step) {
@@ -208,7 +208,7 @@ void JumpDash::Update(float dt) {
     }
 }
 
-void JumpDash::OnCollision(CollisionEventArgs &args) {
+void JumpDash::fn_800880F8(CollisionEventArgs &args) {
     UnkColliContactNode_800587A0 *contact = args.m_contact;
     u32 attributes = contact->GetAttributes();
     if (!(attributes & lbl_805E4518) && (attributes & lbl_805E4514)) {
@@ -222,15 +222,15 @@ void JumpDash::OnCollision(CollisionEventArgs &args) {
     fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
 }
 
-Behavior *JumpDash::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *JumpDash::fn_800880B0(const boost::shared_ptr<PlayerBase> &player) {
     return new JumpDash(player);
 }
 
-void JumpDash::Release() {}
+void JumpDash::fn_800880AC() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds JumpDash by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B07A4 = {
-    Player::Behavior::JumpDash::Create, Player::Behavior::JumpDash::Release, 0};
+    Player::Behavior::JumpDash::fn_800880B0, Player::Behavior::JumpDash::fn_800880AC, 0};

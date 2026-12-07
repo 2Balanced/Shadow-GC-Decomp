@@ -27,11 +27,11 @@ class CharaColliMove : public Task {
     virtual ~CharaColliMove();
     virtual void Tick(float dt);
 
-    void SetCallback(const boost::function1<void, CharaColliMoveArgs &> &callback);
-    void SetContact(const UnkColliMoveContact_803334A4 &contact);
-    void ClearContact();
-    const UnkColliMoveContact_803334A4 *GetContact() const;
-    UnkCopyVector3_800091EC GetVelocity() const;
+    void fn_80335264(const boost::function1<void, CharaColliMoveArgs &> &callback);
+    void fn_80334E24(const UnkColliMoveContact_803334A4 &contact);
+    void fn_80334DDC();
+    const UnkColliMoveContact_803334A4 *fn_80334DD0() const;
+    UnkCopyVector3_800091EC fn_80334DA8() const;
 
     /* 0x28 */ u8 field_0x28[0x30 - 0x28];
 };

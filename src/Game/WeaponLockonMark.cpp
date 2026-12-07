@@ -103,14 +103,14 @@ extern RwGlobals *lbl_805F15B4;
 class UnkScreenHolder_8000DCC0;
 
 /* A rectangle on the screen (see Game/ScreenViewport.cpp). */
-struct ScreenPoint {
+struct UnkScreenPoint_80045EFC {
     s32 x;
     s32 y;
 };
 
-struct ScreenRect {
-    ScreenPoint position;
-    ScreenPoint size;
+struct UnkScreenRect_80045EFC {
+    UnkScreenPoint_80045EFC position;
+    UnkScreenPoint_80045EFC size;
 };
 
 /* The player of the viewport being drawn and that viewport (see Game/CameraScreenSet.cpp). */
@@ -134,9 +134,9 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 UnkScreenHolder_8000DCC0 *fn_8000DCC0(void);
 Vec3f fn_8000F654(const Vec3f *position, s32 player);
 /* A viewport's rectangle (Game/ScreenViewport.cpp), and its left and top edges. */
-const ScreenRect *fn_80272E94(s32 viewport);
-s32 fn_8000F850(const ScreenRect *rect);
-s32 fn_8000F858(const ScreenRect *rect);
+const UnkScreenRect_80045EFC *fn_80272E94(s32 viewport);
+s32 fn_8000F850(const UnkScreenRect_80045EFC *rect);
+s32 fn_8000F858(const UnkScreenRect_80045EFC *rect);
 }
 
 /* A Render's draw callback (Render's 0x14; struct name unknown): the function it calls. */
@@ -162,15 +162,15 @@ class LockonMarkImpl {
     ~LockonMarkImpl();
 
     /* Runs the state; false once the mark has faded out. */
-    bool Update(float dt);
+    bool fn_8006278C(float dt);
     /* Tell the target's character that it is locked on (AnnounceAttackCommand 1, 4) and released
      * (2, 4). */
     void fn_8006269C();
     void fn_800625AC();
     /* State 0: fades the mark in and shrinks the ring; false when the target is gone. */
-    bool FadeIn(float dt);
+    bool fn_800624F4(float dt);
     /* State 1: follows the target, and starts fading out once it is gone. */
-    bool Follow();
+    bool fn_80062490();
     /* State 2: fades the mark out; false once it has gone. */
     bool FadeOut(float dt) {
         m_alpha -= 2.0f * dt;
@@ -185,7 +185,7 @@ class LockonMarkImpl {
     /* Builds a quad of half size size around center as a triangle strip. */
     void fn_800623B0(RwIm2DVertex *vertices, const Vec3f &center, float size, float alpha);
     /* The Render's draw callback. */
-    void Draw(RednerDrawArgs &args);
+    void fn_80061FAC(RednerDrawArgs &args);
     /* The point of target to aim at from m_from, or the origin when the target is gone. */
     Vec3f fn_80061F0C(const boost::weak_ptr<Target> &target);
 
@@ -238,11 +238,11 @@ inline void checked_delete<LockonMarkImpl>(LockonMarkImpl *x) {
 } // namespace boost
 
 /* A rectangle's right and bottom edges (other units call them by their addresses). */
-extern "C" s32 fn_80063018(const ScreenRect *rect) {
+extern "C" s32 fn_80063018(const UnkScreenRect_80045EFC *rect) {
     return rect->position.x + rect->size.x;
 }
 
-extern "C" s32 fn_80063008(const ScreenRect *rect) {
+extern "C" s32 fn_80063008(const UnkScreenRect_80045EFC *rect) {
     return rect->position.y + rect->size.y;
 }
 
@@ -260,21 +260,21 @@ LockonMarkImpl::LockonMarkImpl(LockonTarget *target)
     }
     fn_8006269C();
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&LockonMarkImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&LockonMarkImpl::fn_80061FAC, this, _1));
 }
 
 LockonMarkImpl::~LockonMarkImpl() {
     fn_800625AC();
 }
 
-bool LockonMarkImpl::Update(float dt) {
+bool LockonMarkImpl::fn_8006278C(float dt) {
     bool alive = true;
     switch (m_state) {
     case 0:
-        alive = FadeIn(dt);
+        alive = fn_800624F4(dt);
         break;
     case 1:
-        alive = Follow();
+        alive = fn_80062490();
         break;
     case 2:
         alive = FadeOut(dt);
@@ -288,7 +288,7 @@ void LockonMarkImpl::fn_8006269C() {
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> chara = m_target.lock()->m_chara.lock();
         if (chara.get() != 0) {
-            chara->PushCommand(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(), 1, 4));
+            chara->vf_0x10(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(), 1, 4));
         }
     }
 }
@@ -298,12 +298,12 @@ void LockonMarkImpl::fn_800625AC() {
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> chara = m_target.lock()->m_chara.lock();
         if (chara.get() != 0) {
-            chara->PushCommand(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(), 2, 4));
+            chara->vf_0x10(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(), 2, 4));
         }
     }
 }
 
-bool LockonMarkImpl::FadeIn(float dt) {
+bool LockonMarkImpl::fn_800624F4(float dt) {
     if (m_target.expired()) {
         return false;
     }
@@ -325,7 +325,7 @@ bool LockonMarkImpl::FadeOutOutOfLine(float dt) {
     return FadeOut(dt);
 }
 
-bool LockonMarkImpl::Follow() {
+bool LockonMarkImpl::fn_80062490() {
     if (m_target.expired()) {
         m_state = 2;
         return true;
@@ -391,14 +391,14 @@ extern "C" s32 fn_800623A0(UnkScreenHolder_8000DCC0 *screen) {
 
 namespace Weapon {
 
-void LockonMarkImpl::Draw(RednerDrawArgs &args) {
+void LockonMarkImpl::fn_80061FAC(RednerDrawArgs &args) {
     float size = 32.0f;
     float nearZ = lbl_805F15B4->zBufferNear;
     s32 player = fn_800623A8(fn_8000DCC0());
     Vec3f screen;
     fn_800091EC(&screen, &(const Vec3f &)fn_8000F654(&m_position, player));
     Vec3f position(screen.x, screen.y, nearZ);
-    const ScreenRect *rect = fn_80272E94(fn_800623A0(fn_8000DCC0()));
+    const UnkScreenRect_80045EFC *rect = fn_80272E94(fn_800623A0(fn_8000DCC0()));
     position.x -= fn_8000F850(rect);
     position.y -= fn_8000F858(rect);
     float min = -size;
@@ -463,7 +463,7 @@ LockonMark::~LockonMark() {
 }
 
 void LockonMark::Tick(float dt) {
-    if (!m_impl->Update(dt)) {
+    if (!m_impl->fn_8006278C(dt)) {
         m_flags |= 1;
     }
 }

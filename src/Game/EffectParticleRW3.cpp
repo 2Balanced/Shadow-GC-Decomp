@@ -190,8 +190,8 @@ EffectParticleRW3::~EffectParticleRW3() {
     }
 }
 
-void EffectParticleRW3::Update(float dt) {
-    EffectParticle::Update(dt);
+void EffectParticleRW3::vf_0x0C(float dt) {
+    EffectParticle::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && m_liveCount != 0 && m_frame != 0) {
         RwMatrix *matrix = &m_frame->modelling;
         matrix->right.x = m_localMatrix.values[0][0];
@@ -210,7 +210,7 @@ void EffectParticleRW3::Update(float dt) {
     }
 }
 
-void EffectParticleRW3::Draw() {
+void EffectParticleRW3::vf_0x10() {
     if ((m_flags & 1) && !(m_flags & 8) && m_liveCount != 0) {
         RpPTankLockStruct position;
         RpPTankLockStruct color;
@@ -342,8 +342,8 @@ EffectParticle3DRW3::~EffectParticle3DRW3() {
     }
 }
 
-void EffectParticle3DRW3::Update(float dt) {
-    EffectParticle::Update(dt);
+void EffectParticle3DRW3::vf_0x0C(float dt) {
+    EffectParticle::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4)) {
         if (m_clump != 0) {
             EffectParticleExecUnit *particle = m_particles;
@@ -431,7 +431,7 @@ void EffectParticle3DRW3::Update(float dt) {
     }
 }
 
-void EffectParticle3DRW3::Draw() {
+void EffectParticle3DRW3::vf_0x10() {
     if (!(m_flags & 1) || (m_flags & 8)) {
         if (m_world != 0) {
             for (int i = 0; i < m_count; i++) {

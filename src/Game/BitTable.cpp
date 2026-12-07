@@ -50,15 +50,15 @@ BitTable &BitTable::operator=(const BitTable &other) {
     return *this;
 }
 
-void BitTable::Set(u32 column, u32 row) {
+void BitTable::fn_80039D0C(u32 column, u32 row) {
     m_bits[(column >> 5) + row * m_rowWords] |= 1 << (column & 31);
 }
 
-void BitTable::Clear(u32 column, u32 row) {
+void BitTable::fn_80039CD8(u32 column, u32 row) {
     m_bits[(column >> 5) + row * m_rowWords] &= ~(1 << (column & 31));
 }
 
-bool BitTable::Get(u32 column, u32 row) const {
+bool BitTable::fn_80039CA0(u32 column, u32 row) const {
     return (m_bits[(column >> 5) + row * m_rowWords] & (1 << (column & 31))) != 0;
 }
 

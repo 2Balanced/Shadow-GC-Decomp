@@ -31,7 +31,7 @@ boost::weak_ptr<CharInfo> fn_800A8B74(UnkCharaList_80074194 *list, int id);
 }
 
 /* How far entry can be heard (name inferred). */
-extern "C" float fn_801D9BCC(const UnkSoundBankEntry *entry) {
+extern "C" float fn_801D9BCC(const UnkSoundBankEntry_801D5678 *entry) {
     if (entry->m_range == 0) {
         return 400.0f;
     }

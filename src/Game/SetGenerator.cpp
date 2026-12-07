@@ -4,7 +4,7 @@
  * times (a "num" of 0 or less: without end); then it turns on the switch the owner names and
  * finishes. How many releases are left is kept in the owner record's adapter state
  * (SetGenerator::SetGeneratorState), so it survives the gadget being recreated. The generator keeps
- * its state in a ManagerImpl (name invented; it has no RTTI) behind a boost::scoped_ptr. File name
+ * its state in a UnkManagerImpl_8027C61C (name invented; it has no RTTI) behind a boost::scoped_ptr. File name
  * inferred from the class. Names marked "(name inferred)" are not original. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first). */
 #include "Game/CharCommand.h"
@@ -58,7 +58,7 @@ inline float Plain(float value) {
 namespace SetGenerator {
 
 /* The radius of the debug sphere (name inferred). */
-static const float s_radius = Plain(20.0f);
+static const float lbl_805F0220 = Plain(20.0f);
 
 /* The flag word of the generator (struct name unknown). Bit 0: running (the switch is on), bit 1:
  * the first release is still to come, bit 2: without end, bit 3: finished (meanings inferred). */
@@ -94,7 +94,7 @@ class FindArgs : public SetAdapterEventArgs {
 
 /* The callback that picks a generated object (bit 0x40000 of its flags) for FindArgs (name
  * inferred). */
-static void *FindTarget(UnkPlacement_800C9CD0 *owner, void *arg) {
+static void *fn_8027CBC4(UnkPlacement_800C9CD0 *owner, void *arg) {
     FindArgs *args = (FindArgs *)arg;
     if (fn_800C9E80(owner, 0x40000) && args != 0) {
         args->m_found = owner;
@@ -104,14 +104,14 @@ static void *FindTarget(UnkPlacement_800C9CD0 *owner, void *arg) {
 }
 
 /* The generator's state (class name invented; member names inferred). */
-class ManagerImpl {
+class UnkManagerImpl_8027C61C {
   public:
-    ManagerImpl(UnkGeneratorParam_8027C3C4 &param);
+    UnkManagerImpl_8027C61C(UnkGeneratorParam_8027C3C4 &param);
 
     /* Steps the generator. */
-    void Update(float dt);
+    void fn_8027C7DC(float dt);
 
-    ~ManagerImpl() {}
+    ~UnkManagerImpl_8027C61C() {}
 
     /* Whether the generator is finished. */
     bool IsFinished() {
@@ -137,9 +137,9 @@ class ManagerImpl {
     /* 0x14 */ UnkPlacement_800C9CD0 *m_target;
     /* 0x18 */ ManagerFlags m_flags;
 };
-SIZE_ASSERT(ManagerImpl, 0x1C);
+SIZE_ASSERT(UnkManagerImpl_8027C61C, 0x1C);
 
-ManagerImpl::ManagerImpl(UnkGeneratorParam_8027C3C4 &param) {
+UnkManagerImpl_8027C61C::UnkManagerImpl_8027C61C(UnkGeneratorParam_8027C3C4 &param) {
     m_state = 0;
     m_timer = 0.0f;
     m_target = 0;
@@ -155,12 +155,12 @@ ManagerImpl::ManagerImpl(UnkGeneratorParam_8027C3C4 &param) {
     }
 }
 
-void ManagerImpl::Update(float dt) {
+void UnkManagerImpl_8027C61C::fn_8027C7DC(float dt) {
     switch (m_state) {
     case 0: {
         FindArgs args;
         args.field_0x0 = m_param.comId;
-        fn_800CB47C(fn_800C9B84(), FindTarget, &args);
+        fn_800CB47C(fn_800C9B84(), fn_8027CBC4, &args);
         m_target = args.m_found;
         if (m_target == 0) {
             m_state = 6;
@@ -238,17 +238,17 @@ void ManagerImpl::Update(float dt) {
 }
 
 /* Manager (class name from the RTTI of its shared_ptr control block): the pimpl wrapper of
- * ManagerImpl. Its members keep the fn_ names Game/SetGenerator.h declares them by. */
+ * UnkManagerImpl_8027C61C. Its members keep the fn_ names Game/SetGenerator.h declares them by. */
 class Manager {
   public:
     Manager(UnkGeneratorParam_8027C3C4 &param);
     ~Manager();
 
-    /* 0x0 */ boost::scoped_ptr<ManagerImpl> m_impl;
+    /* 0x0 */ boost::scoped_ptr<UnkManagerImpl_8027C61C> m_impl;
 };
 SIZE_ASSERT(Manager, 0x4);
 
-Manager::Manager(UnkGeneratorParam_8027C3C4 &param) : m_impl(new ManagerImpl(param)) {}
+Manager::Manager(UnkGeneratorParam_8027C3C4 &param) : m_impl(new UnkManagerImpl_8027C61C(param)) {}
 
 Manager::~Manager() {}
 
@@ -270,7 +270,7 @@ template<> inline void checked_delete<Manager>(Manager *x) {
 } // namespace boost
 
 extern "C" void fn_8027C6A8(Manager *manager, float dt) {
-    manager->m_impl->Update(dt);
+    manager->m_impl->fn_8027C7DC(dt);
 }
 
 extern "C" void fn_8027C67C(Manager *manager) {
@@ -324,17 +324,17 @@ class SetGenerator : public Gadget {
   public:
     SetGenerator(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetGenerator();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8027BF14(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8027BF74(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EAC10;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -346,12 +346,12 @@ class SetGenerator : public Gadget {
 };
 SIZE_ASSERT(SetGenerator, 0x60);
 
-const char *SetGenerator::s_taskName = "SetGenerator";
+const char *SetGenerator::lbl_805EAC10 = "SetGenerator";
 
 SetGenerator::SetGenerator(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EAC10;
     m_chara = fn_8015CD90(0x88, 4);
-    ReadPlacement(owner);
+    fn_8027BF74(owner);
 }
 
 SetGenerator::~SetGenerator() {
@@ -363,7 +363,7 @@ SetGenerator::~SetGenerator() {
     }
 }
 
-void SetGenerator::Behave(float dt) {
+void SetGenerator::vf_0x10(float dt) {
     switch (m_state) {
     case 0: {
         UnkGeneratorParam_8027C3C4 param;
@@ -408,14 +408,14 @@ void SetGenerator::Behave(float dt) {
 }
 
 void SetGenerator::fn_800CBC1C() {
-    fn_802E0E84(&m_chara->m_position, &lbl_805F1370, s_radius);
+    fn_802E0E84(&m_chara->m_position, &lbl_805F1370, lbl_805F0220);
 }
 
-void SetGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void SetGenerator::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8027BF74(owner);
 }
 
-void SetGenerator::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetGenerator::fn_8027BF74(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -430,7 +430,7 @@ extern "C" void fn_8027BF70(void) {}
 
 extern "C" void fn_8027BF6C(void) {}
 
-void SetGenerator::SetGenerator::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetGenerator::SetGenerator::fn_8027BF14(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetGenerator(parent, owner);
 }
@@ -445,6 +445,6 @@ static GadgetParamDesc lbl_8054DCC8[] = {
 };
 
 GadgetClassDesc lbl_8054DDB8 = {
-    "SET GENERATOR", fn_8027BF70, fn_8027BF6C, SetGenerator::SetGenerator::Instantiate, 0, 0, 0x2593, 1, 0, 10,
+    "SET GENERATOR", fn_8027BF70, fn_8027BF6C, SetGenerator::SetGenerator::fn_8027BF14, 0, 0, 0x2593, 1, 0, 10,
     lbl_8054DCC8,
 };

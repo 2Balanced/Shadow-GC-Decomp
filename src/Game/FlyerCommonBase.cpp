@@ -44,7 +44,7 @@ static inline Vec3f *Velocity(FlyerCommonBase *flyer) {
 }
 
 /* The rotation order of the enemy's character (inline; weak copy 0x80193714; name inferred). */
-inline s32 *GetRotationOrder(Enemy *enemy) {
+inline s32 *fn_80193714(Enemy *enemy) {
     return &enemy->m_chara->field_0x30;
 }
 
@@ -60,7 +60,7 @@ static inline bool InAttackRange(FlyerCommonBase *flyer) {
 void FlyerCommonBase::vfStat_0x38() {
     if (vf_0x238()) {
         void *key = m_enemy->m_ctrl->vfCtrl_0x10();
-        if (!m_enemy->field_0xA8.Contains(key)) {
+        if (!m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_enemy->m_status->vfStat_0x30(false);
             m_enemy->m_status->vfStat_0x3C(true);
             return;
@@ -72,14 +72,14 @@ void FlyerCommonBase::vfStat_0x38() {
 
 /* Sets the flyer up from its parameters (name kept: Game/BkWingLarge.cpp, Game/BkWingSmall.cpp
  * and GunBeetle call it by this name). */
-extern "C" void fn_80193790(FlyerCommonBase *flyer, FlyerParam *param) {
+extern "C" void fn_80193790(FlyerCommonBase *flyer, UnkFlyerParam_801907A8 *param) {
     if (flyer->vf_0x238()) {
         fn_801A6688(&flyer->m_path, &flyer->m_enemy->field_0x48, flyer->m_enemy->fn_80183EAC(),
                     param->m_path, param->PathMirror != 0, 0);
         flyer->field_0x2E0 = param->MoveSpeedRatio * flyer->m_enemy->m_para->vfPara_0x20();
         flyer->field_0x2E4 = 0.0f;
         fn_8040CE60(Velocity(flyer));
-        fn_801A6588(&flyer->m_path, flyer->m_enemy->GetPosition(), flyer->m_enemy->GetRotation(),
+        fn_801A6588(&flyer->m_path, flyer->m_enemy->fn_8017C690(), flyer->m_enemy->GetRotation(),
                     0.0f);
         if (flyer->vf_0x23C()) {
             flyer->field_0x2E8 = param->AttackStart * flyer->m_path.field_0x58;
@@ -114,7 +114,7 @@ void FlyerCommonBase::fn_80193460(float dt) {
     case 0:
         if (!fn_801A6588(&m_path, &position, &rotation, field_0x2E4)) {
             fn_800091D0(Velocity(this), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                            &position, m_enemy->GetPosition()));
+                                            &position, m_enemy->fn_8017C690()));
             if (fn_8040CF2C(Velocity(this)) > step * step) {
                 fn_800091D0(Velocity(this),
                             &(const Vec3f &)fn_8040CDA8(
@@ -127,7 +127,7 @@ void FlyerCommonBase::fn_80193460(float dt) {
                     from = rotation;
                     Vec3f to(0.0f, 0.0f, 0.0f);
                     to = *m_enemy->GetRotation();
-                    rotation = fn_8040F16C(&from, &to, *GetRotationOrder(m_enemy), field_0x2F8);
+                    rotation = fn_8040F16C(&from, &to, *fn_80193714(m_enemy), field_0x2F8);
                 }
                 *m_enemy->GetRotation() = rotation;
             } else {

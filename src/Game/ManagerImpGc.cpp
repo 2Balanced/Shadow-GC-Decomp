@@ -34,7 +34,7 @@ namespace System {
 namespace Peripheral {
 
 /* One pad as the manager sees it (struct and member names inferred). */
-struct PadState {
+struct UnkPadState_80358938 {
     /* 0x0 */ u32 m_state;   /* 0: connected, 1: no pad, 3: error */
     /* 0x4 */ u32 m_buttons; /* the game's button bits */
     /* 0x8 */ s16 m_stick[2];
@@ -42,7 +42,7 @@ struct PadState {
 };
 
 /* The dead zone and range of the sticks (struct and member names inferred). */
-struct StickRange {
+struct UnkStickRange_80358908 {
     /* 0x0 */ s16 m_deadZone[2];
     /* 0x4 */ s16 m_range[2];
 };
@@ -52,10 +52,10 @@ struct StickRange {
 class IManagerImp {
   public:
     virtual ~IManagerImp() {}
-    virtual void Initialize() = 0;
+    virtual void vf_0x0C() = 0;
     virtual u32 fn_80358AE8() = 0;
-    virtual bool Read(PadState *pads, u32 count) = 0;
-    virtual bool fn_80358908(int pad, StickRange *range) = 0;
+    virtual bool vf_0x14(UnkPadState_80358938 *pads, u32 count) = 0;
+    virtual bool fn_80358908(int pad, UnkStickRange_80358908 *range) = 0;
 };
 
 } // namespace Peripheral
@@ -64,17 +64,17 @@ class IManagerImp {
 
 namespace PJSPeripheral {
 
-using Sonicteam::System::Peripheral::PadState;
-using Sonicteam::System::Peripheral::StickRange;
+using Sonicteam::System::Peripheral::UnkPadState_80358938;
+using Sonicteam::System::Peripheral::UnkStickRange_80358908;
 
 class ManagerImpGc : public Sonicteam::System::Peripheral::IManagerImp {
   public:
     ManagerImpGc();
     virtual ~ManagerImpGc();
-    virtual void Initialize();
+    virtual void vf_0x0C();
     virtual u32 fn_80358AE8();
-    virtual bool Read(PadState *pads, u32 count);
-    virtual bool fn_80358908(int pad, StickRange *range);
+    virtual bool vf_0x14(UnkPadState_80358938 *pads, u32 count);
+    virtual bool fn_80358908(int pad, UnkStickRange_80358908 *range);
 
     /* 0x4 */ u16 field_0x4[4]; /* cleared, otherwise unused */
     /* 0xC */ s8 m_lastError[4];  /* the PADStatus error of the last read */
@@ -118,7 +118,7 @@ inline s16 StickValue(s8 value) {
 
 /* The sticks of status, with up positive in the game's sense. */
 // fn_80358B64: convert sticks
-static void fn_80358B64(PadState *pad, const UnkPadStatus_803801FC *status) {
+static void fn_80358B64(UnkPadState_80358938 *pad, const UnkPadStatus_803801FC *status) {
     pad->m_stick[0] = StickValue(status->stickX);
     pad->m_stick[1] = -StickValue(status->stickY);
     pad->m_substick[0] = StickValue(status->substickX);
@@ -132,7 +132,7 @@ ManagerImpGc::ManagerImpGc() {
     }
 }
 
-void ManagerImpGc::Initialize() {
+void ManagerImpGc::vf_0x0C() {
     fn_8037FF98(0xFFFFFFFF);
 }
 
@@ -141,7 +141,7 @@ u32 ManagerImpGc::fn_80358AE8() {
     return 4;
 }
 
-bool ManagerImpGc::Read(PadState *pads, u32 count) {
+bool ManagerImpGc::vf_0x14(UnkPadState_80358938 *pads, u32 count) {
     /* The pad that is reset next while unplugged: a function-local static with a guard, written
      * out because GC/2.7 puts the guard before the object (see docs/matching-gadgets.md). */
     static u32 s_cursor;
@@ -155,7 +155,7 @@ bool ManagerImpGc::Read(PadState *pads, u32 count) {
     fn_803801FC(status);
     for (u32 i = 0; i < count; i++) {
         UnkPadStatus_803801FC *padStatus = &status[i];
-        PadState *pad = &pads[i];
+        UnkPadState_80358938 *pad = &pads[i];
         switch (padStatus->err) {
         case 0: {
             pad->m_state = 0;
@@ -198,7 +198,7 @@ bool ManagerImpGc::Read(PadState *pads, u32 count) {
 }
 
 // fn_80358908: get stick range
-bool ManagerImpGc::fn_80358908(int pad, StickRange *range) {
+bool ManagerImpGc::fn_80358908(int pad, UnkStickRange_80358908 *range) {
     range->m_deadZone[0] = 15;
     range->m_deadZone[1] = 25;
     range->m_range[0] = 57 - range->m_deadZone[0];

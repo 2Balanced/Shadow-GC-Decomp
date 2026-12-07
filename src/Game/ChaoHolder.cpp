@@ -192,7 +192,7 @@ class ChaoData : public SetAdapterState {
 SIZE_ASSERT(ChaoData, 0x14);
 
 /* A motion of a Chao type: the model's motion and the mode it plays in (names inferred). */
-struct ChaoMotion {
+struct UnkChaoMotion_8012E0AC {
     /* 0x0 */ s32 id;
     /* 0x4 */ s32 mode;
 };
@@ -201,7 +201,7 @@ struct ChaoMotion {
  * inferred). */
 struct ChaoType {
     /* 0x00 */ const char *fileName;
-    /* 0x04 */ ChaoMotion motions[4];
+    /* 0x04 */ UnkChaoMotion_8012E0AC motions[4];
 };
 SIZE_ASSERT(ChaoType, 0x24);
 
@@ -219,20 +219,20 @@ class ChaoHolder : public Gadget {
   public:
     ChaoHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ChaoHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012DE2C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's parameters. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8012DD3C(UnkPlacement_800C9CD0 *owner);
     /* Creates the Chao of the type parameter. */
     void fn_8012DACC(UnkPlacement_800C9CD0 *owner);
-    ChaoParams &GetParams();
+    ChaoParams &fn_8012E700();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5E88;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<Chao> m_chao;
@@ -247,16 +247,16 @@ class Chao {
     ~Chao();
 
     /* Method names are inferred. */
-    void Tick(float dt);
+    void fn_8012E770(float dt);
     /* Re-reads the owner's position, rotation and switch id. */
-    void Reset(UnkPlacement_800C9CD0 *owner);
+    void fn_8012E708(UnkPlacement_800C9CD0 *owner);
     /* Puts the Chao back at the start of its circle. */
     void fn_8012E670();
     /* Walks the circle, or turns to the nearest player. */
-    void Move(float dt);
-    void RebuildTransform();
-    void SetMotion(const ChaoMotion *motion, bool restart);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8012E2E8(float dt);
+    void fn_8012E200();
+    void SetMotion(const UnkChaoMotion_8012E0AC *motion, bool restart);
+    void fn_8012DFA4(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x00 */ ChaoHolder *m_holder;
@@ -273,7 +273,7 @@ class Chao {
     /* 0x50 */ float m_chirpTimer;
     /* 0x54 */ bool m_touched;
     /* 0x55 */ u8 m_switchId;
-    /* 0x58 */ const ChaoMotion *m_motion;
+    /* 0x58 */ const UnkChaoMotion_8012E0AC *m_motion;
 };
 SIZE_ASSERT(Chao, 0x5C);
 
@@ -339,15 +339,15 @@ Chao::Chao(ChaoHolder *holder, UnkPlacement_800C9CD0 *owner)
     m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 2, 7, 0, &lbl_805E07A0, lbl_805EEE70);
     boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
     boost::shared_ptr<CharaColliAttack> collision = attack.lock();
-    fn_80096B64(collision.get(), 1, boost::bind(&Chao::OnAttack, this, _1));
+    fn_80096B64(collision.get(), 1, boost::bind(&Chao::fn_8012DFA4, this, _1));
     m_target = fn_801E72DC(0x2000);
-    RebuildTransform();
+    fn_8012E200();
     m_chirpTimer = fn_8040EC80(0.5f, 6.0f);
 }
 
 Chao::~Chao() {}
 
-void Chao::Tick(float dt) {
+void Chao::fn_8012E770(float dt) {
     if (fn_8015D2EC(GetContacts(m_collider.get()))) {
         if (!m_touched) {
             if (m_holder->m_params.type == 1) {
@@ -409,34 +409,34 @@ void Chao::Tick(float dt) {
     }
     }
 
-    Move(dt);
-    RebuildTransform();
+    fn_8012E2E8(dt);
+    fn_8012E200();
     m_model->fn_80162FB0(dt);
 }
 
-void Chao::Reset(UnkPlacement_800C9CD0 *owner) {
+void Chao::fn_8012E708(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_center);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9E60(owner, &m_switchId);
     fn_8012E670();
-    RebuildTransform();
+    fn_8012E200();
     m_model->fn_80162EF4();
 }
 
-ChaoParams &ChaoHolder::GetParams() {
+ChaoParams &ChaoHolder::fn_8012E700() {
     return m_params;
 }
 
 // fn_8012E670: reset position
 void Chao::fn_8012E670() {
-    Vec3f offset(0.0f, 0.0f, -m_holder->GetParams().radius);
+    Vec3f offset(0.0f, 0.0f, -m_holder->fn_8012E700().radius);
 
     AssignVector(offset, fn_8040D0AC(&offset, m_rotation.y));
     AssignVector(m_data->m_position, fn_8040CDD0(&m_center, &offset));
     m_chara->m_rotation.y = m_rotation.y;
 }
 
-void Chao::Move(float dt) {
+void Chao::fn_8012E2E8(float dt) {
     switch (m_state) {
     case 0:
         if (!fn_8000B044(m_holder->m_params.radius) && !fn_8000B044(m_holder->m_params.speed)) {
@@ -506,7 +506,7 @@ void Chao::Move(float dt) {
     }
 }
 
-void Chao::RebuildTransform() {
+void Chao::fn_8012E200() {
     fn_800091D0(&m_chara->m_position, &m_data->m_position);
     m_chara->m_position.y += lbl_805EEE6C;
 
@@ -515,7 +515,7 @@ void Chao::RebuildTransform() {
     fn_8040B59C(&matrix, &m_data->m_position);
     fn_8040B848(&matrix, m_chara->m_rotation.y);
     m_model->fn_801633DC(&matrix);
-    m_collider->SetCharInfo(m_chara.get());
+    m_collider->vf_0x3C(m_chara.get());
     m_target->fn_800CCE38(&m_chara->m_position);
     if (m_sound.get() != 0) {
         Vec3f offset(0.0f, lbl_805EEE74, 0.0f);
@@ -524,7 +524,7 @@ void Chao::RebuildTransform() {
     }
 }
 
-void Chao::SetMotion(const ChaoMotion *motion, bool restart) {
+void Chao::SetMotion(const UnkChaoMotion_8012E0AC *motion, bool restart) {
     if (m_motion == 0) {
         m_model->fn_80162A68(motion->id, 0);
         m_model->fn_80160C28(motion->id);
@@ -548,7 +548,7 @@ void Chao::SetMotion(const ChaoMotion *motion, bool restart) {
     m_motion = motion;
 }
 
-void Chao::OnAttack(AttackCallbackParam &param) {
+void Chao::fn_8012DFA4(AttackCallbackParam &param) {
     if (fn_8015D4E4(param) && m_state != 3 && m_state != 2) {
         param.m_result = 1;
         m_state = 2;
@@ -569,11 +569,11 @@ void Chao::OnAttack(AttackCallbackParam &param) {
 }
 
 /* Defined here: retail places its string after the RTTI names the Chao code emits. */
-const char *ChaoHolder::s_taskName = "ChaoHolder";
+const char *ChaoHolder::lbl_805E5E88 = "ChaoHolder";
 
 ChaoHolder::ChaoHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
-    LoadFromOwner(owner);
+    m_name = lbl_805E5E88;
+    fn_8012DD3C(owner);
 }
 
 ChaoHolder::~ChaoHolder() {}
@@ -585,28 +585,28 @@ extern "C" void fn_8012DE94(void) {
 
 extern "C" void fn_8012DE90(void) {}
 
-void ChaoHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ChaoHolder::fn_8012DE2C(UnkPlacement_800C9CD0 *owner) {
     ChaoHolder *holder = new ChaoHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
     holder->fn_8012DACC(owner);
 }
 
-void ChaoHolder::Behave(float dt) {
+void ChaoHolder::vf_0x10(float dt) {
     if (m_chao.get() != 0) {
-        m_chao->Tick(dt);
+        m_chao->fn_8012E770(dt);
     }
 }
 
-void ChaoHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ChaoHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     ChaoParams params = m_params;
 
-    LoadFromOwner(owner);
+    fn_8012DD3C(owner);
     if (params.type != m_params.type) {
         fn_8012DACC(owner);
     }
-    m_chao->Reset(owner);
+    m_chao->fn_8012E708(owner);
 }
 
-void ChaoHolder::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void ChaoHolder::fn_8012DD3C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.radius = MetresToUnits(m_params.radius);
     m_params.speed = MetresToUnits(m_params.speed);
@@ -625,5 +625,5 @@ static GadgetParamDesc lbl_80528538[] = {
 };
 
 GadgetClassDesc lbl_805285D8 = {
-    "Chao", fn_8012DE94, fn_8012DE90, ChaoHolder::Instantiate, 0, 0, 0xBBE, 1, 0, 10, lbl_80528538,
+    "Chao", fn_8012DE94, fn_8012DE90, ChaoHolder::fn_8012DE2C, 0, 0, 0xBBE, 1, 0, 10, lbl_80528538,
 };

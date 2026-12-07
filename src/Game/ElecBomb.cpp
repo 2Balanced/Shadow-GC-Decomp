@@ -109,26 +109,26 @@ class ElecBomb : public Gadget {
   public:
     ElecBomb(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecBomb();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the bomb under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80263EB4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8026403C(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the positioned object at the character info's position (name
      * inferred). */
-    void RebuildTransform();
+    void fn_80263F94();
     /* True when the nearest character info is within 150 units; also sends it message 0x35 (name
      * inferred). */
-    bool IsWithinReach();
+    bool fn_80264084();
 
     /* The bomb's state kept by the owner (name inferred). */
     ElecBombData *GetData();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA6F8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_model;
@@ -141,16 +141,16 @@ class ElecBomb : public Gadget {
 };
 SIZE_ASSERT(ElecBomb, 0x60);
 
-const char *ElecBomb::s_taskName = "ElecBomb";
+const char *ElecBomb::lbl_805EA6F8 = "ElecBomb";
 
 inline ElecBombData *ElecBomb::GetData() {
     return dynamic_cast<ElecBombData *>(m_owner->m_adapterState);
 }
 
 ElecBomb::ElecBomb(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA6F8;
     m_chara = fn_8015CB88(0x56, 4, "ElecBomb");
-    ReadPlacement(owner);
+    fn_8026403C(owner);
     if (owner->m_adapterState == 0) {
         ElecBombData *data = new ElecBombData;
         fn_800C9930(owner, data);
@@ -178,7 +178,7 @@ ElecBomb::ElecBomb(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
         fn_8015FA78(m_model, fn_80263F38, (void *)3);
         fn_8015FA78(m_model, fn_80263F38, (void *)0x8004);
     }
-    RebuildTransform();
+    fn_80263F94();
 }
 
 ElecBomb::~ElecBomb() {
@@ -188,14 +188,14 @@ ElecBomb::~ElecBomb() {
     }
 }
 
-void ElecBomb::Behave(float dt) {
+void ElecBomb::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
 
     switch (m_state) {
     case 0:
-        if (IsWithinReach()) {
+        if (fn_80264084()) {
             m_state = 1;
             fn_8015FA78(m_model, fn_80263F38, (void *)3);
             fn_8015FA78(m_model, fn_80263F38, (void *)0x8004);
@@ -221,13 +221,13 @@ void ElecBomb::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80263F94();
 }
 
-void ElecBomb::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecBomb::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8026403C(owner);
     m_state = 0;
-    RebuildTransform();
+    fn_80263F94();
     if (m_model != 0) {
         m_model->fn_80162EF4();
     }
@@ -239,7 +239,7 @@ void ElecBomb::fn_800CBC1C() {
     }
 }
 
-bool ElecBomb::IsWithinReach() {
+bool ElecBomb::fn_80264084() {
     boost::shared_ptr<CharInfo> nearest;
 
     nearest = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
@@ -257,12 +257,12 @@ bool ElecBomb::IsWithinReach() {
     return false;
 }
 
-void ElecBomb::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecBomb::fn_8026403C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecBomb::RebuildTransform() {
+void ElecBomb::fn_80263F94() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -303,10 +303,10 @@ extern "C" void fn_80263F0C(void) {
 
 extern "C" void fn_80263F08(void) {}
 
-void ElecBomb::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecBomb::fn_80263EB4(UnkPlacement_800C9CD0 *owner) {
     new ElecBomb(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_8054BFBC = {
-    "ELEC_BOMB", fn_80263F0C, fn_80263F08, ElecBomb::Instantiate, 0, 0, 0x7DC, 1, 0, 10, 0,
+    "ELEC_BOMB", fn_80263F0C, fn_80263F08, ElecBomb::fn_80263EB4, 0, 0, 0x7DC, 1, 0, 10, 0,
 };

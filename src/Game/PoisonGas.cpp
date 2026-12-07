@@ -103,27 +103,27 @@ class PoisonGas : public Gadget {
   public:
     PoisonGas(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~PoisonGas();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gas under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801107BC(UnkPlacement_800C9CD0 *owner);
 
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8011081C(AttackCallbackParam &param);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801108D4(CharCommand &command);
     /* Lets the effect wind down (name inferred). */
-    void StopEffect();
+    void fn_801108F8();
     /* The collision handle's callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80110974(ColliDetectArgs &args);
     /* Moves the effect and the target to the gas (name inferred). */
-    void UpdateEffect();
+    void fn_80110AAC();
     /* Copies the owner's position, rotation, switch id and parameters, and resets the state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80110B34(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5970;
 
     /* Member names from 0x38 on are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -137,13 +137,13 @@ class PoisonGas : public Gadget {
 };
 
 /* What the collision callback passes to the hit function (name inferred). */
-struct PoisonGasHitContext {
-    PoisonGasHitContext() : m_hit(false) {}
+struct UnkPoisonGasHitContext_80110A28 {
+    UnkPoisonGasHitContext_80110A28() : m_hit(false) {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ bool m_hit;
 };
-SIZE_ASSERT(PoisonGasHitContext, 0xC);
+SIZE_ASSERT(UnkPoisonGasHitContext_80110A28, 0xC);
 
 } // namespace PoisonGas
 
@@ -151,11 +151,11 @@ SIZE_ASSERT(PoisonGas::PoisonGas, 0x68);
 
 namespace PoisonGas {
 
-const char *PoisonGas::s_taskName = "PoisonGas";
+const char *PoisonGas::lbl_805E5970 = "PoisonGas";
 
 /* Sends the character message 0x1C and records the hit (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    PoisonGasHitContext *context = static_cast<PoisonGasHitContext *>(user);
+static void fn_80111E10(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkPoisonGasHitContext_80110A28 *context = static_cast<UnkPoisonGasHitContext_80110A28 *>(user);
 
     if (context != 0) {
         fn_8020642C(hit, 0x1C);
@@ -164,37 +164,37 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 PoisonGas::PoisonGas(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5970;
     m_chara = fn_8015CB88(0x19, 4, "PoisonGas");
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&PoisonGas::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&PoisonGas::fn_801108D4, this, _1)));
+    fn_80110B34(owner);
     m_effect = fn_8015D794(&m_chara->m_position, 0x8B);
     {
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7DEC(fn_80021B08(), m_chara, 0, 10, 0, &lbl_805E07A0, 10.0f);
         m_handle = fn_8015B8C4(collider);
-        fn_800F5980(m_handle.get(), boost::bind(&PoisonGas::OnColliDetect, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&PoisonGas::fn_80110974, this, _1));
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), collider);
         if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
             target->field_0x54 = 0;
             target->field_0x55 = 1;
-            target->m_attackCallback = AttackCallback(boost::bind(&PoisonGas::OnAttack, this, _1));
+            target->m_attackCallback = AttackCallback(boost::bind(&PoisonGas::fn_8011081C, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0x80);
     m_target->fn_80034B30(lbl_805EEC04);
-    UpdateEffect();
+    fn_80110AAC();
 }
 
 PoisonGas::~PoisonGas() {
     fn_801E7108(&m_target);
-    StopEffect();
+    fn_801108F8();
 }
 
-void PoisonGas::Behave(float dt) {
+void PoisonGas::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 
     switch (m_state) {
@@ -211,12 +211,12 @@ void PoisonGas::Behave(float dt) {
     }
 }
 
-void PoisonGas::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateEffect();
+void PoisonGas::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80110B34(owner);
+    fn_80110AAC();
 }
 
-void PoisonGas::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void PoisonGas::fn_80110B34(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
@@ -224,7 +224,7 @@ void PoisonGas::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void PoisonGas::UpdateEffect() {
+void PoisonGas::fn_80110AAC() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         fn_80425E4C(effect.get(), &m_chara->m_position);
@@ -234,30 +234,30 @@ void PoisonGas::UpdateEffect() {
     }
 }
 
-void PoisonGas::OnColliDetect(ColliDetectArgs &args) {
-    PoisonGasHitContext context;
+void PoisonGas::fn_80110974(ColliDetectArgs &args) {
+    UnkPoisonGasHitContext_80110A28 context;
 
     context.m_chara = m_chara;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_80111E10, &context);
     if (context.m_hit) {
         m_state = 2;
     }
 }
 
-void PoisonGas::StopEffect() {
+void PoisonGas::fn_801108F8() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         effect->Retire();
     }
 }
 
-void PoisonGas::OnCommand(CharCommand &command) {
+void PoisonGas::fn_801108D4(CharCommand &command) {
     if (m_state == 1 && command.TypeId() == 0x14) {
         m_state = 2;
     }
 }
 
-void PoisonGas::OnAttack(AttackCallbackParam &param) {
+void PoisonGas::fn_8011081C(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
@@ -277,7 +277,7 @@ extern "C" void fn_80110818(void) {}
 
 extern "C" void fn_80110814(void) {}
 
-void PoisonGas::PoisonGas::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void PoisonGas::PoisonGas::fn_801107BC(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new PoisonGas(parent, owner);
 }
@@ -290,6 +290,6 @@ static GadgetParamDesc lbl_80526924[] = {
 };
 
 GadgetClassDesc lbl_805269C4 = {
-    "POISON_GAS", fn_80110818, fn_80110814, PoisonGas::PoisonGas::Instantiate, 0, 0, 0x35, 1, 0, 10,
+    "POISON_GAS", fn_80110818, fn_80110814, PoisonGas::PoisonGas::fn_801107BC, 0, 0, 0x35, 1, 0, 10,
     lbl_80526924,
 };

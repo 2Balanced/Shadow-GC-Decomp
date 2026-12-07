@@ -174,26 +174,26 @@ class LineHang : public Behavior {
     LineHang(const boost::shared_ptr<PlayerBase> &player);
     virtual ~LineHang();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008A610(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008A60C();
 
     void fn_8008AF08(float dt);
     void fn_8008AD14(float dt);
     void TurnOver();
     void fn_8008AC84();
     int fn_8008ABC8(const boost::weak_ptr<Line> &line);
-    void UpdateLine();
+    void fn_8008A838();
     Vec3f fn_8008A75C();
     void fn_8008A65C(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E43C0;
 
     /* 0x1C */ s32 m_mode;        /* 0 a level line, 1 an upright one */
     /* 0x20 */ Vec3f m_point;     /* the line's point nearest to the hands */
@@ -206,7 +206,7 @@ class LineHang : public Behavior {
 };
 SIZE_ASSERT(LineHang, 0x5C);
 
-const char *LineHang::s_name = "LineHang";
+const char *LineHang::lbl_805E43C0 = "LineHang";
 
 /* The largest share of the move onto the line one frame makes (name inferred). */
 // lbl_805E43C4: max step
@@ -228,7 +228,7 @@ static float lbl_805EE470 = DynamicFloat(4.0f);
 // lbl_805EE474: upright ahead
 static float lbl_805EE474 = DynamicFloat(0.0f);
 
-LineHang::LineHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xE) {}
+LineHang::LineHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E43C0, 0xE) {}
 
 LineHang::~LineHang() {}
 
@@ -277,7 +277,7 @@ bool LineHang::vf_0x0C(int prevId, const InitializeArgs &args) {
     return false;
 }
 
-void LineHang::Enter(int prevId, const InitializeArgs &args) {
+void LineHang::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsLineHang &hang = static_cast<const InitializeArgsLineHang &>(args);
     m_flags.Reset();
     m_owner = hang.m_owner;
@@ -304,16 +304,16 @@ void LineHang::Enter(int prevId, const InitializeArgs &args) {
     fn_800091D0(&m_up, &FieldsOf(m_player.get())->m_up);
     if (!m_owner.expired()) {
         boost::shared_ptr<CharInfo> owner = m_owner.lock();
-        owner->PushCommand(
+        owner->vf_0x10(
             new RideCommand(boost::weak_ptr<CharInfo>(m_player), m_player.get()->m_position));
     }
     m_moveTime = 0.1f;
-    UpdateLine();
-    m_player.get()->m_sound->StopVoice(0x14);
+    fn_8008A838();
+    m_player.get()->m_sound->vf_0x14(0x14);
     fn_8034DF48(10, m_player.get()->field_0x54);
 }
 
-void LineHang::Leave(int nextId) {
+void LineHang::vf_0x14(int nextId) {
     fn_8006127C(&m_player.get()->m_flags, 1);
     fn_8006127C(&m_player.get()->m_flags, 7);
     fn_80076CC8(m_player.get()->m_stateBits, 0x34);
@@ -323,7 +323,7 @@ void LineHang::Leave(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x39);
     if (!m_owner.expired()) {
         boost::shared_ptr<CharInfo> owner = m_owner.lock();
-        owner->PushCommand(
+        owner->vf_0x10(
             new LeaveCommand(boost::weak_ptr<CharInfo>(m_player), m_player.get()->m_position));
     }
     FieldsOf(m_player.get())->m_hangWait = 0.5f;
@@ -335,7 +335,7 @@ void LineHang::vf_0x18(CharCommand *command) {
         if (!m_owner.expired()) {
             boost::shared_ptr<CharInfo> owner = m_owner.lock();
             if (owner.get() != 0) {
-                owner->PushCommand(new AccelerateInputCommand(
+                owner->vf_0x10(new AccelerateInputCommand(
                     static_cast<AccelerateInputCommand *>(command)->m_direction, 4));
             }
         }
@@ -399,8 +399,8 @@ void LineHang::vf_0x18(CharCommand *command) {
     }
 }
 
-void LineHang::Update(float dt) {
-    UpdateLine();
+void LineHang::vf_0x1C(float dt) {
+    fn_8008A838();
     switch (m_mode) {
     case 0:
         fn_8008AF08(dt);
@@ -509,7 +509,7 @@ int LineHang::fn_8008ABC8(const boost::weak_ptr<Line> &line) {
 
 /* The line's point nearest to the hands, whether the hands are at its top end, and where the
  * player turns to (name inferred). */
-void LineHang::UpdateLine() {
+void LineHang::fn_8008A838() {
     boost::shared_ptr<Line> line = m_line.lock();
     if (line.get() != 0) {
         Vec3f hands;
@@ -576,15 +576,15 @@ void LineHang::fn_8008A65C(float dt) {
 
 void LineHang::vf_0x20() {}
 
-Behavior *LineHang::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *LineHang::fn_8008A610(const boost::shared_ptr<PlayerBase> &player) {
     return new LineHang(player);
 }
 
-void LineHang::Release() {}
+void LineHang::fn_8008A60C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds LineHang by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0944 = {
-    Player::Behavior::LineHang::Create, Player::Behavior::LineHang::Release, 0};
+    Player::Behavior::LineHang::fn_8008A610, Player::Behavior::LineHang::fn_8008A60C, 0};

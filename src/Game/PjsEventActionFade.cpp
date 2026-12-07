@@ -88,7 +88,7 @@ class TPjsEventActionFade : public Task {
     virtual void Tick(float dt);
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_8032864C(RednerDrawArgs &args);
 
     /* 0x28 */ s32 m_type;
     /* 0x2C */ float m_time;
@@ -126,7 +126,7 @@ TPjsEventActionFade::TPjsEventActionFade(Task *parent, int type) : Task(parent),
         break;
     case 3:
         m_render = fn_8004E24C(fn_80046178()->field_0x18);
-        fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TPjsEventActionFade::Draw, this, _1));
+        fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TPjsEventActionFade::fn_8032864C, this, _1));
         m_rect.x = 0;
         m_rect.y = 0;
         m_rect.w = lbl_8057D6A0.m_screenWidth;
@@ -168,7 +168,7 @@ void TPjsEventActionFade::Tick(float dt) {
     }
 }
 
-void TPjsEventActionFade::Draw(RednerDrawArgs &args) {
+void TPjsEventActionFade::fn_8032864C(RednerDrawArgs &args) {
     switch (m_type) {
     case 3:
         fn_800396D0(&m_rect, &lbl_805F9C84, 0);

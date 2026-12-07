@@ -118,7 +118,7 @@ class TGiScoreDisplayImpl {
     ~TGiScoreDisplayImpl();
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80201310(RednerDrawArgs &args);
     /* Colours display after time and pulses it when time passes a step (name inferred). */
     void fn_8020114C(boost::shared_ptr<TGiNumberDisplay> display, UnkTime_801E46E4 time);
 
@@ -131,7 +131,7 @@ class TGiScoreDisplayImpl {
     }
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x0C */ boost::shared_ptr<TGiNumberDisplay> m_numbers[5];
     /* 0x34 */ UnkTime_801E46E4 m_time;
     /* 0x40 */ float m_scale;
@@ -166,10 +166,10 @@ SIZE_ASSERT(TGiScoreDisplay, 0x2C);
 
 TGiScoreDisplayImpl::TGiScoreDisplayImpl() {
     m_render = fn_8004E24C(fn_80046178()->field_0x54);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiScoreDisplayImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiScoreDisplayImpl::fn_80201310, this, _1));
 
     if (lbl_8057D6A0.m_twoPlayer) {
-        m_project = new Chao::CSD::CProject();
+        m_project = new Chao::CSD::UnkCProject_8003E808();
         fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), "CsdFiles/2P_Star", 0));
         fn_8036D598(m_project, 0);
         RCPtr<CScene> scene;
@@ -210,7 +210,7 @@ TGiScoreDisplayImpl::~TGiScoreDisplayImpl() {
     }
 }
 
-void TGiScoreDisplayImpl::Draw(RednerDrawArgs &args) {
+void TGiScoreDisplayImpl::fn_80201310(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible) {
         char text[24];
         UnkTime_801E46E4 time;

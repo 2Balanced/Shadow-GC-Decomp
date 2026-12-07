@@ -39,26 +39,26 @@ static const char lbl_805F4C38[] = ".ADB";
 /* Game/AdbManager.cpp: no texture-change frame pinned. */
 void fn_8005001C();
 
-const char *TPjsEventActionScene::s_taskName = "TPjsEventActionScene";
+const char *TPjsEventActionScene::lbl_805E6810 = "TPjsEventActionScene";
 
 TPjsEventActionScene::TPjsEventActionScene(Task *parent, s32 scene)
     : Task(parent), m_scene(scene), m_startTime(0.0f), m_endTime(0.0f), m_time(0.0f),
       m_lastTime(0.0f), m_propTime(-1.0f), m_state(1), m_archive(0), m_visible(0), m_fileSize(0),
       m_retries(0), m_textures(0) {
     m_adb = 0;
-    m_name = s_taskName;
+    m_name = lbl_805E6810;
     m_paused = 1;
     m_charas.m_scene = this;
     m_props.m_scene = this;
 }
 
 TPjsEventActionScene::~TPjsEventActionScene() {
-    m_camera.Release();
+    m_camera.fn_80171ECC();
     fn_8022890C(&m_snn);
-    m_charas.Clear();
-    m_props.Clear();
-    m_asobi.Clear();
-    Release();
+    m_charas.fn_80172C98();
+    m_props.fn_80172468();
+    m_asobi.fn_80172468();
+    fn_801716EC();
     fn_8005001C();
 }
 
@@ -112,14 +112,14 @@ bool TPjsEventActionScene::fn_801717BC() {
     return true;
 }
 
-void TPjsEventActionScene::Release() {
+void TPjsEventActionScene::fn_801716EC() {
     if (m_visible) {
-        m_props.SetVisible(false);
-        m_charas.SetVisible(false);
+        m_props.fn_80172064(false);
+        m_charas.fn_8017262C(false);
         if (m_propTime >= 0.0f) {
-            m_asobi.SetVisible(false);
+            m_asobi.fn_80172064(false);
         } else {
-            m_asobi.SetVisible(false);
+            m_asobi.fn_80172064(false);
         }
         m_visible = 0;
     }
@@ -154,7 +154,7 @@ bool TPjsEventActionScene::fn_801715C8() {
     int count = m_archive->m_header->m_count;
     for (i = 2; i < count + 2; i++) {
         if (fn_80170F94(fn_8004CA28(m_archive, i))) {
-            fn_8004BF40(m_archive, i, OnTexturesLoaded, this);
+            fn_8004BF40(m_archive, i, fn_80171580, this);
             loadingTextures = true;
         } else if (fn_80170DF8(fn_8004CA28(m_archive, i))) {
             fn_8004C358(m_archive, i, fn_80171544, this);
@@ -168,7 +168,7 @@ bool TPjsEventActionScene::fn_801715C8() {
     return true;
 }
 
-void TPjsEventActionScene::OnTexturesLoaded(void *data, void *user) {
+void TPjsEventActionScene::fn_80171580(void *data, void *user) {
     TPjsEventActionScene *scene = (TPjsEventActionScene *)user;
     scene->m_textures = data;
     scene->m_state = 5;
@@ -182,7 +182,7 @@ void TPjsEventActionScene::fn_80171544(void *data, void *user) {
     ((TPjsEventActionScene *)user)->m_adb = fn_8004FE88(fn_80013BC4(), data);
 }
 
-bool TPjsEventActionScene::LoadFiles() {
+bool TPjsEventActionScene::fn_80171378() {
     int i;
     if (m_state != 5 || !fn_8004CAF8(m_archive)) {
         m_state = 8;
@@ -195,19 +195,19 @@ bool TPjsEventActionScene::LoadFiles() {
     for (i = 2; i < count + 2; i++) {
         if (fn_80170F94(fn_8004CA28(m_archive, i))) {
         } else if (fn_80170F2C(fn_8004CA28(m_archive, i))) {
-            m_camera.Load(m_archive, i);
+            m_camera.fn_80171DEC(m_archive, i);
         } else if (fn_80170E5C(fn_8004CA28(m_archive, i))) {
             fn_80329420(&m_cen, m_archive, i);
         } else if (fn_80170EC4(fn_8004CA28(m_archive, i))) {
             fn_8022887C(&m_snn, m_archive, i);
         } else if (fn_80172EB8(fn_8004CA28(m_archive, i))) {
-            m_charas.Load(m_archive, i);
+            m_charas.fn_801729F0(m_archive, i);
         } else {
             bool isAsobi = fn_803AC6C0(fn_8004CA28(m_archive, i), lbl_805F4C28) != 0;
             if (isAsobi) {
-                m_asobi.Load(m_archive, i);
+                m_asobi.fn_80172248(m_archive, i);
             } else {
-                m_props.Load(m_archive, i);
+                m_props.fn_80172248(m_archive, i);
             }
         }
     }
@@ -219,12 +219,12 @@ bool TPjsEventActionScene::LoadFiles() {
 /* Shows or hides the scene's models (name inferred; the event manager calls it). */
 extern "C" void fn_801712F4(TPjsEventActionScene *scene, bool visible) {
     if (visible != scene->m_visible) {
-        scene->m_props.SetVisible(visible);
-        scene->m_charas.SetVisible(visible);
+        scene->m_props.fn_80172064(visible);
+        scene->m_charas.fn_8017262C(visible);
         if (scene->m_propTime >= 0.0f) {
-            scene->m_asobi.SetVisible(visible);
+            scene->m_asobi.fn_80172064(visible);
         } else {
-            scene->m_asobi.SetVisible(false);
+            scene->m_asobi.fn_80172064(false);
         }
         scene->m_visible = visible;
     }
@@ -249,14 +249,14 @@ void TPjsEventActionScene::Tick(float dt) {
                 m_propTime = m_time;
             }
             lbl_805E39A0 = lbl_805EF2A8;
-            m_camera.SetTime(lbl_805EF2A8 + dt);
+            m_camera.fn_80171DB8(lbl_805EF2A8 + dt);
             if (fn_803290D0(&m_cen, lbl_805EF2A8)) {
                 fn_80228844(&m_snn, lbl_805EF2A8);
-                m_charas.Update(lbl_805EF2A8);
-                m_props.Update(lbl_805EF2A8);
-                m_asobi.Update(m_time - m_propTime);
+                m_charas.fn_80172560(lbl_805EF2A8);
+                m_props.fn_80171FE0(lbl_805EF2A8);
+                m_asobi.fn_80171FE0(m_time - m_propTime);
                 fn_80173CD4(fn_80170D8C(), m_scene, lbl_805EF2A8, previous);
-                fn_8016F990()->Tick();
+                fn_8016F990()->fn_80328290();
                 m_lastTime = m_time;
             }
         }
@@ -291,16 +291,16 @@ void TPjsEventActionScene::fn_80170FF8() {
         fn_801715C8();
         break;
     case 5:
-        LoadFiles();
+        fn_80171378();
         break;
     case 2:
     case 4:
     case 7:
         break;
     case 6:
-        if (m_cen.m_state != 1 && !m_props.IsLoading() && !m_camera.IsLoading() &&
-            !fn_80228874(&m_snn) && !m_charas.IsLoading() && fn_80170D8C()->m_state != 1 &&
-            !m_asobi.IsLoading()) {
+        if (m_cen.m_state != 1 && !m_props.fn_80172400() && !m_camera.fn_80171DDC() &&
+            !fn_80228874(&m_snn) && !m_charas.fn_80172C30() && fn_80170D8C()->m_state != 1 &&
+            !m_asobi.fn_80172400()) {
             UnkOneFile_8004CFB0 *archive = m_archive;
             if (archive != 0) {
                 if (archive->m_busy != 0) {
@@ -382,7 +382,7 @@ extern "C" void fn_80170C58(TPjsEventActionScene *scene, const char *name, bool 
     for (u32 i = 0; i < 64; i++) {
         UnkEventModel_80170A9C *model = scene->m_charas.m_models[i].m_model;
         if (model != 0) {
-            RwFrame *const &frame = model->FindFrame(name);
+            RwFrame *const &frame = model->fn_8016F67C(name);
             if (frame != 0 && start) {
                 Mtx34f matrix;
                 fn_8040C148(&matrix, &RefM(fn_800635A4(&frame->modelling)));
@@ -393,7 +393,7 @@ extern "C" void fn_80170C58(TPjsEventActionScene *scene, const char *name, bool 
     for (u32 i = 0; i < 32; i++) {
         UnkEventModel_80170A9C *model = scene->m_props.m_props[i].m_model;
         if (model != 0) {
-            RwFrame *const &frame = model->FindFrame(name);
+            RwFrame *const &frame = model->fn_8016F67C(name);
             if (frame != 0 && start) {
                 Mtx34f matrix;
                 fn_8040C148(&matrix, &RefM(fn_800635A4(&frame->modelling)));

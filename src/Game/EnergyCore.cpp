@@ -79,8 +79,8 @@ namespace EnergyCore {
 class EnergyCore;
 
 /* What the collision callback passes to the hit function (name inferred). */
-struct EnergyCoreHitContext {
-    EnergyCoreHitContext() : m_type(0), m_taken(false) {}
+struct UnkEnergyCoreHitContext_801017BC {
+    UnkEnergyCoreHitContext_801017BC() : m_type(0), m_taken(false) {}
 
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ int m_type;
@@ -97,10 +97,10 @@ class EnergyCoreTask : public Task {
     virtual void Tick(float dt);
 
     /* Creates a core under task layer 11 (name inferred). */
-    static void Instantiate(int type, const Vec3f &position, Vec3f &rotation,
+    static void fn_801011B0(int type, const Vec3f &position, Vec3f &rotation,
                        float radius);
 
-    static const char *s_taskName;
+    static const char *lbl_805E569C;
 
     /* 0x28 */ boost::scoped_ptr<EnergyCore> m_core;
     /* 0x2C */ Vec3f m_position;
@@ -113,14 +113,14 @@ class SetEnergyCoreTask : public Gadget {
   public:
     SetEnergyCoreTask(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetEnergyCoreTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80101150(UnkPlacement_800C9CD0 *owner);
 
     /* Passes the position and rotation to the core (name inferred). */
-    void UpdateTransform();
+    void fn_80101468();
 
     /* Copies the owner's position, rotation and type (name inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
@@ -131,7 +131,7 @@ class SetEnergyCoreTask : public Gadget {
         }
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E5698;
 
     /* 0x30 */ boost::scoped_ptr<EnergyCore> m_core;
     /* 0x34 */ Vec3f m_position;
@@ -147,17 +147,17 @@ class EnergyCore {
     ~EnergyCore();
 
     /* The collision callback: hands the first character the core's item (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_801016FC(ColliDetectArgs &args);
     /* Lets the effect finish and forgets it (name inferred). */
-    void StopEffect();
+    void fn_80101844();
     /* Draws the collision handle for debugging (name inferred). */
     void fn_801018C8();
     /* Sets the type and launches its effect (name inferred). */
     void fn_801018EC(int type);
     /* Places the character info and the effect (name inferred). */
-    void SetTransform(const Vec3f *position, Vec3f *rotation);
+    void fn_8010194C(const Vec3f *position, Vec3f *rotation);
     /* Advances the collision handle (name inferred). */
-    void Tick(float dt);
+    void fn_801019EC(float dt);
 
     /* True once a character picked the core up (name inferred). */
     bool IsTaken() {
@@ -190,21 +190,21 @@ template<> inline void checked_delete<EnergyCore::EnergyCore>(EnergyCore::Energy
 } // namespace boost
 
 SIZE_ASSERT(EnergyCore::EnergyCore, 0x20);
-SIZE_ASSERT(EnergyCore::EnergyCoreHitContext, 0x10);
+SIZE_ASSERT(EnergyCore::UnkEnergyCoreHitContext_801017BC, 0x10);
 SIZE_ASSERT(EnergyCore::EnergyCoreTask, 0x48);
 SIZE_ASSERT(EnergyCore::SetEnergyCoreTask, 0x50);
 
 namespace EnergyCore {
 
-const char *SetEnergyCoreTask::s_taskName = "EnergyCore::SetEnergyCoreTask";
-const char *EnergyCoreTask::s_taskName = "EnergyCore::EnergyCoreTask";
+const char *SetEnergyCoreTask::lbl_805E5698 = "EnergyCore::SetEnergyCoreTask";
+const char *EnergyCoreTask::lbl_805E569C = "EnergyCore::EnergyCoreTask";
 
 /* The effect of each type. */
-static const int s_effects[2] = {0xAD, 0xB1};
+static const int lbl_805F3870[2] = {0xAD, 0xB1};
 
 /* Hands hit the core's item unless the core was already taken (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    EnergyCoreHitContext *context = static_cast<EnergyCoreHitContext *>(user);
+static void fn_801020B0(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkEnergyCoreHitContext_801017BC *context = static_cast<UnkEnergyCoreHitContext_801017BC *>(user);
 
     if (context != 0 && !context->m_taken) {
         static const int s_items[2] = {7, 8};
@@ -220,18 +220,18 @@ EnergyCore::EnergyCore() {
     boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> collision =
         fn_800C7DEC(fn_80021B08(), m_chara, 0, 10, 0, &lbl_805E07A0, 10.0f);
     m_handle = fn_8015B8C4(collision);
-    fn_800F5980(m_handle.get(), boost::bind(&EnergyCore::OnColliDetect, this, _1));
+    fn_800F5980(m_handle.get(), boost::bind(&EnergyCore::fn_801016FC, this, _1));
 }
 
 EnergyCore::~EnergyCore() {
-    StopEffect();
+    fn_80101844();
 }
 
-void EnergyCore::Tick(float dt) {
+void EnergyCore::fn_801019EC(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 }
 
-void EnergyCore::SetTransform(const Vec3f *position, Vec3f *rotation) {
+void EnergyCore::fn_8010194C(const Vec3f *position, Vec3f *rotation) {
     fn_800091D0(&m_chara->m_position, position);
     CopyRotation(m_chara->m_rotation, *rotation);
     if (!m_effect.expired()) {
@@ -243,7 +243,7 @@ void EnergyCore::SetTransform(const Vec3f *position, Vec3f *rotation) {
 // fn_801018EC: set type
 void EnergyCore::fn_801018EC(int type) {
     m_type = type;
-    m_effect = fn_8015D794(&m_chara->m_position, s_effects[m_type]);
+    m_effect = fn_8015D794(&m_chara->m_position, lbl_805F3870[m_type]);
 }
 
 // fn_801018C8: draw collision
@@ -251,7 +251,7 @@ void EnergyCore::fn_801018C8() {
     fn_8015BE64(m_handle.get());
 }
 
-void EnergyCore::StopEffect() {
+void EnergyCore::fn_80101844() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         effect->Retire();
@@ -259,12 +259,12 @@ void EnergyCore::StopEffect() {
     m_effect.reset();
 }
 
-void EnergyCore::OnColliDetect(ColliDetectArgs &args) {
-    EnergyCoreHitContext context;
+void EnergyCore::fn_801016FC(ColliDetectArgs &args) {
+    UnkEnergyCoreHitContext_801017BC context;
 
     context.m_chara = m_chara;
     context.m_type = m_type;
-    fn_8015AA84(args, HitCharacter, &context);
+    fn_8015AA84(args, fn_801020B0, &context);
     if (context.m_taken) {
         fn_80014E1C(&m_flags, 0);
     }
@@ -272,18 +272,18 @@ void EnergyCore::OnColliDetect(ColliDetectArgs &args) {
 
 SetEnergyCoreTask::SetEnergyCoreTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_core(new EnergyCore()), m_rotation(0.0f, 0.0f, 0.0f), m_type(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E5698;
     LoadFromOwner(owner);
     m_core->fn_801018EC(m_type);
-    UpdateTransform();
+    fn_80101468();
 }
 
 SetEnergyCoreTask::~SetEnergyCoreTask() {
-    m_core->StopEffect();
+    m_core->fn_80101844();
 }
 
-void SetEnergyCoreTask::Behave(float dt) {
-    m_core->Tick(dt);
+void SetEnergyCoreTask::vf_0x10(float dt) {
+    m_core->fn_801019EC(dt);
     if (m_core->IsTaken()) {
         if (m_type == 0) {
             fn_8015D794(&m_position, 0x2A1);
@@ -295,39 +295,39 @@ void SetEnergyCoreTask::Behave(float dt) {
     }
 }
 
-void SetEnergyCoreTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetEnergyCoreTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int type = m_type;
 
     LoadFromOwner(owner);
     if (m_type != type) {
-        m_core->StopEffect();
+        m_core->fn_80101844();
         m_core->fn_801018EC(m_type);
     }
-    UpdateTransform();
+    fn_80101468();
     m_core->fn_801018C8();
 }
 
-void SetEnergyCoreTask::UpdateTransform() {
-    m_core->SetTransform(&m_position, &m_rotation);
+void SetEnergyCoreTask::fn_80101468() {
+    m_core->fn_8010194C(&m_position, &m_rotation);
 }
 
 EnergyCoreTask::EnergyCoreTask(int type, Task *parent, const Vec3f &position,
                                Vec3f &rotation, float radius)
     : Task(parent), m_core(new EnergyCore()), m_rotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E569C;
     fn_800091D0(&m_position, &position);
     CopyRotation(m_rotation, rotation);
     m_radiusSquared = radius * radius;
     m_core->fn_801018EC(type);
-    m_core->SetTransform(&m_position, &m_rotation);
+    m_core->fn_8010194C(&m_position, &m_rotation);
 }
 
 EnergyCoreTask::~EnergyCoreTask() {
-    m_core->StopEffect();
+    m_core->fn_80101844();
 }
 
 void EnergyCoreTask::Tick(float dt) {
-    m_core->Tick(dt);
+    m_core->fn_801019EC(dt);
     if (m_core->IsTaken()) {
         m_flags |= 1;
     } else if (fn_80169BE4(&m_position, m_radiusSquared)) {
@@ -335,7 +335,7 @@ void EnergyCoreTask::Tick(float dt) {
     }
 }
 
-void EnergyCoreTask::Instantiate(int type, const Vec3f &position,
+void EnergyCoreTask::fn_801011B0(int type, const Vec3f &position,
                             Vec3f &rotation, float radius) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new EnergyCoreTask(type, parent, position, rotation, radius);
@@ -347,7 +347,7 @@ extern "C" void fn_801011AC(void) {}
 
 extern "C" void fn_801011A8(void) {}
 
-void EnergyCore::SetEnergyCoreTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void EnergyCore::SetEnergyCoreTask::fn_80101150(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetEnergyCoreTask(parent, owner);
 }
@@ -358,6 +358,6 @@ static GadgetParamDesc lbl_80525B6C[] = {
 };
 
 GadgetClassDesc lbl_80525BBC = {
-    "ENERGY_CORE", fn_801011AC, fn_801011A8, EnergyCore::SetEnergyCoreTask::Instantiate, 0, 0, 0x33, 1, 0,
+    "ENERGY_CORE", fn_801011AC, fn_801011A8, EnergyCore::SetEnergyCoreTask::fn_80101150, 0, 0, 0x33, 1, 0,
     10, lbl_80525B6C,
 };

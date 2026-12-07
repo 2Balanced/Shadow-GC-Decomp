@@ -50,12 +50,12 @@ extern "C" {
 void fn_8019AA40(Enemy *enemy, u16 sound, int arg);
 UnkSoundHandle_801D3DC8 fn_8019A908(Enemy *enemy, u16 sound, int arg);
 /* Reads the flyer's common parameters (behaviour inferred). */
-void fn_80193790(FlyerCommonBase *flyer, BkWingLargeParam *params);
+void fn_80193790(FlyerCommonBase *flyer, UnkBkWingLargeParam_80190770 *params);
 /* Resources and models. */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
 UnkAttackEntry_8001277C *fn_8001277C(void *loader, s32 slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* Sound. */
 void *fn_80053164(void);
@@ -125,8 +125,8 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* A motion table built in place (not original; as in BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -153,10 +153,10 @@ static const MotionSequence lbl_804C9128[] = {
 static const MotionSequenceTable lbl_805F5310 = {lbl_804C9128, 5};
 
 /* The model's motion tables: the second for the variant Type bits 4-7 select. */
-static const EnemyMotionEntry lbl_805F5318[] = {{4, -1}, {3, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F5318[] = {{4, -1}, {3, -1}};
 
 /* How the air cutter flies. */
-static FlyingObjectMotion lbl_80532428 = {80.0f, 0, 0, 0, 1, -1};
+static UnkFlyingObjectMotion_80190D0C lbl_80532428 = {80.0f, 0, 0, 0, 1, -1};
 
 /* The unit's .bss is kept whole (the static initializer reaches it through one base address), and
  * retail has 0xD8 and 0x120 unreferenced bytes around the air cutter's statics (their objects and
@@ -166,14 +166,14 @@ static u8 lbl_80580B50[0xD8];
 
 /* The air cutter's attack: placed at the wing when one is fired. */
 static Vec3f lbl_80580C28(0.0f, 0.0f, 0.0f);
-static UnkRotation lbl_80580C34(0.0f, 0.0f, 0.0f);
-static AttackObjectParam lbl_80580C40(5.0f, 0, 2, 6, 1.0f, 4, 0x40, 6,
+static UnkRotation_801910D4 lbl_80580C34(0.0f, 0.0f, 0.0f);
+static UnkAttackObjectParam_80190D0C lbl_80580C40(5.0f, 0, 2, 6, 1.0f, 4, 0x40, 6,
                                        *fn_800091EC(&(Vec3f &)Vec3f(), &lbl_80580C28),
                                        lbl_80580C34);
 // lbl_80580C78: unknown bss 1
 static u8 lbl_80580C78[0x120];
 
-BkWingLargeAirCutter *BkWingLargeAirCutter::Create(const Vec3f *position, const Vec3f *rotation) {
+BkWingLargeAirCutter *BkWingLargeAirCutter::fn_80190EC8(const Vec3f *position, const Vec3f *rotation) {
     fn_800091D0(reinterpret_cast<Vec3f *>(&lbl_80580C40.m_position), position);
     lbl_80580C40.m_rotation.x = rotation->x;
     lbl_80580C40.m_rotation.y = rotation->y;
@@ -187,8 +187,8 @@ BkWingLargeAirCutter *BkWingLargeAirCutter::Create(const Vec3f *position, const 
     return new BkWingLargeAirCutter(&lbl_80532428, &lbl_80580C40);
 }
 
-BkWingLargeAirCutter::BkWingLargeAirCutter(const FlyingObjectMotion *motion,
-                                           const AttackObjectParam *param)
+BkWingLargeAirCutter::BkWingLargeAirCutter(const UnkFlyingObjectMotion_80190D0C *motion,
+                                           const UnkAttackObjectParam_80190D0C *param)
     : FlyingObject(motion, param), Task(fn_801EB304(fn_8001C4F8(), 0xE)) {
     m_soundTimer = 0.0f;
     boost::shared_ptr<EffectElement> effect = m_effect.lock();
@@ -243,7 +243,7 @@ bool BkWingLargeAirCutter::vf_0x20() {
 BkWingLargeBase::BkWingLargeBase() : FlyerCommonBase(6) {
     m_enemy = this;
     vfPara_0x40(reinterpret_cast<int>(&lbl_805F5310));
-    m_status->vfStat_0x80(false);
+    m_status->vf_0x80(false);
 }
 
 BkWingLargeBase::~BkWingLargeBase() {
@@ -252,11 +252,11 @@ BkWingLargeBase::~BkWingLargeBase() {
     }
 }
 
-int BkWingLargeBase::vfStat_0xC4() {
+int BkWingLargeBase::vf_0xC4() {
     return (m_params.Type & 0xF) != 0;
 }
 
-int BkWingLargeBase::vfStat_0xB8() {
+int BkWingLargeBase::vf_0xB8() {
     return 0x5B;
 }
 
@@ -266,14 +266,14 @@ void BkWingLargeBase::vfDisp_0x64() {
     void *model = fn_80012684(loader, slot, 5);
     void *motion = fn_80012608(loader, slot, 8);
     m_render = fn_802CDB08(
-        slot, MotionTable(lbl_805F5318 + (((m_params.Type >> 4) & 0xF) ? 1 : 0), 1), model, motion);
+        slot, UnkMotionTable_80195CE8(lbl_805F5318 + (((m_params.Type >> 4) & 0xF) ? 1 : 0), 1), model, motion);
 }
 
 void BkWingLargeBase::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -289,7 +289,7 @@ bool BkWingLargeBase::vfDisp_0x44(int *command) {
     }
     switch (*command) {
     case 8:
-        BkWingLargeAirCutter::Create(GetPosition(), GetRotation());
+        BkWingLargeAirCutter::fn_80190EC8(fn_8017C690(), GetRotation());
         break;
     case 15:
         fn_8019AA40(this, 0x2056, 1);
@@ -357,27 +357,27 @@ extern "C" const char *fn_80190068(UnkLabelQuery_800CBC20 *query) {
 BkWingLarge::BkWingLarge(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<BkWingLargeBase, BkWingLargeAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E7818;
 }
 
 BkWingLarge::~BkWingLarge() {
     /* vfStat_0xC4 returns a bool in the game (its result is tested as a byte); Game/Enemy.h
      * declares it as int. */
-    if (vfStat_0x58() && (u8)vfStat_0xC4()) {
+    if (vfStat_0x58() && (u8)vf_0xC4()) {
         reinterpret_cast<EnemyStatFuncArgs &>(static_cast<EnemyStatFunc &>(*this)).vfStat_0x94(1);
     }
 }
 
-void BkWingLarge::LoadFiles() {
+void BkWingLarge::fn_8018FCBC() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0xD, new ResourceOneFile("enemy/BkWingLargeData.one", false));
 }
 
-void BkWingLarge::DropFiles() {
+void BkWingLarge::fn_8018FC94() {
     fn_800127F8(fn_800122D4(), 0xD);
 }
 
-void BkWingLarge::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void BkWingLarge::fn_8018FC3C(UnkPlacement_800C9CD0 *placement) {
     new BkWingLarge(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -401,9 +401,9 @@ static GadgetParamDesc lbl_80532440[] = {
 };
 
 GadgetClassDesc lbl_805326C0 = {
-    "BK_WINGLARGE", BkWingLarge::LoadFiles, BkWingLarge::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkWingLarge::Instantiate), 0, 0, 0x8E, 2, 0,
+    "BK_WINGLARGE", BkWingLarge::fn_8018FCBC, BkWingLarge::fn_8018FC94,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkWingLarge::fn_8018FC3C), 0, 0, 0x8E, 2, 0,
     5, lbl_80532440,
 };
 
-const char *BkWingLarge::s_taskName = "BkWingLarge";
+const char *BkWingLarge::lbl_805E7818 = "BkWingLarge";

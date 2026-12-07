@@ -45,72 +45,72 @@ RwRaster *fn_80489E74(s32 width, s32 height, s32 depth, s32 flags);
 s32 fn_80489BDC(RwRaster *raster);
 RwRaster *fn_80489DC4(RwRaster *raster, RwRaster *parent, RwRect *rect);
 /* vector * scale (behaviour inferred from its body). */
-Vec2f fn_80033934(const Vec2f *vector, float scale);
+UnkVec2f_8000A9E8 fn_80033934(const UnkVec2f_8000A9E8 *vector, float scale);
 }
 
 /* A point or a size on the screen, in pixels. */
-struct ScreenPoint {
-    ScreenPoint(s32 x, s32 y) : x(x), y(y) {}
-    ScreenPoint(const ScreenPoint &point) : x(point.x), y(point.y) {}
+struct UnkScreenPoint_80045EFC {
+    UnkScreenPoint_80045EFC(s32 x, s32 y) : x(x), y(y) {}
+    UnkScreenPoint_80045EFC(const UnkScreenPoint_80045EFC &point) : x(point.x), y(point.y) {}
 
     s32 x;
     s32 y;
 };
 
 /* A rectangle on the screen. Its constructor is out of line (0x80045EFC); its copy constructor
- * calls the inline one of ScreenPoint, so it is not inlined but emitted here. */
-struct ScreenRect {
-    ScreenRect(ScreenPoint position, ScreenPoint size);
-    ScreenRect(const ScreenRect &rect) : position(rect.position), size(rect.size) {}
+ * calls the inline one of UnkScreenPoint_80045EFC, so it is not inlined but emitted here. */
+struct UnkScreenRect_80045EFC {
+    UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC position, UnkScreenPoint_80045EFC size);
+    UnkScreenRect_80045EFC(const UnkScreenRect_80045EFC &rect) : position(rect.position), size(rect.size) {}
 
-    ScreenPoint position;
-    ScreenPoint size;
+    UnkScreenPoint_80045EFC position;
+    UnkScreenPoint_80045EFC size;
 };
 
 /* One viewport of a screen layout. */
-struct ScreenViewport {
-    ScreenViewport(s32 player, s32 layout, ScreenRect rect, ScreenRect rect2, const Vec2f &scale)
+struct UnkScreenViewport_80273298 {
+    UnkScreenViewport_80273298(s32 player, s32 layout, UnkScreenRect_80045EFC rect, UnkScreenRect_80045EFC rect2, const UnkVec2f_8000A9E8 &scale)
         : player(player), layout(layout), rect(rect), rect2(rect2), scale(scale) {}
-    ~ScreenViewport() {}
+    ~UnkScreenViewport_80273298() {}
 
     /* 0x00 */ s32 player; /* the player's index within the layout */
     /* 0x04 */ s32 layout; /* 0 full screen, 1 split side by side, 2 split one above the other */
-    /* 0x08 */ ScreenRect rect;  /* in the screen size s_screenSize */
-    /* 0x18 */ ScreenRect rect2; /* in the screen size s_screenSize2 */
-    /* 0x28 */ Vec2f scale;
+    /* 0x08 */ UnkScreenRect_80045EFC rect;  /* in the screen size s_screenSize */
+    /* 0x18 */ UnkScreenRect_80045EFC rect2; /* in the screen size s_screenSize2 */
+    /* 0x28 */ UnkVec2f_8000A9E8 scale;
 };
-SIZE_ASSERT(ScreenViewport, 0x30);
+SIZE_ASSERT(UnkScreenViewport_80273298, 0x30);
 
 /* The screen size, set up by the camera unit's static initializer. */
-extern "C" ScreenPoint lbl_805F0160;
+extern "C" UnkScreenPoint_80045EFC lbl_805F0160;
 
 // lbl_805F0180: screen size
-static ScreenPoint lbl_805F0180 = lbl_805F0160;
+static UnkScreenPoint_80045EFC lbl_805F0180 = lbl_805F0160;
 // lbl_805F0188: screen size 2
-static ScreenPoint lbl_805F0188 = lbl_805F0160;
+static UnkScreenPoint_80045EFC lbl_805F0188 = lbl_805F0160;
 /* The aspect correction of the viewports' scale. */
-static Vec2f lbl_805F0190(1.0f, 1.0714285f);
+static UnkVec2f_8000A9E8 lbl_805F0190(1.0f, 1.0714285f);
 
 // lbl_80584104: viewports
-static ScreenViewport lbl_80584104[] = {
-    ScreenViewport(0, 0, ScreenRect(ScreenPoint(0, 0), lbl_805F0180),
-                   ScreenRect(ScreenPoint(0, 0), lbl_805F0188), Vec2f(1.0f, 1.0f)),
-    ScreenViewport(0, 1, ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0180.x / 2, lbl_805F0180.y)),
-                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0188.x / 2, lbl_805F0188.y)),
-                   Vec2f(0.5f, 1.0f)),
-    ScreenViewport(1, 1,
-                   ScreenRect(ScreenPoint(lbl_805F0180.x / 2, 0), ScreenPoint(lbl_805F0180.x / 2, lbl_805F0180.y)),
-                   ScreenRect(ScreenPoint(lbl_805F0188.x / 2, 0),
-                              ScreenPoint(lbl_805F0188.x / 2, lbl_805F0188.y)),
-                   Vec2f(0.5f, 1.0f)),
-    ScreenViewport(0, 2, ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0180.x, lbl_805F0180.y / 2)),
-                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0188.x, lbl_805F0188.y / 2)),
-                   Vec2f(1.0f, 0.5f)),
-    ScreenViewport(1, 2,
-                   ScreenRect(ScreenPoint(0, lbl_805F0180.y / 2), ScreenPoint(lbl_805F0180.x, lbl_805F0180.y / 2)),
-                   ScreenRect(ScreenPoint(0, lbl_805F0188.y / 2),
-                              ScreenPoint(lbl_805F0188.x, lbl_805F0188.y / 2)),
-                   Vec2f(1.0f, 0.5f)),
+static UnkScreenViewport_80273298 lbl_80584104[] = {
+    UnkScreenViewport_80273298(0, 0, UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), lbl_805F0180),
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), lbl_805F0188), UnkVec2f_8000A9E8(1.0f, 1.0f)),
+    UnkScreenViewport_80273298(0, 1, UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), UnkScreenPoint_80045EFC(lbl_805F0180.x / 2, lbl_805F0180.y)),
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), UnkScreenPoint_80045EFC(lbl_805F0188.x / 2, lbl_805F0188.y)),
+                   UnkVec2f_8000A9E8(0.5f, 1.0f)),
+    UnkScreenViewport_80273298(1, 1,
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(lbl_805F0180.x / 2, 0), UnkScreenPoint_80045EFC(lbl_805F0180.x / 2, lbl_805F0180.y)),
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(lbl_805F0188.x / 2, 0),
+                              UnkScreenPoint_80045EFC(lbl_805F0188.x / 2, lbl_805F0188.y)),
+                   UnkVec2f_8000A9E8(0.5f, 1.0f)),
+    UnkScreenViewport_80273298(0, 2, UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), UnkScreenPoint_80045EFC(lbl_805F0180.x, lbl_805F0180.y / 2)),
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, 0), UnkScreenPoint_80045EFC(lbl_805F0188.x, lbl_805F0188.y / 2)),
+                   UnkVec2f_8000A9E8(1.0f, 0.5f)),
+    UnkScreenViewport_80273298(1, 2,
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, lbl_805F0180.y / 2), UnkScreenPoint_80045EFC(lbl_805F0180.x, lbl_805F0180.y / 2)),
+                   UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC(0, lbl_805F0188.y / 2),
+                              UnkScreenPoint_80045EFC(lbl_805F0188.x, lbl_805F0188.y / 2)),
+                   UnkVec2f_8000A9E8(1.0f, 0.5f)),
 };
 
 /* The viewport index of each player of each layout (-1: none). */
@@ -133,23 +133,23 @@ extern "C" s32 fn_80272EAC(s32 viewport) {
     return lbl_80584104[viewport].player;
 }
 
-extern "C" const ScreenRect *fn_80272E94(s32 viewport) {
+extern "C" const UnkScreenRect_80045EFC *fn_80272E94(s32 viewport) {
     return &lbl_80584104[viewport].rect;
 }
 
-extern "C" const ScreenRect *fn_80272E7C(s32 viewport) {
+extern "C" const UnkScreenRect_80045EFC *fn_80272E7C(s32 viewport) {
     return &lbl_80584104[viewport].rect2;
 }
 
 /* A two-dimensional vector (EggLastMechCamera.cpp calls this too). */
-extern "C" Vec2f fn_80272E70(float x, float y) {
-    return Vec2f(x, y);
+extern "C" UnkVec2f_8000A9E8 fn_80272E70(float x, float y) {
+    return UnkVec2f_8000A9E8(x, y);
 }
 
 /* The scale of a viewport (-1: none). The original probably returns the vector by value: the
  * game's compiler builds it in the caller's result in place, which GC/2.7 does not do for a named
  * local, so it is written with the result pointer explicit. */
-extern "C" void fn_80272DB0(Vec2f *scale, s32 viewport) {
+extern "C" void fn_80272DB0(UnkVec2f_8000A9E8 *scale, s32 viewport) {
     if (viewport != -1) {
         *scale = lbl_80584104[viewport].scale;
         scale->x *= lbl_805F0190.x;
@@ -191,7 +191,7 @@ CameraScreen::~CameraScreen() {
     }
 }
 
-void CameraScreen::Apply() {
+void CameraScreen::fn_80272BFC() {
     UnkScreenHolder_8000DCC0 *holder = fn_8000DCC0();
     holder->m_screen->m_raster = m_raster;
     holder->m_screen->m_zRaster = m_zRaster;

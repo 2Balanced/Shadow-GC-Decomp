@@ -1,13 +1,13 @@
 /* The constructor and destructor of the node pool of Game/PooledList.h (the pool itself is a
  * function-local static of fn_80028B30, Game/EffectSystemUSA.cpp), and a round-up helper other
- * units call by its fn_ name. The pool's nodes are PooledListNode<void>. The file name and the
+ * units call by its fn_ name. The pool's nodes are UnkPooledListNode_8004E8D4<void>. The file name and the
  * names here are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first). */
 #include "Game/PooledList.h"
 #include <dolphin/types.h>
 
-PooledListPool::PooledListPool(s32 capacity) {
-    if ((m_nodes = reinterpret_cast<PooledListPoolNode *>(new PooledListNode<void>[capacity])) == 0) {
+UnkPooledListPool_8004E870::UnkPooledListPool_8004E870(s32 capacity) {
+    if ((m_nodes = reinterpret_cast<PooledListPoolNode *>(new UnkPooledListNode_8004E8D4<void>[capacity])) == 0) {
         for (;;) {
         }
     }
@@ -30,9 +30,9 @@ PooledListPool::PooledListPool(s32 capacity) {
     }
 }
 
-PooledListPool::~PooledListPool() {
+UnkPooledListPool_8004E870::~UnkPooledListPool_8004E870() {
     if (m_nodes != 0) {
-        delete[] reinterpret_cast<PooledListNode<void> *>(m_nodes);
+        delete[] reinterpret_cast<UnkPooledListNode_8004E8D4<void> *>(m_nodes);
         m_nodes = 0;
     }
 }

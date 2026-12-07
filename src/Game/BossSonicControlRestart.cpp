@@ -71,7 +71,7 @@ static struct RestartPoints {
     /* 0x00 */ float m_points[4][3];
 } lbl_80585788;
 
-static const char *s_name = "BossSonicRestart";
+static const char *lbl_805ED758 = "BossSonicRestart";
 
 namespace {
 
@@ -88,7 +88,7 @@ class ControlRestart : public Player::Control::ControlBase {
 SIZE_ASSERT(ControlRestart, 0x1C);
 
 ControlRestart::ControlRestart(const shared_ptr<BossSonicWork> &work)
-    : ControlBase(work->m_npc.lock(), s_name, 4), m_work(work) {}
+    : ControlBase(work->m_npc.lock(), lbl_805ED758, 4), m_work(work) {}
 
 ControlRestart::~ControlRestart() {}
 

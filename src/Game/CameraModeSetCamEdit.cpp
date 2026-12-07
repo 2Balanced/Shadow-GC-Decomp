@@ -44,7 +44,7 @@ void fn_8003B9E8(const Vec3f *direction, float *pitch, float *yaw);
 /* Sets the angles to zero (see Game/BirdBase.cpp). */
 void fn_8040E970(Vec3f *angles);
 /* The length of a two-float vector (behaviour from its body). */
-float fn_8040CCEC(const Vec2f *vector);
+float fn_8040CCEC(const UnkVec2f_8000A9E8 *vector);
 /* Vector routines (behaviour inferred). */
 Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b); /* a + b */
 float fn_8040CE74(Vec3f *vector);                  /* normalises */
@@ -77,7 +77,7 @@ CameraModeSetCamEdit::CameraModeSetCamEdit(UnkCameraOwner_8000E9BC *owner, int n
 
 CameraModeSetCamEdit::~CameraModeSetCamEdit() {}
 
-void CameraModeSetCamEdit::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeSetCamEdit::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     if (m_editMode != 0) {
         fn_801C593C();
     } else {
@@ -85,7 +85,7 @@ void CameraModeSetCamEdit::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     }
 }
 
-void CameraModeSetCamEdit::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {}
+void CameraModeSetCamEdit::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {}
 
 void CameraModeSetCamEdit::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
@@ -144,7 +144,7 @@ void CameraModeSetCamEdit::fn_801C562C() {
     float leftY = fn_80051734()->m_leftY;
     float rightX = fn_80051734()->m_rightX;
     float rightY = fn_80051734()->m_rightY;
-    Vec2f right(rightX, rightY);
+    UnkVec2f_8000A9E8 right(rightX, rightY);
     if (fn_8040CCEC(&right) > 0.25f || (fn_80051734()->m_held & 0x10) == 0x10) {
         orbit = 1;
     }
@@ -186,11 +186,11 @@ void CameraModeSetCamEdit::fn_801C562C() {
     }
 }
 
-CameraMode *CameraModeSetCamEdit::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeSetCamEdit::fn_801C55DC(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeSetCamEdit(owner, number);
 }
 
-int CameraModeSetCamEdit::GetModeId() {
+int CameraModeSetCamEdit::vf_0x08() {
     return 6;
 }
 

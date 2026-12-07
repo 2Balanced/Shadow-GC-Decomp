@@ -86,20 +86,20 @@ class UnkFileSystem_800371D8 {
 /* The development defaults (Game/TGameDefaultParam.cpp). */
 class TGameDefaultParam {
   public:
-    void Initialize();
-    bool Load(const char *path);
+    void fn_801E0258();
+    bool fn_801E0194(const char *path);
 };
 
 /* The pads (struct name unknown; see Game/AdvBattleMode.cpp). */
 struct UnkPads_80051734 {
-    void Init();
-    void Reset();
+    void fn_80349F28();
+    void fn_80349F24();
 };
 
 /* The sound manager (see Game/SoundManager.h). */
 class UnkSound_80053164 {
   public:
-    void Init();
+    void fn_801D6858();
     void fn_801D6644();
 };
 
@@ -371,17 +371,17 @@ extern "C" inline UnkSystemManager_801E2128 *fn_801E2128(void) {
     return lbl_805EF338;
 }
 
-inline NowLoadingScreen *CreateNowLoadingScreen() {
-    static NowLoadingScreen s_screen;
+inline UnkNowLoadingScreen_801E26C8 *CreateNowLoadingScreen() {
+    static UnkNowLoadingScreen_801E26C8 s_screen;
     return &s_screen;
 }
 
 /* The loading screen (name inferred). */
-extern "C" inline NowLoadingScreen *fn_801E265C(void) {
-    if (Instance<NowLoadingScreen>::s_instance == 0) {
-        Instance<NowLoadingScreen>::s_instance = CreateNowLoadingScreen();
+extern "C" inline UnkNowLoadingScreen_801E26C8 *fn_801E265C(void) {
+    if (Instance<UnkNowLoadingScreen_801E26C8>::s_instance == 0) {
+        Instance<UnkNowLoadingScreen_801E26C8>::s_instance = CreateNowLoadingScreen();
     }
-    return Instance<NowLoadingScreen>::s_instance;
+    return Instance<UnkNowLoadingScreen_801E26C8>::s_instance;
 }
 
 GameSystem::GameSystem() {
@@ -467,21 +467,21 @@ extern "C" bool fn_801E2234(void) {
     fn_802E59A0();
     Task *task = fn_801EB304(fn_8001C4F8(), 0);
     fn_80045220(fn_800371D8(), task);
-    fn_800CBAA4()->Initialize();
-    fn_800CBAA4()->Load("nukkoro.inf");
-    fn_800CBAA4()->Load("nukkoro2.inf");
+    fn_800CBAA4()->fn_801E0258();
+    fn_800CBAA4()->fn_801E0194("nukkoro.inf");
+    fn_800CBAA4()->fn_801E0194("nukkoro2.inf");
     fn_801E2844();
     UnkFileSystem_800371D8 *fileSystem = fn_800371D8();
     fileSystem->exists = fn_801E2718;
     fn_800CBB10(&lbl_8057D6A0);
     lbl_805EE190 = fn_801EB304(fn_8001C4F8(), 0);
-    fn_80051734()->Init();
+    fn_80051734()->fn_80349F28();
     new GamePeripheralTask(fn_801EB304(fn_8001C4F8(), 0));
     fn_803563C0();
     fn_80177F38();
     fn_8034B4F4();
     fn_801D0AD8();
-    fn_80053164()->Init();
+    fn_80053164()->fn_801D6858();
     new AudioManagerTask(fn_801EB304(fn_8001C4F8(), 1));
     new AudioLoopManagerTask(fn_801EB304(fn_8001C4F8(), 1));
     new TDestroyManager(fn_801EB304(fn_8001C4F8(), 0));
@@ -494,7 +494,7 @@ extern "C" bool fn_801E2234(void) {
     }
     fn_801E590C(fn_801E2128(), 1);
     fn_8003F8D4();
-    fn_801E265C()->Load();
+    fn_801E265C()->fn_802BE410();
     new NowLoading(fn_801EB304(fn_8001C4F8(), 0));
     fn_802BEBE0(-1);
     fn_801E3F24();
@@ -534,7 +534,7 @@ extern "C" bool fn_801E21E4(void) {
     fn_801D654C(fn_80053164());
     fn_801D658C(fn_80053164());
     fn_801D6760(fn_80053164());
-    fn_80051734()->Reset();
+    fn_80051734()->fn_80349F24();
     fn_8004EA40();
     return true;
 }
@@ -547,7 +547,7 @@ extern "C" bool fn_801E1EB8(void) {
     fn_8032BB78(state->m_running == 0);
     state->m_running = 1;
     if (!lbl_805EF9AC) {
-        if (!lbl_805EF9A8->Initialize()) {
+        if (!lbl_805EF9A8->vf_0x0C()) {
             return false;
         }
         fn_801EB370(fn_8001C4F8(), lbl_805EF9B0);
@@ -566,8 +566,8 @@ extern "C" bool fn_801E1EB8(void) {
     fn_804157E8(60.0f / lbl_8057D6A0.m_refRate * frames);
     fn_801EB370(fn_8001C4F8(), lbl_805EF9B0);
     fn_801E3EC4(lbl_805EF9F4);
-    if (lbl_805EF9A8->IsFinished()) {
-        if (!lbl_805EF9A8->Finalize()) {
+    if (lbl_805EF9A8->vf_0x10()) {
+        if (!lbl_805EF9A8->vf_0x14()) {
             for (;;) {
             }
         }

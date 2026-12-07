@@ -131,10 +131,10 @@ void ShadowWeapon::Tick(float) {
     m_flags.Clear(3);
     m_flags.Clear(4);
     if (m_weapon) {
-        UpdateTransform();
-        m_weapon->Tick(dt);
+        fn_8023AA28();
+        m_weapon->vf_0x10(dt);
         if (m_control) {
-            m_control->Update(dt);
+            m_control->vf_0x0C(dt);
         }
     }
     if (m_weapon && fn_8023AEDC()) {
@@ -142,8 +142,8 @@ void ShadowWeapon::Tick(float) {
         fn_800091EC(&direction,
                     &(const Vec3f &)fn_8040D0AC(&lbl_80583D38, m_player->m_target->fn_80206AD4()));
         AddVector(m_recoil, fn_800091A4(&direction, m_weapon->vf_0x24()));
-        AddVector(m_recoil, fn_800091A4(&direction, fn_8005B904(m_weapon->TypeId())));
-        int pattern = fn_8005B834(GetWeaponType());
+        AddVector(m_recoil, fn_800091A4(&direction, fn_8005B904(m_weapon->fn_8023B548())));
+        int pattern = fn_8005B834(vf_0x1C());
         if (pattern != -1 && m_player->field_0x54 != -1) {
             fn_8034DF48(pattern, m_player->field_0x54);
         }
@@ -175,7 +175,7 @@ void ShadowWeapon::fn_8023B29C(int type, int ammo) {
     fn_8023A248(type, ammo);
 }
 
-void ShadowWeapon::GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {
+void ShadowWeapon::vf_0x14(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {
     int type = weapon->m_type;
     if (m_weapon) {
         /* The held weapon's type is read in a loop of one pass: GC/2.7 then keeps the given type
@@ -195,16 +195,16 @@ void ShadowWeapon::GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapo
         }
         fn_8023A10C();
     }
-    SetWeapon(weapon, ammo);
+    fn_8023A5A8(weapon, ammo);
 }
 
-boost::shared_ptr<Weapon::WeaponBase> ShadowWeapon::GetWeapon() {
+boost::shared_ptr<Weapon::WeaponBase> ShadowWeapon::vf_0x18() {
     return m_weapon;
 }
 
-int ShadowWeapon::GetWeaponType() {
+int ShadowWeapon::vf_0x1C() {
     if (m_weapon) {
-        return m_weapon->TypeId();
+        return m_weapon->fn_8023B548();
     }
     return 0;
 }
@@ -264,14 +264,14 @@ void ShadowWeapon::fn_8023AFA4() {
 // fn_8023AF6C: hide weapon
 void ShadowWeapon::fn_8023AF6C() {
     if (m_weapon) {
-        m_weapon->Hide();
+        m_weapon->vf_0x18();
     }
 }
 
 // fn_8023AF34: show weapon
 void ShadowWeapon::fn_8023AF34() {
     if (m_weapon) {
-        m_weapon->Show();
+        m_weapon->vf_0x14();
     }
 }
 
@@ -379,15 +379,15 @@ bool ShadowWeapon::fn_8023AAB4() {
     return false;
 }
 
-void ShadowWeapon::UpdateTransform() {
+void ShadowWeapon::fn_8023AA28() {
     UnkSkeletonNode_800AA760 *node = fn_800AA760(m_player->m_motion, 5);
     Vec3f position;
     fn_800091EC(&position, &node->m_position);
     Vec3f rotation = (const Vec3f &)fn_8040F364(&node->m_forward, &node->m_up);
-    m_weapon->SetTransform(&position, &rotation);
+    m_weapon->vf_0x0C(&position, &rotation);
 }
 
-void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {
+void ShadowWeapon::fn_8023A5A8(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {
     m_weapon = weapon;
     if (m_weapon) {
         if (ammo < 0) {
@@ -425,8 +425,8 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
         if (model && m_player->m_motion) {
             model->fn_8006310C(fn_800AA584(m_player->m_motion));
         }
-        m_player->m_motion->SetWeaponPose(fn_8005B984(m_weapon->m_type));
-        m_player->m_motion->SetIKCallback(1, IKCallback(boost::bind(&ShadowWeapon::OnIK, this, _1)));
+        m_player->m_motion->vf_0x18(fn_8005B984(m_weapon->m_type));
+        m_player->m_motion->vf_0x28(1, IKCallback(boost::bind(&ShadowWeapon::fn_8023A000, this, _1)));
         fn_800091D0(&m_sight, &(const Vec3f &)m_weapon->vf_0x20());
         m_sightAngle = 90.0f * fn_8005B92C(m_weapon->m_type);
         fn_80076CA8(m_player->m_stateBits, 0x1F);
@@ -437,7 +437,7 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
                 fn_8016EEE0(record, m_weapon->m_type);
             }
         }
-        if (m_player->IsWeaponHidden()) {
+        if (m_player->vf_0x3C()) {
             fn_8023AF6C();
         }
     }
@@ -445,7 +445,7 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
 
 // fn_8023A248: set weapon type
 void ShadowWeapon::fn_8023A248(int type, int ammo) {
-    SetWeapon(fn_8005BBF4(fn_800AADA4(m_player->m_charaSlots, 1), type), ammo);
+    fn_8023A5A8(fn_8005BBF4(fn_800AADA4(m_player->m_charaSlots, 1), type), ammo);
 }
 
 // fn_8023A10C: remove weapon
@@ -458,7 +458,7 @@ void ShadowWeapon::fn_8023A10C() {
     }
     m_control = 0;
     if (m_player->m_motion) {
-        m_player->m_motion->SetWeaponPose(0);
+        m_player->m_motion->vf_0x18(0);
         m_player->m_motion->vf_0x20(1);
         fn_800AA6C0(m_player->m_motion, false);
     }
@@ -470,20 +470,20 @@ void ShadowWeapon::fn_8023A10C() {
     }
 }
 
-void ShadowWeapon::OnIK(IKEventArgs &args) {
+void ShadowWeapon::fn_8023A000(IKEventArgs &args) {
     Mtx34f frame;
     fn_80016370(&frame, args.m_node->m_frame);
     float angle = m_sightAngle * (lbl_805FAD38 / 180.0f);
     Vec3f target;
     fn_800091D0(&target,
                 &(const Vec3f &)fn_8040D0AC(&m_sight, angle + m_player->m_target->fn_80206AD4()));
-    fn_800091D0(&target, &(const Vec3f &)m_player->m_target->ToAimSpace(target));
-    AddVector(target, m_player->m_target->ToAimSpace(m_recoil));
+    fn_800091D0(&target, &(const Vec3f &)m_player->m_target->vf_0x2C(target));
+    AddVector(target, m_player->m_target->vf_0x2C(m_recoil));
     AddVector(target, fn_8040FB08(&frame));
     fn_800091D0(args.m_target, &target);
 }
 
-WeaponBase *ShadowWeapon::Create(Task *parent, const boost::shared_ptr<PlayerBase> &player) {
+WeaponBase *ShadowWeapon::fn_80239FB0(Task *parent, const boost::shared_ptr<PlayerBase> &player) {
     return new ShadowWeapon(parent, player);
 }
 

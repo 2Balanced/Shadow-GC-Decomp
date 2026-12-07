@@ -1,4 +1,4 @@
-/* Mission::MissionTable (name inferred): the kind of mission each mission number stands for, and
+/* Mission::UnkMissionTable_8016B384 (name inferred): the kind of mission each mission number stands for, and
  * the factory that creates a player's mission from it. Part of the stage missions (see
  * Game/Mission.cpp; split out of it in wave 39, see Game/CountMission.cpp). Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
@@ -17,76 +17,76 @@
 
 namespace Mission {
 
-MissionTable::MissionTable() {
+UnkMissionTable_8016B384::UnkMissionTable_8016B384() {
     m_infos.clear();
-    Register(0, 1, 0);
-    Register(1, 3, 0);
-    Register(2, 3, 2);
-    Register(3, 2, 0);
-    Register(4, 2, 0);
-    Register(5, 3, 2);
-    Register(6, 2, 0);
-    Register(7, 2, 0);
-    Register(8, 2, 0);
-    Register(9, 3, 0);
-    Register(10, 2, 0);
-    Register(11, 3, 0);
-    Register(12, 7, 0);
-    Register(13, 6, 0);
-    Register(14, 6, 0);
-    Register(15, 3, 0);
-    Register(16, 2, 0);
-    Register(17, 2, 0);
-    Register(18, 2, 0);
-    Register(19, 2, 0);
-    Register(20, 2, 0);
-    Register(21, 3, 2);
-    Register(22, 2, 0);
-    Register(23, 2, 0);
-    Register(24, 3, 2);
-    Register(25, 3, 0);
-    Register(26, 2, 0);
-    Register(27, 2, 0);
-    Register(28, 5, 0);
-    Register(29, 3, 2);
-    Register(30, 2, 0);
-    Register(31, 3, 0);
-    Register(32, 2, 0);
-    Register(33, 5, 0);
-    Register(34, 4, 0);
-    Register(35, 2, 0);
-    Register(36, 5, 0);
-    Register(37, 2, 0);
-    Register(38, 2, 0);
-    Register(39, 2, 0);
-    Register(40, 4, 0);
+    fn_8016C508(0, 1, 0);
+    fn_8016C508(1, 3, 0);
+    fn_8016C508(2, 3, 2);
+    fn_8016C508(3, 2, 0);
+    fn_8016C508(4, 2, 0);
+    fn_8016C508(5, 3, 2);
+    fn_8016C508(6, 2, 0);
+    fn_8016C508(7, 2, 0);
+    fn_8016C508(8, 2, 0);
+    fn_8016C508(9, 3, 0);
+    fn_8016C508(10, 2, 0);
+    fn_8016C508(11, 3, 0);
+    fn_8016C508(12, 7, 0);
+    fn_8016C508(13, 6, 0);
+    fn_8016C508(14, 6, 0);
+    fn_8016C508(15, 3, 0);
+    fn_8016C508(16, 2, 0);
+    fn_8016C508(17, 2, 0);
+    fn_8016C508(18, 2, 0);
+    fn_8016C508(19, 2, 0);
+    fn_8016C508(20, 2, 0);
+    fn_8016C508(21, 3, 2);
+    fn_8016C508(22, 2, 0);
+    fn_8016C508(23, 2, 0);
+    fn_8016C508(24, 3, 2);
+    fn_8016C508(25, 3, 0);
+    fn_8016C508(26, 2, 0);
+    fn_8016C508(27, 2, 0);
+    fn_8016C508(28, 5, 0);
+    fn_8016C508(29, 3, 2);
+    fn_8016C508(30, 2, 0);
+    fn_8016C508(31, 3, 0);
+    fn_8016C508(32, 2, 0);
+    fn_8016C508(33, 5, 0);
+    fn_8016C508(34, 4, 0);
+    fn_8016C508(35, 2, 0);
+    fn_8016C508(36, 5, 0);
+    fn_8016C508(37, 2, 0);
+    fn_8016C508(38, 2, 0);
+    fn_8016C508(39, 2, 0);
+    fn_8016C508(40, 4, 0);
 }
 
-MissionTable::~MissionTable() {}
+UnkMissionTable_8016B384::~UnkMissionTable_8016B384() {}
 
-void MissionTable::Register(int id, int type, int param) {
-    std::pair<std::map<int, MissionInfo>::iterator, bool> result;
-    result = m_infos.insert(std::pair<int, MissionInfo>(id, MissionInfo(type, param, 1, 0)));
+void UnkMissionTable_8016B384::fn_8016C508(int id, int type, int param) {
+    std::pair<std::map<int, UnkMissionInfo_8016C2AC>::iterator, bool> result;
+    result = m_infos.insert(std::pair<int, UnkMissionInfo_8016C2AC>(id, UnkMissionInfo_8016C2AC(type, param, 1, 0)));
 }
 
-const MissionInfo *MissionTable::Find(int id) const {
-    std::map<int, MissionInfo>::const_iterator it = m_infos.find(id);
+const UnkMissionInfo_8016C2AC *UnkMissionTable_8016B384::fn_8016C3D8(int id) const {
+    std::map<int, UnkMissionInfo_8016C2AC>::const_iterator it = m_infos.find(id);
     if (it == m_infos.end()) {
         return 0;
     }
     return &(*it).second;
 }
 
-void MissionTable::Set(int id, const MissionInfo &info) {
-    std::map<int, MissionInfo>::iterator it = m_infos.find(id);
+void UnkMissionTable_8016B384::fn_8016C2AC(int id, const UnkMissionInfo_8016C2AC &info) {
+    std::map<int, UnkMissionInfo_8016C2AC>::iterator it = m_infos.find(id);
     if (it != m_infos.end()) {
         it->second = info;
     }
 }
 
-boost::shared_ptr<Mission> MissionTable::Create(int id, int player) {
+boost::shared_ptr<Mission> UnkMissionTable_8016B384::fn_8016B384(int id, int player) {
     boost::shared_ptr<Mission> mission;
-    const MissionInfo *info = Find(id);
+    const UnkMissionInfo_8016C2AC *info = fn_8016C3D8(id);
     if (info != 0) {
         switch (info->m_type) {
         case 0:

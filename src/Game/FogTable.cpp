@@ -23,15 +23,15 @@ extern "C" {
 void fn_80043D0C(void *value, int size);
 /* The file system, a load request to it, and the release of loaded data (behaviour inferred). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, FogRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkFogRequest_8016A108 *request, int arg2);
 void fn_80049B34(void *data);
 }
 
-FogTable *FogTable::s_instance;
+UnkFogTable_8016A108 *UnkFogTable_8016A108::lbl_805EF250;
 
-FogTable::FogTable() : m_state(STATE_NONE) {}
+UnkFogTable_8016A108::UnkFogTable_8016A108() : m_state(STATE_NONE) {}
 
-bool FogTable::Load() {
+bool UnkFogTable_8016A108::fn_8016A288() {
     if (m_state == STATE_LOADING) {
         return false;
     }
@@ -42,12 +42,12 @@ bool FogTable::Load() {
         m_areas = 0;
     }
     fn_8016A200();
-    FogRequest request;
+    UnkFogRequest_8016A108 request;
     request.m_path = m_fileName;
     request.m_data = 0;
     request.m_size = 0;
     request.m_user = this;
-    request.m_callback = OnLoaded;
+    request.m_callback = fn_8016A108;
     if (fn_80045044(fn_800371D8(), &request, 1)) {
         m_state = STATE_LOADING;
     } else {
@@ -56,7 +56,7 @@ bool FogTable::Load() {
     return m_state == STATE_LOADING;
 }
 
-void FogTable::Release() {
+void UnkFogTable_8016A108::fn_8016A240() {
     m_state = STATE_NONE;
     if (m_areas != 0) {
         fn_80049B34(m_areas);
@@ -65,12 +65,12 @@ void FogTable::Release() {
 }
 
 // fn_8016A200: make file name
-void FogTable::fn_8016A200() {
+void UnkFogTable_8016A108::fn_8016A200() {
     sprintf(m_fileName, "stg%04d/stg%04d.fog", lbl_8057D6A0.m_stageFile, lbl_8057D6A0.m_stageFile);
 }
 
-void FogTable::OnLoaded(FogRequest *request) {
-    FogTable *table = (FogTable *)request->m_user;
+void UnkFogTable_8016A108::fn_8016A108(UnkFogRequest_8016A108 *request) {
+    UnkFogTable_8016A108 *table = (UnkFogTable_8016A108 *)request->m_user;
     table->m_state = STATE_LOADED;
     table->m_areas = (FogArea *)request->m_data;
     for (int i = 0; i < kFogAreaCount; i++) {

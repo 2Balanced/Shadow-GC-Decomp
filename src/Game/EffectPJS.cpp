@@ -37,7 +37,7 @@ void fn_80425E68(EffectElement *effect, const Mtx34f *matrix);
 /* A direction's rotation, and that rotation's angles (behaviour inferred; see
  * Game/BulletLaser.cpp). */
 Vec3f fn_80016284(const Vec3f &direction);
-Vec2f fn_8040F664(const Vec3f &rotation);
+UnkVec2f_8000A9E8 fn_8040F664(const Vec3f &rotation);
 
 /* The resource loader: adds a resource and returns its slot, the slot's state (3 when loaded) and
  * the loaded data of a slot (behaviour inferred; see Game/ResourceOneFile.h). */
@@ -117,7 +117,7 @@ boost::weak_ptr<EffectElement> fn_803055F8(s32 id, const Mtx34f *matrix, s32 arg
 
 /* Launches effect id at position, turned by angles (fn_803054D0). */
 boost::weak_ptr<EffectElement> fn_803054D0(s32 id, const Vec3f *position,
-                                           const Vec2f &angles, s32 arg, u32 owner) {
+                                           const UnkVec2f_8000A9E8 &angles, s32 arg, u32 owner) {
     boost::weak_ptr<EffectElement> effect;
     effect = fn_800A31F0()->Launch(id, arg);
     boost::shared_ptr<EffectElement> element(effect.lock());
@@ -140,7 +140,7 @@ boost::weak_ptr<EffectElement> fn_8030536C(s32 id, const Vec3f *position,
     effect = fn_800A31F0()->Launch(id, arg);
     boost::shared_ptr<EffectElement> element(effect.lock());
     if (element.px != 0) {
-        Vec2f angles = fn_8040F664(fn_80016284(direction));
+        UnkVec2f_8000A9E8 angles = fn_8040F664(fn_80016284(direction));
         fn_80425E4C(element.px, position);
         fn_80425D94(element.px, &Vec3f(angles.x, angles.y, 0.0f));
         element->ClearFlag4();
@@ -162,7 +162,7 @@ Launcher::Launcher(s32 slot, ResourceOneFile *file) : EffectLaunchInfoUSA(0, fil
 
 Launcher::~Launcher() {}
 
-bool Launcher::IsLoaded() const {
+bool Launcher::fn_803052B4() const {
     return m_data != 0;
 }
 

@@ -203,45 +203,45 @@ UnkCarRecord_8053B948 lbl_8053B948[4] = {
 
 TVehicleCar::TVehicleCar(int kind) : TVehicleBase((void *)kind), m_started(0) {
     memset(&m_base, 0, 0xC8);
-    Reset();
+    fn_801B91A4();
     m_move = boost::shared_ptr<TVehicleCarMove>(new TVehicleCarMove(this, TVehicleCarMove::fn_801BA558(kind)));
     field_0x30 = 1;
 }
 
 TVehicleCar::~TVehicleCar() {
-    Release();
+    fn_801B9184();
 }
 
-void TVehicleCar::OnCommand(CharCommand *command) {
+void TVehicleCar::vf_0x3C(CharCommand *command) {
     std::string name = command->vf_0x10();
-    m_move.get()->OnCommand(command);
+    m_move.get()->fn_801BDD84(command);
     if (command->Flags() & 2) {
         return;
     }
     fn_801B6860(this, command);
 }
 
-void TVehicleCar::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
-    TVehicleBase::SetPlacement(position, rotation);
-    m_move.get()->SetPlacement(position, rotation);
+void TVehicleCar::vf_0x30(const Vec3f *position, const Vec3f *rotation) {
+    TVehicleBase::vf_0x30(position, rotation);
+    m_move.get()->fn_801BABF8(position, rotation);
 }
 
-void TVehicleCar::Tick(float dt) {
+void TVehicleCar::vf_0x44(float dt) {
     if (m_started == 0) {
-        m_move.get()->Start();
+        m_move.get()->fn_801BF52C();
         m_started = 1;
     }
-    m_move.get()->Tick(dt);
-    m_move.get()->UpdateModel();
-    TVehicleBase::SetPlacement(&m_move.get()->m_position, &m_move.get()->m_rotation);
+    m_move.get()->fn_801BE8B0(dt);
+    m_move.get()->fn_801BDFA8();
+    TVehicleBase::vf_0x30(&m_move.get()->m_position, &m_move.get()->m_rotation);
 }
 
-void TVehicleCar::GetSeat(Vec3f *position, Vec3f *rotation) {
+void TVehicleCar::vf_0x34(Vec3f *position, Vec3f *rotation) {
     if (position != 0) {
         fn_800091D0(position, &m_move.get()->m_body.m_position);
     }
     if (rotation != 0) {
-        *rotation = m_move->GetBody()->m_rotation;
+        *rotation = m_move->fn_801B92D8()->m_rotation;
     }
 }
 
@@ -250,23 +250,23 @@ void TVehicleCar::OnGetOn() {
     m_move.get()->fn_801BEE58(2, 0);
 }
 
-void TVehicleCar::OnGetOff() {
-    TVehicleBase::OnGetOff();
+void TVehicleCar::vf_0x4C() {
+    TVehicleBase::vf_0x4C();
     m_move.get()->fn_801BEE58(1, 0);
 }
 
-void TVehicleCar::Reset() {
-    Release();
+void TVehicleCar::fn_801B91A4() {
+    fn_801B9184();
     field_0x170 = fn_8040EA90(5);
-    LoadMotion();
-    CreateModel(0);
+    fn_801B90FC();
+    fn_801B90C0(0);
 }
 
-void TVehicleCar::Release() {
+void TVehicleCar::fn_801B9184() {
     fn_801B9078();
 }
 
-void TVehicleCar::LoadMotion() {
+void TVehicleCar::fn_801B90FC() {
     void *loader = fn_800122D4();
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     if (desc.m_files[0] >= 0) {
@@ -277,20 +277,20 @@ void TVehicleCar::LoadMotion() {
     }
 }
 
-void TVehicleCar::CreateModel(int row) {
+void TVehicleCar::fn_801B90C0(int row) {
     fn_801B8E90();
     fn_801B8C68(row);
 }
 
 // fn_801B9078: destroy model
 void TVehicleCar::fn_801B9078() {
-    DestroyParts();
+    fn_801B8BB4();
     for (int i = 0; i < 3; i++) {
         fn_801B8AFC(i);
     }
 }
 
-void TVehicleCar::CreatePart(int index) {
+void TVehicleCar::fn_801B8F04(int index) {
     void *loader = fn_800122D4();
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     if (m_parts[index].m_clump == 0 && desc.m_parts[index].m_model >= 0) {
@@ -318,7 +318,7 @@ void TVehicleCar::fn_801B8E90() {
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     for (int i = 0; i < 3; i++) {
         if (desc.m_parts[i].m_enabled) {
-            CreatePart(i);
+            fn_801B8F04(i);
         }
     }
 }
@@ -357,7 +357,7 @@ void TVehicleCar::fn_801B8C68(int row) {
     }
 }
 
-void TVehicleCar::DestroyParts() {
+void TVehicleCar::fn_801B8BB4() {
     for (int i = 0; i < 3; i++) {
         if (m_parts[i].m_clump != 0) {
             if (m_parts[i].m_updater != 0) {
@@ -402,38 +402,38 @@ void TVehicleCar::fn_801B8AFC(int row) {
     }
 }
 
-static void Initialize(int kind);
-static void Finalize(int kind);
+static void fn_801B8908(int kind);
+static void fn_801B87D4(int kind);
 
 // fn_801B8AD0: initialize normal car
 static void fn_801B8AD0(void) {
-    TVehicleCarMove::Initialize(1);
-    Initialize(1);
+    TVehicleCarMove::fn_801BF7C0(1);
+    fn_801B8908(1);
 }
 
 // fn_801B8AA4: initialize open car
 static void fn_801B8AA4(void) {
-    TVehicleCarMove::Initialize(2);
-    Initialize(2);
+    TVehicleCarMove::fn_801BF7C0(2);
+    fn_801B8908(2);
 }
 
 // fn_801B8A78: initialize armed car
 static void fn_801B8A78(void) {
-    TVehicleCarMove::Initialize(3);
-    Initialize(3);
+    TVehicleCarMove::fn_801BF7C0(3);
+    fn_801B8908(3);
 }
 
 // fn_801B8A4C: initialize bike
 static void fn_801B8A4C(void) {
-    TVehicleCarMove::Initialize(4);
-    Initialize(4);
+    TVehicleCarMove::fn_801BF7C0(4);
+    fn_801B8908(4);
 }
 
 /* Loads a kind's files (name inferred). */
-static void Initialize(int kind) {
+static void fn_801B8908(int kind) {
     fn_803A953C("%s::Initialize\n", lbl_8053B948[kind - 1].desc.typeName);
     fn_801B4850(kind);
-    UnkCarResource_801B9950::GetInstance()->Load();
+    UnkCarResource_801B9950::fn_801B8828()->fn_801B98F0();
     int i;
     int part;
     int row;
@@ -454,37 +454,37 @@ static void Initialize(int kind) {
 
 // fn_801B88E4: finalize normal car
 static void fn_801B88E4(void) {
-    Finalize(1);
+    fn_801B87D4(1);
 }
 
 // fn_801B88C0: finalize open car
 static void fn_801B88C0(void) {
-    Finalize(2);
+    fn_801B87D4(2);
 }
 
 // fn_801B889C: finalize armed car
 static void fn_801B889C(void) {
-    Finalize(3);
+    fn_801B87D4(3);
 }
 
 // fn_801B8878: finalize bike
 static void fn_801B8878(void) {
-    Finalize(4);
+    fn_801B87D4(4);
 }
 
-UnkCarResource_801B9950 *UnkCarResource_801B9950::GetInstance() {
-    if (s_resource == 0) {
+UnkCarResource_801B9950 *UnkCarResource_801B9950::fn_801B8828() {
+    if (lbl_805EF840 == 0) {
         static UnkCarResource_801B9950 s_instance;
-        s_resource = &s_instance;
+        lbl_805EF840 = &s_instance;
     }
-    return s_resource;
+    return lbl_805EF840;
 }
 
-UnkCarResource_801B9950 *UnkCarResource_801B9950::s_resource;
+UnkCarResource_801B9950 *UnkCarResource_801B9950::lbl_805EF840;
 
 /* Drops a kind's files (name inferred). */
-static void Finalize(int kind) {
-    UnkCarResource_801B9950::GetInstance()->Reset();
+static void fn_801B87D4(int kind) {
+    UnkCarResource_801B9950::fn_801B8828()->fn_801B98E4();
     fn_803A953C("%s::Finalize\n", lbl_8053B948[kind - 1].desc.typeName);
 }
 

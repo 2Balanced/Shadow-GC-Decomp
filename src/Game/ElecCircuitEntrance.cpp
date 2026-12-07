@@ -131,22 +131,22 @@ class ElecCircuitEntrance : public Gadget {
   public:
     ElecCircuitEntrance(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCircuitEntrance();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the entrance under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F7D24(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and circuit id into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801F7F48(UnkPlacement_800C9CD0 *owner);
     /* Queues the handle's shape and a debug cylinder in front of the entrance (name inferred). */
-    void DrawDebugShape();
+    void fn_801F7F9C();
     /* The handle's callbacks (names inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
-    void OnColliRelease(ColliDetectArgs &args);
+    void fn_801F7E28(ColliDetectArgs &args);
+    void fn_801F7D80(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9038;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ u8 field_0x38; /* copied from the owner; the circuit id it switches (inferred) */
@@ -157,12 +157,12 @@ class ElecCircuitEntrance : public Gadget {
 SIZE_ASSERT(ElecCircuitEntrance, 0x50);
 
 /* What the collision callback passes to the per-character function (name inferred). */
-struct ElecCircuitEntranceHitContext {
+struct UnkElecCircuitEntranceHitContext_801F7ECC {
     /* 0x0 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x8 */ ElecCircuitEntrance *m_entrance;
 };
 
-const char *ElecCircuitEntrance::s_taskName = "ElecCircuitEntrance";
+const char *ElecCircuitEntrance::lbl_805E9038 = "ElecCircuitEntrance";
 
 /* The collider's rotation (radians), a quarter turn about x, built at startup. */
 static Vec3f lbl_80583B78(0.5f * lbl_805FAD38, 0.0f, 0.0f);
@@ -182,8 +182,8 @@ inline void fn_801F8040(float *x, float *z, float angle, float radius) {
 
 /* Sends hit into the circuit unless it is the remembered rider (name inferred). Defined before the
  * constructor: the original emits it after the constructor's template instances. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    ElecCircuitEntranceHitContext *context = static_cast<ElecCircuitEntranceHitContext *>(user);
+static void fn_801F888C(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkElecCircuitEntranceHitContext_801F7ECC *context = static_cast<UnkElecCircuitEntranceHitContext_801F7ECC *>(user);
 
     if (hit.get() != 0 && context != 0 && GetCharKind(hit.get()) == 1) {
         if (!context->m_entrance->m_rider.expired()) {
@@ -207,7 +207,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         if (fn_8001CDA0(fn_8001B494(), &path, context->m_entrance->m_chara.get(), &direction, &arg,
                         0, 0, 0.0f)) {
             UnkCircuitTarget_800ABCE8 target(boost::weak_ptr<CharInfo>(hit), &path, arg);
-            hit->PushCommand(new Player::ElectricCircuitCommand(target, 4, 0));
+            hit->vf_0x10(new Player::ElectricCircuitCommand(target, 4, 0));
             if (fn_8016904C(fn_800CB69C(), context->m_entrance->field_0x38) != 1) {
                 fn_801690D0(fn_800CB69C(), context->m_entrance->field_0x38, 1);
             }
@@ -217,35 +217,35 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 
 ElecCircuitEntrance::ElecCircuitEntrance(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9038;
     m_chara = fn_8015CB88(0x59, 4, "ElecCircuitEntrance");
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7A84(fn_80021B08(), m_chara, 0x40000, 10, 0, &lbl_805E07A0, &lbl_80583B78, 7.5f,
                     20.0f, 0);
     m_handle = fn_8015B8C4(collider);
     fn_800F5980(&m_handle->m_onDetect,
-                boost::bind(&ElecCircuitEntrance::OnColliDetect, this, _1));
+                boost::bind(&ElecCircuitEntrance::fn_801F7E28, this, _1));
     fn_800F5980(&m_handle->m_onRelease,
-                boost::bind(&ElecCircuitEntrance::OnColliRelease, this, _1));
+                boost::bind(&ElecCircuitEntrance::fn_801F7D80, this, _1));
     m_handle->ClearFlag2();
-    ReadPlacement(m_owner);
+    fn_801F7F48(m_owner);
 }
 
 ElecCircuitEntrance::~ElecCircuitEntrance() {}
 
-void ElecCircuitEntrance::Behave(float dt) {
+void ElecCircuitEntrance::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.px, dt);
 }
 
-void ElecCircuitEntrance::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCircuitEntrance::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801F7F48(owner);
 }
 
 void ElecCircuitEntrance::fn_800CBC1C() {
-    DrawDebugShape();
+    fn_801F7F9C();
 }
 
-void ElecCircuitEntrance::DrawDebugShape() {
+void ElecCircuitEntrance::fn_801F7F9C() {
     if (m_handle.get() != 0) {
         fn_8015BE64(m_handle.get());
 
@@ -259,21 +259,21 @@ void ElecCircuitEntrance::DrawDebugShape() {
     }
 }
 
-void ElecCircuitEntrance::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuitEntrance::fn_801F7F48(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &field_0x38);
 }
 
-void ElecCircuitEntrance::OnColliDetect(ColliDetectArgs &args) {
-    ElecCircuitEntranceHitContext context;
+void ElecCircuitEntrance::fn_801F7E28(ColliDetectArgs &args) {
+    UnkElecCircuitEntranceHitContext_801F7ECC context;
 
     context.m_chara = m_chara;
     context.m_entrance = this;
-    fn_8015AA84(args, HitCharacter, &context);
+    fn_8015AA84(args, fn_801F888C, &context);
 }
 
-void ElecCircuitEntrance::OnColliRelease(ColliDetectArgs &args) {
+void ElecCircuitEntrance::fn_801F7D80(ColliDetectArgs &args) {
     if (!m_rider.expired()) {
         boost::shared_ptr<CharInfo> rider(m_rider);
         if (rider.get() != 0) {
@@ -286,10 +286,10 @@ extern "C" void fn_801F7D7C(void) {}
 
 extern "C" void fn_801F7D78(void) {}
 
-void ElecCircuitEntrance::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuitEntrance::fn_801F7D24(UnkPlacement_800C9CD0 *owner) {
     new ElecCircuitEntrance(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80542370 = {
-    "ELEC_ENTRANCE", fn_801F7D7C, fn_801F7D78, ElecCircuitEntrance::Instantiate, 0, 0, 0x7E0, 1, 0, 10, 0,
+    "ELEC_ENTRANCE", fn_801F7D7C, fn_801F7D78, ElecCircuitEntrance::fn_801F7D24, 0, 0, 0x7E0, 1, 0, 10, 0,
 };

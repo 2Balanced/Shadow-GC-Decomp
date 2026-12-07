@@ -75,22 +75,22 @@ class GunBuilding : public Gadget {
   public:
     GunBuilding(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GunBuilding();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8032AD64(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, yaw and switch id into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8032AFD8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and yaw (name inferred). */
-    void RebuildTransform();
+    void fn_8032AF68();
     /* The attack callback: takes the attack's damage unless hit just before (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8032AED4(AttackCallbackParam &param);
     /* Breaks the debris of model part 2 off the building (name inferred). */
-    void SpawnDebris();
+    void fn_8032ADE8();
 
-    static const char *s_taskName;
+    static const char *lbl_805ED428;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -105,15 +105,15 @@ class GunBuilding : public Gadget {
 };
 SIZE_ASSERT(GunBuilding, 0x60);
 
-const char *GunBuilding::s_taskName = "GunBuilding";
+const char *GunBuilding::lbl_805ED428 = "GunBuilding";
 
 GunBuilding::GunBuilding(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ED428;
     m_chara = fn_8015CB88(0x93, 4, "GunBuilding");
     m_model = new GadgetModelInfo(1, "GUNBUILDING.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("GunBuilding", m_chara);
-    ReadPlacement(owner);
+    fn_8032AFD8(owner);
     m_target = fn_801E7128(m_chara, 0x12C00);
 
     Mtx34f matrix;
@@ -126,9 +126,9 @@ GunBuilding::GunBuilding(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &position, 0x200, 10, 0, m_chara, &lbl_805E07A0, 10.0f);
     boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(manager, m_collider);
-    fn_800C423C(manager, attack, 1, boost::bind(&GunBuilding::OnAttack, this, _1));
+    fn_800C423C(manager, attack, 1, boost::bind(&GunBuilding::fn_8032AED4, this, _1));
 
-    RebuildTransform();
+    fn_8032AF68();
     m_state = 0;
     m_hitTimer = 0.0f;
     m_health = 10.0f;
@@ -142,7 +142,7 @@ GunBuilding::~GunBuilding() {
     }
 }
 
-void GunBuilding::Behave(float dt) {
+void GunBuilding::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -156,7 +156,7 @@ void GunBuilding::Behave(float dt) {
     case 0:
         break;
     case 1:
-        SpawnDebris();
+        fn_8032ADE8();
         m_model->fn_80161880();
         m_model->fn_80162804();
         m_model->fn_80162A68(1, 0);
@@ -171,26 +171,26 @@ void GunBuilding::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8032AF68();
 }
 
-void GunBuilding::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void GunBuilding::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8032AFD8(owner);
+    fn_8032AF68();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void GunBuilding::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GunBuilding::fn_8032AFD8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_chara->m_rotation.x = m_chara->m_rotation.z = 0.0f;
     fn_800C9E60(owner, &m_switchId);
 }
 
-void GunBuilding::RebuildTransform() {
+void GunBuilding::fn_8032AF68() {
     if (m_model != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -202,7 +202,7 @@ void GunBuilding::RebuildTransform() {
     }
 }
 
-void GunBuilding::OnAttack(AttackCallbackParam &param) {
+void GunBuilding::fn_8032AED4(AttackCallbackParam &param) {
     if (m_hitTimer > 0.0f) {
         return;
     }
@@ -218,7 +218,7 @@ void GunBuilding::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void GunBuilding::SpawnDebris() {
+void GunBuilding::fn_8032ADE8() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 2);
         if (part != 0) {
@@ -239,10 +239,10 @@ extern "C" void fn_8032ADBC(void) {
 
 extern "C" void fn_8032ADB8(void) {}
 
-void GunBuilding::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GunBuilding::fn_8032AD64(UnkPlacement_800C9CD0 *owner) {
     new GunBuilding(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_8055D0CC = {
-    "GUN_BUILDING", fn_8032ADBC, fn_8032ADB8, GunBuilding::Instantiate, 0, 0, 0x89B, 1, 0, 10, 0,
+    "GUN_BUILDING", fn_8032ADBC, fn_8032ADB8, GunBuilding::fn_8032AD64, 0, 0, 0x89B, 1, 0, 10, 0,
 };

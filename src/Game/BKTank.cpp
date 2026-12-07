@@ -195,23 +195,23 @@ class SetBKTank : public PathObject {
     SetBKTank();
     virtual ~SetBKTank();
     virtual void Tick(float dt);
-    virtual void Init();
+    virtual void vf_0x10();
     virtual void vf_0x14();
-    virtual void UpdateMatrix();
-    virtual bool HasEnded();
-    virtual boost::weak_ptr<CharInfo> GetCharInfo();
+    virtual void vf_0x18();
+    virtual bool vf_0x1C();
+    virtual boost::weak_ptr<CharInfo> vf_0x20();
     virtual void vf_0x24();
     virtual void vf_0x28();
-    virtual void OnMessage(UnkPathObjectMessage *message);
+    virtual void vf_0x2C(UnkPathObjectMessage_80145BB8 *message);
 
     /* The attack collisions' callbacks. */
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8031F908(AttackCallbackParam &param);
+    void fn_8031F904(AttackCallbackParam &param);
+    void fn_8031F4A4(AttackCallbackParam &param);
     /* Breaks the model into debris. */
-    void Break();
+    void fn_8031F3A0();
     /* Moves to stage stage (0, 1) as the health drops. */
-    void ChangeStage(int stage);
+    void fn_8031EE20(int stage);
 
     /* 0x04 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x0C */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -233,11 +233,11 @@ class SetBKTank : public PathObject {
     /* 0xAA */ u8 m_fast;
     /* 0xAB */ u8 m_tooFast;
 
-    static const char *s_fileName;
+    static const char *lbl_805ED270;
 };
 SIZE_ASSERT(SetBKTank, 0xAC);
 
-const char *SetBKTank::s_fileName = "BKTANK.BIN";
+const char *SetBKTank::lbl_805ED270 = "BKTANK.BIN";
 
 static void GetMatrix(Mtx34f *matrix, SetBKTank *tank);
 
@@ -245,11 +245,11 @@ SetBKTank::SetBKTank() : m_health(350.0f) {}
 
 SetBKTank::~SetBKTank() {}
 
-void SetBKTank::Init() {
+void SetBKTank::vf_0x10() {
     m_chara = fn_8015CB88(0x91, 4, "SetBKTank");
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
     m_chara->field_0x30 = 1;
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805ED270);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     fn_8016082C(m_model.get(), 0);
@@ -258,12 +258,12 @@ void SetBKTank::Init() {
     boost::weak_ptr<CharaColliBase> collider = fn_80161614(m_model.get(), 0);
     if (!collider.expired()) {
         boost::shared_ptr<CharaColliBase> body = collider.lock();
-        body->SetAttributes(0x100000, -1);
+        body->vf_0x58(0x100000, -1);
     }
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80054DD0(collision.get(), 1, 1, 1.0f, AttackCallback(boost::bind(&SetBKTank::OnHit, this, _1)),
-                    AttackCallback(boost::bind(&SetBKTank::OnHitEnd, this, _1)));
+        fn_80054DD0(collision.get(), 1, 1, 1.0f, AttackCallback(boost::bind(&SetBKTank::fn_8031F908, this, _1)),
+                    AttackCallback(boost::bind(&SetBKTank::fn_8031F904, this, _1)));
     }
     boost::shared_ptr<CharaColliBase> body = fn_800C7DEC(
         fn_80021B08(), m_chara, 0x100000, 5, 0, &lbl_805E07A0, 56.0f);
@@ -271,11 +271,11 @@ void SetBKTank::Init() {
     m_handle->ClearFlag1();
     attack = fn_800C4374(fn_80021B08(), m_handle.get()->m_collider);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-        fn_80054DD0(collision.get(), 0, 1, 1.0f, AttackCallback(boost::bind(&SetBKTank::OnHit, this, _1)),
-                    AttackCallback(boost::bind(&SetBKTank::OnHitEnd, this, _1)));
-        fn_80096B64(collision.get(), 1, AttackCallback(boost::bind(&SetBKTank::OnAttack, this, _1)));
+        fn_80054DD0(collision.get(), 0, 1, 1.0f, AttackCallback(boost::bind(&SetBKTank::fn_8031F908, this, _1)),
+                    AttackCallback(boost::bind(&SetBKTank::fn_8031F904, this, _1)));
+        fn_80096B64(collision.get(), 1, AttackCallback(boost::bind(&SetBKTank::fn_8031F4A4, this, _1)));
     }
-    UpdateMatrix();
+    vf_0x18();
     fn_800091D0(&m_lastPosition, &m_chara->m_position);
     m_target = fn_801E7128(m_chara, 0x22C00);
     m_hitCooldown = 0.0f;
@@ -392,13 +392,13 @@ void SetBKTank::Tick(float dt) {
         break;
     case 3:
         if (m_health <= 50.0f) {
-            ChangeStage(0);
+            fn_8031EE20(0);
             m_state = 4;
         }
         break;
     case 4:
         if (m_health <= 0.0f) {
-            ChangeStage(1);
+            fn_8031EE20(1);
             m_timer = 1.5f;
             m_state = 5;
         }
@@ -492,7 +492,7 @@ void SetBKTank::Tick(float dt) {
     fn_800091D0(&m_lastPosition, &m_chara->m_position);
 }
 
-void SetBKTank::UpdateMatrix() {
+void SetBKTank::vf_0x18() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -503,7 +503,7 @@ void SetBKTank::UpdateMatrix() {
     }
 }
 
-bool SetBKTank::HasEnded() {
+bool SetBKTank::vf_0x1C() {
     return m_flags.Test(0);
 }
 
@@ -511,16 +511,16 @@ void SetBKTank::vf_0x24() {}
 
 void SetBKTank::vf_0x28() {}
 
-void SetBKTank::OnHit(AttackCallbackParam &param) {
+void SetBKTank::fn_8031F908(AttackCallbackParam &param) {
     Vec3f direction(0.0f, 1.0f, 0.0f);
     fn_800091D0(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)), &direction);
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = 1.0f;
     param.m_damage = 1.0f;
 }
 
-void SetBKTank::OnHitEnd(AttackCallbackParam &param) {}
+void SetBKTank::fn_8031F904(AttackCallbackParam &param) {}
 
-void SetBKTank::OnAttack(AttackCallbackParam &param) {
+void SetBKTank::fn_8031F4A4(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitCooldown > 0.0f) {
         return;
@@ -591,7 +591,7 @@ void SetBKTank::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void SetBKTank::Break() {
+void SetBKTank::fn_8031F3A0() {
     if (m_model.get() != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model.get(), 1);
         if (part != 0) {
@@ -607,7 +607,7 @@ void SetBKTank::Break() {
     fn_801D54F4(fn_80053164(), 0x7153, m_chara.get(), 0, 1);
 }
 
-void SetBKTank::ChangeStage(int stage) {
+void SetBKTank::fn_8031EE20(int stage) {
     switch (stage) {
     case 0: {
         m_handle.reset();
@@ -616,7 +616,7 @@ void SetBKTank::ChangeStage(int stage) {
         if (body.get() != 0) {
             boost::weak_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), body);
             if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
-                fn_80096B64(collision.get(), 1, AttackCallback(boost::bind(&SetBKTank::OnAttack, this, _1)));
+                fn_80096B64(collision.get(), 1, AttackCallback(boost::bind(&SetBKTank::fn_8031F4A4, this, _1)));
             }
         }
         fn_8034DE08(8, &m_chara->m_position, -2);
@@ -624,7 +624,7 @@ void SetBKTank::ChangeStage(int stage) {
     }
     case 1: {
         boost::shared_ptr<EffectElement> effect;
-        Break();
+        fn_8031F3A0();
         m_model->fn_801604FC();
         m_model->fn_80162804();
         effect = m_effects[7].lock();
@@ -648,7 +648,7 @@ void SetBKTank::ChangeStage(int stage) {
     }
 }
 
-void SetBKTank::OnMessage(UnkPathObjectMessage *message) {}
+void SetBKTank::vf_0x2C(UnkPathObjectMessage_80145BB8 *message) {}
 
 } // namespace BKTank
 
@@ -709,7 +709,7 @@ extern "C" void fn_8031EA54(void) {}
 
 namespace BKTank {
 
-boost::weak_ptr<CharInfo> SetBKTank::GetCharInfo() {
+boost::weak_ptr<CharInfo> SetBKTank::vf_0x20() {
     return m_chara;
 }
 

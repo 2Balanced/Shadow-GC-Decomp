@@ -101,11 +101,11 @@ class WeaponBase {
     WeaponBase(const boost::weak_ptr<CharInfo> &owner, int type, int arg);
     virtual ~WeaponBase();
     /* Places the weapon. */
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
     /* Per-frame work. */
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
     virtual float vf_0x1C();
     virtual Vec3f vf_0x20();
     virtual float vf_0x24();
@@ -114,7 +114,7 @@ class WeaponBase {
 
     /* The type, and the kind of weapon (Player::Shadow::ShadowWeapon picks its control by it;
      * names inferred). */
-    int TypeId() const {
+    int fn_8023B548() const {
         return m_type;
     }
     int Kind() const {
@@ -139,11 +139,11 @@ class WeaponGunBase : public WeaponBase {
   public:
     WeaponGunBase(const boost::weak_ptr<CharInfo> &owner, int type);
     virtual ~WeaponGunBase();
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
     /* Fires forwards, or at target from aim; both return the time until the next shot (-1 when
      * the weapon decides it itself; meaning inferred). */
-    virtual float Fire(const Vec3f *aim) = 0;
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target) = 0;
+    virtual float vf_0x30(const Vec3f *aim) = 0;
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target) = 0;
     /* Takes the aim, like the Fire slots (Player::Shadow's gun control calls it while the fire
      * button is up; behaviour inferred). */
     virtual float vf_0x38(const Vec3f *aim);
@@ -180,7 +180,7 @@ class WeaponLaserBase : public WeaponGunBase {
     }
 #endif
 
-    /* 0x3C */ Bullet::HitCallback m_hitCallback;
+    /* 0x3C */ Bullet::UnkHitCallback_80051DBC m_hitCallback;
 };
 SIZE_ASSERT(WeaponLaserBase, 0x48);
 
@@ -224,9 +224,9 @@ SIZE_ASSERT(UnkWeaponTypeInfo, 0x30);
 extern "C" {
 /* Builds the shot of a weapon from the muzzle matrix: forwards, or aimed at target (behaviour
  * inferred). */
-Weapon::ShotInfo fn_80069424(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
+Weapon::UnkShotInfo_80051D10 fn_80069424(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
                              const Vec3f *aim);
-Weapon::ShotInfo fn_80069298(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
+Weapon::UnkShotInfo_80051D10 fn_80069298(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
                              const Vec3f *aim, const Vec3f *target);
 }
 

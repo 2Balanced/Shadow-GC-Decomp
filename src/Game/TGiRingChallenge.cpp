@@ -79,10 +79,10 @@ class TGiRingChallengeImpl {
     ~TGiRingChallengeImpl();
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_801FFDCC(RednerDrawArgs &args);
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x0C */ boost::shared_ptr<TGiNumberDisplay> m_numbers[3];
 };
 
@@ -115,11 +115,11 @@ SIZE_ASSERT(TGiRingChallenge, 0x2C);
 
 TGiRingChallengeImpl::TGiRingChallengeImpl() {
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiRingChallengeImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiRingChallengeImpl::fn_801FFDCC, this, _1));
 
     RCPtr<CScene> scene;
     if (lbl_8057D6A0.m_twoPlayer) {
-        m_project = new Chao::CSD::CProject();
+        m_project = new Chao::CSD::UnkCProject_8003E808();
         fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), "CsdFiles/2P_Ring", 0));
         fn_8036D598(m_project, 0);
         scene = fn_8036D660(m_project, "Ring1P");
@@ -135,7 +135,7 @@ TGiRingChallengeImpl::TGiRingChallengeImpl() {
             fn_803659DC(scene.Get(), 0);
         }
     } else {
-        m_project = new Chao::CSD::CProject();
+        m_project = new Chao::CSD::UnkCProject_8003E808();
         fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), "CsdFiles/InfoWindow", 0));
         fn_8036D598(m_project, 0);
         scene = fn_8036D660(m_project, "Ring");
@@ -174,7 +174,7 @@ TGiRingChallengeImpl::~TGiRingChallengeImpl() {
     }
 }
 
-void TGiRingChallengeImpl::Draw(RednerDrawArgs &args) {
+void TGiRingChallengeImpl::fn_801FFDCC(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible) {
         RCPtr<CScene> scene;
         RCPtr<CNode> node;

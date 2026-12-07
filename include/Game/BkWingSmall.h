@@ -12,12 +12,12 @@
 
 /* The small wing's parameters (struct name unknown; its constructor is inline, weak copy
  * 0x80191BD0). */
-struct BkWingSmallParam : public FlyerParam {
-    BkWingSmallParam() {
-        Reset();
+struct UnkBkWingSmallParam_80191BD0 : public UnkFlyerParam_801907A8 {
+    UnkBkWingSmallParam_80191BD0() {
+        fn_801907A8();
     }
 };
-SIZE_ASSERT(BkWingSmallParam, 0x38);
+SIZE_ASSERT(UnkBkWingSmallParam_80191BD0, 0x38);
 
 /* BkWingSmallBase (class name from RTTI; vtable 0x80534694): the small wing's body. */
 class BkWingSmallBase : public FlyerCommonBase {
@@ -34,7 +34,7 @@ class BkWingSmallBase : public FlyerCommonBase {
     virtual bool vfDisp_0x44(int *command);
     virtual void vfSet_0x1C(UnkPlacement_800C9CD0 *placement);
     virtual void vfSet_0x20(UnkPlacement_800C9CD0 *placement);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x10(float dt);
     virtual void vfDisp_0x50();
@@ -48,9 +48,9 @@ class BkWingSmallBase : public FlyerCommonBase {
     virtual int vfPara_0x60() const;
 
     /* The flying speed (the AI scales its steps by it; name inferred). */
-    float GetSpeed();
+    float fn_8019166C();
 
-    /* 0x310 */ BkWingSmallParam m_params;
+    /* 0x310 */ UnkBkWingSmallParam_80191BD0 m_params;
     /* 0x348 */ float field_0x348;
 };
 
@@ -74,11 +74,11 @@ class BkWingSmall : public EnemyTemplate<BkWingSmallBase, BkWingSmallAI> {
     virtual ~BkWingSmall();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_8019128C(UnkPlacement_800C9CD0 *placement);
+    static void fn_8019130C();
+    static void fn_801912E4();
 
-    static const char *s_taskName;
+    static const char *lbl_805E7938;
 };
 SIZE_ASSERT(BkWingSmall, 0x420);
 

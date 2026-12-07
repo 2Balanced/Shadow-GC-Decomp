@@ -23,7 +23,7 @@ class ExternalCameraRequest {
                           u32 requestFlags);
     ~ExternalCameraRequest();
 
-    boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> GetMode() {
+    boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> fn_801CA8D0() {
         return m_mode;
     }
 

@@ -13,11 +13,11 @@ class TimerMission : public virtual Mission {
   public:
     TimerMission(int id, int player, float time);
     virtual ~TimerMission();
-    virtual int GetType();
-    virtual bool IsTimed() {
+    virtual int vf_0x0C();
+    virtual bool vf_0x10() {
         return true;
     }
-    virtual float GetTimeLimit() {
+    virtual float vf_0x14() {
         return m_time;
     }
     virtual void OnSave();
@@ -36,7 +36,7 @@ class TimerGoalMission : public TimerMission {
   public:
     TimerGoalMission(int id, int player, float time);
     virtual ~TimerGoalMission();
-    virtual int GetType();
+    virtual int vf_0x0C();
 };
 SIZE_ASSERT(TimerGoalMission, 0x80);
 

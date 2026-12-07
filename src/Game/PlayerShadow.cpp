@@ -74,11 +74,11 @@ SIZE_ASSERT(UnkPlayerPart_80095BD4, 0x4);
 
 /* The embedded weapons' factories (Game/EmbeddedWeapon.cpp). */
 namespace EmbeddedGun {
-shared_ptr<Weapon::WeaponGunBase> Create(const weak_ptr<CharInfo> &owner,
+shared_ptr<Weapon::WeaponGunBase> fn_8034FED4(const weak_ptr<CharInfo> &owner,
                                          const weak_ptr<PlayerBase> &player);
 }
 namespace EmbeddedBazooka {
-shared_ptr<Weapon::WeaponCannonBase> Create(const weak_ptr<CharInfo> &owner,
+shared_ptr<Weapon::WeaponCannonBase> fn_8034FD14(const weak_ptr<CharInfo> &owner,
                                             const weak_ptr<PlayerBase> &player);
 }
 
@@ -159,11 +159,11 @@ class PlayerShadow : public Player {
     virtual ~PlayerShadow();
     virtual void vf_0x30();
 
-    static shared_ptr<Player> Create(int kind);
+    static shared_ptr<Player> fn_800AE008(int kind);
 };
 SIZE_ASSERT(PlayerShadow, 0x29C);
 
-shared_ptr<Player> PlayerShadow::Create(int kind) {
+shared_ptr<Player> PlayerShadow::fn_800AE008(int kind) {
     shared_ptr<Player> shadow = shared_ptr<Player>(new PlayerShadow(kind));
     shadow->m_self = shadow;
     shadow->vf_0x30();
@@ -211,7 +211,7 @@ void PlayerShadow::vf_0x30() {
     m_target = fn_800B66A0(self);
     new Controller(m_layerTask, self);
     s32 file = fn_80078C4C(this);
-    s32 common = fn_80078C88()->GetHandle(0xC);
+    s32 common = fn_80078C88()->fn_8027AB1C(0xC);
     fn_80094088(m_rootTask, self);
     fn_800AF1D4(m_rootTask, self);
     UnkMotionFiles_800ADE78 files;
@@ -275,7 +275,7 @@ void PlayerShadow::vf_0x30() {
     }
     fn_800B10CC(m_rootTask, self, &files);
     new Attack(m_rootTask, self);
-    Shadow::ShadowWeapon::Create(m_rootTask, self);
+    Shadow::ShadowWeapon::fn_80239FB0(m_rootTask, self);
     new Effect(m_rootTask, self);
     fn_802DB814(m_rootTask, self);
     *reinterpret_cast<UnkPlayerPart_80095BD4 **>(field_0x244 + (0x248 - 0x244)) =
@@ -288,13 +288,13 @@ void PlayerShadow::vf_0x30() {
     switch (m_kind) {
     case 0x10:
     case 0x11:
-        m_weapon->GiveWeapon(EmbeddedGun::Create(option, m_self), 999);
+        m_weapon->vf_0x14(EmbeddedGun::fn_8034FED4(option, m_self), 999);
         fn_80076CA8(m_stateBits, 0x33);
         fn_80079334(this, 1);
         break;
     case 0x12:
     case 0x13:
-        m_weapon->GiveWeapon(EmbeddedBazooka::Create(option, m_self), 999);
+        m_weapon->vf_0x14(EmbeddedBazooka::fn_8034FD14(option, m_self), 999);
         fn_80076CA8(m_stateBits, 0x33);
         fn_80079334(this, 1);
         break;
@@ -305,7 +305,7 @@ void PlayerShadow::vf_0x30() {
 
 /* The file index of a character kind, asked of the file manager (name inferred; the game calls
  * fn_80078C88 for it although the index does not depend on the manager). */
-inline s32 FileIndex(CharacterFileManager *manager, int kind) {
+inline s32 FileIndex(UnkCharacterFileManager_8027A9A8 *manager, int kind) {
     return fn_8027A994(kind);
 }
 
@@ -313,18 +313,18 @@ extern "C" {
 
 /* Loads Shadow's files: the common one and his kind's (names inferred). */
 void fn_800AD3A8(int kind) {
-    fn_80078C88()->Load(0xC);
-    fn_80078C88()->Load(FileIndex(fn_80078C88(), kind));
+    fn_80078C88()->fn_8027AA78(0xC);
+    fn_80078C88()->fn_8027AA78(FileIndex(fn_80078C88(), kind));
 }
 
 void fn_800AD358(int kind) {
-    fn_80078C88()->Unload(0xC);
-    fn_80078C88()->Unload(FileIndex(fn_80078C88(), kind));
+    fn_80078C88()->fn_8027AA4C(0xC);
+    fn_80078C88()->fn_8027AA4C(FileIndex(fn_80078C88(), kind));
 }
 
 /* Creates Shadow of a kind as player index and registers him (names inferred). */
 void fn_800AD298(int kind, int index) {
-    shared_ptr<Player::Player> player = Player::PlayerShadow::Create(kind);
+    shared_ptr<Player::Player> player = Player::PlayerShadow::fn_800AE008(kind);
     reinterpret_cast<UnkCharaSlots_800AD298 *>(player.get())->vf_0x0C(index);
     fn_800A871C(fn_8006F8D0(player.get()), index);
     fn_800A8F08(fn_80074194(), player);

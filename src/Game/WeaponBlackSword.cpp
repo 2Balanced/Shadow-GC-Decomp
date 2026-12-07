@@ -38,15 +38,15 @@ class BlackSword : public WeaponStickBase {
   public:
     BlackSword(const boost::weak_ptr<CharInfo> &owner);
     virtual ~BlackSword();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void SwingHeld();
-    virtual void SwingReleased();
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
 
     /* Moves the blade to the model's tip and root, and the trail's points along it. */
-    void UpdateBlade();
+    void fn_8005D984();
     /* Ends the trail. */
     void EndTrail() {
         if (m_trail != 0) {
@@ -55,8 +55,8 @@ class BlackSword : public WeaponStickBase {
         }
     }
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_8005D93C(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_8005D8FC();
 
     /* 0x3C */ u8 m_hidden;
     /* 0x40 */ Vec3f m_lastPosition;
@@ -71,7 +71,7 @@ SIZE_ASSERT(BlackSword, 0xB0);
 static const char *s_taskName = "BlackSword";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804AD07C[] = {
     {-1, 0x2328, 0x1A, -1, 0, 0},
     {0x233C, -1, 0x1B, -1, 0, 0},
 };
@@ -80,7 +80,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F1EF8[] = {0x233C, 0x233D};
 
 // lbl_804AD0AC: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AD0AC = {s_effects, 2, lbl_805F1EF8, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804AD0AC = {lbl_804AD07C, 2, lbl_805F1EF8, 2};
 
 // lbl_804AD0BC: item effects
 static const UnkWeaponEffect_80063428 lbl_804AD0BC[] = {
@@ -101,7 +101,7 @@ inline float Span(float length) {
 }
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_8005DF90() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x1A, 0);
     fn_8006B50C(2, 0);
@@ -109,7 +109,7 @@ static void Initialize() {
     fn_8005B760(0x1F);
 }
 
-static void Finalize() {
+static void fn_8005DF60() {
     fn_803A953C("%s::Finalize\n", s_taskName);
 }
 
@@ -127,20 +127,20 @@ BlackSword::~BlackSword() {
     EndTrail();
 }
 
-void BlackSword::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void BlackSword::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
     fn_800091D0(&m_lastPosition, position);
     m_lastRotation = *rotation;
 }
 
-void BlackSword::Tick(float dt) {
-    WeaponStickBase::Tick(dt);
+void BlackSword::vf_0x10(float dt) {
+    WeaponStickBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
-    UpdateBlade();
+    fn_8005D984();
 }
 
-void BlackSword::Show() {
+void BlackSword::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
@@ -150,7 +150,7 @@ void BlackSword::Show() {
     m_hidden = false;
 }
 
-void BlackSword::Hide() {
+void BlackSword::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -160,21 +160,21 @@ void BlackSword::Hide() {
     m_hidden = true;
 }
 
-void BlackSword::SwingHeld() {
+void BlackSword::vf_0x30() {
     if (m_trail == 0 && !m_hidden) {
         UnkColor_8040D2EC color(0x80, 0, 0x60);
         m_trail = new Test::EffLocusMultiVtx(10, 7, m_points, 0, &color);
-        UpdateBlade();
+        fn_8005D984();
     }
-    WeaponStickBase::SwingHeld();
+    WeaponStickBase::vf_0x30();
 }
 
-void BlackSword::SwingReleased() {
+void BlackSword::vf_0x34() {
     EndTrail();
-    WeaponStickBase::SwingReleased();
+    WeaponStickBase::vf_0x34();
 }
 
-void BlackSword::UpdateBlade() {
+void BlackSword::fn_8005D984() {
     Vec3f tip;
     fn_800091EC(&tip, &(const Vec3f &)fn_8040FB08(m_model->fn_80063234(0)));
     Vec3f root;
@@ -211,21 +211,21 @@ void BlackSword::UpdateBlade() {
     }
 }
 
-WeaponBase *BlackSword::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+WeaponBase *BlackSword::fn_8005D93C(const boost::weak_ptr<CharInfo> &owner) {
     return new BlackSword(owner);
 }
 
-Item *BlackSword::CreateItem() {
+Item *BlackSword::fn_8005D8FC() {
     return new Item(&lbl_804AD0EC);
 }
 
 } // namespace Weapon
 
 UnkWeaponTaskInfo lbl_8051E870 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00FB0400, 0, 0,
+    s_taskName, fn_8005DF90, fn_8005DF60, 0, 0, 0x80, 0x00FB0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051E894 = {
-    s_taskName, Weapon::BlackSword::Instantiate, Weapon::BlackSword::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::BlackSword::fn_8005D93C, Weapon::BlackSword::fn_8005D8FC, 0, Span(1.0f), Span(5.0f),
     6, 3, 0x2001, 0.0f, 0.0f, 0,
 };

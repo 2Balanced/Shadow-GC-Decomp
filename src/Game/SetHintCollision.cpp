@@ -157,23 +157,23 @@ class SetHintCollision : public Gadget {
   public:
     SetHintCollision(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetHintCollision();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80207620(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void SetupCollision();
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void UpdateTarget();
-    void SetupTarget();
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80207CC4();
+    void fn_80207964(UnkPlacement_800C9CD0 *owner);
+    void fn_80207930();
+    void fn_802077A0();
+    void fn_80207678(ColliDetectArgs &args);
     /* Not called anywhere (see its definition). */
     void SetDefaultRange();
 
-    static const char *s_taskName;
+    static const char *lbl_805E92C8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -187,20 +187,20 @@ class SetHintCollision : public Gadget {
 };
 SIZE_ASSERT(SetHintCollision, 0x80);
 
-const char *SetHintCollision::s_taskName = "SetHintCollision";
+const char *SetHintCollision::lbl_805E92C8 = "SetHintCollision";
 
 SetHintCollision::SetHintCollision(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E92C8;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(0, 4, "SetHintColli");
-    SetupCollision();
-    LoadFromOwner(owner);
-    SetupTarget();
-    UpdateTarget();
+    fn_80207CC4();
+    fn_80207964(owner);
+    fn_802077A0();
+    fn_80207930();
     if (m_params.appear == 1) {
         if (m_handle.get() != 0) {
-            m_handle->m_collider->TurnOff(-1);
+            m_handle->m_collider->vf_0x10(-1);
         }
         if (m_target) {
             m_target->TurnOff();
@@ -212,7 +212,7 @@ SetHintCollision::~SetHintCollision() {
     fn_801E7108(&m_target);
 }
 
-void SetHintCollision::Behave(float dt) {
+void SetHintCollision::vf_0x10(float dt) {
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
@@ -228,7 +228,7 @@ void SetHintCollision::Behave(float dt) {
         if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
             m_state = 2;
             if (m_handle.get() != 0) {
-                m_handle->m_collider->TurnOn(-1);
+                m_handle->m_collider->vf_0x0C(-1);
             }
             if (m_target) {
                 m_target->TurnOn();
@@ -253,25 +253,25 @@ void SetHintCollision::fn_800CBC1C() {
     }
 }
 
-void SetHintCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetHintCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int form = m_params.form;
     int flag = m_params.flag;
 
-    LoadFromOwner(owner);
-    UpdateTarget();
+    fn_80207964(owner);
+    fn_80207930();
     if (form != m_params.form) {
         m_handle.reset();
-        SetupCollision();
+        fn_80207CC4();
     }
     if (flag != m_params.flag) {
-        SetupTarget();
+        fn_802077A0();
     }
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+        m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
     }
 }
 
-void SetHintCollision::SetupCollision() {
+void SetHintCollision::fn_80207CC4() {
     Vec3f size;
     fn_800091EC(&size, &Vec3f(1.0f, 1.0f, 1.0f));
     boost::shared_ptr<CharaColliBase> collider;
@@ -293,8 +293,8 @@ void SetHintCollision::SetupCollision() {
         m_chara->SetField50(0);
     }
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(m_handle.get(), boost::bind(&SetHintCollision::OnColliDetect, this, _1));
-    m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+    fn_800F5980(m_handle.get(), boost::bind(&SetHintCollision::fn_80207678, this, _1));
+    m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
 }
 
 /* Not called anywhere: the linker strips it from the game. Retail pools the parameters' default
@@ -305,7 +305,7 @@ void SetHintCollision::SetDefaultRange() {
     m_params.range = 10.0f;
 }
 
-void SetHintCollision::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetHintCollision::fn_80207964(UnkPlacement_800C9CD0 *owner) {
     if (m_chara.get() != 0) {
         fn_800C9F14(owner, &m_chara.get()->m_position);
         fn_800C9ED4(owner, &m_chara.get()->m_rotation);
@@ -316,13 +316,13 @@ void SetHintCollision::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_80014E10(&m_hintFlags.m_bits);
 }
 
-void SetHintCollision::UpdateTarget() {
+void SetHintCollision::fn_80207930() {
     if (m_target) {
         m_target->fn_800CCE38(&m_chara.get()->m_position);
     }
 }
 
-void SetHintCollision::SetupTarget() {
+void SetHintCollision::fn_802077A0() {
     m_target.reset();
     fn_80014E1C(&m_hintFlags.m_bits, 0);
     switch (m_params.flag) {
@@ -356,7 +356,7 @@ void SetHintCollision::SetupTarget() {
     }
 }
 
-void SetHintCollision::OnColliDetect(ColliDetectArgs &args) {
+void SetHintCollision::fn_80207678(ColliDetectArgs &args) {
     if (!fn_80014E34(&m_hintFlags.m_bits, 1)) {
         bool hit;
         if (fn_80014E34(&m_hintFlags.m_bits, 0)) {
@@ -386,7 +386,7 @@ void SetHintCollision::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void SetHintCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetHintCollision::fn_80207620(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetHintCollision(parent, owner);
 }
@@ -443,6 +443,6 @@ static GadgetParamDesc lbl_80543EF4[] = {
 };
 
 GadgetClassDesc lbl_805440AC = {
-    "HINT COLLISION", 0, 0, HintCollision::SetHintCollision::Instantiate, 0, 0, 0x51, 1, 0, 10,
+    "HINT COLLISION", 0, 0, HintCollision::SetHintCollision::fn_80207620, 0, 0, 0x51, 1, 0, 10,
     lbl_80543EF4,
 };

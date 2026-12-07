@@ -12,7 +12,7 @@ class AirWingModel : public BirdBase::BirdModelBase {
     AirWingModel(CharInfo *owner);
     virtual ~AirWingModel();
     /* Loads the model's resources (0x801B4204; name inferred, as for Vehicle::AirBoltModel). */
-    static void Load();
+    static void fn_801B4204();
 };
 SIZE_ASSERT(AirWingModel, 0x8);
 

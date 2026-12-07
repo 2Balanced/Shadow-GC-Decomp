@@ -66,6 +66,6 @@ PlayAction::PlayAction() {
 
 PlayAction::~PlayAction() {}
 
-void PlayAction::Execute() {}
+void PlayAction::vf_0x08() {}
 
 } // namespace StageAction

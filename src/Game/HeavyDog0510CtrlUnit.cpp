@@ -42,8 +42,8 @@ SIZE_ASSERT(UnkEffectParam_80194C1C, 0x24);
 class ThrowBomb {
   public:
     virtual ~ThrowBomb();
-    virtual void Throw(const UnkEffectParam_80194C1C &param);
-    virtual void Remove();
+    virtual void vf_0x0C(const UnkEffectParam_80194C1C &param);
+    virtual void vf_0x10();
 };
 
 extern "C" {
@@ -67,7 +67,7 @@ class HeavyDog0510CtrlUnit_FixLookCharCamera : public HeavyDog0510CtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 
     /* 0x40 */ s32 m_view; /* 0 none, 1 above, 2 level, 3 below (meanings inferred) */
 };
@@ -179,14 +179,14 @@ HeavyDog0510CtrlUnit_Bomb::HeavyDog0510CtrlUnit_Bomb(HeavyDog0510VarParam *param
     if (bomb) {
         /* A named parameter: retail reloads the bomb pointer after building it. */
         UnkEffectParam_80194C1C throwParam(position, velocity, m_owner->m_bombScale, true);
-        bomb->Throw(throwParam);
+        bomb->vf_0x0C(throwParam);
     }
 }
 
 HeavyDog0510CtrlUnit_Bomb::~HeavyDog0510CtrlUnit_Bomb() {
     boost::shared_ptr<ThrowBomb> bomb(m_bomb.lock());
     if (bomb) {
-        bomb->Remove();
+        bomb->vf_0x10();
     }
 }
 
@@ -202,7 +202,7 @@ HeavyDog0510CtrlUnit_FixLookCharCamera::HeavyDog0510CtrlUnit_FixLookCharCamera(
     : BossCtrlUnit(param), HeavyDog0510CtrlUnit(param), BossCtrlUnit_FixLookCharCamera(param),
       m_view(0) {}
 
-bool HeavyDog0510CtrlUnit_FixLookCharCamera::IsEnabled() {
+bool HeavyDog0510CtrlUnit_FixLookCharCamera::vf_0x10() {
     if (m_owner->field_0x1B0 < m_owner->field_0xB0 &&
         m_owner->m_height < m_owner->m_chara->m_position.y) {
         m_view = 0;

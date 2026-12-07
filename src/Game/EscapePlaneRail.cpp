@@ -36,23 +36,23 @@ class EscapePlaneRail : public Gadget {
   public:
     EscapePlaneRail(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~EscapePlaneRail();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802ABA94(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement, parameters and switch id (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802ABBA8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info (name inferred). */
-    void UpdateModel();
+    void fn_802ABB5C();
     /* Sinks towards the end height; true once it is there (name inferred). */
-    bool Move(float dt);
+    bool fn_802ABB18(float dt);
 
     /* The model file (name inferred). */
     // lbl_805EB980: model file
     static const char *lbl_805EB980;
-    static const char *s_taskName;
+    static const char *lbl_805EB984;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -66,20 +66,20 @@ class EscapePlaneRail : public Gadget {
 SIZE_ASSERT(EscapePlaneRail, 0x60);
 
 const char *EscapePlaneRail::lbl_805EB980 = "ESCAPEPLANERAIL.BIN";
-const char *EscapePlaneRail::s_taskName = "EscapePlaneRail";
+const char *EscapePlaneRail::lbl_805EB984 = "EscapePlaneRail";
 
 EscapePlaneRail::EscapePlaneRail(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EB984;
     m_chara = fn_8015CD90(0x81, 4);
-    ReadPlacement(owner);
+    fn_802ABBA8(owner);
     m_model = fn_8015F800(1, lbl_805EB980);
     m_model->fn_80162A68(0, 0);
-    UpdateModel();
+    fn_802ABB5C();
 }
 
 EscapePlaneRail::~EscapePlaneRail() {}
 
-void EscapePlaneRail::Behave(float dt) {
+void EscapePlaneRail::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -90,19 +90,19 @@ void EscapePlaneRail::Behave(float dt) {
         }
         break;
     case 1:
-        if (Move(dt)) {
+        if (fn_802ABB18(dt)) {
             m_state = 2;
         }
-        UpdateModel();
+        fn_802ABB5C();
         break;
     case 2:
         break;
     }
 }
 
-void EscapePlaneRail::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdateModel();
+void EscapePlaneRail::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802ABBA8(owner);
+    fn_802ABB5C();
     Vec3f start;
     fn_800091EC(&start, &m_start);
     Vec3f end;
@@ -113,7 +113,7 @@ void EscapePlaneRail::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0B58(segment, &lbl_805F06D8);
 }
 
-void EscapePlaneRail::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void EscapePlaneRail::fn_802ABBA8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -122,7 +122,7 @@ void EscapePlaneRail::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void EscapePlaneRail::UpdateModel() {
+void EscapePlaneRail::fn_802ABB5C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.get(), &matrix);
@@ -130,7 +130,7 @@ void EscapePlaneRail::UpdateModel() {
     }
 }
 
-bool EscapePlaneRail::Move(float dt) {
+bool EscapePlaneRail::fn_802ABB18(float dt) {
     float end = m_start.y - m_params.dist;
     m_chara->m_position.y -= m_params.speed * dt;
     if (m_chara->m_position.y < end) {
@@ -148,7 +148,7 @@ extern "C" void fn_802ABAF0(void) {
 
 extern "C" void fn_802ABAEC(void) {}
 
-void EscapePlaneRail::EscapePlaneRail::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void EscapePlaneRail::EscapePlaneRail::fn_802ABA94(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new EscapePlaneRail(parent, owner);
 }
@@ -160,6 +160,6 @@ static GadgetParamDesc lbl_805546A0[] = {
 };
 
 GadgetClassDesc lbl_80554718 = {
-    "PLANE RAIL", fn_802ABAF0, fn_802ABAEC, EscapePlaneRail::EscapePlaneRail::Instantiate, 0, 0, 0x13F3, 1, 0, 10,
+    "PLANE RAIL", fn_802ABAF0, fn_802ABAEC, EscapePlaneRail::EscapePlaneRail::fn_802ABA94, 0, 0, 0x13F3, 1, 0, 10,
     lbl_805546A0,
 };

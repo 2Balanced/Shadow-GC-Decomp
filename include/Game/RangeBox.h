@@ -23,33 +23,33 @@ class RangeBox : public RangeBase {
     RangeBox(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position, const Vec3f *rotation, s32 order,
              boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> owner);
 
-    virtual Vec3f GetRotation();
-    virtual RANGE_EXTENT GetExtent();
-    virtual const Vec3f *GetBaseRotation();
-    virtual s32 GetRotationOrder();
-    virtual void GetSize(float *x, float *y, float *z);
-    virtual void SetOffset(const Vec3f *offset);
-    virtual void SetBaseRotation(const Vec3f *rotation);
-    virtual void SetScale(const Vec3f *scale);
-    virtual void SetSize(float x, float y, float z);
+    virtual Vec3f vf_0x08();
+    virtual RANGE_EXTENT vf_0x0C();
+    virtual const Vec3f *vf_0x10();
+    virtual s32 vf_0x14();
+    virtual void vf_0x18(float *x, float *y, float *z);
+    virtual void vf_0x1C(const Vec3f *offset);
+    virtual void vf_0x20(const Vec3f *rotation);
+    virtual void vf_0x24(const Vec3f *scale);
+    virtual void vf_0x28(float x, float y, float z);
     virtual ~RangeBox();
     virtual bool vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkColliContact_8001FF00 *result);
-    virtual void Reset();
+    virtual void vf_0x40();
     virtual bool vf_0x48(RangeBase *other);
     virtual bool vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs);
-    virtual void Update(const Vec3f *position, const Vec3f *rotation, s32 arg);
-    virtual void SetMatrix(Mtx34f *matrix);
-    virtual void UpdateBounds();
+    virtual void vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg);
+    virtual void vf_0x54(Mtx34f *matrix);
+    virtual void vf_0x58();
     /* One of the box's twelve edges, and one of its eight corners (slots 0x60, 0x64). */
     virtual UnkDebugLine_80020A20 fn_800298BC(int index);
     virtual RANGE_EXTENT fn_80029700(int index);
 
 #ifdef RANGE_UNIT
     /* The box's matrix (inline; the game's copy is out of line, first emitted by Game/RangeBox.cpp). */
-    Mtx34f *GetMatrix() {
+    Mtx34f *fn_8002A674() {
         return MatrixOf(m_matrix);
     }
     static Mtx34f *MatrixOf(Mtx34f &matrix) {
@@ -59,11 +59,11 @@ class RangeBox : public RangeBase {
     Fn8040CopyVector3 fn_8002988C();
     void fn_8002B34C(const Vec3f *half);
     /* value clamped to [-half, half]; side says where it was (0 below, 1 inside, 2 above). */
-    float Clamp(float value, float half, s32 *side);
+    float fn_8002B2BC(float value, float half, s32 *side);
     /* The normal of the face nearest point (box space). */
     Vec3f fn_8002CD30(const Vec3f *point, const Vec3f *half);
     /* The tests in box space: a sphere, and a segment. */
-    bool HitSphere(const Vec3f *center, float radius, UnkColliContact_8001FF00 *result);
+    bool fn_8002A704(const Vec3f *center, float radius, UnkColliContact_8001FF00 *result);
     bool fn_8002CFAC(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
 #endif
 

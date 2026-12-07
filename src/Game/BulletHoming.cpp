@@ -40,7 +40,7 @@ using SonicteamUSA::System::CharaColli::CharaColliAttack;
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 using SonicteamUSA::System::CharaColli::CharaColliBaseCharInfo;
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::Bullet::BulletBase;
 using Weapon::Bullet::BulletPosition;
 using Weapon::Bullet::HitResult;
@@ -61,7 +61,7 @@ class UnkBulletModel_8005930C {
   public:
     UnkBulletModel_8005930C(int group, int id);
     ~UnkBulletModel_8005930C();
-    void Update(const BulletPosition *state);
+    void fn_800590F8(const BulletPosition *state);
 
     /* 0x0 */ void *m_clump;
     /* 0x4 */ void *m_frame;
@@ -170,7 +170,7 @@ Mtx34f fn_8040FD8C(const Vec3f *axis, float angle);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 /* A direction turned into the angles of a rotation (see Game/BulletLaser.cpp). */
 Vec3f fn_80016284(const Vec3f &direction);
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 }
 
 extern const float lbl_805FAD38; /* pi */
@@ -180,7 +180,7 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* The rotation of the angles about x and y that fn_8040F760 gives (other units call it by its
  * address). Its body calls the inline Vec3f constructor, so it stays out of line. */
-extern "C" inline Vec3f fn_800576CC(const Vec2f &angles) {
+extern "C" inline Vec3f fn_800576CC(const UnkVec2f_8000A9E8 &angles) {
     return Vec3f(angles.x, angles.y, 0.0f);
 }
 
@@ -216,9 +216,9 @@ inline float Plain(float x) {
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
     /* What a shot would hit within time seconds (Game/BulletCannon.cpp). */
-    /* 0x0C */ HitResult (*hitTest)(const ShotInfo &info, float time);
+    /* 0x0C */ HitResult (*hitTest)(const UnkShotInfo_80051D10 &info, float time);
     /* 0x10 */ float m_reach;
 };
 SIZE_ASSERT(UnkBulletType_80546018, 0x14);
@@ -247,7 +247,7 @@ struct HomingFlags {
  * (kind 4). */
 // lbl_805E3A60: turn rate
 static float lbl_805E3A60 = 40.0f;
-static float s_speed = Plain(150.0f);
+static float lbl_805EE26C = Plain(150.0f);
 // lbl_805EE270: turn accel
 static float lbl_805EE270 = 0.0f;
 // lbl_805E3A64: player turn rate
@@ -258,7 +258,7 @@ static float lbl_805EE274 = Plain(150.0f);
 static float lbl_805E3A68 = 90.0f;
 // lbl_805E3A6C: fast turn rate
 static float lbl_805E3A6C = 540.0f;
-static float s_fastSpeed = Plain(500.0f);
+static float lbl_805EE278 = Plain(500.0f);
 // lbl_805E3A70: fast turn accel
 static float lbl_805E3A70 = 90.0f;
 
@@ -285,21 +285,21 @@ static const HomingParam s_params[] = {
 
 class Homing : public BulletBase {
   public:
-    Homing(const ShotInfo &info, float reach, int type);
+    Homing(const UnkShotInfo_80051D10 &info, float reach, int type);
     virtual ~Homing();
     virtual void Tick(float dt);
 
     /* The state after dt, turned toward the target. */
-    BulletPosition Steer(const BulletPosition &state, float dt);
+    BulletPosition fn_8005751C(const BulletPosition &state, float dt);
     /* The hit effect and sound. */
-    void OnHitTarget(const HitResult &result);
+    void fn_80057164(const HitResult &result);
     /* The effect that follows the shot. */
-    void StartEffect(int kind, int effect);
-    void StopEffect();
-    void UpdateEffect();
+    void fn_800570F8(int kind, int effect);
+    void fn_80057078();
+    void fn_80056FE8();
     /* The callbacks of the attack collision. */
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_80056F98(AttackCallbackParam &param);
+    void fn_80056F10(AttackCallbackParam &param);
 
     /* 0x3C */ boost::shared_ptr<LockonTarget> m_target;
     /* 0x44 */ float m_reach;
@@ -320,7 +320,7 @@ using Weapon::Bullet::Homing;
 
 /* What a shot moving from before to after hits: while its target is locked, the target's own
  * colliders on the line, otherwise what any bullet hits (name inferred). */
-static HitResult LineTest(int kind, const boost::shared_ptr<LockonTarget> *lockon, const BulletPosition *before,
+static HitResult fn_800582AC(int kind, const boost::shared_ptr<LockonTarget> *lockon, const BulletPosition *before,
                           const BulletPosition *after, boost::shared_ptr<CharaColliAttack> *attack) {
     if (lockon->get() != 0) {
         boost::shared_ptr<Target> target = fn_80061050(lockon->get())->lock();
@@ -375,7 +375,7 @@ static HitResult LineTest(int kind, const boost::shared_ptr<LockonTarget> *locko
 namespace Weapon {
 namespace Bullet {
 
-Homing::Homing(const ShotInfo &info, float reach, int type) : BulletBase(info), m_reach(reach), m_type(type) {
+Homing::Homing(const UnkShotInfo_80051D10 &info, float reach, int type) : BulletBase(info), m_reach(reach), m_type(type) {
     m_target = info.m_target;
     if (m_target.get() != 0) {
         fn_80060E58(m_target.get(), &m_owner);
@@ -383,7 +383,7 @@ Homing::Homing(const ShotInfo &info, float reach, int type) : BulletBase(info), 
     m_flags.Reset();
     float speed;
     if (m_type == 4) {
-        speed = s_fastSpeed;
+        speed = lbl_805EE278;
         m_turnRate = lbl_805E3A6C * (lbl_805FAD38 / 180.0f);
         m_turnAccel = lbl_805E3A70 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(2);
@@ -393,7 +393,7 @@ Homing::Homing(const ShotInfo &info, float reach, int type) : BulletBase(info), 
         m_turnAccel = lbl_805E3A68 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(2);
     } else {
-        speed = s_speed;
+        speed = lbl_805EE26C;
         m_turnRate = lbl_805E3A60 * (lbl_805FAD38 / 180.0f);
         m_turnAccel = lbl_805EE270 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(1);
@@ -412,11 +412,11 @@ Homing::Homing(const ShotInfo &info, float reach, int type) : BulletBase(info), 
         m_model = 0;
     }
     m_attack = fn_8005A300(info.m_side, info.m_owner, s_params[m_type].m_damage,
-                           boost::bind(&Homing::OnHit, this, _1), boost::bind(&Homing::OnAttackEnd, this, _1));
+                           boost::bind(&Homing::fn_80056F98, this, _1), boost::bind(&Homing::fn_80056F10, this, _1));
     if (m_attack.get() != 0) {
         m_attack->m_flags |= 0x800;
     }
-    StartEffect(s_params[m_type].m_effectKind, s_params[m_type].m_effect);
+    fn_800570F8(s_params[m_type].m_effectKind, s_params[m_type].m_effect);
 }
 
 Homing::~Homing() {
@@ -426,14 +426,14 @@ Homing::~Homing() {
     if (m_attack.get() != 0) {
         fn_80053B40(&m_attack);
     }
-    StopEffect();
+    fn_80057078();
 }
 
 } // namespace Bullet
 } // namespace Weapon
 
 /* from turned toward to by at most maxAngle radians, as a unit vector (name inferred). */
-static Vec3f TurnToward(const Vec3f &from, const Vec3f &to, float maxAngle) {
+static Vec3f fn_80057894(const Vec3f &from, const Vec3f &to, float maxAngle) {
     Fn8040CopyVector3 axis(fn_8040CEE8(fn_8040CFB8(from, to)));
     if (fn_80015D68(fn_8040CF90(fn_8040CEE8(from), fn_8040CEE8(to))) < maxAngle) {
         return fn_8040CEE8(to);
@@ -446,7 +446,7 @@ static Vec3f TurnToward(const Vec3f &from, const Vec3f &to, float maxAngle) {
 namespace Weapon {
 namespace Bullet {
 
-BulletPosition Homing::Steer(const BulletPosition &state, float dt) {
+BulletPosition Homing::fn_8005751C(const BulletPosition &state, float dt) {
     BulletPosition next;
     if (m_target.get() != 0 && fn_80061110(m_target.get())) {
         boost::shared_ptr<Target> target = fn_80061050(m_target.get())->lock();
@@ -454,7 +454,7 @@ BulletPosition Homing::Steer(const BulletPosition &state, float dt) {
             Vec3f aim;
             fn_800091EC(&aim, &(const Vec3f &)target->GetPosition(state.m_position));
             AssignVector(next.m_direction,
-                         TurnToward(state.m_direction, ((VectorSubtractFn)fn_8040CD74)(&aim, &state.m_position),
+                         fn_80057894(state.m_direction, ((VectorSubtractFn)fn_8040CD74)(&aim, &state.m_position),
                                     m_turnRate * dt));
             fn_8040CE74(&next.m_direction);
             fn_8040CE38(&next.m_direction, fn_8040CF50(&state.m_direction));
@@ -471,16 +471,16 @@ BulletPosition Homing::Steer(const BulletPosition &state, float dt) {
 
 void Homing::Tick(float dt) {
     m_turnRate += m_turnAccel * dt;
-    BulletPosition next = Steer(m_state, dt);
+    BulletPosition next = fn_8005751C(m_state, dt);
     m_distance += fn_8040D1B4(&next.m_position, &m_state.m_position);
     HitResult result(false);
     if (m_flags.Test(2)) {
-        result = LineTest(m_attackKind, &m_target, &m_state, &next, &m_attack);
+        result = fn_800582AC(m_attackKind, &m_target, &m_state, &next, &m_attack);
     } else {
         result = fn_8005AFE4(m_attackKind, &m_state, &next, &m_attack);
     }
     if (result.m_hit) {
-        OnHitTarget(result);
+        fn_80057164(result);
         m_state = next;
         AssignVector(m_state.m_position, (const Vec3f &)result.m_position);
         delete this;
@@ -488,21 +488,21 @@ void Homing::Tick(float dt) {
     }
     m_state = next;
     if (m_model != 0) {
-        m_model->Update(&m_state);
+        m_model->fn_800590F8(&m_state);
     }
-    UpdateEffect();
+    fn_80056FE8();
     if (m_target.get() != 0 && fn_80061110(m_target.get())) {
         fn_800610B4(m_target.get(), &m_state);
     } else {
         m_flags.Set(1);
     }
     if (m_flags.Test(1) && m_distance >= m_reach) {
-        OnHitTarget(HitResult(false, m_state.m_position, fn_8040CEE8(m_state.m_direction), m_state.m_direction));
+        fn_80057164(HitResult(false, m_state.m_position, fn_8040CEE8(m_state.m_direction), m_state.m_direction));
         delete this;
     }
 }
 
-void Homing::OnHitTarget(const HitResult &result) {
+void Homing::fn_80057164(const HitResult &result) {
     fn_8005E32C((const Vec3f *)&result.m_position, (const Vec3f *)&result.m_normal, 0xED, m_owner);
     s32 sound = s_params[m_type].m_sound;
     if (sound >= 0) {
@@ -510,13 +510,13 @@ void Homing::OnHitTarget(const HitResult &result) {
     }
 }
 
-void Homing::StartEffect(int kind, int effect) {
+void Homing::fn_800570F8(int kind, int effect) {
     m_effect = fn_8005E374(kind, &m_state.m_position, &m_state.m_direction, effect, m_owner);
     /* A colour left unused. */
     UnkColor_8040D2EC color(200, 200, 200);
 }
 
-void Homing::StopEffect() {
+void Homing::fn_80057078() {
     boost::shared_ptr<EffectElement> effect = m_effect.lock();
     if (effect.get() != 0) {
         effect->Retire();
@@ -524,7 +524,7 @@ void Homing::StopEffect() {
     }
 }
 
-void Homing::UpdateEffect() {
+void Homing::fn_80056FE8() {
     boost::shared_ptr<EffectElement> effect = m_effect.lock();
     if (effect.get() != 0) {
         fn_80425E4C(effect.get(), &m_state.m_position);
@@ -533,13 +533,13 @@ void Homing::UpdateEffect() {
     }
 }
 
-void Homing::OnHit(AttackCallbackParam &param) {
+void Homing::fn_80056F98(AttackCallbackParam &param) {
     /* The direction and speed of the hit at 0x34 and 0x4C (meanings inferred; see Meteor.cpp). */
     AssignVector(*reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)), fn_8040CEE8(m_state.m_direction));
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = fn_8040CF50(&m_state.m_direction);
 }
 
-void Homing::OnAttackEnd(AttackCallbackParam &param) {
+void Homing::fn_80056F10(AttackCallbackParam &param) {
     /* What the attack hit at 0x8 (meaning inferred). */
     fn_800532F8(m_attack.get(), *reinterpret_cast<const boost::weak_ptr<CharaColliAttack> *>(param.field_0x8));
     /* The result of the move being tested, at 0x58 (meaning inferred). */
@@ -565,19 +565,19 @@ void Homing::OnAttackEnd(AttackCallbackParam &param) {
 } // namespace Weapon
 
 /* The types' load and release hooks (names inferred). */
-static void Initialize0() {
+static void fn_80056EE8() {
     fn_8006B50C(0x2E, 0);
 }
 
-static void Initialize1() {
+static void fn_80056EC0() {
     fn_8006B50C(0x2F, 0);
 }
 
-static void Initialize2() {
+static void fn_80056E98() {
     fn_8006B50C(0x2F, 0);
 }
 
-static void Finalize() {}
+static void fn_80056E94() {}
 
 extern const UnkBulletType_80546018 lbl_8051DD14;
 extern const UnkBulletType_80546018 lbl_8051DD28;
@@ -592,58 +592,58 @@ extern const UnkBulletType_80546018 lbl_8051DDC8;
 extern const UnkBulletType_80546018 lbl_8051DDDC;
 
 /* Fires a shot of each type (names inferred). */
-static void Create0(const ShotInfo &info) {
+static void fn_80056E4C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, 300.0f, 0);
 }
 
-static void Create1(const ShotInfo &info) {
+static void fn_80056E04(const UnkShotInfo_80051D10 &info) {
     new Homing(info, 300.0f, 1);
 }
 
-static void Create2(const ShotInfo &info) {
+static void fn_80056DBC(const UnkShotInfo_80051D10 &info) {
     new Homing(info, 300.0f, 1);
 }
 
-static void Create3(const ShotInfo &info) {
+static void fn_80056D6C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DD50.m_reach, 2);
 }
 
-static void Create4(const ShotInfo &info) {
+static void fn_80056D1C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DD64.m_reach, 2);
 }
 
-static void Create5(const ShotInfo &info) {
+static void fn_80056CCC(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DD78.m_reach, 3);
 }
 
-static void Create6(const ShotInfo &info) {
+static void fn_80056C7C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DD8C.m_reach, 4);
 }
 
-static void Create7(const ShotInfo &info) {
+static void fn_80056C2C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DDA0.m_reach, 5);
 }
 
-static void Create8(const ShotInfo &info) {
+static void fn_80056BDC(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DDB4.m_reach, 6);
 }
 
-static void Create9(const ShotInfo &info) {
+static void fn_80056B8C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DDC8.m_reach, 1);
 }
 
-static void Create10(const ShotInfo &info) {
+static void fn_80056B3C(const UnkShotInfo_80051D10 &info) {
     new Homing(info, lbl_8051DDDC.m_reach, 7);
 }
 
-const UnkBulletType_80546018 lbl_8051DD14 = {Initialize0, Finalize, Create0, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD28 = {Initialize1, Finalize, Create1, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD3C = {Initialize2, Finalize, Create2, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD50 = {0, 0, Create3, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD64 = {0, 0, Create4, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD78 = {0, 0, Create5, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DD8C = {0, 0, Create6, 0, Plain(2000.0f)};
-const UnkBulletType_80546018 lbl_8051DDA0 = {0, 0, Create7, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DDB4 = {0, 0, Create8, 0, Plain(300.0f)};
-const UnkBulletType_80546018 lbl_8051DDC8 = {0, 0, Create9, 0, Plain(1500.0f)};
-const UnkBulletType_80546018 lbl_8051DDDC = {0, 0, Create10, 0, Plain(1500.0f)};
+const UnkBulletType_80546018 lbl_8051DD14 = {fn_80056EE8, fn_80056E94, fn_80056E4C, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD28 = {fn_80056EC0, fn_80056E94, fn_80056E04, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD3C = {fn_80056E98, fn_80056E94, fn_80056DBC, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD50 = {0, 0, fn_80056D6C, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD64 = {0, 0, fn_80056D1C, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD78 = {0, 0, fn_80056CCC, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DD8C = {0, 0, fn_80056C7C, 0, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DDA0 = {0, 0, fn_80056C2C, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DDB4 = {0, 0, fn_80056BDC, 0, Plain(300.0f)};
+const UnkBulletType_80546018 lbl_8051DDC8 = {0, 0, fn_80056B8C, 0, Plain(1500.0f)};
+const UnkBulletType_80546018 lbl_8051DDDC = {0, 0, fn_80056B3C, 0, Plain(1500.0f)};

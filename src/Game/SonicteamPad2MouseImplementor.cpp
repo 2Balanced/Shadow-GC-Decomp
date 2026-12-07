@@ -14,7 +14,7 @@ class Pad2MouseImplementor : public IMouseManagerImp {
   public:
     Pad2MouseImplementor(int pad) : m_pad(pad) {}
     virtual ~Pad2MouseImplementor();
-    virtual bool Read(MouseState *mouse);
+    virtual bool vf_0x0C(UnkMouseState_8040DF10 *mouse);
 
     /* 0x4 */ int m_pad;
 };
@@ -22,7 +22,7 @@ SIZE_ASSERT(Pad2MouseImplementor, 0x8);
 
 Pad2MouseImplementor::~Pad2MouseImplementor() {}
 
-bool Pad2MouseImplementor::Read(MouseState *mouse) {
+bool Pad2MouseImplementor::vf_0x0C(UnkMouseState_8040DF10 *mouse) {
     UnkPad_8040DB6C *pad = fn_8040DB6C(fn_80009208(), m_pad);
     if (pad != 0) {
         const float scale = 4.0f;

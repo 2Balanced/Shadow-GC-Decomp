@@ -27,19 +27,19 @@ struct Args {
 /* The type of the menu's callback members: a boost::function1 member whose assignment from one is
  * an inline function of its own (class name unknown; the member, not a base, as Game/SavePointSelect.cpp
  * shows: its implicit destructor destroys the function1 as a complete object). */
-class SelectHandler {
+class UnkSelectHandler_8011806C {
   public:
-    SelectHandler &operator=(const boost::function1<void, Args &> &f) {
+    UnkSelectHandler_8011806C &operator=(const boost::function1<void, Args &> &f) {
         m_function = f;
         return *this;
     }
 
     /* Whether no function is set, and calling the function if one is (names inferred; both are
      * weak functions of Game/SavePointSelect.cpp). */
-    bool IsEmpty() const {
+    bool fn_80330FC0() const {
         return m_function.empty();
     }
-    void Call(Args &args) const {
+    void fn_80330F80(Args &args) const {
         if (!m_function.empty()) {
             m_function(args);
         }
@@ -61,10 +61,10 @@ class SavePointSelectTask : public Task {
     virtual void Tick(float dt);
 
     /* The task's name (a .sdata pointer). */
-    static const char *s_taskName;
+    static const char *lbl_805ED4C4;
 
-    /* 0x28 */ SelectHandler m_onSelect;
-    /* 0x34 */ SelectHandler m_onCancel;
+    /* 0x28 */ UnkSelectHandler_8011806C m_onSelect;
+    /* 0x34 */ UnkSelectHandler_8011806C m_onCancel;
 #ifdef GAME_SAVEPOINTSELECT_IMPL
     /* 0x40 */ boost::scoped_ptr<SavePointSelectImpl> m_impl;
     /* 0x44 */ u32 field_0x44;

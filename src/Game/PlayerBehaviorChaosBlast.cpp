@@ -136,18 +136,18 @@ class ChaosBlast : public Behavior {
     ChaosBlast(const boost::shared_ptr<PlayerBase> &player);
     virtual ~ChaosBlast();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007AC60(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007AC5C();
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_8007ACA8(MotionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E40F0;
 
     /* 0x1C */ s32 m_state; /* 0 start, 1 rising, 2 blasting, 3 landed */
     /* 0x20 */ ChaosBlastFlags m_flags;
@@ -156,7 +156,7 @@ class ChaosBlast : public Behavior {
 };
 SIZE_ASSERT(ChaosBlast, 0x2C);
 
-const char *ChaosBlast::s_name = "ChaosBlast";
+const char *ChaosBlast::lbl_805E40F0 = "ChaosBlast";
 
 /* The blast's size at its start and its end (names inferred). The game sets them in __sinit rather
  * than in .sdata, as an initializer that is not a constant expression does; the inline call
@@ -164,12 +164,12 @@ const char *ChaosBlast::s_name = "ChaosBlast";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_minScale = DynamicFloat(10.0f);
+static float lbl_805EE38C = DynamicFloat(10.0f);
 // lbl_805EE390: max scale
 static float lbl_805EE390 = DynamicFloat(200.0f);
 
 ChaosBlast::ChaosBlast(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x1C) {}
+    : Behavior(player, lbl_805E40F0, 0x1C) {}
 
 ChaosBlast::~ChaosBlast() {}
 
@@ -177,17 +177,17 @@ bool ChaosBlast::vf_0x0C(int prevId, const InitializeArgs &args) {
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x34)) {
         return true;
     }
-    m_player.get()->m_sound->StopVoice(0x1B);
+    m_player.get()->m_sound->vf_0x14(0x1B);
     return false;
 }
 
-void ChaosBlast::Enter(int prevId, const InitializeArgs &args) {
+void ChaosBlast::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     fn_80076CA8(m_player.get()->m_stateBits, 0x16);
     fn_8007939C(m_player.get(), 1);
     m_player.get()->m_motion->vf_0x10(0x24, 0.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&ChaosBlast::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&ChaosBlast::fn_8007ACA8, this, _1));
     fn_800A2D7C(reinterpret_cast<void *>(m_player.get()->field_0x23C), 0);
     fn_8040CE60(&m_player.get()->field_0x18);
     m_state = 0;
@@ -197,12 +197,12 @@ void ChaosBlast::Enter(int prevId, const InitializeArgs &args) {
     fn_80078F2C(m_player.get(), m_player.get()->field_0x54, 1);
 }
 
-void ChaosBlast::Leave(int nextId) {
+void ChaosBlast::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x16);
     fn_8007939C(m_player.get(), 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     fn_8000D534(fn_80009548(), 0);
     fn_801D3838(0);
     fn_80078F2C(m_player.get(), m_player.get()->field_0x54, 0);
@@ -212,7 +212,7 @@ void ChaosBlast::vf_0x18(CharCommand *command) {
     fn_8007C810(command);
 }
 
-void ChaosBlast::Update(float dt) {
+void ChaosBlast::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
         fn_800A27D4(reinterpret_cast<void *>(m_player.get()->field_0x23C), m_player.get(),
@@ -226,7 +226,7 @@ void ChaosBlast::Update(float dt) {
                         &m_player.get()->field_0x18, 0x45);
             fn_80076CA8(m_player.get()->m_stateBits, 0x35);
             fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 10);
-            m_scale = s_minScale;
+            m_scale = lbl_805EE38C;
             m_time = 0.0f;
             fn_8000D664(fn_80009548(), 0, -1.0f, 2.0f, 15.0f);
             fn_8016F0CC(fn_80079808()->m_score, 1, -10000);
@@ -241,7 +241,7 @@ void ChaosBlast::Update(float dt) {
         if (m_time >= 1.5f) {
             m_time = 1.5f;
         }
-        m_scale = Lerp(s_minScale, lbl_805EE390, fn_8007AF10(m_time / 1.5f, 0.75f));
+        m_scale = Lerp(lbl_805EE38C, lbl_805EE390, fn_8007AF10(m_time / 1.5f, 0.75f));
         fn_80077908(reinterpret_cast<void *>(m_player.get()->field_0x234), m_scale);
         break;
     case 3:
@@ -255,21 +255,21 @@ void ChaosBlast::Update(float dt) {
     }
 }
 
-void ChaosBlast::OnMotion(MotionEventArgs &args) {
+void ChaosBlast::fn_8007ACA8(MotionEventArgs &args) {
     if (args.m_event == 0x5000) {
         m_flags.Set(0);
     }
 }
 
-Behavior *ChaosBlast::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *ChaosBlast::fn_8007AC60(const boost::shared_ptr<PlayerBase> &player) {
     return new ChaosBlast(player);
 }
 
-void ChaosBlast::Release() {}
+void ChaosBlast::fn_8007AC5C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds ChaosBlast by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AF894 = {
-    Player::Behavior::ChaosBlast::Create, Player::Behavior::ChaosBlast::Release, 0};
+    Player::Behavior::ChaosBlast::fn_8007AC60, Player::Behavior::ChaosBlast::fn_8007AC5C, 0};

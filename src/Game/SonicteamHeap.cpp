@@ -31,7 +31,7 @@ class Heap : public IHeap {
     virtual void *Allocate(u32 size);
     virtual void *Allocate(u32 alignment, u32 size);
     virtual void *fn_8040AE10(u32 size);
-    virtual void Virtual14();
+    virtual void vf_0x14();
     virtual void Free(void *memory);
     virtual u32 fn_8040AD38();
     virtual void *fn_8040AC68(void *memory, u32 size);
@@ -51,7 +51,7 @@ struct UnkTimer_8040ABC8 {};
 extern "C" {
 UnkTimer_8040ABC8 *fn_8040AC3C(UnkTimer_8040ABC8 *timer);
 UnkTimer_8040ABC8 *fn_8040AC00(UnkTimer_8040ABC8 *timer, short free);
-TaskTime fn_8040ABC8(UnkTimer_8040ABC8 *timer);
+UnkTaskTime_8004EE64 fn_8040ABC8(UnkTimer_8040ABC8 *timer);
 }
 
 using Sonicteam::System::Heap;
@@ -131,7 +131,7 @@ void *Heap::fn_8040AE10(u32 size) {
     return memory;
 }
 
-void Heap::Virtual14() {}
+void Heap::vf_0x14() {}
 
 void Heap::Free(void *memory) {
     if (memory == 0) {
@@ -210,8 +210,8 @@ UnkTimer_8040ABC8 *fn_8040AC00(UnkTimer_8040ABC8 *timer, short free) {
     return timer;
 }
 
-TaskTime fn_8040ABC8(UnkTimer_8040ABC8 *timer) {
-    TaskTime now;
+UnkTaskTime_8004EE64 fn_8040ABC8(UnkTimer_8040ABC8 *timer) {
+    UnkTaskTime_8004EE64 now;
     now.m_value = (u32)OSGetTick();
-    return TaskTime(now);
+    return UnkTaskTime_8004EE64(now);
 }

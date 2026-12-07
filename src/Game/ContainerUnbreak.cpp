@@ -80,21 +80,21 @@ class ContainerUnbreak : public Gadget {
   public:
     ContainerUnbreak(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ContainerUnbreak();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the container under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800FBD94(UnkPlacement_800C9CD0 *owner);
 
     /* The character info's command callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_800FBE14(CharCommand &command);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_800FBE74();
     /* Copies the owner's position, rotation and parameter, raised by 10 (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800FBEE0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E55D0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -106,29 +106,29 @@ class ContainerUnbreak : public Gadget {
 };
 SIZE_ASSERT(ContainerUnbreak, 0x58);
 
-const char *ContainerUnbreak::s_taskName = "ContainerUnbreak";
+const char *ContainerUnbreak::lbl_805E55D0 = "ContainerUnbreak";
 
 ContainerUnbreak::ContainerUnbreak(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E55D0;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(4, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&GetCommandHandler(m_chara.get())->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ContainerUnbreak::OnCommand, this, _1)));
+                    boost::bind(&ContainerUnbreak::fn_800FBE14, this, _1)));
     m_model = fn_8015F9D8(0, 0xCD);
     m_kind = m_params.kind;
     m_model->fn_80162A68(m_kind, 1);
     m_model->fn_80161F08("col", m_chara);
     m_state = 0;
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800FBEE0(m_owner);
+    fn_800FBE74();
 }
 
 ContainerUnbreak::~ContainerUnbreak() {}
 
-void ContainerUnbreak::Behave(float dt) {
+void ContainerUnbreak::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -160,23 +160,23 @@ void ContainerUnbreak::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_800FBE74();
 }
 
-void ContainerUnbreak::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void ContainerUnbreak::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800FBEE0(owner);
     if (m_model.get() != 0) {
         if (m_params.kind != m_kind) {
             m_kind = fn_801625D8(m_model.get(), m_params.kind, 0);
             m_params.kind = m_kind;
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
-        RebuildTransform();
+        fn_800FBE74();
         m_model->fn_8016108C();
     }
 }
 
-void ContainerUnbreak::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void ContainerUnbreak::fn_800FBEE0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -184,7 +184,7 @@ void ContainerUnbreak::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void ContainerUnbreak::RebuildTransform() {
+void ContainerUnbreak::fn_800FBE74() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -195,7 +195,7 @@ void ContainerUnbreak::RebuildTransform() {
     }
 }
 
-void ContainerUnbreak::OnCommand(CharCommand &command) {
+void ContainerUnbreak::fn_800FBE14(CharCommand &command) {
     switch (GetCommandType(command)) {
     case 0x17:
         if (static_cast<SetTransparentCommand &>(command).m_alpha < 1.0f) {
@@ -219,7 +219,7 @@ extern "C" void fn_800FBDEC(void) {
 
 extern "C" void fn_800FBDE8(void) {}
 
-void Container::ContainerUnbreak::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Container::ContainerUnbreak::fn_800FBD94(UnkPlacement_800C9CD0 *owner) {
     new ContainerUnbreak(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -229,6 +229,6 @@ static GadgetParamDesc lbl_80525754[] = {
 };
 
 GadgetClassDesc lbl_805257A4 = {
-    "UNBRK_CONTAINER", fn_800FBDEC, fn_800FBDE8, Container::ContainerUnbreak::Instantiate, 0, 0, 0xB, 1,
+    "UNBRK_CONTAINER", fn_800FBDEC, fn_800FBDE8, Container::ContainerUnbreak::fn_800FBD94, 0, 0, 0xB, 1,
     0, 10, lbl_80525754,
 };

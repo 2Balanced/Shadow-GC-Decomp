@@ -130,20 +130,20 @@ class Fall : public Behavior {
     Fall(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Fall();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800805E0(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800805DC();
 
     void fn_80080784();
-    void StartEffect();
-    void StopEffect();
+    void fn_800806D0();
+    void fn_80080628();
 
-    static const char *s_name;
+    static const char *lbl_805E41F0;
 
     /* 0x1C */ float m_wait; /* until the next look for an edge */
     /* 0x20 */ boost::weak_ptr<EffectElement> m_effect;
@@ -152,7 +152,7 @@ class Fall : public Behavior {
 };
 SIZE_ASSERT(Fall, 0x60);
 
-const char *Fall::s_name = "Fall";
+const char *Fall::lbl_805E41F0 = "Fall";
 
 /* The range an edge is looked for in (names inferred). The game sets them in __sinit rather than in
  * .sdata, as an initializer that is not a constant expression does; the inline call reproduces
@@ -165,7 +165,7 @@ static float lbl_805EE3E8 = DynamicFloat(6.0f);
 // lbl_805EE3EC: edge up
 static float lbl_805EE3EC = DynamicFloat(3.0f);
 
-Fall::Fall(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 2) {}
+Fall::Fall(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E41F0, 2) {}
 
 Fall::~Fall() {}
 
@@ -173,7 +173,7 @@ bool Fall::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Fall::Enter(int prevId, const InitializeArgs &args) {
+void Fall::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_80014E1C(&m_player.get()->m_flags, 3);
@@ -183,19 +183,19 @@ void Fall::Enter(int prevId, const InitializeArgs &args) {
     case 9:
         fn_80014E1C(&m_player.get()->m_flags, 2);
         fn_80014E1C(&m_player.get()->m_flags, 6);
-        StartEffect();
+        fn_800806D0();
         break;
     case 5:
         fn_80014E1C(&m_player.get()->m_flags, 6);
         m_wait = 0.0f;
         if (!fn_8006CD78(m_player.get()->m_stateBits, 0x1E)) {
             fn_80014E1C(&m_player.get()->m_flags, 2);
-            StartEffect();
+            fn_800806D0();
         }
         break;
     case 6:
         m_wait = 0.0f;
-        StartEffect();
+        fn_800806D0();
         break;
     case 0x1D:
         m_block = fn_8003A154(&m_player.get()->m_position);
@@ -206,8 +206,8 @@ void Fall::Enter(int prevId, const InitializeArgs &args) {
     }
 }
 
-void Fall::Leave(int nextId) {
-    StopEffect();
+void Fall::vf_0x14(int nextId) {
+    fn_80080628();
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_8006127C(&m_player.get()->m_flags, 3);
     fn_8006127C(&m_player.get()->m_flags, 7);
@@ -217,7 +217,7 @@ void Fall::Leave(int nextId) {
 
 void Fall::vf_0x18(CharCommand *command) {}
 
-void Fall::Update(float dt) {
+void Fall::vf_0x1C(float dt) {
     AddVector(m_player->field_0x24,
               fn_800091A4(&FieldsOf(m_player.operator->())->field_0xB8, 220.0f));
     if (m_block.get() == 0 ||
@@ -247,7 +247,7 @@ void Fall::Update(float dt) {
         }
     }
     if (!m_effect.expired()) {
-        if (m_player.get()->IsWeaponHidden()) {
+        if (m_player.get()->vf_0x3C()) {
             m_effect.lock()->Hide();
         } else {
             m_effect.lock()->Show();
@@ -279,7 +279,7 @@ void Fall::fn_80080784() {
                           &(const Mtx34f &)fn_8040B1B0(fn_8000AB90(-90.0f))));
 }
 
-void Fall::StartEffect() {
+void Fall::fn_800806D0() {
     if (lbl_804F1834[FieldsOf(m_player.get())->m_kind].m_hasFallEffect) {
         fn_80076CA8(m_player.get()->m_stateBits, 0x35);
         fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 4);
@@ -289,7 +289,7 @@ void Fall::StartEffect() {
     }
 }
 
-void Fall::StopEffect() {
+void Fall::fn_80080628() {
     if (lbl_804F1834[FieldsOf(m_player.get())->m_kind].m_hasFallEffect) {
         fn_80076CC8(m_player.get()->m_stateBits, 0x35);
         fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
@@ -300,15 +300,15 @@ void Fall::StopEffect() {
     }
 }
 
-Behavior *Fall::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Fall::fn_800805E0(const boost::shared_ptr<PlayerBase> &player) {
     return new Fall(player);
 }
 
-void Fall::Release() {}
+void Fall::fn_800805DC() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Fall by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFDD0 = {
-    Player::Behavior::Fall::Create, Player::Behavior::Fall::Release, 0};
+    Player::Behavior::Fall::fn_800805E0, Player::Behavior::Fall::fn_800805DC, 0};

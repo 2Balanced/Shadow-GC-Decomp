@@ -37,9 +37,9 @@ class Watcher {
   public:
     /* True when target is to be ignored: already watched, gone, or no slot is free; otherwise
      * starts watching it and returns false. */
-    bool Check(const boost::weak_ptr<CharInfo> &target);
+    bool fn_801697CC(const boost::weak_ptr<CharInfo> &target);
     /* Counts the cooldowns down by dt. */
-    void Update(float dt);
+    void fn_801697F0(float dt);
 #ifdef GADGET_UTILITY_WATCHER_MEMBERS
     /* The members, seen only by Game/GadgetUtility.cpp: boost::scoped_ptr is a template the other
      * units must not see (it would renumber their @N locals). */

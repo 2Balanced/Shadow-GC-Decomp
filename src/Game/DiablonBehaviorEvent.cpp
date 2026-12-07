@@ -125,7 +125,7 @@ inline float Coord(float value) {
 }
 
 /* The boss's events (name inferred). */
-static const EventInfo s_events[3] = {
+static const EventInfo lbl_805584D4[3] = {
     {0.0f,
      {Coord(0.0f), Coord(0.0f), Coord(0.0f)},
      {Coord(0.0f), Coord(5.0f), Coord(60.0f)},
@@ -153,27 +153,27 @@ class Event : public BehaviorBase {
   public:
     Event(const boost::shared_ptr<Diablon> &owner);
     virtual ~Event();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
     /* Whether the second character is still there (name inferred). */
     bool fn_802D49D0();
     /* The hints and requests made as the event starts and ends (names inferred). */
-    void StartEvent();
-    void EndEvent();
+    void fn_802D4768();
+    void fn_802D466C();
     /* Starts the event's camera path (name inferred). */
-    void StartCamera();
-    void OnSwitch(CameraModeUser::SwitchEventArgs &args);
-    void OnUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_802D41A0();
+    void fn_802D3BCC(CameraModeUser::SwitchEventArgs &args);
+    void fn_802D3BAC(CameraModeUser::UpdateEventArgs &args);
     /* Places the camera mode on the path (name inferred). */
-    void Apply();
+    void fn_802D3ADC();
     /* Places the boss, the second character and the player (name inferred). */
     void fn_802D3934();
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_802D377C(const boost::shared_ptr<Diablon> &owner);
+    static void fn_802D3778(void *executer);
+    static void fn_802D3774(void *executer);
 
     /* 0x14 */ boost::weak_ptr<PJSCamera::ExternalCameraRequest> m_handle;
     /* 0x1C */ boost::shared_ptr<CameraModeUser> m_mode;
@@ -194,17 +194,17 @@ Event::Event(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Eve
 
 Event::~Event() {}
 
-void Event::Begin(int previous, const InitializeArgs &args) {
+void Event::vf_0x0C(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(7);
     m_owner->m_flags.Set(8);
     m_event = static_cast<const InitializeArgsEvent &>(args).m_event;
     fn_80014E10(&m_flags);
-    StartEvent();
-    m_delay = s_events[m_event].m_delay;
+    fn_802D4768();
+    m_delay = lbl_805584D4[m_event].m_delay;
     m_state = 0;
 }
 
-void Event::End(int next) {
+void Event::vf_0x10(int next) {
     m_owner->m_flags.Reset(7);
     m_owner->m_flags.Reset(8);
     fn_801CEAD4(&m_handle);
@@ -226,8 +226,8 @@ void Event::Tick(float dt) {
             fn_80175EEC(fn_80074470(), 4, 0);
             fn_80014E1C(&m_flags, 0);
             fn_802D3934();
-            fn_802D9E4C(m_owner->m_executer, Parts::Action(s_events[m_event].m_action));
-            StartCamera();
+            fn_802D9E4C(m_owner->m_executer, Parts::Action(lbl_805584D4[m_event].m_action));
+            fn_802D41A0();
             m_state++;
         }
         break;
@@ -239,9 +239,9 @@ void Event::Tick(float dt) {
             fn_80175EEC(fn_80074470(), 6, 0);
         }
         if (m_data == 0 || fn_80011B7C(m_data, &m_time, &m_step) != 0) {
-            EndEvent();
-            if (s_events[m_event].m_next != 0) {
-                fn_802D9ED8(m_owner->m_executer, InitializeArgs(s_events[m_event].m_next));
+            fn_802D466C();
+            if (lbl_805584D4[m_event].m_next != 0) {
+                fn_802D9ED8(m_owner->m_executer, InitializeArgs(lbl_805584D4[m_event].m_next));
             }
         }
         break;
@@ -254,7 +254,7 @@ bool Event::fn_802D49D0() {
 }
 
 
-void Event::StartEvent() {
+void Event::fn_802D4768() {
     UnkHintManager_801FB180 *hint = fn_80109D64();
     switch (m_event) {
     case 0:
@@ -265,7 +265,7 @@ void Event::StartEvent() {
         m_owner->m_flags.Set(0);
         boost::shared_ptr<CharInfo> other = m_owner->field_0x78.lock();
         if (other.get() != 0) {
-            other->PushCommand(new ToUnderCommand());
+            other->vf_0x10(new ToUnderCommand());
         }
         break;
     }
@@ -284,7 +284,7 @@ void Event::StartEvent() {
     }
 }
 
-void Event::EndEvent() {
+void Event::fn_802D466C() {
     UnkHintManager_801FB180 *hint = fn_80109D64();
     switch (m_event) {
     case 0:
@@ -308,20 +308,20 @@ void Event::EndEvent() {
     }
 }
 
-void Event::StartCamera() {
+void Event::fn_802D41A0() {
     void *loader = fn_800122D4();
     int slot = m_owner->m_cameraSlot;
-    int camera = s_events[m_event].m_camera;
+    int camera = lbl_805584D4[m_event].m_camera;
     if (camera >= 0) {
         m_data = fn_80012510(loader, slot, camera);
         m_mode = fn_80009704(0, 0);
         if (m_mode.get() != 0) {
             fn_800A6A24(&m_mode.get()->m_onSwitch,
                         &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                            boost::bind(&Event::OnSwitch, this, _1)));
+                            boost::bind(&Event::fn_802D3BCC, this, _1)));
             fn_800A673C(&m_mode.get()->m_onUpdate,
                         &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                            boost::bind(&Event::OnUpdate, this, _1)));
+                            boost::bind(&Event::fn_802D3BAC, this, _1)));
         }
         if (m_data != 0) {
             m_time = m_data->m_startTime;
@@ -330,15 +330,15 @@ void Event::StartCamera() {
     }
 }
 
-void Event::OnSwitch(CameraModeUser::SwitchEventArgs &args) {
-    Apply();
+void Event::fn_802D3BCC(CameraModeUser::SwitchEventArgs &args) {
+    fn_802D3ADC();
 }
 
-void Event::OnUpdate(CameraModeUser::UpdateEventArgs &args) {
-    Apply();
+void Event::fn_802D3BAC(CameraModeUser::UpdateEventArgs &args) {
+    fn_802D3ADC();
 }
 
-void Event::Apply() {
+void Event::fn_802D3ADC() {
     if (m_data != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -351,7 +351,7 @@ void Event::Apply() {
 
 // fn_802D3934: place characters
 void Event::fn_802D3934() {
-    const EventInfo &info = s_events[m_event];
+    const EventInfo &info = lbl_805584D4[m_event];
     m_owner->m_position.x = info.m_bossPosition.x;
     m_owner->m_position.y = info.m_bossPosition.y;
     m_owner->m_position.z = info.m_bossPosition.z;
@@ -371,18 +371,18 @@ void Event::fn_802D3934() {
     }
 }
 
-boost::shared_ptr<BehaviorBase> Event::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Event::fn_802D377C(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Event(owner));
 }
 
-void Event::Setup(void *executer) {}
+void Event::fn_802D3778(void *executer) {}
 
-void Event::Teardown(void *executer) {}
+void Event::fn_802D3774(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
 // lbl_805015B4: event info
 extern const Info lbl_805015B4;
-const Info lbl_805015B4 = {Event::Instantiate, Event::Setup, Event::Teardown};
+const Info lbl_805015B4 = {Event::fn_802D377C, Event::fn_802D3778, Event::fn_802D3774};
 
 } // namespace Behavior
 } // namespace Diablon

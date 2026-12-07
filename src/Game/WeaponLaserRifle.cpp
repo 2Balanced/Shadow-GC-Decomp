@@ -12,7 +12,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -24,7 +24,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred): fires bullet type type with info, and runs its
  * set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo *info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 *info);
 void fn_80051CC8(int type);
 void fn_80051C80(int type);
 /* Sets up the pick-up item of weapon type type (behaviour inferred). */
@@ -52,21 +52,21 @@ class LaserRifle : public Weapon::WeaponLaserBase {
   public:
     LaserRifle(const boost::weak_ptr<CharInfo> &owner, const UnkWeaponEffectSet_80063428 *effects);
     virtual ~LaserRifle();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Fires the bullet of info (name inferred). */
-    float Shoot(ShotInfo &info);
+    float fn_802216A8(UnkShotInfo_80051D10 &info);
     /* Plays the firing sound and muzzle flash (name inferred). */
-    void PlayFireEffect();
+    void fn_8022160C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E99B0;
 };
 SIZE_ASSERT(LaserRifle, 0x48);
 
-const char *LaserRifle::s_taskName = "LaserRifle";
+const char *LaserRifle::lbl_805E99B0 = "LaserRifle";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
 static const UnkWeaponEffect_80063428 lbl_804F0BF4[] = {
@@ -95,36 +95,36 @@ LaserRifle::~LaserRifle() {
     delete m_model;
 }
 
-void LaserRifle::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void LaserRifle::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void LaserRifle::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void LaserRifle::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float LaserRifle::Fire(const Vec3f *aim) {
-    ShotInfo info = fn_80069424(this, m_model->fn_80063234(0), aim);
+float LaserRifle::vf_0x30(const Vec3f *aim) {
+    UnkShotInfo_80051D10 info = fn_80069424(this, m_model->fn_80063234(0), aim);
     info.m_callback = m_hitCallback;
-    return Shoot(info);
+    return fn_802216A8(info);
 }
 
-float LaserRifle::FireAt(const Vec3f *aim, const Vec3f *target) {
-    ShotInfo info = fn_80069298(this, m_model->fn_80063234(0), aim, target);
+float LaserRifle::vf_0x34(const Vec3f *aim, const Vec3f *target) {
+    UnkShotInfo_80051D10 info = fn_80069298(this, m_model->fn_80063234(0), aim, target);
     info.m_callback = m_hitCallback;
-    return Shoot(info);
+    return fn_802216A8(info);
 }
 
-float LaserRifle::Shoot(ShotInfo &info) {
+float LaserRifle::fn_802216A8(UnkShotInfo_80051D10 &info) {
     fn_80051C34(0x19, &info);
-    PlayFireEffect();
+    fn_8022160C();
     fn_8005EB94(1);
     return -1.0f;
 }
 
-void LaserRifle::PlayFireEffect() {
+void LaserRifle::fn_8022160C() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -135,8 +135,8 @@ void LaserRifle::PlayFireEffect() {
 } // namespace
 
 /* Sets up and cleans up the weapon type (names inferred). */
-static void Initialize() {
-    fn_803A953C("%s::Initialize\n", LaserRifle::s_taskName);
+static void fn_802215A8() {
+    fn_803A953C("%s::Initialize\n", LaserRifle::lbl_805E99B0);
     fn_8006B50C(0x3E, 0);
     fn_8006B50C(0x3F, 0);
     fn_8006B50C(0x40, 0);
@@ -144,25 +144,25 @@ static void Initialize() {
     fn_8005B760(0x19);
 }
 
-static void Finalize() {
-    fn_803A953C("%s::Finalize\n", LaserRifle::s_taskName);
+static void fn_80221570() {
+    fn_803A953C("%s::Finalize\n", LaserRifle::lbl_805E99B0);
     fn_80051C80(0x19);
 }
 
 /* Creates the weapon, and its pick-up item (names inferred). */
-static Weapon::WeaponBase *CreateWeapon(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80221520(const boost::weak_ptr<CharInfo> &owner) {
     return new LaserRifle(owner, &lbl_804F0C3C);
 }
 
-static Weapon::Item *CreateItem() {
+static Weapon::Item *fn_802214E0() {
     return new Weapon::Item(&lbl_804F0C94);
 }
 
 UnkWeaponTaskInfo lbl_80546140 = {
-    LaserRifle::s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00F10400, 0, 0,
+    LaserRifle::lbl_805E99B0, fn_802215A8, fn_80221570, 0, 0, 0x80, 0x00F10400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_80546164 = {
-    LaserRifle::s_taskName, CreateWeapon, CreateItem, 0, Plain(1.0f), Plain(5.0f), 0x14, 1, 0x2002,
+    LaserRifle::lbl_805E99B0, fn_80221520, fn_802214E0, 0, Plain(1.0f), Plain(5.0f), 0x14, 1, 0x2002,
     0.5f, 0.4f, 0,
 };

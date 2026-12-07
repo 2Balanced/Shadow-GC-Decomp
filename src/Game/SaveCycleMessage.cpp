@@ -325,7 +325,7 @@ static RwRGBA lbl_805EC6E8 = {0xFF, 0xFF, 0x00, 0xFF};
 static RwRGBA lbl_805EC6EC = {0x00, 0x00, 0x00, 0xA0};
 // lbl_805EC6F0: window color
 static RwRGBA lbl_805EC6F0 = {0x00, 0x00, 0x50, 0xDC};
-static RwRGBA s_frameColor = {0x10, 0x10, 0x80, 0xDC};
+static RwRGBA lbl_805EC6F4 = {0x10, 0x10, 0x80, 0xDC};
 // lbl_805EC6F8: shade color
 static RwRGBA lbl_805EC6F8 = {0x00, 0x00, 0x10, 0xDC};
 // lbl_805EC6FC: light color
@@ -671,10 +671,10 @@ void UnkSaveMessage_802E5B74::fn_802E4C58() const {
         {inner = Inset(left), top, width - 8, 4},
         {inner, top + height - 4, width - 8, 4},
     };
-    fn_800396D0(&frame[0], &s_frameColor, 0);
-    fn_800396D0(&frame[1], &s_frameColor, 0);
-    fn_800396D0(&frame[2], &s_frameColor, 0);
-    fn_800396D0(&frame[3], &s_frameColor, 0);
+    fn_800396D0(&frame[0], &lbl_805EC6F4, 0);
+    fn_800396D0(&frame[1], &lbl_805EC6F4, 0);
+    fn_800396D0(&frame[2], &lbl_805EC6F4, 0);
+    fn_800396D0(&frame[3], &lbl_805EC6F4, 0);
     u32 points[5][2] = {
         {window.x - 1, window.y + window.h},
         {window.x - 1, window.y - 1},

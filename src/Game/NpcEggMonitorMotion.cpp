@@ -97,11 +97,11 @@ class MotionImpl : public NpcMotion {
     virtual void Tick(float dt);
     virtual void vf_0x10(int motion, float blendTime);
     virtual void vf_0x14(UnkClumpList_8006CAE4 *list);
-    virtual void Show();
-    virtual void Hide();
-    virtual void Load();
+    virtual void vf_0x3C();
+    virtual void vf_0x40();
+    virtual void vf_0x44();
 
-    static NpcMotion *Create(Task *parent, const boost::shared_ptr<Npc> &npc);
+    static NpcMotion *fn_801FD67C(Task *parent, const boost::shared_ptr<Npc> &npc);
 
     /* Destroys the parts (name inferred). */
     void fn_8017079C() {
@@ -111,9 +111,9 @@ class MotionImpl : public NpcMotion {
         }
     }
 
-    void Run(float dt);
-    void StartMotion();
-    void WaitForPlayer();
+    void fn_801FDA7C(float dt);
+    void fn_801FDA20();
+    void fn_801FD944();
 
     /* 0x460 */ s32 m_state; /* 0: waiting for the model resource, 1: running */
     /* 0x464 */ void (MotionImpl::*m_before)();
@@ -123,26 +123,26 @@ class MotionImpl : public NpcMotion {
 SIZE_ASSERT(MotionImpl, 0x490);
 
 /* The model's parts and the skeleton nodes (all the motion's own). */
-static const int s_parts[5] = {5, 6, 7, 8, 9};
-static const int s_nodes[14] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+static const int lbl_804EC0EC[5] = {5, 6, 7, 8, 9};
+static const int lbl_804EC100[14] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
-static MotionSteps s_steps = {&MotionImpl::StartMotion, &MotionImpl::WaitForPlayer};
+static MotionSteps lbl_805427F4 = {&MotionImpl::fn_801FDA20, &MotionImpl::fn_801FD944};
 
-static const MotionEntry s_motions[] = {
-    {0, 1, -1, 0, &s_steps},
-    {1, 1, -1, 0, &s_steps},
-    {0x2E, 2, -1, 0, &s_steps},
+static const MotionEntry lbl_804EC138[] = {
+    {0, 1, -1, 0, &lbl_805427F4},
+    {1, 1, -1, 0, &lbl_805427F4},
+    {0x2E, 2, -1, 0, &lbl_805427F4},
     {0x30, 0, 0, 0, 0},
 };
 
 /* The table's entry of motion (the first if it has none; name inferred). */
 inline const MotionEntry *fn_80367148(int motion) {
-    for (const MotionEntry *entry = s_motions; entry->m_motion < 0x30; entry++) {
+    for (const MotionEntry *entry = lbl_804EC138; entry->m_motion < 0x30; entry++) {
         if (entry->m_motion == motion) {
             return entry;
         }
     }
-    return s_motions;
+    return lbl_804EC138;
 }
 
 MotionImpl::~MotionImpl() {
@@ -157,12 +157,12 @@ void MotionImpl::Tick(float dt) {
     PlayerMotion::Tick(dt);
     switch (m_state) {
     case 0:
-        if (LoadWhenReady()) {
+        if (fn_801FD3F0()) {
             m_state = 1;
         }
         break;
     case 1:
-        Run(dt);
+        fn_801FDA7C(dt);
         break;
     }
 }
@@ -199,10 +199,10 @@ void MotionImpl::vf_0x14(UnkClumpList_8006CAE4 *list) {
     }
 }
 
-void MotionImpl::Run(float dt) {
+void MotionImpl::fn_801FDA7C(float dt) {
     fn_8006127C(&m_flags, 2);
-    UpdateVisibility();
-    if (m_npc.get()->IsWeaponHidden()) {
+    fn_801FD4AC();
+    if (m_npc.get()->vf_0x3C()) {
         return;
     }
     if (m_work) {
@@ -235,7 +235,7 @@ void MotionImpl::Run(float dt) {
         }
     }
     fn_80079860(m_npc.get());
-    if (!m_npc.get()->IsWeaponHidden()) {
+    if (!m_npc.get()->vf_0x3C()) {
         fn_803563D0(reinterpret_cast<UnkNpcMotionFields_801FD130 *>(m_npc.get())->m_shadow, 2.0f);
     }
     for (int i = 0; i < 5; i++) {
@@ -245,7 +245,7 @@ void MotionImpl::Run(float dt) {
     }
 }
 
-void MotionImpl::StartMotion() {
+void MotionImpl::fn_801FDA20() {
     switch (m_step) {
     case 0:
         if (m_playingMotion == m_nextMotion) {
@@ -256,7 +256,7 @@ void MotionImpl::StartMotion() {
     }
 }
 
-void MotionImpl::WaitForPlayer() {
+void MotionImpl::fn_801FD944() {
     switch (m_step) {
     case 1:
         const MotionEntry *entry = fn_80367148(m_motionId);
@@ -273,7 +273,7 @@ void MotionImpl::WaitForPlayer() {
     }
 }
 
-void MotionImpl::Show() {
+void MotionImpl::vf_0x3C() {
     if (fn_80014E34(&m_flags, 3)) {
         fn_8006127C(&m_flags, 3);
         for (int i = 0; i < 5; i++) {
@@ -284,7 +284,7 @@ void MotionImpl::Show() {
     }
 }
 
-void MotionImpl::Hide() {
+void MotionImpl::vf_0x40() {
     if (!fn_80014E34(&m_flags, 3)) {
         fn_80014E1C(&m_flags, 3);
         for (int i = 0; i < 5; i++) {
@@ -295,19 +295,19 @@ void MotionImpl::Hide() {
     }
 }
 
-void MotionImpl::Load() {
+void MotionImpl::vf_0x44() {
     void *loader = fn_800122D4();
     void *model = fn_80078C4C(m_npc.get());
     void *data = fn_80012684(loader, model, 0xB);
     m_motionBase = fn_80012608(loader, model, 0xC);
     m_work = fn_8041B908(data, 2);
     for (int i = 0; i < 5; i++) {
-        m_parts[i] = CreatePart(m_npc, m_work, model, s_parts[i]);
+        m_parts[i] = fn_801FD030(m_npc, m_work, model, lbl_804EC0EC[i]);
     }
-    BindNodes(s_nodes);
+    fn_801FD348(lbl_804EC100);
 }
 
-NpcMotion *MotionImpl::Create(Task *parent, const boost::shared_ptr<Npc> &npc) {
+NpcMotion *MotionImpl::fn_801FD67C(Task *parent, const boost::shared_ptr<Npc> &npc) {
     return new MotionImpl(parent, npc);
 }
 

@@ -40,7 +40,7 @@ class ControlVacuum : public ControlWeaponBase {
 
     ControlVacuum(ShadowWeapon *owner, const boost::shared_ptr<Weapon::WeaponBase> &weapon);
     virtual ~ControlVacuum();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x08 */ boost::shared_ptr<Weapon::WeaponVacuumBase> m_vacuum;
     /* 0x10 */ s32 m_state;
@@ -62,7 +62,7 @@ ControlVacuum::~ControlVacuum() {
     fn_80076CC8(m_owner->m_player->m_stateBits, 0x41);
 }
 
-void ControlVacuum::Update(float dt) {
+void ControlVacuum::vf_0x0C(float dt) {
     m_time += dt;
     switch (m_state) {
     case STATE_EMPTY:
@@ -83,25 +83,25 @@ void ControlVacuum::Update(float dt) {
         if (!m_owner->m_flags.Test(0)) {
             m_state = STATE_EMPTY;
         } else if (fn_800AA640(m_owner->m_player->m_motion)) {
-            m_vacuum->StartVacuum();
+            m_vacuum->vf_0x30();
             m_state++;
         }
         break;
     case STATE_PULL:
         if (m_vacuum->fn_80239DD4()) {
             m_owner->m_flags.Clear(2);
-            m_vacuum->StopVacuum();
+            m_vacuum->vf_0x34();
             m_state++;
         }
     case STATE_HOLD:
         if (!m_owner->m_flags.Test(0)) {
-            m_vacuum->StopVacuum();
+            m_vacuum->vf_0x34();
             m_state = STATE_RELEASE;
         }
         break;
     case STATE_RELEASE:
         if (m_vacuum->fn_80239DD4()) {
-            m_vacuum->LetGo(m_owner->m_player->field_0x18);
+            m_vacuum->vf_0x40(m_owner->m_player->field_0x18);
             m_owner->m_flags.Set(3);
             m_time = 0.0f;
             m_state = STATE_RECOVER;
@@ -123,7 +123,7 @@ void ControlVacuum::Update(float dt) {
     }
     m_owner->fn_8023AB30(-m_vacuum->fn_80239DCC());
     if (m_owner->fn_8023ABF0() <= 0) {
-        m_vacuum->StopVacuum();
+        m_vacuum->vf_0x34();
     }
     if (!m_owner->fn_8023AAB4() && !m_vacuum->fn_80239E5C() && !m_vacuum->fn_80239DD4() &&
         m_vacuum->fn_80239E8C() == 0) {

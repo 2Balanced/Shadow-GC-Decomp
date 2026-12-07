@@ -77,16 +77,16 @@ class UnkCsdAllocator_803605AC {
 
 extern "C" UnkCsdAllocator_803605AC *fn_803605AC(void);
 
-/* The 0x4C-byte CSD project the GongCSD plays (Chao::CSD::CProject, Game/csdmProject.cpp); its copy
+/* The 0x4C-byte CSD project the GongCSD plays (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp); its copy
  * constructor (Game/GiHPGaugeEnemy.cpp, 0x800BFF30) makes one from a loaded resource. Its
  * allocation goes through the CSD allocator (the class operator new of the CSD headers, csdBase.h
  * line 40). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject(const CProject &other);
-    virtual ~CProject();
+    UnkCProject_8003E808(const UnkCProject_8003E808 &other);
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -99,13 +99,13 @@ class CProject {
 
 extern "C" {
 /* Advances and draws the project (behaviour inferred). */
-void fn_8036DA1C(Chao::CSD::CProject *project);
-void fn_8036D94C(Chao::CSD::CProject *project);
+void fn_8036DA1C(Chao::CSD::UnkCProject_8003E808 *project);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
 /* Releases the project's scenes (behaviour inferred). */
-void fn_8036C248(Chao::CSD::CProject *project);
+void fn_8036C248(Chao::CSD::UnkCProject_8003E808 *project);
 /* The project's scene name, and a new scene name played kind times (behaviour inferred). */
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-RCPtr<CScene> fn_8036D890(Chao::CSD::CProject *project, const char *name, int arg2, int arg3);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+RCPtr<CScene> fn_8036D890(Chao::CSD::UnkCProject_8003E808 *project, const char *name, int arg2, int arg3);
 /* A scene's end frame and current frame (behaviour inferred). */
 float fn_80366728(CScene *scene);
 float fn_80366738(CScene *scene);
@@ -162,10 +162,10 @@ class GongCSD : public Task {
     virtual void Tick(float dt);
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80136BBC(RednerDrawArgs &args);
 
     /* 0x28 */ boost::shared_ptr<Render> m_render;
-    /* 0x30 */ Chao::CSD::CProject *m_project;
+    /* 0x30 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x34 */ float m_timer; /* the time to the next tick sound (inferred) */
     /* 0x38 */ u32 m_tickFlags; /* bit 0: tick (inferred) */
     /* 0x3C */ u32 pad_0x3C;  /* the class size is a multiple of 8 */
@@ -184,22 +184,22 @@ class Gong : public Gadget {
   public:
     Gong(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Gong();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gong under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80136ABC(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameter (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801376DC(UnkPlacement_800C9CD0 *owner);
     /* Places the three models (name inferred). */
-    void RebuildTransform();
+    void fn_80137660();
     /* The collision callbacks of the gong and of the striker (names inferred). */
     void fn_801375AC(ColliDetectArgs &args);
     void fn_801373F4(ColliDetectArgs &args);
 
-    static const char *s_taskName;
-    static const char *s_fileName;
+    static const char *lbl_805E6004;
+    static const char *lbl_805E6000;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_stand;
@@ -213,8 +213,8 @@ class Gong : public Gadget {
 };
 
 /* What the collision callbacks pass to the per-character hit functions (name inferred). */
-struct GongHitContext {
-    GongHitContext() : m_params(0), m_gongHits(0), m_rangFlags(0), m_hit(false) {}
+struct UnkGongHitContext_80137504 {
+    UnkGongHitContext_80137504() : m_params(0), m_gongHits(0), m_rangFlags(0), m_hit(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
@@ -229,12 +229,12 @@ struct GongHitContext {
 
 SIZE_ASSERT(Gong::CSD::GongCSD, 0x40);
 SIZE_ASSERT(Gong::Gong, 0x68);
-SIZE_ASSERT(Gong::GongHitContext, 0x2C);
+SIZE_ASSERT(Gong::UnkGongHitContext_80137504, 0x2C);
 
 namespace Gong {
 
-const char *Gong::s_fileName = "GONG.BIN";
-const char *Gong::s_taskName = "Gong";
+const char *Gong::lbl_805E6000 = "GONG.BIN";
+const char *Gong::lbl_805E6004 = "Gong";
 
 /* Not original: an unused table that pools the rest of the unit's .rodata strings in retail's
  * order (the linker drops the table; the RTTI names and literals below reuse these copies). The
@@ -276,19 +276,19 @@ static void fn_80138338(boost::shared_ptr<CharInfo> hit, void *user) {
     Vec3f position;
     Vec3f velocity;
     Vec3f offset;
-    GongHitContext *context = static_cast<GongHitContext *>(user);
+    UnkGongHitContext_80137504 *context = static_cast<UnkGongHitContext_80137504 *>(user);
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new Player::IgnoreInputCommand(1, 0));
-    hit->PushCommand(new ClrVelocityCommand(4));
-    hit->PushCommand(new Player::LaunchCommand(1, 4));
+    hit->vf_0x10(new Player::IgnoreInputCommand(1, 0));
+    hit->vf_0x10(new ClrVelocityCommand(4));
+    hit->vf_0x10(new Player::LaunchCommand(1, 4));
 
     float speed;
     if (context->m_gongHits > 0) {
@@ -320,7 +320,7 @@ static void fn_80138338(boost::shared_ptr<CharInfo> hit, void *user) {
 
     fn_800091EC(&position, &context->m_position);
     position.y += 5.0f;
-    hit->PushCommand(new SetPositionCommand(position, 4));
+    hit->vf_0x10(new SetPositionCommand(position, 4));
 
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B848(&matrix, self->m_rotation.y);
@@ -332,9 +332,9 @@ static void fn_80138338(boost::shared_ptr<CharInfo> hit, void *user) {
     velocity.z = 0.0f;
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
     fn_801D560C(fn_80053164(), 0xE00F, 0, 0);
-    hit->PushCommand(new Player::LaunchCommand(1, 4));
+    hit->vf_0x10(new Player::LaunchCommand(1, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
     context->m_hit = true;
@@ -343,7 +343,7 @@ static void fn_80138338(boost::shared_ptr<CharInfo> hit, void *user) {
 /* Bounces hit straight up off the striker (name inferred). */
 // fn_801380C0: hit striker
 static void fn_801380C0(boost::shared_ptr<CharInfo> hit, void *user) {
-    GongHitContext *context = static_cast<GongHitContext *>(user);
+    UnkGongHitContext_80137504 *context = static_cast<UnkGongHitContext_80137504 *>(user);
 
     if (context != 0 && !context->m_hit) {
         boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
@@ -351,12 +351,12 @@ static void fn_801380C0(boost::shared_ptr<CharInfo> hit, void *user) {
             return;
         }
 
-        hit->PushCommand(new Player::IgnoreInputCommand(1, 0));
-        hit->PushCommand(new ClrVelocityCommand(4));
-        hit->PushCommand(new SetPositionCommand(context->m_position, 4));
+        hit->vf_0x10(new Player::IgnoreInputCommand(1, 0));
+        hit->vf_0x10(new ClrVelocityCommand(4));
+        hit->vf_0x10(new SetPositionCommand(context->m_position, 4));
         Vec3f velocity(0.0f, 400.0f, 0.0f);
-        hit->PushCommand(new SetVelocityCommand(velocity, 4));
-        hit->PushCommand(new Player::LaunchCommand(1, 4));
+        hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+        hit->vf_0x10(new Player::LaunchCommand(1, 4));
         fn_801D560C(fn_80053164(), 0x743E, 0, 0);
 
         if ((context->m_rangFlags & 1) == 0) {
@@ -371,29 +371,29 @@ static void fn_801380C0(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 Gong::Gong(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6004;
     m_chara = fn_8015CB88(0x4A, 4, "Gong");
-    LoadFromOwner(owner);
+    fn_801376DC(owner);
 
-    m_stand = fn_8015F800(1, s_fileName);
+    m_stand = fn_8015F800(1, lbl_805E6000);
     m_stand->fn_80162A68(0, 0);
     fn_80161FC8(m_stand.get(), 0, m_chara);
 
-    m_striker = fn_8015F800(1, s_fileName);
+    m_striker = fn_8015F800(1, lbl_805E6000);
     m_striker->fn_80162A68(2, 0);
     fn_80161FC8(m_striker.get(), 2, m_chara);
     fn_800D0B64(m_striker->field_0x4, boost::bind(&Gong::fn_801373F4, this, _1));
     m_striker->fn_80160C28(1);
     m_striker->fn_8015FF60();
 
-    m_gong = fn_8015F800(1, s_fileName);
+    m_gong = fn_8015F800(1, lbl_805E6000);
     m_gong->fn_80162A68(1, 0);
     fn_80161FC8(m_gong.get(), 1, m_chara);
     fn_800D0B64(m_gong->field_0x4, boost::bind(&Gong::fn_801375AC, this, _1));
     m_gong->fn_80160C28(0);
     m_gong->fn_8015FF60();
 
-    RebuildTransform();
+    fn_80137660();
     m_hitList = fn_801695B8();
 }
 
@@ -401,9 +401,9 @@ Gong::~Gong() {
     fn_8016952C(&m_hitList);
 }
 
-void Gong::Behave(float dt) {
+void Gong::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_stand.get() != 0) {
         m_stand->fn_80162FB0(dt);
@@ -419,12 +419,12 @@ void Gong::Behave(float dt) {
     case 0: m_state = 1; break; case 1: break; case 2: break;
     }
 
-    RebuildTransform();
+    fn_80137660();
 }
 
-void Gong::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Gong::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801376DC(owner);
+    fn_80137660();
     if (m_stand.get() != 0) {
         m_stand->fn_8016108C();
     }
@@ -438,7 +438,7 @@ void Gong::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Gong::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Gong::fn_801376DC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -447,7 +447,7 @@ void Gong::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_rangFlags = 0;
 }
 
-void Gong::RebuildTransform() {
+void Gong::fn_80137660() {
     if (m_stand.get() != 0 && m_gong.get() != 0 && m_striker.get() != 0) {
         Mtx34f matrix;
 
@@ -460,7 +460,7 @@ void Gong::RebuildTransform() {
 
 // fn_801375AC: on gong colli detect
 void Gong::fn_801375AC(ColliDetectArgs &args) {
-    GongHitContext context;
+    UnkGongHitContext_80137504 context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
@@ -478,7 +478,7 @@ void Gong::fn_801375AC(ColliDetectArgs &args) {
 
 // fn_801373F4: on striker colli detect
 void Gong::fn_801373F4(ColliDetectArgs &args) {
-    GongHitContext context;
+    UnkGongHitContext_80137504 context;
 
     context.m_chara = m_chara;
     context.m_params = &m_params;
@@ -503,10 +503,10 @@ GongCSD::GongCSD(Task *parent, int kind) : Task(parent) {
     fn_80014E04(&m_tickFlags);
     m_render = fn_8004DFB0(
         reinterpret_cast<UnkRenderOwnerGong_80046178 *>(fn_80046178())->field_0x38, "GongCSD");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GongCSD::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GongCSD::fn_80136BBC, this, _1));
     void *manager = fn_800122D4();
     void *resource = fn_80012700(manager, 1, fn_8004237C(fn_8003F8D4(), "PR0302RINGANM", 1));
-    m_project = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
+    m_project = new Chao::CSD::UnkCProject_8003E808(*(Chao::CSD::UnkCProject_8003E808 *)resource);
     fn_8036D890(m_project, "Scene_0000", kind, 0);
     m_timer = 0.0f;
     if (kind == 0 || kind == 5) {
@@ -543,7 +543,7 @@ void GongCSD::Tick(float dt) {
     }
 }
 
-void GongCSD::Draw(RednerDrawArgs &args) {
+void GongCSD::fn_80136BBC(RednerDrawArgs &args) {
     if (m_project != 0) {
         fn_8036D94C(m_project);
     }
@@ -569,7 +569,7 @@ extern "C" void fn_80136B14(void) {
 
 extern "C" void fn_80136B10(void) {}
 
-void Gong::Gong::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Gong::Gong::fn_80136ABC(UnkPlacement_800C9CD0 *owner) {
     new Gong(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -579,5 +579,5 @@ static GadgetParamDesc lbl_80528C44[] = {
 };
 
 GadgetClassDesc lbl_80528C94 = {
-    "GONG", fn_80136B14, fn_80136B10, Gong::Gong::Instantiate, 0, 0, 0xC81, 1, 0, 10, lbl_80528C44,
+    "GONG", fn_80136B14, fn_80136B10, Gong::Gong::fn_80136ABC, 0, 0, 0xC81, 1, 0, 10, lbl_80528C44,
 };

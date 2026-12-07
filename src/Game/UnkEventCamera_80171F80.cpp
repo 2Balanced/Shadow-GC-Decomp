@@ -10,10 +10,10 @@ UnkEventCamera_80171F80::UnkEventCamera_80171F80()
 }
 
 UnkEventCamera_80171F80::~UnkEventCamera_80171F80() {
-    Release();
+    fn_80171ECC();
 }
 
-void UnkEventCamera_80171F80::Release() {
+void UnkEventCamera_80171F80::fn_80171ECC() {
     if (m_resource != 0) {
         fn_801CEAD4(&m_request);
         fn_80009618(&m_mode);
@@ -35,33 +35,33 @@ extern const char lbl_805F4C60[];
 /* The camera files' extension (the scene's IsSnbFile uses it too). */
 const char lbl_805F4C60[] = ".SNB";
 
-bool UnkEventCamera_80171F80::Load(UnkOneFile_8004CFB0 *archive, int index) {
+bool UnkEventCamera_80171F80::fn_80171DEC(UnkOneFile_8004CFB0 *archive, int index) {
     if (fn_80171E74(fn_8004CA28(archive, index), lbl_805F4C60)) {
         strcpy(m_name, fn_8004CA28(archive, index));
-        fn_8004C358(archive, index, OnLoaded, this);
+        fn_8004C358(archive, index, fn_80171B54, this);
         return true;
     }
     return false;
 }
 
-bool UnkEventCamera_80171F80::IsLoading() {
+bool UnkEventCamera_80171F80::fn_80171DDC() {
     return m_data == 0;
 }
 
-void UnkEventCamera_80171F80::SetTime(float time) {
+void UnkEventCamera_80171F80::fn_80171DB8(float time) {
     m_time = time;
-    Update();
+    fn_80171BA0();
 }
 
 /* Sets a user camera mode's angles of view (name inferred). */
-inline void SetAngles(CameraModeUser *mode, const Vec2f &angles) {
+inline void SetAngles(CameraModeUser *mode, const UnkVec2f_8000A9E8 &angles) {
     fn_8000D968(mode, &angles);
 }
 
-/* The angles are a named Vec2f: retail builds it with the out-of-line constructor (0x80171D6C)
- * and keeps it above the start block's pointer temporaries, as a named local. Vec2f's constructor
+/* The angles are a named UnkVec2f_8000A9E8: retail builds it with the out-of-line constructor (0x80171D6C)
+ * and keeps it above the start block's pointer temporaries, as a named local. UnkVec2f_8000A9E8's constructor
  * calling Set (MATHTYPES_VEC2F_SET, Game/MathTypes.h) is never expanded under -inline level=1. */
-void UnkEventCamera_80171F80::Update() {
+void UnkEventCamera_80171F80::fn_80171BA0() {
     Vec3f position;
     float step;
     if (m_time < 0.0f) {
@@ -75,7 +75,7 @@ void UnkEventCamera_80171F80::Update() {
     fn_80008E1C(&position, lbl_80580218.x, lbl_80580218.y, lbl_80580218.z);
     m_time = (int)m_time;
     fn_80010010(m_data, &position, m_time);
-    Vec2f angles(fn_8000AB90(lbl_805E6838[0]), fn_8000AB90(lbl_805E6838[1]));
+    UnkVec2f_8000A9E8 angles(fn_8000AB90(lbl_805E6838[0]), fn_8000AB90(lbl_805E6838[1]));
     SetAngles(m_mode.operator->(), angles);
     step = 1.0f / lbl_8057D6A0.m_frameRate;
     m_time -= step;
@@ -84,7 +84,7 @@ void UnkEventCamera_80171F80::Update() {
     }
 }
 
-void UnkEventCamera_80171F80::OnLoaded(void *data, void *user) {
+void UnkEventCamera_80171F80::fn_80171B54(void *data, void *user) {
     UnkEventCamera_80171F80 *camera = (UnkEventCamera_80171F80 *)user;
     camera->m_resource = data;
     if (fn_80010648(camera->m_resource) != 0) {

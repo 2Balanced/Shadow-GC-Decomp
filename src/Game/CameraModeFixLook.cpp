@@ -81,7 +81,7 @@ CameraModeFixLook::CameraModeFixLook(UnkCameraOwner_8000E9BC *owner, int number)
 
 CameraModeFixLook::~CameraModeFixLook() {}
 
-void CameraModeFixLook::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFixLook::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     fn_8000A5D4(this, &m_eye, &(const Vec3f &)fn_8000B37C(ModeArgs(this)));
     CameraTargetInfo *target = fn_801C0B98(fn_80009548(), field_0xA0);
     Vec3f look;
@@ -96,11 +96,11 @@ void CameraModeFixLook::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     fn_8000A5D4(this, &(const Vec3f &)fn_80093204(&direction, &look), &m_target);
     fn_8000ACE4(reinterpret_cast<CameraModeUser *>(this), &target->field_0x30);
     if (m_process.get() != 0) {
-        m_process->Process(this, &look, reinterpret_cast<CharInfo *>(target));
+        m_process->vf_0x10(this, &look, reinterpret_cast<CharInfo *>(target));
     }
 }
 
-void CameraModeFixLook::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeFixLook::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     u32 flags = arg->m_flags;
     if (flags & 4) {
         m_process.reset();
@@ -113,11 +113,11 @@ void CameraModeFixLook::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 
 void CameraModeFixLook::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeFixLook::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFixLook::fn_801C0FE8(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFixLook(owner, number);
 }
 
-int CameraModeFixLook::GetModeId() {
+int CameraModeFixLook::vf_0x08() {
     return 8;
 }
 

@@ -72,7 +72,7 @@ bool fn_80014E34(const UnkFlags_80014E04 *flags, int bit);
  * and fn_8005F274 places it. */
 bool fn_8005BF14(int type);
 const char *fn_8005BEEC(int type);
-Vec2f fn_8005B898(int type);
+UnkVec2f_8000A9E8 fn_8005B898(int type);
 void fn_8005F09C(Weapon::Item *item);
 void fn_8005F274(Weapon::Item *item, const Vec3f *position, const Vec3f *rotation);
 
@@ -87,7 +87,7 @@ UnkCollision_80021E24 *fn_80021E24(void *world, void *segment, int arg2, int arg
 const Vec3f *fn_8001E9BC(void *object);
 void fn_800265A4(UnkCollision_80021E24 *hit, int arg1);
 
-/* Model helpers (behaviour inferred): fn_80161FC8 attaches a character info to a model variant's
+/* UnkModel_801BAF44 helpers (behaviour inferred): fn_80161FC8 attaches a character info to a model variant's
  * collision, fn_80161614 returns that collision and fn_80161A24 hides the model. */
 bool fn_80161FC8(GadgetModelInfo *model, int index, const boost::weak_ptr<CharInfo> &info);
 boost::weak_ptr<CharaColliBase> fn_80161614(GadgetModelInfo *model, int index);
@@ -120,15 +120,15 @@ class Arms {
     ~Arms();
 
     /* Updates the model and the item (name inferred). */
-    void Tick(float dt);
+    void fn_8011F628(float dt);
     /* True once the pick-up is out of range (name inferred). */
-    bool IsOutOfRange(float distanceSquared);
+    bool fn_8011F604(float distanceSquared);
     /* Moves the pick-up (name inferred). */
-    void SetTransform(const Vec3f *position, Vec3f *rotation);
+    void fn_8011F5A8(const Vec3f *position, Vec3f *rotation);
     /* Places the model and the item at the character info (name inferred). */
-    void UpdateModel();
+    void fn_8011F4CC();
     /* The character info's command callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_8011F37C(CharCommand &command);
     /* Starts the item's blinking (name inferred). */
     void fn_8011F350();
 
@@ -171,7 +171,7 @@ class WeaponTask : public Task {
     virtual ~WeaponTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5C00;
 
     /* 0x28 */ boost::shared_ptr<Arms> m_arms;
     /* 0x30 */ float m_time; /* seconds left */
@@ -183,18 +183,18 @@ class SetWeaponTask : public Gadget {
   public:
     SetWeaponTask(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetWeaponTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011EC28(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and weapon type (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8011ECE0(UnkPlacement_800C9CD0 *owner);
     /* Moves the pick-up to the character info (name inferred). */
     void fn_8011ECA8();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5C04;
 
     /* 0x30 */ boost::shared_ptr<Arms> m_arms;
     /* 0x38 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -209,7 +209,7 @@ Arms::Arms(const boost::shared_ptr<Weapon::Item> &item, u32 flag) {
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Arms::OnCommand, this, _1)));
+                    boost::bind(&Arms::fn_8011F37C, this, _1)));
     m_model = fn_8015F9D8(0, 0xDF);
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
@@ -219,12 +219,12 @@ Arms::Arms(const boost::shared_ptr<Weapon::Item> &item, u32 flag) {
         fn_80014E1C(&m_flags, flag);
     }
     if (m_item.get() != 0) {
-        Vec2f size = fn_8005B898(m_item->TypeId());
+        UnkVec2f_8000A9E8 size = fn_8005B898(m_item->fn_8011FCD0());
         Vec3f offset(0.0f, 5.0f, 0.0f);
         boost::weak_ptr<CharaColliBase> collider = fn_80161614(m_model.get(), 0);
         if (boost::shared_ptr<CharaColliBase> locked = collider.lock()) {
-            locked->SetSize(size.x, 0.0f, size.y, -2);
-            locked->SetOffset(&offset, -2);
+            locked->vf_0x48(size.x, 0.0f, size.y, -2);
+            locked->vf_0x4C(&offset, -2);
         }
         m_chara->field_0x34 = m_item->m_type;
     }
@@ -232,26 +232,26 @@ Arms::Arms(const boost::shared_ptr<Weapon::Item> &item, u32 flag) {
 
 Arms::~Arms() {}
 
-void Arms::Tick(float dt) {
+void Arms::fn_8011F628(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
     if (m_item.get() != 0) {
-        m_item->Tick(dt);
+        m_item->vf_0x10(dt);
     }
 }
 
-bool Arms::IsOutOfRange(float distanceSquared) {
+bool Arms::fn_8011F604(float distanceSquared) {
     return fn_80169BE4(&m_chara->m_position, distanceSquared);
 }
 
-void Arms::SetTransform(const Vec3f *position, Vec3f *rotation) {
+void Arms::fn_8011F5A8(const Vec3f *position, Vec3f *rotation) {
     fn_800091D0(&m_chara->m_position, position);
     CopyRotation(m_chara->m_rotation, *rotation);
-    UpdateModel();
+    fn_8011F4CC();
 }
 
-void Arms::UpdateModel() {
+void Arms::fn_8011F4CC() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -271,13 +271,13 @@ void Arms::UpdateModel() {
     }
 }
 
-void Arms::OnCommand(CharCommand &command) {
+void Arms::fn_8011F37C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xD: /* UseCommand */
         if (!fn_80014E34(&m_flags, 0) && m_item.get() != 0) {
             if (boost::shared_ptr<CharInfo> user =
                     static_cast<UseCommand &>(command).m_user.lock()) {
-                user->PushCommand(
+                user->vf_0x10(
                     new Player::AddWeaponCommand(m_item->m_type, m_item->m_ammo, 4));
                 if (m_model.get() != 0) {
                     fn_80161A24(m_model.get(), 0);
@@ -296,11 +296,11 @@ void Arms::fn_8011F350() {
     }
 }
 
-const char *WeaponTask::s_taskName = "WeaponTask";
+const char *WeaponTask::lbl_805E5C00 = "WeaponTask";
 
 WeaponTask::WeaponTask(Task *parent, boost::shared_ptr<Arms> arms) : Task(parent) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E5C00;
     m_arms = arms;
     m_time = 30.0f;
     fn_80014E10(&m_flags);
@@ -320,7 +320,7 @@ void WeaponTask::Tick(float dt) {
         fn_80014E1C(&m_flags, 4);
     }
     if (m_arms.get() != 0) {
-        if (m_arms->IsOutOfRange(1000000.0f)) {
+        if (m_arms->fn_8011F604(1000000.0f)) {
             fn_80014E1C(&m_flags, 2);
         } else if (m_arms->IsPickedUp()) {
             fn_80014E1C(&m_flags, 2);
@@ -329,17 +329,17 @@ void WeaponTask::Tick(float dt) {
     if (fn_80014E34(&m_flags, 2)) {
         Task::m_flags |= 1;
     } else {
-        m_arms->Tick(dt);
+        m_arms->fn_8011F628(dt);
     }
 }
 
-const char *SetWeaponTask::s_taskName = "SetWeaponTask";
+const char *SetWeaponTask::lbl_805E5C04 = "SetWeaponTask";
 
 SetWeaponTask::SetWeaponTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_param(1) {
-    m_name = s_taskName;
+    m_name = lbl_805E5C04;
     m_chara = fn_8015CD90(0x34, 4);
-    LoadFromOwner(owner);
+    fn_8011ECE0(owner);
     boost::shared_ptr<Weapon::Item> item = fn_8005B9D4(m_weapon, -1);
     if (item.get() != 0) {
         m_arms = boost::shared_ptr<Arms>(new Arms(item, 0));
@@ -352,7 +352,7 @@ SetWeaponTask::SetWeaponTask(Task *parent, UnkPlacement_800C9CD0 *owner)
 
 SetWeaponTask::~SetWeaponTask() {}
 
-void SetWeaponTask::Behave(float dt) {
+void SetWeaponTask::vf_0x10(float dt) {
     if (m_arms.get() != 0) {
         if (m_arms->IsPickedUp()) {
             if (m_owner != 0) {
@@ -360,15 +360,15 @@ void SetWeaponTask::Behave(float dt) {
             }
             m_flags |= 1;
         } else {
-            m_arms->Tick(dt);
+            m_arms->fn_8011F628(dt);
         }
     }
 }
 
-void SetWeaponTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetWeaponTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 previous = m_weapon;
 
-    LoadFromOwner(owner);
+    fn_8011ECE0(owner);
     fn_8011ECA8();
     if (previous != m_weapon && fn_8005BF14(m_weapon)) {
         const char *name = fn_8005BEEC(m_weapon);
@@ -379,7 +379,7 @@ void SetWeaponTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetWeaponTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetWeaponTask::fn_8011ECE0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_param, sizeof(m_param));
@@ -390,7 +390,7 @@ void SetWeaponTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
 // fn_8011ECA8: place arms
 void SetWeaponTask::fn_8011ECA8() {
     if (m_arms.get() != 0) {
-        m_arms->SetTransform(&m_chara->m_position, &m_chara->m_rotation);
+        m_arms->fn_8011F5A8(&m_chara->m_position, &m_chara->m_rotation);
     }
 }
 
@@ -404,7 +404,7 @@ extern "C" void fn_8011EC7C(void) {}
 
 namespace SetWeapon {
 
-void SetWeaponTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetWeaponTask::fn_8011EC28(UnkPlacement_800C9CD0 *owner) {
     new SetWeaponTask(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -430,7 +430,7 @@ extern "C" const char *fn_8011EB88(UnkLabelQuery_800CBC20 *cursor) {
 }
 
 /* The ground probe's filter: objects with bit 0 of their flags set (meaning inferred). */
-static bool IsGround(UnkCollision_80021E24 *hit) {
+static bool fn_8011EB7C(UnkCollision_80021E24 *hit) {
     return hit->m_flags & 1;
 }
 
@@ -446,7 +446,7 @@ extern "C" void fn_8011E938(int weapon, const Vec3f *position, Vec3f *rotation) 
     fn_800091D0(&start, fn_800091D0(&end, position));
     end.y -= 1000.0f;
     fn_80020A20(segment, &start, &end);
-    UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, IsGround, 0);
+    UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, fn_8011EB7C, 0);
     if (hit != 0) {
         if (hit->m_object != 0) {
             fn_800091D0(&ground, fn_8001E9BC(hit->m_object));
@@ -458,7 +458,7 @@ extern "C" void fn_8011E938(int weapon, const Vec3f *position, Vec3f *rotation) 
     if (item.get() != 0) {
         boost::shared_ptr<SetWeapon::Arms> arms =
             boost::shared_ptr<SetWeapon::Arms>(new SetWeapon::Arms(item, 0));
-        arms->SetTransform(&ground, rotation);
+        arms->fn_8011F5A8(&ground, rotation);
         Task *parent = fn_801EB304(fn_8001C4F8(), 11);
         new SetWeapon::WeaponTask(parent, arms);
     }
@@ -473,7 +473,7 @@ extern "C" void fn_8011E630(const boost::shared_ptr<Weapon::Item> &item,
     fn_8003B8F4(direction, &rotation.x, &rotation.z);
     boost::shared_ptr<SetWeapon::Arms> arms =
         boost::shared_ptr<SetWeapon::Arms>(new SetWeapon::Arms(item, 1));
-    arms->SetTransform(position, &rotation);
+    arms->fn_8011F5A8(position, &rotation);
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetWeapon::WeaponTask(parent, arms);
 }
@@ -484,6 +484,6 @@ static GadgetParamDesc lbl_805276E4[] = {
 };
 
 GadgetClassDesc lbl_80527734 = {
-    "SET_WEAPON", fn_8011EC80, fn_8011EC7C, SetWeapon::SetWeaponTask::Instantiate, 0, 0, 0x20, 1, 0,
+    "SET_WEAPON", fn_8011EC80, fn_8011EC7C, SetWeapon::SetWeaponTask::fn_8011EC28, 0, 0, 0x20, 1, 0,
     10, lbl_805276E4,
 };

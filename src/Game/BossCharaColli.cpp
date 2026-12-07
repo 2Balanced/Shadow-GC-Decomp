@@ -116,7 +116,7 @@ class BossCharaColli::Impl {
   public:
     Impl(BossVarParam *param);
     ~Impl();
-    void Update(float dt);
+    void fn_80178F6C(float dt);
 
     /* 0x00 */ PooledList<CharaColliBase> m_list;
     /* 0x10 */ BossVarParam *m_param;
@@ -189,7 +189,7 @@ BossCharaColli::Impl::~Impl() {
     m_param->m_colliders = 0;
 }
 
-void BossCharaColli::Impl::Update(float dt) {
+void BossCharaColli::Impl::fn_80178F6C(float dt) {
     PooledList<CharaColliBase>::iterator it;
     UnkBossColli *colli = m_param->m_def->m_collis;
     void *manager = fn_80021B08();
@@ -259,5 +259,5 @@ BossCharaColli::BossCharaColli(Task *parent, BossVarParam *param) : Task(parent)
 BossCharaColli::~BossCharaColli() {}
 
 void BossCharaColli::Tick(float dt) {
-    m_impl->Update(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_80178F6C(lbl_8057D6A0.m_frameTime);
 }

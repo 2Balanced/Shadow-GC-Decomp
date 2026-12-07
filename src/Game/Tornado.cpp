@@ -156,25 +156,25 @@ class Tornado : public Gadget {
   public:
     Tornado(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Tornado();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800DE3DC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, number and parameters. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800DDAAC(UnkPlacement_800C9CD0 *owner);
     /* Places the model facing the camera. */
-    void RebuildTransform();
+    void fn_800DD9C4();
     /* Takes chara unless it is already being carried; whether it did. */
-    bool Add(boost::shared_ptr<CharInfo> chara);
+    bool fn_800DDB8C(boost::shared_ptr<CharInfo> chara);
     /* Forgets a towing task. */
-    void Remove(TornadoTowing *towing);
+    void fn_800DD8A8(TornadoTowing *towing);
     /* Draws the cylinder and the launch direction. */
-    void DrawRange();
+    void fn_800DD77C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E509C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -197,15 +197,15 @@ class TornadoTowing : public Task {
 
     /* Method names are inferred. */
     /* Moves the player towards the cylinder; whether it got there. */
-    bool Approach(boost::shared_ptr<CharInfo> chara, float dt);
+    bool fn_800DEA98(boost::shared_ptr<CharInfo> chara, float dt);
     /* Moves the player round the cylinder and up; whether it reached the top. */
     bool fn_800DE914(boost::shared_ptr<CharInfo> chara, float dt);
     /* Moves the player round the top towards the axis; whether it got there. */
     bool fn_800DE7B0(boost::shared_ptr<CharInfo> chara, float dt);
     /* Launches the player. */
-    void Launch(boost::shared_ptr<CharInfo> chara);
+    void fn_800DE460(boost::shared_ptr<CharInfo> chara);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5098;
 
     /* 0x28 */ Tornado *m_tornado;
     /* 0x2C */ s32 m_state; /* 1 approaching, 2 circling, 3 rising, 4 launched */
@@ -224,15 +224,15 @@ SIZE_ASSERT(TornadoTowing, 0x78);
  * level deep), as the game has it. */
 inline void CharManagerNop() {}
 
-const char *TornadoTowing::s_taskName = "TornadoTowing";
+const char *TornadoTowing::lbl_805E5098 = "TornadoTowing";
 
-const char *Tornado::s_taskName = "Tornado";
+const char *Tornado::lbl_805E509C = "Tornado";
 
 TornadoCharInfo::~TornadoCharInfo() {}
 
-bool TornadoCharInfo::Catch(int id, boost::shared_ptr<CharInfo> info) {
+bool TornadoCharInfo::fn_800DF2C0(int id, boost::shared_ptr<CharInfo> info) {
     if (id == m_tornado->m_number) {
-        m_tornado->Add(info);
+        m_tornado->fn_800DDB8C(info);
         return true;
     }
     return false;
@@ -240,10 +240,10 @@ bool TornadoCharInfo::Catch(int id, boost::shared_ptr<CharInfo> info) {
 
 TornadoTowing::TornadoTowing(Task *parent, Tornado *tornado, boost::shared_ptr<CharInfo> chara)
     : Task(parent), m_tornado(tornado), m_state(0), m_chara(chara) {
-    m_name = s_taskName;
-    chara->PushCommand(new Player::IgnoreInputCommand(2, 0));
-    chara->PushCommand(new Player::StreamCommand(true, 4));
-    chara->PushCommand(new Player::InvincibleCommand(true, 4));
+    m_name = lbl_805E5098;
+    chara->vf_0x10(new Player::IgnoreInputCommand(2, 0));
+    chara->vf_0x10(new Player::StreamCommand(true, 4));
+    chara->vf_0x10(new Player::InvincibleCommand(true, 4));
     m_position = AsVector3(chara->m_position);
     Vector3 self = m_position;
     Vector3 center = AsVector3(m_tornado->m_chara->m_position);
@@ -289,13 +289,13 @@ TornadoTowing::~TornadoTowing() {
     if (m_state != 4) {
         boost::shared_ptr<CharInfo> chara = m_chara.lock();
         if (chara.get() != 0) {
-            chara->PushCommand(new Player::IgnoreInputCommand(3, 0));
-            chara->PushCommand(new Player::InvincibleCommand(false, 4));
+            chara->vf_0x10(new Player::IgnoreInputCommand(3, 0));
+            chara->vf_0x10(new Player::InvincibleCommand(false, 4));
         }
     }
     fn_8000D534(fn_80009548(), 0);
     fn_8034DB60(&m_vibration);
-    m_tornado->Remove(this);
+    m_tornado->fn_800DD8A8(this);
 }
 
 void TornadoTowing::Tick(float dt) {
@@ -303,7 +303,7 @@ void TornadoTowing::Tick(float dt) {
     if (chara.get() != 0) {
         switch (m_state) {
         case 1:
-            if (Approach(chara, dt)) {
+            if (fn_800DEA98(chara, dt)) {
                 m_state = 2;
             }
             break;
@@ -314,7 +314,7 @@ void TornadoTowing::Tick(float dt) {
             break;
         case 3:
             if (fn_800DE7B0(chara, dt)) {
-                Launch(chara);
+                fn_800DE460(chara);
                 m_state = 4;
                 m_flags |= 1;
             }
@@ -325,7 +325,7 @@ void TornadoTowing::Tick(float dt) {
     }
 }
 
-bool TornadoTowing::Approach(boost::shared_ptr<CharInfo> chara, float dt) {
+bool TornadoTowing::fn_800DEA98(boost::shared_ptr<CharInfo> chara, float dt) {
     bool done = false;
     Vector3 offset = m_goal - m_position;
     float step = m_tornado->m_params.turnSpeed * dt;
@@ -334,7 +334,7 @@ bool TornadoTowing::Approach(boost::shared_ptr<CharInfo> chara, float dt) {
         done = true;
     }
     AddVector(m_position, m_direction * step);
-    chara->PushCommand(new SetPositionCommand(*AsVec3f(m_position), 4));
+    chara->vf_0x10(new SetPositionCommand(*AsVec3f(m_position), 4));
     return done;
 }
 
@@ -359,7 +359,7 @@ bool TornadoTowing::fn_800DE914(boost::shared_ptr<CharInfo> chara, float dt) {
         m_top.y += m_tornado->m_params.halfHeight;
     }
     m_position = offset;
-    chara->PushCommand(new SetPositionCommand(*AsVec3f(m_position), 4));
+    chara->vf_0x10(new SetPositionCommand(*AsVec3f(m_position), 4));
     return done;
 }
 
@@ -382,23 +382,23 @@ bool TornadoTowing::fn_800DE7B0(boost::shared_ptr<CharInfo> chara, float dt) {
     }
     fn_8040CE38(AsVec3f(offset), radius);
     m_position = fn_8040CDD0(&m_top, &offset);
-    chara->PushCommand(new SetPositionCommand(*AsVec3f(m_position), 4));
+    chara->vf_0x10(new SetPositionCommand(*AsVec3f(m_position), 4));
     return false;
 }
 
-void TornadoTowing::Launch(boost::shared_ptr<CharInfo> chara) {
-    chara->PushCommand(new Player::IgnoreInputCommand(3, 0));
-    chara->PushCommand(new Player::InvincibleCommand(false, 4));
-    chara->PushCommand(new Player::IgnoreInputCommand(0, m_tornado->m_params.noControl));
-    chara->PushCommand(new ClrVelocityCommand(4));
-    chara->PushCommand(new SetPositionCommand(*AsVec3f(m_top), 4));
-    chara->PushCommand(new SetAngleCommand(Vec3f(0.0f, m_tornado->m_params.launchY - lbl_805FAD38, 0.0f), 2, 4));
+void TornadoTowing::fn_800DE460(boost::shared_ptr<CharInfo> chara) {
+    chara->vf_0x10(new Player::IgnoreInputCommand(3, 0));
+    chara->vf_0x10(new Player::InvincibleCommand(false, 4));
+    chara->vf_0x10(new Player::IgnoreInputCommand(0, m_tornado->m_params.noControl));
+    chara->vf_0x10(new ClrVelocityCommand(4));
+    chara->vf_0x10(new SetPositionCommand(*AsVec3f(m_top), 4));
+    chara->vf_0x10(new SetAngleCommand(Vec3f(0.0f, m_tornado->m_params.launchY - lbl_805FAD38, 0.0f), 2, 4));
     Vector3 velocity(0.0f, 0.0f, 1.0f);
     velocity = fn_8040D118(&velocity, m_tornado->m_params.launchX);
     velocity = fn_8040D0AC(&velocity, m_tornado->m_params.launchY);
     fn_8040CE38(AsVec3f(velocity), m_tornado->m_params.launchSpeed);
-    chara->PushCommand(new SetVelocityCommand(*AsVec3f(velocity), 4));
-    chara->PushCommand(new Player::StreamCommand(false, 4));
+    chara->vf_0x10(new SetVelocityCommand(*AsVec3f(velocity), 4));
+    chara->vf_0x10(new Player::StreamCommand(false, 4));
 }
 
 extern "C" void fn_800DE434(void) {
@@ -407,25 +407,25 @@ extern "C" void fn_800DE434(void) {
 
 extern "C" void fn_800DE430(void) {}
 
-void Tornado::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Tornado::fn_800DE3DC(UnkPlacement_800C9CD0 *owner) {
     new Tornado(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 Tornado::Tornado(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E509C;
     m_towings.clear();
     m_towings.reserve(2);
     m_chara = boost::shared_ptr<TornadoCharInfo>(new TornadoCharInfo(this));
     m_chara->SetGroup(4);
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
-    ReadPlacement(owner);
+    fn_800DDAAC(owner);
     m_model = fn_8015F800(1, "TORNADO.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160BA0("TornadoMtn");
     fn_801607A8(m_model.get(), "TornadoMtn");
     m_model->fn_8015FF60();
     fn_801609F8(m_model.get(), "TornadoMtn");
-    RebuildTransform();
+    fn_800DD9C4();
     m_sound = fn_801D3E58(0x732E, m_chara.get(), this);
 }
 
@@ -447,23 +447,23 @@ Tornado::~Tornado() {
     fn_801DCCF4(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
 }
 
-void Tornado::Behave(float dt) {
-    RebuildTransform();
+void Tornado::vf_0x10(float dt) {
+    fn_800DD9C4();
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void Tornado::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
-    DrawRange();
+void Tornado::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800DDAAC(owner);
+    fn_800DD9C4();
+    fn_800DD77C();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-bool Tornado::Add(boost::shared_ptr<CharInfo> chara) {
+bool Tornado::fn_800DDB8C(boost::shared_ptr<CharInfo> chara) {
     for (TornadoTowing **it = m_towings.begin(); it != m_towings.end(); ++it) {
         boost::shared_ptr<CharInfo> other = (*it)->m_chara.lock();
         if (other == chara) {
@@ -474,7 +474,7 @@ bool Tornado::Add(boost::shared_ptr<CharInfo> chara) {
     return true;
 }
 
-void Tornado::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Tornado::fn_800DDAAC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9E60(owner, &m_number);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -489,7 +489,7 @@ void Tornado::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_chara->m_position.y += m_params.offsetY;
 }
 
-void Tornado::RebuildTransform() {
+void Tornado::fn_800DD9C4() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         Vector3 position = AsVector3(m_chara->m_position);
@@ -507,14 +507,14 @@ void Tornado::RebuildTransform() {
     }
 }
 
-void Tornado::Remove(TornadoTowing *towing) {
+void Tornado::fn_800DD8A8(TornadoTowing *towing) {
     TornadoTowing **it = std::find(m_towings.begin(), m_towings.end(), towing);
     if (it != m_towings.end()) {
         m_towings.erase(it);
     }
 }
 
-void Tornado::DrawRange() {
+void Tornado::fn_800DD77C() {
     fn_802E0C60(&m_chara->m_position, Vector3(90.0f * (lbl_805FAD38 / 180.0f), 0.0f, 0.0f), 0,
                 m_params.halfHeight, m_params.radius);
     Sonicteam::System::Geometry::Line line;
@@ -543,5 +543,5 @@ static GadgetParamDesc lbl_80523C50[] = {
 };
 
 GadgetClassDesc lbl_80523E08 = {
-    "TORNADO", fn_800DE434, fn_800DE430, Tornado::Instantiate, 0, 0, 0x834, 1, 0, 10, lbl_80523C50,
+    "TORNADO", fn_800DE434, fn_800DE430, Tornado::fn_800DE3DC, 0, 0, 0x834, 1, 0, 10, lbl_80523C50,
 };

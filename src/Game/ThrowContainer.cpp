@@ -38,11 +38,11 @@ class Container : public ThrowObject {
               const Vec3f &acceleration, int reward, float spin, float scale, float range);
     virtual ~Container();
     virtual void Tick(float dt);
-    virtual void OnRangeEnd();
-    virtual void OnHit();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
 
     /* Places the model (name inferred). */
-    void UpdateModel();
+    void fn_8027B4B8();
 
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
     /* 0x38 */ s32 m_kind;   /* the debris kind */
@@ -70,7 +70,7 @@ inline float Plain(float value) {
  * after the float moves, as GC/2.7 does only for a const static. */
 // lbl_805F0218: gravity
 static const float lbl_805F0218 = Plain(5.0f);
-static const float s_range = Plain(600.0f);
+static const float lbl_805F021C = Plain(600.0f);
 static Vec3f lbl_80584268(0.0f, 0.0f, 0.0f);
 
 Container::Container(const boost::weak_ptr<CharInfo> &thrower,
@@ -100,21 +100,21 @@ void Container::Tick(float dt) {
     fn_8040C148(&rotation, &lbl_805E0720);
     fn_8040B884(&rotation, m_spin * dt);
     fn_8040C148(&m_matrix, &(const Mtx34f &)fn_8001E044(&m_matrix, &rotation));
-    UpdateModel();
+    fn_8027B4B8();
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void Container::OnRangeEnd() {
+void Container::vf_0x10() {
     if (boost::shared_ptr<CharInfo> thrower = fn_8027CD50().lock()) {
         fn_8020642C(thrower, m_reward);
     }
 }
 
-void Container::OnHit() {
+void Container::vf_0x14() {
     Vec3f position;
-    fn_800091EC(&position, &(const Vec3f &)GetPosition());
+    fn_800091EC(&position, &(const Vec3f &)fn_8027CE48());
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_800494F8(&rotation, &m_matrix);
     fn_8033E644(m_model, m_kind, &position, &rotation);
@@ -124,10 +124,10 @@ void Container::OnHit() {
     }
 }
 
-void Container::UpdateModel() {
+void Container::fn_8027B4B8() {
     if (m_model.get() != 0) {
         Vec3f position;
-        fn_800091EC(&position, &(const Vec3f &)GetPosition());
+        fn_800091EC(&position, &(const Vec3f &)fn_8027CE48());
         Mtx34f matrix;
         Mtx34f translation;
         fn_8040B034(&translation, &position);
@@ -146,8 +146,8 @@ extern "C" void fn_8027B3E8(const boost::weak_ptr<CharInfo> &thrower,
                             float scale, int reward) {
     Container *container = new Container(thrower, model, kind, select, value, position, rotation,
                                          velocity, lbl_80584268, reward, spin, scale,
-                                         s_range);
-    container->SetEffect(0x254);
+                                         lbl_805F021C);
+    container->fn_8027CD80(0x254);
 }
 
 /* Creates the container a character throws (name inferred; see ContainerWeapon.cpp). */

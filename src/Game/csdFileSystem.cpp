@@ -27,22 +27,22 @@ namespace Chao {
 namespace CSD {
 
 #pragma pool_data on
-static CFileSystem *s_fileSystem;
+static UnkCFileSystem_80361798 *lbl_805859A0;
 #pragma pool_data off
 
-void GetDirectory(char *buffer, u32 size) {
-    s_fileSystem->GetDirectory(buffer, size);
+void fn_80361738(char *buffer, u32 size) {
+    lbl_805859A0->fn_80361798(buffer, size);
 }
 
-void SetDirectory(const char *path) {
-    s_fileSystem->SetDirectory(path);
+void fn_80361768(const char *path) {
+    lbl_805859A0->fn_803617DC(path);
 }
 
-void CFileSystem::GetDirectory(char *buffer, u32 size) {
+void UnkCFileSystem_80361798::fn_80361798(char *buffer, u32 size) {
     fn_803ACABC(buffer, m_directory.c_str(), size);
 }
 
-void CFileSystem::SetDirectory(const char *path) {
+void UnkCFileSystem_80361798::fn_803617DC(const char *path) {
     char buffer[0x200];
     strcpy(buffer, path);
     switch (buffer[strlen(buffer) - 1]) {
@@ -54,20 +54,20 @@ void CFileSystem::SetDirectory(const char *path) {
     m_directory = buffer;
 }
 
-bool CFileSystem::LoadFile(void *out, const char *name) {
+bool UnkCFileSystem_80361798::fn_80361854(void *out, const char *name) {
     char path[0x200];
     fn_803618F0(path, name);
     return Load(out, path);
 }
 
-u32 CFileSystem::LoadFile(const char *name) {
+u32 UnkCFileSystem_80361798::fn_803618A4(const char *name) {
     char path[0x200];
     fn_803618F0(path, name);
     return Load(path);
 }
 
 // fn_803618F0: make path
-void CFileSystem::fn_803618F0(char *out, const char *name) {
+void UnkCFileSystem_80361798::fn_803618F0(char *out, const char *name) {
     if (m_directory != "") {
         const char *directory = m_directory.c_str();
         sprintf(out, "%s/%s", directory, name);
@@ -76,23 +76,23 @@ void CFileSystem::fn_803618F0(char *out, const char *name) {
     }
 }
 
-bool LoadFile(void *out, const char *name) {
-    return s_fileSystem->LoadFile(out, name);
+bool fn_80361998(void *out, const char *name) {
+    return lbl_805859A0->fn_80361854(out, name);
 }
 
-u32 LoadFile(const char *name) {
-    return s_fileSystem->LoadFile(name);
+u32 fn_803619C8(const char *name) {
+    return lbl_805859A0->fn_803618A4(name);
 }
 
 /* Installs fileSystem unless it is zero; returns the one installed before (or the current one). */
 // fn_803619F8: set file system
-CFileSystem *fn_803619F8(CFileSystem *fileSystem) {
+UnkCFileSystem_80361798 *fn_803619F8(UnkCFileSystem_80361798 *fileSystem) {
     if (fileSystem != 0) {
-        CFileSystem *old = s_fileSystem;
-        s_fileSystem = fileSystem;
+        UnkCFileSystem_80361798 *old = lbl_805859A0;
+        lbl_805859A0 = fileSystem;
         return old;
     }
-    return s_fileSystem;
+    return lbl_805859A0;
 }
 
 } // namespace CSD

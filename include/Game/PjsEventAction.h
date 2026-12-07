@@ -22,15 +22,15 @@ class TPjsEventActionManager : public TPjsEventActionData, public Task {
     /* Finds the event's scene files (event\eventNNNN_sceneX.one). */
     void fn_80173908();
     /* Undoes what FindScenes set up (behaviour inferred). */
-    void Release();
+    void fn_801738E4();
     /* Lets the player skip the event, if the game allows it. */
     void fn_801738C4();
     /* Loads scene sceneNo into slot (the other slot if negative); false if the slot is in use. */
-    bool CreateScene(int sceneNo, int slot);
+    bool fn_80172F9C(int sceneNo, int slot);
     /* The slot that is not the current one. */
     int fn_80172F80();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6840;
 
     /* 0x28 */ s32 m_state;
     /* 0x2C */ s32 m_sceneIndex; /* the slot of the scene playing */
@@ -56,7 +56,7 @@ class TPjsEventFolder : public Task {
     TPjsEventFolder(Task *parent);
     virtual ~TPjsEventFolder();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6860;
 };
 SIZE_ASSERT(TPjsEventFolder, 0x28);
 

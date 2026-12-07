@@ -33,9 +33,9 @@ extern "C" bool fn_8016AA70(void) {
 
 /* Practice. */
 extern "C" bool fn_8016AA30(void) {
-    fn_80078C88()->Load(0xE);
+    fn_80078C88()->fn_8027AA78(0xE);
     fn_801D2DE8(2);
-    fn_80078C88()->Load(0xD);
+    fn_80078C88()->fn_8027AA78(0xD);
     return true;
 }
 
@@ -48,8 +48,8 @@ extern "C" bool fn_8016AA20(void) {
 }
 
 extern "C" bool fn_8016A9E0(void) {
-    fn_80078C88()->Unload(0xE);
+    fn_80078C88()->fn_8027AA4C(0xE);
     fn_801D2D14(2);
-    fn_80078C88()->Unload(0xD);
+    fn_80078C88()->fn_8027AA4C(0xD);
     return true;
 }

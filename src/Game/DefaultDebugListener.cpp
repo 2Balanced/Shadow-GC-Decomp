@@ -29,7 +29,7 @@ class DebugListener {
     virtual ~DebugListener() {}
     virtual void fn_8040D230(const char *text) = 0;
     virtual void fn_8040D20C(const char *text) = 0;
-    virtual void Virtual14(const char *text) = 0;
+    virtual void vf_0x14(const char *text) = 0;
 };
 
 class DefaultDebugListener
@@ -40,7 +40,7 @@ class DefaultDebugListener
     virtual ~DefaultDebugListener() {}
     virtual void fn_8040D230(const char *text);
     virtual void fn_8040D20C(const char *text);
-    virtual void Virtual14(const char *text);
+    virtual void vf_0x14(const char *text);
 
     /* 0x4 */ u8 field_0x4[4];
 };
@@ -56,7 +56,7 @@ void DefaultDebugListener::fn_8040D20C(const char *text) {
     fn_803A7D24(text);
 }
 
-void DefaultDebugListener::Virtual14(const char *text) {
+void DefaultDebugListener::vf_0x14(const char *text) {
     fn_803A7D24(text);
 }
 

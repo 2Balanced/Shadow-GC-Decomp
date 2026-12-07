@@ -43,6 +43,6 @@ PauseAction::~PauseAction() {
     fn_801D4EA0(fn_80053164());
 }
 
-void PauseAction::Execute() {}
+void PauseAction::vf_0x08() {}
 
 } // namespace StageAction

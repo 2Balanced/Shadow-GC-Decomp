@@ -85,7 +85,7 @@ inline void FlyerCommonBase::vf_0x248() {}
 
 EnemyAIState_FlyerCommonAI_WaitFloating::EnemyAIState_FlyerCommonAI_WaitFloating() : m_ai(0) {}
 
-void EnemyAIState_FlyerCommonAI_WaitFloating::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_FlyerCommonAI_WaitFloating::vf_0x0C(EnemyBaseAI *ai) {
     FlyerCommonAI *owner = dynamic_cast<FlyerCommonAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -94,7 +94,7 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_FlyerCommonAI_MoveOnPath::EnemyAIState_FlyerCommonAI_MoveOnPath() : m_ai(0) {}
 
-void EnemyAIState_FlyerCommonAI_MoveOnPath::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_FlyerCommonAI_MoveOnPath::vf_0x0C(EnemyBaseAI *ai) {
     FlyerCommonAI *owner = dynamic_cast<FlyerCommonAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -112,7 +112,7 @@ void FlyerCommonAI::vfAI_0x58() {
     m_enemy->m_set->vfSet_0x10();
 }
 
-void EnemyAIState_FlyerCommonAI_WaitFloating::Enter() {
+void EnemyAIState_FlyerCommonAI_WaitFloating::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_flyer->vfPara_0x48(), true);
     m_ai->m_rising = 1;
     m_ai->m_wave = 0.0f;
@@ -120,11 +120,11 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::Enter() {
     fn_8019B0F8(m_ai->m_enemy, &m_ai->m_enemy->field_0x60);
 }
 
-void EnemyAIState_FlyerCommonAI_WaitFloating::Update() {
+void EnemyAIState_FlyerCommonAI_WaitFloating::vf_0x14() {
     Vec3f direction;
     Vec3f move;
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
         if (m_ai->m_flyer->vf_0x23C()) {
             m_ai->vfAI_0x44();
@@ -147,7 +147,7 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::Update() {
             }
         }
         fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                               &m_ai->m_enemy->field_0x48, m_ai->m_enemy->GetPosition()));
+                               &m_ai->m_enemy->field_0x48, m_ai->m_enemy->fn_8017C690()));
         float width = m_ai->m_flyer->field_0x2DC;
         float wave = std::sin(0.5f * m_ai->m_wave * lbl_805FAD38 / width);
         wave *= width;
@@ -173,16 +173,16 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::Update() {
     }
 }
 
-void EnemyAIState_FlyerCommonAI_WaitFloating::Exit() {}
+void EnemyAIState_FlyerCommonAI_WaitFloating::vf_0x18() {}
 
-void EnemyAIState_FlyerCommonAI_MoveOnPath::Enter() {
+void EnemyAIState_FlyerCommonAI_MoveOnPath::vf_0x10() {
     m_ai->m_step = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     m_ai->m_flyer->SetMoveRate(1.0f);
     m_ai->m_flyer->field_0x30C = 1;
 }
 
-void EnemyAIState_FlyerCommonAI_MoveOnPath::Update() {
+void EnemyAIState_FlyerCommonAI_MoveOnPath::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_flyer->fn_80193720()) {
@@ -212,6 +212,6 @@ void EnemyAIState_FlyerCommonAI_MoveOnPath::Update() {
     m_ai->m_flyer->fn_80193460(m_ai->fn_80181F28());
 }
 
-void EnemyAIState_FlyerCommonAI_MoveOnPath::Exit() {
+void EnemyAIState_FlyerCommonAI_MoveOnPath::vf_0x18() {
     m_ai->m_flyer->field_0x30C = 0;
 }

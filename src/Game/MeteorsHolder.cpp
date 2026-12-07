@@ -291,17 +291,17 @@ class Meteors {
     ~Meteors();
 
     /* Per-frame update (name inferred). */
-    void Tick(float dt);
+    void fn_8021E734(float dt);
     /* Moves back to the owner's placement (name inferred). */
-    void Reset(UnkPlacement_800C9CD0 *owner);
+    void fn_8021E648(UnkPlacement_800C9CD0 *owner);
     /* Moves the model and the target to the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_8021E5BC();
     /* The model's collision callback and the callbacks of its attack collision (names
      * inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8021E520(ColliDetectArgs &args);
+    void fn_8021E4D8(AttackCallbackParam &param);
+    void fn_8021E4A4(AttackCallbackParam &param);
+    void fn_8021E3DC(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x00 */ Task *m_task;   /* the task that runs the meteor */
@@ -334,20 +334,20 @@ class MeteorsHolder : public Gadget {
   public:
     MeteorsHolder(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~MeteorsHolder();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8021E12C(UnkPlacement_800C9CD0 *owner);
 
     /* Creates a new meteor at the owner's placement (name inferred). */
-    void Spawn(UnkPlacement_800C9CD0 *owner);
+    void fn_8021DDB8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E993C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<Meteors> m_meteors;
-    /* 0x38 */ MeteorsParams m_params;
+    /* 0x38 */ UnkMeteorsParams_8021FD54 m_params;
 };
 SIZE_ASSERT(MeteorsHolder, 0x58);
 
@@ -380,7 +380,7 @@ static bool fn_8021FE5C(UnkCollisionCandidate_80021934 *candidate) {
     return true;
 }
 
-UnkMeteorMotion_8021FCE4::UnkMeteorMotion_8021FCE4(const MeteorsParams &params) : spin(0.0f, 0.0f, 0.0f) {
+UnkMeteorMotion_8021FCE4::UnkMeteorMotion_8021FCE4(const UnkMeteorsParams_8021FD54 &params) : spin(0.0f, 0.0f, 0.0f) {
     range = MetresToUnits(params.range);
     speed = MetresToUnits(params.speed);
     spin.x = params.spinX * (lbl_805FAD38 / 180.0f);
@@ -423,7 +423,7 @@ Meteors::Meteors(Task *task, const Vec3f *position, const Vec3f *rotation,
     fn_80162424(m_model.get(), 0);
     UnkMaterialAnim_801621F0 *anim = fn_80162298(m_model.get(), 0);
     anim->color = lbl_805EFD78;
-    RebuildTransform();
+    fn_8021E5BC();
     m_particle = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 attach;
@@ -432,25 +432,25 @@ Meteors::Meteors(Task *task, const Vec3f *position, const Vec3f *rotation,
         fn_80167010(m_particle.get(), -1);
     }
     fn_80161FC8(m_model.get(), 0, m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&Meteors::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&Meteors::fn_8021E520, this, _1));
     {
         boost::shared_ptr<CharaColliBase> collider = fn_80161614(m_model.get(), 0).lock();
         if (collider.get() != 0) {
-            collider->SetAttributes(0x100100, -1);
+            collider->vf_0x58(0x100100, -1);
         }
     }
     fn_80161230(m_model.get(), 0, -1);
     boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
     if (collision.get() != 0) {
-        fn_80096B64(collision.get(), 4, boost::bind(&Meteors::OnAttack, this, _1));
-        fn_80054DD0(collision.get(), 1, 1, 3.0f, boost::bind(&Meteors::OnHit, this, _1),
-                    boost::bind(&Meteors::OnAttackEnd, this, _1));
+        fn_80096B64(collision.get(), 4, boost::bind(&Meteors::fn_8021E3DC, this, _1));
+        fn_80054DD0(collision.get(), 1, 1, 3.0f, boost::bind(&Meteors::fn_8021E4D8, this, _1),
+                    boost::bind(&Meteors::fn_8021E4A4, this, _1));
     }
 }
 
 Meteors::~Meteors() {}
 
-void Meteors::Tick(float dt) {
+void Meteors::fn_8021E734(float dt) {
     switch (m_state) {
     case 0: {
         boost::shared_ptr<CharInfo> enemy = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
@@ -509,7 +509,7 @@ void Meteors::Tick(float dt) {
         m_chara.get()->m_rotation.x += m_motion.spin.x * dt;
         m_chara.get()->m_rotation.y += m_motion.spin.y * dt;
         m_chara.get()->m_rotation.z += m_motion.spin.z * dt;
-        RebuildTransform();
+        fn_8021E5BC();
         m_model->fn_80162FB0(dt);
         if (m_particle.get() != 0) {
             fn_8016761C(m_particle.get(), dt);
@@ -543,10 +543,10 @@ void Meteors::Tick(float dt) {
     }
 }
 
-void Meteors::Reset(UnkPlacement_800C9CD0 *owner) {
+void Meteors::fn_8021E648(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara.get()->m_position);
     fn_800C9ED4(owner, &m_chara.get()->m_rotation);
-    RebuildTransform();
+    fn_8021E5BC();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_motion.range);
@@ -566,7 +566,7 @@ void Meteors::Reset(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xFF, 0xFF, 0xFF, 0x00), 10.0f);
 }
 
-void Meteors::RebuildTransform() {
+void Meteors::fn_8021E5BC() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -578,7 +578,7 @@ void Meteors::RebuildTransform() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void Meteors::OnColliDetect(ColliDetectArgs &args) {
+void Meteors::fn_8021E520(ColliDetectArgs &args) {
     if (m_state != 2 && args.m_contacts != 0) {
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(args.m_contacts)); it.m_node != fn_8001EDEC(args.m_contacts); fn_80027374(&it, 0)) {
             if ((it.m_node->m_collider->m_attributes & 0x40018) == 0) {
@@ -589,20 +589,20 @@ void Meteors::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void Meteors::OnHit(AttackCallbackParam &param) {
+void Meteors::fn_8021E4D8(AttackCallbackParam &param) {
     /* The direction and speed of the hit at 0x34 and 0x4C (meanings inferred; see Meteor.cpp). */
     AssignVector(*reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)), m_motion.direction);
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = m_motion.speed;
     param.m_damage = 3.0f;
 }
 
-void Meteors::OnAttackEnd(AttackCallbackParam &param) {
+void Meteors::fn_8021E4A4(AttackCallbackParam &param) {
     if (param.m_result == 1) {
         m_flags.Set(1);
     }
 }
 
-void Meteors::OnAttack(AttackCallbackParam &param) {
+void Meteors::fn_8021E3DC(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state != 2) {
         m_health -= param.m_damage;
@@ -617,12 +617,12 @@ void Meteors::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-const char *MeteorsTask::s_taskName = "MeteorsTask";
+const char *MeteorsTask::lbl_805E9938 = "MeteorsTask";
 
 MeteorsTask::MeteorsTask(Task *parent, const Vec3f *position, const Vec3f *rotation,
                          const UnkMeteorMotion_8021FCE4 *motion, int state)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E9938;
     m_meteors = boost::shared_ptr<Meteors>(new Meteors(this, position, rotation, motion, state));
 }
 
@@ -630,14 +630,14 @@ MeteorsTask::~MeteorsTask() {}
 
 void MeteorsTask::Tick(float dt) {
     if (m_meteors.get() != 0) {
-        m_meteors->Tick(dt);
+        m_meteors->fn_8021E734(dt);
     }
 }
 
-const char *MeteorsHolder::s_taskName = "MeteorsHolder";
+const char *MeteorsHolder::lbl_805E993C = "MeteorsHolder";
 
 MeteorsHolder::MeteorsHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E993C;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
@@ -649,30 +649,30 @@ extern "C" void fn_8021E19C(void) {
 
 extern "C" void fn_8021E198(void) {}
 
-void MeteorsHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void MeteorsHolder::fn_8021E12C(UnkPlacement_800C9CD0 *owner) {
     MeteorsHolder *holder = new MeteorsHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->Spawn(owner);
+    holder->fn_8021DDB8(owner);
     fn_800C9AD4(owner);
 }
 
-void MeteorsHolder::Behave(float dt) {
+void MeteorsHolder::vf_0x10(float dt) {
     if (m_meteors.get() != 0) {
-        m_meteors->Tick(dt);
+        m_meteors->fn_8021E734(dt);
     }
 }
 
-void MeteorsHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    MeteorsParams previous = m_params;
+void MeteorsHolder::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    UnkMeteorsParams_8021FD54 previous = m_params;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     if (fn_803A8DA8(&previous, &m_params, sizeof(m_params)) != 0) {
-        Spawn(owner);
+        fn_8021DDB8(owner);
     }
     if (m_meteors.get() != 0) {
-        m_meteors->Reset(owner);
+        m_meteors->fn_8021E648(owner);
     }
 }
 
-void MeteorsHolder::Spawn(UnkPlacement_800C9CD0 *owner) {
+void MeteorsHolder::fn_8021DDB8(UnkPlacement_800C9CD0 *owner) {
     Vec3f position;
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_800C9F14(owner, &position);
@@ -694,5 +694,5 @@ static GadgetParamDesc lbl_80545CD8[] = {
 };
 
 GadgetClassDesc lbl_80545E40 = {
-    "METEOR_S", fn_8021E19C, fn_8021E198, MeteorsHolder::Instantiate, 0, 0, 0x138B, 1, 0, 10, lbl_80545CD8,
+    "METEOR_S", fn_8021E19C, fn_8021E198, MeteorsHolder::fn_8021E12C, 0, 0, 0x138B, 1, 0, 10, lbl_80545CD8,
 };

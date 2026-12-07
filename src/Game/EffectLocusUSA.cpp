@@ -46,8 +46,8 @@ EffectLocusUSA::EffectLocusUSA(const UnkEffectDesc_801D0AFC *desc, EffectLaunchI
     }
 }
 
-void EffectLocusUSA::Update(float dt) {
-    EffectLocusRW3::Update(dt);
+void EffectLocusUSA::vf_0x0C(float dt) {
+    EffectLocusRW3::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && (field_0x108 & 2)) {
         if (field_0x108 & 4) {
             if (m_drawPass != 5) {

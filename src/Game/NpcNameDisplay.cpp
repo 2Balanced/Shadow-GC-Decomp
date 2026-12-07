@@ -30,7 +30,7 @@ void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* The file system, and a load request to it (see Game/FogTable.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, FogRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkFogRequest_8016A108 *request, int arg2);
 void fn_80049B34(void *data);
 /* The task registry, and adding and removing a named task (see Game/PjsEventActionManager.cpp). */
 void *fn_80014B90(void);
@@ -58,7 +58,7 @@ static const char *lbl_80543C30[20] = {
 
 /* The load request (name inferred). */
 // lbl_80583BA0: request
-static FogRequest lbl_80583BA0;
+static UnkFogRequest_8016A108 lbl_80583BA0;
 
 class NpcNameDisplay : public Task, public TPjsCsd {
   public:
@@ -67,14 +67,14 @@ class NpcNameDisplay : public Task, public TPjsCsd {
     virtual void Tick(float dt);
 
     /* Starts loading character's project (name inferred). */
-    void Load(int character);
+    void fn_80203AD0(int character);
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80203B5C(RednerDrawArgs &args);
     /* Called by the file system with the project's data (name inferred). */
-    static void OnLoaded(FogRequest *request);
+    static void fn_80203A5C(UnkFogRequest_8016A108 *request);
 
     /* The plate being shown, if any (name inferred). */
-    static NpcNameDisplay *s_instance;
+    static NpcNameDisplay *lbl_805EFC04;
 
     /* 0x7C */ s32 m_state;  /* 1 loading, 2 shown */
     /* 0x80 */ u8 m_closing; /* (meaning inferred) */
@@ -83,11 +83,11 @@ class NpcNameDisplay : public Task, public TPjsCsd {
 };
 SIZE_ASSERT(NpcNameDisplay, 0x90);
 
-NpcNameDisplay *NpcNameDisplay::s_instance;
+NpcNameDisplay *NpcNameDisplay::lbl_805EFC04;
 
 /* Shows the name plate of character unless one is shown (name inferred). */
 extern "C" bool fn_80204240(int character) {
-    if (NpcNameDisplay::s_instance == 0) {
+    if (NpcNameDisplay::lbl_805EFC04 == 0) {
         new NpcNameDisplay(fn_801EB304(fn_8001C4F8(), 3), character);
         return true;
     }
@@ -96,9 +96,9 @@ extern "C" bool fn_80204240(int character) {
 
 /* Closes the name plate (name inferred). */
 extern "C" bool fn_80204214(void) {
-    if (NpcNameDisplay::s_instance != 0) {
-        NpcNameDisplay::s_instance->m_closing = 1;
-        NpcNameDisplay::s_instance = 0;
+    if (NpcNameDisplay::lbl_805EFC04 != 0) {
+        NpcNameDisplay::lbl_805EFC04->m_closing = 1;
+        NpcNameDisplay::lbl_805EFC04 = 0;
         return true;
     }
     return false;
@@ -106,18 +106,18 @@ extern "C" bool fn_80204214(void) {
 
 NpcNameDisplay::NpcNameDisplay(Task *parent, int character) : Task(parent) {
     m_name = "NpcNameDisplay";
-    s_instance = this;
+    lbl_805EFC04 = this;
     m_state = 1;
     m_closing = 0;
-    Load(character);
+    fn_80203AD0(character);
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&NpcNameDisplay::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&NpcNameDisplay::fn_80203B5C, this, _1));
     fn_8025D1C4(fn_80014B90(), this, 1, "NpcName");
 }
 
 NpcNameDisplay::~NpcNameDisplay() {
-    if (s_instance == this) {
-        s_instance = 0;
+    if (lbl_805EFC04 == this) {
+        lbl_805EFC04 = 0;
     }
     fn_8025D144(fn_80014B90(), this);
 }
@@ -136,23 +136,23 @@ void NpcNameDisplay::Tick(float dt) {
     }
 }
 
-void NpcNameDisplay::Draw(RednerDrawArgs &args) {
+void NpcNameDisplay::fn_80203B5C(RednerDrawArgs &args) {
     if (m_state == 2) {
         fn_8003FDF4(*this);
     }
 }
 
-void NpcNameDisplay::Load(int character) {
+void NpcNameDisplay::fn_80203AD0(int character) {
     lbl_80583BA0.m_path = fn_800423B8(fn_8003F8D4(), lbl_80543C30[character], 0);
     lbl_80583BA0.m_data = 0;
     lbl_80583BA0.m_size = 0;
     lbl_80583BA0.m_user = this;
-    lbl_80583BA0.m_callback = OnLoaded;
+    lbl_80583BA0.m_callback = fn_80203A5C;
     fn_80045044(fn_800371D8(), &lbl_80583BA0, 1);
     m_state = 1;
 }
 
-void NpcNameDisplay::OnLoaded(FogRequest *request) {
+void NpcNameDisplay::fn_80203A5C(UnkFogRequest_8016A108 *request) {
     NpcNameDisplay *display = (NpcNameDisplay *)request->m_user;
     fn_8003E750(*display, request->m_data, request->m_size);
     fn_80049B34(request->m_data);

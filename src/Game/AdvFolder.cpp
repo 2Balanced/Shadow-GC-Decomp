@@ -29,22 +29,22 @@ class UnkDisplayHolder_80353AB0 {
     UnkDisplayHolder_80353AB0() : field_0x8(0) {}
 
     /* The holder, created on first use (name inferred). */
-    static UnkDisplayHolder_80353AB0 *GetInstance() {
-        if (s_instance == 0) {
+    static UnkDisplayHolder_80353AB0 *fn_802B61F4() {
+        if (lbl_805F0504 == 0) {
             static UnkDisplayHolder_80353AB0 holder;
-            s_instance = &holder;
+            lbl_805F0504 = &holder;
         }
-        return s_instance;
+        return lbl_805F0504;
     }
 
-    static UnkDisplayHolder_80353AB0 *s_instance;
+    static UnkDisplayHolder_80353AB0 *lbl_805F0504;
 
     /* 0x0 */ boost::shared_ptr<TGiNumberDisplay> m_display;
     /* 0x8 */ u32 field_0x8;
 };
 SIZE_ASSERT(UnkDisplayHolder_80353AB0, 0xC);
 
-UnkDisplayHolder_80353AB0 *UnkDisplayHolder_80353AB0::s_instance;
+UnkDisplayHolder_80353AB0 *UnkDisplayHolder_80353AB0::lbl_805F0504;
 
 class UnkManager_801E5D48;
 class UnkManager_801E5CF8;
@@ -79,36 +79,36 @@ class AdvFolder : public Task {
     virtual void Tick(float dt);
 
     /* Starts the front-end managers and requests the first phase (name inferred). */
-    void Start();
+    void fn_802B62AC();
     /* Shuts the front-end managers down (name inferred). */
-    void Finish();
+    void fn_802B61B8();
 };
 SIZE_ASSERT(AdvFolder, 0x28);
 
 AdvFolder::AdvFolder(Task *parent) : Task(parent) {
     m_name = "AdvReal::AdvFolder";
     m_flags |= 0x100;
-    Start();
+    fn_802B62AC();
     fn_80173834(1, 0.0f);
 }
 
 AdvFolder::~AdvFolder() {
-    Finish();
+    fn_802B61B8();
 }
 
 void AdvFolder::Tick(float dt) {
-    if (fn_801E5E00()->Update()) {
-        fn_801E5E00()->Draw();
+    if (fn_801E5E00()->fn_802B74D8()) {
+        fn_801E5E00()->fn_802B7498();
     } else {
         fn_801D2FD4();
     }
 }
 
-void AdvFolder::Start() {
+void AdvFolder::fn_802B62AC() {
     fn_802B5858(fn_801E5F0C());
     fn_802BF1BC(fn_801E5D48());
     fn_802C8338(fn_801E5CF8());
-    fn_80353A90(UnkDisplayHolder_80353AB0::GetInstance());
+    fn_80353A90(UnkDisplayHolder_80353AB0::fn_802B61F4());
     switch (StageSequence::Manager::fn_802CF1D4()) {
     case -1:
         fn_802B7528(fn_801E5E00(), 9);
@@ -136,11 +136,11 @@ void AdvFolder::Start() {
 }
 
 
-void AdvFolder::Finish() {
+void AdvFolder::fn_802B61B8() {
     fn_802B5838(fn_801E5F0C());
     fn_802BF184(fn_801E5D48());
     fn_802C8308(fn_801E5CF8());
-    fn_80353A70(UnkDisplayHolder_80353AB0::GetInstance());
+    fn_80353A70(UnkDisplayHolder_80353AB0::fn_802B61F4());
 }
 
 } // namespace AdvReal

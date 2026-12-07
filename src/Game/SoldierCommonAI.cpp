@@ -38,7 +38,7 @@ inline void EnemyDispFunc::vfDisp_0x30(float value) {}
 EnemyAIState_SoldierCommonAI_WaitAction_Standing::EnemyAIState_SoldierCommonAI_WaitAction_Standing()
     : m_ai(0) {}
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Standing::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_SoldierCommonAI_WaitAction_Standing::vf_0x0C(EnemyBaseAI *ai) {
     SoldierCommonAI *owner = dynamic_cast<SoldierCommonAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -48,7 +48,7 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Standing::SetOwner(EnemyBaseAI *ai)
 EnemyAIState_SoldierCommonAI_WaitAction_Moving::EnemyAIState_SoldierCommonAI_WaitAction_Moving()
     : m_ai(0) {}
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Moving::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_SoldierCommonAI_WaitAction_Moving::vf_0x0C(EnemyBaseAI *ai) {
     SoldierCommonAI *owner = dynamic_cast<SoldierCommonAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -72,14 +72,14 @@ static Fn8040CopyVector3 fn_801892E0(SoldierCommonAI *ai) {
     return forward;
 }
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Standing::Enter() {
+void EnemyAIState_SoldierCommonAI_WaitAction_Standing::vf_0x10() {
     m_ai->m_soldier->field_0x280 = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Standing::Update() {
+void EnemyAIState_SoldierCommonAI_WaitAction_Standing::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_enemy->vf_0x0C()) {
@@ -113,14 +113,14 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Standing::Update() {
         break;
     }
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->vfAI_0x44();
     }
 }
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Standing::Exit() {}
+void EnemyAIState_SoldierCommonAI_WaitAction_Standing::vf_0x18() {}
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Enter() {
+void EnemyAIState_SoldierCommonAI_WaitAction_Moving::vf_0x10() {
     m_ai->m_step = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
@@ -147,15 +147,15 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Enter() {
     }
 }
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Update() {
+void EnemyAIState_SoldierCommonAI_WaitAction_Moving::vf_0x14() {
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->vfAI_0x44();
         return;
     }
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
+                                &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->fn_8017C690()));
     direction.y = 0.0f;
     switch (m_ai->m_step) {
     case 0:
@@ -244,6 +244,6 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Update() {
     }
 }
 
-void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Exit() {
+void EnemyAIState_SoldierCommonAI_WaitAction_Moving::vf_0x18() {
     m_ai->m_enemy->m_disp->vfDisp_0x3C(true);
 }

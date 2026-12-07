@@ -66,8 +66,8 @@ SIZE_ASSERT(RingMission, 0x9C);
 
 /* What a mission number stands for: the kind of mission (the factory's switch) and its
  * parameters. */
-struct MissionInfo {
-    MissionInfo(int type, int param, int target, int subTarget)
+struct UnkMissionInfo_8016C2AC {
+    UnkMissionInfo_8016C2AC(int type, int param, int target, int subTarget)
         : m_type(type), m_param(param), m_target(target), m_subTarget(subTarget) {}
 
     /* 0x0 */ int m_type; /* 0 Mission, 1 Goal, 2 Count, 3 Enemy, 4 Timer, 5 TimerGoal, 6 TimerCount,
@@ -76,50 +76,50 @@ struct MissionInfo {
     /* 0x8 */ int m_target;
     /* 0xC */ int m_subTarget; /* a TimerCountMission's time */
 };
-SIZE_ASSERT(MissionInfo, 0x10);
+SIZE_ASSERT(UnkMissionInfo_8016C2AC, 0x10);
 
 /* The mission kinds by mission number. */
-class MissionTable {
+class UnkMissionTable_8016B384 {
   public:
-    MissionTable();
-    ~MissionTable();
+    UnkMissionTable_8016B384();
+    ~UnkMissionTable_8016B384();
 
-    void Register(int id, int type, int param);
-    const MissionInfo *Find(int id) const;
-    void Set(int id, const MissionInfo &info);
-    boost::shared_ptr<Mission> Create(int id, int player);
+    void fn_8016C508(int id, int type, int param);
+    const UnkMissionInfo_8016C2AC *fn_8016C3D8(int id) const;
+    void fn_8016C2AC(int id, const UnkMissionInfo_8016C2AC &info);
+    boost::shared_ptr<Mission> fn_8016B384(int id, int player);
 
-    /* 0x0 */ std::map<int, MissionInfo> m_infos;
+    /* 0x0 */ std::map<int, UnkMissionInfo_8016C2AC> m_infos;
 };
-SIZE_ASSERT(MissionTable, 0x10);
+SIZE_ASSERT(UnkMissionTable_8016B384, 0x10);
 
 class MissionManagerTask : public Task {
   public:
     MissionManagerTask(Task *parent) : Task(parent) {
-        m_name = s_taskName;
+        m_name = lbl_805E67D8;
     }
     virtual ~MissionManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E67D8;
 };
 SIZE_ASSERT(MissionManagerTask, 0x28);
 
 /* The missions of the three players (by player index) and the timer they share. */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    MissionManager();
-    ~MissionManager();
+    UnkMissionManager_8016D89C();
+    ~UnkMissionManager_8016D89C();
 
-    void Init(Task *parent, int stage);
+    void fn_8016E108(Task *parent, int stage);
     void fn_8016E070();
     void fn_8016DEF4();
     void fn_8016DF7C();
-    void SetPlayer(int player);
+    void fn_8016DE3C(int player);
     u8 fn_8016DDC4(int player);
     void fn_8016D9D8();
-    void Update(float dt);
-    void Release();
+    void fn_8016D974(float dt);
+    void fn_8016D89C();
 
     /* 0x00 */ MissionManagerTask *m_task;
     /* 0x04 */ int m_stage;
@@ -129,17 +129,17 @@ class MissionManager {
     /* 0x28 */ bool m_hasTimer;
     /* 0x29 */ bool m_allTimed;
     /* 0x2C */ float m_timeLimit;
-    /* 0x30 */ MissionTable m_table;
+    /* 0x30 */ UnkMissionTable_8016B384 m_table;
 };
-SIZE_ASSERT(MissionManager, 0x40);
+SIZE_ASSERT(UnkMissionManager_8016D89C, 0x40);
 
 /* The message manager a mission shows itself with (Mission::BasicMessageManage and
  * Mission::CountMessageManage, at 0x802EB9E0 and 0x802ED02C; only the virtual functions used
  * here). */
 class MessageManage {
   public:
-    virtual void Save();
-    virtual void Restore();
+    virtual void vf_0x08();
+    virtual void vf_0x0C();
     virtual void Reset();
 };
 
@@ -188,7 +188,7 @@ class UnkObject_800B74B4;
 class UnkCharManager_8006F754;
 
 extern "C" {
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 UnkObject_80074470 *fn_80074470(void);
 void fn_80175EEC(UnkObject_80074470 *object, int arg1, int arg2);
 void fn_8035367C(const char *file, const char *layout, const char *animation);
@@ -208,8 +208,8 @@ void fn_80336FE4(u8 *timer);
 
 void fn_8016B270(Mission::Mission *mission);
 void fn_8016B2A4(Mission::Mission *mission);
-bool fn_8016DA34(Mission::MissionManager *manager);
-void fn_8016DFF8(Mission::MissionManager *manager);
+bool fn_8016DA34(Mission::UnkMissionManager_8016D89C *manager);
+void fn_8016DFF8(Mission::UnkMissionManager_8016D89C *manager);
 }
 
 namespace boost {

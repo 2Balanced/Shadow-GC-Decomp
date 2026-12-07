@@ -70,15 +70,15 @@ struct UnkColliContactNode_800587A0 {
 
 /* The enemy as Game/EnemyTarget.cpp sees it (struct name unknown). */
 struct UnkEnemy_8017D014;
-struct EnemyTargetEntry;
+struct UnkEnemyTargetEntry_80319B8C;
 
 /* EnemyTarget (class name from RTTI; see Game/EnemyTarget.cpp). */
 class EnemyTarget {
   public:
-    static boost::shared_ptr<EnemyTarget> Instantiate(UnkEnemy_8017D014 *enemy, const EnemyTargetEntry *entries);
-    void Tick();
-    void TurnOn();
-    void TurnOff();
+    static boost::shared_ptr<EnemyTarget> fn_80319D4C(UnkEnemy_8017D014 *enemy, const UnkEnemyTargetEntry_80319B8C *entries);
+    void fn_80319A3C();
+    void fn_803199D0();
+    void fn_80319964();
 };
 
 /* The motion of an enemy's model (struct name unknown; names inferred). */
@@ -214,10 +214,10 @@ static const UnkBossColliShape lbl_804CC9A0[2] = {{0, 0, 0, 0}, {0, 0, 0, 0}};
 EnemyCharaColliModule::EnemyCharaColliModule() : m_enemy(0), m_collider(), m_onContact() {}
 
 EnemyCharaColliModule::~EnemyCharaColliModule() {
-    Release();
+    fn_801AA344();
 }
 
-void EnemyCharaColliModule::Release() {
+void EnemyCharaColliModule::fn_801AA344() {
     if (m_collider.get() != 0) {
         fn_800C78B0(fn_80021B08(), &m_collider);
     }
@@ -229,7 +229,7 @@ inline float BodyRadius(Enemy *enemy) {
 }
 
 /* Creates the collider: from the enemy's attack table, else from its body shape, else a sphere. */
-void EnemyCharaColliModule::Create() {
+void EnemyCharaColliModule::fn_801A9C70() {
     boost::shared_ptr<CharaColliBase> collider;
     u8 walking = m_enemy->m_move->vfMove_0x20();
     int kind = 5;
@@ -271,14 +271,14 @@ void EnemyCharaColliModule::Create() {
             attackPtr->m_flags = 1;
             attackPtr->field_0x54 = 1;
             attackPtr->field_0x55 = 1;
-            attackPtr->m_hitCallback = AttackCallback(boost::bind(&EnemyCharaColliModule::OnHit, this, _1));
-            attackPtr->m_attackCallback = AttackCallback(boost::bind(&EnemyCharaColliModule::OnAttacked, this, _1));
+            attackPtr->m_hitCallback = AttackCallback(boost::bind(&EnemyCharaColliModule::fn_801A93EC, this, _1));
+            attackPtr->m_attackCallback = AttackCallback(boost::bind(&EnemyCharaColliModule::fn_801A93B0, this, _1));
         }
     }
 }
 
 /* Passes the contacts to the callback (name inferred). */
-void EnemyCharaColliModule::Update() {
+void EnemyCharaColliModule::fn_801A9910() {
     CharaColliBase *collider = m_collider.get();
     if (collider != 0) {
         UnkColliContacts_8001EE04 *contacts =
@@ -350,30 +350,30 @@ extern "C" void fn_801A95F8(EnemyCharaColliModule *module, bool hits, bool hitta
 /* The collider's size, attributes and switches (names inferred). */
 extern "C" void fn_801A95B4(EnemyCharaColliModule *module, float size) {
     if (module->m_collider.get() != 0) {
-        module->m_collider->SetSize(size, 0.0f, 0.0f, -2);
+        module->m_collider->vf_0x48(size, 0.0f, 0.0f, -2);
     }
 }
 
 extern "C" void fn_801A9578(EnemyCharaColliModule *module, u32 attributes) {
     if (module->m_collider.get() != 0) {
-        module->m_collider->SetAttributes(attributes, -1);
+        module->m_collider->vf_0x58(attributes, -1);
     }
 }
 
 extern "C" void fn_801A9540(EnemyCharaColliModule *module, int arg) {
     if (module->m_collider.get() != 0) {
-        module->m_collider->TurnOn(arg);
+        module->m_collider->vf_0x0C(arg);
     }
 }
 
 extern "C" void fn_801A9508(EnemyCharaColliModule *module, int arg) {
     if (module->m_collider.get() != 0) {
-        module->m_collider->TurnOff(arg);
+        module->m_collider->vf_0x10(arg);
     }
 }
 
 /* The attack callback: records where the hit came from and whether the player made it. */
-void EnemyCharaColliModule::OnHit(AttackCallbackParam &param) {
+void EnemyCharaColliModule::fn_801A93EC(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> attacker = param.m_attacker.lock()->m_owner.lock();
     fn_800091D0(reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]),
                 &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -387,7 +387,7 @@ void EnemyCharaColliModule::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void EnemyCharaColliModule::OnAttacked(AttackCallbackParam &param) {
+void EnemyCharaColliModule::fn_801A93B0(AttackCallbackParam &param) {
     param.m_result = 5;
     m_enemy->m_status->vfStat_0x70(param);
 }
@@ -446,12 +446,12 @@ extern "C" void fn_801A9214(EnemyMotionSequenceModule *module) {
 void EnemyStatusCommon::vfStat_0x08() {
     fn_801A9214(&m_motion);
     field_0x78 = field_0x7C = m_enemy->m_para->vfPara_0x6C();
-    m_target = EnemyTarget::Instantiate(reinterpret_cast<UnkEnemy_8017D014 *>(m_enemy),
-                                        reinterpret_cast<const EnemyTargetEntry *>(m_enemy->m_para->vfPara_0x74()));
+    m_target = EnemyTarget::fn_80319D4C(reinterpret_cast<UnkEnemy_8017D014 *>(m_enemy),
+                                        reinterpret_cast<const UnkEnemyTargetEntry_80319B8C *>(m_enemy->m_para->vfPara_0x74()));
 }
 
 void EnemyStatusCommon::vfStat_0x0C() {
-    field_0x8.Create();
+    field_0x8.fn_801A9C70();
     field_0x8.m_onContact =
         boost::function1<void, EnemyColliDetectArgs &>(boost::bind(&EnemyStatusCommon::fn_801A8258, this, _1));
 }
@@ -483,17 +483,17 @@ inline void Push(EnemyStatusFlag &flag, bool value) {
 /* Slot 0x10, the update before the motion: it takes the frame time, which Game/Enemy.h does not
  * declare, so it is defined under its symbol (as in Game/EnemyBaseAI.cpp). */
 extern "C" void vfStat_0x10__17EnemyStatusCommonFv(EnemyStatusCommon *status, float dt) {
-    fn_800091D0(fn_801A89F0(status->m_enemy), status->m_enemy->GetPosition());
+    fn_800091D0(fn_801A89F0(status->m_enemy), status->m_enemy->fn_8017C690());
     fn_8040CE60(fn_80181F0C(status->m_enemy));
     if ((status->field_0x94 -= dt) < 0.0f) {
         status->field_0x94 = 0.0f;
     }
-    status->field_0x8.Update();
+    status->field_0x8.fn_801A9910();
     Push(status->field_0x8E, !status->m_enemy->m_move->vfMove_0x18());
     status->field_0x8A.m_previous = status->field_0x8A.m_current;
     status->field_0x8A.m_current = status->field_0x74;
     if (status->field_0x75) {
-        status->vfStat_0xC0();
+        status->vf_0xC0();
         status->m_enemy->m_move->vfMove_0x34();
         status->field_0x8C.m_previous = status->field_0x8C.m_current;
         status->field_0x8C.m_current = lbl_805E8278;
@@ -513,8 +513,8 @@ extern "C" void vfStat_0x10__17EnemyStatusCommonFv(EnemyStatusCommon *status, fl
     }
     if (status->vfStat_0x58() && !status->vfStat_0x6C()) {
         {
-            if (!(u8)status->vfStat_0xC4()) {
-                status->vfStat_0x94(1);
+            if (!(u8)status->vf_0xC4()) {
+                status->vf_0x94(1);
             }
             status->vfStat_0xA0();
             if (status->m_enemy->m_type == 0) {
@@ -523,20 +523,20 @@ extern "C" void vfStat_0x10__17EnemyStatusCommonFv(EnemyStatusCommon *status, fl
                 status->m_enemy->m_set->vfSet_0x14();
                 fn_801A89CC(status, 0, 0);
             }
-            status->m_target->TurnOff();
+            status->m_target->fn_80319964();
         }
     } else if (!status->vfStat_0x58() && status->vfStat_0x6C()) {
-        status->vfStat_0x94(2);
+        status->vf_0x94(2);
         status->field_0x76 = 0;
         fn_8006127C(&status->m_flags.m_bits, 0xC);
-        status->vfStat_0xA4();
+        status->vf_0xA4();
         fn_801A89CC(status, 1, 1);
-        status->m_target->TurnOn();
+        status->m_target->fn_803199D0();
     }
 }
 
 /* Reports the enemy's end to the registry (flags: 1 destroyed, 2 taken; name inferred). */
-void EnemyStatusCommon::vfStat_0x94(int flags) {
+void EnemyStatusCommon::vf_0x94(int flags) {
     u32 result = flags;
     if (result == 1 && fn_80014E34(&m_flags.m_bits, 0xC)) {
         result |= 4;
@@ -551,7 +551,7 @@ void EnemyStatusCommon::vfStat_0x94(int flags) {
 extern "C" void vfStat_0x98__17EnemyStatusCommonFv(EnemyStatusCommon *status,
                                                     boost::shared_ptr<CharInfo> &attacker) {
     if (attacker.get() != 0) {
-        int reward = status->vfStat_0xB8();
+        int reward = status->vf_0xB8();
         fn_8020642C(attacker, reward);
     }
 }
@@ -579,11 +579,11 @@ void EnemyStatusCommon::vfStat_0xA0() {
     fn_801A9578(&field_0x8, 0x100000);
 }
 
-void EnemyStatusCommon::vfStat_0xA4() {}
+void EnemyStatusCommon::vf_0xA4() {}
 
-void EnemyStatusCommon::vfStat_0xC0() {}
+void EnemyStatusCommon::vf_0xC0() {}
 
-bool EnemyStatusCommon::vfStat_0xC8() {
+bool EnemyStatusCommon::vf_0xC8() {
     if (field_0x75 || field_0x76) {
         return true;
     }
@@ -620,7 +620,7 @@ extern "C" bool vfStat_0x78__17EnemyStatusCommonFv(EnemyStatusCommon *status, fl
 
 void EnemyStatusCommon::vfStat_0x1C() {
     if (m_target.get() != 0) {
-        m_target->Tick();
+        m_target->fn_80319A3C();
     }
     field_0x74 = 0;
     field_0x75 = 0;
@@ -662,7 +662,7 @@ void EnemyStatusCommon::vfStat_0x70(AttackCallbackParam &param) {
         }
         field_0x75 = 1;
     }
-    float threshold = vfStat_0xCC();
+    float threshold = vf_0xCC();
     if (health > threshold && field_0x7C <= threshold) {
         field_0x75 = 1;
     }
@@ -674,13 +674,13 @@ void EnemyStatusCommon::vfStat_0x70(AttackCallbackParam &param) {
     if (std::fabs(fn_8019B184(m_enemy, reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]))) <
         0.75f * lbl_805FAD38) {
         field_0x84 = 0;
-        if (vfStat_0xC8()) {
+        if (vf_0xC8()) {
             float angle = fn_8019B1D8(m_enemy, reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]));
             m_enemy->GetRotation()->y = angle;
         }
     } else {
         field_0x84 = 1;
-        if (vfStat_0xC8()) {
+        if (vf_0xC8()) {
             float angle = fn_8019B1D8(
                 m_enemy, &(const Vec3f &)fn_80016284(reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8])));
             m_enemy->GetRotation()->y = angle;
@@ -689,20 +689,20 @@ void EnemyStatusCommon::vfStat_0x70(AttackCallbackParam &param) {
 }
 
 void EnemyStatusCommon::vfStat_0x38() {
-    Vec3f *position = m_enemy->GetPosition();
-    if (m_enemy->field_0xA8.Contains(position)) {
+    Vec3f *position = m_enemy->fn_8017C690();
+    if (m_enemy->field_0xA8.fn_801A68C0(position)) {
         vfStat_0x30(1);
         vfStat_0x3C(0);
     }
 }
 
 /* Slot 0x90 switches the targets on or off; it takes the switch (see slot 0x10). */
-void EnemyStatusCommon::vfStat_0x90(bool on) {
+void EnemyStatusCommon::vf_0x90(bool on) {
     if (m_target.get() != 0) {
         if (on) {
-            m_target->TurnOn();
+            m_target->fn_803199D0();
         } else {
-            m_target->TurnOff();
+            m_target->fn_80319964();
         }
     }
 }

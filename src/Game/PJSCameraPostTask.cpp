@@ -42,7 +42,7 @@ class PJSCameraPreTask : public Task {
     virtual ~PJSCameraPreTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8880;
 };
 SIZE_ASSERT(PJSCameraPreTask, 0x28);
 
@@ -54,7 +54,7 @@ class PJSCameraPostTask : public Task {
     virtual ~PJSCameraPostTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8884;
 };
 SIZE_ASSERT(PJSCameraPostTask, 0x28);
 
@@ -63,8 +63,8 @@ SIZE_ASSERT(PJSCameraPostTask, 0x28);
 using PJSCamera::PJSCameraPostTask;
 using PJSCamera::PJSCameraPreTask;
 
-const char *PJSCameraPreTask::s_taskName = "PJSCameraPreTask";
-const char *PJSCameraPostTask::s_taskName = "PJSCameraPostTask";
+const char *PJSCameraPreTask::lbl_805E8880 = "PJSCameraPreTask";
+const char *PJSCameraPostTask::lbl_805E8884 = "PJSCameraPostTask";
 
 extern "C" void fn_801D0AD8(void) {
     fn_800D51EC();
@@ -95,7 +95,7 @@ void UnkStageTasks_800D51EC::Start() {
 }
 
 PJSCameraPreTask::PJSCameraPreTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8880;
     m_flags |= 0x100;
 }
 
@@ -109,7 +109,7 @@ PJSCameraPreTask::~PJSCameraPreTask() {
 void PJSCameraPreTask::Tick(float dt) {}
 
 PJSCameraPostTask::PJSCameraPostTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8884;
     m_flags |= 0x100;
 }
 

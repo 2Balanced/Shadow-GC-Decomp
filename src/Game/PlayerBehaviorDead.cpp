@@ -69,13 +69,13 @@ class Dead : public Behavior {
     Dead(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Dead();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_8007D7A0(const boost::shared_ptr<PlayerBase> &player);
 
     /* 0x1C */ boost::weak_ptr<EffectElement> m_effect;
     /* 0x24 */ u8 m_gameOver; /* the event was switched to the game over */
@@ -97,7 +97,7 @@ bool Dead::vf_0x0C(int prevId, const InitializeArgs &args) {
     return lbl_8057D6A0.field_0xB5 == 0;
 }
 
-void Dead::Enter(int prevId, const InitializeArgs &args) {
+void Dead::vf_0x10(int prevId, const InitializeArgs &args) {
     m_player.get()->vf_0x48();
     if (m_player.get()->m_weapon != 0) {
         m_player.get()->m_weapon->fn_8023AFF0();
@@ -115,7 +115,7 @@ void Dead::Enter(int prevId, const InitializeArgs &args) {
     if (inAir) {
         voice = 0x10;
     }
-    m_player.get()->m_sound->StopVoice(voice);
+    m_player.get()->m_sound->vf_0x14(voice);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x13)) {
         int id = -1;
         switch (lbl_8057D6A0.m_stage) {
@@ -133,7 +133,7 @@ void Dead::Enter(int prevId, const InitializeArgs &args) {
     m_gameOver = 0;
 }
 
-void Dead::Leave(int nextId) {
+void Dead::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x12);
     fn_80076CC8(m_player.get()->m_stateBits, 0x13);
@@ -157,7 +157,7 @@ void Dead::vf_0x18(CharCommand *command) {
     }
 }
 
-void Dead::Update(float dt) {
+void Dead::vf_0x1C(float dt) {
     if (!m_gameOver) {
         UnkObject_80074470 *state = fn_80074470();
         if (state->m_mode == 3 && state->field_0xC == 0) {
@@ -173,7 +173,7 @@ void Dead::Update(float dt) {
     }
 }
 
-Behavior *Dead::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Dead::fn_8007D7A0(const boost::shared_ptr<PlayerBase> &player) {
     return new Dead(player);
 }
 
@@ -182,4 +182,4 @@ Behavior *Dead::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds Dead by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFB10 = {
-    Player::Behavior::Dead::Create, 0, 0};
+    Player::Behavior::Dead::fn_8007D7A0, 0, 0};

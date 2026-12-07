@@ -46,10 +46,10 @@ class UnkPathMoverImpl_803348C8 {
   public:
     UnkPathMoverImpl_803348C8();
 
-    bool Start(const Vec3f *start, const Vec3f *direction);
-    bool Propagate(float distance);
+    bool fn_80334854(const Vec3f *start, const Vec3f *direction);
+    bool fn_803347B4(float distance);
     void fn_80334734(Vec3f *position, Vec3f *forward, Vec3f *up);
-    void SetRotation(const Vec3f *rotation);
+    void fn_8033460C(const Vec3f *rotation);
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_forward;
@@ -77,20 +77,20 @@ static bool fn_803348FC(const u32 *flags) {
 
 UnkPathMoverImpl_803348C8::UnkPathMoverImpl_803348C8() {}
 
-bool UnkPathMoverImpl_803348C8::Start(const Vec3f *start, const Vec3f *direction) {
+bool UnkPathMoverImpl_803348C8::fn_80334854(const Vec3f *start, const Vec3f *direction) {
     if (fn_8001CDA0(fn_8001B494(), &m_path, start, direction, &m_mode, fn_803348FC, 0, 0.0f)) {
-        return Propagate(0.0f);
+        return fn_803347B4(0.0f);
     }
     return false;
 }
 
-bool UnkPathMoverImpl_803348C8::Propagate(float distance) {
+bool UnkPathMoverImpl_803348C8::fn_803347B4(float distance) {
     bool ended = false;
     if (fn_800ABDCC(&m_path)) {
         UnkPathManager_8001B494 *manager = fn_8001B494();
         Vec3f rotation(0.0f, 0.0f, 0.0f);
         ended = !fn_8001C91C(manager, &m_path, m_mode, this, &rotation, 1, distance);
-        SetRotation(&rotation);
+        fn_8033460C(&rotation);
     }
     return ended;
 }
@@ -110,7 +110,7 @@ void UnkPathMoverImpl_803348C8::fn_80334734(Vec3f *position, Vec3f *forward, Vec
     }
 }
 
-void UnkPathMoverImpl_803348C8::SetRotation(const Vec3f *rotation) {
+void UnkPathMoverImpl_803348C8::fn_8033460C(const Vec3f *rotation) {
     fn_800091D0(&m_up, &Vec3f(0.0f, 1.0f, 0.0f));
     fn_800091D0(&m_up, &fn_8040D0AC(&m_up, rotation->y));
     fn_800091D0(&m_up, &fn_8040D118(&m_up, rotation->x));
@@ -128,12 +128,12 @@ UnkPathMover_803345C4::~UnkPathMover_803345C4() {}
 /* Starts following the path from start along direction (name inferred). */
 extern "C" bool fn_803344C8(UnkPathMover_803345C4 *mover, const Vec3f *start,
                             const Vec3f *direction) {
-    return mover->m_impl->Start(start, direction);
+    return mover->m_impl->fn_80334854(start, direction);
 }
 
 /* Moves along the path by distance; returns true at its end (name inferred). */
 extern "C" bool fn_803344A4(UnkPathMover_803345C4 *mover, float distance) {
-    return mover->m_impl->Propagate(distance);
+    return mover->m_impl->fn_803347B4(distance);
 }
 
 /* Reads the position and the forward and up vectors; any may be null (name inferred). The

@@ -83,7 +83,7 @@ class PlayerBase : public PlayerObject {
     /* CharInfo slots PlayerBase overrides (its vtable 0x80520310: 0x800798E8, 0x800799D0,
      * 0x80079918). */
     virtual void vf_0x0C(int pad);
-    virtual void PushCommand(CharCommand *command);
+    virtual void vf_0x10(CharCommand *command);
     virtual void vf_0x14();
     /* Slots after CharInfo's (on the vtable pointer at 0x38; which class declares them is unknown;
      * names inferred from Game/PlayerShadowWeapon.cpp). */
@@ -92,12 +92,12 @@ class PlayerBase : public PlayerObject {
     /* Pure in PlayerBase (its vtable has null slots; Game/PlayerBase.cpp). */
     virtual void vf_0x34() = 0;
     virtual void vf_0x38() = 0;
-    virtual bool IsWeaponHidden() = 0;
+    virtual bool vf_0x3C() = 0;
 #else
     virtual void vf_0x34();
     virtual void vf_0x38();
     /* Asked before a newly given weapon is shown (true: keep it hidden). */
-    virtual bool IsWeaponHidden();
+    virtual bool vf_0x3C();
 #endif
     /* Slots 0x40 to 0x50 (0x800735F8, 0x800735FC, 0x80073600, 0x80073604, 0x80079770 in
      * PlayerBase's vtable; roles unknown). Player::Player's slots 0x40 and 0x44 (0x80077180 and
@@ -162,10 +162,10 @@ class PlayerBase : public PlayerObject {
     /* 0x11C */ Mtx34f field_0x11C;
     /* 0x14C */ u8 field_0x14C[0x17C - 0x14C];
     /* 0x17C */ Vec3f field_0x17C;
-    /* 0x188 */ Quatf field_0x188;
+    /* 0x188 */ UnkQuatf_801B1DD4 field_0x188;
     /* 0x198 */ Mtx34f field_0x198;
     /* 0x1C8 */ Vec3f field_0x1C8;
-    /* 0x1D4 */ Quatf field_0x1D4;
+    /* 0x1D4 */ UnkQuatf_801B1DD4 field_0x1D4;
     /* 0x1E4 */ Mtx34f field_0x1E4;
     /* 0x214 */ UnkPlayerFlags_80014E04 field_0x214;
     /* 0x218 */ UnkPlayerOwner_80079E64<UnkPlayerInput_800A85B0> m_input;
@@ -247,7 +247,7 @@ class Player : public PlayerBase {
     virtual bool vf_0x28();
     virtual void vf_0x34();
     virtual void vf_0x38();
-    virtual bool IsWeaponHidden();
+    virtual bool vf_0x3C();
     virtual void vf_0x40(const boost::weak_ptr<PickupCharInfo> &object);
     virtual void vf_0x44();
     virtual void vf_0x48();

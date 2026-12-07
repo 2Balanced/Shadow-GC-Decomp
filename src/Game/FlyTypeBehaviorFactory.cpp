@@ -33,14 +33,14 @@ void fn_800AE5D8(Behavior *behavior, const boost::weak_ptr<Behavior> &self);
 typedef void (*BehaviorHook)(const shared_ptr<PlayerBase> &player);
 
 /* The behaviors of a flying NPC by number. */
-static const UnkBehaviorEntry_804FA558 s_behaviors[] = {
+static const UnkBehaviorEntry_804FA558 lbl_804FA888[] = {
     {0x00, &lbl_804D30A8}, {0x23, &lbl_804D30E8}, {0x24, &lbl_804EC024},
     {0x25, 0},
 };
 
 /* The record of behavior id, or none. */
 inline const UnkBehaviorDesc_804EC024 *FindBehavior(int id) {
-    for (const UnkBehaviorEntry_804FA558 *entry = s_behaviors; entry->id < 0x25; entry++) {
+    for (const UnkBehaviorEntry_804FA558 *entry = lbl_804FA888; entry->id < 0x25; entry++) {
         if (entry->id == id) {
             return entry->desc;
         }
@@ -56,7 +56,7 @@ class FlyTypeBehaviorFactory : public Behavior::Factory {
   public:
     FlyTypeBehaviorFactory(const shared_ptr<PlayerBase> &player);
     virtual ~FlyTypeBehaviorFactory();
-    virtual shared_ptr<Behavior::Behavior> Create(int id);
+    virtual shared_ptr<Behavior::Behavior> vf_0x0C(int id);
 
     /* 0x4 */ shared_ptr<PlayerBase> m_player;
 };
@@ -64,8 +64,8 @@ SIZE_ASSERT(FlyTypeBehaviorFactory, 0xC);
 
 FlyTypeBehaviorFactory::FlyTypeBehaviorFactory(const shared_ptr<PlayerBase> &player)
     : m_player(player) {
-    for (u32 i = 0; i < sizeof(s_behaviors) / sizeof(s_behaviors[0]); i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i].desc;
+    for (u32 i = 0; i < sizeof(lbl_804FA888) / sizeof(lbl_804FA888[0]); i++) {
+        const UnkBehaviorDesc_804EC024 *desc = lbl_804FA888[i].desc;
         if (desc != 0 && desc->fn_0x4 != 0) {
             ((BehaviorHook)desc->fn_0x4)(m_player);
         }
@@ -73,15 +73,15 @@ FlyTypeBehaviorFactory::FlyTypeBehaviorFactory(const shared_ptr<PlayerBase> &pla
 }
 
 FlyTypeBehaviorFactory::~FlyTypeBehaviorFactory() {
-    for (u32 i = 0; i < sizeof(s_behaviors) / sizeof(s_behaviors[0]); i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i].desc;
+    for (u32 i = 0; i < sizeof(lbl_804FA888) / sizeof(lbl_804FA888[0]); i++) {
+        const UnkBehaviorDesc_804EC024 *desc = lbl_804FA888[i].desc;
         if (desc != 0 && desc->field_0x8 != 0) {
             ((BehaviorHook)desc->field_0x8)(m_player);
         }
     }
 }
 
-shared_ptr<Behavior::Behavior> FlyTypeBehaviorFactory::Create(int id) {
+shared_ptr<Behavior::Behavior> FlyTypeBehaviorFactory::vf_0x0C(int id) {
     const UnkBehaviorDesc_804EC024 *desc = FindBehavior(id);
     if (desc != 0 && desc->create != 0) {
         shared_ptr<Behavior::Behavior> behavior(desc->create(m_player));

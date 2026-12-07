@@ -9,9 +9,9 @@
 #include "size_assert.h"
 
 extern "C" {
-float fn_8040CCD4(const Vec2f *vector);
-void fn_8040CC6C(Vec2f *vector);
-void fn_8040CC5C(Vec2f *vector);
+float fn_8040CCD4(const UnkVec2f_8000A9E8 *vector);
+void fn_8040CC6C(UnkVec2f_8000A9E8 *vector);
+void fn_8040CC5C(UnkVec2f_8000A9E8 *vector);
 const float &fn_800704AC(const float &a, const float &b); /* the smaller */
 
 /* The pads (behaviour inferred). */
@@ -56,7 +56,7 @@ extern "C" void fn_800A871C(UnkPlayerInput_800A85B0 *input, int pad) {
 // lbl_805E4960: s max idle time
 static float lbl_805E4960 = 1000.0f;
 
-void UnkPlayerInput_800A85B0::Update(float dt) {
+void UnkPlayerInput_800A85B0::fn_800A85B0(float dt) {
     m_idleTime += dt;
     m_idleTime = fn_800704AC(m_idleTime, lbl_805E4960);
     m_previous = m_held;

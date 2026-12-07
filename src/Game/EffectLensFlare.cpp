@@ -37,7 +37,7 @@ EffectLensFlare::EffectLensFlare(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo 
 
 EffectLensFlare::~EffectLensFlare() {}
 
-void EffectLensFlare::Update(float dt) {
+void EffectLensFlare::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }

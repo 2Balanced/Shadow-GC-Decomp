@@ -25,37 +25,37 @@ class RangeCapsule : public RangeBase {
     RangeCapsule(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position, const Vec3f *rotation, s32 order,
                  boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> owner);
 
-    virtual Vec3f GetRotation();
-    virtual RANGE_EXTENT GetExtent();
-    virtual const Vec3f *GetBaseRotation();
-    virtual s32 GetRotationOrder();
-    virtual void GetSize(float *x, float *y, float *z);
-    virtual void SetOffset(const Vec3f *offset);
-    virtual void SetBaseRotation(const Vec3f *rotation);
-    virtual void SetScale(const Vec3f *scale);
-    virtual void SetSize(float x, float y, float z);
+    virtual Vec3f vf_0x08();
+    virtual RANGE_EXTENT vf_0x0C();
+    virtual const Vec3f *vf_0x10();
+    virtual s32 vf_0x14();
+    virtual void vf_0x18(float *x, float *y, float *z);
+    virtual void vf_0x1C(const Vec3f *offset);
+    virtual void vf_0x20(const Vec3f *rotation);
+    virtual void vf_0x24(const Vec3f *scale);
+    virtual void vf_0x28(float x, float y, float z);
     virtual ~RangeCapsule();
     virtual bool vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF00 *result);
     virtual bool vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkColliContact_8001FF00 *result);
-    virtual void Reset();
+    virtual void vf_0x40();
     virtual bool vf_0x48(RangeBase *other);
     virtual bool vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs);
-    virtual void Update(const Vec3f *position, const Vec3f *rotation, s32 arg);
-    virtual void SetMatrix(Mtx34f *matrix);
-    virtual void UpdateBounds();
+    virtual void vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg);
+    virtual void vf_0x54(Mtx34f *matrix);
+    virtual void vf_0x58();
 
 #ifdef RANGE_UNIT
     /* The capsule's matrix (inline; kept out of line, it reads through another inline call). */
-    Mtx34f *GetMatrix() {
+    Mtx34f *fn_80031EE4() {
         return MatrixOf(m_matrix);
     }
     static Mtx34f *MatrixOf(Mtx34f &matrix) {
         return &matrix;
     }
     /* The half height (kept out of line: it reads the description through another inline call). */
-    float GetHalfHeight() {
+    float fn_8002F2C0() {
         return HalfHeightOf(m_capsule);
     }
     static float HalfHeightOf(const UnkCapsule_80030A5C &capsule) {
@@ -68,7 +68,7 @@ class RangeCapsule : public RangeBase {
         return m_capsule.m_halfHeight;
     }
     /* Recomputes m_line and m_axis from the matrix. */
-    void UpdateLine();
+    void fn_8002F5BC();
     /* The tests against the round side: a segment, and a line (point is an end of the axis, direction
      * points out of that end). */
     bool fn_8002F97C(const Vec3f *point, const Vec3f *direction, const UnkDebugLine_80020A20 *segment,
@@ -77,7 +77,7 @@ class RangeCapsule : public RangeBase {
                     UnkColliContact_8001FF00 *result);
     /* The test against the straight side; outside is set when the segment starts inside the radius
      * but beyond the ends. */
-    bool HitSide(const UnkDebugLine_80020A20 *segment, bool *outside, UnkColliContact_8001FF00 *result);
+    bool fn_8002FF34(const UnkDebugLine_80020A20 *segment, bool *outside, UnkColliContact_8001FF00 *result);
 #endif
 
     /* 0x2C */ UnkCapsule_80030A5C m_capsule;

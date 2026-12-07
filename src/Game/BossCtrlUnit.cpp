@@ -277,7 +277,7 @@ int BossModeCtrlUnit::Tick(float dt) {
         if (m_mode == 0) {
             m_owner->m_mode = m_owner->m_nextMode;
             m_owner->m_nextMode = 0;
-            m_mode = CreateMode(m_owner->m_mode);
+            m_mode = vf_0x10(m_owner->m_mode);
             if (m_owner->m_nextMode != 0) {
                 delete m_mode;
                 m_mode = 0;
@@ -314,7 +314,7 @@ BossCtrlUnit_PlayCameraMotion::BossCtrlUnit_PlayCameraMotion(BossVarParam *owner
     fn_8040B848(&m_matrix, m_owner->m_chara->m_rotation.y);
     fn_8040B884(&m_matrix, m_owner->m_chara->m_rotation.x);
     fn_8040B80C(&m_matrix, m_owner->m_chara->m_rotation.z);
-    Init(motion, arg2, arg3);
+    fn_80291E0C(motion, arg2, arg3);
 }
 
 BossCtrlUnit_PlayCameraMotion::BossCtrlUnit_PlayCameraMotion(BossVarParam *owner, int motion,
@@ -328,10 +328,10 @@ BossCtrlUnit_PlayCameraMotion::BossCtrlUnit_PlayCameraMotion(BossVarParam *owner
     fn_8040B848(&m_matrix, rotation->y);
     fn_8040B884(&m_matrix, rotation->x);
     fn_8040B80C(&m_matrix, rotation->z);
-    Init(motion, arg4, arg5);
+    fn_80291E0C(motion, arg4, arg5);
 }
 
-void BossCtrlUnit_PlayCameraMotion::Init(int motion, float arg1, float arg2) {
+void BossCtrlUnit_PlayCameraMotion::fn_80291E0C(int motion, float arg1, float arg2) {
     m_kind = 3;
     void *resource = fn_8001277C(fn_800122D4(), 0x16, motion);
     if (resource != 0) {
@@ -344,10 +344,10 @@ void BossCtrlUnit_PlayCameraMotion::Init(int motion, float arg1, float arg2) {
     if (m_mode.get() != 0) {
         fn_800A6A24(&m_mode.get()->m_onSwitch,
                     &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                        boost::bind(&BossCtrlUnit_PlayCameraMotion::OnSwitch, this, _1)));
+                        boost::bind(&BossCtrlUnit_PlayCameraMotion::fn_802916AC, this, _1)));
         fn_800A673C(&m_mode.get()->m_onUpdate,
                     &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                        boost::bind(&BossCtrlUnit_PlayCameraMotion::OnUpdate, this, _1)));
+                        boost::bind(&BossCtrlUnit_PlayCameraMotion::fn_8029168C, this, _1)));
     }
     m_request = fn_801CED24(boost::shared_ptr<CameraMode>(m_mode), 0, 0, 0, 0, 0, 1);
 }
@@ -364,18 +364,18 @@ int BossCtrlUnit_PlayCameraMotion::Tick(float dt) {
     return false;
 }
 
-void BossCtrlUnit_PlayCameraMotion::Apply() {
+void BossCtrlUnit_PlayCameraMotion::fn_802916CC() {
     if (m_data != 0) {
         fn_8000FBFC(boost::shared_ptr<CameraMode>(m_mode), m_data, m_time, &m_matrix);
     }
 }
 
-void BossCtrlUnit_PlayCameraMotion::OnSwitch(CameraModeUser::SwitchEventArgs &args) {
-    Apply();
+void BossCtrlUnit_PlayCameraMotion::fn_802916AC(CameraModeUser::SwitchEventArgs &args) {
+    fn_802916CC();
 }
 
-void BossCtrlUnit_PlayCameraMotion::OnUpdate(CameraModeUser::UpdateEventArgs &args) {
-    Apply();
+void BossCtrlUnit_PlayCameraMotion::fn_8029168C(CameraModeUser::UpdateEventArgs &args) {
+    fn_802916CC();
 }
 
 /* BossCtrlUnit_FixLookCharCamera */
@@ -399,7 +399,7 @@ BossCtrlUnit_FixLookCharCamera::~BossCtrlUnit_FixLookCharCamera() {
     }
 }
 
-bool BossCtrlUnit_FixLookCharCamera::IsEnabled() {
+bool BossCtrlUnit_FixLookCharCamera::vf_0x10() {
     return true;
 }
 
@@ -412,7 +412,7 @@ int BossCtrlUnit_FixLookCharCamera::Tick(float dt) {
         }
         return false;
     }
-    if (IsEnabled()) {
+    if (vf_0x10()) {
         if (m_request.expired()) {
             UnkPlayerInfo_80178B5C *player = fn_80178B5C(fn_80079808(), 0);
             if (player == 0 || fn_8016EEC8(player) != 0xC) {
@@ -426,7 +426,7 @@ int BossCtrlUnit_FixLookCharCamera::Tick(float dt) {
                     dynamic_cast<PJSCamera::CameraModeFixLookChar *>(mode.get());
                 if (fix != 0) {
                     fix->fn_802914B0(boost::weak_ptr<CharInfo>(BossCharInfo(m_owner)));
-                    fix->SetOffset(m_offset);
+                    fix->fn_8029148C(m_offset);
                 }
                 if (m_restart) {
                     m_request = fn_801CED24(boost::shared_ptr<CameraMode>(mode), 0, 0, 0, 2,
@@ -527,7 +527,7 @@ int BossCtrlUnit_CheckMotionAttribute::Tick(float dt) {
     int value;
     _stMtnPlayWork *work = m_owner->m_motion;
     while (fn_80415854(work, 0, &attribute, &value, 0) != 0) {
-        OnAttribute(attribute, value);
+        vf_0x10(attribute, value);
         work = 0;
     }
     return false;

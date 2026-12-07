@@ -65,7 +65,7 @@ UnkCameraManager_80099954::~UnkCameraManager_80099954() {}
 void UnkCameraManager_80099954::fn_801CF04C(int screen) {
     StageCameraManager *camera = fn_801CE644(screen);
     if (camera != 0) {
-        camera->Reset();
+        camera->fn_801C94E0();
     }
 }
 
@@ -80,7 +80,7 @@ boost::weak_ptr<ExternalCameraRequest> fn_801CED24(const boost::shared_ptr<Camer
         (const UnkCameraBlend_8000B2C0 *)blendOut, requestFlags));
     StageCameraManager *camera = fn_80099954()->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
-        camera->AddRequest(request);
+        camera->fn_801C948C(request);
         return request;
     }
     request.reset();
@@ -91,9 +91,9 @@ void fn_801CEAD4(boost::weak_ptr<ExternalCameraRequest> *request) {
     boost::shared_ptr<ExternalCameraRequest> locked = request->lock();
     if (locked.get() != 0) {
         StageCameraManager *camera =
-            fn_80099954()->fn_801CE644(locked->GetMode()->GetScreen());
+            fn_80099954()->fn_801CE644(locked->fn_801CA8D0()->GetScreen());
         if (camera != 0) {
-            camera->RemoveRequest(locked);
+            camera->fn_801C93B4(locked);
         }
     }
     request->reset();
@@ -103,14 +103,14 @@ void fn_801CEA54(UnkCameraManager_80099954 *manager, boost::shared_ptr<CameraMod
                  int blendKind, const UnkCameraBlend_8000B2C0 &blend, int flags, int arg) {
     StageCameraManager *camera = manager->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
-        camera->SetExternalMode(mode, blendKind, &blend, flags, arg);
+        camera->fn_801C934C(mode, blendKind, &blend, flags, arg);
     }
 }
 
 void fn_801CE9F4(UnkCameraManager_80099954 *manager, const boost::shared_ptr<CameraMode> &mode) {
     StageCameraManager *camera = manager->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
-        camera->ReleaseExternalMode(mode);
+        camera->fn_801C9304(mode);
     }
 }
 
@@ -158,7 +158,7 @@ void fn_801CE760(UnkCameraManager_80099954 *manager, StageCameraManager *camera)
 void UnkCameraManager_80099954::ResetStageCameras() {
     for (std::vector<StageCameraManager *>::iterator it = m_cameras.begin(); it != m_cameras.end();
          ++it) {
-        (*it)->Reset();
+        (*it)->fn_801C94E0();
     }
 }
 

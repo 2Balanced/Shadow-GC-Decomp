@@ -39,22 +39,22 @@ class TVehicleCarMove {
     /* The handling type of a car kind (1 to 4; 0x801BA558). */
     static int fn_801BA558(int kind);
     /* Called by the cars' loaders before their files load (0x801BF7C0, empty). */
-    static void Initialize(int kind);
+    static void fn_801BF7C0(int kind);
 
     /* Places the car (0x801BABF8). */
-    void SetPlacement(const Vec3f *position, const Vec3f *rotation);
+    void fn_801BABF8(const Vec3f *position, const Vec3f *rotation);
     /* Takes a command sent to the car (0x801BDD84). */
-    void OnCommand(CharCommand *command);
+    void fn_801BDD84(CharCommand *command);
     /* Updates the model from the state (0x801BDFA8). */
-    void UpdateModel();
+    void fn_801BDFA8();
     /* Per-frame work (0x801BE8B0). */
-    void Tick(float dt);
+    void fn_801BE8B0(float dt);
     /* Sets up the car on its first frame (0x801BF52C). */
-    void Start();
+    void fn_801BF52C();
     /* Switches the camera: 1 when the rider gets off, 2 when one gets on (0x801BEE58). */
     void fn_801BEE58(int mode, int arg);
 
-    Body *GetBody() {
+    Body *fn_801B92D8() {
         return &m_body;
     }
 

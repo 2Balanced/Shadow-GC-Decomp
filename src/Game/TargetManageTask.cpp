@@ -117,7 +117,7 @@ static inline void SetDistance(const boost::shared_ptr<Target> &t, const Vec3f &
 // fn_801E91D8: store distance
 static void fn_801E91D8(TargetEntry target, const Vector3 &position) {
     SetDistance(target->lock(), ((VectorSubtractFn)fn_8040CD74)(
-        &(const Vec3f &)target->lock().px->GetPosition(VEC(position)), VEC(position)));
+        &(const Vec3f &)target->lock().px->vf_0x08(VEC(position)), VEC(position)));
 }
 
 /* Whether the target is not active. */
@@ -137,7 +137,7 @@ static bool fn_801E9120(TargetEntry target, float rangeSq) {
  * read). The shared pointer lives in a block that ends before the comparison, so that its
  * destructor runs between the loads and the compare, as retail has it (wave 43,
  * probes/Game_TargetManageTask_W43s2.py to _W43s5.py). */
-static bool IsFacing(TargetEntry target, const Vector3 &position) {
+static bool fn_801E9014(TargetEntry target, const Vector3 &position) {
     float dot;
     float limit;
     {
@@ -147,7 +147,7 @@ static bool IsFacing(TargetEntry target, const Vector3 &position) {
         }
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                                    VEC(position), &(const Vec3f &)locked->GetPosition(VEC(position)))));
+                                    VEC(position), &(const Vec3f &)locked->vf_0x08(VEC(position)))));
         dot = fn_8040CF90(&direction, &locked->m_setPosition);
         limit = locked->field_0x24;
     }
@@ -195,7 +195,7 @@ static bool fn_801E8DE0(TargetEntry target, const Vector3 &position, const Vecto
                           float cosAngle) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                             &(const Vec3f &)target->lock()->GetPosition(VEC(position)), VEC(position)));
+                             &(const Vec3f &)target->lock()->vf_0x08(VEC(position)), VEC(position)));
     return !(fn_8040CF90(VEC(direction), &(const Vec3f &)fn_8040CEE8(&offset)) > cosAngle);
 }
 
@@ -229,7 +229,7 @@ TargetSearchList::TargetSearchList(const TargetList &list) {
 }
 
 TargetSearchList::TargetSearchList(const TargetSearchList &other) {
-    m_targets.assign(other.Begin(), other.m_end);
+    m_targets.assign(other.fn_801E8878(), other.m_end);
     m_end = m_targets.end();
 }
 
@@ -263,13 +263,13 @@ boost::weak_ptr<Target> fn_801E848C(TargetSearchList *list, const Vec3f *positio
         }
     } else {
         nearestDistance = fn_8040CF2C(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-            &(const Vec3f &)locked->GetPosition(position), position));
+            &(const Vec3f &)locked->vf_0x08(position), position));
     }
     for (++it; it != list->m_end; ++it) {
         locked = (*it)->lock();
         if (locked.get() != 0) {
             float distance = fn_8040CF2C(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
-                &(const Vec3f &)locked->GetPosition(position), position));
+                &(const Vec3f &)locked->vf_0x08(position), position));
             if (nearestDistance > distance) {
                 nearestDistance = distance;
                 nearest = *it;
@@ -288,7 +288,7 @@ void fn_801E8218(TargetSearchList *list, const Vec3f *position, float range) {
 /* Keeps the targets that face position (name inferred). */
 void fn_801E81B0(TargetSearchList *list, const Vec3f *position) {
     list->m_end = std::remove_if(list->m_targets.begin(), list->m_end,
-                                 boost::bind(IsFacing, _1, *reinterpret_cast<const Vector3 *>(position)));
+                                 boost::bind(fn_801E9014, _1, *reinterpret_cast<const Vector3 *>(position)));
 }
 
 /* Drops the targets with any of flags (name inferred). */

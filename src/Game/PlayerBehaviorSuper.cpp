@@ -27,7 +27,7 @@ struct UnkPlayerFields_802EB0C4 {
 };
 
 extern "C" {
-CharacterFileManager *fn_80078C88(void);
+UnkCharacterFileManager_8027A9A8 *fn_80078C88(void);
 /* The player's flag word and state bits (see Game/PlayerShadowSuper.cpp). */
 void fn_80014E1C(u32 *flags, int bit);
 void fn_8006127C(u32 *flags, int bit);
@@ -76,21 +76,21 @@ class Super : public Behavior {
     Super(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Super();
     virtual bool vf_0x0C();
-    virtual void Enter();
-    virtual void Leave();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_802EB018(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_802EB014();
 
-    void Start();
-    void WaitLoad();
-    void Fly(float dt);
-    void UpdateSpeed();
+    void fn_802EB3E0();
+    void fn_802EB39C();
+    void fn_802EB0C4(float dt);
+    void fn_802EB060();
 
-    static const char *s_name;
+    static const char *lbl_805EC8E8;
 
     /* 0x1C */ s32 m_state; /* 0 loading, 1 flying */
     /* 0x20 */ s32 m_step;
@@ -99,9 +99,9 @@ class Super : public Behavior {
 };
 SIZE_ASSERT(Super, 0x2C);
 
-const char *Super::s_name = "Super";
+const char *Super::lbl_805EC8E8 = "Super";
 
-static float s_one = 1.0f;
+static float lbl_805EC8EC = 1.0f;
 /* The speed at which the push is fastest, and the distance from the anchor beyond which the player
  * is pulled back (names inferred). The game sets them in __sinit rather than in .sdata, as an
  * initializer that is not a constant expression does; the inline call reproduces that. */
@@ -112,7 +112,7 @@ static float s_maxSpeed = DynamicFloat(750.0f);
 // lbl_805F077C: pull range
 static float lbl_805F077C = DynamicFloat(10.0f);
 
-Super::Super(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x22) {}
+Super::Super(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805EC8E8, 0x22) {}
 
 Super::~Super() {}
 
@@ -120,8 +120,8 @@ bool Super::vf_0x0C() {
     return true;
 }
 
-void Super::Enter() {
-    fn_80078C88()->Load(0xE);
+void Super::vf_0x10() {
+    fn_80078C88()->fn_8027AA78(0xE);
     fn_80014E1C(&m_player.get()->m_flags, 2);
     fn_80014E1C(&m_player.get()->m_flags, 7);
     fn_80014E1C(&m_player.get()->m_flags, 9);
@@ -130,8 +130,8 @@ void Super::Enter() {
     m_state = 0;
 }
 
-void Super::Leave() {
-    fn_80078C88()->Unload(0xE);
+void Super::vf_0x14() {
+    fn_80078C88()->fn_8027AA4C(0xE);
     fn_8006127C(&m_player.get()->m_flags, 2);
     fn_8006127C(&m_player.get()->m_flags, 7);
     fn_8006127C(&m_player.get()->m_flags, 9);
@@ -143,29 +143,29 @@ void Super::vf_0x18(CharCommand *command) {
     }
 }
 
-void Super::Update(float dt) {
+void Super::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
-        WaitLoad();
+        fn_802EB39C();
         break;
     case 1:
-        Fly(dt);
+        fn_802EB0C4(dt);
         break;
     }
 }
 
-void Super::Start() {
+void Super::fn_802EB3E0() {
     m_state = 1;
     m_step = 0;
 }
 
-void Super::WaitLoad() {
-    if (fn_80078C88()->IsLoaded(0xE)) {
-        Start();
+void Super::fn_802EB39C() {
+    if (fn_80078C88()->fn_8027AAA4(0xE)) {
+        fn_802EB3E0();
     }
 }
 
-void Super::Fly(float dt) {
+void Super::fn_802EB0C4(float dt) {
     switch (m_step) {
     case 0:
         m_player.get()->m_motion->vf_0x10(0x2B, 10.0f);
@@ -175,7 +175,7 @@ void Super::Fly(float dt) {
     Vec3f up;
     fn_800091EC(&up, &FieldsOf(m_player.get())->m_up);
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
-        UpdateSpeed();
+        fn_802EB060();
     } else if (fn_8006CD78(m_player.get()->m_stateBits, 0x3C)) {
         m_speed = 250.0f;
     } else if (fn_8040CF2C(&FieldsOf(m_player.get())->m_up) < 0.9f * 0.9f) {
@@ -224,21 +224,21 @@ void Super::Fly(float dt) {
     }
 }
 
-void Super::UpdateSpeed() {
+void Super::fn_802EB060() {
     float ratio = fn_8040CF50(&m_player.get()->field_0x18) / s_maxSpeed;
-    ratio = fn_800704AC(ratio, s_one);
+    ratio = fn_800704AC(ratio, lbl_805EC8EC);
     m_speed = 150.0f * ratio + 250.0f;
 }
 
-Behavior *Super::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Super::fn_802EB018(const boost::shared_ptr<PlayerBase> &player) {
     return new Super(player);
 }
 
-void Super::Release() {}
+void Super::fn_802EB014() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Super by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_80507B50 = {
-    Player::Behavior::Super::Create, Player::Behavior::Super::Release, 0};
+    Player::Behavior::Super::fn_802EB018, Player::Behavior::Super::fn_802EB014, 0};

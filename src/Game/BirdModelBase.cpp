@@ -40,17 +40,17 @@ inline float Dot(const Vec3f &a, const Vec3f &b) {
 
 class BirdModelBase::Impl {
   public:
-    Impl(CharInfo *owner, const BirdMotionTable *table);
+    Impl(CharInfo *owner, const UnkBirdMotionTable_8022F058 *table);
     ~Impl();
-    void Load(const BirdMotionTable *table);
-    void UpdateLanding(float dt);
+    void fn_802C91BC(const UnkBirdMotionTable_8022F058 *table);
+    void fn_802C9230(float dt);
     void fn_802C92B4(float dt);
     void fn_802C9308(float dt);
     void fn_802C93EC(float dt);
-    void UpdateState(float dt);
-    void Stop();
-    void SetState(int state);
-    void Update(float dt);
+    void fn_802C9440(float dt);
+    void fn_802C94A4();
+    void fn_802C9500(int state);
+    void fn_802C9510(float dt);
 
     void Pause() {
         if (fn_80014E34(&m_flags.m_bits, 0)) {
@@ -108,10 +108,10 @@ inline void checked_delete<Vehicle::BirdBase::BirdModelBase::Impl>(
 namespace Vehicle {
 namespace BirdBase {
 
-BirdModelBase::Impl::Impl(CharInfo *owner, const BirdMotionTable *table)
+BirdModelBase::Impl::Impl(CharInfo *owner, const UnkBirdMotionTable_8022F058 *table)
     : m_motion(0), m_owner(owner) {
     fn_80014E10(&m_flags.m_bits);
-    Load(table);
+    fn_802C91BC(table);
     m_state = 0;
     m_step = 0;
 }
@@ -123,7 +123,7 @@ BirdModelBase::Impl::~Impl() {
     m_motion = 0;
 }
 
-void BirdModelBase::Impl::Update(float dt) {
+void BirdModelBase::Impl::fn_802C9510(float dt) {
     if (fn_80014E34(&m_flags.m_bits, 1)) {
         if (fn_80014E34(&m_flags.m_bits, 0)) {
             Pause();
@@ -131,21 +131,21 @@ void BirdModelBase::Impl::Update(float dt) {
             Resume();
         }
     }
-    UpdateState(dt);
+    fn_802C9440(dt);
     fn_8022EF54(m_motion, dt);
 }
 
-void BirdModelBase::Impl::SetState(int state) {
+void BirdModelBase::Impl::fn_802C9500(int state) {
     m_state = state;
     m_step = 0;
 }
 
-void BirdModelBase::Impl::Stop() {
+void BirdModelBase::Impl::fn_802C94A4() {
     fn_8006127C(&m_flags.m_bits, 1);
     Pause();
 }
 
-void BirdModelBase::Impl::UpdateState(float dt) {
+void BirdModelBase::Impl::fn_802C9440(float dt) {
     switch (m_state) {
     case 0:
         fn_802C93EC(dt);
@@ -157,7 +157,7 @@ void BirdModelBase::Impl::UpdateState(float dt) {
         fn_802C92B4(dt);
         break;
     case 3:
-        UpdateLanding(dt);
+        fn_802C9230(dt);
         break;
     }
 }
@@ -213,7 +213,7 @@ void BirdModelBase::Impl::fn_802C92B4(float dt) {
     }
 }
 
-void BirdModelBase::Impl::UpdateLanding(float dt) {
+void BirdModelBase::Impl::fn_802C9230(float dt) {
     switch (m_step) {
     case 0:
         fn_8022EF30(m_motion, 4, 0.0f);
@@ -228,7 +228,7 @@ void BirdModelBase::Impl::UpdateLanding(float dt) {
     }
 }
 
-void BirdModelBase::Impl::Load(const BirdMotionTable *table) {
+void BirdModelBase::Impl::fn_802C91BC(const UnkBirdMotionTable_8022F058 *table) {
     if (m_motion) {
         if (m_motion) {
             delete m_motion;
@@ -238,28 +238,28 @@ void BirdModelBase::Impl::Load(const BirdMotionTable *table) {
     m_motion = new UnkMotion_8022F058(m_owner, 3, table);
 }
 
-BirdModelBase::BirdModelBase(CharInfo *owner, const BirdMotionTable *table)
+BirdModelBase::BirdModelBase(CharInfo *owner, const UnkBirdMotionTable_8022F058 *table)
     : m_impl(new Impl(owner, table)) {}
 
 BirdModelBase::~BirdModelBase() {}
 
-void BirdModelBase::Update(float dt) {
-    m_impl->Update(dt);
+void BirdModelBase::fn_802C9068(float dt) {
+    m_impl->fn_802C9510(dt);
 }
 
-void BirdModelBase::SetState(int state) {
-    m_impl->SetState(state);
+void BirdModelBase::fn_802C9044(int state) {
+    m_impl->fn_802C9500(state);
 }
 
-void BirdModelBase::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
+void BirdModelBase::fn_802C9000(const Vec3f *position, const Vec3f *rotation) {
     m_impl->SetPlacement(position, rotation);
 }
 
-void *BirdModelBase::GetFrame(int index) {
+void *BirdModelBase::fn_802C8FC4(int index) {
     return m_impl->GetFrame(index);
 }
 
-float BirdModelBase::GetMotionTime() {
+float BirdModelBase::fn_802C8F98() {
     return m_impl->GetMotionTime();
 }
 
@@ -267,8 +267,8 @@ void BirdModelBase::fn_802C8F60() {
     m_impl->fn_802C8F60();
 }
 
-void BirdModelBase::Stop() {
-    m_impl->Stop();
+void BirdModelBase::fn_802C8F3C() {
+    m_impl->fn_802C94A4();
 }
 
 // fn_802C8F14: set motion arg

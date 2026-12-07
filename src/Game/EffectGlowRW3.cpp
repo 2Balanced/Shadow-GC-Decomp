@@ -29,9 +29,9 @@ void fn_80398D00(s32 type, s32 srcFactor, s32 dstFactor, s32 op);
 /* The glow pass (layout from its uses). */
 class UnkGlow_80437118 {
   public:
-    void Begin();
-    void End(bool additive, int count, const UnkFogColor_804388A4 *color);
-    void Draw(RpClump *clump, bool additive, int count, void *color);
+    void fn_804376EC();
+    void fn_804372A8(bool additive, int count, const UnkFogColor_804388A4 *color);
+    void fn_80437118(RpClump *clump, bool additive, int count, void *color);
 
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ RwCamera *m_camera;
@@ -56,16 +56,16 @@ class UnkGlow_80437118 {
 namespace Effect {
 namespace RW3 {
 
-void EffectManagerRW3::vf18(RpClump *clump, bool arg2, int count, void *arg4) {
+void EffectManagerRW3::vf_0x18(RpClump *clump, bool arg2, int count, void *arg4) {
     if (ManagerFields(this)->m_glow != 0) {
-        ManagerFields(this)->m_glow->Draw(clump, arg2, count, arg4);
+        ManagerFields(this)->m_glow->fn_80437118(clump, arg2, count, arg4);
     }
 }
 
 } // namespace RW3
 } // namespace Effect
 
-void UnkGlow_80437118::Begin() {
+void UnkGlow_80437118::fn_804376EC() {
     if (m_raster != 0 && m_raster2 != 0) {
         EffectSystemRW3 *system = dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0());
         if (system == 0) {
@@ -133,7 +133,7 @@ void UnkGlow_80437118::Begin() {
     }
 }
 
-void UnkGlow_80437118::End(bool additive, int count, const UnkFogColor_804388A4 *color) {
+void UnkGlow_80437118::fn_804372A8(bool additive, int count, const UnkFogColor_804388A4 *color) {
     if (m_camera != 0 && m_raster != 0 && m_raster2 != 0) {
         for (int i = 0; i < 4; i++) {
             m_quad[i].r = 0xFF;
@@ -192,7 +192,7 @@ void UnkGlow_80437118::End(bool additive, int count, const UnkFogColor_804388A4 
     }
 }
 
-void UnkGlow_80437118::Draw(RpClump *clump, bool additive, int count, void *color) {
+void UnkGlow_80437118::fn_80437118(RpClump *clump, bool additive, int count, void *color) {
     EffectSystemRW3 *system = dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0());
     if (system == 0) {
         return;
@@ -201,7 +201,7 @@ void UnkGlow_80437118::Draw(RpClump *clump, bool additive, int count, void *colo
     if (camera == 0) {
         return;
     }
-    Begin();
+    fn_804376EC();
     if (fn_804854DC(camera) != 0) {
         fn_80456BC4(clump);
         fn_804854B4(camera);
@@ -220,5 +220,5 @@ void UnkGlow_80437118::Draw(RpClump *clump, bool additive, int count, void *colo
         fn_80456BC4(clump);
         fn_804854B4(camera);
     }
-    End(additive, count, static_cast<const UnkFogColor_804388A4 *>(color));
+    fn_804372A8(additive, count, static_cast<const UnkFogColor_804388A4 *>(color));
 }

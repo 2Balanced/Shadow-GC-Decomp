@@ -79,8 +79,8 @@ void fn_801D7B28(void);
 /* The seamless-loop player a song can use (class name unknown). */
 class UnkBgmLoop_801D6914 {
   public:
-    void Update();
-    void Start();
+    void fn_801D6914();
+    void fn_801D69B4();
 
     /* Queues entry next (name inferred). */
     void fn_802CF1DC(s8 next) {
@@ -105,11 +105,11 @@ class TObjBGM : public Task {
     virtual ~TObjBGM();
     virtual void Tick(float dt);
 
-    void Stop();
+    void fn_801D7128();
     bool fn_801D7194(const char *name);
-    void Play();
-    void FadeOut();
-    void Reset();
+    void fn_801D71EC();
+    void fn_801D7088();
+    void fn_801D7394();
 
     /* Fades the song out from wherever it is (name inferred). */
     void FadeOutNow() {
@@ -125,7 +125,7 @@ class TObjBGM : public Task {
         }
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E8B3C;
 
     /* 0x28 */ s8 m_index;
     /* 0x29 */ s8 m_state; /* 1 starting, 2 playing, 3/5 fading in, 4/6 fading out */
@@ -151,7 +151,7 @@ class TObjSERIF : public Task {
     virtual ~TObjSERIF();
     virtual void Tick(float dt);
 
-    void Reset();
+    void fn_801D6BC0();
 
     /* Stops the voice (name inferred). */
     void Stop() {
@@ -164,7 +164,7 @@ class TObjSERIF : public Task {
         m_paused &= ~1;
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E8B40;
 
     /* 0x28 */ s8 m_index;
     /* 0x29 */ s8 m_state; /* 1 playing */
@@ -224,14 +224,14 @@ static const char *lbl_805E8B34 = "PRS_VOICE_J.afs";
 // lbl_805E8B38: voice file e
 static const char *lbl_805E8B38 = "PRS_VOICE_E.afs";
 
-const char *TObjBGM::s_taskName = "TObjBGM";
-const char *TObjSERIF::s_taskName = "TObjSERIF";
+const char *TObjBGM::lbl_805E8B3C = "TObjBGM";
+const char *TObjSERIF::lbl_805E8B40 = "TObjSERIF";
 
 /* Whether the music is cross-faded between the two songs, and the one playing (names
  * inferred). */
 // lbl_805EF978: cross fade
 static s8 lbl_805EF978;
-static s8 s_current;
+static s8 lbl_805EF979;
 
 /* The voice archive's partition (name inferred). */
 // lbl_80581430: partition
@@ -277,7 +277,7 @@ extern "C" void fn_801D82EC(void) {
 /* Loads the voice archive and creates the players (name inferred). */
 extern "C" void fn_801D80AC(void) {
     lbl_805EF978 = 0;
-    s_current = 0;
+    lbl_805EF979 = 0;
     if (lbl_805E8B30 != lbl_8057D6A0.m_voiceSet) {
         if (lbl_8057D6A0.m_language == 0) {
             fn_803C6AF0(0, lbl_805E8B34, 0, lbl_80581430);
@@ -346,12 +346,12 @@ extern "C" void fn_801D7FF0(void) {
 extern "C" void fn_801D7F74(void) {
     for (int i = 0; i < 2; i++) {
         if (lbl_805E8B10[i] != 0) {
-            lbl_805E8B10[i]->Reset();
+            lbl_805E8B10[i]->fn_801D7394();
         }
     }
     for (int i = 0; i < 2; i++) {
         if (lbl_805E8B20[i] != 0) {
-            lbl_805E8B20[i]->Reset();
+            lbl_805E8B20[i]->fn_801D6BC0();
         }
     }
 }
@@ -361,7 +361,7 @@ extern "C" void fn_801D7F2C(const char *name) {
     TObjBGM *bgm = lbl_805E8B10[0];
     if (bgm != 0) {
         bgm->fn_801D7194(name);
-        bgm->Play();
+        bgm->fn_801D71EC();
     }
 }
 
@@ -380,7 +380,7 @@ extern "C" const char *fn_801D7ED8(void) {
 /* Stops the song (name inferred). */
 extern "C" void fn_801D7EAC(void) {
     if (lbl_805E8B10[0] != 0) {
-        lbl_805E8B10[0]->Stop();
+        lbl_805E8B10[0]->fn_801D7128();
     }
 }
 
@@ -391,16 +391,16 @@ extern "C" void fn_801D7E10(const char *name) {
     if (jingle != 0) {
         if (lbl_805EF978 == 1) {
             if (bgm != 0) {
-                bgm->Stop();
+                bgm->fn_801D7128();
             }
-            jingle->Stop();
+            jingle->fn_801D7128();
             jingle->fn_801D7194(name);
-            jingle->Play();
+            jingle->fn_801D71EC();
         } else {
             jingle->fn_801D7194(name);
-            jingle->Play();
+            jingle->fn_801D71EC();
             if (bgm != 0) {
-                bgm->FadeOut();
+                bgm->fn_801D7088();
             }
         }
     }
@@ -412,9 +412,9 @@ extern "C" void fn_801D7DA0(void) {
     TObjBGM *bgm = lbl_805E8B10[0];
     if (jingle != 0) {
         if (lbl_805EF978 == 1) {
-            jingle->Stop();
+            jingle->fn_801D7128();
         } else {
-            jingle->Stop();
+            jingle->fn_801D7128();
             if (bgm != 0) {
                 switch (bgm->m_state) {
                 case 6:
@@ -512,7 +512,7 @@ extern "C" void fn_801D7B28(void) {
             }
         }
     } else if (lbl_805E8B10[0] != 0 && lbl_805E8B10[1] != 0) {
-        lbl_805E8B10[1]->Stop();
+        lbl_805E8B10[1]->fn_801D7128();
         fn_801D76A0();
     }
 }
@@ -613,17 +613,17 @@ extern "C" void fn_801D77AC(void) {
 /* Cross-fades to the next song (name inferred). */
 extern "C" void fn_801D76A0(void) {
     if (lbl_805EF978 == 1) {
-        TObjBGM *next = lbl_805E8B10[s_current];
-        TObjBGM *prev = lbl_805E8B10[~s_current & 1];
+        TObjBGM *next = lbl_805E8B10[lbl_805EF979];
+        TObjBGM *prev = lbl_805E8B10[~lbl_805EF979 & 1];
         if (next != 0) {
-            next->Stop();
+            next->fn_801D7128();
             next->fn_801D7194(strlen(next->m_nextFile) == 0 ? 0 : next->m_nextFile);
-            next->Play();
+            next->fn_801D71EC();
         }
         if (prev != 0) {
-            prev->Stop();
+            prev->fn_801D7128();
             prev->fn_801D7194(strlen(prev->m_nextFile) == 0 ? 0 : prev->m_nextFile);
-            prev->Play();
+            prev->fn_801D71EC();
             prev->FadeOutNow();
         }
     }
@@ -655,14 +655,14 @@ extern "C" void fn_801D75B0(const char *name) {
     if (jingle != 0) {
         if (lbl_805EF978 == 1) {
             if (bgm != 0) {
-                bgm->Stop();
+                bgm->fn_801D7128();
             }
-            jingle->Stop();
+            jingle->fn_801D7128();
             jingle->fn_801D7194(name);
-            jingle->Play();
+            jingle->fn_801D71EC();
         } else {
             jingle->fn_801D7194(name);
-            jingle->Play();
+            jingle->fn_801D71EC();
         }
     }
 }
@@ -671,9 +671,9 @@ extern "C" void fn_801D75B0(const char *name) {
 extern "C" void fn_801D756C(void) {
     if (lbl_805E8B10[1] != 0) {
         if (lbl_805EF978 == 1) {
-            lbl_805E8B10[1]->Stop();
+            lbl_805E8B10[1]->fn_801D7128();
         } else {
-            lbl_805E8B10[1]->Stop();
+            lbl_805E8B10[1]->fn_801D7128();
         }
     }
 }
@@ -703,7 +703,7 @@ extern "C" void fn_801D7500(void) {
 }
 
 TObjBGM::TObjBGM(Task *parent, s8 index, void *work) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8B3C;
     m_flags |= 0x100;
     m_work = work;
     m_loop = 0;
@@ -713,14 +713,14 @@ TObjBGM::TObjBGM(Task *parent, s8 index, void *work) : Task(parent) {
         return;
     }
     m_index = index;
-    Reset();
+    fn_801D7394();
 }
 
 /* Deletes the loop player (name inferred). */
 static void fn_801D6A4C(UnkBgmLoop_801D6914 *loop);
 
-void TObjBGM::Reset() {
-    Stop();
+void TObjBGM::fn_801D7394() {
+    fn_801D7128();
     if (m_loop != 0) {
         fn_801D6A4C(m_loop);
         m_loop = 0;
@@ -745,7 +745,7 @@ void TObjBGM::Reset() {
 }
 
 TObjBGM::~TObjBGM() {
-    Stop();
+    fn_801D7128();
     if (m_loop != 0) {
         fn_801D6A4C(m_loop);
     }
@@ -765,14 +765,14 @@ inline int FindLoopTime(const char *file) {
     return 0;
 }
 
-void TObjBGM::Play() {
+void TObjBGM::fn_801D71EC() {
     if (m_type == 2 || strlen(m_file) != 0) {
         switch (m_status) {
         case 0:
         case 5:
             break;
         default:
-            Stop();
+            fn_801D7128();
             break;
         }
         m_state = 1;
@@ -782,7 +782,7 @@ void TObjBGM::Play() {
         fn_803C156C(player, m_targetVolume);
         fn_803C1174(player, 1);
         if (m_type == 2 && m_loop != 0) {
-            m_loop->Start();
+            m_loop->fn_801D69B4();
         } else {
             fn_803C2D44(player, m_file);
         }
@@ -800,7 +800,7 @@ bool TObjBGM::fn_801D7194(const char *name) {
     return true;
 }
 
-void TObjBGM::Stop() {
+void TObjBGM::fn_801D7128() {
     fn_803C1F40(m_player);
     fn_803C1174(m_player, 0);
     UnkBgmLoop_801D6914 *loop = m_loop;
@@ -812,7 +812,7 @@ void TObjBGM::Stop() {
     m_paused &= ~1;
 }
 
-void TObjBGM::FadeOut() {
+void TObjBGM::fn_801D7088() {
     switch (m_state) {
     case 1:
         FadeOutNow();
@@ -841,7 +841,7 @@ void TObjBGM::Tick(float dt) {
         }
         m_status = fn_803C1EE8(m_player);
         if (m_status == 6) {
-            Stop();
+            fn_801D7128();
             fn_803C12D0(m_player);
         }
         break;
@@ -851,14 +851,14 @@ void TObjBGM::Tick(float dt) {
         }
         if (m_loopTime > 0 && fn_803C18DC(player) >= m_loopTime && m_index == 1) {
             if (m_type == 1) {
-                Stop();
+                fn_801D7128();
                 fn_801D76A0();
             } else {
                 fn_801D7B28();
             }
         }
         if (m_type == 2 && m_loop != 0) {
-            m_loop->Update();
+            m_loop->fn_801D6914();
         }
         if (m_status == 0 || m_status == 5) {
             m_state = 0;
@@ -891,7 +891,7 @@ void TObjBGM::Tick(float dt) {
             break;
         }
         if (m_type == 2 && m_loop != 0) {
-            m_loop->Update();
+            m_loop->fn_801D6914();
         }
         int volume = fn_803C1518(player);
         if (volume + 8 <= m_targetVolume) {
@@ -909,7 +909,7 @@ void TObjBGM::Tick(float dt) {
             break;
         }
         if (m_type == 2 && m_loop != 0) {
-            m_loop->Update();
+            m_loop->fn_801D6914();
         }
         int volume = fn_803C1518(m_player);
         if (volume + 8 > -999) {
@@ -918,7 +918,7 @@ void TObjBGM::Tick(float dt) {
         } else {
             fn_803C156C(player, -999);
             m_volume = -999;
-            Stop();
+            fn_801D7128();
         }
         break;
     }
@@ -927,7 +927,7 @@ void TObjBGM::Tick(float dt) {
             break;
         }
         if (m_type == 2 && m_loop != 0) {
-            m_loop->Update();
+            m_loop->fn_801D6914();
         }
         if (m_type == 1 && !(m_paused & 1) && m_delay >= 0 && m_delay-- <= 0 && m_delay <= 0) {
             fn_803C1174(player, 0);
@@ -950,7 +950,7 @@ void TObjBGM::Tick(float dt) {
 }
 
 TObjSERIF::TObjSERIF(Task *parent, s8 index, void *work, int arg4) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E8B40;
     m_flags |= 0x100;
     m_work = work;
     field_0x44 = arg4;
@@ -960,10 +960,10 @@ TObjSERIF::TObjSERIF(Task *parent, s8 index, void *work, int arg4) : Task(parent
         return;
     }
     m_index = index;
-    Reset();
+    fn_801D6BC0();
 }
 
-void TObjSERIF::Reset() {
+void TObjSERIF::fn_801D6BC0() {
     Stop();
     m_state = 0;
     m_priority = -1;
@@ -1007,7 +1007,7 @@ static void fn_801D6A4C(UnkBgmLoop_801D6914 *loop) {
     }
 }
 
-void UnkBgmLoop_801D6914::Start() {
+void UnkBgmLoop_801D6914::fn_801D69B4() {
     fn_802CF1DC(m_next);
     if (m_current >= 0) {
         adxt_EntryFnameRange(m_loop, m_entries[m_current]);
@@ -1017,7 +1017,7 @@ void UnkBgmLoop_801D6914::Start() {
     }
 }
 
-void UnkBgmLoop_801D6914::Update() {
+void UnkBgmLoop_801D6914::fn_801D6914() {
     if (adxt_GetNumFiles(m_loop) == 0) {
         int start = fn_803C0ED4(m_loop);
         m_time = fn_803C1868(m_loop);

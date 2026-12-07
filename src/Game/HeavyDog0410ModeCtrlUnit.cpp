@@ -54,7 +54,7 @@ class HeavyDog0410CtrlUnit_Mine : public HeavyDog0410CtrlUnit, public AttackCall
                               const Vec3f &velocity, const Vec3f &target);
     virtual ~HeavyDog0410CtrlUnit_Mine();
     virtual int Tick(float dt);
-    virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x14 */ u8 field_0x14[0x68 - 0x14];
 };
@@ -594,7 +594,7 @@ int HeavyDog0410ModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *HeavyDog0410ModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *HeavyDog0410ModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     case 2:

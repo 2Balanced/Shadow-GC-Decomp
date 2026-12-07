@@ -69,9 +69,9 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_802CFAC0();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_802CFA90();
 
     /* 0x0 */ boost::shared_ptr<StageBase::Base> m_stage;
 };
@@ -108,7 +108,7 @@ phaseImpl::phaseImpl() {
 
 phaseImpl::~phaseImpl() {}
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_802CFAC0() {
     switch (m_stage->Tick()) {
     case 2:
         return false;
@@ -126,7 +126,7 @@ bool phaseImpl::Tick() {
     return false;
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_802CFA90() {
     m_stage->vf_0x10();
 }
 
@@ -135,11 +135,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_802CFAC0();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_802CFA90();
 }
 
 } // namespace Play2POnce

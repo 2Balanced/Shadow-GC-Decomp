@@ -44,7 +44,7 @@ void CountMission::AddCount(int delta, int index) {
             }
         } else {
             m_count += delta;
-            m_message.SetCount(m_count);
+            m_message.fn_802ED4E0(m_count);
             if (m_count >= m_target) {
                 fn_8016B2A4(&static_cast<Mission &>(*this));
             }
@@ -63,7 +63,7 @@ void CountMission::SetCount(int value, int index) {
             m_count = 0;
         } else {
             m_count = value;
-            m_message.SetCount(m_count);
+            m_message.fn_802ED4E0(m_count);
             if (m_count >= m_target) {
                 fn_8016B2A4(&static_cast<Mission &>(*this));
             }
@@ -87,13 +87,13 @@ void CountMission::SetTarget(int value, int index) {
 void CountMission::OnSave() {
     m_savedCount = m_count;
     m_savedSubCount = m_subCount;
-    MessageOf(m_message).Save();
+    MessageOf(m_message).vf_0x08();
 }
 
 void CountMission::OnRestore() {
     m_count = m_savedCount;
     m_subCount = m_savedSubCount;
-    MessageOf(m_message).Restore();
+    MessageOf(m_message).vf_0x0C();
 }
 
 void CountMission::OnReset() {
@@ -102,13 +102,13 @@ void CountMission::OnReset() {
     MessageOf(m_message).Reset();
 }
 
-int CountMission::GetType() {
+int CountMission::vf_0x0C() {
     return 2;
 }
 
 void Mission::OnUpdate() {}
 
-bool Mission::IsTimed() {
+bool Mission::vf_0x10() {
     return false;
 }
 

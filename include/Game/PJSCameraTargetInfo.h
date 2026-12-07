@@ -14,12 +14,12 @@ namespace PJSCamera {
 class PJSCameraTargetInfo : public SonicteamUSA::System::Camera::CameraTargetInfo {
   public:
     PJSCameraTargetInfo();
-    virtual void Reset();
-    virtual void Assign(const SonicteamUSA::System::Camera::CameraTargetInfo &other);
+    virtual void vf_0x08();
+    virtual void vf_0x0C(const SonicteamUSA::System::Camera::CameraTargetInfo &other);
     virtual ~PJSCameraTargetInfo();
 
     /* 0x40 */ UnkWords_8007A4D4 field_0x40;
-    /* 0x4C */ Vec2f field_0x4C;
+    /* 0x4C */ UnkVec2f_8000A9E8 field_0x4C;
 };
 SIZE_ASSERT(PJSCameraTargetInfo, 0x54);
 

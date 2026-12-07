@@ -29,7 +29,7 @@ class TargetSearchList {
 
     TargetSearchList(const class TargetList &list);
     /* The first listed target (out of line). */
-    const boost::weak_ptr<Target> *const *Begin() const {
+    const boost::weak_ptr<Target> *const *fn_801E8878() const {
         return m_targets.begin();
     }
 

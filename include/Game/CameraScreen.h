@@ -20,7 +20,7 @@ class CameraScreen {
     CameraScreen(s32 viewport);
     ~CameraScreen();
     /* Makes them the screen's current rasters. */
-    void Apply();
+    void fn_80272BFC();
 
     /* 0x0 */ s32 m_viewport;
     /* 0x4 */ RwRaster *m_raster; /* the screen's own when m_viewport is 0 */

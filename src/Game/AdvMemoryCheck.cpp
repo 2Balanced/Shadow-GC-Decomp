@@ -68,17 +68,17 @@ namespace AdvReal {
 namespace MemoryCheck {
 
 /* The phase's state (class name inferred). */
-class Checker {
+class UnkChecker_80305DB8 {
   public:
-    Checker();
-    ~Checker() {
+    UnkChecker_80305DB8();
+    ~UnkChecker_80305DB8() {
         if (m_card != 0) {
             delete m_card;
         }
     }
 
     /* Runs the check; always returns 1 (name inferred). */
-    bool Tick();
+    bool fn_80305F38();
     /* Draws the card's messages (name inferred). */
     void Draw() {
         if (m_card != 0) {
@@ -90,16 +90,16 @@ class Checker {
     /* 0x4 */ UnkMemoryCard_802E472C *m_card;
     /* 0x8 */ s32 m_language;
 };
-SIZE_ASSERT(Checker, 0xC);
+SIZE_ASSERT(UnkChecker_80305DB8, 0xC);
 
-Checker::Checker() {
+UnkChecker_80305DB8::UnkChecker_80305DB8() {
     m_state = 0;
     fn_80173834(0, 0.0f);
     m_card = new UnkMemoryCard_802E472C(3);
     m_language = lbl_8057D6A0.m_language;
 }
 
-bool Checker::Tick() {
+bool UnkChecker_80305DB8::fn_80305F38() {
     if (m_card != 0) {
         switch (m_state) {
         case 0:
@@ -143,21 +143,21 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
-    /* 0x4 */ boost::scoped_ptr<Checker> m_checker;
+    /* 0x4 */ boost::scoped_ptr<UnkChecker_80305DB8> m_checker;
 };
 SIZE_ASSERT(Phase, 0x8);
 
-Phase::Phase() : m_checker(new Checker) {}
+Phase::Phase() : m_checker(new UnkChecker_80305DB8) {}
 
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_checker->Tick();
+    return m_checker->fn_80305F38();
 }
 
-bool Phase::Draw() {
+bool Phase::vf_0x10() {
     m_checker->Draw();
     return 1;
 }

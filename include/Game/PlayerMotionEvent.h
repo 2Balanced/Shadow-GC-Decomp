@@ -68,20 +68,20 @@ class UnkMotionEventCallback_8007B470 {
         return *this;
     }
     /* Unsets the function (name inferred). */
-    UnkMotionEventCallback_8007B470 &Clear() {
+    UnkMotionEventCallback_8007B470 &fn_8007AFE8() {
         m_function.clear();
         return *this;
     }
 #ifdef PLAYER_MOTION_EVENT_CALL
     /* Whether a function is set, and calling it if one is (Game/PlayerMotion.cpp, which passes the
      * motion's events; names inferred). */
-    bool HasFunction() const {
+    bool fn_800AA390() const {
         return !m_function.empty();
     }
-    bool IsSet() const {
-        return HasFunction();
+    bool fn_800AA370() const {
+        return fn_800AA390();
     }
-    void Call(Player::MotionEventArgs &args) {
+    void fn_800AA344(Player::MotionEventArgs &args) {
         if (!m_function.empty()) {
             m_function(args);
         }
@@ -107,7 +107,7 @@ class UnkCollisionEventCallback_80086228 {
         return *this;
     }
     /* Unsets the function (name inferred). */
-    UnkCollisionEventCallback_80086228 &Clear() {
+    UnkCollisionEventCallback_80086228 &fn_800858B0() {
         m_function.clear();
         return *this;
     }
@@ -115,13 +115,13 @@ class UnkCollisionEventCallback_80086228 {
 #ifdef PLAYER_COLLISION_EVENT_SOURCE
     /* Whether a function is set, and calling it if one is (Game/PlayerCharaColliImpl.cpp, which
      * passes the player's contacts; names inferred, as UnkMotionEventCallback_8007B470's). */
-    bool HasFunction() const {
+    bool fn_8009906C() const {
         return !m_function.empty();
     }
-    bool IsSet() const {
-        return HasFunction();
+    bool fn_8009904C() const {
+        return fn_8009906C();
     }
-    void Call(Player::CollisionEventArgs &args) {
+    void fn_80098F8C(Player::CollisionEventArgs &args) {
         if (!m_function.empty()) {
             m_function(args);
         }

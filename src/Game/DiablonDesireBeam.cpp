@@ -26,14 +26,14 @@ class Beam : public DiablonDesireBase {
     Beam(const boost::shared_ptr<Diablon> &owner) : DiablonDesireBase(owner, "Beam", 2) {}
     virtual ~Beam();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* Whether the boss faces the player, and whether the player is in the beam's reach (names
      * inferred). */
-    bool IsFacingTarget();
-    bool IsTargetInRange();
+    bool fn_802E76A8();
+    bool fn_802E7588();
 
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E73BC(const boost::shared_ptr<Diablon> &owner);
 };
 SIZE_ASSERT(Beam, 0x1C);
 
@@ -42,31 +42,31 @@ Beam::~Beam() {}
 void Beam::Tick(float dt) {
     if (m_owner->field_0xD0 <= 0) {
         m_desire = 0.0f;
-    } else if (m_owner->field_0xD0 >= 5 || !IsFacingTarget()) {
+    } else if (m_owner->field_0xD0 >= 5 || !fn_802E76A8()) {
         if (m_desire >= 1.0f) {
             m_desire = 0.98f;
         }
-    } else if (IsTargetInRange()) {
+    } else if (fn_802E7588()) {
         m_desire += dt / (m_owner->m_flags.Test(0) ? m_owner->m_params->m_beamDesireTime
                                                             : m_owner->m_params->m_beamDesireTimeStill);
     }
 }
 
-void Beam::Begin() {
-    DiablonDesireBase::Begin();
+void Beam::vf_0x10() {
+    DiablonDesireBase::vf_0x10();
     fn_802D9ED8(m_owner->m_executer, Behavior::InitializeArgs(4));
     m_desire = 0.0f;
 }
 
-bool Beam::IsFacingTarget() {
-    DiablonParams *params = m_owner->m_params;
+bool Beam::fn_802E76A8() {
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     float facing = fn_802D9570(m_owner.get());
     return !(facing < std::cos(params->m_beamFacingAngle * (lbl_805FAD38 / 180.0f)));
 }
 
-bool Beam::IsTargetInRange() {
+bool Beam::fn_802E7588() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
-    DiablonParams *params = m_owner->m_params;
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     if (target.get() == 0) {
         return false;
     }
@@ -84,7 +84,7 @@ bool Beam::IsTargetInRange() {
     return true;
 }
 
-boost::shared_ptr<DiablonDesireBase> Beam::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<DiablonDesireBase> Beam::fn_802E73BC(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<DiablonDesireBase>(new Beam(owner));
 }
 

@@ -18,10 +18,10 @@ namespace ChaosSpear {
 
 /* Fires a Chaos Spear with info, its effects launched through launcher; charge is the weapon's
  * charge from 0 to 1. */
-void Fire(const ShotInfo &info, const boost::shared_ptr<Effect::PJS::Launcher> &launcher,
+void fn_802F1BB0(const UnkShotInfo_80051D10 &info, const boost::shared_ptr<Effect::PJS::Launcher> &launcher,
           float charge);
 /* How far a Chaos Spear flies. */
-float GetRange();
+float fn_802F1C08();
 
 } // namespace ChaosSpear
 } // namespace Bullet

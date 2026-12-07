@@ -38,7 +38,7 @@ extern "C" void fn_801E2C9C(LineTarget *target, const void *segment) {
     fn_8002CCF0(&target->m_line, segment);
 }
 
-fn_80061F0C LineTarget::GetPosition(const Vec3f *from) {
+fn_80061F0C LineTarget::vf_0x08(const Vec3f *from) {
     AssignVector(m_position, fn_8040FC3C(&m_line, from));
     return m_position;
 }

@@ -33,7 +33,7 @@ class EffBelt : public Task {
 
     /* Adds the next position (0x802DDCC8), and fades the ribbon out (0x802DDC94). */
     void fn_802DDCC8(const Vec3f &position);
-    void Finish();
+    void fn_802DDC94();
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */

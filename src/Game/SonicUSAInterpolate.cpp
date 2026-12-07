@@ -25,13 +25,13 @@ Fn8040CopyVector3 operator-(const Vec3f &a, const Vec3f &b);
 extern "C" {
 float fn_8040C168(const Mtx34f *m, int row, int column);
 float *fn_8040C17C(Mtx34f *m, int row, int column);
-Quatf fn_8040C3EC(const Quatf &from, const Quatf &to, float t);
-Quatf fn_8040C55C(const Mtx34f *m);
-UnkLerpMatrix_8040EFA4 fn_8040B228(const Quatf &q);
+UnkQuatf_801B1DD4 fn_8040C3EC(const UnkQuatf_801B1DD4 &from, const UnkQuatf_801B1DD4 &to, float t);
+UnkQuatf_801B1DD4 fn_8040C55C(const Mtx34f *m);
+UnkLerpMatrix_8040EFA4 fn_8040B228(const UnkQuatf_801B1DD4 &q);
 Fn8040CopyVector3 fn_800091A4(const Fn8040CopyVector3 &v, float scale);
 Fn8040CopyVector3 fn_8040CDD0(const Vec3f &a, const Fn8040CopyVector3 &b);
-Quatf fn_804102F4(const Vec3f *angles, int order);
-Vec3f fn_80410204(const Quatf &q, int order);
+UnkQuatf_801B1DD4 fn_804102F4(const Vec3f *angles, int order);
+Vec3f fn_80410204(const UnkQuatf_801B1DD4 &q, int order);
 float fn_8040E99C(float angle);
 
 float fn_8040F314(float a, float b, float t);
@@ -64,8 +64,8 @@ Vec3f fn_8040F16C(const Vec3f *a, const Vec3f *b, int order, float t) {
     if (t >= 1.0f) {
         return *b;
     }
-    Quatf from(fn_804102F4(a, order));
-    Quatf to(fn_804102F4(b, order));
+    UnkQuatf_801B1DD4 from(fn_804102F4(a, order));
+    UnkQuatf_801B1DD4 to(fn_804102F4(b, order));
     return fn_80410204(fn_8040C3EC(from, to, t), order);
 }
 
@@ -76,8 +76,8 @@ UnkLerpMatrix_8040EFA4 fn_8040EFA4(const Mtx34f *a, const Mtx34f *b, float t) {
     if (t >= 1.0f) {
         return *b;
     }
-    Quatf from(fn_8040C55C(a));
-    Quatf to(fn_8040C55C(b));
+    UnkQuatf_801B1DD4 from(fn_8040C55C(a));
+    UnkQuatf_801B1DD4 to(fn_8040C55C(b));
     UnkLerpMatrix_8040EFA4 m(fn_8040B228(fn_8040C3EC(from, to, t)));
     float s = 1.0f - t;
     *fn_8040C17C(&m, 0, 3) = s * fn_8040C168(a, 0, 3) + t * fn_8040C168(b, 0, 3);

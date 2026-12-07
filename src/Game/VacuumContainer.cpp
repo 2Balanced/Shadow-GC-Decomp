@@ -62,11 +62,11 @@ class Container : public VacuumObject {
     virtual Mtx34f fn_80237EE4();
 
     /* Picks the container's axis nearest to the direction of the pull. */
-    void ComputeAxes();
+    void fn_80254724();
     /* Applies the container's rotation and spin to matrix. */
-    void ApplyRotation(Mtx34f *matrix);
+    void fn_80254688(Mtx34f *matrix);
     /* Places the model. */
-    void UpdateMatrix();
+    void fn_802545EC();
 
     /* 0x08 */ Vec3f m_axis;  /* the container's axis nearest to the pull */
     /* 0x14 */ Vec3f m_axis2; /* m_axis with its components rotated */
@@ -153,17 +153,17 @@ void Container::Tick(float dt) {
     t = fn_80070460(t, lbl_805EA420, lbl_805EA424);
     m_spin += dt * (lbl_805EFEE8 * t);
     m_spin = fn_8040E9D8(m_spin);
-    UpdateMatrix();
+    fn_802545EC();
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
 void Container::fn_80238184(const Vec3f &velocity) {
-    fn_80014E1C(GetFlags(), 1);
+    fn_80014E1C(fn_802380B8(), 1);
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
-    ApplyRotation(&matrix);
+    fn_80254688(&matrix);
     Vec3f angles(0.0f, 0.0f, 0.0f);
     fn_800494F8(&angles, &matrix);
 fn_8027B3E8(fn_80238058(this), &m_model, m_kind, m_select, m_value, fn_802382B0(this), &angles, &velocity, lbl_805EFEE8, lbl_805EFFB0, m_reward);
@@ -177,7 +177,7 @@ Mtx34f Container::fn_80237EE4() {
     return ((MatrixCopyFn)fn_8040C148)(&matrix);
 }
 
-void Container::ComputeAxes() {
+void Container::fn_80254724() {
     Mtx34f *matrix = GetMatrix();
     fn_800091D0(&m_axis, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                              &(const Vec3f &)fn_802382B0(this),
@@ -206,7 +206,7 @@ void Container::ComputeAxes() {
     m_axis2.z = m_axis.x;
 }
 
-void Container::ApplyRotation(Mtx34f *matrix) {
+void Container::fn_80254688(Mtx34f *matrix) {
     Vec3f rotation = fn_80238248(this);
     fn_8040B848(matrix, rotation.y);
     fn_8040B884(matrix, rotation.x);
@@ -215,7 +215,7 @@ void Container::ApplyRotation(Mtx34f *matrix) {
     fn_8040B848(matrix, lbl_805EFFB4);
 }
 
-void Container::UpdateMatrix() {
+void Container::fn_802545EC() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -225,7 +225,7 @@ void Container::UpdateMatrix() {
 
         fn_8040B034(&translation, &position);
         fn_8040C148(&matrix, &translation);
-        ApplyRotation(&matrix);
+        fn_80254688(&matrix);
         fn_8040B720(&matrix, lbl_805EFFB0, lbl_805EFFB0, lbl_805EFFB0);
         m_model->fn_801633DC(&matrix);
     }
@@ -241,7 +241,7 @@ extern "C" void fn_80254384(VacuumCommand *command, boost::shared_ptr<GadgetMode
     boost::shared_ptr<VacuumObject> object = boost::shared_ptr<VacuumObject>(container);
     object->fn_802382E0(*position);
     object->fn_80238268(*rotation);
-    object->StartEffect(0x252);
-    container->ComputeAxes();
+    object->fn_802380C4(0x252);
+    container->fn_80254724();
     new VacuumObjectTask(object);
 }

@@ -44,7 +44,7 @@ class AccelerateInput : public Task {
     virtual void Tick(float dt);
 
     /* Gives the pad back to the player if it was taken. */
-    void Release();
+    void fn_8007740C();
 
     /* 0x28 */ weak_ptr<PlayerBase> m_player;
     /* 0x30 */ Vec3f m_direction;
@@ -65,7 +65,7 @@ AccelerateInput::AccelerateInput(Task *parent, const weak_ptr<PlayerBase> &playe
     m_name = "AccelerateInput";
     shared_ptr<PlayerBase> chara = m_player.lock();
     if (chara) {
-        chara->PushCommand(new Player::IgnoreInputCommand(2, 1));
+        chara->vf_0x10(new Player::IgnoreInputCommand(2, 1));
         fn_80014E1C(&m_bits, 1);
     } else {
         m_flags |= 1;
@@ -74,7 +74,7 @@ AccelerateInput::AccelerateInput(Task *parent, const weak_ptr<PlayerBase> &playe
 }
 
 AccelerateInput::~AccelerateInput() {
-    Release();
+    fn_8007740C();
 }
 
 void AccelerateInput::Tick(float dt) {
@@ -84,7 +84,7 @@ void AccelerateInput::Tick(float dt) {
         return;
     }
     shared_ptr<PlayerBase> chara = m_player.lock();
-    chara->PushCommand(new AccelerateInputCommand(m_direction, 4));
+    chara->vf_0x10(new AccelerateInputCommand(m_direction, 4));
     switch (m_state) {
     case 0:
         m_state++;
@@ -109,7 +109,7 @@ void AccelerateInput::Tick(float dt) {
         done = true;
     }
     if (done) {
-        Release();
+        fn_8007740C();
         m_flags |= 1;
     }
 }
@@ -127,11 +127,11 @@ IgnoreInputCommand::IgnoreInputCommand(int arg0, int arg1) : PlayerCommand(0x127
 
 namespace {
 
-void AccelerateInput::Release() {
+void AccelerateInput::fn_8007740C() {
     if (fn_80014E34(&m_bits, 1)) {
         shared_ptr<PlayerBase> chara = m_player.lock();
         if (chara) {
-            chara->PushCommand(new Player::IgnoreInputCommand(3, 1));
+            chara->vf_0x10(new Player::IgnoreInputCommand(3, 1));
             fn_8006127C(&m_bits, 1);
         }
     }

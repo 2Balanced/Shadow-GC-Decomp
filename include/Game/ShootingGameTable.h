@@ -23,9 +23,9 @@ struct BalloonPosition {
 };
 
 /* One entry of the table (its constructor is at 0x8013D86C). */
-struct BalloonEntry {
+struct UnkBalloonEntry_8013D86C {
 #ifdef SHOOTINGGAME_TABLE_CTORS
-    BalloonEntry();
+    UnkBalloonEntry_8013D86C();
 #endif
 
     /* 0x00 */ float x;
@@ -36,19 +36,19 @@ struct BalloonEntry {
     /* 0x14 */ s32 m_state; /* 1 started (reset), 2 missed (cleared), 3 ended (hit) (inferred) */
     /* 0x18 */ u32 m_flags; /* bit 0: hit handled, bit 1: marked (inferred) */
 };
-SIZE_ASSERT(BalloonEntry, 0x1C);
+SIZE_ASSERT(UnkBalloonEntry_8013D86C, 0x1C);
 
 /* The table (allocated by fn_8013D434; its constructor is at 0x8013D818). */
-struct BalloonTable {
+struct UnkBalloonTable_8013D818 {
 #ifdef SHOOTINGGAME_TABLE_CTORS
-    BalloonTable();
+    UnkBalloonTable_8013D818();
     /* Declared: retail's delete tests the pointer again, as for a class with a destructor. */
-    ~BalloonTable() {}
+    ~UnkBalloonTable_8013D818() {}
 #endif
 
-    /* 0x0000 */ BalloonEntry m_entries[0x100];
+    /* 0x0000 */ UnkBalloonEntry_8013D86C m_entries[0x100];
 };
-SIZE_ASSERT(BalloonTable, 0x1C00);
+SIZE_ASSERT(UnkBalloonTable_8013D818, 0x1C00);
 
 } // namespace ShootingGame
 

@@ -72,7 +72,7 @@ namespace PJSCamera {
 
 CameraModeFree::~CameraModeFree() {}
 
-void CameraModeFree::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFree::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     float leftX = fn_80051734()->m_leftX;
     float leftY = fn_80051734()->m_leftY;
     float rightX = fn_80051734()->m_rightX;
@@ -115,10 +115,10 @@ void CameraModeFree::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     fn_8000A304(this, &angles);
 }
 
-void CameraModeFree::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeFree::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     boost::shared_ptr<CharInfo> player(fn_800A8B74(fn_80074194(), lbl_805EE588).lock());
     if (player.get() != 0) {
-        player->PushCommand(new Player::IgnoreInputCommand(2, 0));
+        player->vf_0x10(new Player::IgnoreInputCommand(2, 0));
     }
     fn_8000A544(this, fn_80009370(fn_80009548(), 0));
 }
@@ -126,15 +126,15 @@ void CameraModeFree::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
 void CameraModeFree::vf_0x14(UnkCameraArg_800098E4 *arg) {
     boost::shared_ptr<CharInfo> player(fn_800A8B74(fn_80074194(), lbl_805EE588).lock());
     if (player.get() != 0) {
-        player->PushCommand(new Player::IgnoreInputCommand(3, 0));
+        player->vf_0x10(new Player::IgnoreInputCommand(3, 0));
     }
 }
 
-CameraMode *CameraModeFree::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFree::fn_801C188C(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFree(owner, number);
 }
 
-int CameraModeFree::GetModeId() {
+int CameraModeFree::vf_0x08() {
     return 1;
 }
 

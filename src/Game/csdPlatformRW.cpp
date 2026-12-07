@@ -1,8 +1,8 @@
-/* csdPlatformRW.cpp (file name inferred from CPlatformRW, which the library's assert message
- * names): the RenderWare implementation of the Chao CSD library's platform layer (see CPlatform in
+/* csdPlatformRW.cpp (file name inferred from UnkCPlatformRW_80362DB0, which the library's assert message
+ * names): the RenderWare implementation of the Chao CSD library's platform layer (see UnkCPlatform_80361E80 in
  * Game/CsdLib.h). It draws the casts as immediate-mode 2D primitives of up to four vertices and
  * saves and restores the render states it changes. The concrete platform the game installs derives
- * from it. Names other than CPlatformRW and DrawPrimitive2D are inferred.
+ * from it. Names other than UnkCPlatformRW_80362DB0 and DrawPrimitive2D are inferred.
  *
  * Code generation follows Game/csdLoader.cpp, except that the library's RenderWare units are built
  * with deferred inlining (cflags_csd_rw; see Game/csdTexListRW.cpp): their functions come out in
@@ -17,7 +17,7 @@ namespace Chao {
 namespace CSD {
 
 /* Sets the blend mode: 0 adds, 1 blends by alpha. */
-void CPlatformRW::SetBlend(s32 blend, const void *state, s32 count) {
+void UnkCPlatformRW_80362DB0::SetBlend(s32 blend, const void *state, s32 count) {
     s32 src;
     s32 dst;
     switch (blend) {
@@ -35,13 +35,13 @@ void CPlatformRW::SetBlend(s32 blend, const void *state, s32 count) {
 }
 
 // fn_803632A0: set alpha test
-void CPlatformRW::fn_803632A0(s32 alpha, const void *state, s32 count) {
+void UnkCPlatformRW_80362DB0::fn_803632A0(s32 alpha, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)(alpha == 1 ? 1 : 0));
 }
 
 /* Draws a textured primitive (vertices are SVertexT). */
 // fn_803631DC: draw textured
-void CPlatformRW::fn_803631DC(const void *vertices, s32 count, const void *state, s32 count2) {
+void UnkCPlatformRW_80362DB0::fn_803631DC(const void *vertices, s32 count, const void *state, s32 count2) {
     if (count > 4) {
         fn_80361DC4("libcsd_rw ASSERT: CPlatformRW::DrawPrimitive2D VERTEX_BUFFER_SIZE over\n");
     } else {
@@ -67,12 +67,12 @@ void CPlatformRW::fn_803631DC(const void *vertices, s32 count, const void *state
 }
 
 // fn_80363198: set alpha test off
-void CPlatformRW::fn_80363198(s32 alpha, const void *state, s32 count) {
+void UnkCPlatformRW_80362DB0::fn_80363198(s32 alpha, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)(alpha == 1 ? 1 : 0));
 }
 
 /* Draws an untextured primitive (vertices are SVertex). */
-void CPlatformRW::Draw(const void *vertices, s32 count, const void *state, s32 count2) {
+void UnkCPlatformRW_80362DB0::Draw(const void *vertices, s32 count, const void *state, s32 count2) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)0);
     if (count <= 4) {
         const SVertex *src = (const SVertex *)vertices;
@@ -94,7 +94,7 @@ void CPlatformRW::Draw(const void *vertices, s32 count, const void *state, s32 c
 }
 
 /* Saves the render states and sets the ones the library draws with. */
-void CPlatformRW::Begin() {
+void UnkCPlatformRW_80362DB0::Begin() {
     lbl_805F15B4->fpRenderStateGet(rwRENDERSTATESRCBLEND, &m_srcBlend);
     lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEDESTBLEND, &m_destBlend);
     lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEVERTEXALPHAENABLE, &m_vertexAlpha);
@@ -110,7 +110,7 @@ void CPlatformRW::Begin() {
 }
 
 /* Restores the render states Begin saved. */
-void CPlatformRW::End() {
+void UnkCPlatformRW_80362DB0::End() {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATESRCBLEND, (void *)m_srcBlend);
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, (void *)m_destBlend);
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)m_vertexAlpha);
@@ -121,18 +121,18 @@ void CPlatformRW::End() {
 }
 
 // fn_80362E7C: print
-void CPlatformRW::fn_80362E7C(const char *message) {
+void UnkCPlatformRW_80362DB0::fn_80362E7C(const char *message) {
 }
 
 // fn_80362E78: begin colored
-void CPlatformRW::fn_80362E78(const void *state, s32 count) {
+void UnkCPlatformRW_80362DB0::fn_80362E78(const void *state, s32 count) {
 }
 
 // fn_80362E74: begin textured
-void CPlatformRW::fn_80362E74(const void *state, s32 count) {
+void UnkCPlatformRW_80362DB0::fn_80362E74(const void *state, s32 count) {
 }
 
-CPlatformRW::~CPlatformRW() {
+UnkCPlatformRW_80362DB0::~UnkCPlatformRW_80362DB0() {
 }
 
 } // namespace CSD

@@ -86,16 +86,16 @@ class HintController : public Gadget {
   public:
     HintController(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~HintController();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F2D94(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation and restarts the script. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_802F2EF4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805ECA70;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ s32 m_state; /* 0 next entry, 1 waiting, 2 done */
@@ -105,17 +105,17 @@ class HintController : public Gadget {
 };
 SIZE_ASSERT(HintController, 0x48);
 
-const char *HintController::s_taskName = "HintController";
+const char *HintController::lbl_805ECA70 = "HintController";
 
 HintController::HintController(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
-    m_chara = fn_8015CB88(0, 4, s_taskName);
-    LoadFromOwner(owner);
+    m_name = lbl_805ECA70;
+    m_chara = fn_8015CB88(0, 4, lbl_805ECA70);
+    fn_802F2EF4(owner);
 }
 
 HintController::~HintController() {}
 
-void HintController::Behave(float dt) {
+void HintController::vf_0x10(float dt) {
     switch (m_state) {
     case 0: {
         const HintScriptEntry *entry = &lbl_805F07D8[m_index];
@@ -160,9 +160,9 @@ void HintController::Behave(float dt) {
 
 void HintController::fn_800CBC1C() {}
 
-void HintController::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {}
+void HintController::vf_0x18(UnkPlacement_800C9CD0 *owner) {}
 
-void HintController::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void HintController::fn_802F2EF4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
@@ -203,12 +203,12 @@ extern "C" void fn_802F2DEC(void) {
     lbl_805F07D8 = 0;
 }
 
-void HintController::HintController::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void HintController::HintController::fn_802F2D94(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new HintController(parent, owner);
 }
 
 GadgetClassDesc lbl_80559FC0 = {
-    "HINT CONTROLLER", fn_802F2E44, fn_802F2DEC, HintController::HintController::Instantiate, 0, 0x800, 0x2596, 1, 0,
+    "HINT CONTROLLER", fn_802F2E44, fn_802F2DEC, HintController::HintController::fn_802F2D94, 0, 0x800, 0x2596, 1, 0,
     10, 0,
 };

@@ -24,21 +24,21 @@ class ElecCristalWallSwitch : public Gadget {
   public:
     ElecCristalWallSwitch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCristalWallSwitch();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the switch under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F9F9C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, switch id and parameters into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801FA0D0(UnkPlacement_800C9CD0 *owner);
     /* Draws the range as a debug sphere (name inferred). */
-    void DrawRange();
+    void fn_801FA124();
     /* True when the nearest character is within the range (name inferred). */
-    bool IsCharacterInRange();
+    bool fn_801F9FF8();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9098;
 
     /* 0x30 */ ElecCristalWallSwitchParams m_params;
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -46,44 +46,44 @@ class ElecCristalWallSwitch : public Gadget {
 };
 SIZE_ASSERT(ElecCristalWallSwitch, 0x40);
 
-const char *ElecCristalWallSwitch::s_taskName = "ElecCristalWallSwitch";
+const char *ElecCristalWallSwitch::lbl_805E9098 = "ElecCristalWallSwitch";
 
 ElecCristalWallSwitch::ElecCristalWallSwitch(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9098;
     m_chara = fn_8015CB88(0x59, 4, "ElecCristalWallSwitch");
-    ReadPlacement(m_owner);
+    fn_801FA0D0(m_owner);
 }
 
 ElecCristalWallSwitch::~ElecCristalWallSwitch() {}
 
-void ElecCristalWallSwitch::Behave(float dt) {
-    if (IsCharacterInRange()) {
+void ElecCristalWallSwitch::vf_0x10(float dt) {
+    if (fn_801F9FF8()) {
         if (fn_8016904C(fn_800CB69C(), m_switchId) != 1) {
             fn_801690D0(fn_800CB69C(), m_switchId, 1);
         }
     }
 }
 
-void ElecCristalWallSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCristalWallSwitch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801FA0D0(owner);
 }
 
 void ElecCristalWallSwitch::fn_800CBC1C() {
-    DrawRange();
+    fn_801FA124();
 }
 
-void ElecCristalWallSwitch::DrawRange() {
+void ElecCristalWallSwitch::fn_801FA124() {
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.range);
 }
 
-void ElecCristalWallSwitch::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCristalWallSwitch::fn_801FA0D0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9E60(owner, &m_switchId);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-bool ElecCristalWallSwitch::IsCharacterInRange() {
+bool ElecCristalWallSwitch::fn_801F9FF8() {
     boost::shared_ptr<CharInfo> chara = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     if (chara.get() != 0) {
         float range = m_params.range * m_params.range;
@@ -99,7 +99,7 @@ extern "C" void fn_801F9FF4(void) {}
 
 extern "C" void fn_801F9FF0(void) {}
 
-void ElecCristalWallSwitch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCristalWallSwitch::fn_801F9F9C(UnkPlacement_800C9CD0 *owner) {
     new ElecCristalWallSwitch(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -109,6 +109,6 @@ GadgetParamDesc lbl_80542528[] = {
 };
 
 GadgetClassDesc lbl_80542578 = {
-    "ELEC_WALLSWITCH", fn_801F9FF4, fn_801F9FF0, ElecCristalWallSwitch::Instantiate, 0, 0, 0x7E1,
+    "ELEC_WALLSWITCH", fn_801F9FF4, fn_801F9FF0, ElecCristalWallSwitch::fn_801F9F9C, 0, 0, 0x7E1,
     1, 0, 10, lbl_80542528,
 };

@@ -56,7 +56,7 @@ SIZE_ASSERT(UnkGameState_8057D6A0, 0x150);
 extern "C" {
 /* Builds the character info of a gadget (behaviour inferred; arguments unknown). */
 boost::shared_ptr<GadgetCharInfo> fn_8015CD90(int arg0, int arg1);
-/* Model method: set-up call on the node named nodeName (behaviour inferred). */
+/* UnkModel_801BAF44 method: set-up call on the node named nodeName (behaviour inferred). */
 void fn_801607A8(GadgetModelInfo *model, const char *nodeName);
 /* Starts effect number for a gadget's character info (behaviour inferred). */
 boost::weak_ptr<Effect::System::EffectElement> fn_8015D794(GadgetCharInfo *charInfo, int number);
@@ -89,12 +89,12 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
 }
 
 /* The ids of the stage's collected keys; -1 marks a free slot (name inferred). */
-static s32 s_keys[5];
+static s32 lbl_8057FB80[5];
 
 /* True when the key id is collected (name inferred). */
 inline bool IsKeyCollected(int id) {
     for (int i = 0; i < 5; i++) {
-        if (id == s_keys[i]) {
+        if (id == lbl_8057FB80[i]) {
             return true;
         }
     }
@@ -107,23 +107,23 @@ class SecretKey : public Gadget {
   public:
     SecretKey(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SecretKey();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the key under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011BF30(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and key id and restarts the key (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8011C138(UnkPlacement_800C9CD0 *owner);
     /* Places the model, the effect and the target at the character info's position (name
      * inferred). */
-    void UpdatePosition();
+    void fn_8011C044();
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8011C004(ColliDetectArgs &args);
     /* Sets the key's switch, reports the gadget done and finishes (name inferred). */
-    void Retire();
+    void fn_8011BFB8();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5B60;
 
     /* Member names from 0x40 on are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -140,23 +140,23 @@ SIZE_ASSERT(SecretKey::SecretKey, 0x58);
 
 namespace SecretKey {
 
-const char *SecretKey::s_taskName = "SecretKey";
+const char *SecretKey::lbl_805E5B60 = "SecretKey";
 
 SecretKey::SecretKey(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5B60;
     m_chara = fn_8015CD90(0x13, 4);
     m_model = fn_8015F9D8(0, 0xDE);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&SecretKey::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&SecretKey::fn_8011C004, this, _1));
     m_model->fn_80160BA0("mtn");
     m_model->fn_8015FF60();
     fn_801607A8(m_model.get(), "mtn");
     m_model->fn_80160B18(0);
     m_effect = fn_8015D794(m_chara.px, 0x8D);
     m_target = fn_801E7128(m_chara, 0x80);
-    LoadFromOwner(m_owner);
-    UpdatePosition();
+    fn_8011C138(m_owner);
+    fn_8011C044();
 }
 
 SecretKey::~SecretKey() {
@@ -169,7 +169,7 @@ SecretKey::~SecretKey() {
     }
 }
 
-void SecretKey::Behave(float dt) {
+void SecretKey::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -177,7 +177,7 @@ void SecretKey::Behave(float dt) {
     switch (m_state) {
     case 0:
         if (IsKeyCollected(m_keyId)) {
-            Retire();
+            fn_8011BFB8();
         } else {
             m_state = 1;
         }
@@ -187,33 +187,33 @@ void SecretKey::Behave(float dt) {
     case 2:
         fn_8011BED0(m_keyId);
         fn_801D560C(fn_80053164(), 0xE017, 0, 0);
-        Retire();
+        fn_8011BFB8();
         break;
     case 3:
-        Retire();
+        fn_8011BFB8();
         break;
     }
 
-    UpdatePosition();
+    fn_8011C044();
 }
 
-void SecretKey::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdatePosition();
+void SecretKey::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8011C138(owner);
+    fn_8011C044();
     if (m_model.px != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void SecretKey::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SecretKey::fn_8011C138(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_keyId);
     m_state = 0;
 }
 
-void SecretKey::UpdatePosition() {
+void SecretKey::fn_8011C044() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -235,13 +235,13 @@ void SecretKey::UpdatePosition() {
     }
 }
 
-void SecretKey::OnColliDetect(ColliDetectArgs &args) {
+void SecretKey::fn_8011C004(ColliDetectArgs &args) {
     if (fn_8015AC84(args)) {
         m_state = 2;
     }
 }
 
-void SecretKey::Retire() {
+void SecretKey::fn_8011BFB8() {
     fn_801690D0(fn_800CB69C(), m_keyId, 1);
     fn_8015A794(this);
     m_flags |= 1;
@@ -258,7 +258,7 @@ extern "C" void fn_8011BF88(void) {}
 
 namespace SecretKey {
 
-void SecretKey::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SecretKey::fn_8011BF30(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SecretKey(parent, owner);
 }
@@ -267,8 +267,8 @@ void SecretKey::Instantiate(UnkPlacement_800C9CD0 *owner) {
 
 bool fn_8011BED0(int id) {
     for (int i = 0; i < 5; i++) {
-        if (s_keys[i] == -1) {
-            s_keys[i] = id;
+        if (lbl_8057FB80[i] == -1) {
+            lbl_8057FB80[i] = id;
             fn_803357F4(fn_80079808() + 0x724);
             return true;
         }
@@ -280,7 +280,7 @@ u32 fn_8011BE9C(void) {
     u32 count = 0;
 
     for (int i = 0; i < 5; i++) {
-        if (s_keys[i] != -1) {
+        if (lbl_8057FB80[i] != -1) {
             count++;
         }
     }
@@ -289,13 +289,13 @@ u32 fn_8011BE9C(void) {
 
 void fn_8011BE14(void) {
     for (int i = 0; i < 5; i++) {
-        s_keys[i] = -1;
+        lbl_8057FB80[i] = -1;
     }
 
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (save != 0) {
         for (int i = 0; i < 5; i++) {
-            s_keys[i] = save->stages[lbl_8057D6A0.m_stage].keys[i];
+            lbl_8057FB80[i] = save->stages[lbl_8057D6A0.m_stage].keys[i];
         }
     }
 }
@@ -305,7 +305,7 @@ bool fn_8011BDA4(void) {
     if (save != 0) {
         int stage = lbl_8057D6A0.m_stage;
         for (int i = 0; i < 5; i++) {
-            save->stages[stage].keys[i] = s_keys[i];
+            save->stages[stage].keys[i] = lbl_8057FB80[i];
         }
         return true;
     }
@@ -313,7 +313,7 @@ bool fn_8011BDA4(void) {
 }
 
 GadgetClassDesc lbl_805271CC = {
-    "SECRETKEY", fn_8011BF8C, fn_8011BF88, SecretKey::SecretKey::Instantiate, 0, 0, 0x1D, 1, 0, 10, 0,
+    "SECRETKEY", fn_8011BF8C, fn_8011BF88, SecretKey::SecretKey::fn_8011BF30, 0, 0, 0x1D, 1, 0, 10, 0,
 };
 
 /* Not original: an unused table that creates three string literals before the class's RTTI is

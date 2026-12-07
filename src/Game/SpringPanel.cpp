@@ -117,25 +117,25 @@ class SpringPanel : public Gadget {
   public:
     SpringPanel(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SpringPanel();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the panel under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80158FC0(UnkPlacement_800C9CD0 *owner);
 
     /* The character info's command callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80159044(CharCommand &command);
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_801590DC(ColliDetectArgs &args);
     /* Places the model and moves the contact point and its target (name inferred). */
-    void UpdatePoint();
+    void fn_80159238();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801592F8(UnkPlacement_800C9CD0 *owner);
     /* Cycles the "mat" material through its three colours once a second (name inferred). */
-    void UpdateColor();
+    void fn_80159350();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6558;
 
     /* 0x30 */ Vec3f m_point;
     /* 0x3C */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -146,17 +146,17 @@ class SpringPanel : public Gadget {
 SIZE_ASSERT(SpringPanel, 0x58);
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct SpringPanelHitContext {
-    SpringPanelHitContext() : m_params(0), m_point(0), m_launched(false) {}
+struct UnkSpringPanelHitContext_801591AC {
+    UnkSpringPanelHitContext_801591AC() : m_params(0), m_point(0), m_launched(false) {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ SpringPanelParams *m_params;
     /* 0x0C */ Vec3f *m_point;
     /* 0x10 */ bool m_launched;
 };
-SIZE_ASSERT(SpringPanelHitContext, 0x14);
+SIZE_ASSERT(UnkSpringPanelHitContext_801591AC, 0x14);
 
-const char *SpringPanel::s_taskName = "SpringPanel";
+const char *SpringPanel::lbl_805E6558 = "SpringPanel";
 
 /* The three colours of the "mat" material. */
 static UnkColor_8040D2D8 lbl_805EF1A4(0xFF, 0x33, 0x00, 0x00);
@@ -167,8 +167,8 @@ static UnkColor_8040D2D8 lbl_805EF1AC(0xFF, 0x99, 0x33, 0x00);
  * float-to-int and int-to-float conversions of the level interpolation; GC/2.7 does too once the
  * difference to the next table entry is a local reduced with -= (delta = next; delta -= speed; see
  * Game/LongSpring.cpp). The one-expression interpolation left this function at 99.7%. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    SpringPanelHitContext *context = static_cast<SpringPanelHitContext *>(user);
+static void fn_8015A260(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkSpringPanelHitContext_801591AC *context = static_cast<UnkSpringPanelHitContext_801591AC *>(user);
     Mtx34f matrix;
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
@@ -176,13 +176,13 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         return;
     }
 
-    hit->PushCommand(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
-    hit->PushCommand(new ClrVelocityCommand(4));
-    hit->PushCommand(new SetPositionCommand(*context->m_point, 4));
+    hit->vf_0x10(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
+    hit->vf_0x10(new ClrVelocityCommand(4));
+    hit->vf_0x10(new SetPositionCommand(*context->m_point, 4));
 
     Vec3f angle(hit->m_rotation);
     angle.y = self->m_rotation.y;
-    hit->PushCommand(new SetAngleCommand(angle, 2, 4));
+    hit->vf_0x10(new SetAngleCommand(angle, 2, 4));
     Vec3f velocity;
 
     int level = context->m_params->level;
@@ -201,8 +201,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     velocity.z = 0.0f;
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
     fn_801D54F4(fn_80053164(), 0x7238, context->m_point, 0, 1);
     fn_8034DF48(5, -2);
@@ -212,22 +212,22 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 /* Retail addresses the vtable and the two bound member pointers from the start of the unit's .data,
  * which begins with the orphan TNumEdit and CharaColliBase RTTI base lists of Game/TNumEdit.h. */
 SpringPanel::SpringPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6558;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(5, 4, "SpringPanel");
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SpringPanel::OnCommand, this, _1)));
+                    boost::bind(&SpringPanel::fn_80159044, this, _1)));
     m_model = new GadgetModelInfo(1, "SPRINGPANEL.BIN");
     m_model->fn_80162A68(0, 0);
     fn_8016239C(m_model, "mat");
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&SpringPanel::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&SpringPanel::fn_801590DC, this, _1));
     fn_8040CE60(&m_point);
     m_target = fn_801E72DC(0x400);
-    LoadFromOwner(m_owner);
-    UpdatePoint();
+    fn_801592F8(m_owner);
+    fn_80159238();
 }
 
 /* Not called anywhere: the linker strips it. Retail's .data, which the linker keeps whole, holds a
@@ -246,17 +246,17 @@ SpringPanel::~SpringPanel() {
     }
 }
 
-void SpringPanel::Behave(float dt) {
+void SpringPanel::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
-    UpdatePoint();
-    UpdateColor();
+    fn_80159238();
+    fn_80159350();
 }
 
-void SpringPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdatePoint();
+void SpringPanel::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801592F8(owner);
+    fn_80159238();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -276,10 +276,10 @@ void SpringPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
 }
 
 void SpringPanel::fn_800CBC1C() {
-    UpdateColor();
+    fn_80159350();
 }
 
-void SpringPanel::UpdateColor() {
+void SpringPanel::fn_80159350() {
     UnkMaterialAnim_801621F0 *material = fn_801621F0(m_model, "mat");
     float time = lbl_8057D6A0.m_time;
     float t = time - (int)time;
@@ -293,13 +293,13 @@ void SpringPanel::UpdateColor() {
     }
 }
 
-void SpringPanel::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SpringPanel::fn_801592F8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void SpringPanel::UpdatePoint() {
+void SpringPanel::fn_80159238() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -317,19 +317,19 @@ void SpringPanel::UpdatePoint() {
     }
 }
 
-void SpringPanel::OnColliDetect(ColliDetectArgs &args) {
-    SpringPanelHitContext context;
+void SpringPanel::fn_801590DC(ColliDetectArgs &args) {
+    UnkSpringPanelHitContext_801591AC context;
 
     context.m_chara = m_chara;
     context.m_params = &m_params;
     context.m_point = &m_point;
-    fn_8015AA84(args, HitCharacter, &context);
+    fn_8015AA84(args, fn_8015A260, &context);
     if (context.m_launched && m_model != 0) {
         fn_80161308(m_model, 1.0f);
     }
 }
 
-void SpringPanel::OnCommand(CharCommand &command) {
+void SpringPanel::fn_80159044(CharCommand &command) {
     /* The command's id is the halfword at 0x4, which CharCommand's constructor sets. */
     switch (*reinterpret_cast<u16 *>(command.field_0x4)) {
     case 0x1A:
@@ -351,7 +351,7 @@ extern "C" void fn_80159018(void) {
 
 extern "C" void fn_80159014(void) {}
 
-void SpringPanel::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SpringPanel::fn_80158FC0(UnkPlacement_800C9CD0 *owner) {
     new SpringPanel(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -362,6 +362,6 @@ static GadgetParamDesc lbl_8052AD70[] = {
 };
 
 GadgetClassDesc lbl_8052ADE8 = {
-    "ELEC_SPRING", fn_80159018, fn_80159014, SpringPanel::Instantiate, 0, 0, 0x7DE, 1, 0, 10,
+    "ELEC_SPRING", fn_80159018, fn_80159014, SpringPanel::fn_80158FC0, 0, 0, 0x7DE, 1, 0, 10,
     lbl_8052AD70,
 };

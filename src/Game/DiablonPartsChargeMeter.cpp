@@ -36,7 +36,7 @@ struct ChargeMeterSide {
     const s32 *m_effects;
 };
 
-static ChargeMeterSide s_sides[2] = {
+static ChargeMeterSide lbl_80558B28[2] = {
     {&lbl_80501D68, lbl_80501D38},
     {&lbl_80501D80, lbl_80501D50},
 };
@@ -63,9 +63,9 @@ SIZE_ASSERT(ChargeMeter, 0x38);
 
 ChargeMeter::ChargeMeter(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, int side,
                          const Mtx34f *node)
-    : ModelBase(parent, "ChargeMeter", owner, s_sides[side].m_model, node) {
+    : ModelBase(parent, "ChargeMeter", owner, lbl_80558B28[side].m_model, node) {
     m_level = -1;
-    m_effects = s_sides[side].m_effects;
+    m_effects = lbl_80558B28[side].m_effects;
 }
 
 ChargeMeter::~ChargeMeter() {

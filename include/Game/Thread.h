@@ -38,7 +38,7 @@ class Thread {
     Thread(u32 stackSize);
     virtual ~Thread();
     /* One step of the thread's work; false ends the thread. */
-    virtual bool Run();
+    virtual bool vf_0x0C();
     virtual void fn_8035925C();
 };
 SIZE_ASSERT(Thread, 0x32C);
@@ -62,7 +62,7 @@ class UnkThreadList_801E2178 {
     void fn_8035947C();
     void fn_80359510(s32 id);
     /* Adds thread and returns its id. */
-    s32 Register(SonicteamUSA::System::Thread *thread);
+    s32 fn_80359530(SonicteamUSA::System::Thread *thread);
 
     /* 0x0 */ UnkThreadEntry_80359530 *m_entries;
     /* 0x4 */ s32 m_next; /* the next free entry */

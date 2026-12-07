@@ -16,13 +16,13 @@
 #include <dolphin/types.h>
 #include "size_assert.h"
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in Game/TGi.h). */
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in Game/TGi.h). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
-    virtual ~CProject();
+    UnkCProject_8003E808();
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 };
@@ -42,12 +42,12 @@ class UnkFileSystem_800371D8 {
 };
 
 /* What the file system's load request takes (struct name unknown; as in Game/ResultTask.cpp). */
-struct CsdOneShotRequest {
+struct UnkCsdOneShotRequest_80352E9C {
     /* 0x00 */ const char *m_path;
     /* 0x04 */ void *m_data;
     /* 0x08 */ u32 m_size;
     /* 0x0C */ void *m_user;
-    /* 0x10 */ void (*m_callback)(CsdOneShotRequest *request);
+    /* 0x10 */ void (*m_callback)(UnkCsdOneShotRequest_80352E9C *request);
 };
 
 extern "C" {
@@ -57,7 +57,7 @@ const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* The file system, a load request to it, and the release of loaded data (see
  * Game/ResultTask.cpp). */
 UnkFileSystem_800371D8 *fn_800371D8(void);
-bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, CsdOneShotRequest *request, int arg2);
+bool fn_80045044(UnkFileSystem_800371D8 *fileSystem, UnkCsdOneShotRequest_80352E9C *request, int arg2);
 void fn_80049B34(void *data);
 /* Sets the motion of the project's scene (behaviour inferred). */
 void fn_8003E388(TPjsCsd &csd, const char *motion, int arg2);
@@ -79,17 +79,17 @@ class CsdOneShot : public Task {
     virtual void Tick(float dt);
 
     /* The Render's draw callback. */
-    void Draw(RednerDrawArgs &args);
+    void fn_80352FC8(RednerDrawArgs &args);
     /* Starts loading the project file. */
-    void Load();
+    void fn_80352F34();
     /* The load callback. */
-    static void OnLoaded(CsdOneShotRequest *request);
+    static void fn_80352E9C(UnkCsdOneShotRequest_80352E9C *request);
 
     /* 0x028 */ s32 m_state; /* 2 loading, 3 playing, 4 failed */
     /* 0x02C */ u8 m_stopped;
     /* 0x030 */ boost::shared_ptr<Render> m_render;
     /* 0x038 */ TPjsCsd m_csd;
-    /* 0x08C */ Chao::CSD::CProject m_project;
+    /* 0x08C */ Chao::CSD::UnkCProject_8003E808 m_project;
     /* 0x0D8 */ char m_file[0x20];
     /* 0x0F8 */ char m_scene[0x20];
     /* 0x118 */ char m_motion[0x20];
@@ -97,7 +97,7 @@ class CsdOneShot : public Task {
 SIZE_ASSERT(CsdOneShot, 0x138);
 
 // lbl_80585898: request
-static CsdOneShotRequest lbl_80585898;
+static UnkCsdOneShotRequest_80352E9C lbl_80585898;
 
 /* Creates a CsdOneShot playing motion of scene of the project file file, or nothing when the file
  * does not exist. */
@@ -113,11 +113,11 @@ CsdOneShot::CsdOneShot(Task *parent, const char *file, const char *scene, const 
     : Task(parent), m_stopped(0) {
     m_name = "CsdOneShot";
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&CsdOneShot::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&CsdOneShot::fn_80352FC8, this, _1));
     strcpy(m_file, file);
     strcpy(m_scene, scene);
     strcpy(m_motion, motion);
-    Load();
+    fn_80352F34();
 }
 
 CsdOneShot::~CsdOneShot() {}
@@ -138,24 +138,24 @@ void CsdOneShot::Tick(float dt) {
     }
 }
 
-void CsdOneShot::Draw(RednerDrawArgs &args) {
+void CsdOneShot::fn_80352FC8(RednerDrawArgs &args) {
     if (m_state == 3) {
         fn_8003FDF4(m_csd);
     }
 }
 
-void CsdOneShot::Load() {
+void CsdOneShot::fn_80352F34() {
     lbl_80585898.m_path = fn_800423B8(fn_8003F8D4(), m_file, 0);
     lbl_80585898.m_data = 0;
     lbl_80585898.m_size = 0;
     lbl_80585898.m_user = this;
-    lbl_80585898.m_callback = OnLoaded;
+    lbl_80585898.m_callback = fn_80352E9C;
     fn_80045044(fn_800371D8(), &lbl_80585898, 1);
     m_state = 2;
     fn_8025D1C4(fn_80014B90(), this, 1, "CsdOneShot");
 }
 
-void CsdOneShot::OnLoaded(CsdOneShotRequest *request) {
+void CsdOneShot::fn_80352E9C(UnkCsdOneShotRequest_80352E9C *request) {
     CsdOneShot *task = (CsdOneShot *)request->m_user;
     if (fn_8003E750(task->m_csd, request->m_data, request->m_size)) {
         strcpy(task->m_csd.m_sceneName, task->m_scene);

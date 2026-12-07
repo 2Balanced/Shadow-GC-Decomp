@@ -26,14 +26,14 @@ class Move : public DiablonDesireBase {
     Move(const boost::shared_ptr<Diablon> &owner) : DiablonDesireBase(owner, "Move", 0) {}
     virtual ~Move();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* Whether the boss faces the player, and whether the player is out of the boss's range
      * (names inferred). */
-    bool IsFacingTarget();
+    bool fn_8031C30C();
     bool fn_8031C240();
 
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_8031C074(const boost::shared_ptr<Diablon> &owner);
 };
 SIZE_ASSERT(Move, 0x1C);
 
@@ -41,7 +41,7 @@ Move::~Move() {}
 
 void Move::Tick(float dt) {
     if (m_owner->m_flags.Test(0)) {
-        if (IsFacingTarget()) {
+        if (fn_8031C30C()) {
             if (fn_8031C240()) {
                 AddDesire(dt / m_owner->m_params->m_moveDesireTime);
             }
@@ -51,14 +51,14 @@ void Move::Tick(float dt) {
     }
 }
 
-void Move::Begin() {
-    DiablonDesireBase::Begin();
+void Move::vf_0x10() {
+    DiablonDesireBase::vf_0x10();
     fn_802D9ED8(m_owner->m_executer, Behavior::InitializeArgs(2));
     m_desire = 0.0f;
 }
 
-bool Move::IsFacingTarget() {
-    DiablonParams *params = m_owner->m_params;
+bool Move::fn_8031C30C() {
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     float facing = fn_802D9570(m_owner.get());
     return !(facing < std::cos(params->m_moveFacingAngle * (lbl_805FAD38 / 180.0f)));
 }
@@ -66,7 +66,7 @@ bool Move::IsFacingTarget() {
 // fn_8031C240: is target out of range
 bool Move::fn_8031C240() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
-    DiablonParams *params = m_owner->m_params;
+    UnkDiablonParams_802D9B18 *params = m_owner->m_params;
     if (target.get() == 0) {
         return false;
     }
@@ -80,7 +80,7 @@ bool Move::fn_8031C240() {
     return false;
 }
 
-boost::shared_ptr<DiablonDesireBase> Move::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<DiablonDesireBase> Move::fn_8031C074(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<DiablonDesireBase>(new Move(owner));
 }
 

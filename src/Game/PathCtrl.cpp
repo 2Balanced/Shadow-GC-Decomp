@@ -391,11 +391,11 @@ extern "C" boost::weak_ptr<PathData> fn_80017B88(PathCtrl *path, bool *flip) {
         }
     }
     if (fn_80016980(&path->m_startJoint.m_path)) {
-        if (path->m_branch.IsSet()) {
+        if (path->m_branch.fn_80017988()) {
             BranchCallBackParam param;
             param.m_joints = &path->m_jointsOf->m_startJoints;
             param.m_arg = path->m_branchArg;
-            JointPathData *joint = path->m_branch.Call(param);
+            JointPathData *joint = path->m_branch.fn_80017954(param);
             if (joint != 0) {
                 path->m_startJoint = *joint;
             }
@@ -453,11 +453,11 @@ extern "C" boost::weak_ptr<PathData> fn_800176FC(PathCtrl *path, bool *flip) {
         }
     }
     if (fn_80016980(&path->m_endJoint.m_path)) {
-        if (path->m_branch.IsSet()) {
+        if (path->m_branch.fn_80017988()) {
             BranchCallBackParam param;
             param.m_joints = &path->m_jointsOf->m_endJoints;
             param.m_arg = path->m_branchArg;
-            JointPathData *joint = path->m_branch.Call(param);
+            JointPathData *joint = path->m_branch.fn_80017954(param);
             if (joint != 0) {
                 path->m_endJoint = *joint;
             }

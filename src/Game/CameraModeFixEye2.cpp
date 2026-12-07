@@ -97,7 +97,7 @@ CameraModeFixEye2::CameraModeFixEye2(UnkCameraOwner_8000E9BC *owner, int number)
 
 CameraModeFixEye2::~CameraModeFixEye2() {}
 
-void CameraModeFixEye2::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeFixEye2::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     CameraTargetInfo *target = fn_801C0B98(fn_80009548(), field_0xA0);
     UnkLine_80020A20 line;
     fn_80020A20(&line, &m_rail->m_start, &m_rail->m_end);
@@ -114,15 +114,15 @@ void CameraModeFixEye2::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     m_rail->m_t = t;
 }
 
-void CameraModeFixEye2::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {}
+void CameraModeFixEye2::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {}
 
 void CameraModeFixEye2::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-CameraMode *CameraModeFixEye2::Create(UnkCameraOwner_8000E9BC *owner, int number) {
+CameraMode *CameraModeFixEye2::fn_801C0CA4(UnkCameraOwner_8000E9BC *owner, int number) {
     return new CameraModeFixEye2(owner, number);
 }
 
-int CameraModeFixEye2::GetModeId() {
+int CameraModeFixEye2::vf_0x08() {
     return 12;
 }
 

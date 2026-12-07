@@ -117,22 +117,22 @@ class DarkSpin : public Behavior {
     DarkSpin(const boost::shared_ptr<PlayerBase> &player);
     virtual ~DarkSpin();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007D034(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007D030();
 
-    void StopEffect();
-    void StartEffect();
-    void Move(float dt);
-    bool Advance(float dt);
+    void fn_8007D080();
+    void fn_8007D0FC();
+    void fn_8007D164(float dt);
+    bool fn_8007D1DC(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E4158;
 
     /* 0x1C */ UnkSoundHandle_801D3DC8 m_voice;
     /* 0x38 */ Vec3f m_up;
@@ -144,7 +144,7 @@ class DarkSpin : public Behavior {
 };
 SIZE_ASSERT(DarkSpin, 0x68);
 
-const char *DarkSpin::s_name = "DarkSpin";
+const char *DarkSpin::lbl_805E4158 = "DarkSpin";
 
 /* The speed the spin eases towards (name inferred). The game sets it in __sinit rather than in
  * .sdata, as an initializer that is not a constant expression does; the inline call reproduces
@@ -155,7 +155,7 @@ inline float DynamicFloat(float value) {
 static float s_maxSpeed = DynamicFloat(340.0f);
 
 DarkSpin::DarkSpin(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x13) {}
+    : Behavior(player, lbl_805E4158, 0x13) {}
 
 DarkSpin::~DarkSpin() {}
 
@@ -163,7 +163,7 @@ bool DarkSpin::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void DarkSpin::Enter(int prevId, const InitializeArgs &args) {
+void DarkSpin::vf_0x10(int prevId, const InitializeArgs &args) {
     m_target = static_cast<const InitializeArgsDarkSpin &>(args).m_target;
     fn_800ABAA4(&m_target, 1);
     m_speed = fn_8040CF50(&m_player.get()->field_0x18);
@@ -174,12 +174,12 @@ void DarkSpin::Enter(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     m_player.get()->m_motion->vf_0x10(0xC, 0.0f);
-    m_player.get()->m_sound->StopVoice(0x1D);
-    m_voice = m_player.get()->m_sound->PlayVoice(0x1E, reinterpret_cast<s32>(this));
+    m_player.get()->m_sound->vf_0x14(0x1D);
+    m_voice = m_player.get()->m_sound->vf_0x18(0x1E, reinterpret_cast<s32>(this));
     m_state = 0;
 }
 
-void DarkSpin::Leave(int nextId) {
+void DarkSpin::vf_0x14(int nextId) {
     fn_800791BC(m_player.get());
     fn_80076CC8(m_player.get()->m_stateBits, 0x31);
     fn_80076CC8(m_player.get()->m_stateBits, 0x34);
@@ -189,19 +189,19 @@ void DarkSpin::Leave(int nextId) {
     m_player.get()->m_rotation.x = fn_8000AB90(0.0f);
     m_player.get()->m_rotation.z = fn_8000AB90(0.0f);
     m_voice.fn_801D455C();
-    StopEffect();
+    fn_8007D080();
 }
 
 void DarkSpin::vf_0x18(CharCommand *command) {}
 
-void DarkSpin::Update(float dt) {
+void DarkSpin::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
-        StartEffect();
+        fn_8007D0FC();
         m_state = 1;
         break;
     case 1:
-        if (!Advance(dt)) {
+        if (!fn_8007D1DC(dt)) {
             m_state = 2;
         }
         break;
@@ -212,16 +212,16 @@ void DarkSpin::Update(float dt) {
         } else {
             fn_800091D0(&direction, &(const Vec3f &)fn_80079698(m_player.get()));
         }
-        m_player.get()->m_sound->StopVoice(0x1F);
+        m_player.get()->m_sound->vf_0x14(0x1F);
         m_voice.fn_801D455C();
-        StopEffect();
+        fn_8007D080();
         InitializeArgsJump args(direction);
         fn_800A7F14(m_player.get()->m_behaviors, &args);
         return;
     }
     }
     if (!m_effect.expired()) {
-        if (m_player.get()->IsWeaponHidden()) {
+        if (m_player.get()->vf_0x3C()) {
             m_effect.lock()->Hide();
         } else {
             m_effect.lock()->Show();
@@ -230,10 +230,10 @@ void DarkSpin::Update(float dt) {
 }
 
 /* Moves the speed towards its maximum and the player along the path; false at the path's end. */
-bool DarkSpin::Advance(float dt) {
+bool DarkSpin::fn_8007D1DC(float dt) {
     m_speed += 0.05f * (s_maxSpeed - m_speed);
     if (fn_8007646C(&m_target) && fn_800ABB14(&m_target, dt * m_speed)) {
-        Move(dt);
+        fn_8007D164(dt);
     } else {
         return false;
     }
@@ -248,20 +248,20 @@ bool DarkSpin::Advance(float dt) {
 }
 
 /* Places the player where the target is on its path, turned along it. */
-void DarkSpin::Move(float dt) {
+void DarkSpin::fn_8007D164(float dt) {
     Vec3f position;
     fn_800ABAE8(&m_target, &position, &m_forward, &m_up);
     fn_800091D0(&m_player.get()->m_position, &position);
     m_player->m_rotation = fn_8040F364(&m_forward, &m_up);
 }
 
-void DarkSpin::StartEffect() {
+void DarkSpin::fn_8007D0FC() {
     if (m_effect.expired()) {
         m_effect = fn_800A2854(reinterpret_cast<void *>(m_player.get()->field_0x23C), 0, 0x5E);
     }
 }
 
-void DarkSpin::StopEffect() {
+void DarkSpin::fn_8007D080() {
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
         m_effect.reset();
@@ -270,15 +270,15 @@ void DarkSpin::StopEffect() {
 
 void DarkSpin::vf_0x20() {}
 
-Behavior *DarkSpin::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *DarkSpin::fn_8007D034(const boost::shared_ptr<PlayerBase> &player) {
     return new DarkSpin(player);
 }
 
-void DarkSpin::Release() {}
+void DarkSpin::fn_8007D030() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds DarkSpin by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFACC = {
-    Player::Behavior::DarkSpin::Create, Player::Behavior::DarkSpin::Release, 0};
+    Player::Behavior::DarkSpin::fn_8007D034, Player::Behavior::DarkSpin::fn_8007D030, 0};

@@ -14,7 +14,7 @@
 extern const Vec3f lbl_8056EE28;
 extern const Vec3f lbl_8056EE34;
 extern const float lbl_805F1708;
-extern const Vec2f lbl_805EDFA8;
+extern const UnkVec2f_8000A9E8 lbl_805EDFA8;
 
 UnkCameraView_8000B4AC::UnkCameraView_8000B4AC() {
     m_eyeX = lbl_8056EE28.x;
@@ -29,7 +29,7 @@ UnkCameraView_8000B4AC::UnkCameraView_8000B4AC() {
 }
 
 UnkCameraView_8000B4AC::UnkCameraView_8000B4AC(const Vec3f *eye, const Vec3f *target, float fov,
-                                               const Vec2f *window) {
+                                               const UnkVec2f_8000A9E8 *window) {
     m_eyeX = eye->x;
     m_eyeY = eye->y;
     m_eyeZ = eye->z;
@@ -48,7 +48,7 @@ extern "C" UnkCameraState_8000AA70 fn_8000B3B4(const UnkCameraModeArgs_8000EBB0 
     return UnkCameraState_8000AA70(
         &(const Vec3f &)Vec3f(args->m_view.m_eyeX, args->m_view.m_eyeY, args->m_view.m_eyeZ),
         &(const Vec3f &)Vec3f(args->m_view.m_targetX, args->m_view.m_targetY, args->m_view.m_targetZ),
-        args->m_view.m_fov, &(const Vec2f &)Vec2f(args->m_view.m_windowX, args->m_view.m_windowY));
+        args->m_view.m_fov, &(const UnkVec2f_8000A9E8 &)UnkVec2f_8000A9E8(args->m_view.m_windowX, args->m_view.m_windowY));
 }
 
 extern "C" Vec3f fn_8000B398(const UnkCameraModeArgs_8000EBB0 *args) {

@@ -63,7 +63,7 @@ struct UnkColliMoveContact_803334A4 {
     UnkColliMoveContact_803334A4();
     ~UnkColliMoveContact_803334A4();
 
-    bool IsValid() const;
+    bool fn_803333E8() const;
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -131,16 +131,16 @@ inline Vec3f Scale(const Vec3f &v, float scale) {
     return fn_8040CDA8(&v, scale);
 }
 
-const char *ElecPanel::s_taskName = "ElecPanel";
+const char *ElecPanel::lbl_805EA530 = "ElecPanel";
 
 inline ElecPanelData *ElecPanel::GetData() {
     return dynamic_cast<ElecPanelData *>(m_owner->m_adapterState);
 }
 
 ElecPanel::ElecPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA530;
     m_chara = fn_8015CD90(0x20, 4);
-    ReadPlacement(owner);
+    fn_80259CB0(owner);
     if (m_type == 0) {
         if (owner->m_adapterState == 0) {
             ElecPanelData *data = new ElecPanelData;
@@ -160,17 +160,17 @@ ElecPanel::ElecPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
     m_model->fn_80161F08("col", m_chara);
     boost::weak_ptr<CharaColliAttack> attackCollision = fn_80161428(m_model, 0);
     if (boost::shared_ptr<CharaColliAttack> attack = attackCollision.lock()) {
-        fn_80096B64(attack.get(), 1, boost::bind(&ElecPanel::OnAttack, this, _1));
+        fn_80096B64(attack.get(), 1, boost::bind(&ElecPanel::fn_80259628, this, _1));
     }
     Vec3f size(7.5f, 1.0f, 7.5f);
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7C34(fn_80021B08(), m_chara, &size, 0x40000, 10, 0, &Vec3f(0.0f, -1.0f, 0.0f), &lbl_805E07B8, 0);
     m_collision = fn_8015B8C4(collider);
-    fn_800F5980(m_collision.get(), boost::bind(&ElecPanel::OnColliDetect, this, _1));
+    fn_800F5980(m_collision.get(), boost::bind(&ElecPanel::fn_802599B8, this, _1));
     /* fn_800F5980 assigns the callback at the start of its first argument. */
     fn_800F5980(reinterpret_cast<GadgetCharCollision *>(&m_collision.get()->m_onLeave), boost::bind(&ElecPanel::fn_80259974, this, _1));
     m_collision->TurnOn();
-    RebuildTransform();
+    fn_80259C24();
     fn_801E6114()->fn_8025BDE0(this);
     m_timer = 0.0f;
 }
@@ -187,7 +187,7 @@ ElecPanel::~ElecPanel() {
     m_inside.clear();
 }
 
-void ElecPanel::Behave(float dt) {
+void ElecPanel::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -242,7 +242,7 @@ void ElecPanel::Behave(float dt) {
         }
         m_changed = 0;
     }
-    RebuildTransform();
+    fn_80259C24();
     u8 id = m_circuitId;
     if (id != 0 && fn_8016904C(fn_800CB69C(), id) == 1) {
         if (m_type == 0 && 0.0f == m_fade) {
@@ -263,11 +263,11 @@ void ElecPanel::Behave(float dt) {
     fn_8015BE9C(m_collision.get(), dt);
 }
 
-void ElecPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecPanel::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80259CB0(owner);
     if (m_model != 0) {
         m_model->fn_80162EF4();
-        RebuildTransform();
+        fn_80259C24();
         if (m_params.color != m_color) {
             m_color = m_params.color;
             fn_8016232C(m_model);
@@ -286,7 +286,7 @@ void ElecPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_801E6114()->fn_8025BB94(owner);
 }
 
-void ElecPanel::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecPanel::fn_80259CB0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara.get()->m_position);
     fn_800C9ED4(owner, &m_chara.get()->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -295,7 +295,7 @@ void ElecPanel::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_moveState = 1;
 }
 
-void ElecPanel::RebuildTransform() {
+void ElecPanel::fn_80259C24() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -308,7 +308,7 @@ void ElecPanel::RebuildTransform() {
     }
 }
 
-void ElecPanel::OnColliDetect(ColliDetectArgs &args) {
+void ElecPanel::fn_802599B8(ColliDetectArgs &args) {
     if (fn_8016904C(fn_800CB69C(), m_circuitId) == 1) {
         return;
     }
@@ -345,7 +345,7 @@ void ElecPanel::fn_80259974(ColliDetectArgs &args) {
     }
 }
 
-void ElecPanel::OnAttack(AttackCallbackParam &param) {
+void ElecPanel::fn_80259628(AttackCallbackParam &param) {
     param.m_result = 5;
     if (fn_8016904C(fn_800CB69C(), m_circuitId) == 1) {
         return;
@@ -357,7 +357,7 @@ void ElecPanel::OnAttack(AttackCallbackParam &param) {
         boost::shared_ptr<Player::PlayerBase> base = boost::dynamic_pointer_cast<Player::PlayerBase>(player);
         if (base.get() != 0) {
             const UnkColliMoveContact_803334A4 *contact = fn_80078DA0(base.get());
-            if (contact != 0 && contact->IsValid()) {
+            if (contact != 0 && contact->fn_803333E8()) {
                 boost::shared_ptr<CharInfo> ground = contact->m_chara.lock();
                 if (ground == m_chara) {
                     standing = true;
@@ -413,7 +413,7 @@ void ElecPanel::fn_80259514() {
 /* Loads the model and the tables, and creates the manager task (name inferred). */
 extern "C" void fn_80259494(void) {
     fn_8006B474("PANEL.BIN", 1);
-    fn_801E6114()->Load();
+    fn_801E6114()->fn_8025BE54();
     if (fn_801E6114()->m_task == 0) {
         fn_801E6114()->m_task = new ElecPanelManagerTask(fn_801EB304(fn_8001C4F8(), 15));
     }
@@ -422,10 +422,10 @@ extern "C" void fn_80259494(void) {
 /* Deletes the manager task and empties the tables (name inferred). */
 extern "C" void fn_8025944C(void) {
     delete fn_801E6114()->m_task;
-    fn_801E6114()->Clear();
+    fn_801E6114()->fn_8025BA6C();
 }
 
-void ElecPanel::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecPanel::fn_802593F8(UnkPlacement_800C9CD0 *owner) {
     new ElecPanel(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -460,7 +460,7 @@ static GadgetParamDesc lbl_8054A018[] = {
 };
 
 GadgetClassDesc lbl_8054A130 = {
-    "ELEC_PANEL", fn_80259494, fn_8025944C, ElecPanel::Instantiate, 0, 0, 0x7D2, 1, 0, 10, lbl_8054A018,
+    "ELEC_PANEL", fn_80259494, fn_8025944C, ElecPanel::fn_802593F8, 0, 0, 0x7D2, 1, 0, 10, lbl_8054A018,
 };
 
 #include <set_impl>

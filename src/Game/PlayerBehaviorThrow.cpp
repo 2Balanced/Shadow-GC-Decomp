@@ -73,28 +73,28 @@ class Throw : public Behavior {
     Throw(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Throw();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008FA50(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008FA4C();
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_8008FA9C(MotionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E44B0;
 
     /* 0x1C */ s32 m_step; /* 0 until the release */
     /* 0x20 */ ThrowFlags m_flags;
 };
 SIZE_ASSERT(Throw, 0x24);
 
-const char *Throw::s_name = "Throw";
+const char *Throw::lbl_805E44B0 = "Throw";
 
-Throw::Throw(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xA) {}
+Throw::Throw(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E44B0, 0xA) {}
 
 Throw::~Throw() {}
 
@@ -106,7 +106,7 @@ bool Throw::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Throw::Enter(int prevId, const InitializeArgs &args) {
+void Throw::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsThrow &object = dynamic_cast<const InitializeArgsThrow &>(args);
     if (!object.m_object.expired()) {
         m_player.get()->vf_0x40(object.m_object);
@@ -114,21 +114,21 @@ void Throw::Enter(int prevId, const InitializeArgs &args) {
     fn_8007922C(m_player.get());
     m_player.get()->m_motion->vf_0x10(0x18, 0.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&Throw::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&Throw::fn_8008FA9C, this, _1));
     fn_80076CC8(m_player.get()->m_stateBits, 0x3D);
     m_step = 0;
     m_flags.Reset();
 }
 
-void Throw::Leave(int nextId) {
+void Throw::vf_0x14(int nextId) {
     m_player.get()->vf_0x44();
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     fn_800791BC(m_player.get());
 }
 
 void Throw::vf_0x18(CharCommand *command) {}
 
-void Throw::Update(float dt) {
+void Throw::vf_0x1C(float dt) {
     switch (m_step) {
     case 0:
         if (m_flags.Test(0)) {
@@ -143,7 +143,7 @@ void Throw::Update(float dt) {
     }
 }
 
-void Throw::OnMotion(MotionEventArgs &args) {
+void Throw::fn_8008FA9C(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         switch (*args.m_value) {
@@ -157,15 +157,15 @@ void Throw::OnMotion(MotionEventArgs &args) {
 
 void Throw::vf_0x20() {}
 
-Behavior *Throw::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Throw::fn_8008FA50(const boost::shared_ptr<PlayerBase> &player) {
     return new Throw(player);
 }
 
-void Throw::Release() {}
+void Throw::fn_8008FA4C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Throw by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0F44 = {
-    Player::Behavior::Throw::Create, Player::Behavior::Throw::Release, 0};
+    Player::Behavior::Throw::fn_8008FA50, Player::Behavior::Throw::fn_8008FA4C, 0};

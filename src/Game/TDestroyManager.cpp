@@ -43,14 +43,14 @@ class TDestroyManager : public Task {
     /* Destroys the first object of the list; false if it is empty (name inferred). */
     bool fn_80043740();
 
-    static TDestroyManager *s_instance;
+    static TDestroyManager *lbl_805EE120;
 
     /* 0x28 */ std::vector<UnkDestroyEntry_80043740> m_list;
     /* 0x34 */ u32 field_0x34;
 };
 SIZE_ASSERT(TDestroyManager, 0x38);
 
-TDestroyManager *TDestroyManager::s_instance;
+TDestroyManager *TDestroyManager::lbl_805EE120;
 
 /* Destroys a clump's world object at once (name inferred; the list is not used). */
 extern "C" bool fn_80043A64(void *object) {
@@ -66,13 +66,13 @@ extern "C" bool fn_80043A40(void *object) {
 
 TDestroyManager::TDestroyManager(Task *parent) : Task(parent) {
     m_name = "TDestoryManager"; /* sic */
-    s_instance = this;
+    lbl_805EE120 = this;
     m_flags |= 0x100;
 }
 
 TDestroyManager::~TDestroyManager() {
     fn_800436FC();
-    s_instance = 0;
+    lbl_805EE120 = 0;
 }
 
 void TDestroyManager::Tick(float dt) {
@@ -102,8 +102,8 @@ bool TDestroyManager::fn_80043740() {
 
 /* Destroys every object of the list (name inferred); false if there is no manager. */
 extern "C" bool fn_800436FC(void) {
-    if (TDestroyManager::s_instance != 0) {
-        while (TDestroyManager::s_instance->fn_80043740()) {
+    if (TDestroyManager::lbl_805EE120 != 0) {
+        while (TDestroyManager::lbl_805EE120->fn_80043740()) {
         }
         return true;
     }

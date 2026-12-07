@@ -83,21 +83,21 @@ class DarkSpinEntrance : public Gadget {
   public:
     DarkSpinEntrance(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DarkSpinEntrance();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8025885C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and radius into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802588B8(UnkPlacement_800C9CD0 *owner);
     /* Queues a debug cylinder showing the collider (name inferred). */
-    void DrawDebugShape();
+    void fn_80258910();
     /* Passes the radius to the handle's shape (name inferred). */
     void fn_802589F8();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA4E0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetCharCollision> m_handle;
@@ -106,14 +106,14 @@ class DarkSpinEntrance : public Gadget {
 };
 SIZE_ASSERT(DarkSpinEntrance, 0x48);
 
-const char *DarkSpinEntrance::s_taskName = "DarkSpinEntrance";
+const char *DarkSpinEntrance::lbl_805EA4E0 = "DarkSpinEntrance";
 
 /* The collider's rotation (radians), a quarter turn about x, built at startup. */
 static Vec3f lbl_80584068(0.5f * lbl_805FAD38, 0.0f, 0.0f);
 
 DarkSpinEntrance::DarkSpinEntrance(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EA4E0;
     fn_800C9DBC(owner, &m_radius, sizeof(m_radius));
     /* The original builds the character info twice; this first copy is never used. */
     boost::shared_ptr<GadgetCharInfo> charInfo = fn_8015CB88(0x86, 4, "DarkSpinEntrance");
@@ -124,22 +124,22 @@ DarkSpinEntrance::DarkSpinEntrance(Task *parent, UnkPlacement_800C9CD0 *owner)
                     &lbl_80584068, 2.5f, m_radius, 0);
     m_handle = fn_8015B8C4(collider);
     m_handle->ClearFlag2();
-    ReadPlacement(m_owner);
+    fn_802588B8(m_owner);
 }
 
 DarkSpinEntrance::~DarkSpinEntrance() {}
 
-void DarkSpinEntrance::Behave(float dt) {
+void DarkSpinEntrance::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.px, dt);
 }
 
-void DarkSpinEntrance::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void DarkSpinEntrance::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802588B8(owner);
     fn_802589F8();
 }
 
 void DarkSpinEntrance::fn_800CBC1C() {
-    DrawDebugShape();
+    fn_80258910();
 }
 
 // fn_802589F8: apply radius
@@ -147,7 +147,7 @@ void DarkSpinEntrance::fn_802589F8() {
     m_handle->m_shape->SetSize(-2, m_radius, 0.0f, 2.5f);
 }
 
-void DarkSpinEntrance::DrawDebugShape() {
+void DarkSpinEntrance::fn_80258910() {
     if (m_handle.get() != 0) {
         fn_8015BE64(m_handle.get());
 
@@ -168,7 +168,7 @@ void DarkSpinEntrance::DrawDebugShape() {
     }
 }
 
-void DarkSpinEntrance::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void DarkSpinEntrance::fn_802588B8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_radius, sizeof(m_radius));
@@ -178,7 +178,7 @@ extern "C" void fn_802588B4(void) {}
 
 extern "C" void fn_802588B0(void) {}
 
-void DarkSpinEntrance::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DarkSpinEntrance::fn_8025885C(UnkPlacement_800C9CD0 *owner) {
     new DarkSpinEntrance(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -188,6 +188,6 @@ static GadgetParamDesc lbl_80549E88[] = {
 };
 
 GadgetClassDesc lbl_80549ED8 = {
-    "DARKSPINENTRANCE", fn_802588B4, fn_802588B0, DarkSpinEntrance::Instantiate, 0, 0, 0x61, 1, 0, 10,
+    "DARKSPINENTRANCE", fn_802588B4, fn_802588B0, DarkSpinEntrance::fn_8025885C, 0, 0, 0x61, 1, 0, 10,
     lbl_80549E88,
 };

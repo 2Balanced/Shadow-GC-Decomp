@@ -29,7 +29,7 @@ struct UnkRenderCallback_80062CD0 {
     bool fn_8004E3F0() {
         return m_function.empty();
     }
-    void Call(RednerDrawArgs &args) {
+    void fn_8004E3C4(RednerDrawArgs &args) {
         if (!m_function.empty()) {
             m_function(args);
         }
@@ -75,7 +75,7 @@ class RenderUnit : public Task {
     virtual ~RenderUnit();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3948;
 
     /* 0x28 */ Render *m_render;
     /* 0x2C */ u32 field_0x2C;
@@ -88,7 +88,7 @@ boost::shared_ptr<Render> fn_8004E24C(void *layer);
 boost::shared_ptr<Render> fn_8004DFB0(void *layer, const char *name);
 }
 
-const char *RenderUnit::s_taskName = "RenderUnit";
+const char *RenderUnit::lbl_805E3948 = "RenderUnit";
 
 
 Render::Render(void *user, RenderCallback callback) {
@@ -110,7 +110,7 @@ Render::~Render() {
 }
 
 RenderUnit::RenderUnit(Task *parent, Render *render) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E3948;
     m_flags |= 0x100;
     m_render = render;
 }
@@ -125,7 +125,7 @@ void RenderUnit::Tick(float dt) {
         RednerDrawArgs args;
         args.m_render = m_render;
         args.m_dt = dt;
-        m_render->m_drawCallbacks.Call(args);
+        m_render->m_drawCallbacks.fn_8004E3C4(args);
     }
 }
 

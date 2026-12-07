@@ -85,26 +85,26 @@ class TargetSwitch : public Gadget {
   public:
     TargetSwitch(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~TargetSwitch();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the target under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012459C(UnkPlacement_800C9CD0 *owner);
 
     /* Colours the model by the hit points left (name inferred). */
-    void UpdateColor(float hitPoints);
+    void fn_80124620(float hitPoints);
     /* The collider's attack callback (name inferred). */
-    void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_801246F8(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     /* Places the character info angle degrees along its swing (name inferred). */
-    void UpdatePosition(float angle);
+    void fn_80124834(float angle);
     /* Places the model at the character info's translation and rotation, and moves the target
      * (name inferred). */
-    void RebuildTransform();
+    void fn_80124924();
     /* Copies the owner's position, rotation and parameters and restarts the swing (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801249C4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5D00;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -119,10 +119,10 @@ class TargetSwitch : public Gadget {
 };
 SIZE_ASSERT(TargetSwitch, 0x78);
 
-const char *TargetSwitch::s_taskName = "TargetSwitch";
+const char *TargetSwitch::lbl_805E5D00 = "TargetSwitch";
 
 TargetSwitch::TargetSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5D00;
     m_chara = fn_8015CD90(4, 4);
     m_model = fn_8015F800(0, "TARGETSWITCH.BIN");
     m_model->fn_80162A68(0, 0);
@@ -133,21 +133,21 @@ TargetSwitch::TargetSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(
         locked->field_0x54 = 0;
         locked->field_0x55 = 1;
         locked->m_attackCallback =
-            SonicteamUSA::System::CharaColli::AttackCallback(boost::bind(&TargetSwitch::OnAttack, this, _1));
+            SonicteamUSA::System::CharaColli::AttackCallback(boost::bind(&TargetSwitch::fn_801246F8, this, _1));
     }
 
     m_model->fn_80160BA0("mtn");
     m_model->fn_8015FF60();
     m_target = fn_801E72DC(0x800);
     m_state = 0;
-    LoadFromOwner(m_owner);
-    RebuildTransform();
-    UpdateColor(m_hitPoints);
+    fn_801249C4(m_owner);
+    fn_80124924();
+    fn_80124620(m_hitPoints);
 }
 
 TargetSwitch::~TargetSwitch() {}
 
-void TargetSwitch::Behave(float dt) {
+void TargetSwitch::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -163,7 +163,7 @@ void TargetSwitch::Behave(float dt) {
             m_state = 3;
             m_pauseTime = m_params.pause;
         }
-        UpdatePosition(angle);
+        fn_80124834(angle);
         break;
     }
     case 2: {
@@ -174,7 +174,7 @@ void TargetSwitch::Behave(float dt) {
             m_state = 3;
             m_pauseTime = m_params.pause;
         }
-        UpdatePosition(angle);
+        fn_80124834(angle);
         break;
     }
     case 3:
@@ -200,12 +200,12 @@ void TargetSwitch::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80124924();
 }
 
-void TargetSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void TargetSwitch::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801249C4(owner);
+    fn_80124924();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -219,7 +219,7 @@ void TargetSwitch::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void TargetSwitch::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void TargetSwitch::fn_801249C4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -228,7 +228,7 @@ void TargetSwitch::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_hitPoints = m_params.hitpoint;
 }
 
-void TargetSwitch::RebuildTransform() {
+void TargetSwitch::fn_80124924() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -244,7 +244,7 @@ void TargetSwitch::RebuildTransform() {
     }
 }
 
-void TargetSwitch::UpdatePosition(float angle) {
+void TargetSwitch::fn_80124834(float angle) {
     Vec3f origin;
     Vec3f end(m_params.x, m_params.y, m_params.z);
 
@@ -258,7 +258,7 @@ void TargetSwitch::UpdatePosition(float angle) {
     fn_800091D0(&m_chara->m_position, &position);
 }
 
-void TargetSwitch::OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {
+void TargetSwitch::fn_801246F8(SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {
     if (m_state != 4) {
         if (boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (attacker->m_flags & 2) {
@@ -279,13 +279,13 @@ void TargetSwitch::OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackPara
         if (m_model.get() != 0) {
             m_model->fn_80160B18(0);
         }
-        UpdateColor(m_hitPoints);
+        fn_80124620(m_hitPoints);
     } else {
         param.m_result = 5;
     }
 }
 
-void TargetSwitch::UpdateColor(float hitPoints) {
+void TargetSwitch::fn_80124620(float hitPoints) {
     if (m_model.get() != 0) {
         fn_8016232C(m_model.get());
         if (hitPoints >= 8.0f) {
@@ -308,7 +308,7 @@ extern "C" void fn_801245F4(void) {
 
 extern "C" void fn_801245F0(void) {}
 
-void TargetSwitch::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void TargetSwitch::fn_8012459C(UnkPlacement_800C9CD0 *owner) {
     new TargetSwitch(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -323,6 +323,6 @@ static GadgetParamDesc lbl_80527BF4[] = {
 };
 
 GadgetClassDesc lbl_80527D0C = {
-    "TARGETSWITCH", fn_801245F4, fn_801245F0, TargetSwitch::Instantiate, 0, 0, 0x16, 1, 0, 10,
+    "TARGETSWITCH", fn_801245F4, fn_801245F0, TargetSwitch::fn_8012459C, 0, 0, 0x16, 1, 0, 10,
     lbl_80527BF4,
 };

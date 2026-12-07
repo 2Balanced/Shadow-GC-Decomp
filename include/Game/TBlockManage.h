@@ -29,15 +29,15 @@ class TBlockManage : public Task, public HandleUser {
     virtual ~TBlockManage();
     virtual void Tick(float dt);
 
-    bool IsLoading(int id);
-    bool IsInside(const Vec3f *min, const Vec3f *max, const Vec3f *position);
+    bool fn_8003A4C0(int id);
+    bool fn_8003A550(const Vec3f *min, const Vec3f *max, const Vec3f *position);
     void fn_8003A6B4();
     void fn_8003A8AC();
     bool IsRequested(int id, int which);
-    void Release();
-    bool Open(const char *path);
+    void fn_8003AB08();
+    bool fn_8003AC4C(const char *path);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3748;
 
     /* 0x030 */ s32 m_player;
     /* 0x034 */ UnkBlockData_8003AB68 *m_data;

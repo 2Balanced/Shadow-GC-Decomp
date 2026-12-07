@@ -208,20 +208,20 @@ class EnemyStatFunc {
     virtual bool vfStat_0x78() {
         return 0;
     }
-    virtual void vfStat_0x7C(bool arg0, bool arg1) {}
-    virtual void vfStat_0x80(bool value) {}
-    virtual void vfStat_0x84(int kind) {}
-    virtual void vfStat_0x88(u32 value) {}
-    virtual void vfStat_0x8C(bool value) {}
+    virtual void vf_0x7C(bool arg0, bool arg1) {}
+    virtual void vf_0x80(bool value) {}
+    virtual void vf_0x84(int kind) {}
+    virtual void vf_0x88(u32 value) {}
+    virtual void vf_0x8C(bool value) {}
     /* The slot takes a flag: every caller passes 0 or 1, and the weak instance all units share
      * (0x8018283C) lies in Game/BkWormAI.cpp, whose calls pass it. */
 #if defined(ENEMY_STAT_SLOT_ARGS) && !defined(ENEMY_STAT_0x90_ARG)
     /* Declared only (see ENEMY_STAT_SLOT_ARGS below). */
-    virtual void vfStat_0x90(bool value);
+    virtual void vf_0x90(bool value);
 #else
-    virtual void vfStat_0x90(bool value) {}
+    virtual void vf_0x90(bool value) {}
 #endif
-    virtual void vfStat_0x94(int flags) {}
+    virtual void vf_0x94(int flags) {}
 #ifdef ENEMY_STAT_SLOT_ARGS
     /* The slots take the character to reward: 0x98 for taking the enemy with the vacuum, 0x9C
      * for recovering it (EnemyStatusCommon passes it on to fn_8020642C; Game/EnemyBaseAI.cpp
@@ -235,18 +235,18 @@ class EnemyStatFunc {
     virtual void vfStat_0x9C() {}
 #endif
     virtual void vfStat_0xA0() {}
-    virtual void vfStat_0xA4() {}
-    virtual EnemyFlags *vfStat_0xA8() {
+    virtual void vf_0xA4() {}
+    virtual EnemyFlags *vf_0xA8() {
         static EnemyFlags s_flags;
         return &s_flags;
     }
-    virtual float vfStat_0xAC() {
+    virtual float vf_0xAC() {
         return 0.0f;
     }
-    virtual float vfStat_0xB0() {
+    virtual float vf_0xB0() {
         return 0.0f;
     }
-    virtual void vfStat_0xB4(float dt) {}
+    virtual void vf_0xB4(float dt) {}
 };
 SIZE_ASSERT(EnemyStatFunc, 0x4);
 
@@ -359,9 +359,9 @@ SIZE_ASSERT(EnemyCtrlFunc, 0x1C);
 
 /* A 3x4 matrix whose copy goes through fn_8040C148, the game's out-of-line matrix copy (not
  * original; it reproduces the copies the enemies' matrix code makes). */
-struct Matrix34 : public Mtx34f {
-    Matrix34() {}
-    Matrix34(const Matrix34 &other) {
+struct UnkMatrix34_801A4EE8 : public Mtx34f {
+    UnkMatrix34_801A4EE8() {}
+    UnkMatrix34_801A4EE8(const UnkMatrix34_801A4EE8 &other) {
         fn_8040C148(this, &other);
     }
 };
@@ -373,8 +373,8 @@ void fn_800193B8(Mtx34f *m, const Vec3f *eulerAngles, int order);
 
 /* The rotation matrix of eulerAngles (inline; weak copy 0x8018F870, also used by GunSoldier;
  * name inferred). */
-inline Matrix34 fn_8018F870(const Vec3f *eulerAngles, int order) {
-    Matrix34 m;
+inline UnkMatrix34_801A4EE8 fn_8018F870(const Vec3f *eulerAngles, int order) {
+    UnkMatrix34_801A4EE8 m;
     fn_800193B8(&m, eulerAngles, order);
     return m;
 }
@@ -439,13 +439,13 @@ class EnemySetObjBase {
  * 0x8018A3D0 and 0x8018A3CC (layouts and names unknown; the Vec3f members give the constructors
  * their bodies). The whole area is then 0x44 bytes, which is what Enemy's field_0xA8 and
  * field_0xCC cover. */
-struct UnkEnemyAreaShape {
+struct UnkEnemyAreaShape_8018A3D0 {
     /* 0x00 */ Vec3f field_0x0;
     /* 0x0C */ Vec3f field_0xC;
     /* 0x18 */ u8 field_0x18[0x20 - 0x18];
 };
 
-struct UnkEnemyAreaBounds {
+struct UnkEnemyAreaBounds_8018A3CC {
     /* 0x00 */ Vec3f field_0x0;
     /* 0x0C */ Vec3f field_0xC;
     /* 0x18 */ Vec3f field_0x18;
@@ -457,21 +457,21 @@ struct UnkEnemyArea_8018A374 {
         memset(&m_bounds, 0, sizeof(m_bounds));
     }
     /* Whether key is in the area (0x801A68C0; behaviour inferred). */
-    u8 Contains(const void *key);
+    u8 fn_801A68C0(const void *key);
     /* The float at 0x18 (see the other definition below). */
     float GetRange() {
         return *reinterpret_cast<float *>(&m_shape.field_0x18[0]);
     }
 
-    /* 0x00 */ UnkEnemyAreaShape m_shape;
-    /* 0x20 */ UnkEnemyAreaBounds m_bounds;
+    /* 0x00 */ UnkEnemyAreaShape_8018A3D0 m_shape;
+    /* 0x20 */ UnkEnemyAreaBounds_8018A3CC m_bounds;
 };
 #else
 /* A 0x24-byte value at Enemy+0xA8 (constructor 0x8018A374 clears it; class name unknown). */
 struct UnkEnemyArea_8018A374 {
     UnkEnemyArea_8018A374();
     /* Whether key is in the area (0x801A68C0; behaviour inferred). */
-    u8 Contains(const void *key);
+    u8 fn_801A68C0(const void *key);
     /* The float at 0x18 (name inferred: the area's radius). */
     float GetRange() {
         return *reinterpret_cast<float *>(&field_0x0[0x18]);
@@ -546,7 +546,7 @@ class Enemy : public EnemyParamObjBase,
     /* Weak helpers emitted by the first enemy unit (0x8017C684, 0x8017C690, 0x8017C3B0; names
      * inferred). The enemy's character info comes from fn_8017D014 below. */
     Vec3f *GetRotation();
-    Vec3f *GetPosition();
+    Vec3f *fn_8017C690();
     float fn_8017C3B0();
     /* The vector at 0x60 (weak copy first at 0x80183EAC; name inferred: its y is the angle the
      * flyers float at). */
@@ -697,11 +697,11 @@ class EnemyCharaColliModule {
 #ifdef ENEMY_STATUS_COMMON_UNIT
     /* The rest as Game/EnemyStatusCommon.cpp, which holds the class's code, sees it (names
      * inferred; the layout is the same). */
-    void Create();
-    void Release();
-    void Update();
-    void OnAttacked(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_801A9C70();
+    void fn_801AA344();
+    void fn_801A9910();
+    void fn_801A93B0(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_801A93EC(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* 0x00 */ Enemy *m_enemy;
     /* 0x04 */ boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> m_collider;
@@ -769,7 +769,7 @@ class EnemyStatusCommon : public virtual EnemyReferer, public EnemyStatFunc {
 
     /* Declared ahead of the overrides: derived classes' thunks follow this order (layout is
      * unchanged, as both are new slots). */
-    virtual int vfStat_0xB8() = 0;
+    virtual int vf_0xB8() = 0;
     virtual ~EnemyStatusCommon() {}
     virtual void vfStat_0x08();                  /* 0x801A9138 */
     virtual void vfStat_0x0C();                  /* 0x801A8CE8 */
@@ -800,13 +800,13 @@ class EnemyStatusCommon : public virtual EnemyReferer, public EnemyStatFunc {
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param); /* 0x801A8020 */
     virtual int vfStat_0x74();                   /* 0x8017B780 */
     virtual bool vfStat_0x78();                  /* 0x801A8388 */
-    virtual void vfStat_0x80(bool value);        /* 0x8017B788 */
-    virtual void vfStat_0x84(int kind);          /* 0x8017B790 */
-    virtual void vfStat_0x88(u32 value);         /* 0x8017B7B4 */
-    virtual void vfStat_0x7C(bool arg0, bool arg1); /* 0x8017B7D8 */
-    virtual void vfStat_0x8C(bool value);        /* 0x8017B7FC */
-    virtual void vfStat_0x90(bool value);        /* 0x801A7F64 */
-    virtual void vfStat_0x94(int flags);         /* 0x801A8608 */
+    virtual void vf_0x80(bool value);        /* 0x8017B788 */
+    virtual void vf_0x84(int kind);          /* 0x8017B790 */
+    virtual void vf_0x88(u32 value);         /* 0x8017B7B4 */
+    virtual void vf_0x7C(bool arg0, bool arg1); /* 0x8017B7D8 */
+    virtual void vf_0x8C(bool value);        /* 0x8017B7FC */
+    virtual void vf_0x90(bool value);        /* 0x801A7F64 */
+    virtual void vf_0x94(int flags);         /* 0x801A8608 */
 #ifdef ENEMY_STAT_SLOT_ARGS
     virtual void vfStat_0x98(const boost::shared_ptr<CharInfo> &attacker); /* 0x801A85B4 */
     virtual void vfStat_0x9C(const boost::shared_ptr<CharInfo> &attacker); /* 0x801A8504 */
@@ -815,15 +815,15 @@ class EnemyStatusCommon : public virtual EnemyReferer, public EnemyStatFunc {
     virtual void vfStat_0x9C();                  /* 0x801A8504 */
 #endif
     virtual void vfStat_0xA0();                  /* 0x801A84DC */
-    virtual void vfStat_0xA4();                  /* 0x801A84D8 */
-    virtual EnemyFlags *vfStat_0xA8();           /* 0x8017B83C */
-    virtual float vfStat_0xAC();                 /* 0x8017B844 */
-    virtual float vfStat_0xB0();                 /* 0x8017B84C */
-    virtual void vfStat_0xB4(float dt);          /* 0x8017B854 */
-    virtual void vfStat_0xC0();                  /* 0x801A84D4 */
-    virtual int vfStat_0xC4();                   /* 0x8017B8CC */
-    virtual bool vfStat_0xC8();                  /* 0x801A84AC */
-    virtual float vfStat_0xCC();                 /* 0x8017B8D4 */
+    virtual void vf_0xA4();                  /* 0x801A84D8 */
+    virtual EnemyFlags *vf_0xA8();           /* 0x8017B83C */
+    virtual float vf_0xAC();                 /* 0x8017B844 */
+    virtual float vf_0xB0();                 /* 0x8017B84C */
+    virtual void vf_0xB4(float dt);          /* 0x8017B854 */
+    virtual void vf_0xC0();                  /* 0x801A84D4 */
+    virtual int vf_0xC4();                   /* 0x8017B8CC */
+    virtual bool vf_0xC8();                  /* 0x801A84AC */
+    virtual float vf_0xCC();                 /* 0x8017B8D4 */
     /* The collision callback (bound in vfStat_0x0C; argument type from the RTTI of the binder). */
     virtual void fn_801A8258(EnemyColliDetectArgs &args); /* 0x801A8258 */
 
@@ -924,9 +924,9 @@ class UnkEnemyGround_801A5EA8 {
         m_touching.Set(lbl_805E81D0);
     }
 
-    void Init(Enemy *enemy);
+    void fn_801A5DF0(Enemy *enemy);
     /* Finds the walls the sphere touches at position. */
-    void Update(const Vec3f *position);
+    void fn_801A5EA8(const Vec3f *position);
     /* Inline, defined in Game/EnemyMoveCommon.cpp. */
     Vec3f *fn_801A5CB4();
     int fn_801A5758();

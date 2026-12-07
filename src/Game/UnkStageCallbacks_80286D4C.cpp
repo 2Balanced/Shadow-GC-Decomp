@@ -17,7 +17,7 @@ void fn_800A26F0(int index);
 
 /* Circuit. */
 extern "C" bool fn_80286E90(void) {
-    fn_80078C88()->Load(0xD);
+    fn_80078C88()->fn_8027AA78(0xD);
     fn_800A2730(0, -1, 0x1A6, -1, 0x7010);
     return true;
 }
@@ -31,14 +31,14 @@ extern "C" bool fn_80286E80(void) {
 }
 
 extern "C" bool fn_80286E4C(void) {
-    fn_80078C88()->Unload(0xD);
+    fn_80078C88()->fn_8027AA4C(0xD);
     fn_800A26F0(0);
     return true;
 }
 
 /* eWorld. */
 extern "C" bool fn_80286E08(void) {
-    fn_80078C88()->Load(0xD);
+    fn_80078C88()->fn_8027AA78(0xD);
     fn_800A2730(0, -1, 0x1A6, -1, 0x7010);
     return true;
 }
@@ -52,14 +52,14 @@ extern "C" bool fn_80286DF8(void) {
 }
 
 extern "C" bool fn_80286DC4(void) {
-    fn_80078C88()->Unload(0xD);
+    fn_80078C88()->fn_8027AA4C(0xD);
     fn_800A26F0(0);
     return true;
 }
 
 /* BossLast. */
 extern "C" bool fn_80286D90(void) {
-    fn_80078C88()->Load(0xE);
+    fn_80078C88()->fn_8027AA78(0xE);
     fn_801D2DE8(2);
     return true;
 }
@@ -73,7 +73,7 @@ extern "C" bool fn_80286D80(void) {
 }
 
 extern "C" bool fn_80286D4C(void) {
-    fn_80078C88()->Unload(0xE);
+    fn_80078C88()->fn_8027AA4C(0xE);
     fn_801D2D14(2);
     return true;
 }

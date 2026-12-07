@@ -20,16 +20,16 @@ class ElecCube : public Gadget {
   public:
     ElecCube(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCube();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Spawns a cube on task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8021BCF0(UnkPlacement_800C9CD0 *owner);
 
     /* Takes position, rotation and the scale parameter from the placement record. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8021C078(UnkPlacement_800C9CD0 *owner);
     /* Moves the model to the gadget's position and orientation, scaled. */
-    void RebuildTransform();
+    void fn_8021BFF4();
     /* Turns the cube towards m_goal and draws a new goal once the turn is over. */
     void fn_8021BD74(float dt);
     /* Draws the next goal: a small random tilt from m_from, pushed further about one random axis. */
@@ -37,7 +37,7 @@ class ElecCube : public Gadget {
     /* Unused: resizes the collision and draws a new goal (see its definition). */
     void ResizeAndPickGoal();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9868;
 
     /* 0x30 */ float m_scale; /* the placement's parameter block */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -49,7 +49,7 @@ class ElecCube : public Gadget {
 };
 SIZE_ASSERT(ElecCube, 0x60);
 
-const char *ElecCube::s_taskName = "ElecCube";
+const char *ElecCube::lbl_805E9868 = "ElecCube";
 
 inline void ElecCube::PickGoal() {
     m_goal.x = fn_8040EC80(0.1f * -lbl_805FAD38, 0.1f * lbl_805FAD38);
@@ -78,12 +78,12 @@ ElecCube::ElecCube(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     m_goal.x = 0.0f;
     m_goal.y = 0.0f;
     m_goal.z = 0.0f;
-    m_name = s_taskName;
+    m_name = lbl_805E9868;
     fn_800C9DBC(owner, &m_scale, sizeof(m_scale));
     m_chara = fn_8015CB88(0x58, 4, "ElecCube");
     m_model = new GadgetModelInfo(1, "ROLLBLOCK.BIN");
     m_model->fn_80162A68(0, 0);
-    ReadPlacement(m_owner);
+    fn_8021C078(m_owner);
     m_model->fn_80161F08("col", m_chara);
     m_model->fn_801617D0(0, -2, 70.0f * m_scale, 1.0f, 1.0f);
 
@@ -105,7 +105,7 @@ ElecCube::ElecCube(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     m_from.z = fn_8040EC80(-lbl_805FAD38, lbl_805FAD38);
 
     PickGoal();
-    RebuildTransform();
+    fn_8021BFF4();
 }
 
 ElecCube::~ElecCube() {
@@ -115,17 +115,17 @@ ElecCube::~ElecCube() {
     }
 }
 
-void ElecCube::Behave(float dt) {
+void ElecCube::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
     fn_8021BD74(dt);
-    RebuildTransform();
+    fn_8021BFF4();
 }
 
-void ElecCube::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void ElecCube::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8021C078(owner);
+    fn_8021BFF4();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_801617D0(0, -2, 70.0f * m_scale, 1.0f, 1.0f);
@@ -133,13 +133,13 @@ void ElecCube::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void ElecCube::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCube::fn_8021C078(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_scale, sizeof(m_scale));
 }
 
-void ElecCube::RebuildTransform() {
+void ElecCube::fn_8021BFF4() {
     if (m_model != 0) {
         Mtx34f world;
 
@@ -197,7 +197,7 @@ extern "C" void fn_8021BD48(void) {
 
 extern "C" void fn_8021BD44(void) {}
 
-void ElecCube::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCube::fn_8021BCF0(UnkPlacement_800C9CD0 *owner) {
     new ElecCube(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -207,5 +207,5 @@ static GadgetParamDesc lbl_805458F0[] = {
 };
 
 GadgetClassDesc lbl_80545940 = {
-    "ELEC_CUBE", fn_8021BD48, fn_8021BD44, ElecCube::Instantiate, 0, 0, 0x7E2, 1, 0, 10, lbl_805458F0,
+    "ELEC_CUBE", fn_8021BD48, fn_8021BD44, ElecCube::fn_8021BCF0, 0, 0, 0x7E2, 1, 0, 10, lbl_805458F0,
 };

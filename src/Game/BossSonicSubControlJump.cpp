@@ -43,12 +43,12 @@ class SubControlJump : public Task {
     virtual ~SubControlJump();
     virtual void Tick(float dt);
 
-    void Begin();
-    void End();
+    void fn_8033770C();
+    void fn_803376B8();
 
-    static void Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
+    static void fn_80337620(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
                        const boost::weak_ptr<Target> &target);
-    static void Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
+    static void fn_80337670(Task **slot, const boost::shared_ptr<BossSonicWork> &work);
 
     /* 0x28 */ Task **m_slot; /* the AI's slot for its running sub control */
     /* 0x2C */ boost::shared_ptr<BossSonicWork> m_work;
@@ -59,19 +59,19 @@ SIZE_ASSERT(SubControlJump, 0x40);
 
 SubControlJump::SubControlJump(Task **slot, const boost::shared_ptr<BossSonicWork> &work)
     : Task(work->m_npc.lock()->m_task), m_slot(slot), m_work(work) {
-    Begin();
+    fn_8033770C();
     m_wait = 0;
 }
 
 SubControlJump::SubControlJump(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
                                const boost::weak_ptr<Target> &target)
     : Task(work->m_npc.lock()->m_task), m_slot(slot), m_work(work), m_target(target) {
-    Begin();
+    fn_8033770C();
     m_wait = 0;
 }
 
 SubControlJump::~SubControlJump() {
-    End();
+    fn_803376B8();
 }
 
 void SubControlJump::Tick(float dt) {
@@ -89,7 +89,7 @@ void SubControlJump::Tick(float dt) {
         if (!m_target.expired()) {
             bool ready = fn_800B7B58(boost::shared_ptr<PlayerBase>(npc));
             if (ready) {
-                npc->PushCommand(new HomingAttackCommand(m_target, 4));
+                npc->vf_0x10(new HomingAttackCommand(m_target, 4));
                 m_flags |= 1;
                 return;
             }
@@ -98,7 +98,7 @@ void SubControlJump::Tick(float dt) {
     }
 }
 
-void SubControlJump::Begin() {
+void SubControlJump::fn_8033770C() {
     boost::shared_ptr<Npc> npc = m_work->m_npc.lock();
     m_name = "SubControlJump";
     if (m_slot != 0 && *m_slot == 0) {
@@ -107,25 +107,25 @@ void SubControlJump::Begin() {
     m_work->m_mode.Lock();
     if (!fn_80014E34(&npc->m_flags, 2)) {
         if (fn_80014E34(&npc->m_flags, 1)) {
-            npc->PushCommand(new StartJumpCommand(4));
+            npc->vf_0x10(new StartJumpCommand(4));
         } else {
             m_flags |= 1;
         }
     }
 }
 
-void SubControlJump::End() {
+void SubControlJump::fn_803376B8() {
     m_work->m_mode.Unlock();
     if (m_slot != 0 && *m_slot == this) {
         *m_slot = 0;
     }
 }
 
-void SubControlJump::Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work) {
+void SubControlJump::fn_80337670(Task **slot, const boost::shared_ptr<BossSonicWork> &work) {
     new SubControlJump(slot, work);
 }
 
-void SubControlJump::Create(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
+void SubControlJump::fn_80337620(Task **slot, const boost::shared_ptr<BossSonicWork> &work,
                             const boost::weak_ptr<Target> &target) {
     new SubControlJump(slot, work, target);
 }

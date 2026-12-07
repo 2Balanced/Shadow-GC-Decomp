@@ -135,32 +135,32 @@ class SetDefenseWall : public Gadget {
   public:
     SetDefenseWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetDefenseWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80229708(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters and sinks the door. */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8022A100(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info. */
-    void RebuildTransform();
+    void fn_8022A0B4();
     /* The attack collider's callback: takes the damage. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80229F3C(AttackCallbackParam &param);
     /* Builds the box collider and its handle. */
-    void CreateCollision();
+    void fn_80229C00();
     /* Breaks the door into its debris. */
-    void Break();
+    void fn_802297A8();
     /* The box collider's callback: starts rising. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_80229790(ColliDetectArgs &args);
 
     /* Whether attacks can hit the door. */
     bool CanBeHit() {
         return m_state == 1 || m_state == 2 || m_state == 3;
     }
 
-    static const char *s_taskName;
+    static const char *lbl_805E9B80;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -177,13 +177,13 @@ class SetDefenseWall : public Gadget {
 };
 SIZE_ASSERT(SetDefenseWall, 0x90);
 
-const char *SetDefenseWall::s_taskName = "SetDefenseWall";
+const char *SetDefenseWall::lbl_805E9B80 = "SetDefenseWall";
 
 SetDefenseWall::SetDefenseWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_colliderRotation(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E9B80;
     m_chara = fn_8015CD90(0x7E, 4);
-    LoadPlacement(owner);
+    fn_8022A100(owner);
     m_model = fn_8015F800(1, "CONCRETEDOOR.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.px, 0, boost::weak_ptr<CharInfo>(m_chara));
@@ -191,15 +191,15 @@ SetDefenseWall::SetDefenseWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     if (boost::shared_ptr<CharaColliAttack> target = attack.lock()) {
         target->field_0x54 = 0;
         target->field_0x55 = 1;
-        target->m_attackCallback = AttackCallback(boost::bind(&SetDefenseWall::OnAttack, this, _1));
+        target->m_attackCallback = AttackCallback(boost::bind(&SetDefenseWall::fn_80229F3C, this, _1));
     }
-    RebuildTransform();
-    CreateCollision();
+    fn_8022A0B4();
+    fn_80229C00();
 }
 
 SetDefenseWall::~SetDefenseWall() {}
 
-void SetDefenseWall::Behave(float dt) {
+void SetDefenseWall::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -234,7 +234,7 @@ void SetDefenseWall::Behave(float dt) {
         break;
     case 4:
         fn_801D54F4(fn_80053164(), 0x7848, m_chara.px, 0, 1);
-        Break();
+        fn_802297A8();
         fn_8015A794(this);
         m_state = 5;
         break;
@@ -242,21 +242,21 @@ void SetDefenseWall::Behave(float dt) {
         m_flags |= 1;
         break;
     }
-    RebuildTransform();
+    fn_8022A0B4();
 }
 
-void SetDefenseWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetDefenseWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8022A100(owner);
+    fn_8022A0B4();
     if (m_collision.px != 0) {
-        m_collision->m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_colliderPosition));
-        m_collision->m_collider->SetRotation(&m_colliderRotation);
-        m_collision->m_collider->SetSize(m_params.width, m_params.height, m_params.depth, -2);
+        m_collision->m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_colliderPosition));
+        m_collision->m_collider->vf_0x40(&m_colliderRotation);
+        m_collision->m_collider->vf_0x48(m_params.width, m_params.height, m_params.depth, -2);
         fn_8015BE64(m_collision.px);
     }
 }
 
-void SetDefenseWall::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetDefenseWall::fn_8022A100(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -270,7 +270,7 @@ void SetDefenseWall::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_colliderRotation = m_chara->m_rotation;
 }
 
-void SetDefenseWall::RebuildTransform() {
+void SetDefenseWall::fn_8022A0B4() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.px, &matrix);
@@ -278,7 +278,7 @@ void SetDefenseWall::RebuildTransform() {
     }
 }
 
-void SetDefenseWall::OnAttack(AttackCallbackParam &param) {
+void SetDefenseWall::fn_80229F3C(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_hitTimer > 0.0f) {
         return;
@@ -304,16 +304,16 @@ void SetDefenseWall::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void SetDefenseWall::CreateCollision() {
+void SetDefenseWall::fn_80229C00() {
     Vec3f size(m_params.width, m_params.height, m_params.depth);
     boost::shared_ptr<CharaColliBase> collider =
         fn_800C7D04(fn_80021B08(), m_colliderPosition, size, m_colliderRotation, 2, 0x40100, 10, 0,
                     lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0);
     m_collision = fn_8015B8C4(collider);
-    fn_800F5980(m_collision.px, boost::bind(&SetDefenseWall::OnColliDetect, this, _1));
+    fn_800F5980(m_collision.px, boost::bind(&SetDefenseWall::fn_80229790, this, _1));
 }
 
-void SetDefenseWall::Break() {
+void SetDefenseWall::fn_802297A8() {
     void *loader = fn_800122D4();
     UnkModelTable_80208888 *table = fn_80012700(loader, 1, "CONCRETEDOOR.BIN");
     boost::shared_ptr<GadgetBuilder::CrashInfoCtrl> entry = fn_80208978(table, 0);
@@ -338,7 +338,7 @@ void SetDefenseWall::Break() {
     }
 }
 
-void SetDefenseWall::OnColliDetect(ColliDetectArgs &args) {
+void SetDefenseWall::fn_80229790(ColliDetectArgs &args) {
     if (m_state == 1) {
         m_state = 2;
     }
@@ -354,7 +354,7 @@ extern "C" void fn_80229760(void) {}
 
 namespace DefenseWall {
 
-void SetDefenseWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetDefenseWall::fn_80229708(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetDefenseWall(parent, owner);
 }
@@ -370,6 +370,6 @@ static GadgetParamDesc lbl_80546960[] = {
 };
 
 GadgetClassDesc lbl_80546A28 = {
-    "DEFENSE WALL", fn_80229764, fn_80229760, DefenseWall::SetDefenseWall::Instantiate, 0, 0, 0x1772,
+    "DEFENSE WALL", fn_80229764, fn_80229760, DefenseWall::SetDefenseWall::fn_80229708, 0, 0, 0x1772,
     1, 0, 10, lbl_80546960,
 };

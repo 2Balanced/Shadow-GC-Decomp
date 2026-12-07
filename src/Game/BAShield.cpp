@@ -86,25 +86,25 @@ class BAShield : public Gadget {
   public:
     BAShield(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BAShield();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_803014A8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement, parameters and switch id and resets the state (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80301760(UnkPlacement_800C9CD0 *owner);
     /* Places the model (name inferred). */
-    void UpdatePosition();
+    void fn_803016F4();
     /* Drops and raises the shield (names inferred). */
     void fn_80301674();
-    void Raise();
+    void fn_803015F4();
     /* Attaches a new particle controller to the model (name inferred). */
     void fn_8030152C();
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECD48;
+    static const char *lbl_805ECD4C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -119,27 +119,27 @@ class BAShield : public Gadget {
 };
 SIZE_ASSERT(BAShield, 0x60);
 
-const char *BAShield::s_fileName = "BASHIELD.BIN";
-const char *BAShield::s_taskName = "BAShield";
+const char *BAShield::lbl_805ECD48 = "BASHIELD.BIN";
+const char *BAShield::lbl_805ECD4C = "BAShield";
 
 BAShield::BAShield(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECD4C;
     m_chara = fn_8015CD90(0x8A, 4);
-    ReadPlacement(owner);
+    fn_80301760(owner);
     m_variant = m_params.type;
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805ECD48);
     m_model->fn_80162A68(m_variant, 0);
     fn_80161FC8(m_model.px, m_variant, m_chara);
     fn_8030152C();
     if (m_particle.px != 0) {
         fn_80167010(m_particle.px, 1);
     }
-    UpdatePosition();
+    fn_803016F4();
 }
 
 BAShield::~BAShield() {}
 
-void BAShield::Behave(float dt) {
+void BAShield::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -159,7 +159,7 @@ void BAShield::Behave(float dt) {
                 }
             } else {
                 if (m_flags2.Test(0)) {
-                    Raise();
+                    fn_803015F4();
                     m_flags2.Clear(0);
                 }
                 fn_801D53C4(fn_80053164(), 0x793D, m_chara.px, this, 3, 0, 2);
@@ -167,7 +167,7 @@ void BAShield::Behave(float dt) {
         } else {
             if (fn_80301F4C(m_switchId)) {
                 if (m_flags2.Test(0)) {
-                    Raise();
+                    fn_803015F4();
                     m_flags2.Clear(0);
                 }
                 fn_801D53C4(fn_80053164(), 0x793D, m_chara.px, this, 3, 0, 2);
@@ -184,10 +184,10 @@ void BAShield::Behave(float dt) {
     }
 }
 
-void BAShield::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BAShield::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 type = m_params.type;
-    ReadPlacement(owner);
-    UpdatePosition();
+    fn_80301760(owner);
+    fn_803016F4();
     if (m_model.px != 0) {
         if (type != m_params.type) {
             m_particle.reset();
@@ -208,7 +208,7 @@ void BAShield::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BAShield::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BAShield::fn_80301760(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -217,7 +217,7 @@ void BAShield::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags2.Clear();
 }
 
-void BAShield::UpdatePosition() {
+void BAShield::fn_803016F4() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -241,7 +241,7 @@ void BAShield::fn_80301674() {
     fn_801D54F4(fn_80053164(), 0x793C, m_chara.px, 0, 1);
 }
 
-void BAShield::Raise() {
+void BAShield::fn_803015F4() {
     if (m_particle.px != 0) {
         m_particle.reset();
         fn_8030152C();
@@ -266,14 +266,14 @@ void BAShield::fn_8030152C() {
 } // namespace BAShield
 
 extern "C" void fn_80301504(void) {
-    fn_8006B474(BAShield::BAShield::s_fileName, 1);
+    fn_8006B474(BAShield::BAShield::lbl_805ECD48, 1);
 }
 
 extern "C" void fn_80301500(void) {}
 
 namespace BAShield {
 
-void BAShield::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BAShield::fn_803014A8(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BAShield(parent, owner);
 }
@@ -286,6 +286,6 @@ static GadgetParamDesc lbl_8055ACA8[] = {
 };
 
 GadgetClassDesc lbl_8055ACF8 = {
-    "BA Shield", fn_80301504, fn_80301500, BAShield::BAShield::Instantiate, 0, 0, 0x1901, 1, 0, 10,
+    "BA Shield", fn_80301504, fn_80301500, BAShield::BAShield::fn_803014A8, 0, 0, 0x1901, 1, 0, 10,
     lbl_8055ACA8,
 };

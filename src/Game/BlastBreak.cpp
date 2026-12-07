@@ -37,20 +37,20 @@ class BlastBreak : public Gadget {
   public:
     BlastBreak(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BlastBreak();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800EC944(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position and rotation and restarts the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800ECB2C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's matrix (name inferred). */
-    void RebuildTransform();
+    void fn_800ECAE0();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800EC9C8(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5308;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -60,10 +60,10 @@ class BlastBreak : public Gadget {
 };
 SIZE_ASSERT(BlastBreak, 0x48);
 
-const char *BlastBreak::s_taskName = "BlastBreak";
+const char *BlastBreak::lbl_805E5308 = "BlastBreak";
 
 BlastBreak::BlastBreak(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5308;
     m_chara = fn_8015CB88(4, 4, "BlastBreak");
     m_model = fn_8015F800(0, "BLASTBREAK.BIN");
     m_model->fn_80162A68(0, 0);
@@ -73,16 +73,16 @@ BlastBreak::BlastBreak(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&BlastBreak::OnAttack, this, _1));
+                AttackCallback(boost::bind(&BlastBreak::fn_800EC9C8, this, _1));
         }
     }
-    ReadPlacement(owner);
-    RebuildTransform();
+    fn_800ECB2C(owner);
+    fn_800ECAE0();
 }
 
 BlastBreak::~BlastBreak() {}
 
-void BlastBreak::Behave(float dt) {
+void BlastBreak::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -100,19 +100,19 @@ void BlastBreak::Behave(float dt) {
     }
 }
 
-void BlastBreak::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void BlastBreak::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800ECB2C(owner);
+    fn_800ECAE0();
     m_model->fn_8016108C();
 }
 
-void BlastBreak::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BlastBreak::fn_800ECB2C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
 }
 
-void BlastBreak::RebuildTransform() {
+void BlastBreak::fn_800ECAE0() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -121,7 +121,7 @@ void BlastBreak::RebuildTransform() {
     }
 }
 
-void BlastBreak::OnAttack(AttackCallbackParam &param) {
+void BlastBreak::fn_800EC9C8(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (!(collision->m_flags & 0x10)) {
@@ -145,10 +145,10 @@ extern "C" void fn_800EC99C(void) {
 
 extern "C" void fn_800EC998(void) {}
 
-void BlastBreak::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BlastBreak::fn_800EC944(UnkPlacement_800C9CD0 *owner) {
     new BlastBreak(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_805249F4 = {
-    "BREAK_BLAST", fn_800EC99C, fn_800EC998, BlastBreak::Instantiate, 0, 0, 0x1C, 1, 0, 10, 0,
+    "BREAK_BLAST", fn_800EC99C, fn_800EC998, BlastBreak::fn_800EC944, 0, 0, 0x1C, 1, 0, 10, 0,
 };

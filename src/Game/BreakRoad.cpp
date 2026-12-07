@@ -60,21 +60,21 @@ class BreakRoad : public Gadget {
   public:
     BreakRoad(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BreakRoad();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the road under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80329ED4(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, yaw, road type and switch id into the gadget (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8032A078(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and yaw (name inferred). */
-    void RebuildTransform();
+    void fn_8032A008();
     /* The attack callback: breaks the road unless the attacker's flag bit 4 is clear (name
      * inferred). */
-    void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_80329F58(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ED400;
 
     /* 0x30 */ s32 m_roadType; /* the "Road Type" parameter */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -87,10 +87,10 @@ class BreakRoad : public Gadget {
 };
 SIZE_ASSERT(BreakRoad, 0x58);
 
-const char *BreakRoad::s_taskName = "BreakRoad";
+const char *BreakRoad::lbl_805ED400 = "BreakRoad";
 
 BreakRoad::BreakRoad(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ED400;
     fn_800C9DBC(owner, &m_roadType, sizeof(m_roadType));
     m_chara = fn_8015CB88(0x94, 4, "BreakRoad");
     m_model = new GadgetModelInfo(1, "BREAKROAD.BIN");
@@ -102,11 +102,11 @@ BreakRoad::BreakRoad(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
         fn_80161428(m_model, m_modelType);
     if (boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> collision =
             attack.lock()) {
-        fn_80096B64(collision.get(), 1, boost::bind(&BreakRoad::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&BreakRoad::fn_80329F58, this, _1));
     }
 
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_8032A078(m_owner);
+    fn_8032A008();
     m_state = 0;
     m_timer = 0.0f;
 }
@@ -118,7 +118,7 @@ BreakRoad::~BreakRoad() {
     }
 }
 
-void BreakRoad::Behave(float dt) {
+void BreakRoad::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -165,12 +165,12 @@ void BreakRoad::Behave(float dt) {
     }
     }
 
-    RebuildTransform();
+    fn_8032A008();
 }
 
-void BreakRoad::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void BreakRoad::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8032A078(owner);
+    fn_8032A008();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         if (m_roadType != m_modelType) {
@@ -185,7 +185,7 @@ void BreakRoad::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                 fn_80161428(m_model, m_modelType);
             if (boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> collision =
                     attack.lock()) {
-                fn_80096B64(collision.get(), 1, boost::bind(&BreakRoad::OnAttack, this, _1));
+                fn_80096B64(collision.get(), 1, boost::bind(&BreakRoad::fn_80329F58, this, _1));
             }
 
             m_roadType = m_modelType;
@@ -195,7 +195,7 @@ void BreakRoad::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BreakRoad::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BreakRoad::fn_8032A078(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_chara->m_rotation.x = m_chara->m_rotation.z = 0.0f;
@@ -203,7 +203,7 @@ void BreakRoad::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9E60(owner, &m_switchId);
 }
 
-void BreakRoad::RebuildTransform() {
+void BreakRoad::fn_8032A008() {
     if (m_model != 0) {
         Mtx34f matrix;
         Mtx34f translation;
@@ -215,7 +215,7 @@ void BreakRoad::RebuildTransform() {
     }
 }
 
-void BreakRoad::OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {
+void BreakRoad::fn_80329F58(SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {
     if (boost::shared_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> attacker =
             param.m_attacker.lock()) {
         if ((attacker->m_flags & 0x10) == 0) {
@@ -234,7 +234,7 @@ extern "C" void fn_80329F2C(void) {
 
 extern "C" void fn_80329F28(void) {}
 
-void BreakRoad::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BreakRoad::fn_80329ED4(UnkPlacement_800C9CD0 *owner) {
     new BreakRoad(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -244,5 +244,5 @@ static GadgetParamDesc lbl_8055D008[] = {
 };
 
 GadgetClassDesc lbl_8055D058 = {
-    "FALL_HIWAY", fn_80329F2C, fn_80329F28, BreakRoad::Instantiate, 0, 0, 0x89A, 1, 0, 10, lbl_8055D008,
+    "FALL_HIWAY", fn_80329F2C, fn_80329F28, BreakRoad::fn_80329ED4, 0, 0, 0x89A, 1, 0, 10, lbl_8055D008,
 };

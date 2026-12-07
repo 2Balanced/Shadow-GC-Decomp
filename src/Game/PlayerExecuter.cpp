@@ -29,7 +29,7 @@ float fabs(float x);
 }
 
 namespace Mission {
-class MissionManager;
+class UnkMissionManager_8016D89C;
 }
 
 
@@ -64,7 +64,7 @@ struct UnkPlayerFields_800A72E4 {
     /* 0x0E8 */ Vec3f field_0xE8;
     /* 0x0F4 */ Vec3f m_up;
     /* 0x100 */ Vec3f field_0x100;
-    /* 0x10C */ Quatf field_0x10C;
+    /* 0x10C */ UnkQuatf_801B1DD4 field_0x10C;
     /* 0x11C */ UnkExecuterMtx_800A750C field_0x11C;
     /* 0x14C */ UnkExecuterMtx_800A750C field_0x14C;
     /* 0x17C */ u8 field_0x17C[0x1C8 - 0x17C];
@@ -103,9 +103,9 @@ Vec3f fn_8040CDA8(const Vec3f *vector, float scale);
 Vec3f fn_8040F364(const Vec3f *forward, const Vec3f *up); /* Euler angles */
 Vec3f fn_8040F16C(const Vec3f *a, const Vec3f *b, int order, float t);
 float fn_8040E99C(float angle);
-Quatf fn_800934FC(const Vec3f *up);
-void fn_8007A34C(Quatf *rotation, const Quatf *value);
-Mtx34f fn_8040B228(const Quatf *rotation);
+UnkQuatf_801B1DD4 fn_800934FC(const Vec3f *up);
+void fn_8007A34C(UnkQuatf_801B1DD4 *rotation, const UnkQuatf_801B1DD4 *value);
+Mtx34f fn_8040B228(const UnkQuatf_801B1DD4 *rotation);
 void fn_8040CE60(Vec3f *vector);
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
 void fn_8040CE74(Vec3f *vector);
@@ -129,7 +129,7 @@ void fn_800AA638(Player::PlayerMotion *motion, int arg);
 UnkPlayerInput_800A85B0 *fn_8006F8D0(Player::PlayerBase *player);
 
 /* The mission, the characters and the save data (behaviour inferred). */
-Mission::MissionManager *fn_8006D6A8(void);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
 void *fn_8006F754(void);
 int fn_800747E0(void);
 boost::weak_ptr<CharInfo> fn_8007488C(void *manager, int character);
@@ -148,8 +148,8 @@ inline void CopyMatrix(Mtx34f &dst, const Mtx34f &src) {
     fn_8040C148(&dst, &src);
 }
 
-void ShowRandomHint(float chance);
-void ShowRandomHint(const boost::weak_ptr<Player::PlayerBase> &player, float chance);
+void fn_802F2A9C(float chance);
+void fn_802F299C(const boost::weak_ptr<Player::PlayerBase> &player, float chance);
 
 namespace Player {
 
@@ -199,7 +199,7 @@ Executer::Executer(Task *parent, const boost::shared_ptr<PlayerBase> &player)
 
 Executer::~Executer() {
     if (m_behavior) {
-        m_behavior->Leave(0x25);
+        m_behavior->vf_0x14(0x25);
     }
     Fields(m_player.get())->m_executer = 0;
 }
@@ -220,15 +220,15 @@ extern "C" bool fn_800A7F14(Player::Executer *executer, const Player::Behavior::
     } else {
         prev = 0x25;
     }
-    boost::shared_ptr<Player::Behavior::Behavior> next = executer->m_factory->Create(args.m_id);
+    boost::shared_ptr<Player::Behavior::Behavior> next = executer->m_factory->vf_0x0C(args.m_id);
     executer->m_waitTime = 10.0f;
     if (next && next->vf_0x0C(prev, args)) {
         if (executer->m_behavior) {
-            executer->m_behavior->Leave(next->m_id);
+            executer->m_behavior->vf_0x14(next->m_id);
         }
         executer->m_behavior = next;
         if (executer->m_behavior) {
-            executer->m_behavior->Enter(prev, args);
+            executer->m_behavior->vf_0x10(prev, args);
         }
         return true;
     }
@@ -258,7 +258,7 @@ extern "C" void fn_800A7D78(Player::Executer *executer) {
     }
     if (executer->m_behavior) {
         boost::shared_ptr<Player::Behavior::Behavior> behavior = executer->m_behavior;
-        behavior->Update(dt);
+        behavior->vf_0x1C(dt);
     }
     fn_800A750C(executer, dt);
     fn_80078D34(executer->m_player.get());
@@ -312,7 +312,7 @@ extern "C" void fn_800A78FC(Player::Executer *executer, CharCommand *command) {
         break;
     }
     case 3: {
-        command->Reject(boost::weak_ptr<CharInfo>(executer->m_player));
+        command->vf_0x0C(boost::weak_ptr<CharInfo>(executer->m_player));
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
         fn_8040B848(&matrix, Fields(executer->m_player.get())->m_rotation.y);
@@ -367,9 +367,9 @@ extern "C" void fn_800A78FC(Player::Executer *executer, CharCommand *command) {
     }
     case 0x132:
         if (Fields(executer->m_player.get())->field_0x5C == 1) {
-            ShowRandomHint(0.005f);
+            fn_802F2A9C(0.005f);
         } else {
-            ShowRandomHint(boost::weak_ptr<Player::PlayerBase>(executer->m_player), 0.005f);
+            fn_802F299C(boost::weak_ptr<Player::PlayerBase>(executer->m_player), 0.005f);
         }
         command->Flags() |= 2;
         break;
@@ -387,7 +387,7 @@ extern "C" void fn_800A7700(Player::Executer *executer) {
         }
     }
     UnkPlayerFields_800A72E4 *fields = Fields(executer->m_player.get());
-    fn_8007A34C(&fields->field_0x10C, &(const Quatf &)fn_800934FC(&fields->m_up));
+    fn_8007A34C(&fields->field_0x10C, &(const UnkQuatf_801B1DD4 &)fn_800934FC(&fields->m_up));
     CopyMatrix(Fields(executer->m_player.operator->())->field_0x11C,
                fn_8040B228(&Fields(executer->m_player.operator->())->field_0x10C));
     CopyMatrix(Fields(executer->m_player.operator->())->field_0x14C,
@@ -480,7 +480,7 @@ extern "C" void fn_800A72E4(Player::Executer *executer, float dt) {
             }
             break;
         }
-        target->PushCommand(new Player::WaitTalkingCommand());
+        target->vf_0x10(new Player::WaitTalkingCommand());
         executer->m_waitCount++;
         executer->m_waitTime = 20.0f;
     }

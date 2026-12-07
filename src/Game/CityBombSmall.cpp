@@ -218,7 +218,7 @@ class VacuumCityBombSmall : public VacuumObject {
 
     /* Hands the bomb's parts to a new VacuumCityBombSmall at position and rotation and starts a
      * task for it (name inferred). */
-    static void Start(VacuumCommand &command, const Vec3f &position,
+    static void fn_802F46E4(VacuumCommand &command, const Vec3f &position,
                       const Vec3f &rotation,
                       const boost::shared_ptr<GadgetModelInfo> &model,
                       const boost::shared_ptr<GiMissionTarget> &sound,
@@ -234,22 +234,22 @@ class CityBombSmall : public Gadget {
   public:
     CityBombSmall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CityBombSmall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F52E8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement, range and switch id and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802F4EC8(UnkPlacement_800C9CD0 *owner);
     /* Places the model, the target and the positioned object (name inferred). */
-    void RebuildTransform();
+    void fn_802F4E10();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_802F4C6C(CharCommand &command);
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_802F4B7C(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ECAD8;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -266,24 +266,24 @@ class CityBombSmall : public Gadget {
 };
 SIZE_ASSERT(CityBombSmall, 0x70);
 
-const char *CityBombSmall::s_taskName = "CityBombSmall";
+const char *CityBombSmall::lbl_805ECAD8 = "CityBombSmall";
 
 CityBombSmall::CityBombSmall(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_reach(0.0f), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805ECAD8;
     m_chara = fn_8015CD90(0x55, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&CityBombSmall::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&CityBombSmall::fn_802F4C6C, this, _1)));
+    fn_802F4EC8(owner);
     m_model = fn_8015F800(1, "CITYBOMBSMALL.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
     {
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&CityBombSmall::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&CityBombSmall::fn_802F4B7C, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0xA480);
@@ -292,7 +292,7 @@ CityBombSmall::CityBombSmall(Task *parent, UnkPlacement_800C9CD0 *owner)
         fn_802B4498(m_sound.px, lbl_805F081C);
         fn_802B4510(m_sound.px, 1);
     }
-    RebuildTransform();
+    fn_802F4E10();
     m_particles = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 ref;
@@ -310,11 +310,11 @@ extern "C" void fn_802F5340(void) {
 
 extern "C" void fn_802F533C(void) {}
 
-void CityBombSmall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CityBombSmall::fn_802F52E8(UnkPlacement_800C9CD0 *owner) {
     new CityBombSmall(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void CityBombSmall::Behave(float dt) {
+void CityBombSmall::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (lbl_8057D6A0.m_stage == 8) {
@@ -386,16 +386,16 @@ void CityBombSmall::Behave(float dt) {
     }
 }
 
-void CityBombSmall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void CityBombSmall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802F4EC8(owner);
+    fn_802F4E10();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void CityBombSmall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityBombSmall::fn_802F4EC8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -406,7 +406,7 @@ void CityBombSmall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags2.Clear();
 }
 
-void CityBombSmall::RebuildTransform() {
+void CityBombSmall::fn_802F4E10() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -427,11 +427,11 @@ void CityBombSmall::RebuildTransform() {
     }
 }
 
-void CityBombSmall::OnCommand(CharCommand &command) {
+void CityBombSmall::fn_802F4C6C(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14: /* VacuumCommand */
         if (m_state == 0 && !m_flags2.Test(0)) {
-            VacuumCityBombSmall::Start(static_cast<VacuumCommand &>(command),
+            VacuumCityBombSmall::fn_802F46E4(static_cast<VacuumCommand &>(command),
                                        m_chara->m_position, m_chara->m_rotation, m_model,
                                        m_sound, m_particles);
             m_model.reset();
@@ -460,7 +460,7 @@ void CityBombSmall::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void CityBombSmall::OnAttack(AttackCallbackParam &param) {
+void CityBombSmall::fn_802F4B7C(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 0) {
         param.m_result = 1;
@@ -518,7 +518,7 @@ void VacuumCityBombSmall::Tick(float dt) {
 
 void VacuumCityBombSmall::fn_80238180() {}
 
-void VacuumCityBombSmall::Start(VacuumCommand &command, const Vec3f &position,
+void VacuumCityBombSmall::fn_802F46E4(VacuumCommand &command, const Vec3f &position,
                                 const Vec3f &rotation,
                                 const boost::shared_ptr<GadgetModelInfo> &model,
                                 const boost::shared_ptr<GiMissionTarget> &sound,
@@ -536,6 +536,6 @@ static GadgetParamDesc lbl_8055A130[] = {
 };
 
 GadgetClassDesc lbl_8055A180 = {
-    "CITY_BOMB_SMALL", fn_802F5340, fn_802F533C, CityBombSmall::Instantiate, 0, 0, 0xFA1, 1, 0, 10,
+    "CITY_BOMB_SMALL", fn_802F5340, fn_802F533C, CityBombSmall::fn_802F52E8, 0, 0, 0xFA1, 1, 0, 10,
     lbl_8055A130,
 };

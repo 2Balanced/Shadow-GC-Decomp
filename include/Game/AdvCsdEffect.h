@@ -31,7 +31,7 @@ class AdvCsdEffect {
      * name inferred). */
     bool fn_80355DAC(UnkCsdHandle_80042DF0 project);
     /* Ends and drops the scenes (0x80355D0C; name inferred). */
-    void Release();
+    void fn_80355D0C();
 
     /* 0x0 */ Chao::CSD::RCPtr<Chao::CSD::CScene> m_scenes[2];
 };

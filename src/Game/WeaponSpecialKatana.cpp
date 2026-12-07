@@ -16,7 +16,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -26,7 +26,7 @@ extern "C" {
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Sets up the pick-up item of weapon type type (behaviour inferred). */
@@ -42,7 +42,7 @@ void fn_801D54F4(void *sound, u16 id, const Vec3f *position, int arg3, int arg4)
 /* Whether task and all its parents are still running (behaviour inferred). */
 bool fn_8004EAC0(Task *task);
 /* Builds a weapon's straight shot from a matrix (behaviour inferred). */
-ShotInfo fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *matrix);
+UnkShotInfo_80051D10 fn_80069540(Weapon::WeaponBase *weapon, const Mtx34f *matrix);
 }
 
 namespace {
@@ -57,18 +57,18 @@ class Katana : public Weapon::WeaponStickBase {
         m_trail = 0;
     }
     virtual ~Katana();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void SwingHeld();
-    virtual void SwingReleased();
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
     virtual void vf_0x38(int n);
 
     /* Fires the swing's shot (name inferred). */
     void fn_80275E50();
     /* Moves the blade and the trail's points to the model's tip and root (name inferred). */
-    void UpdateBlade();
+    void fn_80275D94();
     /* Ends the trail (name inferred). */
     void EndTrail() {
         if (m_trail != 0) {
@@ -86,7 +86,7 @@ SIZE_ASSERT(Katana, 0x5C);
 } // namespace
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F72A0[] = {
     {-1, 0x2328, 0x4B, -1, 0, 0},
     {0x233C, -1, 0x4C, -1, 0, 0},
 };
@@ -95,7 +95,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7F60[] = {0x233C, 0x233D};
 
 // lbl_804F72D0: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F72D0 = {s_effects, 2, lbl_805F7F60, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804F72D0 = {lbl_804F72A0, 2, lbl_805F7F60, 2};
 
 // lbl_804F72E0: item effects
 static const UnkWeaponEffect_80063428 lbl_804F72E0[] = {
@@ -134,18 +134,18 @@ Katana::~Katana() {
     EndTrail();
 }
 
-void Katana::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void Katana::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void Katana::Tick(float dt) {
-    Weapon::WeaponStickBase::Tick(dt);
+void Katana::vf_0x10(float dt) {
+    Weapon::WeaponStickBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
-    UpdateBlade();
+    fn_80275D94();
 }
 
-void Katana::Show() {
+void Katana::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
@@ -155,7 +155,7 @@ void Katana::Show() {
     m_hidden = false;
 }
 
-void Katana::Hide() {
+void Katana::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -165,20 +165,20 @@ void Katana::Hide() {
     m_hidden = true;
 }
 
-void Katana::SwingHeld() {
+void Katana::vf_0x30() {
     if (m_trail == 0 && !m_hidden) {
         m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &lbl_805F01C0);
-        UpdateBlade();
+        fn_80275D94();
     }
     if (!fn_80067918()) {
         fn_80275E50();
     }
-    Weapon::WeaponStickBase::SwingHeld();
+    Weapon::WeaponStickBase::vf_0x30();
 }
 
-void Katana::SwingReleased() {
+void Katana::vf_0x34() {
     EndTrail();
-    Weapon::WeaponStickBase::SwingReleased();
+    Weapon::WeaponStickBase::vf_0x34();
 }
 
 void Katana::vf_0x38(int n) {
@@ -199,7 +199,7 @@ void Katana::fn_80275E50() {
     fn_80051C34(m_type, fn_80069540(this, &matrix));
 }
 
-void Katana::UpdateBlade() {
+void Katana::fn_80275D94() {
     Vec3f tip;
     fn_800091EC(&tip, &(const Vec3f &)fn_8040FB08(m_model->fn_80063234(0)));
     Vec3f root;
@@ -215,7 +215,7 @@ void Katana::UpdateBlade() {
     }
 }
 
-void WeaponSpecialKatana::Initialize() {
+void UnkWeaponSpecialKatana_80275D14::Initialize() {
     fn_8006B50C(0x4B, 0);
     fn_8006B50C(0x4C, 0);
     fn_80051CC8(0x39);
@@ -224,32 +224,32 @@ void WeaponSpecialKatana::Initialize() {
     fn_8005B760(0x3A);
 }
 
-void WeaponSpecialKatana::Finalize() {
+void UnkWeaponSpecialKatana_80275D14::Finalize() {
     fn_80051C80(0x39);
     fn_80051C80(0x3A);
 }
 
 /* The records' callbacks (names inferred). */
-static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80275C60(const boost::weak_ptr<CharInfo> &owner) {
     return new Katana(owner, 0x39, 4.0f, &lbl_804F72D0);
 }
 
-static Weapon::Item *CreateItem01() {
+static Weapon::Item *fn_80275C20() {
     return new Weapon::Item(&lbl_804F7310);
 }
 
-static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80275B6C(const boost::weak_ptr<CharInfo> &owner) {
     return new Katana(owner, 0x3A, 8.0f, &lbl_804F72D0);
 }
 
-static Weapon::Item *CreateItem02() {
+static Weapon::Item *fn_80275B2C() {
     return new Weapon::Item(&lbl_804F7310);
 }
 
 UnkWeaponTypeInfo lbl_8054D2C0 = {
-    lbl_805EAA88, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001, 0.0f, 0.0f, 0,
+    lbl_805EAA88, fn_80275C60, fn_80275C20, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D2F0 = {
-    lbl_805EAA8C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 8, 3, 0x2001, 0.0f, 0.0f, 0,
+    lbl_805EAA8C, fn_80275B6C, fn_80275B2C, 0, Span(1.0f), Span(5.0f), 8, 3, 0x2001, 0.0f, 0.0f, 0,
 };

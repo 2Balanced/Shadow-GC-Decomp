@@ -39,7 +39,7 @@ class UnkRenderer_800289B0 {
     ~UnkRenderer_800289B0();
 
     /* The renderer's address once created (name inferred). */
-    static UnkRenderer_800289B0 *s_cached;
+    static UnkRenderer_800289B0 *lbl_805EE090;
 
     /* 0x000 */ u8 field_0x0[0x460];
 };
@@ -66,8 +66,8 @@ class Heap {
 
 /* The object behind EffectManagerUSA's fog setting (class name unknown). */
 struct UnkFogHolder_80028AE8 {
-    UnkFogParam_8002893C Get();
-    void Set(const UnkFogParam_8002893C &fog);
+    UnkFogParam_8002893C fn_80028AE8();
+    void fn_80028B0C(const UnkFogParam_8002893C &fog);
 
     /* 0x0 */ u32 field_0x0;
     /* 0x4 */ UnkFogParam_8002893C m_fog;
@@ -80,7 +80,7 @@ void fn_8040EE90(void);
 void fn_80037B84(RpClump *clump, const RwRGBA &color);
 }
 
-UnkRenderer_800289B0 *UnkRenderer_800289B0::s_cached;
+UnkRenderer_800289B0 *UnkRenderer_800289B0::lbl_805EE090;
 /* Unused (the linker drops it; it leaves the gap retail has after s_cached). */
 u32 lbl_805EE094;
 
@@ -88,7 +88,7 @@ namespace SonicteamUSA {
 namespace System {
 namespace Effect {
 
-void EffectManagerUSA::vf18(RpClump *clump, bool arg2, int count, void *arg4) {
+void EffectManagerUSA::vf_0x18(RpClump *clump, bool arg2, int count, void *arg4) {
     if (count > 1) {
         RwRGBA color = {0, 0, 0, 0x80};
         color.blue = color.green = color.red = 0x100 / count;
@@ -97,7 +97,7 @@ void EffectManagerUSA::vf18(RpClump *clump, bool arg2, int count, void *arg4) {
         RwRGBA color = {0xFF, 0xFF, 0xFF, 0x80};
         fn_80037B84(clump, color);
     }
-    EffectManagerRW3::vf18(clump, arg2, count, arg4);
+    EffectManagerRW3::vf_0x18(clump, arg2, count, arg4);
 }
 
 } // namespace Effect
@@ -117,23 +117,23 @@ void UnkVectors_80028BA0_Construct(void *memory) {
 }
 
 /* The pool behind fn_80028B30 (inlined into it). */
-inline PooledListPool &PooledListPool_Instance() {
-    static PooledListPool s_pool(0x200);
+inline UnkPooledListPool_8004E870 &PooledListPool_Instance() {
+    static UnkPooledListPool_8004E870 s_pool(0x200);
     return s_pool;
 }
 
-extern "C" PooledListPool *fn_80028B30(void) {
-    if (PooledListPool::s_cached == 0) {
-        PooledListPool::s_cached = &PooledListPool_Instance();
+extern "C" UnkPooledListPool_8004E870 *fn_80028B30(void) {
+    if (UnkPooledListPool_8004E870::lbl_805EE09C == 0) {
+        UnkPooledListPool_8004E870::lbl_805EE09C = &PooledListPool_Instance();
     }
-    return PooledListPool::s_cached;
+    return UnkPooledListPool_8004E870::lbl_805EE09C;
 }
 
-void UnkFogHolder_80028AE8::Set(const UnkFogParam_8002893C &fog) {
+void UnkFogHolder_80028AE8::fn_80028B0C(const UnkFogParam_8002893C &fog) {
     m_fog = fog;
 }
 
-UnkFogParam_8002893C UnkFogHolder_80028AE8::Get() {
+UnkFogParam_8002893C UnkFogHolder_80028AE8::fn_80028AE8() {
     return m_fog;
 }
 
@@ -160,10 +160,10 @@ inline UnkRenderer_800289B0 &UnkRenderer_800289B0_Instance() {
 }
 
 extern "C" UnkRenderer_800289B0 *fn_800289B0(void) {
-    if (UnkRenderer_800289B0::s_cached == 0) {
-        UnkRenderer_800289B0::s_cached = &UnkRenderer_800289B0_Instance();
+    if (UnkRenderer_800289B0::lbl_805EE090 == 0) {
+        UnkRenderer_800289B0::lbl_805EE090 = &UnkRenderer_800289B0_Instance();
     }
-    return UnkRenderer_800289B0::s_cached;
+    return UnkRenderer_800289B0::lbl_805EE090;
 }
 
 static inline UnkFogHolder_80028AE8 *GetFogHolder(EffectManagerUSA *manager) {
@@ -173,14 +173,14 @@ static inline UnkFogHolder_80028AE8 *GetFogHolder(EffectManagerUSA *manager) {
 extern "C" void fn_80028984(EffectManagerUSA *manager, const UnkFogParam_8002893C *param) {
     UnkFogHolder_80028AE8 *holder = GetFogHolder(manager);
     if (holder != 0) {
-        holder->Set(*param);
+        holder->fn_80028B0C(*param);
     }
 }
 
 extern "C" UnkFogParam_8002893C fn_800288D8(EffectManagerUSA *manager) {
     UnkFogHolder_80028AE8 *holder = GetFogHolder(manager);
     if (holder != 0) {
-        return holder->Get();
+        return holder->fn_80028AE8();
     }
     UnkFogParam_8002893C fog;
     return fog;
@@ -190,13 +190,13 @@ namespace SonicteamUSA {
 namespace System {
 namespace Effect {
 
-void *EffectSystemUSA::Initialize(void *heap, u32 size) {
+void *EffectSystemUSA::vf_0x08(void *heap, u32 size) {
     m_heap = heap;
     m_allocator = new Sonicteam::System::Heap(heap, size);
     field_0x4 = 0;
 }
 
-void *EffectSystemUSA::Finalize() {
+void *EffectSystemUSA::vf_0x0C() {
     void *heap = m_heap;
     delete static_cast<Sonicteam::System::Heap *>(m_allocator);
     m_allocator = 0;
@@ -204,11 +204,11 @@ void *EffectSystemUSA::Finalize() {
     return heap;
 }
 
-void *EffectSystemUSA::Allocate(u32 size) {
+void *EffectSystemUSA::vf_0x10(u32 size) {
     return static_cast<Sonicteam::System::Heap *>(m_allocator)->Allocate(0x10, size);
 }
 
-void EffectSystemUSA::Free(void *memory) {
+void EffectSystemUSA::vf_0x14(void *memory) {
     static_cast<Sonicteam::System::Heap *>(m_allocator)->Free(memory);
 }
 
@@ -222,7 +222,7 @@ void EffectSystemUSA::fn_80028774(void *to, const void *from, u32 size) {
     memcpy(to, from, size);
 }
 
-void EffectSystemUSA::Flush(void *memory) {
+void EffectSystemUSA::vf_0x20(void *memory) {
     fn_8040EE90();
 }
 
@@ -235,4 +235,4 @@ void *EffectSystemUSA::fn_80028730() {
 } // namespace System
 } // namespace SonicteamUSA
 
-PooledListPool *PooledListPool::s_cached;
+UnkPooledListPool_8004E870 *UnkPooledListPool_8004E870::lbl_805EE09C;

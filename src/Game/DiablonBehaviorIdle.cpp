@@ -40,16 +40,16 @@ class Idle : public BehaviorBase {
   public:
     Idle(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Idle", 1) {}
     virtual ~Idle();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
     /* Whether the player is on the side the boss's x axis points to (name inferred). */
     bool fn_802D53A0();
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_802D51D4(const boost::shared_ptr<Diablon> &owner);
+    static void fn_802D51D0(void *executer);
+    static void fn_802D51CC(void *executer);
 
     /* 0x14 */ float m_timer;
     /* 0x18 */ float m_side; /* 1 or -1 once the parts were turned (meaning inferred) */
@@ -59,7 +59,7 @@ SIZE_ASSERT(Idle, 0x20);
 
 Idle::~Idle() {}
 
-void Idle::Begin(int previous, const InitializeArgs &args) {
+void Idle::vf_0x0C(int previous, const InitializeArgs &args) {
     fn_802D9E4C(m_owner->m_executer, Parts::Action(0));
     m_owner->m_flags.Set(1);
     m_owner->m_flags.Set(3);
@@ -69,7 +69,7 @@ void Idle::Begin(int previous, const InitializeArgs &args) {
     m_turnSpeed = 0.0f;
 }
 
-void Idle::End(int next) {
+void Idle::vf_0x10(int next) {
     m_owner->m_flags.Reset(1);
     m_owner->m_flags.Reset(3);
     m_owner->m_flags.Reset(8);
@@ -99,7 +99,7 @@ void Idle::Tick(float dt) {
     if (fn_802D9570(m_owner.get()) > facing) {
         m_turnSpeed *= 0.5f;
     } else {
-        DiablonParams *params = m_owner->m_params;
+        UnkDiablonParams_802D9B18 *params = m_owner->m_params;
         float accel = ToRadians(params->m_idleTurnAccel);
         float max = ToRadians(params->m_idleMaxTurnSpeed);
         m_turnSpeed += dt * (m_side * accel);
@@ -124,18 +124,18 @@ bool Idle::fn_802D53A0() {
     return dot >= 0.0f;
 }
 
-boost::shared_ptr<BehaviorBase> Idle::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Idle::fn_802D51D4(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Idle(owner));
 }
 
-void Idle::Setup(void *executer) {}
+void Idle::fn_802D51D0(void *executer) {}
 
-void Idle::Teardown(void *executer) {}
+void Idle::fn_802D51CC(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
 // lbl_80501798: idle info
 extern const Info lbl_80501798;
-const Info lbl_80501798 = {Idle::Instantiate, Idle::Setup, Idle::Teardown};
+const Info lbl_80501798 = {Idle::fn_802D51D4, Idle::fn_802D51D0, Idle::fn_802D51CC};
 
 } // namespace Behavior
 } // namespace Diablon

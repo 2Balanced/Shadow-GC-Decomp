@@ -95,23 +95,23 @@ class CircusBall : public Gadget {
   public:
     CircusBall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CircusBall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the ball under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012F69C(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8012F724(ColliDetectArgs &args);
     /* Places the model and moves the ball position and its target (name inferred). */
-    void RebuildTransform();
+    void fn_8012F8A8();
     /* Copies the owner's position, rotation, parameters and circuit id (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8012F954(UnkPlacement_800C9CD0 *owner);
     /* Attaches the character info and the collision callback and creates the target (name
      * inferred). */
-    void Activate();
+    void fn_8012FED4();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5EC0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -125,8 +125,8 @@ class CircusBall : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct CircusBallHitContext {
-    CircusBallHitContext() : m_params(0), m_ballPosition(0), m_launched(false) {}
+struct UnkCircusBallHitContext_8012F804 {
+    UnkCircusBallHitContext_8012F804() : m_params(0), m_ballPosition(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
@@ -134,7 +134,7 @@ struct CircusBallHitContext {
     /* 0x14 */ Vec3f *m_ballPosition;
     /* 0x18 */ bool m_launched;
 };
-SIZE_ASSERT(CircusBallHitContext, 0x1C);
+SIZE_ASSERT(UnkCircusBallHitContext_8012F804, 0x1C);
 
 } // namespace CircusBall
 
@@ -142,25 +142,25 @@ SIZE_ASSERT(CircusBall::CircusBall, 0x78);
 
 namespace CircusBall {
 
-const char *CircusBall::s_taskName = "CircusBall";
+const char *CircusBall::lbl_805E5EC0 = "CircusBall";
 
 /* Launches hit from the ball unless the ball already launched it (name inferred). Defined first:
  * functions are generated last-defined first, and the original pools this function's float
  * literals after all the others. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    CircusBallHitContext *context = static_cast<CircusBallHitContext *>(user);
+static void fn_80130364(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkCircusBallHitContext_8012F804 *context = static_cast<UnkCircusBallHitContext_8012F804 *>(user);
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
-    hit->PushCommand(new ClrVelocityCommand(4));
-    hit->PushCommand(new SetPositionCommand(*context->m_ballPosition, 4));
+    hit->vf_0x10(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
+    hit->vf_0x10(new ClrVelocityCommand(4));
+    hit->vf_0x10(new SetPositionCommand(*context->m_ballPosition, 4));
 
     int level = context->m_params->level;
     float speed = lbl_804BE910[level];
@@ -178,8 +178,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     Vec3f velocity(0.0f, 1.0f, 0.0f);
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
     fn_801D560C(fn_80053164(), 0x742E, 0, 0);
@@ -187,16 +187,16 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 CircusBall::CircusBall(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5EC0;
     m_chara = fn_8015CB88(0x41, 4, "CircusBall");
-    LoadFromOwner(m_owner);
+    fn_8012F954(m_owner);
     m_soundTable = fn_80012700(fn_800122D4(), 1, "CIRCUSBALL.BIN");
     m_model = fn_8015F800(1, "CIRCUSBALL.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
     fn_8040CE60(&m_ballPosition);
-    RebuildTransform();
+    fn_8012F8A8();
     m_hitList = fn_801695B8();
 }
 
@@ -205,15 +205,15 @@ CircusBall::~CircusBall() {
     fn_801E7108(&m_target);
 }
 
-void CircusBall::Activate() {
+void CircusBall::fn_8012FED4() {
     m_model->fn_80161F08("ball", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&CircusBall::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&CircusBall::fn_8012F724, this, _1));
     m_target = fn_801E72DC(0x400);
 }
 
-void CircusBall::Behave(float dt) {
+void CircusBall::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -223,7 +223,7 @@ void CircusBall::Behave(float dt) {
     case 0:
         if (m_params.type == 0) {
             m_state = 2;
-            Activate();
+            fn_8012FED4();
         } else {
             m_state = 1;
             fn_80162790(m_model.get());
@@ -234,7 +234,7 @@ void CircusBall::Behave(float dt) {
             fn_8016271C(m_model.get());
             fn_80160A84(m_model.get(), 0, 1);
             m_state = 2;
-            Activate();
+            fn_8012FED4();
             UnkSoundEntry_80208888 *entry = fn_80208888(m_soundTable, fn_801626D8(m_model.get()));
             if (entry != 0) {
                 fn_801D54F4(fn_80053164(), entry->m_soundId, m_chara.get(), 0, 1);
@@ -246,12 +246,12 @@ void CircusBall::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8012F8A8();
 }
 
-void CircusBall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void CircusBall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8012F954(owner);
+    fn_8012F8A8();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -271,7 +271,7 @@ void CircusBall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void CircusBall::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void CircusBall::fn_8012F954(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -279,7 +279,7 @@ void CircusBall::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void CircusBall::RebuildTransform() {
+void CircusBall::fn_8012F8A8() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -296,14 +296,14 @@ void CircusBall::RebuildTransform() {
     }
 }
 
-void CircusBall::OnColliDetect(ColliDetectArgs &args) {
-    CircusBallHitContext context;
+void CircusBall::fn_8012F724(ColliDetectArgs &args) {
+    UnkCircusBallHitContext_8012F804 context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
     context.m_params = &m_params;
     context.m_ballPosition = &m_ballPosition;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_80130364, &context);
     if (context.m_launched && m_model.get() != 0) {
         fn_80160A84(m_model.get(), 0, 2);
     }
@@ -317,7 +317,7 @@ extern "C" void fn_8012F6F8(void) {
 
 extern "C" void fn_8012F6F4(void) {}
 
-void CircusBall::CircusBall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CircusBall::CircusBall::fn_8012F69C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new CircusBall(parent, owner);
 }
@@ -354,6 +354,6 @@ static GadgetParamDesc lbl_8052867C[] = {
 };
 
 GadgetClassDesc lbl_80528744 = {
-    "CIRCUS_BALL", fn_8012F6F8, fn_8012F6F4, CircusBall::CircusBall::Instantiate, 0, 0, 0xC80, 1, 0, 10,
+    "CIRCUS_BALL", fn_8012F6F8, fn_8012F6F4, CircusBall::CircusBall::fn_8012F69C, 0, 0, 0xC80, 1, 0, 10,
     lbl_8052867C,
 };

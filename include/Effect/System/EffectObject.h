@@ -27,12 +27,12 @@ class EffectObject : public EffectElement {
      * unit emits the vtable, and with Update, compiled first, EffectObject's vtable comes out at
      * the start of .data and EffectCommandExec's at its end, as in retail (Game/EffectObject.cpp
      * compiles ~EffectCommandExec second). */
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
     virtual ~EffectObject();
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Turns commands into executors until a wait (0x80421834). */
-    void ParseCommands();
+    void fn_80421834();
 #else
     /* 0x054 */ u8 field_0x54[0xFC - 0x54];
 #endif

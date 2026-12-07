@@ -14,13 +14,13 @@ class TEnemyAIState {
   public:
     virtual ~TEnemyAIState() {}
     /* Binds the state to ai (the states keep the AI's own type). */
-    virtual void SetOwner(EnemyBaseAI *ai) = 0;
+    virtual void vf_0x0C(EnemyBaseAI *ai) = 0;
     /* Entering, running and leaving the state. */
-    virtual void Enter() = 0;
-    virtual void Update() = 0;
-    virtual void Exit() = 0;
+    virtual void vf_0x10() = 0;
+    virtual void vf_0x14() = 0;
+    virtual void vf_0x18() = 0;
     /* The state's name, for debugging. */
-    virtual const char *GetName() {
+    virtual const char *vf_0x1C() {
         return "none";
     }
 };

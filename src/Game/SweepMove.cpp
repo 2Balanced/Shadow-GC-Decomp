@@ -11,17 +11,17 @@
 #define fn_800091D0 __as__7Vector3FRC7Vector3
 #define fn_800091A4 __ml__FRC7Vector3f
 
-struct SweepVector;
+struct UnkSweepVector_8026EF38;
 
 extern "C" {
 /* The vector copy constructor and assignment the game keeps out of line (see MathTypes.h). */
-SweepVector *fn_800091EC(SweepVector *out, const SweepVector *from);
-SweepVector *fn_800091D0(SweepVector *out, const SweepVector *from);
+UnkSweepVector_8026EF38 *fn_800091EC(UnkSweepVector_8026EF38 *out, const UnkSweepVector_8026EF38 *from);
+UnkSweepVector_8026EF38 *fn_800091D0(UnkSweepVector_8026EF38 *out, const UnkSweepVector_8026EF38 *from);
 }
 
-/* A three-float vector (SweepVector in MathTypes.h, whose declarations of the vector routines take
+/* A three-float vector (UnkSweepVector_8026EF38 in MathTypes.h, whose declarations of the vector routines take
  * their result by pointer) whose copy constructor and assignment are the out-of-line ones. */
-struct SweepVector {
+struct UnkSweepVector_8026EF38 {
     float x;
     float y;
     float z;
@@ -44,10 +44,18 @@ struct UnkColliContactIter_8001EDFC {
 };
 
 /* The hits of a sweep (see MeteorsHolder.cpp): their number at 0x4. */
+namespace SonicteamUSA {
+namespace System {
+namespace Collision {
 struct CollisionResultList {
     /* 0x0 */ u32 field_0x0;
     /* 0x4 */ s32 m_count;
 };
+} // namespace Collision
+} // namespace System
+} // namespace SonicteamUSA
+
+using SonicteamUSA::System::Collision::CollisionResultList;
 
 /* What the sweep passes its filter for each candidate hit (see ElecSecurityCode.cpp). */
 struct UnkSweepHit_8026EE9C;
@@ -55,7 +63,7 @@ typedef bool (*UnkSweepFilter_8026EE9C)(UnkSweepHit_8026EE9C *hit);
 
 /* A sphere: centre and radius (see VehicleColliMove.cpp). */
 struct UnkSphere_80021C04 {
-    /* 0x00 */ SweepVector center;
+    /* 0x00 */ UnkSweepVector_8026EF38 center;
     /* 0x0C */ float radius;
 };
 
@@ -63,9 +71,9 @@ extern "C" {
 /* The collision world, a sphere, and the sweep of a sphere along a velocity (see
  * VehicleColliMove.cpp). */
 void *fn_80020D40(void);
-void fn_80021C04(UnkSphere_80021C04 *sphere, const SweepVector *center, float radius);
+void fn_80021C04(UnkSphere_80021C04 *sphere, const UnkSweepVector_8026EF38 *center, float radius);
 CollisionResultList *fn_80021934(void *world, const UnkSphere_80021C04 *sphere,
-                                 const SweepVector *velocity, int arg3, int arg4,
+                                 const UnkSweepVector_8026EF38 *velocity, int arg3, int arg4,
                                  CollisionResultList *previous, UnkSweepFilter_8026EE9C filter,
                                  void *user, int arg8);
 void fn_80026FB4(CollisionResultList *hits, int arg1);
@@ -75,57 +83,57 @@ void fn_8001EDFC(UnkColliContactIter_8001EDFC *it, UnkColliContactNode_800587A0 
 UnkColliContactIter_8001EDFC fn_80027374(UnkColliContactIter_8001EDFC *it, int);
 /* A world object's normal and kind (see VehicleColliMove.cpp), and a plane's distance (behaviour
  * inferred). */
-const SweepVector *fn_800266D4(void *object);
+const UnkSweepVector_8026EF38 *fn_800266D4(void *object);
 int fn_80099080(void *object);
 float fn_8001E9E8(void *plane);
 /* Vector routines (behaviour inferred from their bodies). */
-void fn_8040CD74(SweepVector *out, const SweepVector *a, const SweepVector *b); /* a - b */
-void fn_8040CDD0(SweepVector *out, const SweepVector *a, const SweepVector *b); /* a + b */
-void fn_800091A4(SweepVector *out, const SweepVector *v, float scale);         /* v * scale */
-void fn_8040CFF8(SweepVector *v, const SweepVector *value); /* += */
-void fn_8040CE04(SweepVector *v, const SweepVector *value);       /* -= */
-void fn_8040CE38(SweepVector *v, float scale);              /* *= */
-float fn_8040CF90(const SweepVector *a, const SweepVector *b);    /* a . b */
+void fn_8040CD74(UnkSweepVector_8026EF38 *out, const UnkSweepVector_8026EF38 *a, const UnkSweepVector_8026EF38 *b); /* a - b */
+void fn_8040CDD0(UnkSweepVector_8026EF38 *out, const UnkSweepVector_8026EF38 *a, const UnkSweepVector_8026EF38 *b); /* a + b */
+void fn_800091A4(UnkSweepVector_8026EF38 *out, const UnkSweepVector_8026EF38 *v, float scale);         /* v * scale */
+void fn_8040CFF8(UnkSweepVector_8026EF38 *v, const UnkSweepVector_8026EF38 *value); /* += */
+void fn_8040CE04(UnkSweepVector_8026EF38 *v, const UnkSweepVector_8026EF38 *value);       /* -= */
+void fn_8040CE38(UnkSweepVector_8026EF38 *v, float scale);              /* *= */
+float fn_8040CF90(const UnkSweepVector_8026EF38 *a, const UnkSweepVector_8026EF38 *b);    /* a . b */
 s32 fn_8026F0B4(CollisionResultList *hits);
 }
 
 /* A zero vector (see MathTypes.h). */
-extern const SweepVector lbl_805E07A0;
+extern const UnkSweepVector_8026EF38 lbl_805E07A0;
 
-static void Slide(SweepVector *result, SweepVector *velocity, SweepVector *move,
+static void fn_8026F0BC(UnkSweepVector_8026EF38 *result, UnkSweepVector_8026EF38 *velocity, UnkSweepVector_8026EF38 *move,
                   CollisionResultList *hits, bool *hit);
-static void fn_8026EF38(SweepVector *result, CollisionResultList *hits);
+static void fn_8026EF38(UnkSweepVector_8026EF38 *result, CollisionResultList *hits);
 
 /* Moves position by move in up to five steps (see fn_8026EE9C); position and move receive where
  * it ended and how far it went. */
-static bool Sweep(SweepVector *velocity, SweepVector *position, SweepVector *move,
+static bool fn_8026F204(UnkSweepVector_8026EF38 *velocity, UnkSweepVector_8026EF38 *position, UnkSweepVector_8026EF38 *move,
                   UnkSweepFilter_8026EE9C filter, void *user, float radius) {
     bool hit = false;
     void *world = fn_80020D40();
     UnkSphere_80021C04 sphere;
     CollisionResultList *hits = 0;
     fn_80021C04(&sphere, position, radius);
-    SweepVector start;
+    UnkSweepVector_8026EF38 start;
     fn_800091EC(&start, position);
-    SweepVector current;
+    UnkSweepVector_8026EF38 current;
     fn_800091EC(&current, position);
-    SweepVector previous;
+    UnkSweepVector_8026EF38 previous;
     fn_800091EC(&previous, &current);
-    SweepVector rest;
+    UnkSweepVector_8026EF38 rest;
     fn_800091EC(&rest, move);
-    SweepVector saved;
+    UnkSweepVector_8026EF38 saved;
     fn_800091EC(&saved, &rest);
     CollisionResultList *last;
     for (int i = 0; i < 5; i++) {
         fn_800091D0(&saved, &rest);
-        SweepVector step;
+        UnkSweepVector_8026EF38 step;
         fn_800091EC(&step, &rest);
-        SweepVector push;
-        SweepVector arg;
-        SweepVector out;
-        SweepVector left;
-        SweepVector done;
-        SweepVector slid;
+        UnkSweepVector_8026EF38 push;
+        UnkSweepVector_8026EF38 arg;
+        UnkSweepVector_8026EF38 out;
+        UnkSweepVector_8026EF38 left;
+        UnkSweepVector_8026EF38 done;
+        UnkSweepVector_8026EF38 slid;
         fn_800091D0(&previous, &current);
         fn_800091D0(&sphere.center, &current);
         last = hits;
@@ -145,14 +153,14 @@ static bool Sweep(SweepVector *velocity, SweepVector *position, SweepVector *mov
         fn_8040CD74(&done, &current, &previous);
         fn_8040CD74(&left, &rest, &done);
         fn_800091EC(&arg, &left);
-        Slide(&slid, velocity, &arg, hits, &hit);
+        fn_8026F0BC(&slid, velocity, &arg, hits, &hit);
         fn_800091D0(&rest, &slid);
         if (rest.x * rest.x + rest.y * rest.y + rest.z * rest.z < 0.0001f) {
             fn_800091D0(&rest, &saved);
             break;
         }
     }
-    SweepVector moved;
+    UnkSweepVector_8026EF38 moved;
     fn_8040CD74(&moved, &current, &start);
     fn_800091D0(move, &moved);
     fn_800091D0(position, &current);
@@ -163,9 +171,9 @@ static bool Sweep(SweepVector *velocity, SweepVector *position, SweepVector *mov
 }
 
 /* Slides move along every surface it was hit by, and velocity with it. */
-static void Slide(SweepVector *result, SweepVector *velocity, SweepVector *move, CollisionResultList *hits,
+static void fn_8026F0BC(UnkSweepVector_8026EF38 *result, UnkSweepVector_8026EF38 *velocity, UnkSweepVector_8026EF38 *move, CollisionResultList *hits,
                   bool *hit) {
-    SweepVector out;
+    UnkSweepVector_8026EF38 out;
     fn_800091EC(&out, move);
     UnkColliContactIter_8001EDFC it;
     {
@@ -174,16 +182,16 @@ static void Slide(SweepVector *result, SweepVector *velocity, SweepVector *move,
         it = first;
     }
     for (; it.m_node != fn_8001EDEC(hits); fn_80027374(&it, 0)) {
-        SweepVector normal;
+        UnkSweepVector_8026EF38 normal;
         fn_800091EC(&normal, fn_800266D4(it.m_node->m_object));
         float along = fn_8040CF90(&out, &normal);
         float speed = fn_8040CF90(velocity, &normal);
         if (!(along > 0.0f)) {
             *hit = true;
-            SweepVector a;
+            UnkSweepVector_8026EF38 a;
             fn_800091A4(&a, &normal, along);
             fn_8040CE04(&out, &a);
-            SweepVector b;
+            UnkSweepVector_8026EF38 b;
             fn_800091A4(&b, &normal, speed);
             fn_8040CE04(velocity, &b);
         }
@@ -197,15 +205,15 @@ extern "C" s32 fn_8026F0B4(CollisionResultList *hits) {
 
 /* How far to push the sphere out of what it touches. */
 // fn_8026EF38: push out
-static void fn_8026EF38(SweepVector *result, CollisionResultList *hits) {
+static void fn_8026EF38(UnkSweepVector_8026EF38 *result, CollisionResultList *hits) {
     if (hits == 0 || hits->m_count == 0) {
         fn_800091EC(result, &lbl_805E07A0);
         return;
     }
     UnkColliContactIter_8001EDFC it;
-    SweepVector push;
+    UnkSweepVector_8026EF38 push;
     fn_800091EC(&push, &lbl_805E07A0);
-    SweepVector depth;
+    UnkSweepVector_8026EF38 depth;
     fn_800091EC(&depth, &lbl_805E07A0);
     {
         UnkColliContactIter_8001EDFC first((UnkColliContactIter_8001EDFC::Unset()));
@@ -215,14 +223,14 @@ static void fn_8026EF38(SweepVector *result, CollisionResultList *hits) {
     for (; it.m_node != fn_8001EDEC(hits); fn_80027374(&it, 0)) {
         u8 *object = it.m_node->m_object;
         u8 *plane = object + 0xC;
-        SweepVector normal;
+        UnkSweepVector_8026EF38 normal;
         fn_800091EC(&normal, fn_800266D4(object));
         if (fn_80099080(object) == 1 && *reinterpret_cast<float *>(plane + 0x10) < 0.0f) {
-            SweepVector d;
+            UnkSweepVector_8026EF38 d;
             fn_800091A4(&d, &normal, -fn_8001E9E8(plane));
             fn_8040CFF8(&depth, &d);
         }
-        SweepVector p;
+        UnkSweepVector_8026EF38 p;
         fn_800091A4(&p, &normal, 0.02f);
         fn_8040CFF8(&push, &p);
     }
@@ -232,17 +240,17 @@ static void fn_8026EF38(SweepVector *result, CollisionResultList *hits) {
 
 /* Moves position from previous towards where it is now, stopping at the colliders filter accepts
  * (user is handed to the filter); returns whether it slid along anything. */
-extern "C" bool fn_8026EE9C(SweepVector *position, const SweepVector *previous, SweepVector *velocity,
+extern "C" bool fn_8026EE9C(UnkSweepVector_8026EF38 *position, const UnkSweepVector_8026EF38 *previous, UnkSweepVector_8026EF38 *velocity,
                             UnkSweepFilter_8026EE9C filter, void *user, float radius) {
-    SweepVector from;
+    UnkSweepVector_8026EF38 from;
     fn_800091EC(&from, previous);
-    SweepVector move;
+    UnkSweepVector_8026EF38 move;
     {
-        SweepVector delta;
+        UnkSweepVector_8026EF38 delta;
         fn_8040CD74(&delta, position, previous);
         fn_800091EC(&move, &delta);
     }
-    bool hit = Sweep(velocity, &from, &move, filter, user, radius);
+    bool hit = fn_8026F204(velocity, &from, &move, filter, user, radius);
     fn_800091D0(position, &from);
     return hit;
 }

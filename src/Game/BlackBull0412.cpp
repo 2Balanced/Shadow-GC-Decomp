@@ -92,14 +92,14 @@ static UnkBossTargetEntry lbl_80548380[5] = {
 static UnkBossDef lbl_805483BC = {3, 4, 6, 1, 2, lbl_805482F0, lbl_80548380, 0};
 
 /* BLACK_BULL_0412 has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_805483DC[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_80243C48();
+static void fn_80243C18();
+static void fn_80243AE0(UnkPlacement_800C9CD0 *owner);
 static void fn_80243ADC();
 
 /* The BLACK_BULL_0412 type record (a central table references it); laid out as
@@ -120,7 +120,7 @@ struct BlackBull0412TypeInfo {
 SIZE_ASSERT(BlackBull0412TypeInfo, 0x24);
 
 BlackBull0412TypeInfo lbl_80548404 = {
-    "BLACK_BULL_0412", Load, Unload, Instantiate, fn_80243ADC, 0, 0xB5, 2, 0, 0xA, s_params,
+    "BLACK_BULL_0412", fn_80243C48, fn_80243C18, fn_80243AE0, fn_80243ADC, 0, 0xB5, 2, 0, 0xA, lbl_805483DC,
 };
 
 /* BlackBull0412 (class name from RTTI; vtable at 0x80548448): the boss task. */
@@ -128,7 +128,7 @@ class BlackBull0412 : public BossRootTask {
   public:
     BlackBull0412(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~BlackBull0412();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ BlackBull0412VarParam m_param;
 };
@@ -140,18 +140,18 @@ inline BlackBull0412CtrlUnit::BlackBull0412CtrlUnit(BlackBull0412VarParam *owner
 inline BlackBull0412CtrlUnit::~BlackBull0412CtrlUnit() {}
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_80243C48() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/BlackBull0412One.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_80243C18() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
 
-BlackBull0412Settings::BlackBull0412Settings() {
+UnkBlackBull0412Settings_80243BC4::UnkBlackBull0412Settings_80243BC4() {
     field_0x0 = 40.0f;
     field_0x4 = 95.0f;
     field_0x8 = 1000.0f;
@@ -171,7 +171,7 @@ BlackBull0412::BlackBull0412(Task *parent, UnkPlacement_800C9CD0 *owner, bool fl
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_80243AE0(UnkPlacement_800C9CD0 *owner) {
     new BlackBull0412(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
@@ -181,7 +181,7 @@ static void fn_80243ADC() {}
 inline BlackBull0412ModeCtrlUnit::BlackBull0412ModeCtrlUnit(BlackBull0412VarParam *owner)
     : BossCtrlUnit(owner), BlackBull0412CtrlUnit(owner), BossModeCtrlUnit(owner) {}
 
-void BlackBull0412::Init() {
+void BlackBull0412::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_805483BC;
     new BossCtrl(this, &m_param);

@@ -25,7 +25,7 @@ struct UnkHandle_80045A98 {
     bool operator==(const UnkHandle_80045A98 &other) const {
         return m_index == other.m_index && m_serial == other.m_serial;
     }
-    s16 GetIndex() const;
+    s16 fn_80045D7C() const;
 
     /* 0x0 */ u16 m_serial;
     /* 0x2 */ s16 m_index;
@@ -33,8 +33,8 @@ struct UnkHandle_80045A98 {
 
 /* One entry of the table. */
 struct UnkHandleEntry_80045A00 {
-    HandleUser *Get(UnkHandle_80045A98 handle);
-    void Set(HandleUser *user);
+    HandleUser *fn_80045CCC(UnkHandle_80045A98 handle);
+    void fn_80045ED8(HandleUser *user);
 
     /* 0x0 */ UnkHandle_80045A98 m_handle;
     /* 0x4 */ HandleUser *m_user;
@@ -46,11 +46,11 @@ class UnkHandleTable_80045A00 {
     UnkHandleTable_80045A00();
     ~UnkHandleTable_80045A00();
 
-    HandleUser *Get(const UnkHandle_80045A98 &handle);
-    bool Release(UnkHandle_80045A98 &handle);
-    bool Register(HandleUser *user);
+    HandleUser *fn_80045C7C(const UnkHandle_80045A98 &handle);
+    bool fn_80045D0C(UnkHandle_80045A98 &handle);
+    bool fn_80045D84(HandleUser *user);
 
-    static UnkHandleTable_80045A00 *s_cached;
+    static UnkHandleTable_80045A00 *lbl_805EE14C;
 
     /* 0x0 */ UnkHandleEntry_80045A00 *m_entries;
     /* 0x4 */ s32 m_next; /* where the search for a free entry starts */
@@ -71,7 +71,7 @@ class UnkHandlePool_80045AD0 {
     UnkHandlePool_80045AD0(s32 capacity);
     ~UnkHandlePool_80045AD0();
 
-    static UnkHandlePool_80045AD0 *s_cached;
+    static UnkHandlePool_80045AD0 *lbl_805EE154;
 
     /* 0x00 */ UnkHandleNode_80045AD0 *m_nodes;
     /* 0x04 */ UnkHandleNode_80045AD0 *m_free;

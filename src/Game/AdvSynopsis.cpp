@@ -22,10 +22,10 @@ using Chao::CSD::CScene;
 using Chao::CSD::CTexList;
 using Chao::CSD::RCPtr;
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; declared as in TGi.h). */
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; declared as in TGi.h). */
 namespace Chao {
 namespace CSD {
-class CProject;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
 
@@ -86,11 +86,11 @@ class UnkManager_801E5D48;
 extern "C" {
 /* The CSD project cache (Game/AdvCsdCache.cpp; behaviour inferred). */
 void *fn_801E5F0C(void);
-Chao::CSD::CProject *fn_802B5504(void *cache, const char *file);
-bool fn_802B5434(void *cache, Chao::CSD::CProject *project);
+Chao::CSD::UnkCProject_8003E808 *fn_802B5504(void *cache, const char *file);
+bool fn_802B5434(void *cache, Chao::CSD::UnkCProject_8003E808 *project);
 /* Projects, scenes and nodes (behaviour inferred; see Game/AdvStoryLibrary.cpp). */
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
-RCPtr<CTexList> fn_8036C628(Chao::CSD::CProject *project);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
+RCPtr<CTexList> fn_8036C628(Chao::CSD::UnkCProject_8003E808 *project);
 RCPtr<CNode> fn_803666B4(CScene *scene, const char *name);
 void fn_8036AD14(CNode *node, int pattern);
 
@@ -489,7 +489,7 @@ static MessageEntry lbl_8055E0B8[251] = {
 static const char *lbl_805ED7F8 = "csdFiles/Synopsis";
 
 /* The scenes of the project. */
-static const char *const s_sceneNames[3] = {"Synopsis", "Synopsis2", "Button"};
+static const char *const lbl_80510E44[3] = {"Synopsis", "Synopsis2", "Button"};
 
 namespace AdvReal {
 namespace Synopsis {
@@ -524,16 +524,16 @@ class Impl {
         }
     }
 
-    bool Tick();
-    void Start();
-    void Update();
-    bool Draw();
-    bool Load();
-    void StartStory();
+    bool fn_80341BD0();
+    void fn_80341B64();
+    void fn_80341908();
+    bool fn_8034182C();
+    bool fn_8034172C();
+    void fn_803416C4();
     void fn_803413D0();
     void fn_80340EFC();
-    void UpdateLines();
-    void DrawLines();
+    void fn_80340DA4();
+    void fn_80340D10();
 
     /* Appends a new line at the bottom of the screen (name inferred). */
     Line *AddLine() {
@@ -563,7 +563,7 @@ class Impl {
     /* Member names are inferred. */
     /* 0x00 */ s32 m_state; /* 0 loading, 1 running, 2 done */
     /* 0x04 */ s32 m_step;
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x0C */ UnkCsdSceneSet_8003D5D8 m_scenes;
     /* 0x18 */ u8 m_busy;
     /* 0x1C */ Line *m_head;
@@ -581,7 +581,7 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -601,17 +601,17 @@ Impl::Impl() : m_state(0), m_head(0), m_pattern(-1), m_nextPattern(-1), m_scene(
     fn_802C839C(fn_801E5CA8(), 2);
 }
 
-bool Impl::Tick() {
+bool Impl::fn_80341BD0() {
     switch (m_state) {
     case 0:
-        Start();
+        fn_80341B64();
         break;
     case 1:
-        Update();
+        fn_80341908();
         break;
     }
     if (m_state == 2) {
-        StartStory();
+        fn_803416C4();
         fn_802B7528(fn_801E5E00(), 0);
         return false;
     }
@@ -619,8 +619,8 @@ bool Impl::Tick() {
     return true;
 }
 
-void Impl::Start() {
-    if (Load()) {
+void Impl::fn_80341B64() {
+    if (fn_8034172C()) {
         fn_8003CE5C(&m_scenes);
         m_state = 1;
         m_step = 0;
@@ -631,17 +631,17 @@ void Impl::Start() {
     }
 }
 
-void Impl::Update() {
+void Impl::fn_80341908() {
     switch (m_step) {
     case 0:
-        fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[2], true);
-        fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Open", 1);
-        fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
+        fn_8003CEAC(&m_scenes, lbl_80510E44[2])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_80510E44[2], true);
+        fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003DA58("Open", 1);
+        fn_8003C8D8(&m_scenes, lbl_80510E44[0], true);
         m_scene = 0;
         m_pattern = m_nextPattern = 0x16;
         {
-            RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "bg");
+            RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003CBEC().Get(), "bg");
             fn_8036AD14(node.Get(), m_pattern);
         }
         m_step = 1;
@@ -660,22 +660,22 @@ void Impl::Update() {
         }
         if (m_tail->m_voice == 0 && m_tail->m_alpha <= 0.0f) {
             m_step = 3;
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Close", 1);
+            fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003DA58("Close", 1);
             fn_80173878(1, 1, 1.0f);
         }
         break;
     case 3:
         if (fn_80044E10() == 1) {
-            StartStory();
+            fn_803416C4();
             fn_802B7528(fn_801E5E00(), 0);
         }
         break;
     }
-    UpdateLines();
+    fn_80340DA4();
     fn_803413D0();
 }
 
-bool Impl::Draw() {
+bool Impl::fn_8034182C() {
     if (!fn_802B5434(fn_801E5F0C(), m_project)) {
         return false;
     }
@@ -683,18 +683,18 @@ bool Impl::Draw() {
         return false;
     }
     fn_8003C92C(&m_scenes, fn_8036C628(m_project));
-    DrawLines();
+    fn_80340D10();
     return true;
 }
 
-bool Impl::Load() {
+bool Impl::fn_8034172C() {
     m_project = fn_802B5504(fn_801E5F0C(), lbl_805ED7F8);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 project = fn_8036D598(m_project, 0);
         void *object = project.Get();
         void *empty = lbl_805EE114.Get();
         if (object != empty) {
-            if (fn_8003CEF8(&m_scenes, project, s_sceneNames, 3)) {
+            if (fn_8003CEF8(&m_scenes, project, lbl_80510E44, 3)) {
                 return true;
             }
         }
@@ -702,7 +702,7 @@ bool Impl::Load() {
     return false;
 }
 
-void Impl::StartStory() {
+void Impl::fn_803416C4() {
     fn_801E5858(fn_801E2128(), 5);
     StageSequence::Manager::fn_802CF1DC(1);
     lbl_80584720.m_storyMode = 1;
@@ -716,25 +716,25 @@ void Impl::fn_803413D0() {
         RCPtr<CNode> node;
         switch (m_scene) {
         case -1:
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Open", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
-            node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "bg");
+            fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003DA58("Open", 1);
+            fn_8003C8D8(&m_scenes, lbl_80510E44[0], true);
+            node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003CBEC().Get(), "bg");
             m_scene = 0;
             break;
         case 0:
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Close", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("Open", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[1], true);
-            node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), "bg");
+            fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003DA58("Close", 1);
+            fn_8003C8D8(&m_scenes, lbl_80510E44[0], true);
+            fn_8003CEAC(&m_scenes, lbl_80510E44[1])->fn_8003DA58("Open", 1);
+            fn_8003C8D8(&m_scenes, lbl_80510E44[1], true);
+            node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_80510E44[1])->fn_8003CBEC().Get(), "bg");
             m_scene = 1;
             break;
         case 1:
-            fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("Open", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[0], true);
-            node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(), "bg");
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("Close", 1);
-            fn_8003C8D8(&m_scenes, s_sceneNames[1], true);
+            fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003DA58("Open", 1);
+            fn_8003C8D8(&m_scenes, lbl_80510E44[0], true);
+            node = fn_803666B4(fn_8003CEAC(&m_scenes, lbl_80510E44[0])->fn_8003CBEC().Get(), "bg");
+            fn_8003CEAC(&m_scenes, lbl_80510E44[1])->fn_8003DA58("Close", 1);
+            fn_8003C8D8(&m_scenes, lbl_80510E44[1], true);
             m_scene = 0;
             break;
         }
@@ -816,7 +816,7 @@ void Impl::fn_80340EFC() {
     m_voiceWait = 0.0f;
 }
 
-void Impl::UpdateLines() {
+void Impl::fn_80340DA4() {
     float dt = lbl_8057D6A0.m_dt;
     Line *line = m_head;
     while (line != 0) {
@@ -853,7 +853,7 @@ void Impl::UpdateLines() {
     }
 }
 
-void Impl::DrawLines() {
+void Impl::fn_80340D10() {
     for (Line *line = m_head; line != 0; line = line->m_next) {
         float alpha = line->m_alpha;
         if (alpha > 0.0f) {
@@ -868,11 +868,11 @@ Phase::Phase() : m_impl(new Impl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_80341BD0();
 }
 
-bool Phase::Draw() {
-    return m_impl->Draw();
+bool Phase::vf_0x10() {
+    return m_impl->fn_8034182C();
 }
 
 } // namespace Synopsis
@@ -905,7 +905,7 @@ void PoolSynopsisVtables0(void **functor) {
 }
 
 void PoolSynopsisVtables1(RCPtr<CTexList> &texList, void **functor) {
-    texList.Set((CTexList *)0, Chao::CSD::RCDeleteTag());
+    texList.Set((CTexList *)0, Chao::CSD::UnkRCDeleteTag_8003F4BC());
     *functor = new RCPtr<CSceneList>::RCObject<CSceneList>::CFunctorBase;
 }
 
@@ -924,6 +924,6 @@ void PoolSynopsisVtables3(RCPtr<CScene> &scene, void **functor) {
  * Game/csdmScene.cpp (0x80366328) keeps, and the linker would keep this earlier copy once that
  * unit is linked from source (it did for csdLoader in wave 54). */
 void PoolSynopsisVtables4(RCPtr<CNode> &node) {
-    node.Set((CNode *)0, Chao::CSD::RCDeleteTag());
+    node.Set((CNode *)0, Chao::CSD::UnkRCDeleteTag_8003F4BC());
     boost::shared_ptr<AdvReal::AdvBase> phase;
 }

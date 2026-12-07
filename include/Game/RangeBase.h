@@ -30,7 +30,7 @@ class RangeBase {
 #endif
 
     /* Retail keeps it out of line: the weak_ptr assignment is an inline call of its own. */
-    void SetOwner(boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> owner) {
+    void fn_800C14A4(boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliBase> owner) {
         m_owner = owner;
     }
 
@@ -43,38 +43,38 @@ class RangeBase {
     void SetDebugColor(const UnkColor_8040D2D8 *color) {}
 
     /* The shape's rotation as Euler angles (slot 0x08). */
-    virtual Vec3f GetRotation() = 0;
+    virtual Vec3f vf_0x08() = 0;
     /* Half the shape's size along each axis (slot 0x0C). */
-    virtual RANGE_EXTENT GetExtent() = 0;
+    virtual RANGE_EXTENT vf_0x0C() = 0;
     /* The rotation the shape was given, and the order of its Euler angles (slots 0x10, 0x14). */
-    virtual const Vec3f *GetBaseRotation() = 0;
-    virtual s32 GetRotationOrder();
+    virtual const Vec3f *vf_0x10() = 0;
+    virtual s32 vf_0x14();
     /* The shape's size through the three pointers (slot 0x18; CharaColliBase::vf_0x1C). */
-    virtual void GetSize(float *x, float *y, float *z) = 0;
+    virtual void vf_0x18(float *x, float *y, float *z) = 0;
     /* Sets the shape's offset from its owner and moves it there (slot 0x1C), and sets its
      * rotation (slot 0x20). */
-    virtual void SetOffset(const Vec3f *offset) = 0;
-    virtual void SetBaseRotation(const Vec3f *rotation) = 0;
-    virtual void SetScale(const Vec3f *scale) = 0;
-    virtual void SetSize(float x, float y, float z) = 0;
+    virtual void vf_0x1C(const Vec3f *offset) = 0;
+    virtual void vf_0x20(const Vec3f *rotation) = 0;
+    virtual void vf_0x24(const Vec3f *scale) = 0;
+    virtual void vf_0x28(float x, float y, float z) = 0;
     virtual ~RangeBase() = 0;
     /* The tests behind CharaColliBase's slots 0x60 to 0x6C. */
     virtual bool vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) = 0;
     virtual bool vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) = 0;
     virtual bool vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF00 *result) = 0;
     virtual bool vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkColliContact_8001FF00 *result) = 0;
-    virtual void Reset();
-    virtual void DebugDraw();
+    virtual void vf_0x40();
+    virtual void vf_0x44();
     /* Whether the shape touches other, and the same with the contacts on either side. */
     virtual bool vf_0x48(RangeBase *other) = 0;
     virtual bool vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine,
                          UnkColliContact_8001FF00 *theirs) = 0;
     /* Moves the shape to position and rotation. */
-    virtual void Update(const Vec3f *position, const Vec3f *rotation, s32 arg) = 0;
+    virtual void vf_0x50(const Vec3f *position, const Vec3f *rotation, s32 arg) = 0;
     /* Makes the shape follow a bone's matrix (slot 0x54). */
-    virtual void SetMatrix(Mtx34f *matrix) = 0;
+    virtual void vf_0x54(Mtx34f *matrix) = 0;
     /* Recomputes the shape's bounds (slot 0x58), and its rotation flags (slot 0x5C). */
-    virtual void UpdateBounds() = 0;
+    virtual void vf_0x58() = 0;
     virtual void fn_80029178();
 
 #ifdef RANGE_UNIT

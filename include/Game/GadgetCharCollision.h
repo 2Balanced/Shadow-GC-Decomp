@@ -24,7 +24,7 @@ class UnkColliCallback_800F5980 {
   public:
 #ifdef GADGETCHARCOLLISION_IMPL
     /* Calls the function when one is set (name inferred). */
-    void CallIfSet(GadgetColliDetectArgs &args) const {
+    void fn_8015C004(GadgetColliDetectArgs &args) const {
         if (!m_function.empty()) {
             m_function(args);
         }

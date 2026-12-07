@@ -179,24 +179,24 @@ class GiantLantern : public Gadget {
   public:
     GiantLantern(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GiantLantern();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80236CB8(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80236A28(UnkPlacement_800C9CD0 *owner);
     /* Moves the flame and the positioned object along with the lantern. */
-    void UpdatePositions();
+    void fn_80236970();
     /* The callbacks of the collision's attack: being attacked, hitting something and the end of a
      * hit. */
-    void OnAttack(AttackCallbackParam &param);
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_802368A8(AttackCallbackParam &param);
+    void fn_8023684C(AttackCallbackParam &param);
+    void fn_80236848(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9E40;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -210,25 +210,25 @@ class GiantLantern : public Gadget {
 };
 SIZE_ASSERT(GiantLantern, 0x78);
 
-const char *GiantLantern::s_taskName = "GiantLantern";
+const char *GiantLantern::lbl_805E9E40 = "GiantLantern";
 
 GiantLantern::GiantLantern(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_flags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E9E40;
     m_flame.reset();
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new GiantLanternSetState);
     }
     m_state = dynamic_cast<GiantLanternSetState *>(owner->m_adapterState);
     m_chara = fn_8015CD90(0x4D, 4);
-    ReadPlacement(owner);
+    fn_80236A28(owner);
     m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x40100, 7, 0, &lbl_805E07A0, 30.0f);
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider).lock();
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 1, boost::bind(&GiantLantern::OnAttack, this, _1));
-            fn_80054DD0(attack.get(), 1, 0x401, 1.0f, boost::bind(&GiantLantern::OnHit, this, _1),
-                        boost::bind(&GiantLantern::OnAttackEnd, this, _1));
+            fn_80096B64(attack.get(), 1, boost::bind(&GiantLantern::fn_802368A8, this, _1));
+            fn_80054DD0(attack.get(), 1, 0x401, 1.0f, boost::bind(&GiantLantern::fn_8023684C, this, _1),
+                        boost::bind(&GiantLantern::fn_80236848, this, _1));
         }
     }
     if (m_state->m_flags.Test(0)) {
@@ -266,11 +266,11 @@ extern "C" void fn_80236D10(void) {}
 
 extern "C" void fn_80236D0C(void) {}
 
-void GiantLantern::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GiantLantern::fn_80236CB8(UnkPlacement_800C9CD0 *owner) {
     new GiantLantern(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GiantLantern::Behave(float dt) {
+void GiantLantern::vf_0x10(float dt) {
     if (m_flags.Test(0)) {
         if (m_flame.expired()) {
             m_flame = fn_80168C48(&m_chara->m_position, lbl_80583D28.Get(), 0x1E);
@@ -299,21 +299,21 @@ void GiantLantern::Behave(float dt) {
     }
 }
 
-void GiantLantern::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePositions();
+void GiantLantern::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80236A28(owner);
+    fn_80236970();
     if (m_collider.get() != 0) {
-        m_collider->Reset();
+        m_collider->vf_0x70();
     }
 }
 
-void GiantLantern::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GiantLantern::fn_80236A28(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
 }
 
-void GiantLantern::UpdatePositions() {
+void GiantLantern::fn_80236970() {
     if (!m_flame.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> flame = m_flame.lock();
         if (flame.get() != 0) {
@@ -326,7 +326,7 @@ void GiantLantern::UpdatePositions() {
     }
 }
 
-void GiantLantern::OnAttack(AttackCallbackParam &param) {
+void GiantLantern::fn_802368A8(AttackCallbackParam &param) {
     if (!m_state->m_flags.Test(0) && fn_8015D4E4(param)) {
         boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock();
         if (attacker.get() != 0 && (attacker->m_flags & 0x400)) {
@@ -338,7 +338,7 @@ void GiantLantern::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void GiantLantern::OnHit(AttackCallbackParam &param) {
+void GiantLantern::fn_8023684C(AttackCallbackParam &param) {
     /* The position of what was hit at 0x18, and the direction and speed of the hit at 0x34 and
      * 0x4C (meanings inferred; see Meteor.cpp). */
     fn_800091D0(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)),
@@ -350,8 +350,8 @@ void GiantLantern::OnHit(AttackCallbackParam &param) {
     param.m_damage = 1.0f;
 }
 
-void GiantLantern::OnAttackEnd(AttackCallbackParam &param) {}
+void GiantLantern::fn_80236848(AttackCallbackParam &param) {}
 
 GadgetClassDesc lbl_80547948 = {
-    "GiantLantern", fn_80236D10, fn_80236D0C, GiantLantern::Instantiate, 0, 0, 0xBC9, 1, 0, 10, 0,
+    "GiantLantern", fn_80236D10, fn_80236D0C, GiantLantern::fn_80236CB8, 0, 0, 0xBC9, 1, 0, 10, 0,
 };

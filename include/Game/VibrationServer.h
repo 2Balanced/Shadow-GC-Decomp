@@ -14,11 +14,11 @@ class Server {
     Server(int pad);
     virtual ~Server();
     /* Switches the motor for this frame (dt unused by ServerGC). */
-    virtual void Update(float dt) = 0;
+    virtual void vf_0x0C(float dt) = 0;
     /* Asks for a level of vibration this frame (the sum of two strengths). */
     virtual void fn_8034F01C(float level, float extra) = 0;
     /* Stops the motor. */
-    virtual void Stop() = 0;
+    virtual void vf_0x14() = 0;
 
     /* 0x4 */ s32 m_pad;
 };
@@ -30,9 +30,9 @@ class ServerGC : public Server {
   public:
     ServerGC(int pad);
     virtual ~ServerGC();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
     virtual void fn_8034F01C(float level, float extra);
-    virtual void Stop();
+    virtual void vf_0x14();
 
     /* 0x08 */ u32 m_flags; /* 0 level set, 1 stopping, 2 motor stopped, 3 on, 4 pulsing */
     /* 0x0C */ float m_level;

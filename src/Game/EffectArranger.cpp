@@ -49,7 +49,7 @@ inline void RunLaunchCommands(Effect::System::EffectArranger *arranger, float dt
         u32 opcode = exec->m_data[0];
         if (opcode != 0x11 && opcode != 0x12) {
             exec = exec->m_next;
-        } else if (!exec->Exec(dt)) {
+        } else if (!exec->vf_0x0C(dt)) {
             if (exec->m_prev != 0) {
                 exec->m_prev->m_next = exec->m_next;
             }
@@ -78,7 +78,7 @@ inline void RunOtherCommands(Effect::System::EffectArranger *arranger, float dt)
         u32 opcode = exec->m_data[0];
         if (opcode == 0x11 || opcode == 0x12) {
             exec = exec->m_next;
-        } else if (!exec->Exec(dt)) {
+        } else if (!exec->vf_0x0C(dt)) {
             if (exec->m_prev != 0) {
                 exec->m_prev->m_next = exec->m_next;
             }
@@ -150,7 +150,7 @@ EffectArranger::~EffectArranger() {
     }
 }
 
-void EffectArranger::ParseCommands() {
+void EffectArranger::fn_80426700() {
     fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (m_cursor != 0) {
         if (m_tail != 0 && dynamic_cast<EffCmdWaitExec *>(m_tail) != 0) {
@@ -254,7 +254,7 @@ void EffectArranger::ParseCommands() {
     }
 }
 
-void EffectArranger::Update(float dt) {
+void EffectArranger::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }
@@ -270,7 +270,7 @@ void EffectArranger::Update(float dt) {
             m_flags &= ~1;
             return;
         }
-        ParseCommands();
+        fn_80426700();
         if (!(m_state & 1)) {
             RunOtherCommands(this, dt);
         }
@@ -278,7 +278,7 @@ void EffectArranger::Update(float dt) {
             m_flags &= ~1;
             return;
         }
-        UpdateTransform(dt);
+        fn_80425C34(dt);
         RunLaunchCommands(this, dt);
         if (m_flags & 0x10) {
             EffectCommandExec *head = m_head;

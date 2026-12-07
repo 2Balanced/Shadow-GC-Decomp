@@ -112,13 +112,13 @@ extern "C" void fn_80293928(int gravity) {
         fn_800091EC(&direction, reinterpret_cast<Vec3f *>(lbl_8058436C.m_directions[lbl_805F0340->m_gravity]));
         boost::shared_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588).lock();
         if (player) {
-            player->PushCommand(new Player::SetGravityCommand(direction, 4));
+            player->vf_0x10(new Player::SetGravityCommand(direction, 4));
         }
         for (int i = 1; i < 14; i++) {
             boost::weak_ptr<CharInfo> npc = fn_8007488C(fn_8006F754(), i);
             if (!npc.expired()) {
                 boost::shared_ptr<CharInfo> chara = npc.lock();
-                chara->PushCommand(new Player::SetGravityCommand(direction, 4));
+                chara->vf_0x10(new Player::SetGravityCommand(direction, 4));
             }
         }
     }

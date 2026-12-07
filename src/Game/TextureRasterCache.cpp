@@ -59,11 +59,11 @@ class UnkRasterCache_802E0514 {
     ~UnkRasterCache_802E0514();
 
     /* Names inferred. */
-    UnkRasterEntry_802E0718 *Find(const char *name, UnkRasterEntry_802E0718 **previous);
-    void Release(RwTexture *texture);
-    void Add(RwTexture *texture);
+    UnkRasterEntry_802E0718 *fn_802E0980(const char *name, UnkRasterEntry_802E0718 **previous);
+    void fn_802E08D8(RwTexture *texture);
+    void fn_802E0718(RwTexture *texture);
 
-    static UnkRasterCache_802E0514 *s_instance;
+    static UnkRasterCache_802E0514 *lbl_805F06D4;
 
     /* 0x0 */ UnkRasterEntry_802E0718 *m_entries;
     /* 0x4 */ s32 m_count;
@@ -71,7 +71,7 @@ class UnkRasterCache_802E0514 {
 };
 SIZE_ASSERT(UnkRasterCache_802E0514, 0xC);
 
-UnkRasterEntry_802E0718 *UnkRasterCache_802E0514::Find(const char *name,
+UnkRasterEntry_802E0718 *UnkRasterCache_802E0514::fn_802E0980(const char *name,
                                                        UnkRasterEntry_802E0718 **previous) {
     u32 hash = HashName(name);
     UnkRasterEntry_802E0718 *entry = m_entries;
@@ -89,9 +89,9 @@ UnkRasterEntry_802E0718 *UnkRasterCache_802E0514::Find(const char *name,
     return 0;
 }
 
-void UnkRasterCache_802E0514::Release(RwTexture *texture) {
+void UnkRasterCache_802E0514::fn_802E08D8(RwTexture *texture) {
     UnkRasterEntry_802E0718 *previous;
-    UnkRasterEntry_802E0718 *entry = Find(texture->name, &previous);
+    UnkRasterEntry_802E0718 *entry = fn_802E0980(texture->name, &previous);
     if (entry != 0) {
         fn_8048CA00(texture, 0);
         if (--entry->m_refs <= 0) {
@@ -126,7 +126,7 @@ UnkRasterCache_802E0514::~UnkRasterCache_802E0514() {
     }
 }
 
-void UnkRasterCache_802E0514::Add(RwTexture *texture) {
+void UnkRasterCache_802E0514::fn_802E0718(RwTexture *texture) {
     const char *name = texture->name;
     UnkRasterEntry_802E0718 *last = 0;
     UnkRasterEntry_802E0718 *entry = m_entries;
@@ -163,13 +163,13 @@ void UnkRasterCache_802E0514::Add(RwTexture *texture) {
 /* The dictionary callbacks (names inferred). */
 // fn_802E06E0: add texture
 static RwTexture *fn_802E06E0(RwTexture *texture, void *cache) {
-    static_cast<UnkRasterCache_802E0514 *>(cache)->Add(texture);
+    static_cast<UnkRasterCache_802E0514 *>(cache)->fn_802E0718(texture);
     return texture;
 }
 
 // fn_802E06A8: release texture
 static RwTexture *fn_802E06A8(RwTexture *texture, void *cache) {
-    static_cast<UnkRasterCache_802E0514 *>(cache)->Release(texture);
+    static_cast<UnkRasterCache_802E0514 *>(cache)->fn_802E08D8(texture);
     return texture;
 }
 
@@ -192,7 +192,7 @@ extern "C" void fn_802E0600(RwTexDictionary *dict) {
 
 /* Releases texture (name of the function unknown). */
 extern "C" void fn_802E05CC(RwTexture *texture) {
-    fn_802E0514()->Release(texture);
+    fn_802E0514()->fn_802E08D8(texture);
 }
 
 /* The number of rasters the cache keeps (name of the function unknown). */
@@ -207,12 +207,12 @@ static UnkRasterCache_802E0514 *fn_802E0548() {
     return &s_cache;
 }
 
-UnkRasterCache_802E0514 *UnkRasterCache_802E0514::s_instance;
+UnkRasterCache_802E0514 *UnkRasterCache_802E0514::lbl_805F06D4;
 
 /* The cache (name of the function unknown). */
 extern "C" UnkRasterCache_802E0514 *fn_802E0514(void) {
-    if (UnkRasterCache_802E0514::s_instance == 0) {
-        UnkRasterCache_802E0514::s_instance = fn_802E0548();
+    if (UnkRasterCache_802E0514::lbl_805F06D4 == 0) {
+        UnkRasterCache_802E0514::lbl_805F06D4 = fn_802E0548();
     }
-    return UnkRasterCache_802E0514::s_instance;
+    return UnkRasterCache_802E0514::lbl_805F06D4;
 }

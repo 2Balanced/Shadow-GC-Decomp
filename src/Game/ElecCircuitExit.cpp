@@ -21,19 +21,19 @@ class ElecCircuitExit : public Gadget {
   public:
     ElecCircuitExit(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCircuitExit();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802C80A8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and switch id (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802C8104(UnkPlacement_800C9CD0 *owner);
     /* Refreshes the collision handle (name inferred). */
-    void UpdateCollision();
+    void fn_802C8158();
 
-    static const char *s_taskName;
+    static const char *lbl_805EC030;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -47,34 +47,34 @@ SIZE_ASSERT(ElecCircuitExit, 0x50);
 /* An exit's rotation (name inferred; nothing reads it). */
 static Vec3f lbl_80584590(0.5f * lbl_805FAD38, 0.0f, 0.0f);
 
-const char *ElecCircuitExit::s_taskName = "ElecCircuitExit";
+const char *ElecCircuitExit::lbl_805EC030 = "ElecCircuitExit";
 
 ElecCircuitExit::ElecCircuitExit(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805EC030;
     m_chara = fn_8015CB88(0x59, 4, "ElecCircuitExit");
-    ReadPlacement(m_owner);
+    fn_802C8104(m_owner);
 }
 
 ElecCircuitExit::~ElecCircuitExit() {}
 
-void ElecCircuitExit::Behave(float dt) {}
+void ElecCircuitExit::vf_0x10(float dt) {}
 
-void ElecCircuitExit::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCircuitExit::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802C8104(owner);
 }
 
 void ElecCircuitExit::fn_800CBC1C() {
-    UpdateCollision();
+    fn_802C8158();
 }
 
-void ElecCircuitExit::UpdateCollision() {
+void ElecCircuitExit::fn_802C8158() {
     if (m_handle.get() != 0) {
         fn_8015BE64(m_handle.get());
     }
 }
 
-void ElecCircuitExit::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuitExit::fn_802C8104(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
@@ -84,10 +84,10 @@ extern "C" void fn_802C8100(void) {}
 
 extern "C" void fn_802C80FC(void) {}
 
-void ElecCircuitExit::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuitExit::fn_802C80A8(UnkPlacement_800C9CD0 *owner) {
     new ElecCircuitExit(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80557B00 = {
-    "ELEC_EXIT", fn_802C8100, fn_802C80FC, ElecCircuitExit::Instantiate, 0, 0, 0x7EA, 1, 0, 10, 0,
+    "ELEC_EXIT", fn_802C8100, fn_802C80FC, ElecCircuitExit::fn_802C80A8, 0, 0, 0x7EA, 1, 0, 10, 0,
 };

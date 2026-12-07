@@ -54,7 +54,7 @@ class ControlLockon : public ControlWeaponBase {
 
     ControlLockon(ShadowWeapon *owner, const boost::shared_ptr<Weapon::WeaponBase> &weapon);
     virtual ~ControlLockon();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* 0x08 */ boost::shared_ptr<Weapon::WeaponLockonBase> m_lockon;
     /* 0x10 */ s32 m_state;
@@ -75,7 +75,7 @@ ControlLockon::~ControlLockon() {
     m_owner->fn_8023AC40();
 }
 
-void ControlLockon::Update(float dt) {
+void ControlLockon::vf_0x0C(float dt) {
     UnkRecord_80178B5C *record = fn_80178B5C(fn_80079808(), m_owner->m_player->field_0x54);
     switch (m_state) {
     case STATE_WAIT:

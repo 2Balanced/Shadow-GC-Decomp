@@ -38,7 +38,7 @@ inline float EnemyParaFunc::vfPara_0x20() {
 }
 
 /* The smaller of a and b (name inferred; weak copy 0x80181F18). */
-inline float Min(float a, float b) {
+inline float fn_80181F18(float a, float b) {
     return a < b ? a : b;
 }
 
@@ -53,10 +53,10 @@ class EnemyAIState_BkWingSmallAI_MoveOnPath : public TEnemyAIState {
   public:
     EnemyAIState_BkWingSmallAI_MoveOnPath();
     virtual ~EnemyAIState_BkWingSmallAI_MoveOnPath() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingSmallAI *m_ai;
 };
@@ -65,10 +65,10 @@ class EnemyAIState_BkWingSmallAI_Attack : public TEnemyAIState {
   public:
     EnemyAIState_BkWingSmallAI_Attack();
     virtual ~EnemyAIState_BkWingSmallAI_Attack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingSmallAI *m_ai;
 };
@@ -77,10 +77,10 @@ class EnemyAIState_BkWingSmallAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_BkWingSmallAI_Caution();
     virtual ~EnemyAIState_BkWingSmallAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkWingSmallAI *m_ai;
 };
@@ -92,19 +92,19 @@ static inline TEnemyAIState *GetCautionState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackState() {
+static inline TEnemyAIState *fn_801820B8() {
     static EnemyAIState_BkWingSmallAI_Attack s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetMoveOnPathState() {
+static inline TEnemyAIState *fn_801822B0() {
     static EnemyAIState_BkWingSmallAI_MoveOnPath s_state;
     return &s_state;
 }
 
 EnemyAIState_BkWingSmallAI_Caution::EnemyAIState_BkWingSmallAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_BkWingSmallAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingSmallAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     BkWingSmallAI *owner = dynamic_cast<BkWingSmallAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -113,7 +113,7 @@ void EnemyAIState_BkWingSmallAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWingSmallAI_Attack::EnemyAIState_BkWingSmallAI_Attack() : m_ai(0) {}
 
-void EnemyAIState_BkWingSmallAI_Attack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingSmallAI_Attack::vf_0x0C(EnemyBaseAI *ai) {
     BkWingSmallAI *owner = dynamic_cast<BkWingSmallAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -122,7 +122,7 @@ void EnemyAIState_BkWingSmallAI_Attack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkWingSmallAI_MoveOnPath::EnemyAIState_BkWingSmallAI_MoveOnPath() : m_ai(0) {}
 
-void EnemyAIState_BkWingSmallAI_MoveOnPath::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkWingSmallAI_MoveOnPath::vf_0x0C(EnemyBaseAI *ai) {
     BkWingSmallAI *owner = dynamic_cast<BkWingSmallAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -135,7 +135,7 @@ BkWingSmallAI::BkWingSmallAI() {
 
 void BkWingSmallAI::vfAI_0x3C() {
     if (m_wing->vf_0x238()) {
-        ChangeState(::GetMoveOnPathState());
+        ChangeState(::fn_801822B0());
     } else {
         fn_8019F944(&m_stateMachine, GetWaitFloatingState());
     }
@@ -145,21 +145,21 @@ void BkWingSmallAI::vfAI_0x44() {
     ChangeState(GetCautionState());
 }
 
-void EnemyAIState_BkWingSmallAI_Caution::Enter() {
+void EnemyAIState_BkWingSmallAI_Caution::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_wing->vfPara_0x54(), true);
     fn_8019A954(m_ai->m_enemy, 0x603F, 1);
 }
 
-void EnemyAIState_BkWingSmallAI_Caution::Update() {
+void EnemyAIState_BkWingSmallAI_Caution::vf_0x14() {
     fn_8019F2E0(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
-        m_ai->ChangeState(GetAttackState());
+        m_ai->ChangeState(fn_801820B8());
     }
 }
 
-void EnemyAIState_BkWingSmallAI_Caution::Exit() {}
+void EnemyAIState_BkWingSmallAI_Caution::vf_0x18() {}
 
-void EnemyAIState_BkWingSmallAI_Attack::Enter() {
+void EnemyAIState_BkWingSmallAI_Attack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_wing->vfPara_0x58(), true);
     fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8040CDD0(&(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f),
                                                            &(const Vec3f &)Vec3f(0.0f, 5.0f, 0.0f)));
@@ -168,11 +168,11 @@ void EnemyAIState_BkWingSmallAI_Attack::Enter() {
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkWingSmallAI_Attack::Update() {
+void EnemyAIState_BkWingSmallAI_Attack::vf_0x14() {
     float distance = fn_8019B24C(m_ai->m_enemy, &m_ai->m_enemy->field_0x6C);
     AssignVector(&m_ai->m_direction,
                  &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_ai->m_enemy->field_0x6C,
-                                                                 m_ai->m_enemy->GetPosition()));
+                                                                 m_ai->m_enemy->fn_8017C690()));
     switch (m_ai->m_step) {
     case 0:
         fn_8019F2E0(&m_ai->m_turn, &m_ai->m_direction);
@@ -189,7 +189,7 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
         }
         AddVector(fn_80181F0C(m_ai->m_enemy),
                   fn_800091A4(&(const Vec3f &)fn_8040CEE8(&m_ai->m_direction),
-                              Min(m_ai->m_wing->GetSpeed() * m_ai->fn_80181F28(), distance)));
+                              fn_80181F18(m_ai->m_wing->fn_8019166C() * m_ai->fn_80181F28(), distance)));
         break;
     case 1:
         if (fn_8019F2E0(&m_ai->m_turn, &m_ai->m_direction)) {
@@ -214,21 +214,21 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
         }
         AddVector(fn_80181F0C(m_ai->m_enemy),
                   fn_800091A4(&(const Vec3f &)fn_8040CEE8(&m_ai->m_direction),
-                              Min(m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->fn_80181F28(),
+                              fn_80181F18(m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->fn_80181F28(),
                                   distance)));
         break;
     }
 }
 
-void EnemyAIState_BkWingSmallAI_Attack::Exit() {}
+void EnemyAIState_BkWingSmallAI_Attack::vf_0x18() {}
 
-void EnemyAIState_BkWingSmallAI_MoveOnPath::Enter() {
+void EnemyAIState_BkWingSmallAI_MoveOnPath::vf_0x10() {
     m_ai->m_step = 0;
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     m_ai->m_flyer->SetMoveRate(1.0f);
 }
 
-void EnemyAIState_BkWingSmallAI_MoveOnPath::Update() {
+void EnemyAIState_BkWingSmallAI_MoveOnPath::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_flyer->fn_80193720()) {
@@ -240,4 +240,4 @@ void EnemyAIState_BkWingSmallAI_MoveOnPath::Update() {
     m_ai->m_flyer->fn_80193460(m_ai->fn_80181F28());
 }
 
-void EnemyAIState_BkWingSmallAI_MoveOnPath::Exit() {}
+void EnemyAIState_BkWingSmallAI_MoveOnPath::vf_0x18() {}

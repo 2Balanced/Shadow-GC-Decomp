@@ -25,7 +25,7 @@ class RingMission : public CountMission {
   public:
     RingMission(int id, int player, int target, int count);
     virtual ~RingMission();
-    virtual int GetType();
+    virtual int vf_0x0C();
     virtual void OnUpdate();
 };
 SIZE_ASSERT(RingMission, 0x9C);
@@ -42,7 +42,7 @@ void RingMission::OnUpdate() {
     }
 }
 
-int RingMission::GetType() {
+int RingMission::vf_0x0C() {
     return 7;
 }
 

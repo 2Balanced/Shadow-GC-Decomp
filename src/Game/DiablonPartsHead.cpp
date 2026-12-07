@@ -42,7 +42,7 @@ class Head : public ModelBase {
     virtual ~Head();
     virtual void Tick(float dt);
 
-    static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D82F0(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                   const Mtx34f *node, const Mtx34f *targetNode);
 
     /* 0x28 */ boost::weak_ptr<EffectElement> m_eyeEffect;
@@ -90,7 +90,7 @@ void Head::Tick(float dt) {
     m_target->fn_800CCE38(&position);
 }
 
-PartsBase *Head::Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *Head::fn_802D82F0(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                              const Mtx34f *node, const Mtx34f *targetNode) {
     return new Head(parent, owner, node, targetNode);
 }

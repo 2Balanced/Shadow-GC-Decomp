@@ -38,7 +38,7 @@ const std::type_info &MessageType() {
 /* The hint lists are 8-byte aligned in retail (alignment of the first one inferred from its
  * offset; the rest follow from their sizes). */
 // lbl_80507EF8: mission 1 hints
-const MessageInfo lbl_80507EF8[6] __attribute__((aligned(8))) = {
+const UnkMessageInfo_802ED8F0 lbl_80507EF8[6] __attribute__((aligned(8))) = {
 
     {0x2C7, 1, 0, 1, 0.0f, -1},
 
@@ -57,7 +57,7 @@ const MessageInfo lbl_80507EF8[6] __attribute__((aligned(8))) = {
 
 
 // lbl_80507F88: mission 12 hints
-const MessageInfo lbl_80507F88[6] = {
+const UnkMessageInfo_802ED8F0 lbl_80507F88[6] = {
 
     {0x2CD, 1, 0, 10, 0.0f, -1},
 
@@ -76,7 +76,7 @@ const MessageInfo lbl_80507F88[6] = {
 
 
 // lbl_80508018: mission 6 hints
-const MessageInfo lbl_80508018[2] = {
+const UnkMessageInfo_802ED8F0 lbl_80508018[2] = {
 
     {0x309, 0, 0, 0, 0.0f, -1},
 
@@ -87,7 +87,7 @@ const MessageInfo lbl_80508018[2] = {
 
 
 // lbl_80508048: mission 14 hints
-const MessageInfo lbl_80508048[27] = {
+const UnkMessageInfo_802ED8F0 lbl_80508048[27] = {
 
     {0x321, 1, 0, 1, 0.0f, -1},
 
@@ -148,7 +148,7 @@ const MessageInfo lbl_80508048[27] = {
 
 
 // lbl_805082D0: mission 13 hints
-const MessageInfo lbl_805082D0[11] = {
+const UnkMessageInfo_802ED8F0 lbl_805082D0[11] = {
 
     {0x336, 1, 0, 1, 0.0f, -1},
 
@@ -177,7 +177,7 @@ const MessageInfo lbl_805082D0[11] = {
 
 
 // lbl_805083D8: mission 4 hints
-const MessageInfo lbl_805083D8[5] = {
+const UnkMessageInfo_802ED8F0 lbl_805083D8[5] = {
 
     {0x350, 1, 0, 1, 0.0f, -1},
 
@@ -194,7 +194,7 @@ const MessageInfo lbl_805083D8[5] = {
 
 
 // lbl_80508450: mission 18 hints
-const MessageInfo lbl_80508450[9] = {
+const UnkMessageInfo_802ED8F0 lbl_80508450[9] = {
 
     {0x367, 1, 0, 1, 0.0f, 2},
 
@@ -219,7 +219,7 @@ const MessageInfo lbl_80508450[9] = {
 
 
 // lbl_80508528: mission 17 hints
-const MessageInfo lbl_80508528[9] = {
+const UnkMessageInfo_802ED8F0 lbl_80508528[9] = {
 
     {0x36E, 1, 0, 1, 0.0f, 2},
 
@@ -244,7 +244,7 @@ const MessageInfo lbl_80508528[9] = {
 
 
 // lbl_80508600: mission 3 hints
-const MessageInfo lbl_80508600[1] = {
+const UnkMessageInfo_802ED8F0 lbl_80508600[1] = {
 
     {0x389, 0, 0, 0, 0.0f, -1},
 
@@ -253,7 +253,7 @@ const MessageInfo lbl_80508600[1] = {
 
 
 // lbl_80508618: mission 20 hints
-const MessageInfo lbl_80508618[4] = {
+const UnkMessageInfo_802ED8F0 lbl_80508618[4] = {
 
     {0x3A9, 1, 0, 1, 0.0f, -1},
 
@@ -268,7 +268,7 @@ const MessageInfo lbl_80508618[4] = {
 
 
 // lbl_80508678: mission 19 hints
-const MessageInfo lbl_80508678[5] = {
+const UnkMessageInfo_802ED8F0 lbl_80508678[5] = {
 
     {0x3AE, 1, 1, 0, 0.25f, -1},
 
@@ -285,7 +285,7 @@ const MessageInfo lbl_80508678[5] = {
 
 
 // lbl_805086F0: mission 7 hints
-const MessageInfo lbl_805086F0[5] = {
+const UnkMessageInfo_802ED8F0 lbl_805086F0[5] = {
 
     {0x3D5, 1, 0, 1, 0.0f, -1},
 
@@ -302,7 +302,7 @@ const MessageInfo lbl_805086F0[5] = {
 
 
 // lbl_80508768: mission 10 hints
-const MessageInfo lbl_80508768[5] = {
+const UnkMessageInfo_802ED8F0 lbl_80508768[5] = {
 
     {0x405, 1, 0, 1, 0.0f, -1},
 
@@ -319,7 +319,7 @@ const MessageInfo lbl_80508768[5] = {
 
 
 // lbl_805087E0: mission 26 hints
-const MessageInfo lbl_805087E0[2] = {
+const UnkMessageInfo_802ED8F0 lbl_805087E0[2] = {
 
     {0x433, 0, 0, 0, 0.0f, -1},
 
@@ -330,7 +330,7 @@ const MessageInfo lbl_805087E0[2] = {
 
 
 // lbl_80508810: mission 16 hints
-const MessageInfo lbl_80508810[10] = {
+const UnkMessageInfo_802ED8F0 lbl_80508810[10] = {
 
     {0x44F, 1, 0, 1, 0.0f, -1},
 
@@ -357,7 +357,7 @@ const MessageInfo lbl_80508810[10] = {
 
 
 // lbl_80508900: mission 22 hints
-const MessageInfo lbl_80508900[4] = {
+const UnkMessageInfo_802ED8F0 lbl_80508900[4] = {
 
     {0x46F, 1, 0, 1, 0.0f, -1},
 
@@ -372,7 +372,7 @@ const MessageInfo lbl_80508900[4] = {
 
 
 // lbl_80508960: mission 28 hints
-const MessageInfo lbl_80508960[6] = {
+const UnkMessageInfo_802ED8F0 lbl_80508960[6] = {
 
     {0x496, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -391,7 +391,7 @@ const MessageInfo lbl_80508960[6] = {
 
 
 // lbl_805089F0: mission 27 hints
-const MessageInfo lbl_805089F0[7] = {
+const UnkMessageInfo_802ED8F0 lbl_805089F0[7] = {
 
     {0x49F, 1, 0, 1, 0.0f, 0},
 
@@ -412,7 +412,7 @@ const MessageInfo lbl_805089F0[7] = {
 
 
 // lbl_80508A98: mission 34 hints
-const MessageInfo lbl_80508A98[7] = {
+const UnkMessageInfo_802ED8F0 lbl_80508A98[7] = {
 
     {0x4DF, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -433,7 +433,7 @@ const MessageInfo lbl_80508A98[7] = {
 
 
 // lbl_80508B40: mission 33 hints
-const MessageInfo lbl_80508B40[6] = {
+const UnkMessageInfo_802ED8F0 lbl_80508B40[6] = {
 
     {0x4DF, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -452,7 +452,7 @@ const MessageInfo lbl_80508B40[6] = {
 
 
 // lbl_80508BD0: mission 23 hints
-const MessageInfo lbl_80508BD0[2] = {
+const UnkMessageInfo_802ED8F0 lbl_80508BD0[2] = {
 
     {0x4F5, 0, 0, 0, 0.0f, -1},
 
@@ -463,7 +463,7 @@ const MessageInfo lbl_80508BD0[2] = {
 
 
 // lbl_80508C00: mission 30 hints
-const MessageInfo lbl_80508C00[3] = {
+const UnkMessageInfo_802ED8F0 lbl_80508C00[3] = {
 
     {0x50A, 1, 0, 1, 0.0f, -1},
 
@@ -476,7 +476,7 @@ const MessageInfo lbl_80508C00[3] = {
 
 
 // lbl_80508C48: mission 32 hints
-const MessageInfo lbl_80508C48[5] = {
+const UnkMessageInfo_802ED8F0 lbl_80508C48[5] = {
 
     {0x522, 1, 0, 1, 0.0f, -1},
 
@@ -582,7 +582,7 @@ const MessageTableEntry lbl_80508CC0[41] = {
 
 
 // lbl_80508E08: mission 7 hints mode 5
-const MessageInfo lbl_80508E08[2] = {
+const UnkMessageInfo_802ED8F0 lbl_80508E08[2] = {
 
     {0x3D8, 1, 0, 1, 0.0f, -1},
 
@@ -682,7 +682,7 @@ const MessageTableEntry lbl_80508E38[41] = {
 
 /* A mission number's hints and how many there are. */
 // fn_802EEBF8: get message infos
-static const MessageInfo *fn_802EEBF8(int id) {
+static const UnkMessageInfo_802ED8F0 *fn_802EEBF8(int id) {
     if (id >= 0 && id < 41) {
         if (lbl_8057D6A0.m_gameMode == 5) {
             return lbl_80508E38[id].m_infos;
@@ -703,11 +703,11 @@ static int fn_802EEB9C(int id) {
     return 0;
 }
 
-Message::Message(const MessageInfo *info) : m_info(info) {}
+Message::Message(const UnkMessageInfo_802ED8F0 *info) : m_info(info) {}
 
 Message::~Message() {}
 
-void Message::Show(int player) {
+void Message::vf_0x0C(int player) {
     s32 branch = fn_801FAAC4(player);
     fn_801FAF00(fn_80109D64(), m_info->m_hintId, branch, 0, 0);
 }

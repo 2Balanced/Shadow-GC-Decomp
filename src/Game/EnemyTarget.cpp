@@ -68,7 +68,7 @@ struct UnkEnemy_8017D014 {
 };
 
 /* One target slot of the table the enemy passes (names inferred). */
-struct EnemyTargetEntry {
+struct UnkEnemyTargetEntry_80319B8C {
     /* 0x0 */ s32 part; /* negative: no target */
     /* 0x4 */ s32 flags;
 };
@@ -84,23 +84,23 @@ void fn_8040FB08(Vec3f *translation, const Mtx34f *matrix);
 
 class EnemyTarget {
   public:
-    EnemyTarget(UnkEnemy_8017D014 *enemy, const EnemyTargetEntry *entries);
+    EnemyTarget(UnkEnemy_8017D014 *enemy, const UnkEnemyTargetEntry_80319B8C *entries);
     ~EnemyTarget();
 
     /* Creates the targets of enemy (name inferred). */
-    static boost::shared_ptr<EnemyTarget> Instantiate(UnkEnemy_8017D014 *enemy,
-                                                 const EnemyTargetEntry *entries);
+    static boost::shared_ptr<EnemyTarget> fn_80319D4C(UnkEnemy_8017D014 *enemy,
+                                                 const UnkEnemyTargetEntry_80319B8C *entries);
 
     /* Moves the active targets to their model parts (name inferred). */
-    void Tick();
+    void fn_80319A3C();
     /* Activates and deactivates every target (names inferred). */
-    void TurnOn();
-    void TurnOff();
+    void fn_803199D0();
+    void fn_80319964();
     /* Target index, or none (name inferred). */
-    boost::shared_ptr<Target> GetTarget(int index);
+    boost::shared_ptr<Target> fn_80319918(int index);
 
     /* 0x00 */ UnkEnemy_8017D014 *m_enemy;
-    /* 0x04 */ const EnemyTargetEntry *m_entries;
+    /* 0x04 */ const UnkEnemyTargetEntry_80319B8C *m_entries;
     /* 0x08 */ boost::shared_ptr<Target> m_targets[2];
     /* 0x18 */ s32 m_count;
 };
@@ -119,14 +119,14 @@ template<> inline void checked_delete<EnemyTarget>(EnemyTarget *x) {
 }
 } // namespace boost
 
-boost::shared_ptr<EnemyTarget> EnemyTarget::Instantiate(UnkEnemy_8017D014 *enemy,
-                                                   const EnemyTargetEntry *entries) {
+boost::shared_ptr<EnemyTarget> EnemyTarget::fn_80319D4C(UnkEnemy_8017D014 *enemy,
+                                                   const UnkEnemyTargetEntry_80319B8C *entries) {
     boost::shared_ptr<EnemyTarget> target =
         boost::shared_ptr<EnemyTarget>(new EnemyTarget(enemy, entries));
     return target;
 }
 
-EnemyTarget::EnemyTarget(UnkEnemy_8017D014 *enemy, const EnemyTargetEntry *entries)
+EnemyTarget::EnemyTarget(UnkEnemy_8017D014 *enemy, const UnkEnemyTargetEntry_80319B8C *entries)
     : m_enemy(enemy), m_entries(entries) {
     m_count = 0;
     s32 kindFlag = 0;
@@ -157,7 +157,7 @@ EnemyTarget::~EnemyTarget() {
     }
 }
 
-void EnemyTarget::Tick() {
+void EnemyTarget::fn_80319A3C() {
     for (int i = 0; i < m_count; i++) {
         boost::shared_ptr<Target> target = m_targets[i];
         if (target.get() != 0 && target->IsActive()) {
@@ -172,7 +172,7 @@ void EnemyTarget::Tick() {
     }
 }
 
-void EnemyTarget::TurnOn() {
+void EnemyTarget::fn_803199D0() {
     for (int i = 0; i < m_count; i++) {
         if (m_targets[i].get() != 0) {
             m_targets[i]->Activate();
@@ -180,7 +180,7 @@ void EnemyTarget::TurnOn() {
     }
 }
 
-void EnemyTarget::TurnOff() {
+void EnemyTarget::fn_80319964() {
     for (int i = 0; i < m_count; i++) {
         if (m_targets[i].get() != 0) {
             m_targets[i]->Deactivate();
@@ -188,7 +188,7 @@ void EnemyTarget::TurnOff() {
     }
 }
 
-boost::shared_ptr<Target> EnemyTarget::GetTarget(int index) {
+boost::shared_ptr<Target> EnemyTarget::fn_80319918(int index) {
     if (index >= 0 && index < m_count) {
         return m_targets[index];
     }

@@ -90,7 +90,7 @@ SIZE_ASSERT(UnkDebrisParam_8015F0B8, 0x5C);
 struct UnkBulletType_8051DDC8 {
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ u32 field_0x4;
-    /* 0x08 */ void (*fire)(Weapon::ShotInfo *param);
+    /* 0x08 */ void (*fire)(Weapon::UnkShotInfo_80051D10 *param);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float field_0x10;
 };
@@ -197,30 +197,30 @@ class ArkCannon : public Gadget {
   public:
     ArkCannon(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ArkCannon();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80227D60(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80227858(UnkPlacement_800C9CD0 *owner);
     /* Shows the model of the type and registers OnAttack with its collision (name inferred). */
-    void SetupModel();
+    void fn_802275B0();
     /* Moves the model and the targets to the character info's place (name inferred). */
-    void UpdateTargets();
+    void fn_80227148();
     /* Whether the nearest character is within range (name inferred). */
-    bool IsEnemyInRange();
+    bool fn_80227080();
     /* Turns towards enemy; true once it points at it (name inferred). */
-    bool Aim(boost::shared_ptr<CharInfo> enemy, float dt);
+    bool fn_80226E30(boost::shared_ptr<CharInfo> enemy, float dt);
     /* Fires a shot at enemy from muzzle index (name inferred). */
-    void Fire(u32 index, boost::shared_ptr<CharInfo> enemy);
+    void fn_80226B94(u32 index, boost::shared_ptr<CharInfo> enemy);
     /* Enters state (name inferred). */
-    void SetState(int state);
+    void fn_80226AEC(int state);
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80226A18(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9AE0;
 
     /* Member names are inferred. */
     /* 0x30 */ ArkCannonParams m_params;
@@ -245,7 +245,7 @@ static const char *lbl_805E9AD8[] = {"A10000ARKCANNON_BRK.DFF", "A10000ARKCANNON
 /* The model node of each muzzle. */
 static const int lbl_804F164C[] = {2, 4, 5, 3};
 
-const char *ArkCannon::s_taskName = "ArkCannon";
+const char *ArkCannon::lbl_805E9AE0 = "ArkCannon";
 
 /* Converts the parameters' metres to world units (name inferred). */
 inline float MetresToUnits(float metres) {
@@ -261,17 +261,17 @@ static const float lbl_805EFE04 = MetresToUnits(0.75f);
 
 ArkCannon::ArkCannon(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0), m_hitFlags(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E9AE0;
     m_chara = fn_8015CD90(0x64, 4);
-    ReadPlacement(owner);
+    fn_80227858(owner);
     m_target = fn_801E7128(m_chara, 0xA400);
     m_sideTargets.reserve(kSideTargetCount);
     for (u32 i = 0; i < kSideTargetCount; i++) {
         m_sideTargets.push_back(fn_801E7128(m_chara, 0x8800));
     }
     m_model = fn_8015F800(1, "ARKCANNON.BIN");
-    SetupModel();
-    UpdateTargets();
+    fn_802275B0();
+    fn_80227148();
 }
 
 ArkCannon::~ArkCannon() {}
@@ -282,11 +282,11 @@ extern "C" void fn_80227DB8(void) {
 
 extern "C" void fn_80227DB4(void) {}
 
-void ArkCannon::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ArkCannon::fn_80227D60(UnkPlacement_800C9CD0 *owner) {
     new ArkCannon(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void ArkCannon::Behave(float dt) {
+void ArkCannon::vf_0x10(float dt) {
     if (m_hitFlags.Test(1)) {
         fn_80161A24(m_model.get(), m_params.type);
         fn_80162790(m_model.get());
@@ -320,18 +320,18 @@ void ArkCannon::Behave(float dt) {
 
     switch (m_state) {
     case 0:
-        if (IsEnemyInRange()) {
-            SetState(1);
+        if (fn_80227080()) {
+            fn_80226AEC(1);
         }
         break;
     case 1: {
         boost::shared_ptr<CharInfo> enemy = m_enemy.lock();
         if (enemy.get() != 0) {
-            if (Aim(enemy, dt)) {
-                SetState(2);
+            if (fn_80226E30(enemy, dt)) {
+                fn_80226AEC(2);
             }
         } else {
-            SetState(3);
+            fn_80226AEC(3);
         }
         break;
     }
@@ -339,10 +339,10 @@ void ArkCannon::Behave(float dt) {
         boost::shared_ptr<CharInfo> enemy = m_enemy.lock();
         if (enemy.get() != 0) {
             if (m_fireTime < 0.0f || fn_8000A950(m_fireTime)) {
-                Fire(m_shotCount, enemy);
+                fn_80226B94(m_shotCount, enemy);
                 m_shotCount++;
                 if (m_shotCount >= 4) {
-                    SetState(3);
+                    fn_80226AEC(3);
                 } else {
                     m_fireTime = 0.5f;
                 }
@@ -350,41 +350,41 @@ void ArkCannon::Behave(float dt) {
                 m_fireTime -= dt;
             }
         } else {
-            SetState(3);
+            fn_80226AEC(3);
         }
         break;
     }
     case 3:
-        if (IsEnemyInRange()) {
+        if (fn_80227080()) {
             if (m_restTime < 0.0f || fn_8000A950(m_restTime)) {
-                SetState(1);
+                fn_80226AEC(1);
             } else {
                 m_restTime -= dt;
             }
         } else {
-            SetState(0);
+            fn_80226AEC(0);
         }
         break;
     }
     m_model->fn_80162FB0(dt);
 }
 
-void ArkCannon::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ArkCannon::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     ArkCannonParams params = m_params;
 
-    ReadPlacement(owner);
+    fn_80227858(owner);
     if (m_params.type != params.type) {
         m_model->fn_80162804();
         m_model->fn_80161880();
-        SetupModel();
+        fn_802275B0();
     }
-    UpdateTargets();
+    fn_80227148();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.range);
 }
 
-void ArkCannon::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ArkCannon::fn_80227858(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -395,16 +395,16 @@ void ArkCannon::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_shotCount = 0;
 }
 
-void ArkCannon::SetupModel() {
+void ArkCannon::fn_802275B0() {
     m_model->fn_80162A68(m_params.type, 0);
     fn_80161FC8(m_model.get(), m_params.type, m_chara);
     boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), m_params.type).lock();
     if (collision.get() != 0) {
-        fn_80096B64(collision.get(), 1, boost::bind(&ArkCannon::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&ArkCannon::fn_80226A18, this, _1));
     }
 }
 
-void ArkCannon::UpdateTargets() {
+void ArkCannon::fn_80227148() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -427,7 +427,7 @@ void ArkCannon::UpdateTargets() {
     }
 }
 
-bool ArkCannon::IsEnemyInRange() {
+bool ArkCannon::fn_80227080() {
     boost::shared_ptr<CharInfo> enemy = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     if (enemy.get() != 0) {
         Vec3f offset;
@@ -443,7 +443,7 @@ bool ArkCannon::IsEnemyInRange() {
 
 /* Copy propagation off for Aim only (see the note at the top of the file). */
 #pragma opt_propagation off
-bool ArkCannon::Aim(boost::shared_ptr<CharInfo> enemy, float dt) {
+bool ArkCannon::fn_80226E30(boost::shared_ptr<CharInfo> enemy, float dt) {
     Vec3f up(0.0f, 1.0f, 0.0f);
     Vec3f front(0.0f, 0.0f, -1.0f);
     bool aimed = false;
@@ -493,12 +493,12 @@ bool ArkCannon::Aim(boost::shared_ptr<CharInfo> enemy, float dt) {
     fn_8040C148(&rotation, &(const Mtx34f &)fn_80049778(&axis, angle));
     fn_8040C148(&matrix, &(const Mtx34f &)fn_8001E044(&rotation, &matrix));
     fn_800494F8(&m_chara->m_rotation, &matrix);
-    UpdateTargets();
+    fn_80227148();
     return aimed;
 }
 
 #pragma opt_propagation reset
-void ArkCannon::Fire(u32 index, boost::shared_ptr<CharInfo> enemy) {
+void ArkCannon::fn_80226B94(u32 index, boost::shared_ptr<CharInfo> enemy) {
     Mtx34f muzzle;
 
     if (fn_80169EF0(&muzzle, m_model, 0, lbl_804F164C[index])) {
@@ -506,16 +506,16 @@ void ArkCannon::Fire(u32 index, boost::shared_ptr<CharInfo> enemy) {
         boost::shared_ptr<Player::PlayerBase> player =
             boost::static_pointer_cast<Player::PlayerBase>(enemy);
         if (GetPlayerTarget(player.get()) != 0) {
-            lockon->SetTarget(fn_80206574(GetPlayerTarget(player.get())));
+            lockon->fn_80061054(fn_80206574(GetPlayerTarget(player.get())));
             lockon->fn_80060F70();
-            Weapon::ShotInfo param(m_chara, lockon, 1, &muzzle, lbl_805E07A0);
+            Weapon::UnkShotInfo_80051D10 param(m_chara, lockon, 1, &muzzle, lbl_805E07A0);
             UnkBulletType_8051DDC8 *type = &lbl_8051DDC8;
             type->fire(&param);
         }
     }
 }
 
-void ArkCannon::SetState(int state) {
+void ArkCannon::fn_80226AEC(int state) {
     switch (state) {
     case 1:
         m_enemy = fn_800A8A7C(fn_80074194(), &m_chara->m_position);
@@ -532,7 +532,7 @@ void ArkCannon::SetState(int state) {
     m_state = state;
 }
 
-void ArkCannon::OnAttack(AttackCallbackParam &param) {
+void ArkCannon::fn_80226A18(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state != 4) {
         m_health -= param.m_damage;
@@ -555,5 +555,5 @@ static GadgetParamDesc lbl_80546624[] = {
 };
 
 GadgetClassDesc lbl_8054669C = {
-    "ARKCANNON", fn_80227DB8, fn_80227DB4, ArkCannon::Instantiate, 0, 0, 0x138E, 1, 0, 10, lbl_80546624,
+    "ARKCANNON", fn_80227DB8, fn_80227DB4, ArkCannon::fn_80227D60, 0, 0, 0x138E, 1, 0, 10, lbl_80546624,
 };

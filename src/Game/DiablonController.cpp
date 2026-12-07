@@ -32,23 +32,23 @@ namespace Desire {
 /* The desires (defined in Game/DiablonDesire<Name>.cpp); only their factories are used here. */
 class Move {
   public:
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_8031C074(const boost::shared_ptr<Diablon> &owner);
 };
 class Wipe {
   public:
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E8434(const boost::shared_ptr<Diablon> &owner);
 };
 class Beam {
   public:
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E73BC(const boost::shared_ptr<Diablon> &owner);
 };
 class Bomb {
   public:
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E798C(const boost::shared_ptr<Diablon> &owner);
 };
 class Event {
   public:
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E7E5C(const boost::shared_ptr<Diablon> &owner);
 };
 
 } // namespace Desire
@@ -63,10 +63,10 @@ class Controller : public Task {
 
         /* Adds the boss's desires to the manager (name inferred). */
         void fn_802D5BB8();
-        void Update(float dt);
+        void fn_802D5B38(float dt);
 
         /* 0x0 */ boost::shared_ptr<Diablon> m_owner;
-        /* 0x8 */ Boss::Desire::DesireManager m_desires;
+        /* 0x8 */ Boss::Desire::UnkDesireManager_803370C8 m_desires;
     };
 
     Controller(Task *parent, const boost::shared_ptr<Diablon> &owner);
@@ -102,7 +102,7 @@ namespace Boss {
 namespace Diablon {
 
 Controller::Impl::Impl(const boost::shared_ptr<Diablon> &owner) : m_owner(owner) {
-    m_desires.Init(5);
+    m_desires.fn_8033735C(5);
     fn_802D5BB8();
 }
 
@@ -110,22 +110,22 @@ Controller::Impl::~Impl() {}
 
 // fn_802D5BB8: add desires
 void Controller::Impl::fn_802D5BB8() {
-    m_desires.Set(0,
-                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Move::Instantiate(m_owner)));
-    m_desires.Set(1,
-                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Wipe::Instantiate(m_owner)));
-    m_desires.Set(2,
-                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Beam::Instantiate(m_owner)));
-    m_desires.Set(3,
-                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Bomb::Instantiate(m_owner)));
-    m_desires.Set(4,
-                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Event::Instantiate(m_owner)));
+    m_desires.fn_80337328(0,
+                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Move::fn_8031C074(m_owner)));
+    m_desires.fn_80337328(1,
+                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Wipe::fn_802E8434(m_owner)));
+    m_desires.fn_80337328(2,
+                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Beam::fn_802E73BC(m_owner)));
+    m_desires.fn_80337328(3,
+                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Bomb::fn_802E798C(m_owner)));
+    m_desires.fn_80337328(4,
+                boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Event::fn_802E7E5C(m_owner)));
 }
 
-void Controller::Impl::Update(float dt) {
+void Controller::Impl::fn_802D5B38(float dt) {
     m_desires.fn_80337300(0, m_owner->m_flags.Test(7));
     m_desires.fn_80337300(1, m_owner->m_flags.Test(8));
-    m_desires.Tick(dt);
+    m_desires.fn_803370C8(dt);
 }
 
 Controller::Controller(Task *parent, const boost::shared_ptr<Diablon> &owner)
@@ -142,7 +142,7 @@ void Controller::Tick(float dt) {
     /* CharInfo's word at 0x60 points to the character's frame time (meaning inferred). */
     float frameTime = **reinterpret_cast<float **>(m_impl->m_owner->field_0x60);
     if (!lbl_8057D6A0.m_paused) {
-        m_impl->Update(frameTime);
+        m_impl->fn_802D5B38(frameTime);
     }
 }
 

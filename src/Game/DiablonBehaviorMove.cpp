@@ -42,16 +42,16 @@ class Move : public BehaviorBase {
   public:
     Move(const boost::shared_ptr<Diablon> &owner);
     virtual ~Move();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
     /* How far the target lies along the boss's facing (name inferred). */
     float fn_8031BB70();
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_8031B9B8(const boost::shared_ptr<Diablon> &owner);
+    static void fn_8031B9B4(void *executer);
+    static void fn_8031B9B0(void *executer);
 
     /* 0x14 */ Vec3f m_target;
     /* 0x20 */ float m_direction; /* 1 forward, -1 backward */
@@ -63,7 +63,7 @@ Move::Move(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Move"
 
 Move::~Move() {}
 
-void Move::Begin(int previous, const InitializeArgs &args) {
+void Move::vf_0x0C(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(1);
     m_owner->m_flags.Set(3);
     m_owner->m_flags.Set(8);
@@ -78,7 +78,7 @@ void Move::Begin(int previous, const InitializeArgs &args) {
     m_state = 0;
 }
 
-void Move::End(int next) {
+void Move::vf_0x10(int next) {
     m_owner->m_flags.Reset(1);
     m_owner->m_flags.Reset(3);
     m_owner->m_flags.Reset(8);
@@ -127,18 +127,18 @@ float Move::fn_8031BB70() {
     return std::fabs(fn_8040CF90(&forward, &offset));
 }
 
-boost::shared_ptr<BehaviorBase> Move::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Move::fn_8031B9B8(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Move(owner));
 }
 
-void Move::Setup(void *executer) {}
+void Move::fn_8031B9B4(void *executer) {}
 
-void Move::Teardown(void *executer) {}
+void Move::fn_8031B9B0(void *executer) {}
 
 /* The behavior table's entry (0x80558CA8; name inferred). */
 // lbl_8050CCF0: move info
 extern const Info lbl_8050CCF0;
-const Info lbl_8050CCF0 = {Move::Instantiate, Move::Setup, Move::Teardown};
+const Info lbl_8050CCF0 = {Move::fn_8031B9B8, Move::fn_8031B9B4, Move::fn_8031B9B0};
 
 } // namespace Behavior
 } // namespace Diablon

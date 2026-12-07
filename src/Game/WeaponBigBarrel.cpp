@@ -43,7 +43,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804ACDBC[] = {
     {0x67, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804ACDC8[] = {
     {-1, 0x2328, 7, -1, 0, 0},
     {0x251C, -1, 0xA, 0x58, lbl_804ACDBC, 1},
     {0x251C, -1, 8, -1, 0, 0},
@@ -54,7 +54,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F1EC8[] = {0x2329, 0x2329};
 
 // lbl_804ACE28: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804ACE28 = {s_effects, 4, lbl_805F1EC8, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804ACE28 = {lbl_804ACDC8, 4, lbl_805F1EC8, 2};
 
 // lbl_804ACE38: item effects
 static const UnkWeaponEffect_80063428 lbl_804ACE38[] = {
@@ -81,8 +81,8 @@ class BigBarrel : public WeaponCannonBase {
     }
     virtual void vf_0x38();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_8005D4A4(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_8005D464();
 };
 SIZE_ASSERT(BigBarrel, 0x3C);
 
@@ -107,7 +107,7 @@ void BigBarrel::vf_0x38() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_8005D538() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x58, 0);
     fn_8006B50C(0x67, 0);
@@ -119,24 +119,24 @@ static void Initialize() {
     fn_8005B760(0x10);
 }
 
-static void Finalize() {
+static void fn_8005D500() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(0x10);
 }
 
-Weapon::WeaponBase *Weapon::BigBarrel::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::BigBarrel::fn_8005D4A4(const boost::weak_ptr<CharInfo> &owner) {
     return new BigBarrel(owner);
 }
 
-Weapon::Item *Weapon::BigBarrel::CreateItem() {
+Weapon::Item *Weapon::BigBarrel::fn_8005D464() {
     return new Item(&lbl_804ACE98);
 }
 
 UnkWeaponTaskInfo lbl_8051E710 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00E00400, 0, 0,
+    s_taskName, fn_8005D538, fn_8005D500, 0, 0, 0x80, 0x00E00400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051E734 = {
-    s_taskName, Weapon::BigBarrel::Instantiate, Weapon::BigBarrel::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::BigBarrel::fn_8005D4A4, Weapon::BigBarrel::fn_8005D464, 0, Span(1.0f), Span(5.0f),
     8, 1, 0x2003, 1.0f, 1.0f, 0x3F800000,
 };

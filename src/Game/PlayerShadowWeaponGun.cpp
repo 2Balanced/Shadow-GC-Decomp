@@ -104,7 +104,7 @@ class ControlGun : public ControlWeaponBase {
   public:
     ControlGun(ShadowWeapon *owner, const boost::shared_ptr<Weapon::WeaponBase> &weapon);
     virtual ~ControlGun();
-    virtual void Update(float dt);
+    virtual void vf_0x0C(float dt);
 
     /* Tells the locked-on target it is being attacked. */
     void AnnounceAttack();
@@ -126,7 +126,7 @@ ControlGun::ControlGun(ShadowWeapon *owner, const boost::shared_ptr<Weapon::Weap
     if (m_gun->field_0x18 == 6) {
         boost::shared_ptr<Weapon::WeaponLaserBase> laser =
             boost::static_pointer_cast<Weapon::WeaponLaserBase>(m_gun);
-        switch (laser->TypeId()) {
+        switch (laser->fn_8023B548()) {
         case 25:
         case 26:
             laser->fn_8023CDE8(HitFunction(boost::bind(&ControlGun::fn_8023C260, this, _1)));
@@ -152,7 +152,7 @@ ControlGun::~ControlGun() {
     }
 }
 
-void ControlGun::Update(float dt) {
+void ControlGun::vf_0x0C(float dt) {
     if (m_reload > 0.0f) {
         m_reload -= dt;
         if (m_reload <= 0.0f) {
@@ -171,12 +171,12 @@ void ControlGun::Update(float dt) {
         if (m_reload == 0.0f && !fn_8006CD78(m_owner->m_player->m_stateBits, 0x11) &&
             !fn_8006CD78(m_owner->m_player->m_stateBits, 0x12)) {
             AnnounceAttack();
-            if (m_owner->m_player->m_target && m_owner->m_player->m_target->HasTarget()) {
-                m_reload = m_gun->FireAt(
+            if (m_owner->m_player->m_target && m_owner->m_player->m_target->vf_0x14()) {
+                m_reload = m_gun->vf_0x34(
                     &m_owner->m_player->field_0x18,
-                    &(const Vec3f &)m_owner->m_player->m_target->GetTargetPosition());
+                    &(const Vec3f &)m_owner->m_player->m_target->vf_0x20());
             } else {
-                m_reload = m_gun->Fire(&m_owner->m_player->field_0x18);
+                m_reload = m_gun->vf_0x30(&m_owner->m_player->field_0x18);
             }
         }
         if (!m_owner->m_flags.Test(0) && !fn_8006CD78(m_owner->m_player->m_stateBits, 0x11) &&
@@ -206,11 +206,11 @@ void ControlGun::Update(float dt) {
 
 void ControlGun::AnnounceAttack() {
     if (m_owner->m_player->m_target) {
-        boost::weak_ptr<Target> target = m_owner->m_player->m_target->GetTarget();
+        boost::weak_ptr<Target> target = m_owner->m_player->m_target->vf_0x24();
         if (!target.expired()) {
             boost::weak_ptr<CharInfo> character = target.lock()->m_owner;
             if (!character.expired()) {
-                character.lock()->PushCommand(
+                character.lock()->vf_0x10(
                     new AnnounceAttackCommand(m_owner->m_player, 4, 4));
             }
         }

@@ -95,10 +95,10 @@ class Ring : public VacuumObject {
     virtual ~Ring();
     virtual void fn_80238180();
 
-    void Draw(RednerDrawArgs &args);
+    void fn_80238A98(RednerDrawArgs &args);
 
     /* Starts a ring at position and rotation flying to the command's vacuum, and a task for it. */
-    static void Start(VacuumCommand &command, const Vec3f &position,
+    static void fn_80239220(VacuumCommand &command, const Vec3f &position,
                       const Vec3f &rotation, bool reward);
 
     /* 0x08 */ boost::shared_ptr<Render> m_render;
@@ -107,7 +107,7 @@ class Ring : public VacuumObject {
 };
 SIZE_ASSERT(Ring, 0x18);
 
-void Ring::Start(VacuumCommand &command, const Vec3f &position,
+void Ring::fn_80239220(VacuumCommand &command, const Vec3f &position,
                  const Vec3f &rotation, bool reward) {
     boost::shared_ptr<VacuumObject> object =
         boost::shared_ptr<VacuumObject>(new Ring(command, reward));
@@ -119,7 +119,7 @@ void Ring::Start(VacuumCommand &command, const Vec3f &position,
 Ring::Ring(VacuumCommand &command, bool reward) : VacuumObject(0, command) {
     m_clump = fn_8001277C(fn_800122D4(), 0, 0x7C);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "VacuumRing");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Ring::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Ring::fn_80238A98, this, _1));
     m_reward = reward;
 }
 
@@ -136,7 +136,7 @@ void Ring::fn_80238180() {
     }
 }
 
-void Ring::Draw(RednerDrawArgs &args) {
+void Ring::fn_80238A98(RednerDrawArgs &args) {
     fn_80048390(fn_800289B0(), 5);
     UnkRenderer_800289B0 *renderer = fn_800289B0();
     fn_800482E0(renderer, renderer->field_0x456);
@@ -163,5 +163,5 @@ void Ring::Draw(RednerDrawArgs &args) {
  * Game/RegularRing.cpp). */
 extern "C" void fn_80238A78(VacuumCommand &command, const Vec3f &position,
                             const Vec3f &rotation, bool reward) {
-    Ring::Start(command, position, rotation, reward);
+    Ring::fn_80239220(command, position, rotation, reward);
 }

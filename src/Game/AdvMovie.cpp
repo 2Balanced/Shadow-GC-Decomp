@@ -55,9 +55,9 @@ class Player {
     Player();
 
     /* Starts the movie and waits for it to end; always returns 1 (name inferred). */
-    bool Draw();
+    bool fn_802D34A0();
     /* Moves on once the movie has ended; always returns 1 (name inferred). */
-    bool Tick();
+    bool fn_802D35AC();
 
     /* 0x0 */ s32 m_state; /* 0 starting, 1 playing, 2 done */
 };
@@ -91,14 +91,14 @@ Player::Player() {
     fn_802C839C(fn_801E5CA8(), 0);
 }
 
-bool Player::Tick() {
+bool Player::fn_802D35AC() {
     if (m_state == 2) {
         fn_802B7528(fn_801E5E00(), 1);
     }
     return 1;
 }
 
-bool Player::Draw() {
+bool Player::fn_802D34A0() {
     switch (m_state) {
     case 0:
         if (lbl_805EE0B0 != 0) {
@@ -137,7 +137,7 @@ class Phase : public AdvBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual bool Draw();
+    virtual bool vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<Player> m_player;
 };
@@ -148,11 +148,11 @@ Phase::Phase() : m_player(new Player) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_player->Tick();
+    return m_player->fn_802D35AC();
 }
 
-bool Phase::Draw() {
-    return m_player->Draw();
+bool Phase::vf_0x10() {
+    return m_player->fn_802D34A0();
 }
 
 } // namespace Movie

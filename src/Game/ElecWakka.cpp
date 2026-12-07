@@ -18,20 +18,20 @@ class ElecWakka : public Gadget {
   public:
     ElecWakka(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecWakka();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Spawns a ring on task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80231340(UnkPlacement_800C9CD0 *owner);
 
     /* Takes position and rotation from the placement record. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8023145C(UnkPlacement_800C9CD0 *owner);
     /* Moves the model to the gadget's position, turned about Y. */
-    void RebuildTransform();
+    void fn_802313EC();
     /* Advances the spin about Y by dt seconds. */
-    void Spin(float dt);
+    void fn_802313C4(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E9CA8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_model;
@@ -39,15 +39,15 @@ class ElecWakka : public Gadget {
 };
 SIZE_ASSERT(ElecWakka, 0x40);
 
-const char *ElecWakka::s_taskName = "ElecWakka";
+const char *ElecWakka::lbl_805E9CA8 = "ElecWakka";
 
 ElecWakka::ElecWakka(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9CA8;
     m_chara = fn_8015CB88(0x58, 4, "ElecWakka");
     m_model = new GadgetModelInfo(1, "WAKKA.BIN");
     m_model->fn_80162A68(0, 0);
-    ReadPlacement(m_owner);
-    RebuildTransform();
+    fn_8023145C(m_owner);
+    fn_802313EC();
 }
 
 ElecWakka::~ElecWakka() {
@@ -57,28 +57,28 @@ ElecWakka::~ElecWakka() {
     }
 }
 
-void ElecWakka::Behave(float dt) {
+void ElecWakka::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
-    Spin(dt);
-    RebuildTransform();
+    fn_802313C4(dt);
+    fn_802313EC();
 }
 
-void ElecWakka::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void ElecWakka::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8023145C(owner);
+    fn_802313EC();
     if (m_model != 0) {
         m_model->fn_80162EF4();
     }
 }
 
-void ElecWakka::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecWakka::fn_8023145C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
 }
 
-void ElecWakka::RebuildTransform() {
+void ElecWakka::fn_802313EC() {
     if (m_model != 0) {
         Mtx34f world;
         Mtx34f place;
@@ -95,7 +95,7 @@ inline float TurnsToRadians(float n) {
     return 2.0f * lbl_805FAD38 * n;
 }
 
-void ElecWakka::Spin(float dt) {
+void ElecWakka::fn_802313C4(float dt) {
     m_chara->m_rotation.y += dt * TurnsToRadians(0.5f);
 }
 
@@ -105,10 +105,10 @@ extern "C" void fn_80231398(void) {
 
 extern "C" void fn_80231394(void) {}
 
-void ElecWakka::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecWakka::fn_80231340(UnkPlacement_800C9CD0 *owner) {
     new ElecWakka(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_80547000 = {
-    "ELEC_WAKKA", fn_80231398, fn_80231394, ElecWakka::Instantiate, 0, 0, 0x7E5, 1, 0, 10, 0,
+    "ELEC_WAKKA", fn_80231398, fn_80231394, ElecWakka::fn_80231340, 0, 0, 0x7E5, 1, 0, 10, 0,
 };

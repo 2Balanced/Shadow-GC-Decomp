@@ -44,7 +44,7 @@ TimerMessageManage::TimerMessageManage(int id, int player, float time)
 
 TimerMessageManage::~TimerMessageManage() {}
 
-void TimerMessageManage::Update(float time) {
+void TimerMessageManage::fn_802EF224(float time) {
     while (m_next >= 0.0f || fn_8000A950(m_next)) {
         if (!(time <= m_next || fn_801C455C(time, m_next))) {
             break;
@@ -52,31 +52,31 @@ void TimerMessageManage::Update(float time) {
         int current = fn_8006D6A8()->m_currentPlayer;
         {
             boost::shared_ptr<TimerMessage> message = m_messages.back();
-            const MessageInfo *info = message->m_info;
+            const UnkMessageInfo_802ED8F0 *info = message->m_info;
             if (info->m_player == -1 && m_player == current) {
-                message->Show(m_player);
+                message->vf_0x0C(m_player);
             } else if (info->m_player == current) {
-                message->Show(info->m_player);
+                message->vf_0x0C(info->m_player);
             }
         }
         m_messages.pop_back();
-        UpdateNext();
+        fn_802EEC4C();
     }
 }
 
-void TimerMessageManage::Save() {
+void TimerMessageManage::vf_0x08() {
     m_saved.clear();
     for (std::vector<boost::shared_ptr<TimerMessage> >::iterator it = m_messages.begin(); it != m_messages.end(); ++it) {
         m_saved.push_back(boost::shared_ptr<TimerMessage>(*it));
     }
 }
 
-void TimerMessageManage::Restore() {
+void TimerMessageManage::vf_0x0C() {
     m_messages.clear();
     for (std::vector<boost::shared_ptr<TimerMessage> >::iterator it = m_saved.begin(); it != m_saved.end(); ++it) {
         m_messages.push_back(boost::shared_ptr<TimerMessage>(*it));
     }
-    UpdateNext();
+    fn_802EEC4C();
 }
 
 void TimerMessageManage::Reset() {
@@ -84,17 +84,17 @@ void TimerMessageManage::Reset() {
     m_saved.clear();
     if (m_infos != 0) {
         for (u32 i = 0; i < m_infoCount; i++) {
-            const MessageInfo *info = &m_infos[i];
+            const UnkMessageInfo_802ED8F0 *info = &m_infos[i];
             if (info->m_kind == 2) {
                 m_messages.push_back(boost::shared_ptr<TimerMessage>(new TimerMessage(info, m_time)));
             }
         }
         std::sort(m_messages.begin(), m_messages.end(), &fn_802EF60C);
-        UpdateNext();
+        fn_802EEC4C();
     }
 }
 
-void TimerMessageManage::UpdateNext() {
+void TimerMessageManage::fn_802EEC4C() {
     if (m_messages.empty()) {
         m_next = -1.0f;
     } else {

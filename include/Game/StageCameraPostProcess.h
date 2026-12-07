@@ -29,12 +29,12 @@ class StageCameraPostProcess : public Task {
     virtual ~StageCameraPostProcess();
     virtual void Tick(float dt);
     /* Makes everything opaque again and disables the task. */
-    void Reset();
+    void fn_801CCC7C();
     /* Makes a transparent character opaque again unless it is still in the way; true when it is to
      * be dropped from the list. */
-    bool Restore(boost::weak_ptr<CharInfo> hidden);
+    bool fn_801CC2FC(boost::weak_ptr<CharInfo> hidden);
 
-    static const char *s_taskName;
+    static const char *lbl_805E87A8;
 
     /* 0x28 */ StageCameraManager *m_manager;
     /* 0x2C */ bool m_enabled;

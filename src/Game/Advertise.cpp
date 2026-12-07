@@ -80,10 +80,10 @@ class Advertise : public GameSystem {
   public:
     Advertise();
     virtual ~Advertise();
-    virtual bool Initialize();
-    virtual int IsFinished();
-    virtual bool Finalize();
-    virtual void Abort();
+    virtual bool vf_0x0C();
+    virtual int vf_0x10();
+    virtual bool vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ AdvReal::AdvFolder *m_folder;
     /* 0x8 */ u8 m_aborted; /* set by Abort (name inferred) */
@@ -110,7 +110,7 @@ extern "C" UnkCard_801D3140 *fn_801D3140(void) {
     return lbl_805EF2C8;
 }
 
-bool Advertise::Initialize() {
+bool Advertise::vf_0x0C() {
     m_aborted = 0;
     fn_801D6340(fn_80053164(), -1, 0, 0);
     switch (lbl_8057D6A0.m_mode) {
@@ -125,11 +125,11 @@ bool Advertise::Initialize() {
     return true;
 }
 
-int Advertise::IsFinished() {
+int Advertise::vf_0x10() {
     return m_aborted ? 1 : 0;
 }
 
-bool Advertise::Finalize() {
+bool Advertise::vf_0x14() {
     if (m_folder != 0) {
         m_folder->m_flags |= 1;
     }
@@ -138,7 +138,7 @@ bool Advertise::Finalize() {
     return true;
 }
 
-void Advertise::Abort() {
+void Advertise::vf_0x18() {
     m_aborted = 1;
 }
 
@@ -146,7 +146,7 @@ void Advertise::Abort() {
 extern "C" bool fn_801D2FD4(void) {
     Advertise *advertise = dynamic_cast<Advertise *>(lbl_805EF9A8);
     if (advertise != 0) {
-        advertise->Abort();
+        advertise->vf_0x18();
         return true;
     }
     return false;

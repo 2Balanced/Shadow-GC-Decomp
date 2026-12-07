@@ -130,7 +130,7 @@ FlashbackAction::~FlashbackAction() {
     hints->m_altLayout = 0;
 }
 
-void FlashbackAction::Execute() {
+void FlashbackAction::vf_0x08() {
     switch (m_state) {
     case 0:
         if (fn_801723E0()->m_task == 0) {
@@ -149,7 +149,7 @@ void FlashbackAction::Execute() {
     case 1:
         if (fn_80177CB8()) {
             fn_8017430C(fn_801723E0(), m_entry->m_event);
-            lbl_80584720.m_flashbacks.Pop();
+            lbl_80584720.m_flashbacks.fn_803546D4();
             m_state = 0;
         }
         break;

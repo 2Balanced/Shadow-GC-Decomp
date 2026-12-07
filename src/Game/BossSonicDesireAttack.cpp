@@ -46,11 +46,11 @@ class Attack : public BossSonicDesireBase {
     Attack(const shared_ptr<BossSonicWork> &work) : BossSonicDesireBase(work, "Attack", 1) {}
     virtual ~Attack();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
     bool fn_8033A1CC();
 
-    static shared_ptr<BossSonicDesireBase> Instantiate(const shared_ptr<BossSonicWork> &work);
+    static shared_ptr<BossSonicDesireBase> fn_8033A000(const shared_ptr<BossSonicWork> &work);
 };
 SIZE_ASSERT(Attack, 0x1C);
 
@@ -63,9 +63,9 @@ void Attack::Tick(float dt) {
     }
 }
 
-void Attack::Begin() {
-    BossSonicDesireBase::Begin();
-    m_work->m_mode.Request(3);
+void Attack::vf_0x10() {
+    BossSonicDesireBase::vf_0x10();
+    m_work->m_mode.fn_8033A8DC(3);
     m_desire = 0.0f;
 }
 
@@ -94,7 +94,7 @@ bool Attack::fn_8033A1CC() {
     return true;
 }
 
-shared_ptr<BossSonicDesireBase> Attack::Instantiate(const shared_ptr<BossSonicWork> &work) {
+shared_ptr<BossSonicDesireBase> Attack::fn_8033A000(const shared_ptr<BossSonicWork> &work) {
     return shared_ptr<BossSonicDesireBase>(new Attack(work));
 }
 

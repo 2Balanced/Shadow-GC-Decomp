@@ -193,14 +193,14 @@ struct UnkCardSlot_8025D41C {
 };
 
 class UnkHintTarget_801FB180;
-class CharacterFileManager {
+class UnkCharacterFileManager_8027A9A8 {
   public:
     void fn_8027A9A8();
 };
 
 namespace Mission {
 /* The missions of the stage (Game/Mission.cpp). */
-class MissionManager;
+class UnkMissionManager_8016D89C;
 } // namespace Mission
 
 /* The hint manager (class name unknown; see Game/UnkHintManager.h). */
@@ -244,8 +244,8 @@ void fn_801E5828(UnkFlags_801E5810 *flags, int bit);
 void fn_801E5810(UnkFlags_801E5810 *flags, int bit);
 /* Saves the game (behaviour unknown). */
 void fn_8011BDA4(void);
-Mission::MissionManager *fn_8006D6A8(void);
-boost::weak_ptr<Mission::Mission> fn_800740E4(Mission::MissionManager *manager, int index);
+Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void);
+boost::weak_ptr<Mission::Mission> fn_800740E4(Mission::UnkMissionManager_8016D89C *manager, int index);
 UnkCharaList_80074194 *fn_80074194(void);
 void fn_800A8D48(UnkCharaList_80074194 *list);
 void fn_800A8CF4(UnkCharaList_80074194 *list);
@@ -274,7 +274,7 @@ s32 fn_800747E0(UnkCharManager_8006F754 *manager);
 void fn_80074CA8(UnkCharManager_8006F754 *manager);
 UnkStage_80177D14 *fn_80177D14(void);
 void fn_8017743C(UnkStage_80177D14 *stage);
-CharacterFileManager *fn_80078C88(void);
+UnkCharacterFileManager_8027A9A8 *fn_80078C88(void);
 UnkCard_801D3140 *fn_801D3140(void);
 s32 fn_8025D2C4(UnkCard_801D3140 *card, s32 id);
 bool fn_8025D41C(UnkCard_801D3140 *card, UnkCardSlot_8025D41C *slot, int arg2, int arg3);
@@ -304,10 +304,10 @@ GoalAction::GoalAction() {
     fn_800A8D48(fn_80074194());
     fn_800A8CF4(fn_80074194());
     fn_80203970(&lbl_8057D6A0.m_stageRecord, true);
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     fn_801D522C(fn_80053164());
-    Begin();
+    fn_802050A0();
     m_savedD1 = lbl_8057D6A0.field_0xD1;
     lbl_8057D6A0.field_0xD1 = 0;
     lbl_8057D6A0.m_stageRecord.field_0xD = 1;
@@ -325,7 +325,7 @@ GoalAction::~GoalAction() {
     fn_801D4C5C(fn_80053164());
 }
 
-void GoalAction::Execute() {
+void GoalAction::vf_0x08() {
     switch (m_state) {
     case 0: {
         if (fn_80044E10() != 1) {
@@ -592,7 +592,7 @@ void GoalAction::Execute() {
     m_prevTimer = m_timer;
 }
 
-void GoalAction::Begin() {
+void GoalAction::fn_802050A0() {
     static const RwRGBA s_white = {0xFF, 0xFF, 0xFF, 0xFF};
     fn_80204874(&s_white);
     fn_802051F8(3.0f);

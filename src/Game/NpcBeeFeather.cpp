@@ -32,11 +32,11 @@ class UnkFeather_8032D4C0 {
   public:
     UnkFeather_8032D4C0(const boost::shared_ptr<Npc> &npc);
     ~UnkFeather_8032D4C0();
-    void Tick(float dt);
+    void fn_8032D434(float dt);
     /* Creates the model (name inferred). */
-    void CreateModel();
+    void fn_8032D3D8();
     /* Places the model on the NPC's node and animates it (name inferred). */
-    void UpdateModel(float dt);
+    void fn_8032D324(float dt);
 
     /* 0x0 */ boost::shared_ptr<Npc> m_npc;
     /* 0x8 */ UnkWeaponModel_80063428 *m_model;
@@ -49,8 +49,8 @@ class Feather : public Task {
     virtual ~Feather();
     virtual void Tick(float dt);
     void fn_8032D1BC(s32 arg);
-    void Show();
-    void Hide();
+    void fn_8032D18C();
+    void fn_8032D15C();
 
     /* 0x28 */ boost::scoped_ptr<UnkFeather_8032D4C0> m_state;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */
@@ -83,19 +83,19 @@ static const UnkWeaponEffectSub_80063428 lbl_8050EA20[] = {
     {0xB, 0xE, 0x0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_8050EA2C[] = {
     {-1, -1, 3, 10, lbl_8050EA20, 1},
 };
 
 // lbl_8050EA44: effect set
-static const UnkWeaponEffectSet_80063428 lbl_8050EA44 = {s_effects, 1, 0, 0};
+static const UnkWeaponEffectSet_80063428 lbl_8050EA44 = {lbl_8050EA2C, 1, 0, 0};
 
 namespace Player {
 namespace Npc {
 namespace Bee {
 
 UnkFeather_8032D4C0::UnkFeather_8032D4C0(const boost::shared_ptr<Npc> &npc) : m_npc(npc), m_model(0) {
-    CreateModel();
+    fn_8032D3D8();
     m_node = fn_800AA760(((UnkNpcFields_8032D0FC *)m_npc.get())->m_skeleton, 0xC)->m_matrix;
 }
 
@@ -106,15 +106,15 @@ UnkFeather_8032D4C0::~UnkFeather_8032D4C0() {
     }
 }
 
-void UnkFeather_8032D4C0::Tick(float dt) {
-    UpdateModel(dt);
+void UnkFeather_8032D4C0::fn_8032D434(float dt) {
+    fn_8032D324(dt);
 }
 
-void UnkFeather_8032D4C0::CreateModel() {
+void UnkFeather_8032D4C0::fn_8032D3D8() {
     m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &lbl_8050EA44);
 }
 
-void UnkFeather_8032D4C0::UpdateModel(float dt) {
+void UnkFeather_8032D4C0::fn_8032D324(float dt) {
     if (m_model) {
         Mtx34f matrix;
         if (fn_80073908(m_npc.get()) < 1.0f) {
@@ -136,18 +136,18 @@ Feather::Feather(Task *parent, const boost::shared_ptr<Npc> &npc)
 Feather::~Feather() {}
 
 void Feather::Tick(float dt) {
-    m_state->Tick(dt);
+    m_state->fn_8032D434(dt);
 }
 
 void Feather::fn_8032D1BC(s32 arg) {}
 
-void Feather::Show() {
+void Feather::fn_8032D18C() {
     if (m_state->m_model) {
         m_state->m_model->fn_80063130();
     }
 }
 
-void Feather::Hide() {
+void Feather::fn_8032D15C() {
     if (m_state->m_model) {
         m_state->m_model->fn_80063154();
     }

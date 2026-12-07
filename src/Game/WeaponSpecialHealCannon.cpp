@@ -44,7 +44,7 @@ SIZE_ASSERT(HealCannon, 0x3C);
 } // namespace
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F7168[] = {
     {-1, 0x2328, 0x48, -1, 0, 0},
     {0x2328, -1, 0x4A, -1, 0, 0},
     {0x2328, -1, 0x49, -1, 0, 0},
@@ -54,7 +54,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7F48[] = {0x2329};
 
 // lbl_804F71B0: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F71B0 = {s_effects, 3, lbl_805F7F48, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804F71B0 = {lbl_804F7168, 3, lbl_805F7F48, 1};
 
 // lbl_804F71C0: item effects
 static const UnkWeaponEffect_80063428 lbl_804F71C0[] = {
@@ -91,7 +91,7 @@ void HealCannon::vf_0x38() {
     fn_801D54F4(fn_80053164(), 0xE02D, &position, 0, 1);
 }
 
-void WeaponSpecialHealCannon::Initialize() {
+void UnkWeaponSpecialHealCannon_80275984::Initialize() {
     fn_8006B50C(0x48, 0);
     fn_8006B50C(0x49, 0);
     fn_8006B50C(0x4A, 0);
@@ -99,31 +99,31 @@ void WeaponSpecialHealCannon::Initialize() {
     fn_8005B760(0x42);
 }
 
-void WeaponSpecialHealCannon::Finalize() {}
+void UnkWeaponSpecialHealCannon_80275984::Finalize() {}
 
 /* The records' callbacks (names inferred). */
-static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80275928(const boost::weak_ptr<CharInfo> &owner) {
     return new HealCannon(owner, 0x41, &lbl_804F71B0);
 }
 
-static Weapon::Item *CreateItem01() {
+static Weapon::Item *fn_802758E8() {
     return new Weapon::Item(&lbl_804F7208);
 }
 
-static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_8027588C(const boost::weak_ptr<CharInfo> &owner) {
     return new HealCannon(owner, 0x42, &lbl_804F71B0);
 }
 
-static Weapon::Item *CreateItem02() {
+static Weapon::Item *fn_8027584C() {
     return new Weapon::Item(&lbl_804F7208);
 }
 
 UnkWeaponTypeInfo lbl_8054D200 = {
-    lbl_805EAA68, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f),
+    lbl_805EAA68, fn_80275928, fn_802758E8, 0, Span(1.0f), Span(5.0f),
     0xA, 2, 0x2002, 1.0f, 1.0f, 0x3F800000,
 };
 
 UnkWeaponTypeInfo lbl_8054D230 = {
-    lbl_805EAA6C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f),
+    lbl_805EAA6C, fn_8027588C, fn_8027584C, 0, Span(1.0f), Span(5.0f),
     0x14, 2, 0x2002, 1.0f, 1.0f, 0x3F800000,
 };

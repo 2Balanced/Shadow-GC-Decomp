@@ -106,7 +106,7 @@ void fn_8040FA20(Mtx34f *matrix, const Vec3f *translation);
 void fn_800493C4(Vec3f *rotation, const Mtx34f *matrix);
 void fn_800494F8(Vec3f *rotation, const Mtx34f *matrix);
 
-/* Model helpers (see Monster.cpp, ArkCannon.cpp and Door.cpp). */
+/* UnkModel_801BAF44 helpers (see Monster.cpp, ArkCannon.cpp and Door.cpp). */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 void fn_80160A84(GadgetModelInfo *model, int arg1, int arg2);
 void fn_80160670(GadgetModelInfo *model, int motion);
@@ -145,8 +145,8 @@ boost::weak_ptr<EffectElement> fn_8015D794(const void *source, int id);
 void fn_80425E68(EffectElement *effect, const Mtx34f *matrix);
 
 /* Bullets (see BAGunShip.cpp): what a shot would hit within range, and firing it. */
-Weapon::Bullet::HitResult fn_80051AF0(int type, const Weapon::ShotInfo *shot, float range);
-void fn_80051C34(int type, const Weapon::ShotInfo *shot);
+Weapon::Bullet::HitResult fn_80051AF0(int type, const Weapon::UnkShotInfo_80051D10 *shot, float range);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *shot);
 
 /* Rumble (see Rocket.cpp and EggLastMech.cpp). */
 void fn_8034DB60(boost::weak_ptr<Vibration::RequestHandle> *handle);
@@ -214,26 +214,26 @@ class GunLift : public TVehicleBase {
   public:
     GunLift(int type, void *arg);
     virtual ~GunLift();
-    virtual void SetPlacement(const Vec3f *position, const Vec3f *rotation);
-    virtual void GetSeat(Vec3f *position, Vec3f *rotation);
-    virtual void Setup();
-    virtual void OnCommand(CharCommand *command);
-    virtual void Tick(float dt);
+    virtual void vf_0x30(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x34(Vec3f *position, Vec3f *rotation);
+    virtual void vf_0x38();
+    virtual void vf_0x3C(CharCommand *command);
+    virtual void vf_0x44(float dt);
     virtual void OnGetOn();
-    virtual void OnGetOff();
+    virtual void vf_0x4C();
     virtual bool vf_0x50();
     virtual bool vf_0x54();
 
     /* Sends the rider off (name inferred). */
-    void LetOff();
+    void fn_80316FAC();
     /* Finds the gun lift's path nearest position (name inferred). */
-    void FindPath(const Vec3f *position);
+    void fn_803166EC(const Vec3f *position);
     /* Moves along the path and places the models (name inferred). */
     void fn_8031641C(float dt);
     /* The camera mode's update handler (name inferred). */
-    void OnCameraUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_803161DC(CameraModeUser::UpdateEventArgs &args);
     /* The turret's and the gun's attack callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_803160F4(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x09C */ s32 m_type; /* 0 express, 1 local */
@@ -323,7 +323,7 @@ GunLift::~GunLift() {
     m_accelSound.fn_801D455C();
 }
 
-void GunLift::Setup() {
+void GunLift::vf_0x38() {
     m_fireTimer = 0.0f;
     m_speed = 0.0f;
     m_yaw = 0.0f;
@@ -352,14 +352,14 @@ void GunLift::Setup() {
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_80161428(m_turret.get(), 1).lock();
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 1, boost::bind(&GunLift::OnAttack, this, _1));
+            fn_80096B64(attack.get(), 1, boost::bind(&GunLift::fn_803160F4, this, _1));
             attack->field_0x55 = 0;
         }
     }
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_80161428(m_gun.get(), 2).lock();
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 1, boost::bind(&GunLift::OnAttack, this, _1));
+            fn_80096B64(attack.get(), 1, boost::bind(&GunLift::fn_803160F4, this, _1));
             attack->field_0x55 = 0;
         }
     }
@@ -379,15 +379,15 @@ void GunLift::Setup() {
     m_camera = fn_80009704(0, 0);
     fn_800A673C(&m_camera.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&GunLift::OnCameraUpdate, this, _1)));
+                    boost::bind(&GunLift::fn_803161DC, this, _1)));
 }
 
-void GunLift::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
-    FindPath(position);
+void GunLift::vf_0x30(const Vec3f *position, const Vec3f *rotation) {
+    fn_803166EC(position);
     fn_8031641C(0.0f);
 }
 
-void GunLift::GetSeat(Vec3f *position, Vec3f *rotation) {
+void GunLift::vf_0x34(Vec3f *position, Vec3f *rotation) {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -441,15 +441,15 @@ void GunLift::OnGetOn() {
     fn_801D54F4(fn_80053164(), 0x7637, m_gunInfo.get(), 0, 1);
 }
 
-void GunLift::LetOff() {
+void GunLift::fn_80316FAC() {
     boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
     if (rider.get() != 0) {
-        rider->PushCommand(new Player::StartJumpCommand(4));
+        rider->vf_0x10(new Player::StartJumpCommand(4));
     }
 }
 
-void GunLift::OnGetOff() {
-    TVehicleBase::OnGetOff();
+void GunLift::vf_0x4C() {
+    TVehicleBase::vf_0x4C();
     {
         boost::shared_ptr<EffectElement> sight = m_sight.lock();
         if (sight.get() != 0) {
@@ -490,7 +490,7 @@ void GunLift::OnGetOff() {
     fn_8034DB60(&m_vibration);
 }
 
-void GunLift::Tick(float dt) {
+void GunLift::vf_0x44(float dt) {
     if (fn_80014E34(&m_vehicleFlags, 0) && fn_800ABDCC(&m_path)) {
         if (m_state.Test(2)) {
             m_speed += m_spec->accel * dt;
@@ -547,7 +547,7 @@ void GunLift::Tick(float dt) {
 
         AssignVector(start, fn_8040B67C(&m_gunMatrix, &lbl_80584F38));
         AssignVector(direction, fn_8040B618(&m_gunMatrix, &direction));
-        Weapon::ShotInfo shot(fn_801B66EC(), false, start, direction, m_bodyInfo->field_0x18);
+        Weapon::UnkShotInfo_80051D10 shot(fn_801B66EC(), false, start, direction, m_bodyInfo->field_0x18);
         Weapon::Bullet::HitResult hit = fn_80051AF0(0x1C, &shot, 5.0f);
         if (hit.m_hit) {
             boost::shared_ptr<EffectElement> sight = m_sight.lock();
@@ -593,7 +593,7 @@ static u32 fn_8031675C(const UnkPathRecord_8001CDA0 *record) {
     return (record->flags >> 22) & 1;
 }
 
-void GunLift::FindPath(const Vec3f *position) {
+void GunLift::fn_803166EC(const Vec3f *position) {
     fn_8001CDA0(fn_8001B494(), &m_path, position, &lbl_805E07A0, 0, fn_8031675C, 0, 0.0f);
     if (fn_800ABDCC(&m_path)) {
         fn_80018304(&m_path);
@@ -645,7 +645,7 @@ void GunLift::fn_8031641C(float dt) {
     fn_8040B884(&m_gunMatrix, m_gunInfo->m_rotation.x);
     fn_8040B80C(&m_gunMatrix, m_gunInfo->m_rotation.z);
     m_gun->fn_801633DC(&m_gunMatrix);
-    TVehicleBase::SetPlacement(&m_turretInfo->m_position, &m_turretInfo->m_rotation);
+    TVehicleBase::vf_0x30(&m_turretInfo->m_position, &m_turretInfo->m_rotation);
 }
 
 /* Degrees to radians (name inferred). */
@@ -653,7 +653,7 @@ inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
-void GunLift::OnCommand(CharCommand *command) {
+void GunLift::vf_0x3C(CharCommand *command) {
     switch (command->TypeId()) {
     case 1: {
         AccelerateInputCommand *steer = static_cast<AccelerateInputCommand *>(command);
@@ -666,7 +666,7 @@ void GunLift::OnCommand(CharCommand *command) {
     case 0x15:
         switch (static_cast<ControlVehicleCommand *>(command)->m_action) {
         case 1:
-            LetOff();
+            fn_80316FAC();
             command->Flags() |= 2;
             break;
         case 6:
@@ -680,7 +680,7 @@ void GunLift::OnCommand(CharCommand *command) {
             command->Flags() |= 2;
             break;
         case 4:
-            LetOff();
+            fn_80316FAC();
             command->Flags() |= 2;
             break;
         case 2:
@@ -695,7 +695,7 @@ void GunLift::OnCommand(CharCommand *command) {
     }
 }
 
-void GunLift::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
+void GunLift::fn_803161DC(CameraModeUser::UpdateEventArgs &args) {
     if (m_camera.get() != 0) {
         Vec3f eye;
         Vec3f target;
@@ -710,13 +710,13 @@ void GunLift::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
     }
 }
 
-void GunLift::OnAttack(AttackCallbackParam &param) {
+void GunLift::fn_803160F4(AttackCallbackParam &param) {
     param.m_result = 5;
     if (fn_80014E34(&m_vehicleFlags, 0)) {
         param.m_result = 1;
         boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
         if (rider.get() != 0) {
-            rider->PushCommand(new DamageCommand(Vec3f(0.0f, 1.0f, 0.0f), 4, 1.0f));
+            rider->vf_0x10(new DamageCommand(Vec3f(0.0f, 1.0f, 0.0f), 4, 1.0f));
         }
         fn_80167448(m_turretParticles.get(), 0x1F5);
     }

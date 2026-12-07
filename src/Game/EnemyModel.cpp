@@ -147,13 +147,13 @@ class UnkModel_801A3E9C {
         Part();  /* 0x801A43D8 */
         ~Part(); /* 0x801A4390 */
 
-        void Load(int slot, int model);
-        void SetMatrix(const Mtx34f &matrix);
-        void Release();
-        void SetAlpha(float alpha);
-        void SetColor(float r, float g, float b, float a);
+        void fn_801A4298(int slot, int model);
+        void fn_801A41D8(const Mtx34f &matrix);
+        void fn_801A4144();
+        void fn_801A3FB0(float alpha);
+        void fn_801A3F90(float r, float g, float b, float a);
         void SetMotion(_stMtnPlayWork *motion);
-        void SetFade(const UnkClumpFade_80027D5C &fade);
+        void fn_801A3EAC(const UnkClumpFade_80027D5C &fade);
 
         /* The frame with hierarchy id id under the part's frame. */
         RwFrame *FindFrame(int id) {
@@ -212,7 +212,7 @@ class UnkModel_801A3E9C {
     UnkModel_801A3E9C();
     ~UnkModel_801A3E9C();
 
-    Part *GetPart(int index) {
+    Part *fn_801A366C(int index) {
         return &m_parts[index];
     }
 
@@ -224,7 +224,7 @@ SIZE_ASSERT(UnkModel_801A3E9C::Part, 0x44);
 
 extern "C" {
 /* Defined below. */
-void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable *table, _stMtnPlayWork *motion);
+void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const UnkEnemyMotionTable_801A7D90 *table, _stMtnPlayWork *motion);
 void fn_801A3B58(UnkModel_801A3E9C *model);
 }
 
@@ -232,10 +232,10 @@ UnkModel_801A3E9C::Part::Part()
     : m_clump(0), m_frame(0), m_updater(0), m_alpha(0.0f), m_baseArea(6), m_area(6) {}
 
 UnkModel_801A3E9C::Part::~Part() {
-    Release();
+    fn_801A4144();
 }
 
-void UnkModel_801A3E9C::Part::Load(int slot, int model) {
+void UnkModel_801A3E9C::Part::fn_801A4298(int slot, int model) {
     if (m_clump == 0) {
         void *data = fn_8001277C(fn_800122D4(), slot, model);
         if (data != 0) {
@@ -259,7 +259,7 @@ void UnkModel_801A3E9C::Part::Load(int slot, int model) {
     }
 }
 
-void UnkModel_801A3E9C::Part::SetMatrix(const Mtx34f &matrix) {
+void UnkModel_801A3E9C::Part::fn_801A41D8(const Mtx34f &matrix) {
     if (m_frame != 0) {
         RwMatrix modelling;
         modelling.right.x = matrix.values[0][0];
@@ -283,7 +283,7 @@ void UnkModel_801A3E9C::Part::SetMatrix(const Mtx34f &matrix) {
     }
 }
 
-void UnkModel_801A3E9C::Part::Release() {
+void UnkModel_801A3E9C::Part::fn_801A4144() {
     SafeDelete(m_updater);
     fn_80365958();
     if (m_clump != 0) {
@@ -295,7 +295,7 @@ void UnkModel_801A3E9C::Part::Release() {
 }
 
 /* Below an alpha of 1 the clump is drawn in area 10 (name inferred). */
-void UnkModel_801A3E9C::Part::SetAlpha(float alpha) {
+void UnkModel_801A3E9C::Part::fn_801A3FB0(float alpha) {
     if (m_clump != 0) {
         m_alpha = alpha;
         m_fade.m_color[3] = m_alpha;
@@ -320,7 +320,7 @@ void UnkModel_801A3E9C::Part::SetAlpha(float alpha) {
     }
 }
 
-void UnkModel_801A3E9C::Part::SetColor(float r, float g, float b, float a) {
+void UnkModel_801A3E9C::Part::fn_801A3F90(float r, float g, float b, float a) {
     if (m_clump != 0) {
         m_fade.m_color[3] = a;
         m_fade.m_color[0] = r;
@@ -338,7 +338,7 @@ void UnkModel_801A3E9C::Part::SetMotion(_stMtnPlayWork *motion) {
     }
 }
 
-void UnkModel_801A3E9C::Part::SetFade(const UnkClumpFade_80027D5C &fade) {
+void UnkModel_801A3E9C::Part::fn_801A3EAC(const UnkClumpFade_80027D5C &fade) {
     m_fade = fade;
 }
 
@@ -351,13 +351,13 @@ UnkModel_801A3E9C::~UnkModel_801A3E9C() {
 /* Loads a part for each entry of table from resource slot slot: the first is the body, which
  * follows motion; the others hang from the body's frame with the entry's hierarchy id, or follow
  * motion where the id is negative (name inferred). */
-extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable *table,
+extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const UnkEnemyMotionTable_801A7D90 *table,
                             _stMtnPlayWork *motion) {
     model->m_frameCount = table->count;
     model->m_parts.reset(new UnkModel_801A3E9C::Part[table->count]);
-    const EnemyMotionEntry *entries = table->entries;
+    const UnkEnemyMotionEntry_80195CE8 *entries = table->entries;
     for (int i = 0; i < table->count; i++) {
-        model->m_parts[i].Load(slot, entries[i].id);
+        model->m_parts[i].fn_801A4298(slot, entries[i].id);
     }
     if (motion != 0) {
         model->m_parts[0].SetMotion(motion);
@@ -367,7 +367,7 @@ extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotio
         if (id >= 0) {
             RwFrame *frame = model->m_parts[0].FindFrame(id);
             if (frame != 0) {
-                model->GetPart(i)->Attach(frame);
+                model->fn_801A366C(i)->Attach(frame);
             }
         } else if (motion != 0) {
             model->m_parts[i].SetMotion(motion);
@@ -379,8 +379,8 @@ extern "C" void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotio
 
 /* Loads the one part of model model from resource slot slot (name inferred). */
 extern "C" void fn_801A3CA4(UnkModel_801A3E9C *model, int slot, int id, _stMtnPlayWork *motion) {
-    EnemyMotionEntry entry = {id, -1};
-    EnemyMotionTable table;
+    UnkEnemyMotionEntry_80195CE8 entry = {id, -1};
+    UnkEnemyMotionTable_801A7D90 table;
     table.entries = &entry;
     table.count = 1;
     fn_801A3CE4(model, slot, &table, motion);
@@ -389,10 +389,10 @@ extern "C" void fn_801A3CA4(UnkModel_801A3E9C *model, int slot, int id, _stMtnPl
 /* Releases the parts (name inferred). */
 extern "C" void fn_801A3B58(UnkModel_801A3E9C *model) {
     for (int i = model->m_frameCount - 1; i >= 0; i--) {
-        SafeDelete(model->GetPart(i)->m_updater);
+        SafeDelete(model->fn_801A366C(i)->m_updater);
     }
     for (int i = model->m_frameCount - 1; i >= 0; i--) {
-        model->GetPart(i)->fn_80365958();
+        model->fn_801A366C(i)->fn_80365958();
     }
     model->m_frameCount = 0;
     model->m_parts.reset();
@@ -402,7 +402,7 @@ extern "C" void fn_801A3B58(UnkModel_801A3E9C *model) {
  * after the body (names inferred). */
 extern "C" void fn_801A3AFC(UnkModel_801A3E9C *model) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        RpClump *clump = model->GetPart(i)->m_clump;
+        RpClump *clump = model->fn_801A366C(i)->m_clump;
         if (clump != 0) {
             fn_80038F94(clump);
         }
@@ -411,7 +411,7 @@ extern "C" void fn_801A3AFC(UnkModel_801A3E9C *model) {
 
 extern "C" void fn_801A3AA0(UnkModel_801A3E9C *model) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        RpClump *clump = model->GetPart(i)->m_clump;
+        RpClump *clump = model->fn_801A366C(i)->m_clump;
         if (clump != 0) {
             fn_80038FC0(clump);
         }
@@ -420,7 +420,7 @@ extern "C" void fn_801A3AA0(UnkModel_801A3E9C *model) {
 
 extern "C" void fn_801A3A44(UnkModel_801A3E9C *model) {
     for (int i = 1; i < model->m_frameCount; i++) {
-        RpClump *clump = model->GetPart(i)->m_clump;
+        RpClump *clump = model->fn_801A366C(i)->m_clump;
         if (clump != 0) {
             fn_80038FC0(clump);
         }
@@ -430,53 +430,53 @@ extern "C" void fn_801A3A44(UnkModel_801A3E9C *model) {
 /* Sets the alpha, and the colour, of every part (names inferred). */
 extern "C" void fn_801A39E0(UnkModel_801A3E9C *model, float alpha) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        model->m_parts[i].SetAlpha(alpha);
+        model->m_parts[i].fn_801A3FB0(alpha);
     }
 }
 
 extern "C" void fn_801A395C(UnkModel_801A3E9C *model, float r, float g, float b, float a) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        model->m_parts[i].SetColor(r, g, b, a);
+        model->m_parts[i].fn_801A3F90(r, g, b, a);
     }
 }
 
 /* Brings every part up to date (names inferred). */
 extern "C" void fn_801A38E8(UnkModel_801A3E9C *model) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        model->GetPart(i)->Update();
+        model->fn_801A366C(i)->Update();
     }
 }
 
 extern "C" void fn_801A386C(UnkModel_801A3E9C *model, void *arg) {
     for (int i = 0; i < model->m_frameCount; i++) {
-        model->GetPart(i)->Update(arg);
+        model->fn_801A366C(i)->Update(arg);
     }
 }
 
 /* Hangs the body from parent, and takes it off its parent (names inferred). */
 extern "C" void fn_801A3814(UnkModel_801A3E9C *model, RwFrame *parent) {
     if (model->m_frameCount > 0) {
-        model->GetPart(0)->Attach(parent);
+        model->fn_801A366C(0)->Attach(parent);
     }
 }
 
 extern "C" void fn_801A37C8(UnkModel_801A3E9C *model) {
     if (model->m_frameCount > 0) {
-        model->GetPart(0)->fn_80365958();
+        model->fn_801A366C(0)->fn_80365958();
     }
 }
 
 /* The body's clump and frame (names inferred). */
 extern "C" RpClump *fn_801A378C(UnkModel_801A3E9C *model) {
     if (model->m_frameCount > 0) {
-        return model->GetPart(0)->m_clump;
+        return model->fn_801A366C(0)->m_clump;
     }
     return 0;
 }
 
 extern "C" RwFrame *fn_801A3750(UnkModel_801A3E9C *model) {
     if (model->m_frameCount > 0) {
-        return model->GetPart(0)->m_frame;
+        return model->fn_801A366C(0)->m_frame;
     }
     return 0;
 }
@@ -498,14 +498,14 @@ extern "C" void fn_801A367C(UnkModel_801A3E9C *model, const Vec3f *position, con
         fn_8040B848(&matrix, rotation->y);
         fn_8040B884(&matrix, rotation->x);
         fn_8040B80C(&matrix, rotation->z);
-        model->m_parts[0].SetMatrix(matrix);
+        model->m_parts[0].fn_801A41D8(matrix);
     }
 }
 
 /* The fade of part index (name inferred). */
 extern "C" UnkClumpFade_80027D5C *fn_801A3634(UnkModel_801A3E9C *model, int index) {
     if (index < model->m_frameCount) {
-        return &model->GetPart(index)->m_fade;
+        return &model->fn_801A366C(index)->m_fade;
     }
     return 0;
 }
@@ -514,9 +514,9 @@ extern "C" UnkClumpFade_80027D5C *fn_801A3634(UnkModel_801A3E9C *model, int inde
 extern "C" void fn_801A35AC(UnkModel_801A3E9C *model, const UnkClumpFade_80027D5C *fade, int index) {
     if (index == 0xFFFFFFFF) {
         for (int i = 0; i < model->m_frameCount; i++) {
-            model->m_parts[i].SetFade(*fade);
+            model->m_parts[i].fn_801A3EAC(*fade);
         }
     } else if (index < model->m_frameCount) {
-        model->m_parts[index].SetFade(*fade);
+        model->m_parts[index].fn_801A3EAC(*fade);
     }
 }

@@ -391,9 +391,9 @@ class Sound : public SoundBase {
     Sound(Task *parent, const boost::shared_ptr<PlayerBase> &player)
         : SoundBase(parent, player), m_count15(0), m_count16(0) {}
     virtual ~Sound();
-    virtual void PlaySound(s32 index, s32 arg);
-    virtual void StopVoice(s32 index);
-    virtual UnkSoundHandle_801D3DC8 PlayVoice(s32 index, s32 arg);
+    virtual void vf_0x10(s32 index, s32 arg);
+    virtual void vf_0x14(s32 index);
+    virtual UnkSoundHandle_801D3DC8 vf_0x18(s32 index, s32 arg);
 
     /* Count the plays of voices 15 and 16, which alternate (names inferred). */
     /* 0x38 */ s32 m_count15;
@@ -403,14 +403,14 @@ SIZE_ASSERT(Sound, 0x40);
 
 Sound::~Sound() {}
 
-void Sound::PlaySound(s32 index, s32 arg) {
+void Sound::vf_0x10(s32 index, s32 arg) {
     if (index == 1) {
-        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player->m_weapon->GetWeapon();
+        boost::shared_ptr<Weapon::WeaponBase> weapon = m_player->m_weapon->vf_0x18();
         boost::shared_ptr<Weapon::WeaponStickBase> stick =
             boost::dynamic_pointer_cast<Weapon::WeaponStickBase>(weapon);
         if (stick.get() != 0) {
             stick->vf_0x38(arg);
-            switch (stick->TypeId()) {
+            switch (stick->fn_8023B548()) {
             case 0x20:
                 fn_8034DF48(11, m_player->field_0x54);
                 break;
@@ -425,7 +425,7 @@ void Sound::PlaySound(s32 index, s32 arg) {
     }
 }
 
-void Sound::StopVoice(s32 index) {
+void Sound::vf_0x14(s32 index) {
     switch (index) {
     case 15:
         if (fn_8006CD78(m_player->m_stateBits, 0x24)) {
@@ -459,7 +459,7 @@ void Sound::StopVoice(s32 index) {
     }
 }
 
-UnkSoundHandle_801D3DC8 Sound::PlayVoice(s32 index, s32 arg) {
+UnkSoundHandle_801D3DC8 Sound::vf_0x18(s32 index, s32 arg) {
     return fn_802DBC8C(this, &lbl_805F8FF0, index, arg);
 }
 

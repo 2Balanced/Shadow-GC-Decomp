@@ -130,20 +130,20 @@ class HomingAttack : public Behavior {
     HomingAttack(const boost::shared_ptr<PlayerBase> &player);
     virtual ~HomingAttack();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
-    virtual void Update(float dt);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_80084E14(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80084E10();
 
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80085344(AttackCallbackParam &param);
     void AnnounceAttack();
-    void Steer(float dt);
-    void OnCollision(CollisionEventArgs &args);
+    void fn_80084EB0(float dt);
+    void fn_80084E5C(CollisionEventArgs &args);
 
-    static const char *s_name;
+    static const char *lbl_805E42A8;
 
     /* 0x1C */ s32 m_state; /* 0 flying, 1 fall, 2 jump off, 3 jump off the target */
     /* 0x20 */ boost::weak_ptr<Target> m_target;
@@ -152,10 +152,10 @@ class HomingAttack : public Behavior {
 };
 SIZE_ASSERT(HomingAttack, 0x30);
 
-const char *HomingAttack::s_name = "HomingAttack";
+const char *HomingAttack::lbl_805E42A8 = "HomingAttack";
 
 HomingAttack::HomingAttack(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 8) {}
+    : Behavior(player, lbl_805E42A8, 8) {}
 
 HomingAttack::~HomingAttack() {}
 
@@ -169,7 +169,7 @@ bool HomingAttack::vf_0x0C(int prevId, const InitializeArgs &args) {
 }
 #pragma opt_propagation reset
 
-void HomingAttack::Enter(int prevId, const InitializeArgs &args) {
+void HomingAttack::vf_0x10(int prevId, const InitializeArgs &args) {
     m_target = dynamic_cast<const InitializeArgsHomingAttack *>(&args)->m_target;
     AnnounceAttack();
     m_turnRate = 8.0f;
@@ -177,23 +177,23 @@ void HomingAttack::Enter(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x38);
     m_player.get()->m_motion->vf_0x10(0xC, 0.0f);
     PlayerCollisionEventCallback(m_player.get()) =
-        CollisionEventCallback(boost::bind(&HomingAttack::OnCollision, this, _1));
-    m_player.get()->m_sound->StopVoice(5);
+        CollisionEventCallback(boost::bind(&HomingAttack::fn_80084E5C, this, _1));
+    m_player.get()->m_sound->vf_0x14(5);
     fn_800A2D54(reinterpret_cast<void *>(m_player.get()->field_0x23C), 5.0f);
     fn_80076CA8(m_player.get()->m_stateBits, 0x31);
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
     fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 7);
     fn_800778DC(reinterpret_cast<void *>(m_player.get()->field_0x234),
-                AttackCallback(boost::bind(&HomingAttack::OnAttack, this, _1)));
+                AttackCallback(boost::bind(&HomingAttack::fn_80085344, this, _1)));
     m_state = 0;
     m_time = 0.0f;
 }
 
-void HomingAttack::Leave(int nextId) {
+void HomingAttack::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 6);
     fn_80076CC8(m_player.get()->m_stateBits, 0x31);
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
-    PlayerCollisionEventCallback(m_player.get()).Clear();
+    PlayerCollisionEventCallback(m_player.get()).fn_800858B0();
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
     if (nextId != 9) {
         fn_80076CC8(m_player.get()->m_stateBits, 0x35);
@@ -202,7 +202,7 @@ void HomingAttack::Leave(int nextId) {
     fn_800778B8(reinterpret_cast<void *>(m_player.get()->field_0x234));
 }
 
-void HomingAttack::Update(float dt) {
+void HomingAttack::vf_0x1C(float dt) {
     switch (m_state) {
     case 1:
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
@@ -229,7 +229,7 @@ void HomingAttack::Update(float dt) {
             fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
             return;
         }
-        Steer(dt);
+        fn_80084EB0(dt);
         Vec3f front;
         fn_800091EC(&front, &(const Vec3f &)fn_800796DC(m_player.get()));
         AddVector(m_player->field_0x24, fn_800091A4(&front, 1000.0f));
@@ -241,7 +241,7 @@ void HomingAttack::Update(float dt) {
     }
 }
 
-void HomingAttack::OnAttack(AttackCallbackParam &param) {
+void HomingAttack::fn_80085344(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> contact = ContactOf(param).lock();
     if (*reinterpret_cast<s32 *>(contact->field_0x3C) == 2) {
         boost::shared_ptr<Target> target = m_target.lock();
@@ -276,13 +276,13 @@ void HomingAttack::AnnounceAttack() {
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> owner = m_target.lock()->m_owner.lock();
         if (owner.get() != 0) {
-            owner->PushCommand(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(m_player), 0, 4));
+            owner->vf_0x10(new AnnounceAttackCommand(boost::weak_ptr<CharInfo>(m_player), 0, 4));
         }
     }
 }
 
 /* Turns the player's frame towards the target by the turn rate (name inferred). */
-void HomingAttack::Steer(float dt) {
+void HomingAttack::fn_80084EB0(float dt) {
     Vec3f toTarget;
     fn_800091EC(&toTarget, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)Subtract(
                                &(const Vec3f &)m_target.lock()->GetPosition(m_player.get()),
@@ -313,21 +313,21 @@ void HomingAttack::Steer(float dt) {
     m_player->m_rotation = fn_80093D34(&m_player, &forward, &upAxis);
 }
 
-void HomingAttack::OnCollision(CollisionEventArgs &args) {
+void HomingAttack::fn_80084E5C(CollisionEventArgs &args) {
     if (!fn_800C3ED4(fn_80021B08(), args.m_contact) && m_state == 0) {
         m_state = 1;
     }
 }
 
-Behavior *HomingAttack::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *HomingAttack::fn_80084E14(const boost::shared_ptr<PlayerBase> &player) {
     return new HomingAttack(player);
 }
 
-void HomingAttack::Release() {}
+void HomingAttack::fn_80084E10() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds HomingAttack by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B03E0 = {
-    Player::Behavior::HomingAttack::Create, Player::Behavior::HomingAttack::Release, 0};
+    Player::Behavior::HomingAttack::fn_80084E14, Player::Behavior::HomingAttack::fn_80084E10, 0};

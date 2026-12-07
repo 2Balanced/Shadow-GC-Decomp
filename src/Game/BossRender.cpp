@@ -143,7 +143,7 @@ class BossRender::Impl {
             delete m_fade;
         }
     }
-    void Update(float dt);
+    void fn_8017A8E8(float dt);
 
     /* 0x0 */ RpClump *m_clump;
     /* 0x4 */ RwFrame *m_frame;
@@ -180,7 +180,7 @@ BossRender::Impl::Impl(BossVarParam *param) : m_clump(0), m_frame(0), m_fade(0),
     m_param->m_fade = m_fade;
 }
 
-void BossRender::Impl::Update(float dt) {
+void BossRender::Impl::fn_8017A8E8(float dt) {
     if (!m_param->m_motion && m_frame) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -240,5 +240,5 @@ BossRender::BossRender(Task *parent, BossVarParam *param) : Task(parent), m_impl
 BossRender::~BossRender() {}
 
 void BossRender::Tick(float dt) {
-    m_impl->Update(lbl_8057D6A0.m_frameTime);
+    m_impl->fn_8017A8E8(lbl_8057D6A0.m_frameTime);
 }

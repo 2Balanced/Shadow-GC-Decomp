@@ -230,23 +230,23 @@ class BreakableOrnament : public Gadget {
   public:
     BreakableOrnament(Task *parent, UnkPlacement_800C9CD0 *owner, const char *fileName);
     virtual ~BreakableOrnament();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool HasEnded();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x1C();
 
     /* Copies the owner's position, rotation, parameter and flags (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800E477C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_800E46F0();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800E4574(AttackCallbackParam &param);
     /* Spawns the entry's debris and plays its break sound (name inferred). */
-    void Break();
+    void fn_800E43A4();
     /* Shows the entry's broken model and plays its motion and sound; false when the entry has
      * none (name inferred). */
-    bool ShowBroken();
+    bool fn_800E40C8();
 
-    static const char *s_taskName;
+    static const char *lbl_805E51D0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -265,12 +265,12 @@ class BreakableOrnament : public Gadget {
 };
 SIZE_ASSERT(BreakableOrnament, 0x88);
 
-const char *BreakableOrnament::s_taskName = "BreakableOrnament";
+const char *BreakableOrnament::lbl_805E51D0 = "BreakableOrnament";
 
 BreakableOrnament::BreakableOrnament(Task *parent, UnkPlacement_800C9CD0 *owner,
                                      const char *fileName)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E51D0;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x76, 4);
     m_shownModel = m_params.model;
@@ -309,11 +309,11 @@ BreakableOrnament::BreakableOrnament(Task *parent, UnkPlacement_800C9CD0 *owner,
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&BreakableOrnament::OnAttack, this, _1));
+                AttackCallback(boost::bind(&BreakableOrnament::fn_800E4574, this, _1));
         }
     }
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800E477C(m_owner);
+    fn_800E46F0();
     SetTaskName(this, fn_801626D8(m_model.get()));
     m_hitPoints = fn_802085FC(m_entry.get());
     fn_8015FC20(m_model.get(), -1.0f);
@@ -323,7 +323,7 @@ BreakableOrnament::~BreakableOrnament() {
     m_sound.fn_801D455C();
 }
 
-void BreakableOrnament::Behave(float dt) {
+void BreakableOrnament::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -389,10 +389,10 @@ void BreakableOrnament::Behave(float dt) {
         }
         break;
     case 2:
-        Break();
+        fn_800E43A4();
         m_particle.reset();
         m_sound.fn_801D455C();
-        if (!ShowBroken()) {
+        if (!fn_800E40C8()) {
             fn_8015A794(this);
             m_flags |= 1;
         }
@@ -423,14 +423,14 @@ void BreakableOrnament::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_800E46F0();
 }
 
-void BreakableOrnament::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BreakableOrnament::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int model = m_params.model;
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_800E477C(owner);
+    fn_800E46F0();
     if (m_model.get() != 0) {
         if (m_params.model != model) {
             m_particle.reset();
@@ -464,7 +464,7 @@ void BreakableOrnament::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                     collision->field_0x54 = 0;
                     collision->field_0x55 = 1;
                     collision->m_attackCallback =
-                        AttackCallback(boost::bind(&BreakableOrnament::OnAttack, this, _1));
+                        AttackCallback(boost::bind(&BreakableOrnament::fn_800E4574, this, _1));
                 }
             }
             m_hitPoints = fn_802085FC(m_entry.get());
@@ -474,7 +474,7 @@ void BreakableOrnament::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void BreakableOrnament::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void BreakableOrnament::fn_800E477C(UnkPlacement_800C9CD0 *owner) {
     u32 flags;
     s32 id;
 
@@ -497,7 +497,7 @@ void BreakableOrnament::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_bits.Reset(3);
 }
 
-void BreakableOrnament::RebuildTransform() {
+void BreakableOrnament::fn_800E46F0() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -510,7 +510,7 @@ void BreakableOrnament::RebuildTransform() {
     }
 }
 
-void BreakableOrnament::OnAttack(AttackCallbackParam &param) {
+void BreakableOrnament::fn_800E4574(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock()) {
             if (attack->m_flags & 2) {
@@ -538,7 +538,7 @@ void BreakableOrnament::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void BreakableOrnament::Break() {
+void BreakableOrnament::fn_800E43A4() {
     void *record = lbl_8057D6A0 + 0xA8;
     if (fn_802039E8(record) && !fn_802039C8(record)) {
         return;
@@ -577,19 +577,19 @@ void BreakableOrnament::Break() {
     }
 }
 
-bool BreakableOrnament::ShowBroken() {
+bool BreakableOrnament::fn_800E40C8() {
     if (m_entry.get() != 0 && fn_802087A0(m_entry.get()) != 0) {
         m_model->fn_80161880();
         m_model->fn_801604FC();
         m_model->fn_80162804();
         fn_801629D8(m_model.get(), fn_802087A0(m_entry.get()), 1);
-        RebuildTransform();
+        fn_800E46F0();
         if (m_model->fn_80160BA0(fn_802087A0(m_entry.get()))) {
             m_model->fn_8015FF60();
             fn_80161AB8(m_model.get(), fn_80208784(m_entry.get()), m_chara,
                         fn_802087A0(m_entry.get()));
             fn_801609F8(m_model.get(), fn_802087A0(m_entry.get()));
-            RebuildTransform();
+            fn_800E46F0();
             m_state = 3;
         } else if (fn_80208784(m_entry.get()) != 0) {
             m_model->fn_80161F08(fn_80208784(m_entry.get()), m_chara);
@@ -619,7 +619,7 @@ bool BreakableOrnament::ShowBroken() {
     return false;
 }
 
-bool BreakableOrnament::HasEnded() {
+bool BreakableOrnament::vf_0x1C() {
     if (fn_8015A858(this)) {
         m_flags |= 1;
         return true;

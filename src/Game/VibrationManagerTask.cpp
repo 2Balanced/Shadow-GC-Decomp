@@ -83,15 +83,15 @@ class UnkVibrationManager_80177F38 {
   public:
     UnkVibrationManager_80177F38();
     ~UnkVibrationManager_80177F38();
-    void Update(float dt);
+    void fn_8034B2CC(float dt);
     u32 fn_8034B280(int player);
     boost::shared_ptr<ManagerUnit> &fn_8034B25C(int pad);
     bool fn_8034B214(int player);
-    void AddRequest(float duration, boost::shared_ptr<RequestHandle> handle, int pad, int kind,
-                    const Pattern *pattern, int mode, int arg7);
+    void fn_8034AAA4(float duration, boost::shared_ptr<RequestHandle> handle, int pad, int kind,
+                    const UnkPattern_8034A6E4 *pattern, int mode, int arg7);
     // fn_8034A6E4: add request with pos
     void fn_8034A6E4(float duration, boost::shared_ptr<RequestHandle> handle, int pad, int kind,
-                           const Pattern *pattern, const Vec3f *position, int mode, int arg8);
+                           const UnkPattern_8034A6E4 *pattern, const Vec3f *position, int mode, int arg8);
 
     /* 0x00 */ s32 m_state;       /* 1 while a stage's players have their pads */
     /* 0x04 */ s32 m_playerCount; /* 1 or 2 */
@@ -115,7 +115,7 @@ ManagerTask::ManagerTask(Task *parent) : Task(parent) {
 ManagerTask::~ManagerTask() {}
 
 void ManagerTask::Tick(float dt) {
-    fn_80177F38()->Update(dt);
+    fn_80177F38()->fn_8034B2CC(dt);
 }
 
 } // namespace Vibration
@@ -140,7 +140,7 @@ UnkVibrationManager_80177F38::~UnkVibrationManager_80177F38() {
 extern "C" void fn_8034B4F4(UnkVibrationManager_80177F38 *manager) {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = manager->m_units.begin();
          it != manager->m_units.end(); ++it) {
-        (*it)->Reset();
+        (*it)->fn_8034C7EC();
     }
 }
 
@@ -155,7 +155,7 @@ extern "C" void fn_8034B454(UnkVibrationManager_80177F38 *manager) {
         manager->m_playerCount = 1;
     }
     for (int i = 0; i < manager->m_playerCount; i++) {
-        manager->fn_8034B25C(fn_80051734()->m_playerPads[i])->SetPlayer(i);
+        manager->fn_8034B25C(fn_80051734()->m_playerPads[i])->fn_8034C7BC(i);
     }
     manager->m_state = 1;
 }
@@ -164,7 +164,7 @@ extern "C" void fn_8034B454(UnkVibrationManager_80177F38 *manager) {
 extern "C" void fn_8034B3E4(UnkVibrationManager_80177F38 *manager) {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = manager->m_units.begin();
          it != manager->m_units.end(); ++it) {
-        (*it)->SetPlayer(-1);
+        (*it)->fn_8034C7BC(-1);
     }
     fn_8034B390(manager);
     manager->m_state = 0;
@@ -175,14 +175,14 @@ extern "C" void fn_8034B3E4(UnkVibrationManager_80177F38 *manager) {
 extern "C" void fn_8034B390(UnkVibrationManager_80177F38 *manager) {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = manager->m_units.begin();
          it != manager->m_units.end(); ++it) {
-        (*it)->Stop();
+        (*it)->fn_8034C708();
     }
 }
 
-void UnkVibrationManager_80177F38::Update(float dt) {
+void UnkVibrationManager_80177F38::fn_8034B2CC(float dt) {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = m_units.begin(); it != m_units.end();
          ++it) {
-        (*it)->Update(dt, m_state);
+        (*it)->fn_8034C7C8(dt, m_state);
     }
 }
 
@@ -215,17 +215,17 @@ bool UnkVibrationManager_80177F38::fn_8034B214(int player) {
 
 /* Plays pattern on the pad of player (-2: every pad) (name inferred). */
 extern "C" boost::weak_ptr<RequestHandle> fn_8034B0A8(UnkVibrationManager_80177F38 *manager, int kind,
-                                                      const Pattern *pattern, int mode, int arg4, int player,
+                                                      const UnkPattern_8034A6E4 *pattern, int mode, int arg4, int player,
                                                       float duration) {
     boost::shared_ptr<RequestHandle> handle;
     if (manager->fn_8034B214(player)) {
         handle = boost::shared_ptr<RequestHandle>(new RequestHandle);
         if (player == -2) {
             for (int i = 0; i < manager->m_playerCount; i++) {
-                manager->AddRequest(duration, handle, manager->fn_8034B280(i), kind, pattern, mode, arg4);
+                manager->fn_8034AAA4(duration, handle, manager->fn_8034B280(i), kind, pattern, mode, arg4);
             }
         } else {
-            manager->AddRequest(duration, handle, manager->fn_8034B280(player), kind, pattern, mode, arg4);
+            manager->fn_8034AAA4(duration, handle, manager->fn_8034B280(player), kind, pattern, mode, arg4);
         }
     }
     return handle;
@@ -233,7 +233,7 @@ extern "C" boost::weak_ptr<RequestHandle> fn_8034B0A8(UnkVibrationManager_80177F
 
 /* The same at a position (only while the players have their pads) (name inferred). */
 extern "C" boost::weak_ptr<RequestHandle> fn_8034AF24(UnkVibrationManager_80177F38 *manager, int kind,
-                                                      const Pattern *pattern, const Vec3f *position, int mode,
+                                                      const UnkPattern_8034A6E4 *pattern, const Vec3f *position, int mode,
                                                       int arg5, int player, float duration) {
     boost::shared_ptr<RequestHandle> handle;
     if (manager->fn_8034B214(player) && manager->m_state == 1) {
@@ -260,21 +260,21 @@ boost::weak_ptr<RequestHandle> VibrationHandleOrderAnchor() {
     return handle;
 }
 
-void UnkVibrationManager_80177F38::AddRequest(float duration, boost::shared_ptr<RequestHandle> handle, int pad,
-                                              int kind, const Pattern *pattern, int mode, int arg7) {
+void UnkVibrationManager_80177F38::fn_8034AAA4(float duration, boost::shared_ptr<RequestHandle> handle, int pad,
+                                              int kind, const UnkPattern_8034A6E4 *pattern, int mode, int arg7) {
     boost::shared_ptr<Request> request =
         boost::shared_ptr<Request>(new Request(duration, handle, pad, 0, kind, pattern, mode, arg7));
-    fn_8034B25C(pad)->Add(request);
-    handle->Add(request);
+    fn_8034B25C(pad)->fn_8034C774(request);
+    handle->fn_8034E31C(request);
 }
 
 void UnkVibrationManager_80177F38::fn_8034A6E4(float duration, boost::shared_ptr<RequestHandle> handle,
-                                                     int pad, int kind, const Pattern *pattern,
+                                                     int pad, int kind, const UnkPattern_8034A6E4 *pattern,
                                                      const Vec3f *position, int mode, int arg8) {
     boost::shared_ptr<Request> request = boost::shared_ptr<Request>(
         new RequestWithPos(duration, handle, pad, kind, pattern, position, mode, arg8));
-    fn_8034B25C(pad)->Add(request);
-    handle->Add(request);
+    fn_8034B25C(pad)->fn_8034C774(request);
+    handle->fn_8034E31C(request);
 }
 
 /* Stops the requests of a handle (name inferred). */
@@ -283,7 +283,7 @@ extern "C" void fn_8034A418(UnkVibrationManager_80177F38 *manager, boost::shared
          it != handle->m_requests.end(); ++it) {
         if (!it->expired()) {
             boost::shared_ptr<Request> request = it->lock();
-            manager->fn_8034B25C(request->m_pad)->Remove(request);
+            manager->fn_8034B25C(request->m_pad)->fn_8034C72C(request);
         }
     }
 }

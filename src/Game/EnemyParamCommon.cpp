@@ -190,7 +190,7 @@ static const EnemyHitBone *lbl_8053AA40[15] = {
 };
 
 /* A motion by enemy type (EnemyBaseAI plays it; name inferred). */
-static const u16 s_motions[15] = {48, 3, 0, 12, 0, 22, 6, 5, 8, 0, 0, 5, 22, 8, 1};
+static const u16 lbl_804CC7D0[15] = {48, 3, 0, 12, 0, 22, 6, 5, 8, 0, 0, 5, 22, 8, 1};
 
 EnemyParamCommon::EnemyParamCommon() {
     field_0x8 = reinterpret_cast<int>(&lbl_805F5810);
@@ -303,5 +303,5 @@ extern "C" u16 fn_801A61E4(int type) {
     if (type == 14) {
         return fn_80012608(fn_800122D4(), 0x15, 7);
     }
-    return s_motions[type];
+    return lbl_804CC7D0[type];
 }

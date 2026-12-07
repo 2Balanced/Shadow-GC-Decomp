@@ -45,10 +45,10 @@ extern u8 lbl_8057D6A0[];
 
 /* AttackCallbackContainer's handlers do nothing (see Game/BossCtrlUnit.h); this unit emits the
  * linked weak copies. */
-inline void AttackCallbackContainer::OnDamage(
+inline void AttackCallbackContainer::vf_0x10(
     SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {}
 
-inline void AttackCallbackContainer::OnEnd(
+inline void AttackCallbackContainer::vf_0x0C(
     SonicteamUSA::System::CharaColli::AttackCallbackParam &param) {}
 
 inline void AttackCallbackContainer::OnHit(
@@ -56,7 +56,7 @@ inline void AttackCallbackContainer::OnHit(
 
 /* Inline, so that the game's copy is a weak one; it reads the pointer directly, since an inline
  * function's inline calls stay out of line here. */
-inline void BossCharInfo::PushCommand(CharCommand *command) {
+inline void BossCharInfo::vf_0x10(CharCommand *command) {
     if (m_commandUnit.px != 0) {
         fn_801D9C0C(m_commandUnit, command);
     } else {
@@ -194,14 +194,14 @@ static UnkBossFocus lbl_805E9D18 = {&lbl_80583C24, 50.0f};
 static UnkBossDef lbl_8054732C = {3, 4, 5, 1, 2, lbl_80547260, lbl_805472F0, &lbl_805E9D18};
 
 /* BLACK_BULL_0210 has no parameters: its table holds only the end entry. */
-static GadgetParamDesc s_params[1] = {
+static GadgetParamDesc lbl_8054734C[1] = {
     {0},
 };
 
 /* The gadget type's callbacks (defined at the end). */
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_802333DC();
+static void fn_802333AC();
+static void fn_80232CAC(UnkPlacement_800C9CD0 *owner);
 static void fn_80232CA8();
 
 /* The BLACK_BULL_0210 type record (a central table references it). Its word at 0x10 is a
@@ -223,7 +223,7 @@ struct BlackBull0210TypeInfo {
 SIZE_ASSERT(BlackBull0210TypeInfo, 0x24);
 
 BlackBull0210TypeInfo lbl_80547374 = {
-    "BLACK_BULL_0210", Load, Unload, Instantiate, fn_80232CA8, 0, 0xB4, 2, 0, 0xA, s_params,
+    "BLACK_BULL_0210", fn_802333DC, fn_802333AC, fn_80232CAC, fn_80232CA8, 0, 0xB4, 2, 0, 0xA, lbl_8054734C,
 };
 
 /* BlackBull0210 (class name from RTTI; vtable at 0x805473B8): the boss task. */
@@ -231,20 +231,20 @@ class BlackBull0210 : public BossRootTask {
   public:
     BlackBull0210(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag);
     virtual ~BlackBull0210();
-    virtual void Init();
+    virtual void vf_0x10();
 
     /* 0x38 */ BlackBull0210VarParam m_param;
 };
 SIZE_ASSERT(BlackBull0210, 0x1C8);
 
 /* Loads the boss's data file into resource slot 0x16 and its effects (name inferred). */
-static void Load() {
+static void fn_802333DC() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile("enemy/boss/BlackBull0210One.one", false));
     lbl_805F0240 = fn_801D2CA4(3);
 }
 
 /* Releases the boss's data and effects (name inferred). */
-static void Unload() {
+static void fn_802333AC() {
     fn_800127F8(fn_800122D4(), 0x16);
     lbl_805F0240.reset();
 }
@@ -257,7 +257,7 @@ BlackBull0210::BlackBull0210(Task *parent, UnkPlacement_800C9CD0 *owner, bool fl
     : BossRootTask(parent, owner, flag, &m_param) {}
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_80232CAC(UnkPlacement_800C9CD0 *owner) {
     new BlackBull0210(fn_801EB304(fn_8001C4F8(), 0xE), owner, false);
 }
 
@@ -267,7 +267,7 @@ static void fn_80232CA8() {}
 inline BlackBull0210ModeCtrlUnit::BlackBull0210ModeCtrlUnit(BlackBull0210VarParam *owner)
     : BossCtrlUnit(owner), BlackBull0210CtrlUnit(owner), BossModeCtrlUnit(owner) {}
 
-void BlackBull0210::Init() {
+void BlackBull0210::vf_0x10() {
     fn_8027DE28(this);
     m_param.m_def = &lbl_8054732C;
     new BossCtrl(this, &m_param);

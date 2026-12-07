@@ -16,11 +16,11 @@ class UnkManager_801E5E00 {
     UnkManager_801E5E00();
 
     /* Creates the requested phase if it changed (0x802B6470). */
-    void ChangePhase();
+    void fn_802B6470();
     /* Changes phase if needed and runs it; the phase's result, or false without one (0x802B74D8). */
-    bool Update();
+    bool fn_802B74D8();
     /* Draws the phase; its result, or false without one (0x802B7498). */
-    bool Draw();
+    bool fn_802B7498();
 
     /* 0x00 */ s32 m_request;
     /* 0x04 */ s32 m_current;

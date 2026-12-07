@@ -114,7 +114,7 @@ inline void ChibiListKeep() {}
 
 /* The chibis of a chaos: the game's list of pointers holding BkChibiChaos pointers. Its members
  * are inline and emitted after their users, as the game's list template's are (names inferred). */
-class ChibiList : public UnkPtrList_8001B5B8 {
+class UnkChibiList_802AF998 : public UnkPtrList_8001B5B8 {
   public:
     struct Node : public UnkPtrListLink_8001B5B8 {
         /* 0x8 */ BkChibiChaos *value;
@@ -151,33 +151,33 @@ class ChibiList : public UnkPtrList_8001B5B8 {
         /* 0x0 */ UnkPtrListLink_8001B5B8 *m_node;
     };
 
-    ChibiList() {
+    UnkChibiList_802AF998() {
         ChibiListKeep();
         fn_8001BE04(this);
     }
-    ~ChibiList() {
+    ~UnkChibiList_802AF998() {
         ChibiListKeep();
         fn_8001B5B8(this, 0);
     }
 
-    iterator begin() {
+    iterator fn_802AFA08() {
         return iterator(fn_8001B6B0(this));
     }
-    iterator end() {
+    iterator fn_802AF998() {
         return iterator(fn_8001B674(this));
     }
     u32 size() {
         return fn_80058F00(this);
     }
-    BkChibiChaos *&front() {
+    BkChibiChaos *&fn_802B0B50() {
         ChibiListKeep();
         return reinterpret_cast<BkChibiChaos *&>(fn_80058F48(this));
     }
-    void push_back(BkChibiChaos *const &value) {
+    void fn_802B2A5C(BkChibiChaos *const &value) {
         ChibiListKeep();
         fn_8001D820(this, reinterpret_cast<void *const &>(value));
     }
-    void remove(BkChibiChaos *const &value) {
+    void fn_802B1E78(BkChibiChaos *const &value) {
         ChibiListKeep();
         fn_8001B42C(this, reinterpret_cast<void *const &>(value));
     }
@@ -257,9 +257,9 @@ Vec3f *fn_80198BD8(Enemy *enemy);
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
 void *fn_8001277C(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
-boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const EnemyMotionTable &table);
+boost::shared_ptr<EnemyRender> fn_802CD8E4(int slot, const UnkEnemyMotionTable_801A7D90 &table);
 /* The model: its motion work, a node's matrix, hiding and showing it, its fade, placing it and
  * its update (behaviours inferred). */
 _stMtnPlayWork *fn_802CD420(EnemyRender *render);
@@ -322,7 +322,7 @@ void fn_804103E8(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration, fl
 /* Moves an angle toward a target (behaviour inferred). */
 float fn_8040F314(float value, float target, float step);
 /* The angles of a direction (behaviour inferred). */
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 /* Vector and matrix routines (see BkLarva.cpp and Cage.cpp). */
 Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040CDA8(const Vec3f *v, float scale);
@@ -380,8 +380,8 @@ inline float fn_8000AB90(float degrees) {
 }
 
 /* A motion table built in place (not original; as in BkWorm.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -426,11 +426,11 @@ class BkChibiChaos {
 
     Fn8040CopyVector3 fn_802B1D20();
     void fn_802B1C94();
-    void Update(float dt);
-    void OnHit(AttackCallbackParam &param);
-    void OnAttacked(AttackCallbackParam &param);
-    void OnCommand(CharCommand &command);
-    void OnHitEnd(AttackCallbackParam &param) {}
+    void fn_802B14A4(float dt);
+    void fn_802B1418(AttackCallbackParam &param);
+    void fn_802B1320(AttackCallbackParam &param);
+    void fn_802B1178(CharCommand &command);
+    void fn_802B2D3C(AttackCallbackParam &param) {}
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ u32 field_0x4;
@@ -451,11 +451,11 @@ class BkChaosTask : public EnemyTemplate<BkChaos, BkChaosAI> {
     virtual ~BkChaosTask();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_802AF300(UnkPlacement_800C9CD0 *placement);
+    static void fn_802AF380();
+    static void fn_802AF358();
 
-    static const char *s_taskName;
+    static const char *lbl_805EBBB0;
 };
 SIZE_ASSERT(BkChaosTask, 0x3F8);
 
@@ -472,7 +472,7 @@ static const MotionSequence lbl_804FD558[] = {
 static const MotionSequenceTable lbl_805F88E0 = {lbl_804FD558, 4};
 
 /* The chibi's model's motion table. */
-static const EnemyMotionEntry lbl_804FD578[] = {{9, -1}, {10, 2000}, {6, 2000}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804FD578[] = {{9, -1}, {10, 2000}, {6, 2000}};
 
 namespace BkChaos {
 
@@ -484,9 +484,9 @@ BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
     m_flags = 0;
     m_info = fn_801A0030(0xA3);
     fn_8019FD64(reinterpret_cast<EnemyCharInfo *>(m_info.get()),
-                boost::bind(&BkChibiChaos::OnCommand, this, _1));
+                boost::bind(&BkChibiChaos::fn_802B1178, this, _1));
     fn_800091D0(&m_info->m_position, &m_owner->Enemy::field_0x48);
-    m_render = fn_802CD8E4(0x11, MotionTable(lbl_804FD578, 3));
+    m_render = fn_802CD8E4(0x11, UnkMotionTable_80195CE8(lbl_804FD578, 3));
     if (m_render.get() != 0) {
         fn_802CD768(m_render.get(), &m_info->m_position, &m_info->m_rotation);
         fn_802CD7E8(m_render.get());
@@ -498,26 +498,26 @@ BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
         boost::weak_ptr<CharaColliAttack> attack(fn_800C4374(fn_80021B08(), m_collider));
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             fn_80054DD0(collision.get(), 1, 1, 1.0f,
-                        AttackCallback(boost::bind(&BkChibiChaos::OnHit, this, _1)),
-                        AttackCallback(boost::bind(&BkChibiChaos::OnHitEnd, this, _1)));
+                        AttackCallback(boost::bind(&BkChibiChaos::fn_802B1418, this, _1)),
+                        AttackCallback(boost::bind(&BkChibiChaos::fn_802B2D3C, this, _1)));
             fn_80096B64(collision.get(), 1,
-                        AttackCallback(boost::bind(&BkChibiChaos::OnAttacked, this, _1)));
+                        AttackCallback(boost::bind(&BkChibiChaos::fn_802B1320, this, _1)));
         }
     }
     m_target = fn_801E7128(boost::weak_ptr<CharInfo>(m_info), 0x20C80);
-    m_owner->m_chibis.push_back(this);
+    m_owner->m_chibis.fn_802B2A5C(this);
     if (m_owner->m_params.ShapeType == 0) {
         m_state = 0;
         fn_802B1C94();
         fn_800091D0(&m_offset, &(const Vec3f &)Vec3f(fn_8040EC80(10.0f, fn_8018346C(m_owner)), 0.0f, 0.0f));
         AssignVector(m_offset, fn_8040D0AC(&m_offset, fn_8040EC80(0.0f, 2.0f * lbl_805FAD38)));
         m_offset.y = fn_8040EC80(m_owner->m_minY, m_owner->m_maxY);
-        m_collider->TurnOn(-1);
+        m_collider->vf_0x0C(-1);
         m_target->Activate();
         fn_802CD5F0(m_render.get());
     } else {
         m_state = 3;
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
         m_target->Deactivate();
         fn_802CD5CC(m_render.get());
         m_owner->m_combined++;
@@ -529,16 +529,16 @@ BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
 /* The body's model's motion table. Defined after the chibi's constructor: retail has it in .rodata
  * behind the names of the constructor's two bound callback types, which GC/2.7 creates while it
  * reads the constructor. */
-static const EnemyMotionEntry lbl_804FD6FC[] = {{8, -1}, {4, -1}, {7, 5000}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804FD6FC[] = {{8, -1}, {4, -1}, {7, 5000}};
 
 namespace BkChaos {
 
 /* Defined here for the same reason: retail has it in .sdata behind the callback types' RTTI
  * records. */
-const char *BkChaosTask::s_taskName = "BkChaos";
+const char *BkChaosTask::lbl_805EBBB0 = "BkChaos";
 
 BkChibiChaos::~BkChibiChaos() {
-    m_owner->m_chibis.remove(this);
+    m_owner->m_chibis.fn_802B1E78(this);
 }
 
 // fn_802B1D20: random point
@@ -554,7 +554,7 @@ Fn8040CopyVector3 BkChibiChaos::fn_802B1D20() {
 // fn_802B1C94: scatter
 void BkChibiChaos::fn_802B1C94() {
     fn_800091D0(&m_info->m_position, &reinterpret_cast<const Vec3f &>(fn_802B1D20()));
-    Vec2f angles = fn_8040F760(&(m_info->m_position - *fn_80198BD8(m_owner)));
+    UnkVec2f_8000A9E8 angles = fn_8040F760(&(m_info->m_position - *fn_80198BD8(m_owner)));
     m_info->m_rotation.x = angles.x;
     m_info->m_rotation.y = angles.y;
 }
@@ -566,7 +566,7 @@ inline float PositionY(CharInfo *info) {
     return info->m_position.y;
 }
 
-void BkChibiChaos::Update(float dt) {
+void BkChibiChaos::fn_802B14A4(float dt) {
     if (m_flags & 4) {
         delete this;
         return;
@@ -584,7 +584,7 @@ void BkChibiChaos::Update(float dt) {
         const Vec3f &toTarget = ((VectorSubtractFn)fn_8040CD74)(&target, &m_info->m_position);
         fn_800091D0(&m_info->field_0x24, &toTarget);
         ScaleVector(m_info->field_0x24, fn_8040EC80(0.0f, 1.0f));
-        for (ChibiList::iterator it = m_owner->m_chibis.begin(); it != m_owner->m_chibis.end();) {
+        for (UnkChibiList_802AF998::iterator it = m_owner->m_chibis.fn_802AFA08(); it != m_owner->m_chibis.fn_802AF998();) {
             BkChibiChaos *other = *it++;
             if (other == this) {
                 continue;
@@ -599,7 +599,7 @@ void BkChibiChaos::Update(float dt) {
             }
         }
         fn_804103E8(&m_info->m_position, &m_info->field_0x18, &m_info->field_0x24, 0.1f, dt);
-        Vec2f angles = fn_8040F760(&m_info->field_0x18);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(&m_info->field_0x18);
         m_info->m_rotation.x = fn_8040F314(m_info->m_rotation.x, angles.x, 0.1f);
         m_info->m_rotation.y = fn_8040F314(m_info->m_rotation.y, angles.y, 0.1f);
         Vec3f fromHome;
@@ -639,11 +639,11 @@ void BkChibiChaos::Update(float dt) {
                         1.0f / GetCombineTime(m_owner)));
         fn_800091D0(&m_info->field_0x18, &velocity);
         fn_804103E8(&m_info->m_position, &m_info->field_0x18, &lbl_805E07A0, 0.1f, dt);
-        Vec2f angles = fn_8040F760(&m_info->field_0x18);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(&m_info->field_0x18);
         m_info->m_rotation.x = fn_8040F314(m_info->m_rotation.x, angles.x, 0.1f);
         m_info->m_rotation.y = fn_8040F314(m_info->m_rotation.y, angles.y, 0.1f);
         if (fn_8040CF50(&toCore) < dt * fn_8040CF50(&velocity)) {
-            m_collider->TurnOff(-1);
+            m_collider->vf_0x10(-1);
             m_target->Deactivate();
             fn_802CD5CC(m_render.get());
             m_state = 3;
@@ -676,7 +676,7 @@ void BkChibiChaos::Update(float dt) {
             fn_8040CE60(&m_info->field_0x24);
         }
         fn_804103E8(&m_info->m_position, &m_info->field_0x18, &m_info->field_0x24, 0.1f, dt);
-        Vec2f angles = fn_8040F760(&m_info->field_0x18);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(&m_info->field_0x18);
         m_info->m_rotation.x = fn_8040F314(m_info->m_rotation.x, angles.x, 0.1f);
         m_info->m_rotation.y = fn_8040F314(m_info->m_rotation.y, angles.y, 0.1f);
         if (distance < 5.0f) {
@@ -687,7 +687,7 @@ void BkChibiChaos::Update(float dt) {
     case 3:
         if (m_flags & 1) {
             m_flags &= ~1;
-            m_collider->TurnOn(-1);
+            m_collider->vf_0x0C(-1);
             m_target->Activate();
             fn_802CD5F0(m_render.get());
             m_owner->m_combined--;
@@ -716,13 +716,13 @@ static float UnkConstantUser2(float x) {
     return x * 2.0f;
 }
 
-void BkChibiChaos::OnHit(AttackCallbackParam &param) {
+void BkChibiChaos::fn_802B1418(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> attacker = param.m_attacker.lock()->m_owner.lock();
     fn_800091D0(&HIT_DIRECTION(param), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                            &HIT_POSITION(param), &attacker->m_position));
 }
 
-void BkChibiChaos::OnAttacked(AttackCallbackParam &param) {
+void BkChibiChaos::fn_802B1320(AttackCallbackParam &param) {
     if (param.m_damage > 0.0f) {
         param.m_result = 1;
         boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock();
@@ -738,7 +738,7 @@ void BkChibiChaos::OnAttacked(AttackCallbackParam &param) {
     }
 }
 
-void BkChibiChaos::OnCommand(CharCommand &command) {
+void BkChibiChaos::fn_802B1178(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14:
         if (m_render.get() != 0) {
@@ -752,12 +752,12 @@ void BkChibiChaos::OnCommand(CharCommand &command) {
         command.Flags() |= 2;
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(m_info));
+        command.vf_0x0C(boost::weak_ptr<CharInfo>(m_info));
     }
     if (!(command.Flags() & 2)) {
         command.Flags() |= 2;
         fn_803A953C("Command isn't Received ! : (%d)%s\n",
-                    *reinterpret_cast<const u16 *>(command.field_0x4), command.GetName());
+                    *reinterpret_cast<const u16 *>(command.field_0x4), command.vf_0x14());
     }
 }
 
@@ -807,7 +807,7 @@ static void fn_802B0DC8(_stMtnCallbackParam *param) {
     float yaw = pitch;
     Vec3f toTarget;
     fn_800091EC(&toTarget, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&chaos->Enemy::field_0x6C,
-                                                                          chaos->GetPosition()));
+                                                                          chaos->fn_8017C690()));
     float distance = fn_8040CF50(&toTarget);
     scale = 1.0f;
     float reach = 50.0f * chaos->m_size;
@@ -821,7 +821,7 @@ static void fn_802B0DC8(_stMtnCallbackParam *param) {
                                                         &chaos->Enemy::field_0x6C));
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&local));
-        const Vec2f &angles = fn_8040F760(&direction);
+        const UnkVec2f_8000A9E8 &angles = fn_8040F760(&direction);
         pitch = angles.x;
         yaw = angles.y;
         yaw += Lean(scale, index);
@@ -898,7 +898,7 @@ BkChaos::~BkChaos() {
     m_sound.fn_801D455C();
     m_rollSound.fn_801D455C();
     while (m_chibis.size() != 0) {
-        delete m_chibis.front();
+        delete m_chibis.fn_802B0B50();
     }
     if (m_render.get() != 0) {
         _stMtnPlayWork *work = fn_802CD420(m_render.get());
@@ -917,7 +917,7 @@ void BkChaos::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -931,7 +931,7 @@ inline void BkChaos::fn_80168798(float y, float height, float offset) {
 void BkChaos::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
-    fn_80168798(GetPosition()->y, m_params.MoveHeight, m_params.MoveHeightOffset);
+    fn_80168798(fn_8017C690()->y, m_params.MoveHeight, m_params.MoveHeightOffset);
     if (m_params.ShapeType == 0) {
         if (m_params.CombineStartTime > 0.0f) {
             m_state = 0;
@@ -955,7 +955,7 @@ void BkChaos::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 0xB);
     void *motion = fn_80012608(loader, slot, 0xE);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_804FD6FC, 3), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_804FD6FC, 3), model, motion);
     _stMtnPlayWork *work = fn_802CD420(m_render.get());
     if (work != 0) {
         fn_80415808(work, 0x1773, fn_802B112C, &m_size);
@@ -1026,9 +1026,9 @@ void BkChaos::vfDisp_0x10(float dt) {
     } else {
         m_rollSound.fn_801D455C();
     }
-    m_attack.Update();
-    for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end();) {
-        (*it++)->Update(dt);
+    m_attack.fn_802DC724();
+    for (UnkChibiList_802AF998::iterator it = m_chibis.fn_802AFA08(); it != m_chibis.fn_802AF998();) {
+        (*it++)->fn_802B14A4(dt);
     }
 }
 
@@ -1047,7 +1047,7 @@ void BkChaos::vfDisp_0x40(EnemyMotionEventArg &arg) {
         case 1: {
             field_0x2FC += 2;
             UnkSphere_80035CEC sphere(lbl_805E07A0, 10.0f * (0.5f * m_size));
-            m_attack.Set(EnemyAttack::Desc(data->value, 1, EnemyAttack::Desc::Shape(0, &sphere),
+            m_attack.fn_802DC764(EnemyAttack::UnkDesc_802B01B0(data->value, 1, EnemyAttack::UnkDesc_802B01B0::UnkShape_802B0200(0, &sphere),
                                            boost::weak_ptr<CharInfo>(fn_8017D014(this))),
                          reinterpret_cast<CharInfo *>(&center));
             break;
@@ -1060,7 +1060,7 @@ void BkChaos::vfDisp_0x40(EnemyMotionEventArg &arg) {
             float radius = 30.0f;
             UnkCylinder_80034854 cylinder(lbl_805E07A0, m_size * halfHeight, m_size * radius,
                                           Vec3f(90.0f * (lbl_805FAD38 / 180.0f), 0.0f, 0.0f), 0);
-            m_attack.Set(EnemyAttack::Desc(data->value, 1, EnemyAttack::Desc::Shape(3, &cylinder),
+            m_attack.fn_802DC764(EnemyAttack::UnkDesc_802B01B0(data->value, 1, EnemyAttack::UnkDesc_802B01B0::UnkShape_802B0200(3, &cylinder),
                                            boost::weak_ptr<CharInfo>(fn_8017D014(this))),
                          reinterpret_cast<CharInfo *>(&center));
             break;
@@ -1132,7 +1132,7 @@ void BkChaos::fn_802AFD80(boost::shared_ptr<CharInfo> attacker) {
 extern "C" float fn_802AFD14__Q27BkChaos7BkChaosFv(const BkChaos::BkChaos *self) {
     int count = self->m_params.ChibiNum - self->m_hits;
     if (count > 0) {
-        return const_cast<BkChaos::BkChaos *>(self)->vfStat_0xAC() / count;
+        return const_cast<BkChaos::BkChaos *>(self)->vf_0xAC() / count;
     }
     return self->m_params.MaxLife;
 }
@@ -1179,7 +1179,7 @@ int BkChaos::vfPara_0x58() {
 void BkChaos::vfStat_0x70(AttackCallbackParam &param) {
     EnemyStatusCommon::vfStat_0x70(param);
     if (field_0x76) {
-        for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end(); ++it) {
+        for (UnkChibiList_802AF998::iterator it = m_chibis.fn_802AFA08(); it != m_chibis.fn_802AF998(); ++it) {
             (*it)->m_state = 4;
         }
     } else {
@@ -1188,7 +1188,7 @@ void BkChaos::vfStat_0x70(AttackCallbackParam &param) {
     }
 }
 
-int BkChaos::vfStat_0xB8() {
+int BkChaos::vf_0xB8() {
     return 0x61;
 }
 
@@ -1213,14 +1213,14 @@ namespace BkChaos {
 // fn_802AFA44: gather
 void BkChaos::fn_802AFA44() {
     m_state = 2;
-    for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end(); ++it) {
+    for (UnkChibiList_802AF998::iterator it = m_chibis.fn_802AFA08(); it != m_chibis.fn_802AF998(); ++it) {
         (*it)->m_flags |= 2;
     }
 }
 
 // fn_802AF8E0: release chibis
 void BkChaos::fn_802AF8E0() {
-    for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end(); ++it) {
+    for (UnkChibiList_802AF998::iterator it = m_chibis.fn_802AFA08(); it != m_chibis.fn_802AF998(); ++it) {
         BkChibiChaos *chibi = *it;
         if (chibi->m_state == 3) {
             chibi->m_flags |= 1;
@@ -1253,7 +1253,7 @@ void BkChaos::fn_802AF7D4() {
 BkChaosTask::BkChaosTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<BkChaos, BkChaosAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805EBBB0;
 }
 
 BkChaosTask::~BkChaosTask() {}
@@ -1282,16 +1282,16 @@ extern "C" const char *fn_802AF3E0(UnkLabelQuery_800CBC20 *query) {
 
 namespace BkChaos {
 
-void BkChaosTask::LoadFiles() {
+void BkChaosTask::fn_802AF380() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0x11, new ResourceOneFile("enemy/BkChaosData.one", false));
 }
 
-void BkChaosTask::DropFiles() {
+void BkChaosTask::fn_802AF358() {
     fn_800127F8(fn_800122D4(), 0x11);
 }
 
-void BkChaosTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void BkChaosTask::fn_802AF300(UnkPlacement_800C9CD0 *placement) {
     new BkChaosTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -1315,8 +1315,8 @@ static GadgetParamDesc lbl_80555D78[] = {
 };
 
 GadgetClassDesc lbl_80555FA8 = {
-    "BK_CHAOS", BkChaos::BkChaosTask::LoadFiles, BkChaos::BkChaosTask::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkChaos::BkChaosTask::Instantiate), 0, 0,
+    "BK_CHAOS", BkChaos::BkChaosTask::fn_802AF380, BkChaos::BkChaosTask::fn_802AF358,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkChaos::BkChaosTask::fn_802AF300), 0, 0,
     0x92, 2, 0, 5, lbl_80555D78,
 };
 

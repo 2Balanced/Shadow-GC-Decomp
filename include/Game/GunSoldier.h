@@ -68,9 +68,9 @@ class GunSoldierBase : public SoldierCommonBase {
     virtual void vfStat_0x0C();
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfStat_0xA0();
-    virtual void vfStat_0xA4();
+    virtual void vf_0xA4();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
     virtual void vfDisp_0x40(EnemyMotionEventArg &arg);
@@ -95,9 +95,9 @@ class GunSoldierBase : public SoldierCommonBase {
     void fn_80197280();
     void fn_801972A8();
     /* The shield's group (fn_801972D4; name inferred). */
-    boost::weak_ptr<EnemyShield> CreateShield();
+    boost::weak_ptr<EnemyShield> fn_801972D4();
 
-    /* 0x2E8 */ SoldierParam m_params;
+    /* 0x2E8 */ UnkSoldierParam_8018ED00 m_params;
     /* 0x344 */ s32 field_0x344;
     /* 0x348 */ boost::weak_ptr<EnemyShield> m_shield;
     /* 0x350 */ EnemyWeapon *m_weapon;
@@ -106,7 +106,7 @@ class GunSoldierBase : public SoldierCommonBase {
     /* 0x356 */ u8 m_contacted;   /* the radio contact is over */
     /* 0x357 */ u8 field_0x357;
     /* 0x358 */ u8 field_0x358;
-    /* 0x35C */ EnemyHint m_hint;
+    /* 0x35C */ UnkEnemyHint_802FA9C0 m_hint;
 };
 
 /* GunSoldier::GunSoldier (class name from RTTI; vtable 0x80538D5C): the task that runs a soldier. */
@@ -118,11 +118,11 @@ class GunSoldier : public EnemyTemplate<GunSoldierBase, GunSoldierAI> {
     virtual void vf_0x2A0();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80196A84(UnkPlacement_800C9CD0 *placement);
+    static void fn_80196B04();
+    static void fn_80196ADC();
 
-    static const char *s_taskName;
+    static const char *lbl_805E7E34;
 };
 SIZE_ASSERT(GunSoldier, 0x418);
 

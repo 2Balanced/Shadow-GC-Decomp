@@ -146,26 +146,26 @@ class Weight : public Gadget {
   public:
     Weight(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Weight();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the weight under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012ABCC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* The model's attack callback. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8012AC54(AttackCallbackParam &param);
     /* The callbacks of the press collider and of the trigger collider. */
     void fn_8012ADA4(ColliDetectArgs &args);
     void fn_8012AD4C(ColliDetectArgs &args);
     /* Scales the model and the colliders by the scale parameters. */
-    void UpdateScale();
+    void fn_8012AF2C();
     /* Places the model and the trigger collider. */
-    void RebuildTransform();
+    void fn_8012B0CC();
     /* Copies the owner's position, rotation, parameters and switch id. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8012B1D0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5DE0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -185,15 +185,15 @@ class Weight : public Gadget {
 };
 
 /* What the press callback passes to the per-character hit function (name inferred). */
-struct WeightHitContext {
-    WeightHitContext() : m_height(0.0f), m_hit(false) {}
+struct UnkWeightHitContext_8012AE88 {
+    UnkWeightHitContext_8012AE88() : m_height(0.0f), m_hit(false) {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ float m_height; /* the owner's height */
     /* 0x0C */ boost::weak_ptr<CharInfo> m_target;
     /* 0x14 */ bool m_hit;
 };
-SIZE_ASSERT(WeightHitContext, 0x18);
+SIZE_ASSERT(UnkWeightHitContext_8012AE88, 0x18);
 
 } // namespace Weight
 
@@ -213,12 +213,12 @@ static u8 lbl_8057FFD8[0xC8];
 
 namespace Weight {
 
-const char *Weight::s_taskName = "Weight";
+const char *Weight::lbl_805E5DE0 = "Weight";
 
 /* Holds a character the weight lands on under it (name inferred). Retail emits it after the
  * constructor and its template instances, so it is defined before the constructor. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    WeightHitContext *context = static_cast<WeightHitContext *>(user);
+static void fn_8012C544(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkWeightHitContext_8012AE88 *context = static_cast<UnkWeightHitContext_8012AE88 *>(user);
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
@@ -228,19 +228,19 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         Vec3f position;
         fn_800091EC(&position, &hit->m_position);
         position.y = 1.0f + context->m_height;
-        hit->PushCommand(new SetPositionCommand(position, 4));
-        hit->PushCommand(new DamageCommand(4, 1.0f));
-        hit->PushCommand(new Player::StartExternalControlCommand(0, 4));
-        hit->PushCommand(new ClrVelocityCommand(4));
+        hit->vf_0x10(new SetPositionCommand(position, 4));
+        hit->vf_0x10(new DamageCommand(4, 1.0f));
+        hit->vf_0x10(new Player::StartExternalControlCommand(0, 4));
+        hit->vf_0x10(new ClrVelocityCommand(4));
         context->m_target = hit;
         context->m_hit = true;
     }
 }
 
 Weight::Weight(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5DE0;
     m_chara = fn_8015CD90(0x27, 4);
-    LoadFromOwner(m_owner);
+    fn_8012B1D0(m_owner);
     m_model = fn_8015F800(0, "WEIGHT.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
@@ -248,7 +248,7 @@ Weight::Weight(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&Weight::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&Weight::fn_8012AC54, this, _1));
     }
     {
         Vec3f size;
@@ -267,14 +267,14 @@ Weight::Weight(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
         m_triggerHandle = fn_8015B8C4(collider);
         fn_800F5980(m_triggerHandle.get(), boost::bind(&Weight::fn_8012AD4C, this, _1));
     }
-    UpdateScale();
+    fn_8012AF2C();
     m_flags.Clear();
-    RebuildTransform();
+    fn_8012B0CC();
 }
 
 Weight::~Weight() {}
 
-void Weight::Behave(float dt) {
+void Weight::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (m_params.sw == 0) {
@@ -309,7 +309,7 @@ void Weight::Behave(float dt) {
         if (m_timer <= 0.0f) {
             m_state = 5;
             if (m_pressHandle.get() != 0) {
-                m_pressHandle->m_collider->TurnOff(-1);
+                m_pressHandle->m_collider->vf_0x10(-1);
             }
         }
         break;
@@ -322,7 +322,7 @@ void Weight::Behave(float dt) {
             m_timer = m_params.intervalUpper;
             if (m_flags.Test(0)) {
                 if (boost::shared_ptr<CharInfo> held = m_held.lock()) {
-                    held->PushCommand(new Player::EndExternalControlCommand(4));
+                    held->vf_0x10(new Player::EndExternalControlCommand(4));
                 }
                 m_flags.Reset(0);
             }
@@ -330,7 +330,7 @@ void Weight::Behave(float dt) {
                 m_state = 1;
             }
             if (m_pressHandle.get() != 0) {
-                m_pressHandle->m_collider->TurnOn(-1);
+                m_pressHandle->m_collider->vf_0x0C(-1);
             }
         }
         break;
@@ -359,7 +359,7 @@ void Weight::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8012B0CC();
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -371,11 +371,11 @@ void Weight::Behave(float dt) {
     }
 }
 
-void Weight::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Weight::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8012B1D0(owner);
+    fn_8012B0CC();
     if (m_model.get() != 0) {
-        UpdateScale();
+        fn_8012AF2C();
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
@@ -387,7 +387,7 @@ void Weight::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Weight::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Weight::fn_8012B1D0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -406,7 +406,7 @@ void Weight::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Weight::RebuildTransform() {
+void Weight::fn_8012B0CC() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -425,12 +425,12 @@ void Weight::RebuildTransform() {
             fn_800C9F14(m_owner, &position);
             fn_800C9ED4(m_owner, &rotation);
         }
-        m_triggerHandle->m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&position));
-        m_triggerHandle->m_collider->SetRotation(&rotation);
+        m_triggerHandle->m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&position));
+        m_triggerHandle->m_collider->vf_0x40(&rotation);
     }
 }
 
-void Weight::UpdateScale() {
+void Weight::fn_8012AF2C() {
     if (m_model.get() != 0) {
         Vec3f size;
         ConstructVector(&size, lbl_8057FFB4);
@@ -446,7 +446,7 @@ void Weight::UpdateScale() {
         ConstructVector(&size, lbl_8057FFCC);
         size.x *= m_params.scaleX;
         size.z *= m_params.scaleZ;
-        m_pressHandle->m_collider->SetSize(size.x, size.y, size.z, -2);
+        m_pressHandle->m_collider->vf_0x48(size.x, size.y, size.z, -2);
     }
     if (m_triggerHandle.get() != 0) {
         Vec3f size;
@@ -454,22 +454,22 @@ void Weight::UpdateScale() {
         size.x *= m_params.scaleX;
         size.y = 0.5f * m_params.height;
         size.z *= m_params.scaleZ;
-        m_triggerHandle->m_collider->SetSize(size.x, size.y, size.z, -2);
+        m_triggerHandle->m_collider->vf_0x48(size.x, size.y, size.z, -2);
         Vec3f offset(0.0f, size.y, 0.0f);
-        m_triggerHandle->m_collider->SetOffset(&offset, -2);
+        m_triggerHandle->m_collider->vf_0x4C(&offset, -2);
     }
 }
 
 // fn_8012ADA4: on press detect
 void Weight::fn_8012ADA4(ColliDetectArgs &args) {
     if (m_state == 6) {
-        WeightHitContext context;
+        UnkWeightHitContext_8012AE88 context;
         Vec3f position;
 
         context.m_chara = m_chara;
         fn_800C9F14(m_owner, &position);
         context.m_height = position.y;
-        fn_8015AA84(args, HitCharacter, &context);
+        fn_8015AA84(args, fn_8012C544, &context);
         if (context.m_hit) {
             m_flags.Set(0);
             m_held = context.m_target;
@@ -486,7 +486,7 @@ void Weight::fn_8012AD4C(ColliDetectArgs &args) {
     }
 }
 
-void Weight::OnAttack(AttackCallbackParam &param) {
+void Weight::fn_8012AC54(AttackCallbackParam &param) {
     if (m_state != 7) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (attacker->m_flags & 2) {
@@ -515,7 +515,7 @@ extern "C" void fn_8012AC28(void) {
 
 extern "C" void fn_8012AC24(void) {}
 
-void Weight::Weight::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Weight::Weight::fn_8012ABCC(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Weight(parent, owner);
 }
@@ -565,5 +565,5 @@ static GadgetParamDesc lbl_805281B4[] = {
 };
 
 GadgetClassDesc lbl_80528344 = {
-    "WEIGHT", fn_8012AC28, fn_8012AC24, Weight::Weight::Instantiate, 0, 0, 0x19, 1, 0, 10, lbl_805281B4,
+    "WEIGHT", fn_8012AC28, fn_8012AC24, Weight::Weight::fn_8012ABCC, 0, 0, 0x19, 1, 0, 10, lbl_805281B4,
 };

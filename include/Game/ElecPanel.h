@@ -47,11 +47,11 @@ class UnkElecPanelTables_801E6114 {
 
     /* Turns on the switch of every circuit in m_changed whose panels all show one colour, then
      * forgets the circuits. */
-    void Update();
+    void fn_8025B4DC();
     /* Collects the owners of the stage's ELEC_PANEL records (gadget type 0x7D2). */
-    void Load();
+    void fn_8025BE54();
     /* Empties the tables. */
-    void Clear();
+    void fn_8025BA6C();
     /* Marks circuit id as changed. */
     void fn_8025BAA8(u8 id);
     /* Adds owner under its circuit id (not called in the game). */
@@ -99,27 +99,27 @@ class ElecPanel : public Gadget {
   public:
     ElecPanel(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecPanel();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802593F8(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and circuit id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80259CB0(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's position and rotation. */
-    void RebuildTransform();
+    void fn_80259C24();
     /* Shows the next colour and marks the circuit as changed. */
     void fn_80259514();
     /* The callbacks of the collision handle and of the model's attack collision. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_802599B8(ColliDetectArgs &args);
     void fn_80259974(ColliDetectArgs &args);
-    void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_80259628(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     /* The panel's state kept by the owner (inline in Game/ElecPanel.cpp). */
     ElecPanelData *GetData();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA530;
 
     /* 0x30 */ s32 m_type; /* the type parameter */
     /* 0x34 */ boost::shared_ptr<GadgetCharInfo> m_chara;

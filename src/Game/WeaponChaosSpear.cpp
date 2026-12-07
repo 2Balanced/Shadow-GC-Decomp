@@ -19,7 +19,7 @@
 #include "size_assert.h"
 
 using Effect::System::EffectElement;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 
 extern "C" {
 /* The owner of a weapon (see WeaponVacuumBase.cpp). */
@@ -67,7 +67,7 @@ class ChaosSpear : public WeaponGunBase {
   public:
     ChaosSpear(const boost::weak_ptr<CharInfo> &owner);
     virtual ~ChaosSpear();
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
     virtual float vf_0x1C();
     virtual Vec3f vf_0x20();
     virtual float vf_0x24() {
@@ -76,8 +76,8 @@ class ChaosSpear : public WeaponGunBase {
     virtual float vf_0x28() {
         return 0.0f;
     }
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
     /* Releases the charge: fires the spear (returns the time until the next shot). */
     virtual float vf_0x38(const Vec3f *aim);
     /* Starts charging. */
@@ -89,7 +89,7 @@ class ChaosSpear : public WeaponGunBase {
     void fn_802F0974();
     void fn_802F08F8();
     /* Places m_matrix at the owner. */
-    void UpdateMatrix();
+    void fn_802F0A84();
 
     /* 0x3C */ boost::shared_ptr<Effect::PJS::Launcher> m_launcher;
     /* 0x44 */ boost::weak_ptr<EffectElement> m_chargeEffect;
@@ -115,8 +115,8 @@ ChaosSpear::~ChaosSpear() {
     m_sound.fn_801D455C();
 }
 
-void ChaosSpear::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void ChaosSpear::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     if (m_charging) {
         m_charge = fn_800704AC(m_charge + dt, lbl_805F93B4);
         if (!m_charged && m_charge >= 2.4f) {
@@ -124,22 +124,22 @@ void ChaosSpear::Tick(float dt) {
             fn_801D51A0(fn_80053164(), 0xF, -1, -1);
         }
     }
-    UpdateMatrix();
+    fn_802F0A84();
 }
 
 float ChaosSpear::vf_0x1C() {
-    return Bullet::ChaosSpear::GetRange();
+    return Bullet::ChaosSpear::fn_802F1C08();
 }
 
 Vec3f ChaosSpear::vf_0x20() {
     return Vec3f(0.0f, 0.0f, -3.1875f);
 }
 
-float ChaosSpear::Fire(const Vec3f *aim) {
+float ChaosSpear::vf_0x30(const Vec3f *aim) {
     return -1.0f;
 }
 
-float ChaosSpear::FireAt(const Vec3f *aim, const Vec3f *target) {
+float ChaosSpear::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     return -1.0f;
 }
 
@@ -159,7 +159,7 @@ float ChaosSpear::vf_0x38(const Vec3f *aim) {
         side = 1;
     }
     float charge = m_charge / 3.0f;
-    Bullet::ChaosSpear::Fire(ShotInfo(boost::weak_ptr<CharInfo>(owner), side, position, direction, *aim),
+    Bullet::ChaosSpear::fn_802F1BB0(UnkShotInfo_80051D10(boost::weak_ptr<CharInfo>(owner), side, position, direction, *aim),
                              m_launcher, charge);
     m_sound.fn_801D455C();
     int vibration;
@@ -224,7 +224,7 @@ inline void RotateMtx(Mtx34f *m, const CharInfo *chara, int order) {
     fn_8040C148(m, &(const Mtx34f &)fn_8040FFBC(m, &chara->m_rotation, order));
 }
 
-void ChaosSpear::UpdateMatrix() {
+void ChaosSpear::fn_802F0A84() {
     boost::shared_ptr<CharInfo> owner = fn_80065034(this).lock();
     if (owner.get() != 0) {
         Mtx34f place;

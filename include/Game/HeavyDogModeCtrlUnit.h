@@ -17,7 +17,7 @@ class HeavyDog0410ModeCtrlUnit : public HeavyDog0410CtrlUnit, public BossModeCtr
     HeavyDog0410ModeCtrlUnit(HeavyDog0410VarParam *owner);
     virtual ~HeavyDog0410ModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 /* HeavyDog0510ModeCtrlUnit (vtable at 0x80549610): runs the 0510 stage's modes. */
@@ -26,7 +26,7 @@ class HeavyDog0510ModeCtrlUnit : public HeavyDog0510CtrlUnit, public BossModeCtr
     HeavyDog0510ModeCtrlUnit(HeavyDog0510VarParam *owner);
     virtual ~HeavyDog0510ModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode);
+    virtual BossCtrlUnit *vf_0x10(int mode);
 };
 
 SIZE_ASSERT(HeavyDog0410ModeCtrlUnit, 0x2C);

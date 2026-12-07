@@ -165,8 +165,8 @@ struct HandPosition {
 
 /* Where a hand goes on a vehicle of type 7's controls, from the seat (struct name invented; its
  * constructor is an out-of-line copy at the end of the unit). */
-struct HandPlacement {
-    HandPlacement(const Vec3f &position, const Vec3f &rotation)
+struct UnkHandPlacement_8007EFC0 {
+    UnkHandPlacement_8007EFC0(const Vec3f &position, const Vec3f &rotation)
         : m_position(position), m_rotation(rotation) {}
 
     /* 0x00 */ HandPosition m_position;
@@ -203,22 +203,22 @@ class DriveVehicle : public Behavior {
     DriveVehicle(const boost::shared_ptr<PlayerBase> &player);
     virtual ~DriveVehicle();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007DC18(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007DC14();
 
-    void UpdateRide();
-    void GetSeat(Vec3f *position, Vec3f *rotation);
+    void fn_8007E51C();
+    void fn_8007E28C(Vec3f *position, Vec3f *rotation);
     void fn_8007E124();
-    void GetOff();
+    void fn_8007DDA4();
     void fn_8007DC60();
 
-    static const char *s_name;
+    static const char *lbl_805E4188;
 
     /* 0x1C */ s32 m_mode;              /* 0 getting on, 1 riding */
     /* 0x20 */ DriveVehicleFlags m_flags;
@@ -230,16 +230,16 @@ class DriveVehicle : public Behavior {
 SIZE_ASSERT(DriveVehicle, 0x48);
 
 /* The two hands' places (names inferred). */
-static HandPlacement lbl_80576780(Vec3f(2.0f, -4.15f, 2.0f),
+static UnkHandPlacement_8007EFC0 lbl_80576780(Vec3f(2.0f, -4.15f, 2.0f),
                                  Vec3f(fn_8000AB90(180.0f), fn_8000AB90(-35.0f), fn_8000AB90(0.0f)));
-static HandPlacement lbl_80576798(Vec3f(-1.7f, -4.15f, -1.0f),
+static UnkHandPlacement_8007EFC0 lbl_80576798(Vec3f(-1.7f, -4.15f, -1.0f),
                                 Vec3f(fn_8000AB90(180.0f), fn_8000AB90(10.0f), fn_8000AB90(0.0f)));
-static HandPlacement *s_hands[2] = {&lbl_80576780, &lbl_80576798};
+static UnkHandPlacement_8007EFC0 *lbl_805E4180[2] = {&lbl_80576780, &lbl_80576798};
 
-const char *DriveVehicle::s_name = "DriveVehicle";
+const char *DriveVehicle::lbl_805E4188 = "DriveVehicle";
 
 DriveVehicle::DriveVehicle(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x1B), m_startRotation(0.0f, 0.0f, 0.0f) {}
+    : Behavior(player, lbl_805E4188, 0x1B), m_startRotation(0.0f, 0.0f, 0.0f) {}
 
 DriveVehicle::~DriveVehicle() {}
 
@@ -252,7 +252,7 @@ bool DriveVehicle::vf_0x0C(int prevId, const InitializeArgs &args) {
     return false;
 }
 
-void DriveVehicle::Enter(int prevId, const InitializeArgs &args) {
+void DriveVehicle::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsDriveVehicle &drive = static_cast<const InitializeArgsDriveVehicle &>(args);
     m_flags.Reset();
     boost::shared_ptr<TVehicleBase> vehicle = drive.m_vehicle.lock();
@@ -302,7 +302,7 @@ void DriveVehicle::Enter(int prevId, const InitializeArgs &args) {
     }
 }
 
-void DriveVehicle::Leave(int nextId) {
+void DriveVehicle::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x10);
     fn_80076CC8(m_player.get()->m_stateBits, 0x31);
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
@@ -315,7 +315,7 @@ void DriveVehicle::Leave(int nextId) {
     if (m_player.get()->m_motion != 0) {
         fn_800AA700(m_player.get()->m_motion, 1);
     }
-    GetOff();
+    fn_8007DDA4();
     fn_8016EED8(fn_80178B5C(fn_80079808(), m_player.get()->field_0x54), 0);
 }
 
@@ -331,14 +331,14 @@ void DriveVehicle::vf_0x18(CharCommand *command) {
         break;
     case 1:
         if (m_flags.Test(1)) {
-            vehicle->PushCommand(new AccelerateInputCommand(
+            vehicle->vf_0x10(new AccelerateInputCommand(
                 static_cast<AccelerateInputCommand *>(command)->m_direction, 4));
             command->Flags() |= 2;
         }
         break;
     case 0x15:
         if (m_flags.Test(1)) {
-            vehicle->PushCommand(new ControlVehicleCommand(
+            vehicle->vf_0x10(new ControlVehicleCommand(
                 static_cast<ControlVehicleCommand *>(command)->m_action, 4));
         }
         command->Flags() |= 2;
@@ -346,7 +346,7 @@ void DriveVehicle::vf_0x18(CharCommand *command) {
     }
 }
 
-void DriveVehicle::Update(float dt) {
+void DriveVehicle::vf_0x1C(float dt) {
     m_time += dt;
     if (m_vehicle.expired()) {
         m_flags.Set(0);
@@ -357,7 +357,7 @@ void DriveVehicle::Update(float dt) {
             fn_8007DC60();
             break;
         case 1:
-            UpdateRide();
+            fn_8007E51C();
             break;
         }
         UnkPlayerInfo_80178B5C *info = fn_80178B5C(fn_80079808(), m_player.get()->field_0x54);
@@ -379,16 +379,16 @@ void DriveVehicle::Update(float dt) {
     }
     fn_8009339C(&m_player, &FieldsOf(m_player.get())->m_up);
     if (m_flags.Test(0)) {
-        GetOff();
+        fn_8007DDA4();
         fn_800A7F14(m_player.get()->m_behaviors,
                     &(const InitializeArgs &)InitializeArgsJump(fn_80079698(m_player.get())));
     }
 }
 
-void DriveVehicle::UpdateRide() {
+void DriveVehicle::fn_8007E51C() {
     Vec3f position;
     Vec3f rotation(0.0f, 0.0f, 0.0f);
-    GetSeat(&position, &rotation);
+    fn_8007E28C(&position, &rotation);
     fn_800091D0(&m_player.get()->m_position, &position);
     m_player->m_rotation = rotation;
 }
@@ -413,10 +413,10 @@ namespace Behavior {
 /* The seat's position and rotation: the vehicle's seat raised by the player's height, or the
  * player's own place without a vehicle. On a vehicle of type 7 the hands are placed on the
  * controls and only the yaw is kept (name inferred). */
-void DriveVehicle::GetSeat(Vec3f *position, Vec3f *rotation) {
+void DriveVehicle::fn_8007E28C(Vec3f *position, Vec3f *rotation) {
     boost::shared_ptr<TVehicleBase> vehicle = m_vehicle.lock();
     if (vehicle) {
-        vehicle->GetSeat(position, rotation);
+        vehicle->vf_0x34(position, rotation);
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
         fn_8040B848(&matrix, rotation->y);
@@ -434,15 +434,15 @@ void DriveVehicle::GetSeat(Vec3f *position, Vec3f *rotation) {
                 fn_8040B80C(&seat, rotation->z);
                 Mtx34f hand;
                 fn_8040C148(&hand, &seat);
-                fn_8040B59C(&seat, reinterpret_cast<const Vec3f *>(&s_hands[0]->m_position));
-                fn_8040B848(&seat, s_hands[0]->m_rotation.y);
-                fn_8040B884(&seat, s_hands[0]->m_rotation.x);
-                fn_8040B80C(&seat, s_hands[0]->m_rotation.z);
+                fn_8040B59C(&seat, reinterpret_cast<const Vec3f *>(&lbl_805E4180[0]->m_position));
+                fn_8040B848(&seat, lbl_805E4180[0]->m_rotation.y);
+                fn_8040B884(&seat, lbl_805E4180[0]->m_rotation.x);
+                fn_8040B80C(&seat, lbl_805E4180[0]->m_rotation.z);
                 m_player.get()->m_motion->vf_0x24(2, &seat);
-                fn_8040B59C(&hand, reinterpret_cast<const Vec3f *>(&s_hands[1]->m_position));
-                fn_8040B848(&hand, s_hands[1]->m_rotation.y);
-                fn_8040B884(&hand, s_hands[1]->m_rotation.x);
-                fn_8040B80C(&hand, s_hands[1]->m_rotation.z);
+                fn_8040B59C(&hand, reinterpret_cast<const Vec3f *>(&lbl_805E4180[1]->m_position));
+                fn_8040B848(&hand, lbl_805E4180[1]->m_rotation.y);
+                fn_8040B884(&hand, lbl_805E4180[1]->m_rotation.x);
+                fn_8040B80C(&hand, lbl_805E4180[1]->m_rotation.z);
                 m_player.get()->m_motion->vf_0x24(3, &hand);
             }
             rotation->x = 0.0f;
@@ -471,10 +471,10 @@ void DriveVehicle::fn_8007E124() {
     fn_80076CA8(m_player.get()->m_stateBits, 0x28);
 }
 
-void DriveVehicle::GetOff() {
+void DriveVehicle::fn_8007DDA4() {
     boost::shared_ptr<TVehicleBase> vehicle = m_vehicle.lock();
     if (vehicle) {
-        vehicle->OnGetOff();
+        vehicle->vf_0x4C();
         boost::weak_ptr<CharInfo> rider = fn_800AADA4(m_player.get()->m_charaSlots, 0);
         fn_801B6718(vehicle.get(), &rider);
         vehicle->vf_0x7C(0);
@@ -497,10 +497,10 @@ void DriveVehicle::GetOff() {
 void DriveVehicle::fn_8007DC60() {
     Vec3f position;
     Vec3f rotation(0.0f, 0.0f, 0.0f);
-    GetSeat(&position, &rotation);
+    fn_8007E28C(&position, &rotation);
     if (m_time >= 0.5f) {
         m_time = 0.0f;
-        UpdateRide();
+        fn_8007E51C();
         m_player.get()->m_motion->vf_0x10(0, 5.0f);
         fn_8007E124();
         fn_8034DF48(6, m_player.get()->field_0x54);
@@ -515,15 +515,15 @@ void DriveVehicle::fn_8007DC60() {
     }
 }
 
-Behavior *DriveVehicle::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *DriveVehicle::fn_8007DC18(const boost::shared_ptr<PlayerBase> &player) {
     return new DriveVehicle(player);
 }
 
-void DriveVehicle::Release() {}
+void DriveVehicle::fn_8007DC14() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds DriveVehicle by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFB60 = {
-    Player::Behavior::DriveVehicle::Create, Player::Behavior::DriveVehicle::Release, 0};
+    Player::Behavior::DriveVehicle::fn_8007DC18, Player::Behavior::DriveVehicle::fn_8007DC14, 0};

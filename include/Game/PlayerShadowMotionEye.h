@@ -16,7 +16,7 @@ class UnkClumpList_8006CAE4;
 
 namespace Shadow {
 
-class MotionEyeImpl;
+class UnkMotionEyeImpl_800B5BBC;
 
 /* MotionEye (class name from RTTI; vtable 0x80522334; Game/PlayerShadowMotionEye.cpp): the task
  * that shows Shadow's eyes. Player::Shadow::ShadowMotion keeps it at its word 0x7E4 and shows,
@@ -30,13 +30,13 @@ class MotionEye : public Task {
 
     /* The eyes' current blink frame, which the motion's slot 0x38 returns (0x800B5B90). */
     int fn_800B5B90();
-    void Hide();
-    void Show();
-    void AddTo(UnkClumpList_8006CAE4 *list);
+    void fn_800B5BC4();
+    void fn_800B5BE8();
+    void fn_800B5C0C(UnkClumpList_8006CAE4 *list);
     /* Empty (0x800B5C30; the eyes follow the head in Tick). */
-    void Update();
+    void fn_800B5C30();
 
-    /* 0x28 */ boost::scoped_ptr<MotionEyeImpl> m_impl;
+    /* 0x28 */ boost::scoped_ptr<UnkMotionEyeImpl_800B5BBC> m_impl;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */
 };
 

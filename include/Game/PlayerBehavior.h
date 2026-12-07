@@ -440,13 +440,13 @@ class Behavior {
      * units keep the declarations without arguments, which name the symbols of
      * Player::Behavior::FirstMeet and Player::Behavior::Super. */
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args) = 0;
-    virtual void Enter(int prevId, const InitializeArgs &args) = 0;
-    virtual void Leave(int nextId) = 0;
+    virtual void vf_0x10(int prevId, const InitializeArgs &args) = 0;
+    virtual void vf_0x14(int nextId) = 0;
 #else
     virtual bool vf_0x0C() = 0;
     /* Called when the behavior is entered and left (meanings inferred). */
-    virtual void Enter() = 0;
-    virtual void Leave() = 0;
+    virtual void vf_0x10() = 0;
+    virtual void vf_0x14() = 0;
 #endif
     /* Offered each command the player receives; a behavior marks the ones it takes as handled
      * (CharCommand::Flags() bit 1; argument from Player::Behavior::Super and the behaviors whose
@@ -459,7 +459,7 @@ class Behavior {
     virtual void vf_0x18(CharCommand *command);
 #endif
     /* The frame update. */
-    virtual void Update(float dt) = 0;
+    virtual void vf_0x1C(float dt) = 0;
     virtual void vf_0x20();
 
     /* 0x04 */ boost::shared_ptr<PlayerBase> m_player;

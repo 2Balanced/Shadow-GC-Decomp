@@ -107,7 +107,7 @@ SIZE_ASSERT(TGameInfomation, 0x28);
 
 /* The task, the font archive of the number displays (Game/TGi.h), a word ResultTask reads
  * (meaning unknown) and the pause screen. */
-static TGameInfomation *s_instance;
+static TGameInfomation *lbl_805EE688;
 void *lbl_805EE68C;
 s32 lbl_805EE690;
 // lbl_805EE694: pause
@@ -161,16 +161,16 @@ TGameInfomation::~TGameInfomation() {
 
 /* Creates the task (name inferred). */
 extern "C" void fn_800C03AC(void) {
-    if (s_instance == 0) {
-        s_instance = new TGameInfomation(fn_801EB304(fn_8001C4F8(), 3));
+    if (lbl_805EE688 == 0) {
+        lbl_805EE688 = new TGameInfomation(fn_801EB304(fn_8001C4F8(), 3));
     }
 }
 
 /* Ends the task (name inferred). */
 extern "C" void fn_800C0388(void) {
-    if (s_instance != 0) {
-        s_instance->m_flags |= 1;
-        s_instance = 0;
+    if (lbl_805EE688 != 0) {
+        lbl_805EE688->m_flags |= 1;
+        lbl_805EE688 = 0;
     }
 }
 

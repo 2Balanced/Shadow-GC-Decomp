@@ -14,7 +14,7 @@ class UnkClumpList_8006CAE4;
 
 namespace Shadow {
 
-class MotionSubImpl;
+class UnkMotionSubImpl_8034F6D8;
 
 /* MotionSub (class name from RTTI; vtable at 0x8055F3B4; Game/PlayerShadowMotionSub.cpp): the
  * task that carries up to three extra models on the nodes of a player's skeleton, for the
@@ -23,20 +23,20 @@ class MotionSubImpl;
 class MotionSub : public Task {
   public:
     /* A MotionSub for player, or null when its character type has no extra models (0x8034F890). */
-    static MotionSub *Create(Task *parent, const boost::shared_ptr<PlayerBase> &player);
+    static MotionSub *fn_8034F890(Task *parent, const boost::shared_ptr<PlayerBase> &player);
 
     MotionSub(Task *parent, const boost::shared_ptr<PlayerBase> &player, int kind);
     virtual ~MotionSub();
     virtual void Tick(float dt);
     /* Adds the models to the world (0x8034F6E0) and takes them out again (0x8034F66C). */
-    void Show();
-    void Hide();
+    void fn_8034F6E0();
+    void fn_8034F66C();
     /* Hands the models to a clump list (0x8034F704). */
-    void AddClumps(UnkClumpList_8006CAE4 *list);
+    void fn_8034F704(UnkClumpList_8006CAE4 *list);
     /* Empty (0x8034F728; meaning unknown). */
-    void Refresh();
+    void fn_8034F728();
 
-    /* 0x28 */ boost::scoped_ptr<MotionSubImpl> m_impl;
+    /* 0x28 */ boost::scoped_ptr<UnkMotionSubImpl_8034F6D8> m_impl;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */
 };
 

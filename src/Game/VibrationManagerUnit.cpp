@@ -41,40 +41,40 @@ boost::weak_ptr<CharInfo> fn_800A8C54(UnkCharaList_80074194 *list, int player);
 namespace Vibration {
 
 /* A pad's requests and server (class name unknown; the implementation behind ManagerUnit). */
-class ManagerUnitImpl {
+class UnkManagerUnitImpl_8034C85C {
   public:
     /* How strong a request at position is for a player at target (name inferred). */
     static float fn_8034D0D4(const Vec3f *position, const Vec3f *target);
     /* Whether a request has ended (name inferred). */
     static bool fn_8034D144(const boost::shared_ptr<Request> &request);
 
-    ManagerUnitImpl(int pad);
-    ~ManagerUnitImpl();
-    void Reset();
-    void Add(boost::shared_ptr<Request> request);
-    void Remove(boost::shared_ptr<Request> request);
-    void Stop();
-    void Update(float dt, int mode);
+    UnkManagerUnitImpl_8034C85C(int pad);
+    ~UnkManagerUnitImpl_8034C85C();
+    void fn_8034CE84();
+    void fn_8034CE10(boost::shared_ptr<Request> request);
+    void fn_8034CCB8(boost::shared_ptr<Request> request);
+    void fn_8034CC18();
+    void fn_8034C91C(float dt, int mode);
 
     /* 0x00 */ s32 m_pad;
     /* 0x04 */ s32 m_player; /* the player the pad belongs to, or -1 */
     /* 0x08 */ std::list<boost::shared_ptr<Request> > m_requests;
     /* 0x14 */ Server *m_server;
 };
-SIZE_ASSERT(ManagerUnitImpl, 0x18);
+SIZE_ASSERT(UnkManagerUnitImpl_8034C85C, 0x18);
 
 /* Deletes the impl (name inferred; see checked_delete below). */
-inline void DeleteImpl(ManagerUnitImpl *impl) {
+inline void DeleteImpl(UnkManagerUnitImpl_8034C85C *impl) {
     delete impl;
 }
 
 } // namespace Vibration
 
-/* Retail keeps boost::checked_delete<ManagerUnitImpl> out of line and the destructor at its own
+/* Retail keeps boost::checked_delete<UnkManagerUnitImpl_8034C85C> out of line and the destructor at its own
  * place; this specialization gives that under GC/2.7 (see docs/research-notes.md and
  * Game/EnergyCore.cpp). */
 namespace boost {
-template <> inline void checked_delete<Vibration::ManagerUnitImpl>(Vibration::ManagerUnitImpl *x) {
+template <> inline void checked_delete<Vibration::UnkManagerUnitImpl_8034C85C>(Vibration::UnkManagerUnitImpl_8034C85C *x) {
     Vibration::DeleteImpl(x);
 }
 } // namespace boost
@@ -92,12 +92,12 @@ static float lbl_805F0DC4 = Plain(250.0f);
 namespace Vibration {
 
 // fn_8034D144: is ended
-bool ManagerUnitImpl::fn_8034D144(const boost::shared_ptr<Request> &request) {
+bool UnkManagerUnitImpl_8034C85C::fn_8034D144(const boost::shared_ptr<Request> &request) {
     return !request->m_active;
 }
 
 // fn_8034D0D4: falloff
-float ManagerUnitImpl::fn_8034D0D4(const Vec3f *position, const Vec3f *target) {
+float UnkManagerUnitImpl_8034C85C::fn_8034D0D4(const Vec3f *position, const Vec3f *target) {
     Vec3f offset;
     fn_8040CD74(&offset, position, target);
     float distance = fn_8040CF50(&offset);
@@ -110,12 +110,12 @@ float ManagerUnitImpl::fn_8034D0D4(const Vec3f *position, const Vec3f *target) {
     return 1.0f - (distance - lbl_805F0DC0) / (lbl_805F0DC4 - lbl_805F0DC0);
 }
 
-ManagerUnitImpl::ManagerUnitImpl(int pad) : m_pad(pad), m_player(-1), m_server(0) {
+UnkManagerUnitImpl_8034C85C::UnkManagerUnitImpl_8034C85C(int pad) : m_pad(pad), m_player(-1), m_server(0) {
     m_requests.clear();
     m_server = new ServerGC(pad);
 }
 
-ManagerUnitImpl::~ManagerUnitImpl() {
+UnkManagerUnitImpl_8034C85C::~UnkManagerUnitImpl_8034C85C() {
     m_requests.clear();
     if (m_server != 0) {
         delete m_server;
@@ -123,28 +123,28 @@ ManagerUnitImpl::~ManagerUnitImpl() {
     m_server = 0;
 }
 
-void ManagerUnitImpl::Reset() {
-    Stop();
+void UnkManagerUnitImpl_8034C85C::fn_8034CE84() {
+    fn_8034CC18();
 }
 
-void ManagerUnitImpl::Add(boost::shared_ptr<Request> request) {
+void UnkManagerUnitImpl_8034C85C::fn_8034CE10(boost::shared_ptr<Request> request) {
     std::list<boost::shared_ptr<Request> >::iterator position =
         std::upper_bound(m_requests.begin(), m_requests.end(), request);
     m_requests.insert(position, request);
 }
 
-void ManagerUnitImpl::Remove(boost::shared_ptr<Request> request) {
+void UnkManagerUnitImpl_8034C85C::fn_8034CCB8(boost::shared_ptr<Request> request) {
     m_requests.remove(request);
 }
 
-void ManagerUnitImpl::Stop() {
+void UnkManagerUnitImpl_8034C85C::fn_8034CC18() {
     m_requests.clear();
     if (m_server != 0) {
-        m_server->Stop();
+        m_server->vf_0x14();
     }
 }
 
-void ManagerUnitImpl::Update(float dt, int mode) {
+void UnkManagerUnitImpl_8034C85C::fn_8034C91C(float dt, int mode) {
     float strength = 0.0f;
     float strength2 = strength;
     bool active = false;
@@ -159,7 +159,7 @@ void ManagerUnitImpl::Update(float dt, int mode) {
         }
         for (std::list<boost::shared_ptr<Request> >::iterator it = m_requests.begin(); it != m_requests.end();
              it++) {
-            it->get()->Update(dt);
+            it->get()->fn_8034E0A8(dt);
             if (it->get()->m_hasPosition == 1) {
                 if (hasChara) {
                     float falloff = fn_8034D0D4(&((RequestWithPos *)it->get())->m_position, &chara->m_position);
@@ -180,38 +180,38 @@ void ManagerUnitImpl::Update(float dt, int mode) {
         if (active) {
             m_server->fn_8034F01C(strength, strength2);
         } else {
-            m_server->Stop();
+            m_server->vf_0x14();
         }
-        m_server->Update(dt);
+        m_server->vf_0x0C(dt);
     }
 }
 
-ManagerUnit::ManagerUnit(int pad) : m_impl(new ManagerUnitImpl(pad)) {}
+ManagerUnit::ManagerUnit(int pad) : m_impl(new UnkManagerUnitImpl_8034C85C(pad)) {}
 
 ManagerUnit::~ManagerUnit() {}
 
-void ManagerUnit::Reset() {
-    m_impl->Reset();
+void ManagerUnit::fn_8034C7EC() {
+    m_impl->fn_8034CE84();
 }
 
-void ManagerUnit::Update(float dt, int mode) {
-    m_impl->Update(dt, mode);
+void ManagerUnit::fn_8034C7C8(float dt, int mode) {
+    m_impl->fn_8034C91C(dt, mode);
 }
 
-void ManagerUnit::SetPlayer(int player) {
+void ManagerUnit::fn_8034C7BC(int player) {
     m_impl->m_player = player;
 }
 
-void ManagerUnit::Add(boost::shared_ptr<Request> request) {
-    m_impl->Add(request);
+void ManagerUnit::fn_8034C774(boost::shared_ptr<Request> request) {
+    m_impl->fn_8034CE10(request);
 }
 
-void ManagerUnit::Remove(boost::shared_ptr<Request> request) {
-    m_impl->Remove(request);
+void ManagerUnit::fn_8034C72C(boost::shared_ptr<Request> request) {
+    m_impl->fn_8034CCB8(request);
 }
 
-void ManagerUnit::Stop() {
-    m_impl->Stop();
+void ManagerUnit::fn_8034C708() {
+    m_impl->fn_8034CC18();
 }
 
 } // namespace Vibration

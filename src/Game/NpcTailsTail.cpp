@@ -32,11 +32,11 @@ class UnkTail_8032D0FC {
   public:
     UnkTail_8032D0FC(const boost::shared_ptr<Npc> &npc, void *arg);
     ~UnkTail_8032D0FC();
-    void Tick(float dt);
+    void fn_8032D070(float dt);
     /* Creates the model (name inferred). */
-    void CreateModel(void *arg);
+    void fn_8032CFFC(void *arg);
     /* Places the model on the NPC's node and animates it (name inferred). */
-    void UpdateModel(float dt);
+    void fn_8032CF48(float dt);
 
     /* 0x0 */ boost::shared_ptr<Npc> m_npc;
     /* 0x8 */ UnkWeaponModel_80063428 *m_model;
@@ -50,9 +50,9 @@ class Tail : public Task {
     virtual void Tick(float dt);
     void fn_8032CDD8(s32 arg);
     /* Sets the model's state (see UnkWeaponModel_80063428::fn_80063258). */
-    void SetState(int state);
-    void Show();
-    void Hide();
+    void fn_8032CD90(int state);
+    void fn_8032CD60();
+    void fn_8032CD30();
 
     /* 0x28 */ boost::scoped_ptr<UnkTail_8032D0FC> m_state;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */
@@ -89,12 +89,12 @@ static const UnkWeaponEffectSub_80063428 lbl_8050E8E0[] = {
     {0xB, 0x29, 0x14},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_8050E9DC[] = {
     {-1, -1, 3, 10, lbl_8050E8E0, 21},
 };
 
 // lbl_8050E9F4: effect set
-static const UnkWeaponEffectSet_80063428 lbl_8050E9F4 = {s_effects, 1, 0, 0};
+static const UnkWeaponEffectSet_80063428 lbl_8050E9F4 = {lbl_8050E9DC, 1, 0, 0};
 
 namespace Player {
 namespace Npc {
@@ -102,7 +102,7 @@ namespace Tails {
 
 UnkTail_8032D0FC::UnkTail_8032D0FC(const boost::shared_ptr<Npc> &npc, void *arg)
     : m_npc(npc), m_model(0) {
-    CreateModel(arg);
+    fn_8032CFFC(arg);
     m_node = fn_800AA760(((UnkNpcFields_8032D0FC *)m_npc.get())->m_skeleton, 0xC)->m_matrix;
 }
 
@@ -113,18 +113,18 @@ UnkTail_8032D0FC::~UnkTail_8032D0FC() {
     }
 }
 
-void UnkTail_8032D0FC::Tick(float dt) {
-    UpdateModel(dt);
+void UnkTail_8032D0FC::fn_8032D070(float dt) {
+    fn_8032CF48(dt);
 }
 
-void UnkTail_8032D0FC::CreateModel(void *arg) {
+void UnkTail_8032D0FC::fn_8032CFFC(void *arg) {
     m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &lbl_8050E9F4);
     if (m_model) {
         m_model->fn_8006310C(arg);
     }
 }
 
-void UnkTail_8032D0FC::UpdateModel(float dt) {
+void UnkTail_8032D0FC::fn_8032CF48(float dt) {
     if (m_model) {
         Mtx34f matrix;
         if (fn_80073908(m_npc.get()) < 1.0f) {
@@ -146,25 +146,25 @@ Tail::Tail(Task *parent, const boost::shared_ptr<Npc> &npc, void *arg)
 Tail::~Tail() {}
 
 void Tail::Tick(float dt) {
-    m_state->Tick(dt);
+    m_state->fn_8032D070(dt);
 }
 
 void Tail::fn_8032CDD8(s32 arg) {}
 
-void Tail::SetState(int state) {
+void Tail::fn_8032CD90(int state) {
     if (m_state->m_model) {
         m_state->m_model->fn_80063258(state);
         m_state->m_model->fn_8006327C();
     }
 }
 
-void Tail::Show() {
+void Tail::fn_8032CD60() {
     if (m_state->m_model) {
         m_state->m_model->fn_80063130();
     }
 }
 
-void Tail::Hide() {
+void Tail::fn_8032CD30() {
     if (m_state->m_model) {
         m_state->m_model->fn_80063154();
     }

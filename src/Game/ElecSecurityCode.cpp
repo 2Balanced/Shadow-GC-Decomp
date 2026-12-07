@@ -157,7 +157,7 @@ Vec3f fn_8040D118(const Vec3f *vector, float angle);
 Vec3f fn_8040D0AC(const Vec3f *vector, float angle);
 Vec3f fn_800091A4(const Vec3f *vector, float scale);
 /* Converts a direction into two angles (behaviour inferred). */
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 }
 
 /* fn_8040CD74 called as returning a - b by value (see ArkCannon.cpp). */
@@ -199,7 +199,7 @@ static const float lbl_805EF188 = 6.0f * lbl_805FAD38;
 
 /* Part callback: stores the frame of the part whose index is the one searched for, and stops the
  * walk once it has one (name inferred). */
-static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data) {
+static UnkModelPart_8015FA78 *fn_80157A6C(UnkModelPart_8015FA78 *part, void *data) {
     ElecSecurityCodeFrameSearch *search = static_cast<ElecSecurityCodeFrameSearch *>(data);
 
     if (search != 0 && part->m_object != 0 && part->m_index == search->index) {
@@ -213,7 +213,7 @@ static UnkModelPart_8015FA78 *FindFrame(UnkModelPart_8015FA78 *part, void *data)
 
 ElecSecurityCode::ElecSecurityCode(int type, GadgetCharInfo *charInfo,
                                    ElecSecurityCodeGenerator *generator,
-                                   const Vec2f &rotation, int kind)
+                                   const UnkVec2f_8000A9E8 &rotation, int kind)
     : m_type(type), m_angles(rotation), m_kind(kind) {
     m_time = 0.0f;
     m_state = 0;
@@ -228,15 +228,15 @@ ElecSecurityCode::ElecSecurityCode(int type, GadgetCharInfo *charInfo,
     m_target = fn_801E7128(m_chara, 0x10C00);
     m_attack = fn_80161428(m_model, m_type);
     if (boost::shared_ptr<CharaColliAttack> attack = m_attack.lock()) {
-        fn_80054DD0(attack.get(), 1, 1, 1.0f, boost::bind(&ElecSecurityCode::OnHit, this, _1),
-                    boost::bind(&ElecSecurityCode::OnAttackEnd, this, _1));
-        fn_80096B64(attack.get(), 1, boost::bind(&ElecSecurityCode::OnAttack, this, _1));
+        fn_80054DD0(attack.get(), 1, 1, 1.0f, boost::bind(&ElecSecurityCode::fn_80156344, this, _1),
+                    boost::bind(&ElecSecurityCode::fn_80156340, this, _1));
+        fn_80096B64(attack.get(), 1, boost::bind(&ElecSecurityCode::fn_80156314, this, _1));
         attack->field_0x54 = 0;
         if (m_model != 0) {
             fn_80161230(m_model, m_type, -1);
         }
     }
-    RebuildTransform();
+    fn_801566AC();
     m_generator = generator;
     fn_801D54F4(fn_80053164(), 0x723A, m_chara.get(), 0, 1);
 }
@@ -249,11 +249,11 @@ ElecSecurityCode::~ElecSecurityCode() {
     fn_801E7108(&m_target);
 }
 
-void ElecSecurityCodeList::push_back(ElecSecurityCode *const &code) {
+void UnkElecSecurityCodeList_8015711C::fn_8015711C(ElecSecurityCode *const &code) {
     fn_8001D820(this, code);
 }
 
-bool ElecSecurityCode::Tick(float dt) {
+bool ElecSecurityCode::fn_80156C78(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -316,18 +316,18 @@ bool ElecSecurityCode::Tick(float dt) {
             } else {
                 fn_800091D0(&direction, &(const Vec3f &)Vec3f(1.0f, 0.0f, 0.0f));
             }
-            m_generator->m_codes.push_back(new ElecSecurityCode(
+            m_generator->m_codes.fn_8015711C(new ElecSecurityCode(
                 m_type + 1,
                 (GadgetCharInfo *)&(const Vec3f &)(m_chara.px->m_position + direction * 5.0f),
                 m_generator, fn_8040F760(direction), 1));
-            m_generator->m_codes.push_back(new ElecSecurityCode(
+            m_generator->m_codes.fn_8015711C(new ElecSecurityCode(
                 m_type + 1,
                 (GadgetCharInfo *)&(const Vec3f &)(m_chara.px->m_position - direction * 5.0f),
                 m_generator, fn_8040F760(direction), 2));
             m_generator->field_0x3C = target;
             return false;
         } else if (m_type == 2) {
-            Break();
+            fn_801563C4();
             return false;
         }
         break;
@@ -335,7 +335,7 @@ bool ElecSecurityCode::Tick(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_801566AC();
     fn_801564AC(dt);
     return true;
 }
@@ -343,7 +343,7 @@ bool ElecSecurityCode::Tick(float dt) {
 /* The sweep filter of Move: true for the colliders a code stops at, which are those of the other
  * characters that are not players (name inferred; the meanings of the flag and of the kinds 1, 2
  * and 6 are unknown). */
-static bool IsBlocking(const UnkSweepHit_8026EE9C *hit) {
+static bool fn_80156BA8(const UnkSweepHit_8026EE9C *hit) {
     CharaColliBase *base = hit->m_collider;
     CharInfo *info = 0;
 
@@ -366,7 +366,7 @@ void ElecSecurityCode::fn_80156A10(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                              &target->m_position, &m_chara->m_position));
-    Vec2f angles = fn_8040F760(offset);
+    UnkVec2f_8000A9E8 angles = fn_8040F760(offset);
 
     m_angles.x = fn_8012773C(angles.x, m_angles.x, lbl_805EF184);
     m_angles.y = fn_8012773C(angles.y, m_angles.y, lbl_805EF184);
@@ -378,7 +378,7 @@ void ElecSecurityCode::fn_80156A10(float dt) {
     if (distance > 0.0f) {
         AddVector(m_chara->field_0x24, fn_800091A4(&direction, 50.0f));
     }
-    Move(dt);
+    fn_80156770(dt);
 }
 
 // fn_8015685C: home split
@@ -387,7 +387,7 @@ void ElecSecurityCode::fn_8015685C(float dt) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                              &target->m_position, &m_chara->m_position));
-    Vec2f angles = fn_8040F760(offset);
+    UnkVec2f_8000A9E8 angles = fn_8040F760(offset);
 
     switch (m_kind) {
     case 1:
@@ -406,10 +406,10 @@ void ElecSecurityCode::fn_8015685C(float dt) {
     if (distance > 0.0f) {
         AddVector(m_chara->field_0x24, fn_800091A4(&direction, 75.0f));
     }
-    Move(dt);
+    fn_80156770(dt);
 }
 
-void ElecSecurityCode::Move(float dt) {
+void ElecSecurityCode::fn_80156770(float dt) {
     Vec3f previous;
     fn_800091EC(&previous, &m_chara->m_position);
     fn_804103E8(&m_chara->m_position, &m_chara->field_0x18, &m_chara->field_0x24, 3.0f, dt);
@@ -428,12 +428,12 @@ void ElecSecurityCode::Move(float dt) {
     }
     previous.y += height;
     m_chara->m_position.y += height;
-    fn_8026EE9C(&m_chara->m_position, &previous, &m_chara->field_0x18, IsBlocking,
+    fn_8026EE9C(&m_chara->m_position, &previous, &m_chara->field_0x18, fn_80156BA8,
                 m_chara.get(), height);
     m_chara->m_position.y -= height;
 }
 
-void ElecSecurityCode::RebuildTransform() {
+void ElecSecurityCode::fn_801566AC() {
     if (m_model != 0) {
         Mtx34f matrix;
 
@@ -462,7 +462,7 @@ void ElecSecurityCode::fn_801564AC(float dt) {
         for (int i = 0; i < 3; i++) {
             search.index = i + m_type * 3;
             search.frame = 0;
-            fn_8015FA78(m_model, FindFrame, &search);
+            fn_8015FA78(m_model, fn_80157A6C, &search);
             m_frames[i] = search.frame;
             if (search.frame != 0) {
                 m_frameMatrices[i] = search.frame->modelling;
@@ -486,7 +486,7 @@ void ElecSecurityCode::fn_801564AC(float dt) {
     }
 }
 
-void ElecSecurityCode::Break() {
+void ElecSecurityCode::fn_801563C4() {
     if (m_model != 0) {
         UnkModelPart_8015F7BC *part = fn_8015F7BC(m_model, 9);
         if (part != 0) {
@@ -502,7 +502,7 @@ void ElecSecurityCode::Break() {
     }
 }
 
-void ElecSecurityCode::OnHit(AttackCallbackParam &param) {
+void ElecSecurityCode::fn_80156344(AttackCallbackParam &param) {
     ElecSecurityCodeHit *hit = reinterpret_cast<ElecSecurityCodeHit *>(&param);
 
     fn_800091D0(&hit->direction, &m_chara->field_0x18);
@@ -515,9 +515,9 @@ void ElecSecurityCode::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void ElecSecurityCode::OnAttackEnd(AttackCallbackParam &param) {}
+void ElecSecurityCode::fn_80156340(AttackCallbackParam &param) {}
 
-void ElecSecurityCode::OnAttack(AttackCallbackParam &param) {
+void ElecSecurityCode::fn_80156314(AttackCallbackParam &param) {
     if (m_state == 1) {
         param.m_result = 3;
         m_state = 2;

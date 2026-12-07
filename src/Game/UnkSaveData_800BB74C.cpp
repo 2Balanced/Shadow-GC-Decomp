@@ -19,7 +19,7 @@ class UnkTime_801E46E4 {
   public:
     UnkTime_801E46E4();
     UnkTime_801E46E4(s8 minutes, s8 seconds, s8 hundredths) {
-        Set(minutes, seconds, hundredths);
+        fn_801E460C(minutes, seconds, hundredths);
     }
 
     UnkTime_801E46E4 &operator=(const UnkTime_801E46E4 &other) {
@@ -28,7 +28,7 @@ class UnkTime_801E46E4 {
         return *this;
     }
 
-    void Set(s8 minutes, s8 seconds, s8 hundredths);
+    void fn_801E460C(s8 minutes, s8 seconds, s8 hundredths);
     void fn_801E45A4(float time);
 
     /* 0x0 */ s32 m_minutes;

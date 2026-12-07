@@ -28,10 +28,10 @@ class EnemyAIState_EnemyWalkerAI_ReturnHome : public TEnemyAIState {
   public:
     EnemyAIState_EnemyWalkerAI_ReturnHome(); /* 0x8019A86C */
     virtual ~EnemyAIState_EnemyWalkerAI_ReturnHome() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x8019A820 */
-    virtual void Enter();                   /* 0x8019A41C */
-    virtual void Update();                  /* 0x8019A3C0 */
-    virtual void Exit();                    /* 0x8019A3BC */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x8019A820 */
+    virtual void vf_0x10();                   /* 0x8019A41C */
+    virtual void vf_0x14();                  /* 0x8019A3C0 */
+    virtual void vf_0x18();                    /* 0x8019A3BC */
 
     /* 0x4 */ EnemyWalkerAI *m_ai;
 };
@@ -40,10 +40,10 @@ class EnemyAIState_EnemyWalkerAI_ReturnHomeDash : public TEnemyAIState {
   public:
     EnemyAIState_EnemyWalkerAI_ReturnHomeDash(); /* 0x8019A7FC */
     virtual ~EnemyAIState_EnemyWalkerAI_ReturnHomeDash() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x8019A7B0 */
-    virtual void Enter();                   /* 0x8019A340 */
-    virtual void Update();                  /* 0x8019A2E4 */
-    virtual void Exit();                    /* 0x8019A2E0 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x8019A7B0 */
+    virtual void vf_0x10();                   /* 0x8019A340 */
+    virtual void vf_0x14();                  /* 0x8019A2E4 */
+    virtual void vf_0x18();                    /* 0x8019A2E0 */
 
     /* 0x4 */ EnemyWalkerAI *m_ai;
 };
@@ -52,10 +52,10 @@ class EnemyAIState_EnemyWalkerAI_WaitAction_Standing : public TEnemyAIState {
   public:
     EnemyAIState_EnemyWalkerAI_WaitAction_Standing(); /* 0x8019A78C */
     virtual ~EnemyAIState_EnemyWalkerAI_WaitAction_Standing() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x8019A740 */
-    virtual void Enter();                   /* 0x8019A250 */
-    virtual void Update();                  /* 0x80199F44 */
-    virtual void Exit();                    /* 0x80199F40 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x8019A740 */
+    virtual void vf_0x10();                   /* 0x8019A250 */
+    virtual void vf_0x14();                  /* 0x80199F44 */
+    virtual void vf_0x18();                    /* 0x80199F40 */
 
     /* 0x4 */ EnemyWalkerAI *m_ai;
 };
@@ -64,10 +64,10 @@ class EnemyAIState_EnemyWalkerAI_WaitAction_Moving : public TEnemyAIState {
   public:
     EnemyAIState_EnemyWalkerAI_WaitAction_Moving(); /* 0x8019A71C */
     virtual ~EnemyAIState_EnemyWalkerAI_WaitAction_Moving() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x8019A6D0 */
-    virtual void Enter();                   /* 0x80199E5C */
-    virtual void Update();                  /* 0x80199AD4 */
-    virtual void Exit();                    /* 0x80199AD0 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x8019A6D0 */
+    virtual void vf_0x10();                   /* 0x80199E5C */
+    virtual void vf_0x14();                  /* 0x80199AD4 */
+    virtual void vf_0x18();                    /* 0x80199AD0 */
 
     /* 0x4 */ EnemyWalkerAI *m_ai;
 };
@@ -76,10 +76,10 @@ class EnemyAIState_EnemyWalkerAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_EnemyWalkerAI_Caution(); /* 0x8019A6AC */
     virtual ~EnemyAIState_EnemyWalkerAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x8019A660 */
-    virtual void Enter();                   /* 0x80199A50 */
-    virtual void Update();                  /* 0x8019996C */
-    virtual void Exit();                    /* 0x80199968 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x8019A660 */
+    virtual void vf_0x10();                   /* 0x80199A50 */
+    virtual void vf_0x14();                  /* 0x8019996C */
+    virtual void vf_0x18();                    /* 0x80199968 */
 
     /* 0x4 */ EnemyWalkerAI *m_ai;
 };

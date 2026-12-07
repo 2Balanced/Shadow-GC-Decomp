@@ -111,22 +111,22 @@ class DefenseShield : public Gadget {
   public:
     DefenseShield(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DefenseShield();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80222FA8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and switch id (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80222E00(UnkPlacement_800C9CD0 *owner);
     /* Moves the model and the target to the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_80222D74();
     /* Leaves state from and enters state to: 1 whole, 2 damaged, 3 broken (name inferred). */
-    void SetState(int from, int to);
+    void fn_80222798(int from, int to);
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80222368(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E99F0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -140,13 +140,13 @@ class DefenseShield : public Gadget {
 };
 SIZE_ASSERT(DefenseShield, 0x60);
 
-const char *DefenseShield::s_taskName = "DefenseShield";
+const char *DefenseShield::lbl_805E99F0 = "DefenseShield";
 
 DefenseShield::DefenseShield(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_setState(0), m_state(0), m_flags(0), m_switchId(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E99F0;
     m_chara = fn_8015CD90(0x60, 4);
-    ReadPlacement(owner);
+    fn_80222E00(owner);
     m_target = fn_801E72DC(0xA800);
     m_model = fn_8015F800(1, "DEFENSESHIELD.BIN");
     if (owner->m_adapterState == 0) {
@@ -155,12 +155,12 @@ DefenseShield::DefenseShield(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_setState = dynamic_cast<DefenseShieldSetState *>(owner->m_adapterState);
     if (fn_8016904C(fn_800CB69C(), m_switchId) == 1 || m_setState->m_health < 0.0f ||
         fn_8000A950(m_setState->m_health)) {
-        SetState(m_state, 3);
+        fn_80222798(m_state, 3);
         m_target->TurnOff();
     } else if (m_setState->m_health < 5.0f || fn_801C455C(m_setState->m_health, 5.0f)) {
-        SetState(m_state, 2);
+        fn_80222798(m_state, 2);
     } else {
-        SetState(m_state, 1);
+        fn_80222798(m_state, 1);
     }
 }
 
@@ -172,11 +172,11 @@ extern "C" void fn_80223000(void) {
 
 extern "C" void fn_80222FFC(void) {}
 
-void DefenseShield::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DefenseShield::fn_80222FA8(UnkPlacement_800C9CD0 *owner) {
     new DefenseShield(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void DefenseShield::Behave(float dt) {
+void DefenseShield::vf_0x10(float dt) {
     if (m_state != 3) {
         if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
             m_flags.Set(1);
@@ -184,34 +184,34 @@ void DefenseShield::Behave(float dt) {
     }
     if (m_flags.Test(1)) {
         fn_801D54F4(fn_80053164(), 0x7734, m_chara.get(), 0, 1);
-        SetState(m_state, 3);
+        fn_80222798(m_state, 3);
         m_flags.Clear(1);
         m_flags.Clear(0);
     } else if (m_flags.Test(0)) {
-        SetState(m_state, 2);
+        fn_80222798(m_state, 2);
         m_flags.Clear(0);
     }
-    RebuildTransform();
+    fn_80222D74();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void DefenseShield::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void DefenseShield::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80222E00(owner);
+    fn_80222D74();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void DefenseShield::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void DefenseShield::fn_80222E00(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchId);
 }
 
-void DefenseShield::RebuildTransform() {
+void DefenseShield::fn_80222D74() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -223,7 +223,7 @@ void DefenseShield::RebuildTransform() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void DefenseShield::SetState(int from, int to) {
+void DefenseShield::fn_80222798(int from, int to) {
     switch (from) {
     case 1:
     case 2:
@@ -240,7 +240,7 @@ void DefenseShield::SetState(int from, int to) {
     switch (to) {
     case 1: {
         m_model->fn_80162A68(0, 0);
-        RebuildTransform();
+        fn_80222D74();
         m_particle = fn_80166AF4();
         {
             UnkParticleAttach_80169D00 attach;
@@ -251,13 +251,13 @@ void DefenseShield::SetState(int from, int to) {
         fn_80161FC8(m_model.get(), 0, m_chara);
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&DefenseShield::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&DefenseShield::fn_80222368, this, _1));
         }
         break;
     }
     case 2: {
         m_model->fn_80162A68(1, 0);
-        RebuildTransform();
+        fn_80222D74();
         m_particle = fn_80166AF4();
         {
             UnkParticleAttach_80169D00 attach;
@@ -268,13 +268,13 @@ void DefenseShield::SetState(int from, int to) {
         fn_80161FC8(m_model.get(), 0, m_chara);
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&DefenseShield::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&DefenseShield::fn_80222368, this, _1));
         }
         break;
     }
     case 3:
         m_model->fn_80162A68(2, 0);
-        RebuildTransform();
+        fn_80222D74();
         fn_80161FC8(m_model.get(), 1, m_chara);
         m_target->TurnOff();
         break;
@@ -282,7 +282,7 @@ void DefenseShield::SetState(int from, int to) {
     m_state = to;
 }
 
-void DefenseShield::OnAttack(AttackCallbackParam &param) {
+void DefenseShield::fn_80222368(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state != 3) {
         m_setState->m_health -= param.m_damage;
@@ -305,5 +305,5 @@ void DefenseShield::OnAttack(AttackCallbackParam &param) {
 }
 
 GadgetClassDesc lbl_8054629C = {
-    "DEFENSE_SHIELD", fn_80223000, fn_80222FFC, DefenseShield::Instantiate, 0, 0, 0x1389, 1, 0, 10, 0,
+    "DEFENSE_SHIELD", fn_80223000, fn_80222FFC, DefenseShield::fn_80222FA8, 0, 0, 0x1389, 1, 0, 10, 0,
 };

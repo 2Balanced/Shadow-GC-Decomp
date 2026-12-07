@@ -43,9 +43,9 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_802D0BEC();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_802D0BBC();
 
     /* 0x0 */ boost::shared_ptr<StageBase::Base> m_stage;
 };
@@ -80,11 +80,11 @@ phaseImpl::phaseImpl() : m_stage(boost::shared_ptr<StageBase::Base>(new StageMan
 
 phaseImpl::~phaseImpl() {}
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_802D0BEC() {
     return (u8)(m_stage->Tick() == 1);
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_802D0BBC() {
     m_stage->vf_0x10();
 }
 
@@ -93,11 +93,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_802D0BEC();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_802D0BBC();
 }
 
 } // namespace PlayOnce

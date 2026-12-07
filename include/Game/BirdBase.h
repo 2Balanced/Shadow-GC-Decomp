@@ -21,7 +21,7 @@ class BirdModelBase;
 
 /* A bird's tuning (struct name unknown; Game/VehicleAirBolt.cpp has AirBolt's). Times are in
  * seconds and angles in degrees; member names are inferred from their use. */
-struct BirdParam {
+struct UnkBirdParam_802CC0E8 {
     /* 0x00 */ float m_radius;        /* of the movement collision */
     /* 0x04 */ float m_bodyRadius;    /* of the body collider */
     /* 0x08 */ float m_drag;
@@ -46,7 +46,7 @@ struct BirdParam {
     /* 0x54 */ float m_flinchTime;
     /* 0x58 */ float m_returnTime;
 };
-SIZE_ASSERT(BirdParam, 0x5C);
+SIZE_ASSERT(UnkBirdParam_802CC0E8, 0x5C);
 
 /* The 32-bit flag words at 0x9C and 0x114 (struct name unknown; see Game/BAMine.cpp). */
 struct BirdFlags {
@@ -60,7 +60,7 @@ struct BirdFlags {
 /* The member at 0x104 (class name unknown; Game/VehicleBirdPath.cpp): the path the bird follows.
  * It points to its state (0x7C bytes, holding a PathCtrl). */
 #ifdef VEHICLE_BIRD_PATH_IMPL
-class UnkBirdPathImpl;
+class UnkBirdPathImpl_801B43E0;
 #endif
 struct UnkBirdPath_801B446C {
     UnkBirdPath_801B446C();  /* 0x801B446C */
@@ -68,7 +68,7 @@ struct UnkBirdPath_801B446C {
 
 #ifdef VEHICLE_BIRD_PATH_IMPL
     /* The state, a pimpl (Game/VehicleBirdPath.cpp; other units see a pointer). */
-    /* 0x0 */ boost::scoped_ptr<UnkBirdPathImpl> m_impl;
+    /* 0x0 */ boost::scoped_ptr<UnkBirdPathImpl_801B43E0> m_impl;
 #else
     /* 0x0 */ void *m_impl;
 #endif
@@ -102,37 +102,37 @@ struct UnkBirdTrail_801B3148;
  * Vehicle::BirdBase::AirWing. Member and function names are inferred. */
 class BirdBase : public TVehicleBase {
   public:
-    BirdBase(void *arg, const BirdParam *param);
+    BirdBase(void *arg, const UnkBirdParam_802CC0E8 *param);
     virtual ~BirdBase();
-    virtual void SetPlacement(const Vec3f *position, const Vec3f *rotation);
-    virtual void OnCommand(CharCommand *command);
+    virtual void vf_0x30(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x3C(CharCommand *command);
     virtual void vf_0x40(UnkColliContactNode_800587A0 *const &hit);
-    virtual void Tick(float dt);
+    virtual void vf_0x44(float dt);
     virtual void OnGetOn();
-    virtual void OnGetOff();
+    virtual void vf_0x4C();
     virtual bool vf_0x54();
     virtual bool vf_0x60();
     virtual float vf_0x64();
     virtual void vf_0x7C(void *arg);
 
     void fn_802CB3F4(float dt);
-    void UpdateFlight(float dt);
-    void UpdateLanding(float dt);
-    void CreateAttack();
-    void Release();
-    void Damage(float power, const Vec3f *position, const Vec3f *direction);
-    void OnAttackHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnAttackEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void Push(const Vec3f *position, const Vec3f *normal, float power);
-    void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802CB210(float dt);
+    void fn_802CB190(float dt);
+    void fn_802CAD60();
+    void fn_802CAD5C();
+    void fn_802CAC14(float power, const Vec3f *position, const Vec3f *direction);
+    void fn_802CAB54(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802CAAF8(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    void fn_802CA9F8(const Vec3f *position, const Vec3f *normal, float power);
+    void fn_802CA990(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void fn_802CA898(float dt);
     void fn_802CA594(float dt);
     Mtx34f fn_802CA4C0();
     void fn_802CA378();
     void fn_802CA2C0();
     void fn_802CA11C(float dt);
-    void UpdateRotation(float dt);
-    void CheckContacts();
+    void fn_802C98F4(float dt);
+    void fn_802C977C();
 
     /* 0x09C */ BirdFlags m_flags;
     /* 0x0A0 */ BirdModelBase *m_model;
@@ -144,7 +144,7 @@ class BirdBase : public TVehicleBase {
     /* 0x0E0 */ Vec3f m_input;   /* the rider's steering */
     /* 0x0EC */ float m_speed;
     /* 0x0F0 */ float m_returnPower;
-    /* 0x0F4 */ const BirdParam *m_param;
+    /* 0x0F4 */ const UnkBirdParam_802CC0E8 *m_param;
     /* 0x0F8 */ s32 m_step;
     /* 0x0FC */ s32 m_state;
     /* 0x100 */ UnkBirdTrail_801B3148 *m_trail;

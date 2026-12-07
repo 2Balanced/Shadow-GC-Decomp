@@ -26,10 +26,10 @@ class EnemyAIState_GunBeetleAI_Attack : public TEnemyAIState {
   public:
     EnemyAIState_GunBeetleAI_Attack();
     virtual ~EnemyAIState_GunBeetleAI_Attack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBeetleAI *m_ai;
 };
@@ -38,10 +38,10 @@ class EnemyAIState_GunBeetleAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_GunBeetleAI_Caution();
     virtual ~EnemyAIState_GunBeetleAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ GunBeetleAI *m_ai;
 };
@@ -53,14 +53,14 @@ static inline TEnemyAIState *GetCautionState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackState() {
+static inline TEnemyAIState *fn_80184468() {
     static EnemyAIState_GunBeetleAI_Attack s_state;
     return &s_state;
 }
 
 EnemyAIState_GunBeetleAI_Caution::EnemyAIState_GunBeetleAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_GunBeetleAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBeetleAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     GunBeetleAI *owner = dynamic_cast<GunBeetleAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -69,7 +69,7 @@ void EnemyAIState_GunBeetleAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_GunBeetleAI_Attack::EnemyAIState_GunBeetleAI_Attack() : m_ai(0) {}
 
-void EnemyAIState_GunBeetleAI_Attack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_GunBeetleAI_Attack::vf_0x0C(EnemyBaseAI *ai) {
     GunBeetleAI *owner = dynamic_cast<GunBeetleAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -92,31 +92,31 @@ void GunBeetleAI::vfAI_0x44() {
     ChangeState(::GetCautionState());
 }
 
-void EnemyAIState_GunBeetleAI_Caution::Enter() {
+void EnemyAIState_GunBeetleAI_Caution::vf_0x10() {
     m_ai->SetTimer(1.0f);
 }
 
-void EnemyAIState_GunBeetleAI_Caution::Update() {
+void EnemyAIState_GunBeetleAI_Caution::vf_0x14() {
     Vec3f target;
     fn_800091EC(&target, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     target.y += 10.0f;
     fn_8019F2E0(&m_ai->m_turn, &target);
     if (m_ai->IsTimeUp()) {
-        m_ai->ChangeState(GetAttackState());
+        m_ai->ChangeState(fn_80184468());
     }
 }
 
-void EnemyAIState_GunBeetleAI_Caution::Exit() {}
+void EnemyAIState_GunBeetleAI_Caution::vf_0x18() {}
 
-void EnemyAIState_GunBeetleAI_Attack::Enter() {
+void EnemyAIState_GunBeetleAI_Attack::vf_0x10() {
     m_ai->SetTimer(3.0f);
     m_ai->m_step = 0;
     m_ai->m_body->vf_0x244();
 }
 
-void EnemyAIState_GunBeetleAI_Attack::Update() {
+void EnemyAIState_GunBeetleAI_Attack::vf_0x14() {
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         fn_8019F944(&m_ai->m_stateMachine, FlyerCommonAI::GetWaitFloatingState());
     } else {
         Vec3f target;
@@ -129,6 +129,6 @@ void EnemyAIState_GunBeetleAI_Attack::Update() {
     }
 }
 
-void EnemyAIState_GunBeetleAI_Attack::Exit() {
+void EnemyAIState_GunBeetleAI_Attack::vf_0x18() {
     m_ai->m_body->vf_0x248();
 }

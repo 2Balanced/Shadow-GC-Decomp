@@ -22,12 +22,12 @@ class UnkPads_80051734 {
   public:
     UnkPads_80051734();
     ~UnkPads_80051734();
-    void Init();
+    void fn_80349F28();
 
     /* The pads fn_80051734 hands out. A static member, defined behind that function: retail has
      * the object's guard byte ahead of this pointer in .sbss, and a static local declared ahead of
      * the object comes out before the guard (the shape of Game/BulletBase.cpp's manager). */
-    static UnkPads_80051734 *s_instance;
+    static UnkPads_80051734 *lbl_805EE1FC;
 
     /* 0x000 */ u8 field_0x0[0x124];
 };
@@ -246,14 +246,14 @@ extern "C" void fn_800517A0(void) {
 
 /* The pads. */
 extern "C" UnkPads_80051734 *fn_80051734(void) {
-    if (UnkPads_80051734::s_instance == 0) {
+    if (UnkPads_80051734::lbl_805EE1FC == 0) {
         static UnkPads_80051734 s_object;
-        UnkPads_80051734::s_instance = &s_object;
+        UnkPads_80051734::lbl_805EE1FC = &s_object;
     }
-    return UnkPads_80051734::s_instance;
+    return UnkPads_80051734::lbl_805EE1FC;
 }
 
-UnkPads_80051734 *UnkPads_80051734::s_instance;
+UnkPads_80051734 *UnkPads_80051734::lbl_805EE1FC;
 
 /* Starts RenderWare. */
 extern "C" int fn_80051598(void *params) {
@@ -299,7 +299,7 @@ extern "C" int fn_80051598(void *params) {
         return 0;
     }
     fn_803800AC();
-    fn_80051734()->Init();
+    fn_80051734()->fn_80349F28();
     fn_80332E7C(&openParams);
     fn_80051850(10, 0);
     fn_80051144();

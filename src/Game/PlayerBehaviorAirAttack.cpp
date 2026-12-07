@@ -51,19 +51,19 @@ class AirAttack : public Behavior {
     AirAttack(const boost::shared_ptr<PlayerBase> &player);
     virtual ~AirAttack();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007A56C(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007A568();
 
-    void Turn(float dt);
+    void fn_8007A5B8(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E40D8;
 
     /* 0x1C */ s32 m_state;
     /* 0x20 */ float m_timer;
@@ -71,10 +71,10 @@ class AirAttack : public Behavior {
 };
 SIZE_ASSERT(AirAttack, 0x28);
 
-const char *AirAttack::s_name = "AirAttack";
+const char *AirAttack::lbl_805E40D8 = "AirAttack";
 
 AirAttack::AirAttack(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x1A) {}
+    : Behavior(player, lbl_805E40D8, 0x1A) {}
 
 AirAttack::~AirAttack() {}
 
@@ -82,7 +82,7 @@ bool AirAttack::vf_0x0C(int prevId, const InitializeArgs &args) {
     return prevId != 0x1A;
 }
 
-void AirAttack::Enter(int prevId, const InitializeArgs &args) {
+void AirAttack::vf_0x10(int prevId, const InitializeArgs &args) {
     m_state = 0;
     fn_80076CA8(m_player.get()->m_stateBits, 0x1D);
     fn_80014E1C(&m_player.get()->m_flags, 6);
@@ -119,7 +119,7 @@ void AirAttack::Enter(int prevId, const InitializeArgs &args) {
     fn_800A2D08(reinterpret_cast<void *>(m_player.get()->field_0x23C));
 }
 
-void AirAttack::Leave(int nextId) {
+void AirAttack::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x1D);
     fn_8006127C(&m_player.get()->m_flags, 6);
     fn_8006127C(&m_player.get()->m_flags, 7);
@@ -137,7 +137,7 @@ void AirAttack::vf_0x18(CharCommand *command) {
     }
 }
 
-void AirAttack::Update(float dt) {
+void AirAttack::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
         if (fn_800A9E1C(&m_player)) {
@@ -147,7 +147,7 @@ void AirAttack::Update(float dt) {
         }
         break;
     case 2:
-        Turn(dt);
+        fn_8007A5B8(dt);
         if (m_player.get()->m_weapon->fn_8023AEDC()) {
             fn_800AA7B8(m_player.get()->m_motion, 1.0f);
             m_timer = 0.3f;
@@ -202,7 +202,7 @@ void AirAttack::Update(float dt) {
 
 /* Turns the player towards its aim while it locks on (state bit 0x3C), along its own heading
  * otherwise (behaviour inferred). */
-void AirAttack::Turn(float dt) {
+void AirAttack::fn_8007A5B8(float dt) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x3C)) {
         fn_80093BA0(&m_player, &(Vec3f &)fn_80093FC0(&m_player), 2.0f * dt);
     } else {
@@ -212,15 +212,15 @@ void AirAttack::Turn(float dt) {
 
 void AirAttack::vf_0x20() {}
 
-Behavior *AirAttack::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *AirAttack::fn_8007A56C(const boost::shared_ptr<PlayerBase> &player) {
     return new AirAttack(player);
 }
 
-void AirAttack::Release() {}
+void AirAttack::fn_8007A568() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds AirAttack by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AF784 = {
-    Player::Behavior::AirAttack::Create, Player::Behavior::AirAttack::Release, 0};
+    Player::Behavior::AirAttack::fn_8007A56C, Player::Behavior::AirAttack::fn_8007A568, 0};

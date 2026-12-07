@@ -44,17 +44,17 @@ class StageCameraManager : public Task {
     virtual void Tick(float dt);
 
     /* Takes an external mode off the camera (as set by SetExternalMode). */
-    void ReleaseExternalMode(boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> mode);
+    void fn_801C9304(boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> mode);
     /* Puts a mode on the camera from outside the stage data. */
-    void SetExternalMode(boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> mode,
+    void fn_801C934C(boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> mode,
                          int blendKind, const UnkCameraBlend_8000B2C0 *blend, u32 flags, int arg);
-    void RemoveRequest(boost::shared_ptr<ExternalCameraRequest> request);
-    void AddRequest(boost::shared_ptr<ExternalCameraRequest> request);
-    int GetPlayer();
+    void fn_801C93B4(boost::shared_ptr<ExternalCameraRequest> request);
+    void fn_801C948C(boost::shared_ptr<ExternalCameraRequest> request);
+    int fn_801C94D4();
     /* Back to the stage's own camera. */
-    void Reset();
+    void fn_801C94E0();
 
-    static const char *s_taskName;
+    static const char *lbl_805E8790;
 
     /* 0x28 */ boost::scoped_ptr<UnkStageCamera_801CBB30> m_impl;
     /* 0x2C */ UnkStageCameraObject_801C96A4 *field_0x2C;
@@ -80,7 +80,7 @@ class UnkCameraModeHolder_801CF3C0 {
     UnkCameraModeHolder_801CF3C0(int player);
     ~UnkCameraModeHolder_801CF3C0();
 
-    boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> GetMode() {
+    boost::shared_ptr<SonicteamUSA::System::Camera::CameraMode> fn_801C98B8() {
         return m_mode;
     }
 
@@ -94,10 +94,10 @@ class UnkCameraHandle_801CF664 {
   public:
     UnkCameraHandle_801CF664(int player);
     ~UnkCameraHandle_801CF664();
-    void Release();
-    void Request();
+    void fn_801CF520();
+    void fn_801CF558();
 
-    bool IsRequested() {
+    bool fn_801CA8A0() {
         return m_request.get() != 0;
     }
 

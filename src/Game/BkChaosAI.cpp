@@ -26,10 +26,10 @@ class EnemyAIState_BkChaosAI_AttackRolling : public TEnemyAIState {
   public:
     EnemyAIState_BkChaosAI_AttackRolling();
     virtual ~EnemyAIState_BkChaosAI_AttackRolling() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkChaosAI *m_ai;
 };
@@ -38,10 +38,10 @@ class EnemyAIState_BkChaosAI_AttackStrech : public TEnemyAIState {
   public:
     EnemyAIState_BkChaosAI_AttackStrech();
     virtual ~EnemyAIState_BkChaosAI_AttackStrech() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkChaosAI *m_ai;
 };
@@ -50,10 +50,10 @@ class EnemyAIState_BkChaosAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_BkChaosAI_Caution();
     virtual ~EnemyAIState_BkChaosAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkChaosAI *m_ai;
 };
@@ -62,10 +62,10 @@ class EnemyAIState_BkChaosAI_Wait : public TEnemyAIState {
   public:
     EnemyAIState_BkChaosAI_Wait();
     virtual ~EnemyAIState_BkChaosAI_Wait() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkChaosAI *m_ai;
 };
@@ -74,10 +74,10 @@ class EnemyAIState_BkChaosAI_WaitChibi : public TEnemyAIState {
   public:
     EnemyAIState_BkChaosAI_WaitChibi();
     virtual ~EnemyAIState_BkChaosAI_WaitChibi() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ BkChaosAI *m_ai;
 };
@@ -114,7 +114,7 @@ static inline TEnemyAIState *fn_802B3A8C() {
 
 EnemyAIState_BkChaosAI_WaitChibi::EnemyAIState_BkChaosAI_WaitChibi() : m_ai(0) {}
 
-void EnemyAIState_BkChaosAI_WaitChibi::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkChaosAI_WaitChibi::vf_0x0C(EnemyBaseAI *ai) {
     BkChaosAI *owner = dynamic_cast<BkChaosAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -123,7 +123,7 @@ void EnemyAIState_BkChaosAI_WaitChibi::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkChaosAI_Wait::EnemyAIState_BkChaosAI_Wait() : m_ai(0) {}
 
-void EnemyAIState_BkChaosAI_Wait::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkChaosAI_Wait::vf_0x0C(EnemyBaseAI *ai) {
     BkChaosAI *owner = dynamic_cast<BkChaosAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -132,7 +132,7 @@ void EnemyAIState_BkChaosAI_Wait::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkChaosAI_Caution::EnemyAIState_BkChaosAI_Caution() : m_ai(0) {}
 
-void EnemyAIState_BkChaosAI_Caution::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkChaosAI_Caution::vf_0x0C(EnemyBaseAI *ai) {
     BkChaosAI *owner = dynamic_cast<BkChaosAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -141,7 +141,7 @@ void EnemyAIState_BkChaosAI_Caution::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkChaosAI_AttackStrech::EnemyAIState_BkChaosAI_AttackStrech() : m_ai(0) {}
 
-void EnemyAIState_BkChaosAI_AttackStrech::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkChaosAI_AttackStrech::vf_0x0C(EnemyBaseAI *ai) {
     BkChaosAI *owner = dynamic_cast<BkChaosAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -150,7 +150,7 @@ void EnemyAIState_BkChaosAI_AttackStrech::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_BkChaosAI_AttackRolling::EnemyAIState_BkChaosAI_AttackRolling() : m_ai(0) {}
 
-void EnemyAIState_BkChaosAI_AttackRolling::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_BkChaosAI_AttackRolling::vf_0x0C(EnemyBaseAI *ai) {
     BkChaosAI *owner = dynamic_cast<BkChaosAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -215,17 +215,17 @@ void BkChaosAI::vfAI_0x58() {
     m_enemy->m_set->vfSet_0x10();
 }
 
-void EnemyAIState_BkChaosAI_WaitChibi::Enter() {
+void EnemyAIState_BkChaosAI_WaitChibi::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
 }
 
-void EnemyAIState_BkChaosAI_WaitChibi::Update() {
+void EnemyAIState_BkChaosAI_WaitChibi::vf_0x14() {
     if (m_ai->m_body->m_state == 2) {
         m_ai->ChangeState(GetWaitState());
         return;
     }
     void *key = m_ai->vfCtrl_0x10();
-    if (m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         fn_8019B0B0(m_ai->m_enemy, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     } else {
         fn_8019B0F8(m_ai->m_enemy, &m_ai->m_enemy->field_0x60);
@@ -233,15 +233,15 @@ void EnemyAIState_BkChaosAI_WaitChibi::Update() {
     m_ai->m_enemy->vf_0x10();
 }
 
-void EnemyAIState_BkChaosAI_WaitChibi::Exit() {}
+void EnemyAIState_BkChaosAI_WaitChibi::vf_0x18() {}
 
-void EnemyAIState_BkChaosAI_Wait::Enter() {
+void EnemyAIState_BkChaosAI_Wait::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkChaosAI_Wait::Update() {
+void EnemyAIState_BkChaosAI_Wait::vf_0x14() {
     if (fn_8019AF04(m_ai->m_enemy)) {
         m_ai->vfAI_0x44();
         return;
@@ -264,15 +264,15 @@ void EnemyAIState_BkChaosAI_Wait::Update() {
     }
 }
 
-void EnemyAIState_BkChaosAI_Wait::Exit() {}
+void EnemyAIState_BkChaosAI_Wait::vf_0x18() {}
 
-void EnemyAIState_BkChaosAI_Caution::Enter() {
+void EnemyAIState_BkChaosAI_Caution::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
     fn_8019B0B0(m_ai->m_enemy, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkChaosAI_Caution::Update() {
+void EnemyAIState_BkChaosAI_Caution::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_enemy->vf_0x10()) {
@@ -291,19 +291,19 @@ void EnemyAIState_BkChaosAI_Caution::Update() {
         break;
     }
     void *key = m_ai->vfCtrl_0x10();
-    if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+    if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
         m_ai->ChangeState(GetWaitState());
     }
 }
 
-void EnemyAIState_BkChaosAI_Caution::Exit() {}
+void EnemyAIState_BkChaosAI_Caution::vf_0x18() {}
 
-void EnemyAIState_BkChaosAI_AttackStrech::Enter() {
+void EnemyAIState_BkChaosAI_AttackStrech::vf_0x10() {
     m_ai->SetTimer(3.0f);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_BkChaosAI_AttackStrech::Update() {
+void EnemyAIState_BkChaosAI_AttackStrech::vf_0x14() {
     if (m_ai->m_body->m_combined <= 0) {
         m_ai->ChangeState(GetCautionState());
         return;
@@ -324,18 +324,18 @@ void EnemyAIState_BkChaosAI_AttackStrech::Update() {
     }
 }
 
-void EnemyAIState_BkChaosAI_AttackStrech::Exit() {}
+void EnemyAIState_BkChaosAI_AttackStrech::vf_0x18() {}
 
-void EnemyAIState_BkChaosAI_AttackRolling::Enter() {
+void EnemyAIState_BkChaosAI_AttackRolling::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(2, true);
 }
 
-void EnemyAIState_BkChaosAI_AttackRolling::Update() {
+void EnemyAIState_BkChaosAI_AttackRolling::vf_0x14() {
     if (m_ai->m_enemy->m_status->vfStat_0x2C() || m_ai->m_body->m_combined <= 0) {
         m_ai->ChangeState(GetCautionState());
     }
 }
 
-void EnemyAIState_BkChaosAI_AttackRolling::Exit() {}
+void EnemyAIState_BkChaosAI_AttackRolling::vf_0x18() {}
 
 } // namespace BkChaos

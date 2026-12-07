@@ -14,7 +14,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -25,7 +25,7 @@ extern "C" {
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Sets up the pick-up item of weapon type type (behaviour inferred). */
@@ -49,20 +49,20 @@ class ShadowRifle : public Weapon::WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, effects);
     }
     virtual ~ShadowRifle();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and muzzle flash (name inferred). */
-    void PlayFireEffect();
+    void fn_80276F54();
 };
 SIZE_ASSERT(ShadowRifle, 0x3C);
 
 } // namespace
 
 /* The name is read by the static initializer. */
-static const char *s_name = "ShadowRifle";
+static const char *lbl_805EAAF8 = "ShadowRifle";
 
 /* The extra resource of the last effect (meaning inferred). */
 // lbl_804F758C: effect subs
@@ -71,7 +71,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804F758C[] = {
 };
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F7598[] = {
     {-1, 0x2328, 0x50, -1, 0, 0},
     {0x3E8, -1, 0x52, -1, 0, 0},
     {0x3E8, -1, 0x53, -1, 0, 0},
@@ -82,7 +82,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7FB8[] = {0x2329};
 
 // lbl_804F75F8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F75F8 = {s_effects, 4, lbl_805F7FB8, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804F75F8 = {lbl_804F7598, 4, lbl_805F7FB8, 1};
 
 // lbl_804F7608: item effects
 static const UnkWeaponEffect_80063428 lbl_804F7608[] = {
@@ -108,31 +108,31 @@ ShadowRifle::~ShadowRifle() {
     delete m_model;
 }
 
-void ShadowRifle::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void ShadowRifle::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void ShadowRifle::Tick(float dt) {
-    Weapon::WeaponGunBase::Tick(dt);
+void ShadowRifle::vf_0x10(float dt) {
+    Weapon::WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float ShadowRifle::Fire(const Vec3f *aim) {
+float ShadowRifle::vf_0x30(const Vec3f *aim) {
     fn_80051C34(m_type, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_80276F54();
     fn_8005EB94(1);
     return 0.25f;
 }
 
-float ShadowRifle::FireAt(const Vec3f *aim, const Vec3f *target) {
+float ShadowRifle::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(m_type, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_80276F54();
     fn_8005EB94(1);
     return 0.25f;
 }
 
-void ShadowRifle::PlayFireEffect() {
+void ShadowRifle::fn_80276F54() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -140,7 +140,7 @@ void ShadowRifle::PlayFireEffect() {
     fn_8005E418(m_model->fn_80063234(0), 0x27D, m_owner);
 }
 
-void WeaponSpecialShadowRifle::Initialize() {
+void UnkWeaponSpecialShadowRifle_80276EBC::Initialize() {
     fn_8006B50C(0x50, 0);
     fn_8006B50C(0x52, 0);
     fn_8006B50C(0x53, 0);
@@ -151,19 +151,19 @@ void WeaponSpecialShadowRifle::Initialize() {
     fn_8005B760(0x43);
 }
 
-void WeaponSpecialShadowRifle::Finalize() {
+void UnkWeaponSpecialShadowRifle_80276EBC::Finalize() {
     fn_80051C80(0x43);
 }
 
 /* The record's callbacks (names inferred). */
-static Weapon::WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80276E38(const boost::weak_ptr<CharInfo> &owner) {
     return new ShadowRifle(owner, &lbl_804F75F8);
 }
 
-static Weapon::Item *CreateItem() {
+static Weapon::Item *fn_80276DF8() {
     return new Weapon::Item(&lbl_804F7668);
 }
 
 UnkWeaponTypeInfo lbl_8054D518 = {
-    s_name, Instantiate, CreateItem, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.0f, 0.0f, 0,
+    lbl_805EAAF8, fn_80276E38, fn_80276DF8, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.0f, 0.0f, 0,
 };

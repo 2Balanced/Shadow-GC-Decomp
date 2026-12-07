@@ -122,8 +122,8 @@ Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 void fn_8040CE74(Vec3f *v);
 Vec3f fn_8040CFB8(const Vec3f *a, const Vec3f *b);
 float fn_8040CF90(const Vec3f *a, const Vec3f *b);
-Quatf fn_8040C874(const Vec3f *axis, float angle);
-void fn_8040B8C0(Mtx34f *matrix, const Quatf *rotation);
+UnkQuatf_801B1DD4 fn_8040C874(const Vec3f *axis, float angle);
+void fn_8040B8C0(Mtx34f *matrix, const UnkQuatf_801B1DD4 *rotation);
 }
 
 /* The float overload of <cmath>'s acos, out of line elsewhere in the game (acos__3stdFf). */
@@ -160,7 +160,7 @@ EffectLocusRW3::EffectLocusRW3(const UnkEffectDesc_801D0AFC *desc, EffectLaunchI
     if (!(m_flags & 1)) {
         return;
     }
-    m_vertices = static_cast<UnkLocusVertex_80439B18 *>(::Effect::System::fn_8042A5D0()->Allocate(
+    m_vertices = static_cast<UnkLocusVertex_80439B18 *>(::Effect::System::fn_8042A5D0()->vf_0x10(
         m_maxPoints * m_sectionCount * 2 * sizeof(UnkLocusVertex_80439B18)));
     if (m_vertices == 0) {
         m_flags &= ~1;
@@ -171,20 +171,20 @@ EffectLocusRW3::EffectLocusRW3(const UnkEffectDesc_801D0AFC *desc, EffectLaunchI
 
 EffectLocusRW3::~EffectLocusRW3() {
     if (m_vertices != 0) {
-        ::Effect::System::fn_8042A5D0()->Free(m_vertices);
+        ::Effect::System::fn_8042A5D0()->vf_0x14(m_vertices);
         m_vertices = 0;
     }
 }
 
-void EffectLocusRW3::Update(float dt) {
-    EffectLocus::Update(dt);
+void EffectLocusRW3::vf_0x0C(float dt) {
+    EffectLocus::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && m_pointCount != 0 && m_last != 0 &&
         !(m_config & 0x4000)) {
         fn_80439B18();
     }
 }
 
-void EffectLocusRW3::Draw() {
+void EffectLocusRW3::vf_0x10() {
     if ((m_flags & 1) && !(m_flags & 8) && m_pointCount != 0 && m_last != 0) {
         if (m_config & 0x4000) {
             fn_80439B18();
@@ -300,7 +300,7 @@ void EffectLocusRW3::fn_80439B18() {
                 CopyVector(normal, fn_8040CFB8(&axis, &direction));
                 if (fn_8040CF50(&normal) > 0.0001f) {
                     fn_8040CE74(&normal);
-                    Quatf rotation(
+                    UnkQuatf_801B1DD4 rotation(
                         fn_8040C874(&normal, std::acos(fn_8040CF90(&axis, &direction))));
                     fn_8040B8C0(&matrix, &rotation);
                 }

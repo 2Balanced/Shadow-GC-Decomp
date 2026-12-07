@@ -231,32 +231,32 @@ class TurnOverTask : public Gadget {
   public:
     TurnOverTask(Task *parent, UnkPlacement_800C9CD0 *owner, int kind, const char *fileName);
     virtual ~TurnOverTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Instantiate a TANK and a TURNOVER gadget under task layer 11 (names inferred). */
     static void fn_80125524(UnkPlacement_800C9CD0 *owner);
     static void fn_801255B8(UnkPlacement_800C9CD0 *owner);
 
     /* Plays the variant's "liftup" (which 0) or "cancel" (which 1) sound (name inferred). */
-    void PlaySound(int which);
+    void fn_8012564C(int which);
     /* Drops the attack collision's handle (name inferred). */
     void fn_80125728();
     /* Creates the attack collision of the model variant and its handle (name inferred). */
-    void SetupAttack();
+    void fn_80125A30();
     /* The attack collision's callbacks (names inferred). */
-    void OnAttackEnd(AttackCallbackParam &param);
-    void OnAttackHit(AttackCallbackParam &param);
+    void fn_80125F18(AttackCallbackParam &param);
+    void fn_80125F1C(AttackCallbackParam &param);
     /* The character info's command callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80125FEC(CharCommand &command);
     /* Moves the line target in front of the gadget (name inferred). */
-    void UpdateTarget();
+    void fn_801261FC();
     /* Places the model at the character info's translation and yaw, and the line target's segment
      * between the two frames (name inferred). */
-    void RebuildTransform();
+    void fn_8012629C();
     /* Copies the owner's position, rotation and parameters, and resets the state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80126370(UnkPlacement_800C9CD0 *owner);
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -289,8 +289,8 @@ TurnOverTask::TurnOverTask(Task *parent, UnkPlacement_800C9CD0 *owner, int kind,
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit.px->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&TurnOverTask::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&TurnOverTask::fn_80125FEC, this, _1)));
+    fn_80126370(owner);
     m_sounds = fn_80012700(fn_800122D4(), kind, fileName);
     m_variant = m_params.model;
     m_model = fn_8015F800(kind, fileName);
@@ -298,7 +298,7 @@ TurnOverTask::TurnOverTask(Task *parent, UnkPlacement_800C9CD0 *owner, int kind,
     m_model->fn_80160C28(m_variant);
     m_model->fn_8015FF60();
     fn_80161BD8(m_model.get(), m_variant, m_chara, m_variant);
-    SetupAttack();
+    fn_80125A30();
     if (m_handle.get() != 0) {
         m_handle->m_shape->vf10(-1);
     }
@@ -314,15 +314,15 @@ TurnOverTask::TurnOverTask(Task *parent, UnkPlacement_800C9CD0 *owner, int kind,
     fn_8015FA78(m_model.get(), fn_80169E8C, &search);
     m_frame1 = search.frame;
 
-    UpdateTarget();
-    RebuildTransform();
+    fn_801261FC();
+    fn_8012629C();
 }
 
 TurnOverTask::~TurnOverTask() {
     fn_80125728();
 }
 
-void TurnOverTask::Behave(float dt) {
+void TurnOverTask::vf_0x10(float dt) {
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
@@ -349,7 +349,7 @@ void TurnOverTask::Behave(float dt) {
         if (!fn_80014E34(&m_soundFlags, 1)) {
             m_timer -= dt;
             if (m_timer <= 0.0f) {
-                PlaySound(0);
+                fn_8012564C(0);
                 fn_80014E1C(&m_soundFlags, 1);
             }
         }
@@ -361,7 +361,7 @@ void TurnOverTask::Behave(float dt) {
                 fn_80167448(m_particle.get(), 1);
             }
             fn_80169B80(5, m_chara.get());
-            PlaySound(1);
+            fn_8012564C(1);
         }
         break;
     case 4:
@@ -409,13 +409,13 @@ void TurnOverTask::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8012629C();
 }
 
-void TurnOverTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void TurnOverTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 model = m_params.model;
 
-    LoadFromOwner(owner);
+    fn_80126370(owner);
     if (model != m_params.model) {
         m_particle.reset();
         fn_80125728();
@@ -453,8 +453,8 @@ void TurnOverTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_8015F5D8(&end, 10.0f);
     fn_802E0B58(fn_80020A20(segment, &start, &end), &lbl_805F06D8);
 
-    RebuildTransform();
-    UpdateTarget();
+    fn_8012629C();
+    fn_801261FC();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     if (m_handle.get() != 0) {
@@ -462,14 +462,14 @@ void TurnOverTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void TurnOverTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void TurnOverTask::fn_80126370(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void TurnOverTask::RebuildTransform() {
+void TurnOverTask::fn_8012629C() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -488,7 +488,7 @@ void TurnOverTask::RebuildTransform() {
     fn_801E2C9C(m_target.get(), segment);
 }
 
-void TurnOverTask::UpdateTarget() {
+void TurnOverTask::fn_801261FC() {
     if (m_target.get() != 0) {
         m_target->fn_80034B30(lbl_805EEDC4);
         Mtx34f matrix;
@@ -500,7 +500,7 @@ void TurnOverTask::UpdateTarget() {
     }
 }
 
-void TurnOverTask::OnCommand(CharCommand &command) {
+void TurnOverTask::fn_80125FEC(CharCommand &command) {
     /* The command type is the u16 at 0x4 (the CharCommand constructor stores it there). */
     switch (*(u16 *)command.field_0x4) {
     case 0xE: /* ReadyCommand */
@@ -509,7 +509,7 @@ void TurnOverTask::OnCommand(CharCommand &command) {
             m_timer = 0.2f;
             fn_8006127C(&m_soundFlags, 1);
             fn_80160A84(m_model.get(), m_variant, 1);
-            RebuildTransform();
+            fn_8012629C();
             if (m_particle.get() != 0) {
                 fn_80167448(m_particle.get(), 1);
             }
@@ -521,7 +521,7 @@ void TurnOverTask::OnCommand(CharCommand &command) {
             m_state = 4;
             m_timer = 2.0f;
             fn_80160A84(m_model.get(), m_variant, 2);
-            RebuildTransform();
+            fn_8012629C();
             m_motion = fn_801602B4(m_model.get(), m_variant);
             if (m_particle.get() != 0) {
                 fn_80167448(m_particle.get(), 2);
@@ -536,20 +536,20 @@ void TurnOverTask::OnCommand(CharCommand &command) {
             m_user.reset();
             m_state = 3;
             fn_80160A84(m_model.get(), m_variant, 3);
-            RebuildTransform();
+            fn_8012629C();
         }
         break;
     case 0x1C: /* ScoreCommand: passed on to the user */
         if (boost::shared_ptr<CharInfo> user = m_user.lock()) {
             ScoreCommand &score = static_cast<ScoreCommand &>(command);
-            user->PushCommand(new ScoreCommand(score.m_values[0], score.m_values[1], score.m_values[2],
+            user->vf_0x10(new ScoreCommand(score.m_values[0], score.m_values[1], score.m_values[2],
                                                score.m_values[3], score.m_values[4]));
         }
         break;
     }
 }
 
-void TurnOverTask::OnAttackHit(AttackCallbackParam &param) {
+void TurnOverTask::fn_80125F1C(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> target = param.m_target.lock();
     if (target.get() != 0) {
         boost::shared_ptr<CharInfo> owner = target->m_owner.lock();
@@ -561,9 +561,9 @@ void TurnOverTask::OnAttackHit(AttackCallbackParam &param) {
     }
 }
 
-void TurnOverTask::OnAttackEnd(AttackCallbackParam &param) {}
+void TurnOverTask::fn_80125F18(AttackCallbackParam &param) {}
 
-void TurnOverTask::SetupAttack() {
+void TurnOverTask::fn_80125A30() {
     void *part = fn_801616CC(m_model.get(), m_variant);
     boost::weak_ptr<_stMtnPlayWork> motion = fn_801602B4(m_model.get(), m_variant);
 
@@ -574,8 +574,8 @@ void TurnOverTask::SetupAttack() {
             boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), collider);
             if (boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock()) {
                 fn_80054DD0(attackPtr.get(), 3, 0xBC0, 999.0f,
-                            boost::bind(&TurnOverTask::OnAttackHit, this, _1),
-                            boost::bind(&TurnOverTask::OnAttackEnd, this, _1));
+                            boost::bind(&TurnOverTask::fn_80125F1C, this, _1),
+                            boost::bind(&TurnOverTask::fn_80125F18, this, _1));
             }
             m_handle = fn_8015B8C4(collider);
         }
@@ -587,7 +587,7 @@ void TurnOverTask::fn_80125728() {
     m_handle.reset();
 }
 
-void TurnOverTask::PlaySound(int which) {
+void TurnOverTask::fn_8012564C(int which) {
     switch (which) {
     case 0: {
         char name[0x40];

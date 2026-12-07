@@ -13,7 +13,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponEffectSub_80063428;
@@ -26,7 +26,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Sets up the pick-up item of weapon type type (behaviour inferred). */
@@ -49,7 +49,7 @@ static const UnkWeaponEffectSub_80063428 lbl_80509324[] = {
     {0x6E, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_80509330[] = {
     {-1, 0x2328, 0x13, -1, 0, 0},
     {0x251C, -1, 0x1E, 0x5F, lbl_80509324, 1},
 };
@@ -58,7 +58,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F93E0[] = {0x2329};
 
 // lbl_80509360: effect set
-static const UnkWeaponEffectSet_80063428 lbl_80509360 = {s_effects, 2, lbl_805F93E0, 1};
+static const UnkWeaponEffectSet_80063428 lbl_80509360 = {lbl_80509330, 2, lbl_805F93E0, 1};
 
 // lbl_80509370: item effects
 static const UnkWeaponEffect_80063428 lbl_80509370[] = {
@@ -80,16 +80,16 @@ class HeavyShot : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_80509360);
     }
     virtual ~HeavyShot();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and muzzle flash. */
-    void PlayFireEffect();
+    void fn_802F18FC();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_802F17D0(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_802F1790();
 };
 SIZE_ASSERT(HeavyShot, 0x3C);
 
@@ -107,31 +107,31 @@ HeavyShot::~HeavyShot() {
     delete m_model;
 }
 
-void HeavyShot::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void HeavyShot::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void HeavyShot::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void HeavyShot::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float HeavyShot::Fire(const Vec3f *aim) {
+float HeavyShot::vf_0x30(const Vec3f *aim) {
     fn_80051C34(0xB, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_802F18FC();
     fn_8005EB94(1);
     return 0.125f;
 }
 
-float HeavyShot::FireAt(const Vec3f *aim, const Vec3f *target) {
+float HeavyShot::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(0xB, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_802F18FC();
     fn_8005EB94(1);
     return 0.125f;
 }
 
-void HeavyShot::PlayFireEffect() {
+void HeavyShot::fn_802F18FC() {
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
@@ -156,11 +156,11 @@ extern "C" void fn_802F1854(void) {
     fn_80051C80(0xB);
 }
 
-Weapon::WeaponBase *Weapon::HeavyShot::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::HeavyShot::fn_802F17D0(const boost::weak_ptr<CharInfo> &owner) {
     return new HeavyShot(owner);
 }
 
-Weapon::Item *Weapon::HeavyShot::CreateItem() {
+Weapon::Item *Weapon::HeavyShot::fn_802F1790() {
     return new Item(&lbl_805093A0);
 }
 
@@ -169,6 +169,6 @@ UnkWeaponTaskInfo lbl_80559E60 = {
 };
 
 UnkWeaponTypeInfo lbl_80559E84 = {
-    s_taskName, Weapon::HeavyShot::Instantiate, Weapon::HeavyShot::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::HeavyShot::fn_802F17D0, Weapon::HeavyShot::fn_802F1790, 0, Span(1.0f), Span(5.0f),
     0x1E, 3, 0x2003, 0.0f, 0.2f, 0,
 };

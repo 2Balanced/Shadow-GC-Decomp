@@ -42,7 +42,7 @@ class UnkColliderManager_80021B08;
 class MonsterControl {
   public:
     /* Stops the trigger's collisions (name inferred). */
-    void Stop();
+    void fn_8013A298();
 };
 
 extern "C" {
@@ -151,23 +151,23 @@ class Monster : public Gadget {
   public:
     Monster(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Monster();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool HasEnded();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x1C();
 
     /* Creates the monster under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80139248(UnkPlacement_800C9CD0 *owner);
 
     /* Reacts to a MonsterControl command: 0 start, 1 fall back, 2 stop (name inferred). */
-    void Issue(int command);
+    void fn_801389D0(int command);
     /* Places the model at the character info (name inferred). */
-    void RebuildTransform();
+    void fn_80138AF0();
     /* Copies the owner's parameters (name inferred). */
-    void LoadParams(UnkPlacement_800C9CD0 *owner);
+    void fn_80138B70(UnkPlacement_800C9CD0 *owner);
     /* The attack callback of the collider (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_801388C8(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E6038;
 
     /* 0x30 */ boost::shared_ptr<MonsterCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -182,7 +182,7 @@ class Monster : public Gadget {
 };
 SIZE_ASSERT(Monster, 0x78);
 
-const char *Monster::s_taskName = "Monster";
+const char *Monster::lbl_805E6038 = "Monster";
 
 /* The collider's size and offset (in metres, scaled to game units). */
 static Vec3f lbl_805800F8(fn_8005AE20(6.0f), fn_8005AE20(6.0f), fn_8005AE20(0.5f));
@@ -201,14 +201,14 @@ static float lbl_805EEF60 = Span(500.0f);
 
 MonsterCharInfo::~MonsterCharInfo() {}
 
-void MonsterCharInfo::Issue(int command, MonsterControl *control) {
-    m_monster->Issue(command);
-    control->Stop();
+void MonsterCharInfo::fn_80139F98(int command, MonsterControl *control) {
+    m_monster->fn_801389D0(command);
+    control->fn_8013A298();
 }
 
 Monster::Monster(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0), m_lead(lbl_805EEF58), m_started(false) {
-    m_name = s_taskName;
+    m_name = lbl_805E6038;
     m_path = boost::shared_ptr<PathCtrl>(new PathCtrl);
     fn_8001C7B4(fn_8001B494(), m_path.get(), 0x22);
     fn_80018304(m_path.get());
@@ -231,12 +231,12 @@ Monster::Monster(Task *parent, UnkPlacement_800C9CD0 *owner)
         boost::shared_ptr<CharaColliAttack> attack =
             fn_800C4374(fn_80021B08(), m_collider).lock();
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 1, boost::bind(&Monster::OnAttack, this, _1));
+            fn_80096B64(attack.get(), 1, boost::bind(&Monster::fn_801388C8, this, _1));
             attack->field_0x55 = 0;
         }
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
     }
-    LoadParams(owner);
+    fn_80138B70(owner);
     m_particle = fn_80166AF4();
 
     UnkParticleAttach_80169D00 attach;
@@ -254,7 +254,7 @@ extern "C" void fn_801392A0(void) {
 
 extern "C" void fn_8013929C(void) {}
 
-void Monster::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Monster::fn_80139248(UnkPlacement_800C9CD0 *owner) {
     new Monster(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -267,10 +267,10 @@ static GadgetParamDesc lbl_80528D24[] = {
 };
 
 GadgetClassDesc lbl_80528DEC = {
-    "Monster", fn_801392A0, fn_8013929C, Monster::Instantiate, 0, 0, 0xBC7, 1, 0, 10, lbl_80528D24,
+    "Monster", fn_801392A0, fn_8013929C, Monster::fn_80139248, 0, 0, 0xBC7, 1, 0, 10, lbl_80528D24,
 };
 
-void Monster::Behave(float dt) {
+void Monster::vf_0x10(float dt) {
     if (m_path.get() != 0 && fn_800ABDCC(m_path.get())) {
 
     switch (m_state) {
@@ -278,7 +278,7 @@ void Monster::Behave(float dt) {
         if (m_started) {
             int done = fn_80416F28(fn_801602B4(m_model.get(), 0).lock().get(), 0, 3, 1);
             if (done != 0) {
-                m_collider->TurnOn(-1);
+                m_collider->vf_0x0C(-1);
                 boost::shared_ptr<CharaColliAttack> attack =
                     fn_800C42D0(fn_80021B08(), m_collider).lock();
                 if (attack.get() != 0) {
@@ -344,7 +344,7 @@ void Monster::Behave(float dt) {
                 fn_80416DC8(work.get(), 0, rate / (60.0f * (lbl_805EEF60 / 80.0f)));
             }
         }
-        RebuildTransform();
+        fn_80138AF0();
         break;
     }
     }
@@ -371,13 +371,13 @@ void Monster::Behave(float dt) {
     }
 }
 
-void Monster::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Monster::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     m_model->fn_80162EF4();
-    m_collider->Reset();
-    LoadParams(owner);
+    m_collider->vf_0x70();
+    fn_80138B70(owner);
 }
 
-bool Monster::HasEnded() {
+bool Monster::vf_0x1C() {
     if (m_owner != 0) {
         if (fn_800C9A64(m_owner)) {
             m_flags |= 1;
@@ -407,7 +407,7 @@ bool Monster::HasEnded() {
     return false;
 }
 
-void Monster::LoadParams(UnkPlacement_800C9CD0 *owner) {
+void Monster::fn_80138B70(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.minSpeed = 10.0f * m_params.minSpeed;
     m_params.maxSpeed = 10.0f * m_params.maxSpeed;
@@ -415,7 +415,7 @@ void Monster::LoadParams(UnkPlacement_800C9CD0 *owner) {
     m_params.decel = 10.0f * m_params.decel;
 }
 
-void Monster::RebuildTransform() {
+void Monster::fn_80138AF0() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -426,7 +426,7 @@ void Monster::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void Monster::Issue(int command) {
+void Monster::fn_801389D0(int command) {
     switch (command) {
     case 0:
         if (m_state == 0) {
@@ -434,7 +434,7 @@ void Monster::Issue(int command) {
             fn_80160A84(m_model.get(), 0, 1);
             fn_8016271C(m_model.get());
             fn_80167010(m_particle.get(), 1);
-            RebuildTransform();
+            fn_80138AF0();
             fn_801D54F4(fn_80053164(), 0x744F, m_chara.get(), 0, 1);
             m_started = false;
             m_state = 1;
@@ -454,7 +454,7 @@ void Monster::Issue(int command) {
     }
 }
 
-void Monster::OnAttack(AttackCallbackParam &param) {
+void Monster::fn_801388C8(AttackCallbackParam &param) {
     if (fn_8015D4E4(param)) {
         boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock();
         if (attacker.get() != 0 && (attacker->m_flags & 0x10) != 0) {

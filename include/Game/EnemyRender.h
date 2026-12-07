@@ -32,13 +32,13 @@ SIZE_ASSERT(EnemyMotionEventArg, 0x8);
 typedef boost::function1<void, EnemyMotionEventArg &> EnemyMotionCallback;
 
 /* The motion table EnemyRender is created with (layout from EggLastMech; names inferred). */
-struct EnemyMotionEntry {
+struct UnkEnemyMotionEntry_80195CE8 {
     /* 0x0 */ s16 id;
     /* 0x2 */ s16 value;
 };
 
-struct EnemyMotionTable {
-    /* 0x0 */ const EnemyMotionEntry *entries;
+struct UnkEnemyMotionTable_801A7D90 {
+    /* 0x0 */ const UnkEnemyMotionEntry_80195CE8 *entries;
     /* 0x4 */ s32 count;
 };
 

@@ -51,16 +51,16 @@ class Target {
 
 /* DeadCommand (command type 8) is declared in Game/CharCommand.h. */
 
-using ShootingGame::BalloonTable;
+using ShootingGame::UnkBalloonTable_8013D818;
 
 extern "C" {
 /* The shooting game manager's table of 0x100 entries (allocated by fn_8013D434). */
-extern BalloonTable *lbl_805EEFC0;
+extern UnkBalloonTable_8013D818 *lbl_805EEFC0;
 /* Creates and destroys the manager and its table (the load and unload hooks call them). */
 void fn_8013D434(void);
 void fn_8013D3DC(void);
 /* Adds delta to entry id's score (behaviour inferred). */
-void fn_8013D7BC(BalloonTable *table, int id, int delta);
+void fn_8013D7BC(UnkBalloonTable_8013D818 *table, int id, int delta);
 
 /* Starts the activation and attack bookkeeping of a gadget character info (behaviour unknown). */
 void fn_8015CF7C(GadgetCharInfo *charInfo);
@@ -103,7 +103,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* True when the manager's entry id is in state (inlined in the original; name inferred). */
-inline bool IsEntryState(BalloonTable *table, int id, int state) {
+inline bool IsEntryState(UnkBalloonTable_8013D818 *table, int id, int state) {
     if (id >= 0 && id < 0x100) {
         return table->m_entries[id].m_state == state;
     }
@@ -207,14 +207,14 @@ class Balloon : public Task {
     virtual void Tick(float dt);
 
     /* Creates a balloon under task layer 11 (name inferred). */
-    static void Instantiate(const Param &param);
+    static void fn_8013BF54(const Param &param);
 
     /* Places the model and the target (name inferred). */
-    void RebuildTransform();
+    void fn_8013C064();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8013BFA8(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E60B8;
 
     /* 0x28 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -244,20 +244,20 @@ class BalloonGenerator : public Gadget {
   public:
     BalloonGenerator(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BalloonGenerator();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the generator under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8013AE6C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters and restarts (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8013B6D8(UnkPlacement_800C9CD0 *owner);
     /* Releases count balloons (name inferred). */
-    void Spawn(int count);
+    void fn_8013AF30(int count);
     /* The command callback of the character info (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_8013AF14(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E60BC;
 
     /* 0x30 */ s32 m_state; /* 0 new, 1 waiting for the entry, 2 releasing, 3 done (inferred) */
     /* 0x34 */ BalloonGeneratorParams m_params;
@@ -277,11 +277,11 @@ SIZE_ASSERT(ShootingGame::BalloonGenerator, 0x70);
 
 namespace ShootingGame {
 
-const char *Balloon::s_taskName = "ShootingGame::Balloon";
-const char *BalloonGenerator::s_taskName = "ShootingGame::BalloonGenerator";
+const char *Balloon::lbl_805E60B8 = "ShootingGame::Balloon";
+const char *BalloonGenerator::lbl_805E60BC = "ShootingGame::BalloonGenerator";
 
 Balloon::Balloon(Task *parent, const Param &param) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E60B8;
     m_param = param;
     m_chara = fn_8015CB88(0x47, 4, "ParkBalloon");
     fn_800091D0(&m_chara->m_position, (const Vec3f *)&m_param.m_position);
@@ -292,11 +292,11 @@ Balloon::Balloon(Task *parent, const Param &param) : Task(parent) {
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&Balloon::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&Balloon::fn_8013BFA8, this, _1));
     }
     m_target = fn_801E72DC(0xC00);
     m_state = 0;
-    RebuildTransform();
+    fn_8013C064();
 }
 
 Balloon::~Balloon() {
@@ -331,7 +331,7 @@ void Balloon::Tick(float dt) {
         }
         if (!m_param.m_owner.expired()) {
             boost::shared_ptr<GadgetCharInfo> owner = m_param.m_owner.lock();
-            owner->PushCommand(new DeadCommand(4));
+            owner->vf_0x10(new DeadCommand(4));
         }
         {
             Vec3f position;
@@ -355,10 +355,10 @@ void Balloon::Tick(float dt) {
         m_flags |= 1;
         break;
     }
-    RebuildTransform();
+    fn_8013C064();
 }
 
-void Balloon::RebuildTransform() {
+void Balloon::fn_8013C064() {
     Mtx34f matrix;
 
     fn_8015CEA0(m_chara.get(), &matrix);
@@ -371,7 +371,7 @@ void Balloon::RebuildTransform() {
     }
 }
 
-void Balloon::OnAttack(AttackCallbackParam &param) {
+void Balloon::fn_8013BFA8(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if (attacker->m_flags & 2) {
@@ -386,24 +386,24 @@ void Balloon::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void Balloon::Instantiate(const Param &param) {
+void Balloon::fn_8013BF54(const Param &param) {
     new Balloon(fn_801EB304(fn_8001C4F8(), 11), param);
 }
 
 BalloonGenerator::BalloonGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E60BC;
     m_chara = fn_8015CB88(0x48, 4, "ParkBalloonGen");
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&BalloonGenerator::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&BalloonGenerator::fn_8013AF14, this, _1)));
+    fn_8013B6D8(owner);
 }
 
 BalloonGenerator::~BalloonGenerator() {}
 
-void BalloonGenerator::Behave(float dt) {
+void BalloonGenerator::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (m_params.id > 0) {
@@ -421,7 +421,7 @@ void BalloonGenerator::Behave(float dt) {
         m_timer -= dt;
         if (m_timer < 0.0f) {
             m_timer = m_params.sec;
-            Spawn(m_params.num);
+            fn_8013AF30(m_params.num);
         }
         if (m_params.id > 0) {
             if (IsEntryState(lbl_805EEFC0, m_params.id, 3)) {
@@ -438,8 +438,8 @@ void BalloonGenerator::Behave(float dt) {
     }
 }
 
-void BalloonGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void BalloonGenerator::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8013B6D8(owner);
 
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     rotation.x = fn_8000AB90(90.0f);
@@ -450,7 +450,7 @@ void BalloonGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0C60(&position, &rotation, 0, halfHeight, m_params.radius);
 }
 
-void BalloonGenerator::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void BalloonGenerator::fn_8013B6D8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -460,7 +460,7 @@ void BalloonGenerator::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_spawnCount = 0;
 }
 
-void BalloonGenerator::Spawn(int count) {
+void BalloonGenerator::fn_8013AF30(int count) {
     boost::shared_ptr<RandomSampling<Kind::__Kind> > kinds =
         boost::shared_ptr<RandomSampling<Kind::__Kind> >(new RandomSampling<Kind::__Kind>(count));
     boost::shared_ptr<RandomSampling<float> > angles =
@@ -511,11 +511,11 @@ void BalloonGenerator::Spawn(int count) {
         }
         param.m_kind = kinds->Pop();
         param.m_owner = m_chara;
-        Balloon::Instantiate(param);
+        Balloon::fn_8013BF54(param);
     }
 }
 
-void BalloonGenerator::OnCommand(CharCommand &command) {
+void BalloonGenerator::fn_8013AF14(CharCommand &command) {
     if (command.TypeId() == 8) {
         m_deadCount++;
     }
@@ -532,7 +532,7 @@ extern "C" void fn_8013AEC4(void) {
     fn_8013D3DC();
 }
 
-void ShootingGame::BalloonGenerator::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ShootingGame::BalloonGenerator::fn_8013AE6C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BalloonGenerator(parent, owner);
 }
@@ -579,6 +579,6 @@ static GadgetParamDesc lbl_80529028[] = {
 };
 
 GadgetClassDesc lbl_805291B8 = {
-    "PARK_BALLOON", fn_8013AEE4, fn_8013AEC4, ShootingGame::BalloonGenerator::Instantiate, 0, 0, 0xC82, 1,
+    "PARK_BALLOON", fn_8013AEE4, fn_8013AEC4, ShootingGame::BalloonGenerator::fn_8013AE6C, 0, 0, 0xC82, 1,
     0, 10, lbl_80529028,
 };

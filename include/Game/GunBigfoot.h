@@ -51,10 +51,10 @@ class GunBigfoot : public EnemyWalkerCommon {
     virtual void vfDisp_0x10(float dt);
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual bool vfStat_0x54();
     virtual bool vfStat_0x68();
-    virtual bool vfStat_0xC8();
+    virtual bool vf_0xC8();
     virtual void vfStat_0xA0();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
@@ -75,9 +75,9 @@ class GunBigfoot : public EnemyWalkerCommon {
 
     /* Fires the weapon: one vulcan shot from the muzzle, or a homing missile from the next of the
      * eight launcher tubes (names inferred). */
-    void Fire();
+    void fn_80287AB4();
     void fn_802879A0();
-    void FireMissile();
+    void fn_802875D8();
     /* Goes back to the first tube of the launcher's side (0x802875C8; name inferred). */
     void fn_802875C8();
 
@@ -92,7 +92,7 @@ class GunBigfoot : public EnemyWalkerCommon {
 
     /* The model's update callback: turns the upper body toward the aim point (behaviour
      * inferred). */
-    static void OnModelUpdate(void *arg);
+    static void fn_8028821C(void *arg);
 
     /* 0x270 */ GunBigfootParam m_params;
     /* 0x298 */ EnemyWeapon *m_weapon; /* never set by the walker; deleted with it */

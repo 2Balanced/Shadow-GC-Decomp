@@ -18,13 +18,13 @@ class CameraModeLookFront : public PJSCameraMode {
   public:
     CameraModeLookFront(UnkCameraOwner_8000E9BC *owner, int number);
     virtual ~CameraModeLookFront();
-    virtual int GetModeId();
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual int vf_0x08();
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
 
     /* Creates the mode for the camera factory (name inferred). */
-    static SonicteamUSA::System::Camera::CameraMode *Create(UnkCameraOwner_8000E9BC *owner,
+    static SonicteamUSA::System::Camera::CameraMode *fn_801C4D68(UnkCameraOwner_8000E9BC *owner,
                                                             int number);
 
     /* 0xAC */ boost::scoped_ptr<UnkLookFrontCamera_801C557C> m_impl;

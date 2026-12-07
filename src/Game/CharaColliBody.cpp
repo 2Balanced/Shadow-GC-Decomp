@@ -54,11 +54,11 @@ CharaColliBody::~CharaColliBody() {
 }
 
 void CharaColliBody::vf_0x54(const boost::weak_ptr<CharaColliBase> &owner) {
-    m_shape->SetOwner(owner);
+    m_shape->fn_800C14A4(owner);
 }
 
-void CharaColliBody::SetScale(const Vec3f *scale) {
-    vf_0x28(0)->SetScale(scale);
+void CharaColliBody::vf_0x44(const Vec3f *scale) {
+    vf_0x28(0)->vf_0x24(scale);
     vf_0x84();
     m_changed = 1;
 }
@@ -70,7 +70,7 @@ void CharaColliBody::vf_0x7C() {
 
 void CharaColliBody::vf_0x8C() {
     if (m_moved) {
-        vf_0x28(0)->Update(&m_position, &m_rotation, field_0x58);
+        vf_0x28(0)->vf_0x50(&m_position, &m_rotation, field_0x58);
         m_changed = 1;
         m_moved = 0;
     }
@@ -168,7 +168,7 @@ bool CharaColliBody::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Range:
                              UnkColliHit_8002686C **theirHit) {
     SonicteamUSA::System::Range::RangeBase *shape = vf_0x28(0);
     SonicteamUSA::System::Range::RangeBase *own = m_shape;
-    for (int i = 0; i < other->GetShapeCount(); i++) {
+    for (int i = 0; i < other->vf_0x08(); i++) {
         SonicteamUSA::System::Range::RangeBase *otherShape = other->vf_0x28(i);
         SonicteamUSA::System::Range::RangeBase *first;
         SonicteamUSA::System::Range::RangeBase *second;
@@ -250,18 +250,18 @@ bool CharaColliBody::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Range:
     return false;
 }
 
-void CharaColliBody::SetDebugColor(const UnkColor_8040D2D8 *color) {
+void CharaColliBody::vf_0x50(const UnkColor_8040D2D8 *color) {
     vf_0x28(0)->SetDebugColor(color);
 }
 
-void CharaColliBody::Reset() {
+void CharaColliBody::vf_0x70() {
     vf_0x7C();
-    vf_0x28(0)->Reset();
+    vf_0x28(0)->vf_0x40();
 }
 
 void CharaColliBody::vf_0x74() {
     vf_0x7C();
-    vf_0x28(0)->DebugDraw();
+    vf_0x28(0)->vf_0x44();
     float radius = m_radius;
     if (radius != m_shape->m_margin) {
         fn_802E0E84(vf_0x14(), &lbl_805F06D8, radius);
@@ -269,7 +269,7 @@ void CharaColliBody::vf_0x74() {
 }
 
 void CharaColliBody::vf_0x84() {
-    m_radius = fn_8040CF50(&(const Vec3f &)m_shape->GetExtent()) + m_shape->GetMargin();
+    m_radius = fn_8040CF50(&(const Vec3f &)m_shape->vf_0x0C()) + m_shape->GetMargin();
 }
 
 void CharaColliBody::vf_0x88() {}
@@ -281,18 +281,18 @@ void CharaColliBody::vf_0x5C(u32 attributes, u32 id) {
     }
 }
 
-void CharaColliBody::SetAttributes(u32 attributes, int arg1) {
+void CharaColliBody::vf_0x58(u32 attributes, int arg1) {
     m_shape->m_attributes = attributes;
 }
 
-void CharaColliBody::SetRotation(const Vec3f *rotation) {
+void CharaColliBody::vf_0x40(const Vec3f *rotation) {
     m_rotation.x = rotation->x;
     m_rotation.y = rotation->y;
     m_rotation.z = rotation->z;
     m_moved = 1;
 }
 
-void CharaColliBody::SetCharInfo(CharInfo *info) {
+void CharaColliBody::vf_0x3C(CharInfo *info) {
     fn_800091D0(&m_position, reinterpret_cast<const Vec3f *>(info));
     m_moved = 1;
 }
@@ -305,7 +305,7 @@ u32 CharaColliBody::vf_0x34(u32 id) const {
     return 0;
 }
 
-u32 CharaColliBody::GetAttributes(int arg) const {
+u32 CharaColliBody::vf_0x30(int arg) const {
     return m_shape->m_attributes;
 }
 
@@ -333,6 +333,6 @@ Vec3f *CharaColliBody::vf_0x14() {
     return &m_position;
 }
 
-u16 CharaColliBody::GetShapeCount() {
+u16 CharaColliBody::vf_0x08() {
     return 1;
 }

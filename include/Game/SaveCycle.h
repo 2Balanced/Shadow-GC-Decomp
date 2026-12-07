@@ -20,8 +20,8 @@ class UnkCardCtrlHolder_801E5B80 {
   public:
     UnkCardCtrlHolder_801E5B80();
 
-    TMemoryCardCtrl *Acquire();
-    bool Release();
+    TMemoryCardCtrl *fn_802E48A8();
+    bool fn_802E483C();
 
     /* 0x0 */ TMemoryCardCtrl *m_ctrl;
     /* 0x4 */ s32 m_users;
@@ -38,8 +38,8 @@ class CycleBase {
   public:
     CycleBase(int id);
     virtual ~CycleBase();
-    virtual bool Update();
-    virtual void Draw();
+    virtual bool vf_0x0C();
+    virtual void vf_0x10();
 
     /* 0x4 */ s32 m_id;
 };
@@ -54,8 +54,8 @@ class Phase : public CycleBase {
   public:
     Phase();
     virtual ~Phase();
-    virtual bool Update();
-    virtual void Draw();
+    virtual bool vf_0x0C();
+    virtual void vf_0x10();
 
     /* 0x8 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -70,8 +70,8 @@ class Phase : public CycleBase {
   public:
     Phase();
     virtual ~Phase();
-    virtual bool Update();
-    virtual void Draw();
+    virtual bool vf_0x0C();
+    virtual void vf_0x10();
 
     /* 0x8 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -86,8 +86,8 @@ class Phase : public CycleBase {
   public:
     Phase();
     virtual ~Phase();
-    virtual bool Update();
-    virtual void Draw();
+    virtual bool vf_0x0C();
+    virtual void vf_0x10();
 
     /* 0x8 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -102,7 +102,7 @@ class Phase : public CycleBase {
   public:
     Phase();
     virtual ~Phase();
-    virtual bool Update();
+    virtual bool vf_0x0C();
 
     /* 0x8 */ boost::scoped_ptr<Impl> m_impl;
 };
@@ -127,15 +127,15 @@ class UnkMemoryCard_802E472C {
     UnkMemoryCard_802E472C(int id);
     ~UnkMemoryCard_802E472C();
 
-    void ChangePhase(int id);
+    void fn_802E3ED4(int id);
 
     static void fn_802E478C(u8 usable);
     static void fn_802E477C(int result);
-    static int GetResult();
+    static int fn_802E4774();
 
     /* Whether the checked card can be used, and the last result. */
     static u8 lbl_805F0708;
-    static int s_result;
+    static int lbl_805F070C;
 
     /* 0x0 */ boost::shared_ptr<SaveCycle::CycleBase> m_phase;
 };

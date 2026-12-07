@@ -230,29 +230,29 @@ class SetSecurityLaser : public Gadget {
   public:
     SetSecurityLaser(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetSecurityLaser();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8022C43C(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters and resets the state. */
-    void LoadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8022CBC8(UnkPlacement_800C9CD0 *owner);
     /* Places the models and plays the loop sound. */
-    void RebuildTransform();
+    void fn_8022C9B0();
     /* Sweeps the beam and swings the emitter. */
-    void UpdateMotion(float dt);
+    void fn_8022C840(float dt);
     /* Finds where the beam ends and moves its collision and effect. */
-    void UpdateBeam();
+    void fn_8022C574();
     /* Looks up the model's loop sound ("<model name>_lp"). */
     void fn_8022C4F8();
     /* The callbacks of the attack collision (both empty). */
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
+    void fn_8022C4F4(AttackCallbackParam &param);
+    void fn_8022C4F0(AttackCallbackParam &param);
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805E9C08;
+    static const char *lbl_805E9C0C;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -278,8 +278,8 @@ class SetSecurityLaser : public Gadget {
 };
 SIZE_ASSERT(SetSecurityLaser, 0xC8);
 
-const char *SetSecurityLaser::s_fileName = "SECURITYLASER.BIN";
-const char *SetSecurityLaser::s_taskName = "SetSecurityLaser";
+const char *SetSecurityLaser::lbl_805E9C08 = "SECURITYLASER.BIN";
+const char *SetSecurityLaser::lbl_805E9C0C = "SetSecurityLaser";
 
 /* Degrees to radians, inline (name inferred). */
 inline float ToRadians(float degrees) {
@@ -297,22 +297,22 @@ static bool fn_8022D864(UnkCollision_80021E24 *hit) {
 
 SetSecurityLaser::SetSecurityLaser(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9C0C;
     m_chara = fn_8015CD90(0x78, 4);
-    LoadPlacement(owner);
+    fn_8022CBC8(owner);
     m_modelIndex = m_params.model;
-    m_model = fn_8015F800(1, s_fileName);
+    m_model = fn_8015F800(1, lbl_805E9C08);
     m_model->fn_80162A68(m_modelIndex, 0);
-    m_table = fn_80012700(fn_800122D4(), 1, s_fileName);
-    m_beamModel = fn_8015F800(1, s_fileName);
+    m_table = fn_80012700(fn_800122D4(), 1, lbl_805E9C08);
+    m_beamModel = fn_8015F800(1, lbl_805E9C08);
     m_beamModel->fn_80162A68(2, 0);
-    m_tipModel = fn_8015F800(1, s_fileName);
+    m_tipModel = fn_8015F800(1, lbl_805E9C08);
     m_tipModel->fn_80162A68(3, 0);
     fn_80161FC8(m_model.px, m_modelIndex, boost::weak_ptr<CharInfo>(m_chara));
     m_collider = fn_80161614(m_model.px, m_modelIndex);
     m_attack = fn_8005A300(1, boost::weak_ptr<CharInfo>(m_chara), 1.0f,
-                           boost::bind(&SetSecurityLaser::OnHit, this, _1),
-                           boost::bind(&SetSecurityLaser::OnHitEnd, this, _1));
+                           boost::bind(&SetSecurityLaser::fn_8022C4F4, this, _1),
+                           boost::bind(&SetSecurityLaser::fn_8022C4F0, this, _1));
     if (m_flags.Test(1)) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
@@ -320,7 +320,7 @@ SetSecurityLaser::SetSecurityLaser(Task *parent, UnkPlacement_800C9CD0 *owner)
         m_effect = fn_80168C48(&position, &direction, 0x4D);
     }
     fn_8022C4F8();
-    RebuildTransform();
+    fn_8022C9B0();
 }
 
 SetSecurityLaser::~SetSecurityLaser() {
@@ -336,7 +336,7 @@ SetSecurityLaser::~SetSecurityLaser() {
     }
 }
 
-void SetSecurityLaser::Behave(float dt) {
+void SetSecurityLaser::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -346,13 +346,13 @@ void SetSecurityLaser::Behave(float dt) {
     if (m_tipModel.px != 0) {
         m_tipModel->fn_80162FB0(dt);
     }
-    UpdateMotion(dt);
-    RebuildTransform();
+    fn_8022C840(dt);
+    fn_8022C9B0();
 }
 
-void SetSecurityLaser::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadPlacement(owner);
-    RebuildTransform();
+void SetSecurityLaser::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8022CBC8(owner);
+    fn_8022C9B0();
     if (m_model.px != 0) {
         if (m_params.model != m_modelIndex) {
             m_model->fn_80161880();
@@ -381,7 +381,7 @@ void SetSecurityLaser::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetSecurityLaser::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetSecurityLaser::fn_8022CBC8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -416,13 +416,13 @@ void SetSecurityLaser::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_soundId = -1;
 }
 
-void SetSecurityLaser::RebuildTransform() {
+void SetSecurityLaser::fn_8022C9B0() {
     if (m_model.px != 0) {
         Mtx34f matrix;
         fn_8015CEA0(m_chara.px, &matrix);
         m_model->fn_801633DC(&matrix);
     }
-    UpdateBeam();
+    fn_8022C574();
     if (m_frame == 0) {
         UnkFrameSearch_80169E8C search;
         search.id = 1;
@@ -455,7 +455,7 @@ void SetSecurityLaser::RebuildTransform() {
     }
 }
 
-void SetSecurityLaser::UpdateMotion(float dt) {
+void SetSecurityLaser::fn_8022C840(float dt) {
     if (m_params.moveSec > 0.0f) {
         m_moveTimer += dt;
         if (m_moveTimer > m_params.moveSec) {
@@ -478,7 +478,7 @@ void SetSecurityLaser::UpdateMotion(float dt) {
     }
 }
 
-void SetSecurityLaser::UpdateBeam() {
+void SetSecurityLaser::fn_8022C574() {
     if (m_frame == 0) {
         return;
     }
@@ -550,9 +550,9 @@ void SetSecurityLaser::fn_8022C4F8() {
     }
 }
 
-void SetSecurityLaser::OnHit(AttackCallbackParam &param) {}
+void SetSecurityLaser::fn_8022C4F4(AttackCallbackParam &param) {}
 
-void SetSecurityLaser::OnHitEnd(AttackCallbackParam &param) {}
+void SetSecurityLaser::fn_8022C4F0(AttackCallbackParam &param) {}
 
 } // namespace SecurityLaser
 
@@ -574,7 +574,7 @@ extern "C" void fn_8022C494(void) {}
 
 namespace SecurityLaser {
 
-void SetSecurityLaser::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetSecurityLaser::fn_8022C43C(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new SetSecurityLaser(parent, owner);
 }
@@ -595,6 +595,6 @@ static GadgetParamDesc lbl_80546C5C[] = {
 };
 
 GadgetClassDesc lbl_80546DEC = {
-    "SECURITY LASER", fn_8022C498, fn_8022C494, SecurityLaser::SetSecurityLaser::Instantiate, 0, 0,
+    "SECURITY LASER", fn_8022C498, fn_8022C494, SecurityLaser::SetSecurityLaser::fn_8022C43C, 0, 0,
     0x13EF, 1, 0, 10, lbl_80546C5C,
 };

@@ -80,9 +80,9 @@ class SonicTypeExecuter : public Executer {
     virtual ~SonicTypeExecuter();
     virtual void Tick(float dt);
 
-    void OnCommand(CharCommand &command);
+    void fn_80072080(CharCommand &command);
 
-    static SonicTypeExecuter *Create(Task *parent, const shared_ptr<Npc> &npc);
+    static SonicTypeExecuter *fn_80072030(Task *parent, const shared_ptr<Npc> &npc);
 
     /* 0x50 */ shared_ptr<Npc> m_npc;
 };
@@ -92,7 +92,7 @@ SonicTypeExecuter::SonicTypeExecuter(Task *parent, const shared_ptr<Npc> &npc)
     : Executer(parent, shared_ptr<PlayerBase>(npc)), m_npc(npc) {
     m_name = "Npc::SonicTypeExecuter";
     fn_800729B0(&GetCommandUnit(m_player.get())->m_callback,
-                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&SonicTypeExecuter::OnCommand, this, _1)));
+                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&SonicTypeExecuter::fn_80072080, this, _1)));
 }
 
 SonicTypeExecuter::~SonicTypeExecuter() {}
@@ -102,14 +102,14 @@ void SonicTypeExecuter::Tick(float dt) {
     fn_800A7D78(this);
 }
 
-void SonicTypeExecuter::OnCommand(CharCommand &command) {
+void SonicTypeExecuter::fn_80072080(CharCommand &command) {
     if (command.m_type != 1 && command.m_type != 6) {
         fn_80078D10(m_player.get());
     }
     switch (command.TypeId()) {
     case 0x11B:
         if (!fn_8007363C(m_npc.get()).expired()) {
-            command.Reject(boost::weak_ptr<CharInfo>(fn_8007363C(m_npc.get())));
+            command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_8007363C(m_npc.get())));
             command.Flags() |= 2;
         }
         break;
@@ -151,13 +151,13 @@ void SonicTypeExecuter::OnCommand(CharCommand &command) {
     if (command.Flags() & 2) {
         return;
     }
-    command.Reject(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
+    command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
     if (command.Flags() & 2) {
         return;
     }
 }
 
-SonicTypeExecuter *SonicTypeExecuter::Create(Task *parent, const shared_ptr<Npc> &npc) {
+SonicTypeExecuter *SonicTypeExecuter::fn_80072030(Task *parent, const shared_ptr<Npc> &npc) {
     return new SonicTypeExecuter(parent, npc);
 }
 

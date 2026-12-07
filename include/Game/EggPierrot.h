@@ -55,7 +55,7 @@ class EggPierrot : public EnemyWalkerCommon {
     virtual void vfStat_0x10();
     virtual void vfStat_0x3C(bool value);
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfStat_0xA0();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();

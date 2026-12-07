@@ -278,7 +278,7 @@ extern "C" void fn_800445D0(UnkFader_80044254 *fader, const RwRGBA *color) {
 }
 
 /* The colour a fader starts with (name inferred; copied as a word). */
-static const RwRGBA s_black = {0, 0, 0, 0};
+static const RwRGBA lbl_805F1B58 = {0, 0, 0, 0};
 
 /* The file system and its flag, and the loading of the logo's raster from FadeLogo.txd (names
  * inferred). These are inline functions for the constructor's saved registers, see the header
@@ -328,7 +328,7 @@ UnkFader_80044254::UnkFader_80044254() {
     m_level = 0.0f;
     m_time = 1.0f;
     m_rate = 1.0f;
-    *(u32 *)&m_color = *(const u32 *)&s_black;
+    *(u32 *)&m_color = *(const u32 *)&lbl_805F1B58;
     m_state = 0;
     m_logoTimer = 0.0f;
     m_logoAlpha = 0.0f;

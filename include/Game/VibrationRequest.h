@@ -23,7 +23,7 @@ class RequestHandle {
   public:
     RequestHandle();
     ~RequestHandle();
-    void Add(const boost::weak_ptr<Request> &request);
+    void fn_8034E31C(const boost::weak_ptr<Request> &request);
 
     /* 0x0 */ std::vector<boost::weak_ptr<Request> > m_requests;
 };
@@ -35,9 +35,9 @@ SIZE_ASSERT(RequestHandle, 0xC);
 class Request {
   public:
     Request(float duration, boost::shared_ptr<RequestHandle> handle, int pad, int hasPosition, int kind,
-            const Pattern *pattern, int mode, int arg7);
+            const UnkPattern_8034A6E4 *pattern, int mode, int arg7);
     virtual ~Request();
-    void Update(float dt);
+    void fn_8034E0A8(float dt);
     /* Ends the request (name inferred). */
     void End() {
         m_active = 0;
@@ -47,7 +47,7 @@ class Request {
     /* 0x0C */ s32 m_pad;
     /* 0x10 */ s32 m_hasPosition;
     /* 0x14 */ s32 m_kind;
-    /* 0x18 */ Pattern m_pattern;
+    /* 0x18 */ UnkPattern_8034A6E4 m_pattern;
     /* 0x2C */ s32 m_mode;
     /* 0x30 */ float m_duration;
     /* 0x34 */ s32 field_0x34;
@@ -63,7 +63,7 @@ SIZE_ASSERT(Request, 0x4C);
 class RequestWithPos : public Request {
   public:
     RequestWithPos(float duration, boost::shared_ptr<RequestHandle> handle, int pad, int kind,
-                   const Pattern *pattern, const Vec3f *position, int mode, int arg7);
+                   const UnkPattern_8034A6E4 *pattern, const Vec3f *position, int mode, int arg7);
     virtual ~RequestWithPos();
 
     /* 0x4C */ Vec3f m_position;

@@ -171,29 +171,29 @@ class StoneStatue : public Gadget {
   public:
     StoneStatue(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~StoneStatue();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800DD5AC(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters, and restores the health. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800DCA50(UnkPlacement_800C9CD0 *owner);
     /* Places the model and the target. */
-    void RebuildTransform();
+    void fn_800DC9D0();
     /* Whether the nearest character is inside the range. */
-    bool IsCharacterInRange();
+    bool fn_800DC884();
     /* Turns towards the nearest character. */
     void fn_800DC690(float dt);
     /* The attack callback of the model's collision. */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800DC5B4(AttackCallbackParam &param);
     /* Breaks the statue into debris and ends it. */
-    void Break();
+    void fn_800DC490();
     /* Draws the range. */
-    void DrawRange();
+    void fn_800DC40C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5060;
 
     /* Member names are inferred. */
     /* 0x30 */ bool m_awake;
@@ -207,7 +207,7 @@ class StoneStatue : public Gadget {
 };
 SIZE_ASSERT(StoneStatue, 0x88);
 
-const char *StoneStatue::s_taskName = "StoneStatue";
+const char *StoneStatue::lbl_805E5060 = "StoneStatue";
 
 extern "C" void fn_800DD604(void) {
     fn_8006B474("STONESTATUE.BIN", 1);
@@ -215,18 +215,18 @@ extern "C" void fn_800DD604(void) {
 
 extern "C" void fn_800DD600(void) {}
 
-void StoneStatue::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void StoneStatue::fn_800DD5AC(UnkPlacement_800C9CD0 *owner) {
     new StoneStatue(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 StoneStatue::StoneStatue(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_awake(false) {
-    m_name = s_taskName;
+    m_name = lbl_805E5060;
     m_chara = fn_8015CD90(0x2F, 4);
     m_chara->field_0x30 = 1;
     if (owner->m_adapterState == 0) {
         fn_800C9930(owner, new StoneStatueSetState);
     }
-    ReadPlacement(owner);
+    fn_800DCA50(owner);
     m_model = fn_8015F800(1, "STONESTATUE.BIN");
     m_model->fn_80162A68(m_params.mirror, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
@@ -237,12 +237,12 @@ StoneStatue::StoneStatue(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
         if (attack.get() != 0) {
             attack->field_0x54 = 0;
             attack->field_0x55 = 1;
-            attack->m_attackCallback = AttackCallback(boost::bind(&StoneStatue::OnAttack, this, _1));
+            attack->m_attackCallback = AttackCallback(boost::bind(&StoneStatue::fn_800DC5B4, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0x2400);
     m_target->TurnOn();
-    RebuildTransform();
+    fn_800DC9D0();
     m_particle = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 attach;
@@ -268,9 +268,9 @@ static bool fn_800DCCA4(float a, float b) {
     return fn_8000B044(a - b);
 }
 
-void StoneStatue::Behave(float dt) {
+void StoneStatue::vf_0x10(float dt) {
     if (m_params.active != 0) {
-        if (!m_awake && IsCharacterInRange()) {
+        if (!m_awake && fn_800DC884()) {
             fn_801D54F4(fn_80053164(), 0x7336, m_chara.get(), 0, 1);
             m_awake = true;
         }
@@ -285,26 +285,26 @@ void StoneStatue::Behave(float dt) {
             }
         }
     }
-    RebuildTransform();
+    fn_800DC9D0();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void StoneStatue::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void StoneStatue::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     StoneStatueParams previous = m_params;
-    ReadPlacement(owner);
+    fn_800DCA50(owner);
     if (m_params.mirror != previous.mirror) {
         fn_801625D8(m_model.get(), m_params.mirror, 0);
     }
-    RebuildTransform();
+    fn_800DC9D0();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
-    DrawRange();
+    fn_800DC40C();
 }
 
-void StoneStatue::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void StoneStatue::fn_800DCA50(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -315,7 +315,7 @@ void StoneStatue::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     state->m_health = 2.0f;
 }
 
-void StoneStatue::RebuildTransform() {
+void StoneStatue::fn_800DC9D0() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -329,7 +329,7 @@ void StoneStatue::RebuildTransform() {
     }
 }
 
-bool StoneStatue::IsCharacterInRange() {
+bool StoneStatue::fn_800DC884() {
     boost::shared_ptr<CharInfo> chara = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     if (chara.get() == 0) {
         return false;
@@ -377,7 +377,7 @@ void StoneStatue::fn_800DC690(float dt) {
     }
 }
 
-void StoneStatue::OnAttack(AttackCallbackParam &param) {
+void StoneStatue::fn_800DC5B4(AttackCallbackParam &param) {
     StoneStatueSetState *state = dynamic_cast<StoneStatueSetState *>(m_owner->m_adapterState);
     state->m_health -= param.m_damage;
     if (state->m_health < 0.0001f) {
@@ -388,7 +388,7 @@ void StoneStatue::OnAttack(AttackCallbackParam &param) {
                     fn_8020642C(attacker, 0x41);
                 }
             }
-            Break();
+            fn_800DC490();
         }
         param.m_result = 3;
     } else {
@@ -396,7 +396,7 @@ void StoneStatue::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void StoneStatue::Break() {
+void StoneStatue::fn_800DC490() {
     fn_801D54F4(fn_80053164(), 0x7335, m_chara.get(), 0, 1);
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
     debris.model = fn_80012700(fn_800122D4(), 1, lbl_805E5058[m_params.mirror]);
@@ -412,7 +412,7 @@ void StoneStatue::Break() {
     m_flags |= 1;
 }
 
-void StoneStatue::DrawRange() {
+void StoneStatue::fn_800DC40C() {
     Vector3 center = AsVector3(m_chara->m_position);
     center.y -= lbl_805EE824;
     float halfHeight = 0.5f * m_params.height;
@@ -429,6 +429,6 @@ static GadgetParamDesc lbl_80523B18[] = {
 };
 
 GadgetClassDesc lbl_80523BE0 = {
-    "STONE_STATUE", fn_800DD604, fn_800DD600, StoneStatue::Instantiate, 0, 0, 0x838, 1, 0, 10,
+    "STONE_STATUE", fn_800DD604, fn_800DD600, StoneStatue::fn_800DD5AC, 0, 0, 0x838, 1, 0, 10,
     lbl_80523B18,
 };

@@ -27,17 +27,17 @@
 
 /* The shared node pool (fn_80028B30 returns it; its constructor 0x8004E920 links all nodes into
  * the free list). */
-struct PooledListPool;
+struct UnkPooledListPool_8004E870;
 extern "C" {
-PooledListPool *fn_80028B30(void);
+UnkPooledListPool_8004E870 *fn_80028B30(void);
 /* Clears the value of a pool node (a shared_ptr reset of the pool's own node type). */
 void fn_80028A1C(void *node);
 }
 
 template <class T>
-struct PooledListNode;
+struct UnkPooledListNode_8004E8D4;
 
-/* A node as the pool sees it: the same layout as PooledListNode, whatever the value type. */
+/* A node as the pool sees it: the same layout as UnkPooledListNode_8004E8D4, whatever the value type. */
 struct PooledListPoolNode {
     /* 0x00 */ u8 m_value[0x8];
     /* 0x08 */ void *m_raw;
@@ -46,13 +46,13 @@ struct PooledListPoolNode {
     /* 0x14 */ bool m_allocated;
 };
 
-struct PooledListPool {
+struct UnkPooledListPool_8004E870 {
     /* Out of line (0x8004E920, 0x8004E870): the pool of fn_80028B30 is a function-local static. */
-    PooledListPool(s32 capacity);
-    ~PooledListPool();
+    UnkPooledListPool_8004E870(s32 capacity);
+    ~UnkPooledListPool_8004E870();
 
     /* The pool's address once created (see fn_80028B30; name inferred). */
-    static PooledListPool *s_cached;
+    static UnkPooledListPool_8004E870 *lbl_805EE09C;
 
     /* Links node into the free list. */
     void Push(PooledListPoolNode *node) {
@@ -66,7 +66,7 @@ struct PooledListPool {
 
     /* Gives a node back to the pool. */
     template <class T>
-    void Release(PooledListNode<T> *node) {
+    void Release(UnkPooledListNode_8004E8D4<T> *node) {
         node->m_value.reset();
         Push(reinterpret_cast<PooledListPoolNode *>(node));
     }
@@ -78,8 +78,8 @@ struct PooledListPool {
 };
 
 template <class T>
-struct PooledListNode {
-    PooledListNode() : m_raw(0), m_prev(0), m_next(0), m_allocated(false) {}
+struct UnkPooledListNode_8004E8D4 {
+    UnkPooledListNode_8004E8D4() : m_raw(0), m_prev(0), m_next(0), m_allocated(false) {}
 
     boost::shared_ptr<T> Get() const {
         return m_value;
@@ -87,15 +87,15 @@ struct PooledListNode {
 
     /* 0x00 */ boost::shared_ptr<T> m_value;
     /* 0x08 */ T *m_raw; /* the value's pointer, set when the value is added */
-    /* 0x0C */ PooledListNode *m_prev;
-    /* 0x10 */ PooledListNode *m_next;
+    /* 0x0C */ UnkPooledListNode_8004E8D4 *m_prev;
+    /* 0x10 */ UnkPooledListNode_8004E8D4 *m_next;
     /* 0x14 */ bool m_allocated; /* from the heap rather than the pool */
 };
 
 template <class T>
 class PooledList {
   public:
-    typedef PooledListNode<T> Node;
+    typedef UnkPooledListNode_8004E8D4<T> Node;
 
     class iterator {
       public:
@@ -207,7 +207,7 @@ class PooledList {
     /* Takes a node from the pool, or from the heap when the pool has none left. */
     void NewNode(Node *&result) {
         Node *node;
-        PooledListPool *pool = m_pool;
+        UnkPooledListPool_8004E870 *pool = m_pool;
         node = reinterpret_cast<Node *>(pool->m_free);
         if (pool->m_used == pool->m_capacity - 1) {
             node = 0;
@@ -224,7 +224,7 @@ class PooledList {
         result = node;
     }
 
-    /* 0x0 */ PooledListPool *m_pool;
+    /* 0x0 */ UnkPooledListPool_8004E870 *m_pool;
     /* 0x4 */ u32 m_size;
     /* 0x8 */ Node *m_head;
     /* 0xC */ Node *m_tail;

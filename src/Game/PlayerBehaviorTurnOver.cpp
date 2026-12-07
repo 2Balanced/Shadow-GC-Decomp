@@ -81,22 +81,22 @@ class TurnOver : public Behavior {
     TurnOver(const boost::shared_ptr<PlayerBase> &player);
     virtual ~TurnOver();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8009038C(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80090388();
 
-    void OnMotion(MotionEventArgs &args);
+    void fn_80090698(MotionEventArgs &args);
     void fn_800905D0();
     void fn_800904FC();
     void fn_800903D8();
 
-    static const char *s_name;
+    static const char *lbl_805E44E0;
 
     /* 0x1C */ boost::weak_ptr<CharInfo> m_object; /* the object worked */
     /* 0x24 */ TurnOverFlags m_flags;
@@ -104,9 +104,9 @@ class TurnOver : public Behavior {
 };
 SIZE_ASSERT(TurnOver, 0x2C);
 
-const char *TurnOver::s_name = "TurnOver";
+const char *TurnOver::lbl_805E44E0 = "TurnOver";
 
-TurnOver::TurnOver(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xB) {}
+TurnOver::TurnOver(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E44E0, 0xB) {}
 
 TurnOver::~TurnOver() {}
 
@@ -122,12 +122,12 @@ bool TurnOver::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void TurnOver::Enter(int prevId, const InitializeArgs &args) {
+void TurnOver::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsTurnOver &turn = dynamic_cast<const InitializeArgsTurnOver &>(args);
     fn_80014E1C(&m_player.get()->m_flags, 1);
     m_player.get()->m_motion->vf_0x10(0x1C, 5.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&TurnOver::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&TurnOver::fn_80090698, this, _1));
     boost::shared_ptr<Target> target = turn.m_target.lock();
     m_object = target->m_owner.lock();
     fn_800905D0();
@@ -135,9 +135,9 @@ void TurnOver::Enter(int prevId, const InitializeArgs &args) {
     m_step = 0;
 }
 
-void TurnOver::Leave(int nextId) {
+void TurnOver::vf_0x14(int nextId) {
     fn_8006127C(&m_player.get()->m_flags, 1);
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     if (!m_flags.Test(1)) {
         fn_800903D8();
     }
@@ -159,7 +159,7 @@ void TurnOver::vf_0x18(CharCommand *command) {
     }
 }
 
-void TurnOver::Update(float dt) {
+void TurnOver::vf_0x1C(float dt) {
     if (m_flags.Test(1)) {
         if (fn_800A9E1C(&m_player)) {
             m_flags.Set(4);
@@ -197,7 +197,7 @@ void TurnOver::Update(float dt) {
     }
 }
 
-void TurnOver::OnMotion(MotionEventArgs &args) {
+void TurnOver::fn_80090698(MotionEventArgs &args) {
     switch (args.m_event) {
     case 0x5000:
         switch (*args.m_value) {
@@ -213,7 +213,7 @@ void TurnOver::OnMotion(MotionEventArgs &args) {
 void TurnOver::fn_800905D0() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
-        object->PushCommand(new ReadyCommand(m_player.get()->m_self));
+        object->vf_0x10(new ReadyCommand(m_player.get()->m_self));
     }
 }
 
@@ -221,7 +221,7 @@ void TurnOver::fn_800905D0() {
 void TurnOver::fn_800904FC() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
-        object->PushCommand(new UseCommand(m_player.get()->m_self));
+        object->vf_0x10(new UseCommand(m_player.get()->m_self));
     }
     m_flags.Set(1);
 }
@@ -230,21 +230,21 @@ void TurnOver::fn_800904FC() {
 void TurnOver::fn_800903D8() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
-        object->PushCommand(new CancelCommand(m_player.get()->m_self));
+        object->vf_0x10(new CancelCommand(m_player.get()->m_self));
     }
 }
 
 void TurnOver::vf_0x20() {}
 
-Behavior *TurnOver::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *TurnOver::fn_8009038C(const boost::shared_ptr<PlayerBase> &player) {
     return new TurnOver(player);
 }
 
-void TurnOver::Release() {}
+void TurnOver::fn_80090388() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds TurnOver by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B10B8 = {
-    Player::Behavior::TurnOver::Create, Player::Behavior::TurnOver::Release, 0};
+    Player::Behavior::TurnOver::fn_8009038C, Player::Behavior::TurnOver::fn_80090388, 0};

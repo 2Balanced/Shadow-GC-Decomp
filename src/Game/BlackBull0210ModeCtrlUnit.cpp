@@ -872,7 +872,7 @@ int BlackBull0210ModeCtrlUnit_WAIT::Tick(float dt) {
     return 0;
 }
 
-BossCtrlUnit *BlackBull0210ModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *BlackBull0210ModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     case 2:

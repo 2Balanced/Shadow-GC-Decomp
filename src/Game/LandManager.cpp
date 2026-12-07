@@ -271,7 +271,7 @@ class LandALoadMananger : public Task {
     virtual void Tick(float dt);
     bool fn_80046504(UnkLandBlock_8003A840 *block, UnkOneFile_8004CFB0 *file, int id);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3890;
 
     /* 0x28 */ char m_stageName[0x40];
     /* 0x68 */ char m_path[0x40];
@@ -287,7 +287,7 @@ class LandALoadMananger : public Task {
 };
 SIZE_ASSERT(LandALoadMananger, 0xD8);
 
-const char *LandALoadMananger::s_taskName = "LandALoadMananger";
+const char *LandALoadMananger::lbl_805E3890 = "LandALoadMananger";
 
 /* What a layer's load callback gets. */
 struct UnkLayerLoad_80046410 {
@@ -406,7 +406,7 @@ inline void DrawLayerWorld(UnkStage_8003A840 *stage, UnkScreen_8000DCC0 *camera,
 }
 
 /* Draws one layer: the blocks the block set shows, then the layer's world. */
-static void DrawLayer(UnkStage_8003A840 *stage, UnkScreen_8000DCC0 *camera, int layer) {
+static void fn_80047194(UnkStage_8003A840 *stage, UnkScreen_8000DCC0 *camera, int layer) {
     UnkBlockSet_8003AAB0 *blocks;
     if (!(layer & 0x200) && (blocks = lbl_8051CE88[0]) != 0) {
         for (int i = 0; i < 0x20; i++) {
@@ -556,7 +556,7 @@ extern "C" bool fn_80046B8C(UnkStage_8003A840 *stage, const char *path, const ch
 
 LandALoadMananger::LandALoadMananger(Task *parent, const char *name, int id, UnkLandBlock_8003A840 *block)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E3890;
     sprintf(m_path, "%s/%s_%02d.one", name, name, id);
     strcpy(m_stageName, name);
     m_block = block;
@@ -796,7 +796,7 @@ void LandDispManager::Tick(float dt) {
     if (m_layer == 0) {
         fn_8003A840()->fn_800A82E8();
     }
-    DrawLayer(fn_8003A840(), fn_8000DCC0()->m_camera, m_layer);
+    fn_80047194(fn_8003A840(), fn_8000DCC0()->m_camera, m_layer);
 }
 
 /* The render owner (a function-local static). */

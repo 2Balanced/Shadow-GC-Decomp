@@ -13,7 +13,7 @@
 
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 using SonicteamUSA::System::CharaColli::CharaColliGeneral;
-using SonicteamUSA::System::CharaColli::ColliShapeList;
+using SonicteamUSA::System::CharaColli::UnkColliShapeList_800C1A64;
 
 /* A line segment: start and end (Game/DebugDisp.h's UnkDebugLine_80020A20; fn_80020A20 builds
  * one in place, so only its size is given here). */
@@ -43,7 +43,7 @@ CharaColliGeneral::CharaColliGeneral(const UnkColliShapeDesc_80037668 *shapes, c
     : CharaColliBaseCharInfo(type, typeArg, info), m_position(*position),
       m_rotation(rotation->x, rotation->y, rotation->z), field_0x58(arg), m_count(0) {
     while (shapes->field_0x4 != 0) {
-        m_shapes.push_back(fn_80037668(this, shapes, position, rotation, arg));
+        m_shapes.fn_800C37FC(fn_80037668(this, shapes, position, rotation, arg));
         shapes++;
         m_count++;
     }
@@ -52,23 +52,23 @@ CharaColliGeneral::CharaColliGeneral(const UnkColliShapeDesc_80037668 *shapes, c
 }
 
 CharaColliGeneral::~CharaColliGeneral() {
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
         delete *it;
     }
 }
 
 void CharaColliGeneral::vf_0x54(const boost::weak_ptr<CharaColliBase> &owner) {
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
-        (*it)->SetOwner(owner);
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
+        (*it)->fn_800C14A4(owner);
     }
 }
 
-void CharaColliGeneral::SetAttributes(u32 attributes, int arg1) {
-    ColliShapeList::iterator it;
+void CharaColliGeneral::vf_0x58(u32 attributes, int arg1) {
+    UnkColliShapeList_800C1A64::iterator it;
     if (arg1 == -1) {
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             (*it)->m_attributes = attributes;
         }
     } else {
@@ -86,7 +86,7 @@ void CharaColliGeneral::vf_0x5C(u32 attributes, u32 id) {
     }
 }
 
-void CharaColliGeneral::TurnOn(u32 arg) {
+void CharaColliGeneral::vf_0x0C(u32 arg) {
     if (arg == -1) {
         if (!field_0x2A) {
             field_0x2B = 0;
@@ -103,7 +103,7 @@ void CharaColliGeneral::TurnOn(u32 arg) {
     }
 }
 
-void CharaColliGeneral::TurnOff(u32 arg) {
+void CharaColliGeneral::vf_0x10(u32 arg) {
     if (arg == -1) {
         field_0x2B = field_0x2A;
         field_0x2A = 0;
@@ -117,10 +117,10 @@ void CharaColliGeneral::TurnOff(u32 arg) {
     }
 }
 
-void CharaColliGeneral::SetScale(const Vec3f *scale) {
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
-        (*it)->SetScale(scale);
+void CharaColliGeneral::vf_0x44(const Vec3f *scale) {
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
+        (*it)->vf_0x24(scale);
     }
     vf_0x84();
     m_changed = 1;
@@ -133,9 +133,9 @@ void CharaColliGeneral::vf_0x7C() {
 
 void CharaColliGeneral::vf_0x8C() {
     if (m_moved) {
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
-            (*it)->Update(&m_position, &m_rotation, field_0x58);
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
+            (*it)->vf_0x50(&m_position, &m_rotation, field_0x58);
         }
         m_changed = 1;
         m_moved = 0;
@@ -150,8 +150,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x60(const UnkDebu
     }
     vf_0x8C();
     if (result == 0) {
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -169,8 +169,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x60(const UnkDebu
         SonicteamUSA::System::Range::RangeBase *nearest = 0;
         UnkColliContact_8001FF00 best;
         fn_8001FF00(&best);
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -203,8 +203,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x64(const UnkDebu
     }
     vf_0x8C();
     if (result == 0) {
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -222,8 +222,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x64(const UnkDebu
         SonicteamUSA::System::Range::RangeBase *nearest = 0;
         UnkColliContact_8001FF00 best;
         fn_8001FF00(&best);
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -257,8 +257,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x68(const UnkSphe
     }
     vf_0x8C();
     if (result == 0) {
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -276,8 +276,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x68(const UnkSphe
         SonicteamUSA::System::Range::RangeBase *nearest = 0;
         UnkColliContact_8001FF00 best;
         fn_8001FF00(&best);
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -314,8 +314,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x6C(const UnkSphe
     }
     vf_0x8C();
     if (result == 0) {
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -333,8 +333,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x6C(const UnkSphe
         SonicteamUSA::System::Range::RangeBase *nearest = 0;
         UnkColliContact_8001FF00 best;
         fn_8001FF00(&best);
-        ColliShapeList::iterator it;
-        for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+        UnkColliShapeList_800C1A64::iterator it;
+        for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
             SonicteamUSA::System::Range::RangeBase *shape = *it;
             if (filter != 0) {
                 UnkColliQuery_800C0D20 query = {0, shape, this, shape->m_attributes, arg};
@@ -362,12 +362,12 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x6C(const UnkSphe
 bool CharaColliGeneral::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Range::RangeBase **mine,
                                 SonicteamUSA::System::Range::RangeBase **theirs, UnkColliHit_8002686C **mineHit,
                                 UnkColliHit_8002686C **theirHit) {
-    for (int i = 0; i < GetShapeCount(); i++) {
+    for (int i = 0; i < vf_0x08(); i++) {
         SonicteamUSA::System::Range::RangeBase *shape = vf_0x28(i);
         if (!shape->m_enabled) {
             continue;
         }
-        for (int j = 0; j < other->GetShapeCount(); j++) {
+        for (int j = 0; j < other->vf_0x08(); j++) {
             SonicteamUSA::System::Range::RangeBase *otherShape = other->vf_0x28(j);
             if (!otherShape->m_enabled) {
                 continue;
@@ -454,9 +454,9 @@ bool CharaColliGeneral::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Ran
 }
 
 SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x28(int index) const {
-    ColliShapeList::const_iterator it;
+    UnkColliShapeList_800C1A64::const_iterator it;
     u32 i = 0;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+    for (it = m_shapes.fn_800C1EEC(); it != m_shapes.fn_800C1DFC(); it++) {
         if (i == index) {
             return *it;
         }
@@ -466,8 +466,8 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x28(int index) co
 }
 
 SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x2C(u32 id) const {
-    ColliShapeList::const_iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+    UnkColliShapeList_800C1A64::const_iterator it;
+    for (it = m_shapes.fn_800C1EEC(); it != m_shapes.fn_800C1DFC(); it++) {
         if (id == (*it)->m_id) {
             return *it;
         }
@@ -475,10 +475,10 @@ SonicteamUSA::System::Range::RangeBase *CharaColliGeneral::vf_0x2C(u32 id) const
     return 0;
 }
 
-u32 CharaColliGeneral::GetAttributes(int arg) const {
-    ColliShapeList::const_iterator it;
+u32 CharaColliGeneral::vf_0x30(int arg) const {
+    UnkColliShapeList_800C1A64::const_iterator it;
     u32 i = 0;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+    for (it = m_shapes.fn_800C1EEC(); it != m_shapes.fn_800C1DFC(); it++) {
         if (i == arg) {
             return (*it)->m_attributes;
         }
@@ -488,8 +488,8 @@ u32 CharaColliGeneral::GetAttributes(int arg) const {
 }
 
 u32 CharaColliGeneral::vf_0x34(u32 id) const {
-    ColliShapeList::const_iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+    UnkColliShapeList_800C1A64::const_iterator it;
+    for (it = m_shapes.fn_800C1EEC(); it != m_shapes.fn_800C1DFC(); it++) {
         if (id == (*it)->m_id) {
             return (*it)->m_attributes;
         }
@@ -497,38 +497,38 @@ u32 CharaColliGeneral::vf_0x34(u32 id) const {
     return 0;
 }
 
-void CharaColliGeneral::SetDebugColor(const UnkColor_8040D2D8 *color) {
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
+void CharaColliGeneral::vf_0x50(const UnkColor_8040D2D8 *color) {
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
         (*it)->SetDebugColor(color);
     }
 }
 
-void CharaColliGeneral::Reset() {
+void CharaColliGeneral::vf_0x70() {
     vf_0x7C();
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
-        (*it)->Reset();
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
+        (*it)->vf_0x40();
     }
 }
 
 void CharaColliGeneral::vf_0x74() {
     vf_0x7C();
-    ColliShapeList::iterator it;
-    for (it = m_shapes.begin(); it != m_shapes.end(); it++) {
-        (*it)->DebugDraw();
+    UnkColliShapeList_800C1A64::iterator it;
+    for (it = m_shapes.fn_800C1B10(); it != m_shapes.fn_800C1A64(); it++) {
+        (*it)->vf_0x44();
     }
     fn_802E0E84(vf_0x14(), &lbl_805F06D8, m_radius);
 }
 
 void CharaColliGeneral::vf_0x84() {
-    ColliShapeList::iterator it = m_shapes.begin();
+    UnkColliShapeList_800C1A64::iterator it = m_shapes.fn_800C1B10();
     SonicteamUSA::System::Range::RangeBase *first = *it;
-    float radius = fn_8040CF50(&(const Vec3f &)first->GetExtent()) + first->GetMargin();
-    for (; it != m_shapes.end(); it++) {
+    float radius = fn_8040CF50(&(const Vec3f &)first->vf_0x0C()) + first->GetMargin();
+    for (; it != m_shapes.fn_800C1A64(); it++) {
         SonicteamUSA::System::Range::RangeBase *shape = *it;
         if (shape->m_enabled) {
-            float reach = fn_8040CF50(&(const Vec3f &)shape->GetExtent()) + shape->GetMargin();
+            float reach = fn_8040CF50(&(const Vec3f &)shape->vf_0x0C()) + shape->GetMargin();
             if (radius < reach) {
                 radius = reach;
             }
@@ -539,14 +539,14 @@ void CharaColliGeneral::vf_0x84() {
 
 void CharaColliGeneral::vf_0x88() {}
 
-void CharaColliGeneral::SetRotation(const Vec3f *rotation) {
+void CharaColliGeneral::vf_0x40(const Vec3f *rotation) {
     m_rotation.x = rotation->x;
     m_rotation.y = rotation->y;
     m_rotation.z = rotation->z;
     m_moved = 1;
 }
 
-void CharaColliGeneral::SetCharInfo(CharInfo *info) {
+void CharaColliGeneral::vf_0x3C(CharInfo *info) {
     fn_800091D0(&m_position, reinterpret_cast<const Vec3f *>(info));
     m_moved = 1;
 }
@@ -563,6 +563,6 @@ Vec3f *CharaColliGeneral::vf_0x14() {
     return &m_position;
 }
 
-u16 CharaColliGeneral::GetShapeCount() {
+u16 CharaColliGeneral::vf_0x08() {
     return m_count;
 }

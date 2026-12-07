@@ -31,9 +31,9 @@ class Event : public DiablonDesireBase {
     }
     virtual ~Event();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
-    static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
+    static boost::shared_ptr<DiablonDesireBase> fn_802E7E5C(const boost::shared_ptr<Diablon> &owner);
 
     /* 0x1C */ s32 m_state;
 };
@@ -76,8 +76,8 @@ void Event::Tick(float dt) {
     }
 }
 
-void Event::Begin() {
-    DiablonDesireBase::Begin();
+void Event::vf_0x10() {
+    DiablonDesireBase::vf_0x10();
     switch (m_state) {
     case 0:
         fn_802D9ED8(m_owner->m_executer, Behavior::InitializeArgsEvent(0));
@@ -95,7 +95,7 @@ void Event::Begin() {
     m_desire = 0.0f;
 }
 
-boost::shared_ptr<DiablonDesireBase> Event::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<DiablonDesireBase> Event::fn_802E7E5C(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<DiablonDesireBase>(new Event(owner));
 }
 

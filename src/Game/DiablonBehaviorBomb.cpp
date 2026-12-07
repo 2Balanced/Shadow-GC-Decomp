@@ -26,13 +26,13 @@ class Bomb : public BehaviorBase {
   public:
     Bomb(const boost::shared_ptr<Diablon> &owner) : BehaviorBase(owner, "Bomb", 3) {}
     virtual ~Bomb();
-    virtual void Begin(int previous, const InitializeArgs &args);
-    virtual void End(int next);
+    virtual void vf_0x0C(int previous, const InitializeArgs &args);
+    virtual void vf_0x10(int next);
     virtual void Tick(float dt);
 
-    static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
-    static void Setup(void *executer);
-    static void Teardown(void *executer);
+    static boost::shared_ptr<BehaviorBase> fn_802E6864(const boost::shared_ptr<Diablon> &owner);
+    static void fn_802E6860(void *executer);
+    static void fn_802E685C(void *executer);
 
     /* 0x14 */ bool m_firing; /* the parts were told to fire and not yet to stop (name inferred) */
     /* 0x18 */ float m_timer;
@@ -42,13 +42,13 @@ SIZE_ASSERT(Bomb, 0x20);
 
 Bomb::~Bomb() {}
 
-void Bomb::Begin(int previous, const InitializeArgs &args) {
+void Bomb::vf_0x0C(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(7);
     m_firing = false;
     m_state = 0;
 }
 
-void Bomb::End(int next) {
+void Bomb::vf_0x10(int next) {
     m_owner->m_flags.Reset(7);
     if (m_firing && m_owner->m_executer != 0) {
         fn_802D9E4C(m_owner->m_executer, Parts::Action(10));
@@ -89,18 +89,18 @@ void Bomb::Tick(float dt) {
     }
 }
 
-boost::shared_ptr<BehaviorBase> Bomb::Instantiate(const boost::shared_ptr<Diablon> &owner) {
+boost::shared_ptr<BehaviorBase> Bomb::fn_802E6864(const boost::shared_ptr<Diablon> &owner) {
     return boost::shared_ptr<BehaviorBase>(new Bomb(owner));
 }
 
-void Bomb::Setup(void *executer) {}
+void Bomb::fn_802E6860(void *executer) {}
 
-void Bomb::Teardown(void *executer) {}
+void Bomb::fn_802E685C(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
 // lbl_80507140: bomb info
 extern const Info lbl_80507140;
-const Info lbl_80507140 = {Bomb::Instantiate, Bomb::Setup, Bomb::Teardown};
+const Info lbl_80507140 = {Bomb::fn_802E6864, Bomb::fn_802E6860, Bomb::fn_802E685C};
 
 } // namespace Behavior
 } // namespace Diablon

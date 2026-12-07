@@ -20,14 +20,14 @@ SIZE_ASSERT(UnkGameState_8057D6A0, 0x150);
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The AI's tuning for stages 0x263 and 0x265, and for the others: the three tables of
- * Game/DiablonParam.cpp, which Boss::Diablon reads as DiablonParams (Game/Diablon.h). Which
+ * Game/DiablonParam.cpp, which Boss::Diablon reads as UnkDiablonParams_802D9B18 (Game/Diablon.h). Which
  * class owns them is unknown, so this unit reads them through its own layout. */
 namespace Boss {
 namespace Diablon {
-struct DiablonParams;
-extern DiablonParams lbl_80558710;
-extern DiablonParams lbl_805587F4;
-extern DiablonParams lbl_805588D8;
+struct UnkDiablonParams_802D9B18;
+extern UnkDiablonParams_802D9B18 lbl_80558710;
+extern UnkDiablonParams_802D9B18 lbl_805587F4;
+extern UnkDiablonParams_802D9B18 lbl_805588D8;
 } // namespace Diablon
 } // namespace Boss
 
@@ -35,17 +35,17 @@ namespace Player {
 namespace Npc {
 namespace BossSonic {
 
-void BossSonicMode::Request(int mode) {
+void UnkBossSonicMode_8033A8B8::fn_8033A8DC(int mode) {
     if (!m_locked) {
         m_next = mode;
     }
 }
 
-bool BossSonicMode::HasRequest() {
+bool UnkBossSonicMode_8033A8B8::fn_8033A8CC() {
     return m_next != 0;
 }
 
-void BossSonicMode::Apply() {
+void UnkBossSonicMode_8033A8B8::fn_8033A8B8() {
     m_mode = m_next;
     m_next = 0;
 }
@@ -68,7 +68,7 @@ BossSonicWork::BossSonicWork(const boost::weak_ptr<Npc> &npc) : m_npc(npc), m_pa
 
 BossSonicWork::~BossSonicWork() {}
 
-void BossSonicWork::UpdateTarget() {
+void BossSonicWork::fn_8033A5D4() {
     boost::shared_ptr<CharInfo> npc = m_npc.lock();
     m_target = fn_800A8A7C(fn_80074194(), &npc->m_position);
 }

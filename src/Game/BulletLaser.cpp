@@ -5,7 +5,7 @@
  * of hits or its range. Names marked "(name inferred)" are not original. Definitions are in reverse
  * address order (deferred inlining emits functions last-defined first).
  *
- * HitCallback::Call (0x80220E88, a weak copy emitted here) is a non-const member: retail loads the
+ * UnkHitCallback_80051DBC::Call (0x80220E88, a weak copy emitted here) is a non-const member: retail loads the
  * function's manager after saving r31, and GC/2.7 keeps a load below the prologue's stores only
  * when the object it reads is not const (wave 40). */
 /* std::runtime_error with the library's size (see <stdexcept>). */
@@ -35,7 +35,7 @@ void swap(boost::detail::function::any_pointer &a, boost::detail::function::any_
 using SonicteamUSA::System::CharaColli::AttackCallback;
 using SonicteamUSA::System::CharaColli::AttackCallbackParam;
 using SonicteamUSA::System::CharaColli::CharaColliAttack;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::Bullet::BulletBase;
 using Weapon::Bullet::BulletPosition;
 using Weapon::Bullet::LaserReflectEventArgs;
@@ -43,12 +43,12 @@ using Weapon::Bullet::HitResult;
 
 extern "C" {
 /* The starting state of a bullet fired with info at speed (behaviour inferred). */
-BulletPosition fn_8005A228(const ShotInfo &info, float speed);
+BulletPosition fn_8005A228(const UnkShotInfo_80051D10 &info, float speed);
 /* Moves a bullet from before to after and tests what it hits on the way, and tests where a new
  * bullet starts (behaviour inferred). */
 HitResult fn_8005A9D0(int kind, const BulletPosition *before, const BulletPosition *after,
                       boost::shared_ptr<CharaColliAttack> *attack, int arg5);
-HitResult fn_8005B1F8(const ShotInfo &info, int kind, boost::shared_ptr<CharaColliAttack> *attack);
+HitResult fn_8005B1F8(const UnkShotInfo_80051D10 &info, int kind, boost::shared_ptr<CharaColliAttack> *attack);
 /* Creates the attack collision of a bullet (behaviour inferred). */
 boost::shared_ptr<CharaColliAttack> fn_8005A300(int side, boost::weak_ptr<CharInfo> owner, float damage,
                                                 const AttackCallback &onHit, const AttackCallback &onEnd);
@@ -72,8 +72,8 @@ Vec3f fn_8040CDD0(const Vec3f &a, const Vec3f &b); /* a + b */
 Vec3f fn_8040CEE8(const Vec3f &vector);                    /* normalised */
 /* A direction turned into the angles of a rotation (behaviour inferred). */
 Vec3f fn_80016284(const Vec3f &direction);
-Vec2f fn_8040F760(const Vec3f &direction);
-Vec3f fn_800576CC(const Vec2f &angles);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
+Vec3f fn_800576CC(const UnkVec2f_8000A9E8 &angles);
 }
 
 /* fn_8040CD74 called as returning a - b by value (see ArkCannon.cpp). */
@@ -94,13 +94,13 @@ inline float Plain(float x) {
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float m_reach;
 };
 SIZE_ASSERT(UnkBulletType_80546018, 0x14);
 
-static BulletPosition Propagate(const BulletPosition &state, float dt);
+static BulletPosition fn_80220B94(const BulletPosition &state, float dt);
 
 namespace {
 
@@ -131,21 +131,21 @@ static const LaserParam lbl_80545F74[] = {
 
 class Laser : public BulletBase {
   public:
-    Laser(const ShotInfo &info, int type);
+    Laser(const UnkShotInfo_80051D10 &info, int type);
     virtual ~Laser();
     virtual void Tick(float dt);
 
     /* The effect that follows the laser (names inferred). */
-    void StartEffect(int id);
-    void StopEffect();
-    void UpdateEffect();
+    void fn_802204F0(int id);
+    void fn_80220474();
+    void fn_802203C0();
     /* Creates the attack collision (name inferred). */
-    void SetupAttack();
+    void fn_80220834();
     /* The hit effect and sound (name inferred). */
-    void OnHitTarget(const HitResult &result);
+    void fn_80220B0C(const HitResult &result);
     /* The callbacks of the attack collision (names inferred). */
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
+    void fn_80220360(AttackCallbackParam &param);
+    void fn_802202CC(AttackCallbackParam &param);
 
     /* Member names are inferred. */
     /* 0x3C */ float m_reach;
@@ -153,37 +153,37 @@ class Laser : public BulletBase {
     /* 0x44 */ s32 m_hitCount;
     /* 0x48 */ boost::shared_ptr<CharaColliAttack> m_attack;
     /* 0x50 */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
-    /* 0x58 */ Weapon::Bullet::HitCallback m_hitCallback;
+    /* 0x58 */ Weapon::Bullet::UnkHitCallback_80051DBC m_hitCallback;
 };
 SIZE_ASSERT(Laser, 0x64);
 
-Laser::Laser(const ShotInfo &info, int type) : BulletBase(info), m_type(type) {
+Laser::Laser(const UnkShotInfo_80051D10 &info, int type) : BulletBase(info), m_type(type) {
     const LaserParam &param = lbl_80545F74[m_type];
     m_reach = param.range;
     m_state = fn_8005A228(info, param.speed);
     m_hitCallback = info.m_callback;
     m_hitCount = 0;
-    StartEffect(param.effect);
-    SetupAttack();
+    fn_802204F0(param.effect);
+    fn_80220834();
     HitResult result = fn_8005B1F8(info, m_attackKind, &m_attack);
     if (result.m_hit) {
-        OnHitTarget(result);
+        fn_80220B0C(result);
         delete this;
         return;
     }
 }
 
 Laser::~Laser() {
-    StopEffect();
+    fn_80220474();
 }
 
 void Laser::Tick(float dt) {
-    BulletPosition next = Propagate(m_state, dt);
+    BulletPosition next = fn_80220B94(m_state, dt);
     m_distance += fn_8040D1B4(&next.m_position, &m_state.m_position);
     {
         HitResult result = fn_8005A9D0(m_attackKind, &m_state, &next, &m_attack, 1);
         if (result.m_hit) {
-            OnHitTarget(result);
+            fn_80220B0C(result);
             next = m_state;
             AssignVector(next.m_position, (const Vec3f &)result.m_position);
             if (result.m_struck) {
@@ -193,9 +193,9 @@ void Laser::Tick(float dt) {
                     return;
                 }
             }
-            if (m_hitCallback.IsSet()) {
+            if (m_hitCallback.fn_80220F64()) {
                 LaserReflectEventArgs context(result, m_state, next);
-                next = m_hitCallback.Call(context);
+                next = m_hitCallback.fn_80220E88(context);
             } else {
                 const Vec3f &normal = (const Vec3f &)result.m_normal;
                 fn_800091D0(&next.m_direction,
@@ -204,16 +204,16 @@ void Laser::Tick(float dt) {
                                 fn_8040CDA8(fn_8040CDA8(normal, Fn8040Dot(m_state.m_direction, normal)), 2.0f)));
             }
             m_state = next;
-            UpdateEffect();
+            fn_802203C0();
             next.m_rotation = fn_800576CC(fn_8040F760(fn_80016284(next.m_direction)));
-            StartEffect(lbl_80545F74[m_type].effect);
+            fn_802204F0(lbl_80545F74[m_type].effect);
             if (result.m_struck) {
-                SetupAttack();
+                fn_80220834();
             }
         }
     }
     m_state = next;
-    UpdateEffect();
+    fn_802203C0();
     if (m_distance >= m_reach) {
         delete this;
     }
@@ -222,14 +222,14 @@ void Laser::Tick(float dt) {
 } // namespace
 
 /* The state of a bullet after flying for dt (name inferred). */
-static BulletPosition Propagate(const BulletPosition &state, float dt) {
+static BulletPosition fn_80220B94(const BulletPosition &state, float dt) {
     return BulletPosition(fn_8040CDD0(state.m_position, fn_8040CDA8(state.m_direction, dt)), state.m_direction,
                        state.m_rotation);
 }
 
 namespace {
 
-void Laser::OnHitTarget(const HitResult &result) {
+void Laser::fn_80220B0C(const HitResult &result) {
     s32 effect = lbl_80545F74[m_type].hitEffect;
     if (effect >= 0) {
         fn_8005E32C((const Vec3f *)&result.m_position, (const Vec3f *)&result.m_normal, effect, m_owner);
@@ -237,25 +237,25 @@ void Laser::OnHitTarget(const HitResult &result) {
     fn_802B3FE8(lbl_80545F74[m_type].hitSound, (const Vec3f *)&result.m_position);
 }
 
-void Laser::SetupAttack() {
+void Laser::fn_80220834() {
     const LaserParam &param = lbl_80545F74[m_type];
-    m_attack = fn_8005A300(m_side, m_owner, param.damage, boost::bind(&Laser::OnHit, this, _1),
-                           boost::bind(&Laser::OnAttackEnd, this, _1));
+    m_attack = fn_8005A300(m_side, m_owner, param.damage, boost::bind(&Laser::fn_80220360, this, _1),
+                           boost::bind(&Laser::fn_802202CC, this, _1));
 }
 
-void Laser::StartEffect(int id) {
-    StopEffect();
+void Laser::fn_802204F0(int id) {
+    fn_80220474();
     m_effect = fn_8005E32C(&m_state.m_position, &m_state.m_direction, id, m_owner);
 }
 
-void Laser::StopEffect() {
+void Laser::fn_80220474() {
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
         m_effect.reset();
     }
 }
 
-void Laser::UpdateEffect() {
+void Laser::fn_802203C0() {
     boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
     if (effect.get() != 0) {
         if (!effect->IsActive()) {
@@ -268,14 +268,14 @@ void Laser::UpdateEffect() {
     }
 }
 
-void Laser::OnHit(AttackCallbackParam &param) {
+void Laser::fn_80220360(AttackCallbackParam &param) {
     /* The direction and speed of the hit at 0x34 and 0x4C (meanings inferred; see Meteor.cpp). */
     AssignVector(*reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)),
                  fn_8040CEE8(m_state.m_direction));
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = lbl_80545F74[m_type].speed;
 }
 
-void Laser::OnAttackEnd(AttackCallbackParam &param) {
+void Laser::fn_802202CC(AttackCallbackParam &param) {
     if (m_attack.get() != 0) {
         /* What the attack hit at 0x8 (meaning inferred). */
         fn_800532F8(m_attack.get(),
@@ -304,27 +304,27 @@ void Laser::OnAttackEnd(AttackCallbackParam &param) {
 
 /* Creates a laser of each level (names inferred). */
 // fn_80220288: create laser 0
-static void fn_80220288(const ShotInfo &info) {
+static void fn_80220288(const UnkShotInfo_80051D10 &info) {
     new Laser(info, 0);
 }
 
 // fn_80220244: create laser 1
-static void fn_80220244(const ShotInfo &info) {
+static void fn_80220244(const UnkShotInfo_80051D10 &info) {
     new Laser(info, 1);
 }
 
 // fn_80220200: create laser 2
-static void fn_80220200(const ShotInfo &info) {
+static void fn_80220200(const UnkShotInfo_80051D10 &info) {
     new Laser(info, 2);
 }
 
 // fn_802201BC: create laser 3
-static void fn_802201BC(const ShotInfo &info) {
+static void fn_802201BC(const UnkShotInfo_80051D10 &info) {
     new Laser(info, 3);
 }
 
 // fn_80220178: create laser 4
-static void fn_80220178(const ShotInfo &info) {
+static void fn_80220178(const UnkShotInfo_80051D10 &info) {
     new Laser(info, 4);
 }
 

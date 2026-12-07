@@ -21,37 +21,37 @@
 namespace Chao {
 namespace CSD {
 
-struct SScene2;
-struct SNameTable2Owner;
+struct UnkSScene2_8035E104;
+struct UnkSNameTable2Owner_8035C0AC;
 
 /* An entry of a sorted name table with two values (see Game/csdAccess.cpp): a node's layer and
  * cast. */
-struct SNameIndex2 {
+struct UnkSNameIndex2_80366468 {
     /* 0x0 */ const char *m_name;
     /* 0x4 */ s32 m_index;
     /* 0x8 */ s32 m_value;
 };
-struct SFontList;
+struct UnkSFontList_80364620;
 
 /* Game/csdAccess.cpp and Game/csdLoader.cpp */
-SNameIndex2 *FindEntry(const char *name, const SNameTable2Owner *owner);
-s32 fn_8035E104(const SScene2 *owner, const char *name);
+UnkSNameIndex2_80366468 *fn_8035C0AC(const char *name, const UnkSNameTable2Owner_8035C0AC *owner);
+s32 fn_8035E104(const UnkSScene2_8035E104 *owner, const char *name);
 void fn_80361B30(float *x, float *y);
 void fn_80361BB8(float *x, float *y);
 void fn_8035C5CC(float frame, s32 *index, s32 *pattern, float *frac);
 float fn_8035C770(s32 index, s32 pattern, float frac);
-void fn_80361418(SSceneState *state, const SSceneInfo *info, void *fontList);
-void fn_8035E15C(SSceneState *state, const SSceneInfo *info, const SMotion *motion, void *fontList, SCast *parent,
+void fn_80361418(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info, void *fontList);
+void fn_8035E15C(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info, const UnkSMotion_8035E15C *motion, void *fontList, UnkSCast_8035CDCC *parent,
                  float frame);
-void fn_8035EAEC(SSceneInfo *info, const RCPtr<CTexList> &texList, void *fontList, SSceneState *state);
+void fn_8035EAEC(UnkSSceneInfo_8035CDCC *info, const RCPtr<CTexList> &texList, void *fontList, UnkSSceneState_8035E15C *state);
 
 class CNode;
 
 /* The value attr has in node's cast data (Game/csdmNode.cpp; name inferred). */
-void fn_8036ADC0(CValue *out, const CNode *node, s32 attr);
+void fn_8036ADC0(UnkCValue_8035C414 *out, const CNode *node, s32 attr);
 
 /* The tag RCPtr's constructor takes to delete its object (each unit has its own; name inferred). */
-static RCDeleteTag s_deleteTag;
+static UnkRCDeleteTag_8003F4BC s_deleteTag;
 
 /* CResourceBase (class name from game code's RTTI): a resource of the library, the T it points to
  * and the data block that holds it. */
@@ -93,8 +93,8 @@ struct CPtrListLink {
     /* 0x4 */ CPtrListLink *m_next;
 };
 
-struct CPtrListPosition {
-    CPtrListPosition(const CPtrListPosition &other) : m_node(other.m_node) {}
+struct UnkCPtrListPosition_80365560 {
+    UnkCPtrListPosition_80365560(const UnkCPtrListPosition_80365560 &other) : m_node(other.m_node) {}
 
     /* 0x0 */ CPtrListLink *m_node;
 };
@@ -102,8 +102,8 @@ struct CPtrListPosition {
 extern "C" {
 void fn_8001BE04(void *list);
 void fn_8001B5B8(void *list, short flag);
-CPtrListPosition fn_8001B6B0(void *list);
-CPtrListPosition fn_8001B674(void *list);
+UnkCPtrListPosition_80365560 fn_8001B6B0(void *list);
+UnkCPtrListPosition_80365560 fn_8001B674(void *list);
 void fn_8001B42C(void *list, void *const &value);
 void fn_8001E404(void *list);
 u32 fn_80058F00(void *list);
@@ -113,7 +113,7 @@ u32 fn_80058F00(void *list);
 inline void __csd_list_nothing() {}
 
 template <class T>
-class CPtrList {
+class UnkCPtrList_80365094 {
   public:
     struct Node : public CPtrListLink {
         /* 0x8 */ T *m_value;
@@ -124,7 +124,7 @@ class CPtrList {
         iterator() {
             __csd_list_nothing();
         }
-        iterator(const CPtrListPosition &position) : m_node(position.m_node) {
+        iterator(const UnkCPtrListPosition_80365560 &position) : m_node(position.m_node) {
             __csd_list_nothing();
         }
 #ifdef CSD_PTRLIST_ITERATOR_COPY
@@ -165,11 +165,11 @@ class CPtrList {
         /* 0x0 */ CPtrListLink *m_node;
     };
 
-    CPtrList() {
+    UnkCPtrList_80365094() {
         __csd_list_nothing();
         fn_8001BE04(this);
     }
-    ~CPtrList() {
+    ~UnkCPtrList_80365094() {
         __csd_list_nothing();
         fn_8001B5B8(this, 0);
     }
@@ -200,17 +200,17 @@ class CPtrList {
 /* An object that observers watch (S, of which this is a base, is what they are told about). The
  * observers are told by a pointer to one of their member functions. */
 template <class S, class O>
-class CSubject {
+class UnkCSubject_803652BC {
   public:
-    CSubject() {}
-    virtual ~CSubject() = 0;
+    UnkCSubject_803652BC() {}
+    virtual ~UnkCSubject_803652BC() = 0;
     virtual S *GetSubject() {
         __csd_nothing();
         return 0;
     }
 
     void Notify(void (O::*func)(S *), S *subject) {
-        typename CPtrList<O>::iterator it;
+        typename UnkCPtrList_80365094<O>::iterator it;
         for (it = m_observers.begin(); it != m_observers.end(); ++it) {
             ((*it)->*func)(subject);
         }
@@ -223,16 +223,16 @@ class CSubject {
         return m_observers.size();
     }
 
-    /* 0x4 */ CPtrList<O> m_observers;
+    /* 0x4 */ UnkCPtrList_80365094<O> m_observers;
 };
 
 
 /* What observes subjects S. */
 template <class S>
-class CObserver {
+class UnkCObserver_80365054 {
   public:
-    CObserver() {}
-    virtual ~CObserver() = 0;
+    UnkCObserver_80365054() {}
+    virtual ~UnkCObserver_80365054() = 0;
 
     void RemoveSubject(S *subject) {
         m_subjects.remove(subject);
@@ -240,13 +240,13 @@ class CObserver {
     /* Told that subject is going away. */
     void fn_80367A70(S *subject);
 
-    /* 0x4 */ CPtrList<S> m_subjects;
+    /* 0x4 */ UnkCPtrList_80365094<S> m_subjects;
 };
 
 #ifdef CSD_MAP_AFTER_OBSERVER
 /* (Only where CSD_MAP_AFTER_OBSERVER is defined, Game/csdmNode.cpp: <map> is read after the
  * subject and observer templates. GC/2.7 emits the members of class template instances template
- * by template in the order the class templates were first declared, so CObserver<CNode>'s
+ * by template in the order the class templates were first declared, so UnkCObserver_80365054<CNode>'s
  * RemoveSubject then comes out between the node's list members and its tree members, as in
  * retail; read first, the tree's members come ahead of it.) */
 } // namespace CSD
@@ -258,14 +258,14 @@ namespace CSD {
 
 class CScene;
 class CNode;
-class CProject;
+class UnkCProject_8003E808;
 
 /* What observes a scene: told before and after it updates and draws, and when its motion reaches
  * its end or its start. */
-class CSceneObserver : public CObserver<CScene>, public CBase {
+class UnkCSceneObserver_80365018 : public UnkCObserver_80365054<CScene>, public CBase {
   public:
-    CSceneObserver() {}
-    virtual ~CSceneObserver();
+    UnkCSceneObserver_80365018() {}
+    virtual ~UnkCSceneObserver_80365018();
 #ifdef CSD_SCENE_OBSERVER
     /* (Defined in Game/csdmSceneObserver.cpp, which defines CSD_SCENE_OBSERVER.) */
     virtual void OnEnd(CScene *scene);
@@ -282,19 +282,19 @@ class CSceneObserver : public CObserver<CScene>, public CBase {
 
 /* The scene's subject and observer base (Game/csdmScene.cpp defines these). */
 template <>
-CSubject<CScene, CSceneObserver>::~CSubject();
+UnkCSubject_803652BC<CScene, UnkCSceneObserver_80365018>::~UnkCSubject_803652BC();
 template <>
-CObserver<CScene>::~CObserver();
+UnkCObserver_80365054<CScene>::~UnkCObserver_80365054();
 template <>
-void CObserver<CScene>::fn_80367A70(CScene *subject);
+void UnkCObserver_80365054<CScene>::fn_80367A70(CScene *subject);
 
 /* What a scene does when its motion reaches its end or its start (0 stops, 1 loops, 2 reverses,
  * 3 tells the project). */
-class CScenePlayMode : public CSceneObserver {
+class UnkCScenePlayMode_80364F68 : public UnkCSceneObserver_80365018 {
   public:
-    CScenePlayMode() : m_endMode(1), m_startMode(1) {}
-    virtual ~CScenePlayMode() {}
-    CScenePlayMode &operator=(const CScenePlayMode &other) {
+    UnkCScenePlayMode_80364F68() : m_endMode(1), m_startMode(1) {}
+    virtual ~UnkCScenePlayMode_80364F68() {}
+    UnkCScenePlayMode_80364F68 &operator=(const UnkCScenePlayMode_80364F68 &other) {
         m_endMode = other.m_endMode;
         m_startMode = other.m_startMode;
         __csd_nothing();
@@ -308,103 +308,103 @@ class CScenePlayMode : public CSceneObserver {
 };
 
 /* A function a scene calls before or after it updates or draws; returning false removes it. */
-class CSceneFunctor {
+class UnkCSceneFunctor_80365110 {
   public:
     virtual bool operator()(CScene *scene) = 0;
-    virtual ~CSceneFunctor() {}
+    virtual ~UnkCSceneFunctor_80365110() {}
 };
 
 /* What observes a node: told when it updates. */
-class CNodeObserver : public CObserver<CNode> {
+class UnkCNodeObserver_803655F0 : public UnkCObserver_80365054<CNode> {
   public:
-    virtual ~CNodeObserver();
+    virtual ~UnkCNodeObserver_803655F0();
     virtual void OnUpdate(CNode *node) = 0;
 };
 
 /* A function a node calls when it updates; returning false removes it. */
-class CNodeFunctor {
+class UnkCNodeFunctor_8036AA48 {
   public:
     virtual bool operator()(CNode *node) = 0;
-    virtual ~CNodeFunctor();
+    virtual ~UnkCNodeFunctor_8036AA48();
 };
 
 /* A scene's font list (a project's, shared). */
-class CFontList : public CResourceBase<SFontList>, public CBase {
+class UnkCFontList_80364538 : public CResourceBase<UnkSFontList_80364620>, public CBase {
   public:
-    CFontList(const CResourceBase<SFontList> *other) {
+    UnkCFontList_80364538(const CResourceBase<UnkSFontList_80364620> *other) {
         CopyFrom(*other);
     }
 #ifdef CSD_PROJECT
     /* The font list of a project's data (Game/csdmProject.cpp). */
-    CFontList(SFontList *fontList, const RCPtr<unsigned char> &data) {
+    UnkCFontList_80364538(UnkSFontList_80364620 *fontList, const RCPtr<unsigned char> &data) {
         Set(fontList, data);
     }
 #endif
-    virtual ~CFontList() {}
+    virtual ~UnkCFontList_80364538() {}
 };
 
 /* A scene's motion. */
-class CMotion : public CResourceBase<SMotion>, public CBase {
+class UnkCMotion_8036716C : public CResourceBase<UnkSMotion_8035E15C>, public CBase {
   public:
-    CMotion(SMotion *motion, const RCPtr<unsigned char> &data) {
+    UnkCMotion_8036716C(UnkSMotion_8035E15C *motion, const RCPtr<unsigned char> &data) {
         Set(motion, data);
     }
-    CMotion(const CResourceBase<SMotion> *other) {
+    UnkCMotion_8036716C(const CResourceBase<UnkSMotion_8035E15C> *other) {
         CopyFrom(*other);
     }
-    virtual ~CMotion() {}
+    virtual ~UnkCMotion_8036716C() {}
 };
 
-class CMotionPattern;
+class UnkCMotionPattern_80365A40;
 
 /* A scene's run-time state (Game/csdmMotionPalette.cpp). */
-class CMotionPalette : public CResourceBase<SSceneState>, public CBase {
+class UnkCMotionPalette_8036706C : public CResourceBase<UnkSSceneState_8035E15C>, public CBase {
   public:
-    CMotionPalette(const SSceneInfo *info, void *fontList);
-    virtual ~CMotionPalette() {}
-    void Rebuild(CScene *scene, CFontList *fontList);
-    CMotionPattern *fn_803687C0(void *memory, const SNameIndex2 *entry);
+    UnkCMotionPalette_8036706C(const UnkSSceneInfo_8035CDCC *info, void *fontList);
+    virtual ~UnkCMotionPalette_8036706C() {}
+    void fn_8036872C(CScene *scene, UnkCFontList_80364538 *fontList);
+    UnkCMotionPattern_80365A40 *fn_803687C0(void *memory, const UnkSNameIndex2_80366468 *entry);
 };
 
 /* The cast that places a whole scene (Game/csdmMotionPattern.cpp). Its attributes can be
  * overridden one by one; what is not overridden comes from the cast or from its node. */
-class CMotionPattern : public CResourceBase<SCast>, public CBase {
+class UnkCMotionPattern_80365A40 : public CResourceBase<UnkSCast_8035CDCC>, public CBase {
   public:
-    CMotionPattern(float aspect);
-    CMotionPattern(SCast *cast, const RCPtr<unsigned char> &data) {
+    UnkCMotionPattern_80365A40(float aspect);
+    UnkCMotionPattern_80365A40(UnkSCast_8035CDCC *cast, const RCPtr<unsigned char> &data) {
         Set(cast, data);
     }
-    CMotionPattern(const CResourceBase<SCast> *other) {
+    UnkCMotionPattern_80365A40(const CResourceBase<UnkSCast_8035CDCC> *other) {
         CopyFrom(*other);
     }
-    virtual ~CMotionPattern() {}
-    void Update();
-    virtual void CopyFrom(const CResourceBase<SCast> &other);
+    virtual ~UnkCMotionPattern_80365A40() {}
+    void fn_803698CC();
+    virtual void CopyFrom(const CResourceBase<UnkSCast_8035CDCC> &other);
 
-    u64 GetPosition() const;
+    u64 fn_80369DCC() const;
     void fn_803697E0(float x, float y);
     void fn_80369740(s32 hide);
     void fn_803696F0();
-    s32 GetHide() const;
-    float GetRotation() const;
+    s32 fn_80369690() const;
+    float fn_80369630() const;
     void fn_80369574(float rotation);
     u64 fn_803694C0() const;
-    u32 GetColor() const;
+    u32 fn_80369460() const;
     void fn_803693B8(const u32 &color);
     void fn_80369368();
-    float GetPattern() const;
+    float fn_80369308() const;
     void fn_80369230(float pattern);
-    u32 GetCornerColor(s32 corner) const;
+    u32 fn_803691B4(s32 corner) const;
     void fn_803690E8(s32 corner, const u32 &color);
     void fn_8036908C(s32 corner);
-    s32 GetParam(s32 index) const;
+    s32 fn_80369010(s32 index) const;
     void fn_80368F60(s32 index, s32 value);
     void fn_80368EA4(float x);
     void fn_80368DE8(float y);
     void fn_80368D2C(float x);
     void fn_80368C70(float y);
 
-    void SetScale(float x, float y) {
+    void fn_80365A40(float x, float y) {
         m_resource->m_scaleX = x;
         m_resource->m_scaleY = y;
         m_resource->m_changed &= ~0x10;
@@ -429,7 +429,7 @@ class CMotionPattern : public CResourceBase<SCast>, public CBase {
 
     /* 0x0C */ CNode *m_node;
     /* 0x10 */ f32 m_aspect;
-    /* 0x14 */ RCPtr<SCast> m_matrices;
+    /* 0x14 */ RCPtr<UnkSCast_8035CDCC> m_matrices;
 };
 
 /* The storage a node places its pattern and font list in. */
@@ -439,32 +439,32 @@ struct SNodePool {
 };
 
 /* Unknown data a scene and a node keep a counted pointer to. */
-struct SUserData;
+struct UnkSUserData_80364A04;
 
 /* A node of a scene: one cast and what is attached to it (Game/csdmNode.cpp). A node can follow
  * other nodes: each link copies one attribute (0 hide, 1 x, 2 y, 3 rotation, 4 and 5 scale, 6
  * pattern, 7 colour, 8 to 11 corner colours, 12 to 14 parameters) from the linked node when the
  * node updates. */
-class CNode : public CResourceBase<SCastInfo>, public CSubject<CNode, CNodeObserver>, public CBase {
+class CNode : public CResourceBase<UnkSCastInfo_8035CDCC>, public UnkCSubject_803652BC<CNode, UnkCNodeObserver_803655F0>, public CBase {
   public:
-    typedef std::list<RCPtr<CNodeFunctor> > FunctorList;
+    typedef std::list<RCPtr<UnkCNodeFunctor_8036AA48> > FunctorList;
     typedef std::map<s32, RCPtr<CNode> > LinkMap;
 
-    CNode(SCastInfo *info, const RCPtr<unsigned char> *data, CMotionPalette *palette, const SNameIndex2 *entry,
-          CScene *scene, CFontList *fontList);
+    CNode(UnkSCastInfo_8035CDCC *info, const RCPtr<unsigned char> *data, UnkCMotionPalette_8036706C *palette, const UnkSNameIndex2_80366468 *entry,
+          CScene *scene, UnkCFontList_80364538 *fontList);
     virtual ~CNode();
     virtual CNode *GetSubject();
 
     void SetPosition(float x, float y);
-    s32 GetHide() const;
-    float GetRotation() const;
-    u32 GetColor() const;
-    u32 GetCornerColor(s32 corner) const;
-    s32 GetParam(s32 index) const;
+    s32 fn_8036AD9C() const;
+    float fn_8036AD54() const;
+    u32 fn_8036ACF0() const;
+    u32 fn_8036AC84(s32 corner) const;
+    s32 fn_8036AC18(s32 index) const;
     void fn_8036A954();
-    void SetFontList(const CFontList *fontList);
+    void fn_8036A8E0(const UnkCFontList_80364538 *fontList);
     void Unused(s32 attr, const RCPtr<CNode> &node);
-    void Update();
+    void fn_8036A728();
     void fn_8036A44C(LinkMap::iterator &link);
     float fn_8036A408() const;
     void fn_8036A3B8(float x);
@@ -472,7 +472,7 @@ class CNode : public CResourceBase<SCastInfo>, public CSubject<CNode, CNodeObser
     void fn_8036A320(float y);
     float fn_8036A2F0() const;
     float fn_8036A29C() const;
-    void Refresh();
+    void fn_8036A20C();
     void DetachScene() {
         m_scene = 0;
     }
@@ -510,25 +510,25 @@ class CNode : public CResourceBase<SCastInfo>, public CSubject<CNode, CNodeObser
     }
 
     /* 0x1C */ FunctorList m_functors;
-    /* 0x28 */ CMotionPattern *m_pattern;
-    /* 0x2C */ CFontList *m_fontList;
+    /* 0x28 */ UnkCMotionPattern_80365A40 *m_pattern;
+    /* 0x2C */ UnkCFontList_80364538 *m_fontList;
     /* 0x30 */ const char *m_name;
     /* 0x34 */ CScene *m_scene;
-    /* 0x38 */ RCPtr<SUserData> m_userData;
-    /* 0x3C */ RCPtr<SUserData> m_userData2;
+    /* 0x38 */ RCPtr<UnkSUserData_80364A04> m_userData;
+    /* 0x3C */ RCPtr<UnkSUserData_80364A04> m_userData2;
     /* 0x40 */ LinkMap m_links;
     /* 0x50 */ SNodePool *m_pool;
 };
 
 /* The position of a cast in a scene: its layer and its index there. */
-struct SCastIndex {
-    SCastIndex(s32 layer, s32 cast) : m_layer(layer), m_cast(cast) {
+struct UnkSCastIndex_803647A0 {
+    UnkSCastIndex_803647A0(s32 layer, s32 cast) : m_layer(layer), m_cast(cast) {
         __csd_nothing();
     }
-    SCastIndex(const SCastIndex &other) : m_layer(other.m_layer), m_cast(other.m_cast) {
+    UnkSCastIndex_803647A0(const UnkSCastIndex_803647A0 &other) : m_layer(other.m_layer), m_cast(other.m_cast) {
         __csd_nothing();
     }
-    bool operator<(const SCastIndex &other) const {
+    bool operator<(const UnkSCastIndex_803647A0 &other) const {
         if (m_layer == other.m_layer) {
             return m_cast < other.m_cast;
         }
@@ -548,17 +548,17 @@ struct SScenePool {
 
 /* CScene (class name from the RTTI of RCPtr<CScene>::RCObject<CScene> in game code): a scene of a
  * project, its motion and its nodes. */
-class CScene : public CResourceBase<SSceneInfo>, public CSubject<CScene, CSceneObserver>, public CBase {
+class CScene : public CResourceBase<UnkSSceneInfo_8035CDCC>, public UnkCSubject_803652BC<CScene, UnkCSceneObserver_80365018>, public CBase {
   public:
-    typedef std::list<RCPtr<CSceneFunctor> > FunctorList;
-    typedef std::map<SCastIndex, RCPtr<CNode> > NodeMap;
+    typedef std::list<RCPtr<UnkCSceneFunctor_80365110> > FunctorList;
+    typedef std::map<UnkSCastIndex_803647A0, RCPtr<CNode> > NodeMap;
 
     CScene() : m_pool(0) {
-        Reset();
+        fn_80367500();
     }
     CScene(const CScene &other);
     virtual ~CScene();
-    virtual void CopyFrom(const CResourceBase<SSceneInfo> &other);
+    virtual void CopyFrom(const CResourceBase<UnkSSceneInfo_8035CDCC> &other);
     virtual void Update(float dt);
     virtual void Render(const RCPtr<CTexList> &texList);
     virtual CScene *GetSubject();
@@ -568,37 +568,37 @@ class CScene : public CResourceBase<SSceneInfo>, public CSubject<CScene, CSceneO
     float fn_80364474(s32 index);
     float fn_803644E4(s32 index);
     void fn_8036450C();
-    void SetFontList(const CFontList *fontList);
-    void Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void *owner, CProject *project,
-                    const CFontList *fontList);
+    void fn_80364538(const UnkCFontList_80364538 *fontList);
+    void fn_803648DC(UnkSSceneInfo_8035CDCC *info, const RCPtr<unsigned char> &data, void *owner, UnkCProject_8003E808 *project,
+                    const UnkCFontList_80364538 *fontList);
     float fn_80365424();
-    void Unused(CSceneObserver *observer, CNode *node, CNodeObserver *nodeObserver, const SCastIndex &index);
+    void Unused(UnkCSceneObserver_80365018 *observer, CNode *node, UnkCNodeObserver_803655F0 *nodeObserver, const UnkSCastIndex_803647A0 &index);
     s32 fn_803659D4();
     void SetPosition(float x, float y);
     float fn_80365BA0();
-    CMotionPattern *GetPattern();
-    void SetPattern(CMotionPattern *pattern);
+    UnkCMotionPattern_80365A40 *fn_80365BC4();
+    void fn_80365F84(UnkCMotionPattern_80365A40 *pattern);
     s32 fn_8036635C();
-    RCPtr<CNode> GetNode(const SNameIndex2 *entry);
-    SNameIndex2 fn_80366640(const char *name);
+    RCPtr<CNode> fn_80366468(const UnkSNameIndex2_80366468 *entry);
+    UnkSNameIndex2_80366468 fn_80366640(const char *name);
     float fn_80366730();
     void fn_8036674C();
-    SSceneInfo *fn_8036679C() {
+    UnkSSceneInfo_8035CDCC *fn_8036679C() {
         __csd_nothing();
         return m_resource;
     }
     void fn_80366FD0();
     s32 fn_80367148(const char *name);
-    void SetMotion(const CMotion *motion);
+    void SetMotion(const UnkCMotion_8036716C *motion);
     void ClearMotion();
-    void *GetOwner();
-    void Reset();
+    void *fn_803674F8();
+    void fn_80367500();
 #ifdef CSD_PROJECT
     /* The project that made the scene (Game/csdmProject.cpp). */
-    CProject *GetProject() {
+    UnkCProject_8003E808 *GetProject() {
         return m_project;
     }
-    void SetProject(CProject *project) {
+    void SetProject(UnkCProject_8003E808 *project) {
         m_project = project;
     }
 #endif
@@ -609,24 +609,24 @@ class CScene : public CResourceBase<SSceneInfo>, public CSubject<CScene, CSceneO
     /* 0x40 */ FunctorList m_onPostUpdate;
     /* 0x4C */ FunctorList m_onDraw;
     /* 0x58 */ FunctorList m_onPostDraw;
-    /* 0x64 */ CMotion *m_motion;
-    /* 0x68 */ CFontList *m_fontList;
-    /* 0x6C */ CMotionPalette *m_palette;
+    /* 0x64 */ UnkCMotion_8036716C *m_motion;
+    /* 0x68 */ UnkCFontList_80364538 *m_fontList;
+    /* 0x6C */ UnkCMotionPalette_8036706C *m_palette;
     /* 0x70 */ f32 m_prevFrame;
     /* 0x74 */ f32 m_frame;
     /* 0x78 */ f32 m_speed;
     /* 0x7C */ f32 m_startFrame;
     /* 0x80 */ f32 m_endFrame;
     /* 0x84 */ RCPtr<CNode> m_parent;
-    /* 0x88 */ CMotionPattern *m_pattern;
+    /* 0x88 */ UnkCMotionPattern_80365A40 *m_pattern;
     /* 0x8C */ s32 m_end;
-    /* 0x90 */ CScenePlayMode m_playMode;
+    /* 0x90 */ UnkCScenePlayMode_80364F68 m_playMode;
     /* 0xA8 */ s32 m_motionIndex;
     /* 0xAC */ f32 m_frameCount;
     /* 0xB0 */ NodeMap m_nodes;
     /* 0xC0 */ void *m_owner;
-    /* 0xC4 */ RCPtr<SUserData> m_userData;
-    /* 0xC8 */ CProject *m_project;
+    /* 0xC4 */ RCPtr<UnkSUserData_80364A04> m_userData;
+    /* 0xC8 */ UnkCProject_8003E808 *m_project;
     /* 0xCC */ SScenePool *m_pool;
 };
 
@@ -639,7 +639,7 @@ void fn_803659E4(CScene *scene);
 void fn_803659F0(CScene *scene);
 void fn_803659FC(CScene *scene, float x, float y);
 void fn_80365AC8(CScene *scene, float x, float y);
-void fn_80365B18(CScene *scene, const SVec2 &position);
+void fn_80365B18(CScene *scene, const UnkSVec2_8035E9B4 &position);
 void fn_80365B40(CScene *scene, s32 hide);
 void fn_803663C0(CScene *scene, const RCPtr<CNode> &parent);
 RCPtr<CNode> fn_803666B4(CScene *scene, const char *name);
@@ -666,8 +666,8 @@ void fn_8036ACA8(CNode *node);
 void fn_8036ACCC(CNode *node, const u32 *color);
 void fn_8036AD14(CNode *node, s32 pattern);
 void fn_8036AD78(CNode *node, s32 hide);
-void fn_8036AE70(CNode *node, const SVec2 *position);
-SVec2 fn_8036AE98(const CNode *node);
+void fn_8036AE70(CNode *node, const UnkSVec2_8035E9B4 *position);
+UnkSVec2_8035E9B4 fn_8036AE98(const CNode *node);
 void fn_8036AEE0(CNode *node, s32 value);
 }
 

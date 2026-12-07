@@ -53,26 +53,26 @@ class UnkScreenHolder_8000DCC0 {
 };
 
 /* A rectangle on the screen (see Game/ScreenViewport.cpp). */
-struct ScreenPoint {
+struct UnkScreenPoint_80045EFC {
     s32 x;
     s32 y;
 };
 
-struct ScreenRect {
-    ScreenPoint position;
-    ScreenPoint size;
+struct UnkScreenRect_80045EFC {
+    UnkScreenPoint_80045EFC position;
+    UnkScreenPoint_80045EFC size;
 };
 
-/* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
+/* The loaded CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
  * constructs it, fn_8036E114 loads a file into it). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject();
+    UnkCProject_8003E808();
     /* A project that plays other's data (Game/GiHPGaugeEnemy.cpp, 0x800BFF30). */
-    CProject(const CProject &other);
-    virtual ~CProject();
+    UnkCProject_8003E808(const UnkCProject_8003E808 &other);
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -100,14 +100,14 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 void *fn_8003F8D4(void);
 const char *fn_800423B8(void *arg0, const char *name, int arg2);
 /* Loads file into resource (behaviour inferred). */
-void fn_8036E114(Chao::CSD::CProject *resource, const char *file);
+void fn_8036E114(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
 
 /* Projects (behaviour inferred): advancing and drawing, a scene by name, and fn_8036D598, whose
  * result is dropped. */
-void fn_8036DA1C(Chao::CSD::CProject *project, float dt);
-void fn_8036D94C(Chao::CSD::CProject *project);
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::CProject *project, int arg1);
+void fn_8036DA1C(Chao::CSD::UnkCProject_8003E808 *project, float dt);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+UnkCsdHandle_80042DF0 fn_8036D598(Chao::CSD::UnkCProject_8003E808 *project, int arg1);
 
 /* Scenes (behaviour inferred): the position and the scale. */
 void fn_80365AC8(CScene *scene, float x, float y);
@@ -121,11 +121,11 @@ s32 fn_800623A0(UnkScreenHolder_8000DCC0 *holder);
 Vec3f fn_8000F654(const Vec3f *position, s32 player);
 
 /* A viewport's rectangle (Game/ScreenViewport.cpp), and its left, top, right and bottom edges. */
-const ScreenRect *fn_80272E94(s32 viewport);
-s32 fn_8000F850(const ScreenRect *rect);
-s32 fn_8000F858(const ScreenRect *rect);
-s32 fn_80063018(const ScreenRect *rect);
-s32 fn_80063008(const ScreenRect *rect);
+const UnkScreenRect_80045EFC *fn_80272E94(s32 viewport);
+s32 fn_8000F850(const UnkScreenRect_80045EFC *rect);
+s32 fn_8000F858(const UnkScreenRect_80045EFC *rect);
+s32 fn_80063018(const UnkScreenRect_80045EFC *rect);
+s32 fn_80063008(const UnkScreenRect_80045EFC *rect);
 }
 
 class VehicleArrowImpl {
@@ -134,17 +134,17 @@ class VehicleArrowImpl {
     ~VehicleArrowImpl();
 
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_8033AD34(RednerDrawArgs &args);
     /* Places the scene at the point on the full screen; false when it is not shown (name
      * inferred). */
-    bool Place(RCPtr<CScene> scene);
+    bool fn_8033B0A4(RCPtr<CScene> scene);
     /* Places the scene at the point within viewport (name inferred). */
     bool fn_8033AE90(RCPtr<CScene> scene, s32 viewport);
 
-    static Chao::CSD::CProject *s_resource;
+    static Chao::CSD::UnkCProject_8003E808 *lbl_805F0CE0;
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x0C */ u8 m_visible;
     /* 0x10 */ float m_scale; /* the scene's scale at depth 1 (meaning inferred) */
     /* 0x14 */ float m_near;  /* the depth range the arrow is shown in (meaning inferred) */
@@ -202,14 +202,14 @@ static const float lbl_805F0CD8 = Value(200.0f);
 static const float lbl_805F0CDC = Value(60.0f);
 
 
-Chao::CSD::CProject *VehicleArrowImpl::s_resource;
+Chao::CSD::UnkCProject_8003E808 *VehicleArrowImpl::lbl_805F0CE0;
 
 VehicleArrowImpl::VehicleArrowImpl()
     : m_project(0), m_visible(0), m_scale(lbl_805F0CDC), m_near(lbl_805F0CD4), m_far(lbl_805F0CD8) {
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&VehicleArrowImpl::Draw, this, _1));
-    if (s_resource != 0) {
-        m_project = new Chao::CSD::CProject(*s_resource);
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&VehicleArrowImpl::fn_8033AD34, this, _1));
+    if (lbl_805F0CE0 != 0) {
+        m_project = new Chao::CSD::UnkCProject_8003E808(*lbl_805F0CE0);
         if (m_project != 0) {
             fn_8036D598(m_project, 0);
         }
@@ -224,7 +224,7 @@ VehicleArrowImpl::~VehicleArrowImpl() {
 }
 
 
-bool VehicleArrowImpl::Place(RCPtr<CScene> scene) {
+bool VehicleArrowImpl::fn_8033B0A4(RCPtr<CScene> scene) {
     UnkScreenHolder_8000DCC0 *holder = fn_8000DCC0();
     Vec3f screen;
     fn_800091EC(&screen, &(const Vec3f &)fn_8000F654(&m_position, 0));
@@ -240,7 +240,7 @@ bool VehicleArrowImpl::Place(RCPtr<CScene> scene) {
     if (screen.z > m_far) {
         return false;
     }
-    const ScreenRect *rect = fn_80272E94(0);
+    const UnkScreenRect_80045EFC *rect = fn_80272E94(0);
     if (screen.x > fn_80063018(rect) || screen.x < fn_8000F850(rect) || screen.y > fn_80063008(rect) ||
         screen.y < fn_8000F858(rect)) {
         return false;
@@ -268,7 +268,7 @@ bool VehicleArrowImpl::fn_8033AE90(RCPtr<CScene> scene, s32 viewport) {
     if (screen.z > m_far) {
         return false;
     }
-    const ScreenRect *rect = fn_80272E94(viewport);
+    const UnkScreenRect_80045EFC *rect = fn_80272E94(viewport);
     if (screen.x > fn_80063018(rect) || screen.x < fn_8000F850(rect) || screen.y > fn_80063008(rect) ||
         screen.y < fn_8000F858(rect)) {
         return false;
@@ -281,13 +281,13 @@ bool VehicleArrowImpl::fn_8033AE90(RCPtr<CScene> scene, s32 viewport) {
     return true;
 }
 
-void VehicleArrowImpl::Draw(RednerDrawArgs &args) {
+void VehicleArrowImpl::fn_8033AD34(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible && m_visible && m_project != 0) {
         RCPtr<CScene> scene = fn_8036D660(m_project, "VHArrow");
         if (scene.Get() != 0) {
             s32 viewport = fn_800623A0(fn_8000DCC0());
             if (viewport == 0) {
-                if (!Place(scene)) {
+                if (!fn_8033B0A4(scene)) {
                     return;
                 }
             } else {
@@ -319,7 +319,7 @@ extern "C" void fn_8033ABFC(VehicleArrow *arrow, const Vec3f *position) {
 
 /* Creates an arrow, or none while the CSD resource is not loaded (name inferred). */
 extern "C" boost::shared_ptr<VehicleArrow> fn_8033A9B8(void) {
-    if (VehicleArrowImpl::s_resource != 0) {
+    if (VehicleArrowImpl::lbl_805F0CE0 != 0) {
         boost::shared_ptr<VehicleArrow> arrow(new VehicleArrow);
         return arrow;
     }
@@ -330,16 +330,16 @@ extern "C" boost::shared_ptr<VehicleArrow> fn_8033A9B8(void) {
 
 /* Loads the CSD resource (name inferred). */
 extern "C" void fn_8033A938(void) {
-    if (VehicleArrowImpl::s_resource == 0) {
-        VehicleArrowImpl::s_resource = new Chao::CSD::CProject();
-        fn_8036E114(VehicleArrowImpl::s_resource, fn_800423B8(fn_8003F8D4(), "CsdFiles/VHArrow", 0));
+    if (VehicleArrowImpl::lbl_805F0CE0 == 0) {
+        VehicleArrowImpl::lbl_805F0CE0 = new Chao::CSD::UnkCProject_8003E808();
+        fn_8036E114(VehicleArrowImpl::lbl_805F0CE0, fn_800423B8(fn_8003F8D4(), "CsdFiles/VHArrow", 0));
     }
 }
 
 /* Frees the CSD resource (name inferred). */
 extern "C" void fn_8033A8F0(void) {
-    if (VehicleArrowImpl::s_resource != 0) {
-        delete VehicleArrowImpl::s_resource;
-        VehicleArrowImpl::s_resource = 0;
+    if (VehicleArrowImpl::lbl_805F0CE0 != 0) {
+        delete VehicleArrowImpl::lbl_805F0CE0;
+        VehicleArrowImpl::lbl_805F0CE0 = 0;
     }
 }

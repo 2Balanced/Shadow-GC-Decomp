@@ -99,23 +99,23 @@ class Spring : public Gadget {
   public:
     Spring(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Spring();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the spring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8012016C(UnkPlacement_800C9CD0 *owner);
 
     /* The character info's command callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801201F0(CharCommand &command);
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_801202A0(ColliDetectArgs &args);
     /* Places the model and moves the contact point and its target (name inferred). */
-    void UpdatePoint();
+    void fn_80120434();
     /* Copies the owner's position, rotation and parameters and enables the spring (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801204F4(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5C50;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -127,8 +127,8 @@ class Spring : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct SpringHitContext {
-    SpringHitContext() : m_params(0), m_point(0), m_launched(false) {}
+struct UnkSpringHitContext_80120390 {
+    UnkSpringHitContext_80120390() : m_params(0), m_point(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
@@ -136,7 +136,7 @@ struct SpringHitContext {
     /* 0x14 */ Vec3f *m_point;
     /* 0x18 */ bool m_launched;
 };
-SIZE_ASSERT(SpringHitContext, 0x1C);
+SIZE_ASSERT(UnkSpringHitContext_80120390, 0x1C);
 
 } // namespace Spring
 
@@ -144,11 +144,11 @@ SIZE_ASSERT(Spring::Spring, 0x68);
 
 namespace Spring {
 
-const char *Spring::s_taskName = "Spring";
+const char *Spring::lbl_805E5C50 = "Spring";
 
 /* Launches hit from the contact point unless the spring already launched it (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    SpringHitContext *context = static_cast<SpringHitContext *>(user);
+static void fn_801213E8(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkSpringHitContext_80120390 *context = static_cast<UnkSpringHitContext_80120390 *>(user);
     Mtx34f matrix;
     Mtx34f launchMatrix;
     Vec3f up;
@@ -159,15 +159,15 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new SpringCommand());
-    hit->PushCommand(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
-    hit->PushCommand(new Player::CancelBehaviorCommand(4));
-    hit->PushCommand(new ClrVelocityCommand(4));
-    hit->PushCommand(new SetPositionCommand(*context->m_point, 4));
+    hit->vf_0x10(new SpringCommand());
+    hit->vf_0x10(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
+    hit->vf_0x10(new Player::CancelBehaviorCommand(4));
+    hit->vf_0x10(new ClrVelocityCommand(4));
+    hit->vf_0x10(new SetPositionCommand(*context->m_point, 4));
 
     /* The original builds up and forward with the vector type's operators; their temporaries are
      * passed by address here (CodeWarrior accepts the address of a temporary with a "not an
@@ -181,7 +181,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
                 &(const Vec3f &)fn_8040B67C(&matrix, &Vec3f(0.0f, 1.0f, 0.0f)));
     fn_800091EC(&forward,
                 &(const Vec3f &)fn_8040B67C(&matrix, &Vec3f(0.0f, 0.0f, -1.0f)));
-    hit->PushCommand(new SetAngleCommand(fn_8040F364(&forward, &up), 2, 4));
+    hit->vf_0x10(new SetAngleCommand(fn_8040F364(&forward, &up), 2, 4));
 
     int level = context->m_params->level;
     float speed = lbl_804BD7D8[level];
@@ -199,8 +199,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     velocity.z = 0.0f;
     AssignVector(velocity, fn_8040B67C(&launchMatrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
     fn_801D560C(fn_80053164(), 0xE00F, 0, 0);
@@ -211,23 +211,23 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
  * which begins with the orphan TNumEdit and CharaColliBase RTTI base lists of Game/TNumEdit.h. */
 Spring::Spring(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E5C50;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(5, 4, "Spring");
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit);
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Spring::OnCommand, this, _1)));
+                    boost::bind(&Spring::fn_801201F0, this, _1)));
     m_model = fn_8015F800(0, "SPRING.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col0", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&Spring::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&Spring::fn_801202A0, this, _1));
     m_model->fn_80160BA0("motion0");
     m_model->fn_8015FF60();
     fn_8040CE60(&m_point);
     m_target = fn_801E72DC(0x400);
-    LoadFromOwner(m_owner);
-    UpdatePoint();
+    fn_801204F4(m_owner);
+    fn_80120434();
     m_hitList = fn_801695B8();
 }
 
@@ -246,19 +246,19 @@ Spring::~Spring() {
     fn_801E7108(&m_target);
 }
 
-void Spring::Behave(float dt) {
+void Spring::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
-    UpdatePoint();
+    fn_80120434();
 }
 
-void Spring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdatePoint();
+void Spring::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801204F4(owner);
+    fn_80120434();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -277,7 +277,7 @@ void Spring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Spring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Spring::fn_801204F4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -285,7 +285,7 @@ void Spring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_80014E1C(&m_flags, 0);
 }
 
-void Spring::UpdatePoint() {
+void Spring::fn_80120434() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -303,22 +303,22 @@ void Spring::UpdatePoint() {
     }
 }
 
-void Spring::OnColliDetect(ColliDetectArgs &args) {
+void Spring::fn_801202A0(ColliDetectArgs &args) {
     if (fn_80014E34(&m_flags, 0)) {
-        SpringHitContext context;
+        UnkSpringHitContext_80120390 context;
 
         context.m_hitList = m_hitList;
         context.m_chara = m_chara;
         context.m_params = &m_params;
         context.m_point = &m_point;
-        fn_8015B004(args, HitCharacter, &context);
+        fn_8015B004(args, fn_801213E8, &context);
         if (context.m_launched && m_model.get() != 0) {
             m_model->fn_80160B18(0);
         }
     }
 }
 
-void Spring::OnCommand(CharCommand &command) {
+void Spring::fn_801201F0(CharCommand &command) {
     /* The command's id is the halfword at 0x4, which CharCommand's constructor sets. */
     switch (*reinterpret_cast<u16 *>(command.field_0x4)) {
     case 0x1A:
@@ -344,7 +344,7 @@ extern "C" void fn_801201C4(void) {
 
 extern "C" void fn_801201C0(void) {}
 
-void Spring::Spring::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Spring::Spring::fn_8012016C(UnkPlacement_800C9CD0 *owner) {
     new Spring(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -355,5 +355,5 @@ static GadgetParamDesc lbl_80527820[] = {
 };
 
 GadgetClassDesc lbl_80527898 = {
-    "SPRING", fn_801201C4, fn_801201C0, Spring::Spring::Instantiate, 0, 0, 1, 1, 0, 10, lbl_80527820,
+    "SPRING", fn_801201C4, fn_801201C0, Spring::Spring::fn_8012016C, 0, 0, 1, 1, 0, 10, lbl_80527820,
 };

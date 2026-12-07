@@ -24,7 +24,7 @@ struct UnkSaveData_800BB74C {
 namespace ScatteringRing {
 class ScatteringRing {
   public:
-    static void Instantiate(UnkScatterRequest_800B7E40 &request, bool flag);
+    static void fn_8011B22C(UnkScatterRequest_800B7E40 &request, bool flag);
 };
 } // namespace ScatteringRing
 
@@ -32,14 +32,14 @@ namespace HealingUnit {
 class HealingUnit {
   public:
     /* Spawns a healing unit at position (name inferred; see Game/HealingUnit.cpp). */
-    static void Spawn(const Vec3f &position, const Vec3f &rotation, float range);
+    static void fn_801070CC(const Vec3f &position, const Vec3f &rotation, float range);
 };
 } // namespace HealingUnit
 
 namespace EnergyCore {
 class EnergyCoreTask {
   public:
-    static void Instantiate(int type, const Vec3f &position, Vec3f &rotation, float radius);
+    static void fn_801011B0(int type, const Vec3f &position, Vec3f &rotation, float radius);
 };
 } // namespace EnergyCore
 
@@ -173,21 +173,21 @@ extern "C" void fn_8033E828(int select, int value, const Vec3f *position, const 
         UnkScatterRequest_800B7E40 request;
         AssignVector(request.position, *position);
         request.count = value;
-        ScatteringRing::ScatteringRing::Instantiate(request, true);
+        ScatteringRing::ScatteringRing::fn_8011B22C(request, true);
         break;
     }
     case 4: {
         Vec3f at;
         ConstructVector(&at, *position);
         at.y -= 10.0f;
-        HealingUnit::HealingUnit::Spawn(at, *rotation, 500.0f);
+        HealingUnit::HealingUnit::fn_801070CC(at, *rotation, 500.0f);
         break;
     }
     case 5: {
         Vec3f at;
         ConstructVector(&at, *position);
         Vec3f facing = *rotation;
-        EnergyCore::EnergyCoreTask::Instantiate(value, at, facing, 500.0f);
+        EnergyCore::EnergyCoreTask::fn_801011B0(value, at, facing, 500.0f);
         break;
     }
     case 6: {

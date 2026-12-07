@@ -25,13 +25,13 @@ inline void SetTargetRadius(Target *target, float radius) {
 
 /* Whether callback is empty (name inferred). */
 // fn_801E423C: is grab callback empty
-inline bool fn_801E423C(const PickupCharInfo::GrabCallback &callback) {
+inline bool fn_801E423C(const PickupCharInfo::UnkGrabCallback_800F03D4 &callback) {
     return callback.m_function.empty();
 }
 
 /* Calls callback with args unless it is empty (name inferred). */
 // fn_801E4210: call grab callback
-inline void fn_801E4210(const PickupCharInfo::GrabCallback &callback, PickupCharInfo::SetGrabPositionArgs &args) {
+inline void fn_801E4210(const PickupCharInfo::UnkGrabCallback_800F03D4 &callback, PickupCharInfo::SetGrabPositionArgs &args) {
     if (!callback.m_function.empty()) {
         callback.m_function(args);
     }
@@ -43,7 +43,7 @@ PickupCharInfo::PickupCharInfo(int type) : CharInfo(type) {
 
 PickupCharInfo::~PickupCharInfo() {}
 
-void PickupCharInfo::PushCommand(CharCommand *command) {
+void PickupCharInfo::vf_0x10(CharCommand *command) {
     fn_801D9C0C(m_commandUnit, command);
 }
 

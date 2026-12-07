@@ -165,20 +165,20 @@ class ChaosControl : public Behavior {
     ChaosControl(const boost::shared_ptr<PlayerBase> &player);
     virtual ~ChaosControl();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007B960(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007B95C();
 
-    void OnMotion(MotionEventArgs &args);
-    void Move(float dt);
+    void fn_8007BA24(MotionEventArgs &args);
+    void fn_8007B9AC(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E4110;
 
     /* 0x1C */ s32 m_state; /* 0 start, 1 waiting for the motion, 2 warping, 3 done, 4 in place */
     /* 0x20 */ ChaosControlFlags m_flags;
@@ -189,7 +189,7 @@ class ChaosControl : public Behavior {
 };
 SIZE_ASSERT(ChaosControl, 0x3C);
 
-const char *ChaosControl::s_name = "ChaosControl";
+const char *ChaosControl::lbl_805E4110 = "ChaosControl";
 
 /* The speed the warp eases towards (name inferred). The game sets it in __sinit rather than in
  * .sdata, as an initializer that is not a constant expression does; the inline call reproduces
@@ -236,7 +236,7 @@ namespace Player {
 namespace Behavior {
 
 ChaosControl::ChaosControl(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x1D) {}
+    : Behavior(player, lbl_805E4110, 0x1D) {}
 
 ChaosControl::~ChaosControl() {}
 
@@ -258,11 +258,11 @@ bool ChaosControl::vf_0x0C(int prevId, const InitializeArgs &args) {
             }
         }
     }
-    m_player.get()->m_sound->StopVoice(0x1B);
+    m_player.get()->m_sound->vf_0x14(0x1B);
     return false;
 }
 
-void ChaosControl::Enter(int prevId, const InitializeArgs &args) {
+void ChaosControl::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     fn_80076CA8(m_player.get()->m_stateBits, 0x14);
@@ -270,7 +270,7 @@ void ChaosControl::Enter(int prevId, const InitializeArgs &args) {
     fn_802039E0(lbl_8057D6A0.field_0xA8, 1);
     m_player.get()->m_motion->vf_0x10(0x25, 0.0f);
     PlayerMotionEventCallback(m_player.get()) =
-        MotionEventCallback(boost::bind(&ChaosControl::OnMotion, this, _1));
+        MotionEventCallback(boost::bind(&ChaosControl::fn_8007BA24, this, _1));
     fn_8040CE60(&m_player.get()->field_0x18);
     m_speed = 0.0f;
     m_time = 0.0f;
@@ -286,12 +286,12 @@ void ChaosControl::Enter(int prevId, const InitializeArgs &args) {
     fn_80078F2C(m_player.get(), m_player.get()->field_0x54, 1);
 }
 
-void ChaosControl::Leave(int nextId) {
+void ChaosControl::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 0x14);
     fn_8007939C(m_player.get(), 0);
     fn_802039E0(lbl_8057D6A0.field_0xA8, 0);
-    PlayerMotionEventCallback(m_player.get()).Clear();
+    PlayerMotionEventCallback(m_player.get()).fn_8007AFE8();
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
     fn_8034DB60(&m_vibration);
@@ -315,7 +315,7 @@ void ChaosControl::vf_0x18(CharCommand *command) {
     }
 }
 
-void ChaosControl::Update(float dt) {
+void ChaosControl::vf_0x1C(float dt) {
     if (!m_flags.Test(3) && fn_800ABB48(&m_target) != 5) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
         return;
@@ -351,7 +351,7 @@ void ChaosControl::Update(float dt) {
         break;
     }
     case 3:
-        m_player.get()->m_sound->StopVoice(0x1C);
+        m_player.get()->m_sound->vf_0x14(0x1C);
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
         fn_8034DB60(&m_vibration);
         break;
@@ -384,7 +384,7 @@ void ChaosControl::Update(float dt) {
             m_state = 3;
         }
     }
-    Move(dt);
+    fn_8007B9AC(dt);
     if (!fn_8000A950(dt)) {
         const Vec3f &velocity =
             fn_8040CDA8(&(const Vec3f &)Subtract(&m_player.get()->m_position,
@@ -395,14 +395,14 @@ void ChaosControl::Update(float dt) {
     fn_8009339C(&m_player, &FieldsOf(m_player.get())->m_up);
 }
 
-void ChaosControl::OnMotion(MotionEventArgs &args) {
+void ChaosControl::fn_8007BA24(MotionEventArgs &args) {
     if (args.m_event == 0x5000) {
         m_flags.Set(2);
     }
 }
 
 /* Places the player where the target is on its path, turned along it. */
-void ChaosControl::Move(float dt) {
+void ChaosControl::fn_8007B9AC(float dt) {
     Vec3f position;
     Vec3f forward;
     Vec3f up;
@@ -413,15 +413,15 @@ void ChaosControl::Move(float dt) {
 
 void ChaosControl::vf_0x20() {}
 
-Behavior *ChaosControl::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *ChaosControl::fn_8007B960(const boost::shared_ptr<PlayerBase> &player) {
     return new ChaosControl(player);
 }
 
-void ChaosControl::Release() {}
+void ChaosControl::fn_8007B95C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds ChaosControl by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AF9CC = {
-    Player::Behavior::ChaosControl::Create, Player::Behavior::ChaosControl::Release, 0};
+    Player::Behavior::ChaosControl::fn_8007B960, Player::Behavior::ChaosControl::fn_8007B95C, 0};

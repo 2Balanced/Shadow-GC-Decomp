@@ -148,7 +148,7 @@ class UnkMotionSlots_800AA7C8 : public Task {
 // lbl_804B2CB0: s weapon effects
 static const u32 lbl_804B2CB0[3] = {0, 3, 4};
 
-void UnkMotionNode_800AA760::Update() {
+void UnkMotionNode_800AA760::fn_800AAB78() {
     if (m_used) {
         if (m_matrix != 0) {
             Vec3f position;
@@ -210,7 +210,7 @@ void PlayerMotion::Tick(float dt) {
     }
     blend = fn_80070460(blend, lbl_805E4988, lbl_805E498C);
     Slots(this)->SetBlend(1, blend);
-    bool hidden = m_player->IsWeaponHidden();
+    bool hidden = m_player->vf_0x3C();
     for (u32 i = 0; i < 3; i++) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effects[lbl_804B2CB0[i]].lock();
         if (effect) {
@@ -246,7 +246,7 @@ Player::UnkMotionNode_800AA760 *fn_800AA760(Player::PlayerMotion *motion, int in
     Player::UnkMotionNode_800AA760 *node = &motion->m_nodes[index];
     if (!node->m_used) {
         node->m_used = 1;
-        node->Update();
+        node->fn_800AAB78();
     }
     return node;
 }
@@ -380,11 +380,11 @@ void fn_800AA0D4(Player::PlayerMotion *motion) {
     void *data;
     while (fn_80415854(work, 0, &event, &data, 0) != 0) {
         work = 0;
-        if (PlayerMotionEventCallback(motion->m_player.get()).IsSet()) {
+        if (PlayerMotionEventCallback(motion->m_player.get()).fn_800AA370()) {
             Player::MotionEventArgs args;
             args.m_event = event;
             args.m_value = static_cast<s32 *>(data);
-            PlayerMotionEventCallback(motion->m_player.get()).Call(args);
+            PlayerMotionEventCallback(motion->m_player.get()).fn_800AA344(args);
         }
         switch (event) {
         case 0x5000:
@@ -398,7 +398,7 @@ void fn_800AA0D4(Player::PlayerMotion *motion) {
             break;
         case 0x5001:
             Fields(motion->m_player.get())
-                ->m_sound->PlaySound(static_cast<s32 *>(data)[0], static_cast<s32 *>(data)[1]);
+                ->m_sound->vf_0x10(static_cast<s32 *>(data)[0], static_cast<s32 *>(data)[1]);
             break;
         case 0xD000:
             voice = static_cast<UnkMotionVoice_800AA0D4 *>(data);
@@ -483,7 +483,7 @@ void fn_800A9EA0(Player::PlayerMotion *motion) {
     for (int i = 0; i < 14; i++) {
         Player::UnkMotionNode_800AA760 *node = &motion->m_nodes[i];
         if (node->m_valid) {
-            node->Update();
+            node->fn_800AAB78();
         }
     }
 }
@@ -492,7 +492,7 @@ void fn_800A9E48(Player::PlayerMotion *motion) {
     for (int i = 0; i < 14; i++) {
         Player::UnkMotionNode_800AA760 *node = &motion->m_nodes[i];
         if (!node->m_valid) {
-            node->Update();
+            node->fn_800AAB78();
         }
     }
 }

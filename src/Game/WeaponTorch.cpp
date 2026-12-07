@@ -80,14 +80,14 @@ class TorchItem : public Weapon::Item {
   public:
     TorchItem(void *resource, const UnkWeaponEffectSet_80063428 *effects);
     virtual ~TorchItem();
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
 
     /* Ends, starts and moves the flame. */
-    void StopFlame();
-    void StartFlame();
-    void UpdateFlame();
+    void fn_8023DDF8();
+    void fn_8023DE98();
+    void fn_8023DF10();
 
-    static Weapon::Item *CreateItem();
+    static Weapon::Item *fn_8023DCE4();
 
     /* 0x10 */ Vec3f m_flamePosition;
     /* 0x1C */ boost::weak_ptr<Effect::System::EffectElement> m_flame;
@@ -99,27 +99,27 @@ class Torch : public Weapon::WeaponStickBase {
     Torch(const boost::weak_ptr<CharInfo> &owner, int type, float reach, int model,
           const UnkWeaponEffectSet_80063428 *effects);
     virtual ~Torch();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void SwingHeld();
-    virtual void SwingReleased();
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
 
     /* Moves the blade, the trail, the flame and the attack to the model's tip and root. */
-    void UpdateBlade();
+    void fn_8023EB74();
     /* Ends, starts and moves the flame. */
-    void StopFlame();
-    void StartFlame();
-    void UpdateFlame();
+    void fn_8023E9E0();
+    void fn_8023EA80();
+    void fn_8023EAF8();
     /* Stretches the attack collision from the last position of the root to the current one. */
-    void UpdateAttack();
+    void fn_8023E894();
     /* Creates the attack collision, and drops it. */
-    void CreateCollider();
+    void fn_8023E450();
     void fn_8023E13C();
     /* The callbacks of the collision's attack: hitting something and the end of a hit. */
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
+    void fn_8023E088(AttackCallbackParam &param);
+    void fn_8023E084(AttackCallbackParam &param);
     /* Ends the trail. */
     void EndTrail() {
         if (m_trail != 0) {
@@ -128,7 +128,7 @@ class Torch : public Weapon::WeaponStickBase {
         }
     }
 
-    static Weapon::WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
+    static Weapon::WeaponBase *fn_8023DD28(const boost::weak_ptr<CharInfo> &owner);
 
     /* 0x3C */ Vec3f m_points[2]; /* tip and root, for the trail */
     /* 0x54 */ Test::EffLocusMultiVtx *m_trail;
@@ -158,30 +158,30 @@ Torch::Torch(const boost::weak_ptr<CharInfo> &owner, int type, float reach, int 
     : Weapon::WeaponStickBase(owner, type, reach) {
     m_hidden = false;
     m_model = new UnkWeaponModel_80063428(m_owner, model, effects);
-    StartFlame();
-    CreateCollider();
+    fn_8023EA80();
+    fn_8023E450();
     m_trail = 0;
 }
 
 Torch::~Torch() {
     EndTrail();
     fn_8023E13C();
-    StopFlame();
+    fn_8023E9E0();
     delete m_model;
 }
 
-void Torch::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void Torch::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void Torch::Tick(float dt) {
-    Weapon::WeaponStickBase::Tick(dt);
+void Torch::vf_0x10(float dt) {
+    Weapon::WeaponStickBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
-    UpdateBlade();
+    fn_8023EB74();
 }
 
-void Torch::Show() {
+void Torch::vf_0x14() {
     if (m_model != 0) {
         m_model->fn_80063130();
     }
@@ -194,7 +194,7 @@ void Torch::Show() {
     m_hidden = false;
 }
 
-void Torch::Hide() {
+void Torch::vf_0x18() {
     if (m_model != 0) {
         m_model->fn_80063154();
     }
@@ -207,21 +207,21 @@ void Torch::Hide() {
     m_hidden = true;
 }
 
-void Torch::SwingHeld() {
+void Torch::vf_0x30() {
     if (m_trail == 0 && !m_hidden) {
         UnkColor_8040D2EC color(0x80, 0x20, 0);
         m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &color);
-        UpdateBlade();
+        fn_8023EB74();
     }
-    Weapon::WeaponStickBase::SwingHeld();
+    Weapon::WeaponStickBase::vf_0x30();
 }
 
-void Torch::SwingReleased() {
+void Torch::vf_0x34() {
     EndTrail();
-    Weapon::WeaponStickBase::SwingReleased();
+    Weapon::WeaponStickBase::vf_0x34();
 }
 
-void Torch::UpdateBlade() {
+void Torch::fn_8023EB74() {
     Vec3f tip;
     fn_800091EC(&tip, &(const Vec3f &)fn_8040FB08(m_model->fn_80063234(0)));
     Vec3f root;
@@ -237,11 +237,11 @@ void Torch::UpdateBlade() {
     }
     fn_800091D0(&m_flamePosition, &root);
     fn_800091D0(&m_attackPosition, &root);
-    UpdateFlame();
-    UpdateAttack();
+    fn_8023EAF8();
+    fn_8023E894();
 }
 
-void Torch::UpdateFlame() {
+void Torch::fn_8023EAF8() {
     if (!m_flame.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_flame.lock();
         if (effect.get() != 0) {
@@ -250,14 +250,14 @@ void Torch::UpdateFlame() {
     }
 }
 
-void Torch::StartFlame() {
+void Torch::fn_8023EA80() {
     if (m_flame.expired()) {
         Vec3f up(0.0f, 1.0f, 0.0f);
         m_flame = fn_80168C48(&m_flamePosition, &up, 0x19);
     }
 }
 
-void Torch::StopFlame() {
+void Torch::fn_8023E9E0() {
     if (!m_flame.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_flame.lock();
         if (effect.get() != 0) {
@@ -267,11 +267,11 @@ void Torch::StopFlame() {
     }
 }
 
-void Torch::UpdateAttack() {
+void Torch::fn_8023E894() {
     if (m_collider) {
         if (!m_collider->GetField2A()) {
             fn_800091D0(&m_lastAttackPosition, &m_attackPosition);
-            m_collider->TurnOn(-1);
+            m_collider->vf_0x0C(-1);
         }
         Vec3f direction;
         ConstructVector(&direction, ((VectorSubtractFn)fn_8040CD74)(&m_attackPosition, &m_lastAttackPosition));
@@ -281,14 +281,14 @@ void Torch::UpdateAttack() {
          * the collision's centre here. */
         const Vec3f &center =
             fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&m_attackPosition, &m_lastAttackPosition), 0.5f);
-        m_collider->SetCharInfo((CharInfo *)&center);
-        m_collider->SetRotation(&rotation);
-        m_collider->SetSize(lbl_805EFF4C, halfLength, halfLength, -2);
+        m_collider->vf_0x3C((CharInfo *)&center);
+        m_collider->vf_0x40(&rotation);
+        m_collider->vf_0x48(lbl_805EFF4C, halfLength, halfLength, -2);
         fn_800091D0(&m_lastAttackPosition, &m_attackPosition);
     }
 }
 
-void Torch::CreateCollider() {
+void Torch::fn_8023E450() {
     if (m_collider) {
         fn_8023E13C();
     }
@@ -298,11 +298,11 @@ void Torch::CreateCollider() {
     boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(manager, m_collider);
     boost::shared_ptr<CharaColliAttack> collision = attack.lock();
     if (collision) {
-        fn_80054DD0(collision.get(), 5, 0x400, 0.0f, boost::bind(&Torch::OnHit, this, _1),
-                    boost::bind(&Torch::OnHitEnd, this, _1));
+        fn_80054DD0(collision.get(), 5, 0x400, 0.0f, boost::bind(&Torch::fn_8023E088, this, _1),
+                    boost::bind(&Torch::fn_8023E084, this, _1));
         collision->m_owner = fn_80065034(this);
     }
-    m_collider->TurnOff(-1);
+    m_collider->vf_0x10(-1);
 }
 
 // fn_8023E13C: drop collider
@@ -312,7 +312,7 @@ void Torch::fn_8023E13C() {
     }
 }
 
-void Torch::OnHit(AttackCallbackParam &param) {
+void Torch::fn_8023E088(AttackCallbackParam &param) {
     boost::shared_ptr<CharaColliAttack> target =
         reinterpret_cast<boost::weak_ptr<CharaColliAttack> *>(param.field_0x8)->lock();
     if (target) {
@@ -323,22 +323,22 @@ void Torch::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void Torch::OnHitEnd(AttackCallbackParam &param) {}
+void Torch::fn_8023E084(AttackCallbackParam &param) {}
 
 TorchItem::TorchItem(void *resource, const UnkWeaponEffectSet_80063428 *effects)
     : Weapon::Item(resource, effects) {}
 
 TorchItem::~TorchItem() {
-    StopFlame();
+    fn_8023DDF8();
 }
 
-void TorchItem::Tick(float dt) {
-    Weapon::Item::Tick(dt);
-    StartFlame();
-    UpdateFlame();
+void TorchItem::vf_0x10(float dt) {
+    Weapon::Item::vf_0x10(dt);
+    fn_8023DE98();
+    fn_8023DF10();
 }
 
-void TorchItem::UpdateFlame() {
+void TorchItem::fn_8023DF10() {
     UnkWeaponModel_80063428 *model = reinterpret_cast<UnkWeaponModel_80063428 *>(field_0x4);
     if (model != 0) {
         fn_800091D0(&m_flamePosition, &(const Vec3f &)fn_8040FB08(model->fn_80063234(2)));
@@ -348,14 +348,14 @@ void TorchItem::UpdateFlame() {
     }
 }
 
-void TorchItem::StartFlame() {
+void TorchItem::fn_8023DE98() {
     if (m_flame.expired()) {
         Vec3f up(0.0f, 1.0f, 0.0f);
         m_flame = fn_80168C48(&m_flamePosition, &up, 0x19);
     }
 }
 
-void TorchItem::StopFlame() {
+void TorchItem::fn_8023DDF8() {
     if (!m_flame.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_flame.lock();
         if (effect.get() != 0) {
@@ -370,7 +370,7 @@ void TorchItem::StopFlame() {
 static const char *s_taskName = "Torch0300";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F34B4[] = {
     {-1, 0x2328, 0x26, -1, 0, 0},
 };
 
@@ -378,7 +378,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7368[] = {0x233C, 0x233D};
 
 // lbl_804F34CC: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F34CC = {s_effects, 1, lbl_805F7368, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804F34CC = {lbl_804F34B4, 1, lbl_805F7368, 2};
 
 // lbl_804F34DC: item effects
 static const UnkWeaponEffect_80063428 lbl_804F34DC[] = {
@@ -401,11 +401,11 @@ extern "C" void fn_8023DD84(void) {
     fn_803A953C("%s::Finalize\n", s_taskName);
 }
 
-Weapon::WeaponBase *Torch::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Torch::fn_8023DD28(const boost::weak_ptr<CharInfo> &owner) {
     return new Torch(owner, 0x26, 1.0f, 1, &lbl_804F34CC);
 }
 
-Weapon::Item *TorchItem::CreateItem() {
+Weapon::Item *TorchItem::fn_8023DCE4() {
     return new TorchItem((void *)1, &lbl_804F3500);
 }
 
@@ -414,6 +414,6 @@ UnkWeaponTaskInfo lbl_80547D18 = {
 };
 
 UnkWeaponTypeInfo lbl_80547D3C = {
-    s_taskName, Torch::Instantiate, TorchItem::CreateItem, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001,
+    s_taskName, Torch::fn_8023DD28, TorchItem::fn_8023DCE4, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001,
     0.0f, 0.0f, 0,
 };

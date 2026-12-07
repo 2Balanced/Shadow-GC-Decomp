@@ -121,21 +121,21 @@ class ElectricCircuit : public Behavior {
     ElectricCircuit(const boost::shared_ptr<PlayerBase> &player);
     virtual ~ElectricCircuit();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800762CC(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800762C8();
 
     /* Moves along the circuit; false once it has ended. */
-    bool Advance(float dt);
+    bool fn_80076390(float dt);
     /* Puts the player where the circuit target is. */
     void fn_80076318(float dt);
 
-    static const char *s_name;
+    static const char *lbl_805E4020;
 
     /* 0x1C */ Vec3f m_up;
     /* 0x28 */ Vec3f m_forward;
@@ -145,7 +145,7 @@ class ElectricCircuit : public Behavior {
 };
 SIZE_ASSERT(ElectricCircuit, 0x44);
 
-const char *ElectricCircuit::s_name = "ElectricCircuit";
+const char *ElectricCircuit::lbl_805E4020 = "ElectricCircuit";
 
 /* The speed the ride eases towards, and the speed it jumps off at (names inferred; set in __sinit,
  * see Game/PlayerBehaviorChaosControl.cpp). */
@@ -162,7 +162,7 @@ inline Behavior::Behavior(const boost::shared_ptr<PlayerBase> &player, const cha
 void Behavior::vf_0x20() {}
 
 ElectricCircuit::ElectricCircuit(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x21) {}
+    : Behavior(player, lbl_805E4020, 0x21) {}
 
 inline Behavior::~Behavior() {}
 
@@ -172,7 +172,7 @@ bool ElectricCircuit::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void ElectricCircuit::Enter(int prevId, const InitializeArgs &args) {
+void ElectricCircuit::vf_0x10(int prevId, const InitializeArgs &args) {
     m_player.get()->vf_0x48();
     m_target = static_cast<const InitializeArgsElectricCircuit &>(args).m_target;
     fn_800ABAA4(&m_target, static_cast<const InitializeArgsElectricCircuit &>(args).field_0x10);
@@ -208,7 +208,7 @@ extern "C" void fn_8007684C(UnkCircuitTarget_800ABCE8 *target) {
 namespace Player {
 namespace Behavior {
 
-void ElectricCircuit::Leave(int nextId) {
+void ElectricCircuit::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0xA);
     fn_80076CC8(m_player.get()->m_stateBits, 0x31);
     fn_80076CC8(m_player.get()->m_stateBits, 0x34);
@@ -238,14 +238,14 @@ void ElectricCircuit::vf_0x18(CharCommand *command) {
     }
 }
 
-void ElectricCircuit::Update(float dt) {
+void ElectricCircuit::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
         m_state = 1;
         fn_801D560C(fn_80053164(), 0x722F, 0, 0);
         break;
     case 1:
-        if (!Advance(dt)) {
+        if (!fn_80076390(dt)) {
             m_state = 2;
         } else {
             fn_801D53C4(fn_80053164(), 0x7230, 0, this, 2, 0, 5);
@@ -275,7 +275,7 @@ extern "C" bool fn_8007646C(UnkCircuitTarget_800ABCE8 *target) {
 namespace Player {
 namespace Behavior {
 
-bool ElectricCircuit::Advance(float dt) {
+bool ElectricCircuit::fn_80076390(float dt) {
     m_speed += 0.05f * (s_maxSpeed - m_speed);
     if (fn_8007646C(&m_target) && fn_800ABB14(&m_target, dt * m_speed)) {
         fn_80076318(dt);
@@ -302,15 +302,15 @@ void ElectricCircuit::fn_80076318(float dt) {
 
 void ElectricCircuit::vf_0x20() {}
 
-Behavior *ElectricCircuit::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *ElectricCircuit::fn_800762CC(const boost::shared_ptr<PlayerBase> &player) {
     return new ElectricCircuit(player);
 }
 
-void ElectricCircuit::Release() {}
+void ElectricCircuit::fn_800762C8() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The behavior's record in the behavior factories' tables. */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AF420 = {
-    Player::Behavior::ElectricCircuit::Create, Player::Behavior::ElectricCircuit::Release, 0};
+    Player::Behavior::ElectricCircuit::fn_800762CC, Player::Behavior::ElectricCircuit::fn_800762C8, 0};

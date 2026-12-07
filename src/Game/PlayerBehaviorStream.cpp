@@ -54,22 +54,22 @@ class Stream : public Behavior {
     Stream(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Stream();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8008F7CC(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8008F7C8();
 
-    static const char *s_name;
+    static const char *lbl_805E4498;
 };
 SIZE_ASSERT(Stream, 0x1C);
 
-const char *Stream::s_name = "Stream";
+const char *Stream::lbl_805E4498 = "Stream";
 
-Stream::Stream(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x18) {}
+Stream::Stream(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4498, 0x18) {}
 
 Stream::~Stream() {}
 
@@ -77,13 +77,13 @@ bool Stream::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Stream::Enter(int prevId, const InitializeArgs &args) {
+void Stream::vf_0x10(int prevId, const InitializeArgs &args) {
     m_player.get()->m_motion->vf_0x10(0x27, 0.0f);
     fn_80076CA8(m_player.get()->m_stateBits, 0xF);
     m_player.get()->vf_0x48();
 }
 
-void Stream::Leave(int nextId) {
+void Stream::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0xF);
 }
 
@@ -98,7 +98,7 @@ void Stream::vf_0x18(CharCommand *command) {
     }
 }
 
-void Stream::Update(float dt) {
+void Stream::vf_0x1C(float dt) {
     AddVector(m_player->field_0x24,
               fn_800091A4(&FieldsOf(m_player.operator->())->field_0xB8, 220.0f));
     fn_80079720(m_player.get());
@@ -106,15 +106,15 @@ void Stream::Update(float dt) {
     fn_8009728C(&m_player, 0);
 }
 
-Behavior *Stream::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Stream::fn_8008F7CC(const boost::shared_ptr<PlayerBase> &player) {
     return new Stream(player);
 }
 
-void Stream::Release() {}
+void Stream::fn_8008F7C8() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Stream by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B0DF8 = {
-    Player::Behavior::Stream::Create, Player::Behavior::Stream::Release, 0};
+    Player::Behavior::Stream::fn_8008F7CC, Player::Behavior::Stream::fn_8008F7C8, 0};

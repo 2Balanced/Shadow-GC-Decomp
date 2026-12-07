@@ -10,16 +10,16 @@
  * reverse address order (deferred inlining emits functions last-defined first). */
 #include "Game/FlashbackQueue.h"
 
-void UnkFlashbackQueue_803546C0::Clear() {
+void UnkFlashbackQueue_803546C0::fn_8035477C() {
     m_count = 0;
 }
 
-void UnkFlashbackQueue_803546C0::Push(UnkFlashbackEntry_803546C0 *entry) {
+void UnkFlashbackQueue_803546C0::fn_80354750(UnkFlashbackEntry_803546C0 *entry) {
     m_entries[m_count] = *entry;
     m_count++;
 }
 
-UnkFlashbackEntry_803546C0 *UnkFlashbackQueue_803546C0::Pop() {
+UnkFlashbackEntry_803546C0 *UnkFlashbackQueue_803546C0::fn_803546D4() {
     if (m_count != 0) {
         /* A copy of the first entry ever popped: the initializer runs once. */
         static UnkFlashbackEntry_803546C0 s_front = m_entries[0];

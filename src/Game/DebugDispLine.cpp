@@ -39,11 +39,11 @@ DebugDispLine::DebugDispLine(const UnkDebugLine_80020A20 &line, const UnkColor_8
     m_width = width;
 }
 
-void DebugDispLine::Draw() {
-    Render(m_line, m_color, m_width);
+void DebugDispLine::vf_0x0C() {
+    fn_802E2300(m_line, m_color, m_width);
 }
 
-void DebugDispLine::Render(const UnkDebugLine_80020A20 &line, const UnkColor_8040D2D8 &color,
+void DebugDispLine::fn_802E2300(const UnkDebugLine_80020A20 &line, const UnkColor_8040D2D8 &color,
                            float width) {
     if (width == 0.0f) {
         fn_80039920(&line, &color);

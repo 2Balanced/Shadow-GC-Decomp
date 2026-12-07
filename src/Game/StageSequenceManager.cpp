@@ -41,7 +41,7 @@ namespace StageSequence {
 /* The sequence the next Initialize starts, and the one playing (names inferred). */
 // lbl_805EC170: next
 static s32 lbl_805EC170 = -1;
-static s32 s_current = -1;
+static s32 lbl_805EC174 = -1;
 
 Manager::Manager() : m_sequence(-1) {}
 
@@ -54,10 +54,10 @@ void Manager::fn_802CF1DC(s32 sequence) {
 
 // fn_802CF1D4: get current
 s32 Manager::fn_802CF1D4() {
-    return s_current;
+    return lbl_805EC174;
 }
 
-bool Manager::Initialize() {
+bool Manager::vf_0x0C() {
     switch (lbl_805EC170) {
     case -1:
         m_phase.reset();
@@ -65,56 +65,56 @@ bool Manager::Initialize() {
     case 0:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new PlayOnce::Phase);
         break;
     case 1:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new PlayStory::Phase);
         break;
     case 2:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new PlayEvent::Phase);
         break;
     case 3:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new Play2POnce::Phase);
         break;
     case 4:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new Play2PThree::Phase);
         break;
     case 5:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new MovieTest::Phase);
         break;
     case 6:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new PlayHard::Phase);
         break;
     case 7:
         m_phase.reset();
         m_sequence = lbl_805EC170;
-        s_current = m_sequence;
+        lbl_805EC174 = m_sequence;
         lbl_8057D6A0.m_sequence = m_sequence;
         m_phase = boost::shared_ptr<StageSequenceBase>(new PlayFlashback::Phase);
         break;
@@ -122,22 +122,22 @@ bool Manager::Initialize() {
     return true;
 }
 
-int Manager::IsFinished() {
+int Manager::vf_0x10() {
     if (m_phase && m_phase->Tick()) {
         return false;
     }
     return true;
 }
 
-bool Manager::Finalize() {
+bool Manager::vf_0x14() {
     lbl_805EC170 = -1;
     fn_801E5840(fn_801E2128());
     return true;
 }
 
-void Manager::Abort() {
+void Manager::vf_0x18() {
     if (m_phase) {
-        m_phase->Skip();
+        m_phase->vf_0x10();
     }
 }
 

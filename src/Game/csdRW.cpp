@@ -5,7 +5,7 @@
  * inferred, except CMemoryAlloc (from game RTTI). The '.RW2' texture list's own functions are a
  * translation unit of their own (Game/csdTexListRW2.cpp, wave 42): the game's split held both
  * objects, and the 8-byte alignment of that one's .rodata, .data and .bss behind this one's is the
- * 4-byte hole retail has between CMemoryAllocRW's vtable and CTexListRW2's.
+ * 4-byte hole retail has between UnkCMemoryAllocRW_80363EE0's vtable and UnkCTexListRW2_80363E1C's.
  *
  * Code generation follows Game/csdTexListRW.cpp (deferred inlining: functions come out in reverse
  * definition order), with data pooling on, as InitializeRW addresses its static objects from one
@@ -31,8 +31,8 @@ namespace Chao {
 namespace CSD {
 
 /* Game/csdPlatform.cpp, Game/csdFileSystem.cpp, Game/csdScreen.cpp, Game/csdTexList.cpp */
-void fn_80361F24(CPlatform *platform);
-CFileSystem *fn_803619F8(CFileSystem *fileSystem);
+void fn_80361F24(UnkCPlatform_80361E80 *platform);
+UnkCFileSystem_80361798 *fn_803619F8(UnkCFileSystem_80361798 *fileSystem);
 void fn_80361C6C(float w, float h);
 void fn_80362220(CTexList *prototype);
 
@@ -41,26 +41,26 @@ void fn_80362220(CTexList *prototype);
 const char lbl_80513038[8] = "";
 
 /* The platform of the GameCube build: big-endian, so the project files need no swapping. */
-class CPlatformRWGC : public CPlatformRW {
+class UnkCPlatformRWGC_80363B80 : public UnkCPlatformRW_80362DB0 {
   public:
-    CPlatformRWGC() {}
-    virtual ~CPlatformRWGC();
+    UnkCPlatformRWGC_80363B80() {}
+    virtual ~UnkCPlatformRWGC_80363B80();
     virtual s32 fn_80363BE8();
 };
 
 /* The library's allocator on RenderWare's memory functions. */
-class CMemoryAllocRW : public CMemoryAlloc {
+class UnkCMemoryAllocRW_80363EE0 : public CMemoryAlloc {
   public:
-    CMemoryAllocRW() {}
+    UnkCMemoryAllocRW_80363EE0() {}
     virtual void *Allocate(u32 size);
-    virtual void Deallocate(void *p);
+    virtual void vf_0x10(void *p);
 };
 
-void CMemoryAllocRW::Deallocate(void *p) {
+void UnkCMemoryAllocRW_80363EE0::vf_0x10(void *p) {
     lbl_805F15B4->fpFree(p);
 }
 
-void *CMemoryAllocRW::Allocate(u32 size) {
+void *UnkCMemoryAllocRW_80363EE0::Allocate(u32 size) {
     return lbl_805F15B4->fpMalloc(size, 0x30000);
 }
 
@@ -70,15 +70,15 @@ void *CMemoryAllocRW::Allocate(u32 size) {
 void fn_80363BF0(float width, float height) {
     /* Eight bytes of .bss that nothing reads come first in retail; their purpose is unknown. */
     static u32 s_unknown[2];
-    static CPlatformRWGC lbl_80585A18;
+    static UnkCPlatformRWGC_80363B80 lbl_80585A18;
     fn_80361F24(&lbl_80585A18);
-    static CMemoryAllocRW lbl_80585988;
+    static UnkCMemoryAllocRW_80363EE0 lbl_80585988;
     fn_803605BC(&lbl_80585988);
-    Initialize();
-    static CFileSystemRW s_fileSystem;
-    fn_803619F8(&s_fileSystem);
-    static CTexListRW s_texList;
-    static CTexListRW2 s_texList2;
+    fn_8035F3B8();
+    static UnkCFileSystemRW_80362BD4 lbl_805859A0;
+    fn_803619F8(&lbl_805859A0);
+    static UnkCTexListRW_80363370 s_texList;
+    static UnkCTexListRW2_80363E1C s_texList2;
     fn_80362220(&s_texList);
     fn_80362220(&s_texList2);
     fn_80361C6C(width, height);
@@ -99,11 +99,11 @@ void fn_80363BF0(float width, float height) {
 }
 
 // fn_80363BE8: is swapped
-s32 CPlatformRWGC::fn_80363BE8() {
+s32 UnkCPlatformRWGC_80363B80::fn_80363BE8() {
     return 1;
 }
 
-CPlatformRWGC::~CPlatformRWGC() {
+UnkCPlatformRWGC_80363B80::~UnkCPlatformRWGC_80363B80() {
 }
 
 } // namespace CSD

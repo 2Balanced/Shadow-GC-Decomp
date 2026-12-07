@@ -156,16 +156,16 @@ class RollCircleObj {
     ~RollCircleObj();
 
     /* Names inferred. */
-    void Update(float dt);
-    void Reload();
-    void UpdatePosition();
-    void UpdateMatrix();
+    void fn_800D6500(float dt);
+    void fn_800D64BC();
+    void fn_800D63C4();
+    void fn_800D6324();
     /* Breaks into debris. */
-    void Break();
+    void fn_800D6234();
     /* The callbacks of the object's attack collision. */
-    void OnHit(AttackCallbackParam &param);
-    void OnHitEnd(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800D61C4(AttackCallbackParam &param);
+    void fn_800D6170(AttackCallbackParam &param);
+    void fn_800D607C(AttackCallbackParam &param);
 
     /* 0x00 */ u32 m_index;
     /* 0x04 */ RollCircle *m_parent;
@@ -195,28 +195,28 @@ class RollCircle : public Gadget {
   public:
     RollCircle(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~RollCircle();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800D5FF8(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and parameters. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800D5B30(UnkPlacement_800C9CD0 *owner);
     /* Gives every object its full health again. */
     void fn_800D5A88();
     /* Makes the objects that are not broken anew. */
-    void CreateObjs();
+    void fn_800D5750();
     /* Whether object index was broken this frame, and records that it was. */
-    bool IsBroken(u32 index);
-    void AddBroken(u32 index);
+    bool fn_800D56D8(u32 index);
+    void fn_800D56AC(u32 index);
     /* Breaks the objects broken this frame, and ends the gadget when none is left. */
-    void RemoveBroken();
+    void fn_800D55E8();
     /* Breaks object index and takes it off the list. */
     void BreakObj(u32 index);
 
-    static const char *s_taskName;
+    static const char *lbl_805E4F38;
 
     /* 0x30 */ Vec3f m_position;
     /* 0x3C */ Vec3f m_rotation;
@@ -262,33 +262,33 @@ RollCircleObj::RollCircleObj(UnkPlacement_800C9CD0 *owner, RollCircle *parent, u
         boost::shared_ptr<CharaColliAttack> attack(
             fn_80161428(m_model.get(), m_parent->m_params.model).lock());
         if (attack.get() != 0) {
-            fn_80096B64(attack.get(), 4, boost::bind(&RollCircleObj::OnAttack, this, _1));
-            fn_80054DD0(attack.get(), 4, 1, 1.0f, boost::bind(&RollCircleObj::OnHit, this, _1),
-                        boost::bind(&RollCircleObj::OnHitEnd, this, _1));
+            fn_80096B64(attack.get(), 4, boost::bind(&RollCircleObj::fn_800D607C, this, _1));
+            fn_80054DD0(attack.get(), 4, 1, 1.0f, boost::bind(&RollCircleObj::fn_800D61C4, this, _1),
+                        boost::bind(&RollCircleObj::fn_800D6170, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0x2800);
     m_target->Activate();
-    UpdatePosition();
-    UpdateMatrix();
+    fn_800D63C4();
+    fn_800D6324();
 }
 
 RollCircleObj::~RollCircleObj() {}
 
-void RollCircleObj::Update(float dt) {
-    UpdatePosition();
-    UpdateMatrix();
+void RollCircleObj::fn_800D6500(float dt) {
+    fn_800D63C4();
+    fn_800D6324();
     m_model->fn_80162FB0(dt);
 }
 
-void RollCircleObj::Reload() {
-    UpdatePosition();
-    UpdateMatrix();
+void RollCircleObj::fn_800D64BC() {
+    fn_800D63C4();
+    fn_800D6324();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void RollCircleObj::UpdatePosition() {
+void RollCircleObj::fn_800D63C4() {
     Vec3f offset;
     Vec3f previous;
     fn_800091EC(&offset, &(const Vec3f &)fn_8040D0AC(AsVec3f(m_parent->m_offset), m_offset));
@@ -301,7 +301,7 @@ void RollCircleObj::UpdatePosition() {
                  ((VectorSubtractFn)fn_8040CD74)(&m_chara.px->m_position, &previous));
 }
 
-void RollCircleObj::UpdateMatrix() {
+void RollCircleObj::fn_800D6324() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -316,7 +316,7 @@ void RollCircleObj::UpdateMatrix() {
     }
 }
 
-void RollCircleObj::Break() {
+void RollCircleObj::fn_800D6234() {
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
     debris.model = fn_80012700(fn_800122D4(), 1, lbl_80523370[m_parent->m_params.model]);
     debris.scale = 1.0f;
@@ -326,7 +326,7 @@ void RollCircleObj::Break() {
     fn_801D54F4(fn_80053164(), 0x7330, m_chara.get(), 0, 1);
 }
 
-void RollCircleObj::OnHit(AttackCallbackParam &param) {
+void RollCircleObj::fn_800D61C4(AttackCallbackParam &param) {
     fn_800091D0(VELOCITY(param), &m_chara.px->field_0x18);
     fn_8040CE38(VELOCITY(param), 1.0f / *reinterpret_cast<float *>(lbl_8057D6A0 + 0x18));
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = fn_8040CF50(VELOCITY(param));
@@ -334,26 +334,26 @@ void RollCircleObj::OnHit(AttackCallbackParam &param) {
     param.m_damage = 1.0f;
 }
 
-void RollCircleObj::OnHitEnd(AttackCallbackParam &param) {
+void RollCircleObj::fn_800D6170(AttackCallbackParam &param) {
     if (param.m_result & 1) {
-        if (!m_parent->IsBroken(m_index)) {
-            m_parent->AddBroken(m_index);
+        if (!m_parent->fn_800D56D8(m_index)) {
+            m_parent->fn_800D56AC(m_index);
         }
     }
 }
 
-void RollCircleObj::OnAttack(AttackCallbackParam &param) {
+void RollCircleObj::fn_800D607C(AttackCallbackParam &param) {
     float *health = dynamic_cast<RollCircleSetState *>(m_owner->m_adapterState)->m_health;
     health[m_index] -= param.m_damage;
     if (health[m_index] < 0.0001f) {
-        if (!m_parent->IsBroken(m_index)) {
+        if (!m_parent->fn_800D56D8(m_index)) {
             {
                 boost::shared_ptr<CharInfo> attacker(fn_8015D570(param));
                 if (attacker.get() != 0) {
                     fn_8020642C(attacker, 0x3F);
                 }
             }
-            m_parent->AddBroken(m_index);
+            m_parent->fn_800D56AC(m_index);
         }
         param.m_result = 3;
     } else {
@@ -361,7 +361,7 @@ void RollCircleObj::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-const char *RollCircle::s_taskName = "RollCircle";
+const char *RollCircle::lbl_805E4F38 = "RollCircle";
 
 extern "C" void fn_800D6050(void) {
     fn_8006B474("ROLLCIRCLE.BIN", 1);
@@ -369,53 +369,53 @@ extern "C" void fn_800D6050(void) {
 
 extern "C" void fn_800D604C(void) {}
 
-void RollCircle::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void RollCircle::fn_800D5FF8(UnkPlacement_800C9CD0 *owner) {
     new RollCircle(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 RollCircle::RollCircle(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), m_objAngle(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805E4F38;
     m_objs.clear();
     m_broken.clear();
-    LoadFromOwner(owner);
+    fn_800D5B30(owner);
     if (owner->m_adapterState == 0) {
         fn_800D5A88();
     }
-    CreateObjs();
+    fn_800D5750();
 }
 
 /* The vector of broken objects is destroyed first (retail calls Game/FleetHolder.cpp's out-of-line
  * copy before the list's destructor). */
 RollCircle::~RollCircle() {}
 
-void RollCircle::Behave(float dt) {
-    RemoveBroken();
+void RollCircle::vf_0x10(float dt) {
+    fn_800D55E8();
     m_offset = ((VectorTurnFn)fn_8040D0AC)(AsVec3f(m_offset), m_params.circleSpeed * dt);
     m_objAngle.x += m_params.objAngleSpeedX * dt;
     m_objAngle.y += m_params.objAngleSpeedY * dt;
     m_objAngle.z += m_params.objAngleSpeedZ * dt;
     for (std::list<boost::shared_ptr<RollCircleObj> >::iterator it = m_objs.begin();
          it != m_objs.end(); it++) {
-        it->get()->Update(dt);
+        it->get()->fn_800D6500(dt);
     }
 }
 
-void RollCircle::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void RollCircle::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     u32 model = m_params.model;
     u32 objNum = m_params.objNum;
-    LoadFromOwner(owner);
+    fn_800D5B30(owner);
     if (objNum != m_params.objNum || model != m_params.model) {
         fn_800D5A88();
-        CreateObjs();
+        fn_800D5750();
     }
     for (std::list<boost::shared_ptr<RollCircleObj> >::iterator it = m_objs.begin();
          it != m_objs.end(); it++) {
-        it->get()->Reload();
+        it->get()->fn_800D64BC();
     }
 }
 
-void RollCircle::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void RollCircle::fn_800D5B30(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_position);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -446,7 +446,7 @@ void RollCircle::fn_800D5A88() {
     }
 }
 
-void RollCircle::CreateObjs() {
+void RollCircle::fn_800D5750() {
     float *health = dynamic_cast<RollCircleSetState *>(m_owner->m_adapterState)->m_health;
     m_objs.clear();
     for (u32 i = 0; i < m_params.objNum; i++) {
@@ -456,7 +456,7 @@ void RollCircle::CreateObjs() {
     }
 }
 
-bool RollCircle::IsBroken(u32 index) {
+bool RollCircle::fn_800D56D8(u32 index) {
     if (!m_broken.empty()) {
         for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             if (*it == index) {
@@ -467,11 +467,11 @@ bool RollCircle::IsBroken(u32 index) {
     return false;
 }
 
-void RollCircle::AddBroken(u32 index) {
+void RollCircle::fn_800D56AC(u32 index) {
     m_broken.push_back(index);
 }
 
-void RollCircle::RemoveBroken() {
+void RollCircle::fn_800D55E8() {
     if (!m_broken.empty()) {
         for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
             BreakObj(*it);
@@ -488,7 +488,7 @@ void RollCircle::BreakObj(u32 index) {
     std::list<boost::shared_ptr<RollCircleObj> >::iterator it;
     for (it = m_objs.begin(); it != m_objs.end(); it++) {
         if (it->get()->m_index == index) {
-            it->get()->Break();
+            it->get()->fn_800D6234();
             break;
         }
     }
@@ -509,5 +509,5 @@ static GadgetParamDesc lbl_805233AC[] = {
 };
 
 GadgetClassDesc lbl_805234EC = {
-    "ROLL_CIRCLE", fn_800D6050, fn_800D604C, RollCircle::Instantiate, 0, 0, 0x836, 1, 0, 0x14, lbl_805233AC,
+    "ROLL_CIRCLE", fn_800D6050, fn_800D604C, RollCircle::fn_800D5FF8, 0, 0, 0x836, 1, 0, 0x14, lbl_805233AC,
 };

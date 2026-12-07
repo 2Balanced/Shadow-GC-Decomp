@@ -154,10 +154,10 @@ class EnemyAIState_EnemyBaseAI_None : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_None(); /* 0x8019FC54 */
     virtual ~EnemyAIState_EnemyBaseAI_None() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -166,10 +166,10 @@ class EnemyAIState_EnemyBaseAI_Idle : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Idle(); /* 0x8019FC20 */
     virtual ~EnemyAIState_EnemyBaseAI_Idle() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -178,10 +178,10 @@ class EnemyAIState_EnemyBaseAI_CaptureWait : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_CaptureWait(); /* 0x8019FBEC */
     virtual ~EnemyAIState_EnemyBaseAI_CaptureWait() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -190,10 +190,10 @@ class EnemyAIState_EnemyBaseAI_WarpWait : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_WarpWait(); /* 0x8019FBB8 */
     virtual ~EnemyAIState_EnemyBaseAI_WarpWait() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -202,10 +202,10 @@ class EnemyAIState_EnemyBaseAI_Wait : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Wait(); /* 0x8019FB84 */
     virtual ~EnemyAIState_EnemyBaseAI_Wait() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -214,10 +214,10 @@ class EnemyAIState_EnemyBaseAI_Guard : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Guard(); /* 0x8019FB50 */
     virtual ~EnemyAIState_EnemyBaseAI_Guard() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -226,10 +226,10 @@ class EnemyAIState_EnemyBaseAI_Caution : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Caution(); /* 0x8019FB1C */
     virtual ~EnemyAIState_EnemyBaseAI_Caution() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -238,10 +238,10 @@ class EnemyAIState_EnemyBaseAI_GoHome : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_GoHome(); /* 0x8019FAE8 */
     virtual ~EnemyAIState_EnemyBaseAI_GoHome() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -250,10 +250,10 @@ class EnemyAIState_EnemyBaseAI_WaitFinishDamaged : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_WaitFinishDamaged(); /* 0x8019FAB4 */
     virtual ~EnemyAIState_EnemyBaseAI_WaitFinishDamaged() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -262,10 +262,10 @@ class EnemyAIState_EnemyBaseAI_WaitFinishFalling : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_WaitFinishFalling(); /* 0x8019FA80 */
     virtual ~EnemyAIState_EnemyBaseAI_WaitFinishFalling() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -274,10 +274,10 @@ class EnemyAIState_EnemyBaseAI_Dead : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Dead(); /* 0x8019FA4C */
     virtual ~EnemyAIState_EnemyBaseAI_Dead() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -286,10 +286,10 @@ class EnemyAIState_EnemyBaseAI_Recover : public TEnemyAIState {
   public:
     EnemyAIState_EnemyBaseAI_Recover(); /* 0x8019FA18 */
     virtual ~EnemyAIState_EnemyBaseAI_Recover() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EnemyBaseAI *m_ai;
 };
@@ -353,7 +353,7 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
         static EnemyAIState_EnemyBaseAI_WaitFinishDamaged s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetGoHomeState() {
+    static TEnemyAIState *fn_8019BC58() {
         static EnemyAIState_EnemyBaseAI_GoHome s_state;
         return &s_state;
     }
@@ -462,10 +462,10 @@ class EnemyAIState_SoldierCommonAI_WaitAction_Moving : public TEnemyAIState {
   public:
     EnemyAIState_SoldierCommonAI_WaitAction_Moving(); /* 0x8018941C */
     virtual ~EnemyAIState_SoldierCommonAI_WaitAction_Moving() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x801893D0 */
-    virtual void Enter();                   /* 0x80188E10 */
-    virtual void Update();                  /* 0x801887E4 */
-    virtual void Exit();                    /* 0x801887A4 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x801893D0 */
+    virtual void vf_0x10();                   /* 0x80188E10 */
+    virtual void vf_0x14();                  /* 0x801887E4 */
+    virtual void vf_0x18();                    /* 0x801887A4 */
 
     /* 0x4 */ SoldierCommonAI *m_ai;
 };
@@ -474,10 +474,10 @@ class EnemyAIState_SoldierCommonAI_WaitAction_Standing : public TEnemyAIState {
   public:
     EnemyAIState_SoldierCommonAI_WaitAction_Standing(); /* 0x8018948C */
     virtual ~EnemyAIState_SoldierCommonAI_WaitAction_Standing() {}
-    virtual void SetOwner(EnemyBaseAI *ai); /* 0x80189440 */
-    virtual void Enter();                   /* 0x80189240 */
-    virtual void Update();                  /* 0x80188F54 */
-    virtual void Exit();                    /* 0x80188F50 */
+    virtual void vf_0x0C(EnemyBaseAI *ai); /* 0x80189440 */
+    virtual void vf_0x10();                   /* 0x80189240 */
+    virtual void vf_0x14();                  /* 0x80188F54 */
+    virtual void vf_0x18();                    /* 0x80188F50 */
 
     /* 0x4 */ SoldierCommonAI *m_ai;
 };

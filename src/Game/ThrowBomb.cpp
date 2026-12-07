@@ -269,8 +269,8 @@ void fn_804103E8(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration, fl
 /* A blend of from and to along an arc of height up (behaviour inferred). */
 Vec3f fn_800930AC(const Vec3f *from, const Vec3f *to, const Vec3f *up, float t);
 /* The quaternion of Euler angles in the axis order order, and back (behaviours inferred). */
-Quatf fn_804102F4(const Vec3f *angles, int order);
-Vec3f fn_80410204(const Quatf *q, int order);
+UnkQuatf_801B1DD4 fn_804102F4(const Vec3f *angles, int order);
+Vec3f fn_80410204(const UnkQuatf_801B1DD4 *q, int order);
 }
 
 /* vector += value (name inferred; see Bomb.cpp). */
@@ -307,7 +307,7 @@ inline float Span(float length) {
 }
 
 /* The bomb's radius and its gravity (names inferred). */
-static const float s_radius = Span(3.1999998f);
+static const float lbl_805EFC74 = Span(3.1999998f);
 // lbl_805EFC78: gravity
 static const float lbl_805EFC78 = Span(-320.0f);
 
@@ -332,11 +332,11 @@ struct ThrowBombFlags {
 class ThrowBombImpl : public ThrowBomb, public boost::enable_shared_from_this<ThrowBombImpl> {
   public:
     ThrowBombImpl(int kind);
-    virtual void SetMatrix(const Mtx34f &matrix);
-    virtual void Throw(const UnkEffectParam_80194C1C &param);
-    virtual void Remove();
-    virtual void SetAlpha(float alpha);
-    virtual float GetAlpha();
+    virtual void vf_0x08(const Mtx34f &matrix);
+    virtual void vf_0x0C(const UnkEffectParam_80194C1C &param);
+    virtual void vf_0x10();
+    virtual void vf_0x14(float alpha);
+    virtual float vf_0x18();
     virtual ~ThrowBombImpl();
 
     /* Method names are inferred. */
@@ -346,27 +346,27 @@ class ThrowBombImpl : public ThrowBomb, public boost::enable_shared_from_this<Th
     /* The gravity's acceleration. */
     Vec3f fn_8020BA20();
 
-    void Update(float dt);
-    void UpdateColor();
+    void fn_8020C70C(float dt);
+    void fn_8020C59C();
     void SetPosition(const Vec3f &position);
-    void SetRotation(const Vec3f &rotation);
-    void UpdateMatrix(const Vec3f &position, const Vec3f &rotation);
-    const Vec3f &GetPosition();
-    const Vec3f &GetRotation();
+    void fn_8020C530(const Vec3f &rotation);
+    void fn_8020C4A4(const Vec3f &position, const Vec3f &rotation);
+    const Vec3f &fn_8020C18C();
+    const Vec3f &fn_8020C180();
     Vec3f fn_8020C11C();
     void fn_8020C0A0();
-    void LetGo(const Vec3f &velocity);
-    void CheckHit(float dt);
-    void Fly(float dt);
-    void OnCommand(CharCommand &command);
-    void OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args);
+    void fn_8020BEF4(const Vec3f &velocity);
+    void fn_8020BA54(float dt);
+    void fn_8020B868(float dt);
+    void fn_8020B4A0(CharCommand &command);
+    void fn_8020B3C4(PickupCharInfo::SetGrabPositionArgs &args);
     bool fn_8020B37C(float dt);
-    void Init(int kind);
+    void fn_8020B0A8(int kind);
     void fn_8020AAD0();
-    void CreateCollider();
-    void OnAttack(AttackCallbackParam &param);
-    void Explode();
-    void Finish();
+    void fn_8020A1C4();
+    void fn_80209E38(AttackCallbackParam &param);
+    void fn_80209D28();
+    void fn_80209D0C();
 
     /* The hit test's filter (name inferred). */
     static bool fn_8020CBFC(UnkCollisionCandidate_80021934 *candidate);
@@ -423,7 +423,7 @@ class VacuumThrowBomb : public VacuumObject {
     virtual Mtx34f fn_80237EE4();
 
     /* Hands bomb to a new VacuumThrowBomb and starts a task for it. */
-    static void Start(VacuumCommand &command, const boost::weak_ptr<ThrowBombImpl> &bomb);
+    static void fn_80209698(VacuumCommand &command, const boost::weak_ptr<ThrowBombImpl> &bomb);
 
     /* 0x08 */ boost::weak_ptr<ThrowBombImpl> m_bomb;
 };
@@ -496,7 +496,7 @@ ThrowBombImpl::ThrowBombImpl(int kind) : m_task(0), m_hits(0), m_exploded(0), m_
     } else {
         m_explosion = 0;
     }
-    Init(kind);
+    fn_8020B0A8(kind);
 }
 
 ThrowBombImpl::~ThrowBombImpl() {
@@ -513,19 +513,19 @@ ThrowBombImpl::~ThrowBombImpl() {
     }
 }
 
-void ThrowBombImpl::Update(float dt) {
+void ThrowBombImpl::fn_8020C70C(float dt) {
     if (fn_8020B37C(dt)) {
-        Explode();
-        Finish();
+        fn_80209D28();
+        fn_80209D0C();
         return;
     }
-    UpdateColor();
+    fn_8020C59C();
     switch (m_state) {
     case 0:
         return;
     case 1:
-        Fly(dt);
-        UpdateMatrix(m_chara->m_position, m_chara->m_rotation);
+        fn_8020B868(dt);
+        fn_8020C4A4(m_chara->m_position, m_chara->m_rotation);
         break;
     case 2:
         m_timer = 10.0f;
@@ -533,7 +533,7 @@ void ThrowBombImpl::Update(float dt) {
             fn_800091D0(&m_chara->m_position, &m_pickupTo);
             boost::shared_ptr<CharInfo> owner = m_owner.lock();
             if (owner.get() != 0) {
-                owner->PushCommand(new ReadyCommand(m_chara));
+                owner->vf_0x10(new ReadyCommand(m_chara));
             }
             m_state = 3;
         } else {
@@ -542,7 +542,7 @@ void ThrowBombImpl::Update(float dt) {
                         &(const Vec3f &)fn_800930AC(&m_pickupFrom, &m_pickupTo,
                                                     &(const Vec3f &)(m_gravityDir * -100.0f), t));
         }
-        UpdateMatrix(m_chara->m_position, m_chara->m_rotation);
+        fn_8020C4A4(m_chara->m_position, m_chara->m_rotation);
         break;
     case 3:
         m_timer = 10.0f;
@@ -554,7 +554,7 @@ void ThrowBombImpl::Update(float dt) {
     fn_801E413C(m_chara.px, m_chara.px);
 }
 
-void ThrowBombImpl::UpdateColor() {
+void ThrowBombImpl::fn_8020C59C() {
     static const float s_color[4] = {1.0f, 0.0f, 0.0f, 0.2f};
 
     float timer = m_timer;
@@ -583,11 +583,11 @@ void ThrowBombImpl::SetPosition(const Vec3f &position) {
     fn_800091D0(&m_chara->m_position, &position);
 }
 
-void ThrowBombImpl::SetRotation(const Vec3f &rotation) {
+void ThrowBombImpl::fn_8020C530(const Vec3f &rotation) {
     CopyRotation(m_chara->m_rotation, rotation);
 }
 
-void ThrowBombImpl::UpdateMatrix(const Vec3f &position, const Vec3f &rotation) {
+void ThrowBombImpl::fn_8020C4A4(const Vec3f &position, const Vec3f &rotation) {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -595,7 +595,7 @@ void ThrowBombImpl::UpdateMatrix(const Vec3f &position, const Vec3f &rotation) {
     fn_8040B848(&matrix, rotation.y);
     fn_8040B884(&matrix, rotation.x);
     fn_8040B80C(&matrix, rotation.z);
-    SetMatrix(matrix);
+    vf_0x08(matrix);
 }
 
 /* The effects of the bomb's explosion by stage group, and the model frame it follows (names
@@ -605,13 +605,13 @@ struct ThrowBombEffect {
     s32 m_frame;
 };
 
-static const ThrowBombEffect s_effects[3] = {
+static const ThrowBombEffect lbl_804EDC38[3] = {
     {0x20D, 2000},
     {0x20A, 3000},
     {4, -1},
 };
 
-void ThrowBombImpl::SetMatrix(const Mtx34f &matrix) {
+void ThrowBombImpl::vf_0x08(const Mtx34f &matrix) {
     if (m_model.m_frameCount > 0) {
         RwFrame *frame = fn_801A3750(&m_model);
         if (frame != 0) {
@@ -641,9 +641,9 @@ void ThrowBombImpl::SetMatrix(const Mtx34f &matrix) {
         return;
     }
     if (boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock()) {
-        if (s_effects[GetStageGroup(lbl_8057D6A0.m_stageId)].m_frame >= 0) {
+        if (lbl_804EDC38[GetStageGroup(lbl_8057D6A0.m_stageId)].m_frame >= 0) {
             RwFrame *frame =
-                fn_801A3704(&m_model, s_effects[GetStageGroup(lbl_8057D6A0.m_stageId)].m_frame);
+                fn_801A3704(&m_model, lbl_804EDC38[GetStageGroup(lbl_8057D6A0.m_stageId)].m_frame);
             if (frame != 0) {
                 RwMatrix *frameMatrix = &frame->modelling;
                 if (frameMatrix != 0) {
@@ -661,11 +661,11 @@ void ThrowBombImpl::SetMatrix(const Mtx34f &matrix) {
     }
 }
 
-const Vec3f &ThrowBombImpl::GetPosition() {
+const Vec3f &ThrowBombImpl::fn_8020C18C() {
     return m_chara->m_position;
 }
 
-const Vec3f &ThrowBombImpl::GetRotation() {
+const Vec3f &ThrowBombImpl::fn_8020C180() {
     return m_chara->m_rotation;
 }
 
@@ -681,21 +681,21 @@ void ThrowBombImpl::fn_8020C0A0() {
         m_hits = 0;
     }
     UnkSphere_80021C04 sphere;
-    fn_80021C04(&sphere, &m_chara.px->m_position, s_radius);
+    fn_80021C04(&sphere, &m_chara.px->m_position, lbl_805EFC74);
     m_hits = fn_80021CA4(fn_80020D40(), &sphere, 2, 1, fn_8020CBFC, m_collider.px, 0);
 }
 
-void ThrowBombImpl::Throw(const UnkEffectParam_80194C1C &param) {
+void ThrowBombImpl::vf_0x0C(const UnkEffectParam_80194C1C &param) {
     Mtx34f matrix;
 
     fn_8040B6F8(&matrix);
     fn_8040B59C(&matrix, &param.m_position);
-    SetMatrix(matrix);
+    vf_0x08(matrix);
     fn_800091D0(&m_chara->m_position, &param.m_position);
     fn_800091D0(&m_chara->field_0x18, &param.m_velocity);
     m_timer = param.m_scale;
     m_power = param.field_0x1C;
-    CreateCollider();
+    fn_8020A1C4();
     if (param.m_flag) {
         m_armed = 1;
     }
@@ -705,31 +705,31 @@ void ThrowBombImpl::Throw(const UnkEffectParam_80194C1C &param) {
     AssignVector(m_spin, fn_8020C11C());
 }
 
-void ThrowBombImpl::Remove() {
-    Finish();
+void ThrowBombImpl::vf_0x10() {
+    fn_80209D0C();
 }
 
-void ThrowBombImpl::SetAlpha(float alpha) {
+void ThrowBombImpl::vf_0x14(float alpha) {
     m_alpha = alpha;
 }
 
-float ThrowBombImpl::GetAlpha() {
+float ThrowBombImpl::vf_0x18() {
     return m_alpha;
 }
 
-void ThrowBombImpl::LetGo(const Vec3f &velocity) {
+void ThrowBombImpl::fn_8020BEF4(const Vec3f &velocity) {
     fn_800091D0(&m_chara->field_0x18, &velocity);
     AssignVector(m_spin, fn_8020C11C());
     m_armed = 1;
-    m_collider->TurnOn(-1);
+    m_collider->vf_0x0C(-1);
     m_chara->m_target->TurnOn();
     fn_8020C0A0();
     m_state = 1;
 }
 
-void ThrowBombImpl::CheckHit(float dt) {
+void ThrowBombImpl::fn_8020BA54(float dt) {
     UnkSphere_80021C04 sphere;
-    fn_80021C04(&sphere, &m_lastPosition, s_radius);
+    fn_80021C04(&sphere, &m_lastPosition, lbl_805EFC74);
     Vec3f move;
     fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_chara->m_position,
                                                                          &m_lastPosition));
@@ -817,22 +817,22 @@ Vec3f ThrowBombImpl::fn_8020BA20() {
     return m_gravityDir * m_gravity;
 }
 
-void ThrowBombImpl::Fly(float dt) {
+void ThrowBombImpl::fn_8020B868(float dt) {
     AddVector(m_chara->field_0x24, fn_8020BA20());
     fn_800091D0(&m_lastPosition, &m_chara->m_position);
     fn_804103E8(&m_chara->m_position, &m_chara->field_0x18, &m_chara->field_0x24, 1.0f, dt);
     fn_8040CE38(&m_spin, 0.98f);
-    Quatf rotation(fn_804102F4(&m_chara->m_rotation, 2));
-    Quatf spin(m_spin.x, m_spin.y, m_spin.z, 0.0f);
-    fn_8040CAB4(&rotation, &(const Quatf &)(spin * rotation * 0.5f * dt));
+    UnkQuatf_801B1DD4 rotation(fn_804102F4(&m_chara->m_rotation, 2));
+    UnkQuatf_801B1DD4 spin(m_spin.x, m_spin.y, m_spin.z, 0.0f);
+    fn_8040CAB4(&rotation, &(const UnkQuatf_801B1DD4 &)(spin * rotation * 0.5f * dt));
     fn_8040C958(&rotation);
     CopyRotation(m_chara->m_rotation, fn_80410204(&rotation, 2));
     m_hitFlags.Clear();
-    CheckHit(dt);
+    fn_8020BA54(dt);
     fn_8040CE60(&m_chara.px->field_0x24);
 }
 
-void ThrowBombImpl::OnCommand(CharCommand &command) {
+void ThrowBombImpl::fn_8020B4A0(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x11:
         if (m_state == 1) {
@@ -844,10 +844,10 @@ void ThrowBombImpl::OnCommand(CharCommand &command) {
             fn_800091D0(&m_pickupFrom, &m_chara->m_position);
             fn_800091D0(&m_pickupTo,
                         &(const Vec3f &)fn_8040CDD0(&pickup.field_0x14,
-                                                    &(const Vec3f &)fn_8040CDA8(&pickup.field_0x2C, s_radius)));
+                                                    &(const Vec3f &)fn_8040CDA8(&pickup.field_0x2C, lbl_805EFC74)));
             m_owner = pickup.m_character;
             m_chara->m_target->TurnOff();
-            m_collider->TurnOff(-1);
+            m_collider->vf_0x10(-1);
             m_state = 2;
         }
         break;
@@ -859,7 +859,7 @@ void ThrowBombImpl::OnCommand(CharCommand &command) {
             Vec3f offset(0.0f, fn_8005AE20(10.0f), fn_8005AE20(-20.0f));
             fn_800091D0(&m_chara->field_0x18, &(const Vec3f &)fn_8040B618(&m_handMatrix, &offset));
             AssignVector(m_spin, fn_8020C11C());
-            m_collider->TurnOn(-1);
+            m_collider->vf_0x0C(-1);
             m_armed = 1;
             fn_8020C0A0();
             m_state = 1;
@@ -874,7 +874,7 @@ void ThrowBombImpl::OnCommand(CharCommand &command) {
             Vec3f offset(0.0f, fn_8005AE20(10.0f), fn_8005AE20(0.0f));
             fn_800091D0(&m_chara->field_0x18, &(const Vec3f &)fn_8040B618(&m_handMatrix, &offset));
             AssignVector(m_spin, fn_8020C11C());
-            m_collider->TurnOn(-1);
+            m_collider->vf_0x0C(-1);
             m_chara->m_target->TurnOn();
             fn_8020C0A0();
             m_state = 1;
@@ -882,9 +882,9 @@ void ThrowBombImpl::OnCommand(CharCommand &command) {
         break;
     case 0x14:
         if (m_state == 1) {
-            VacuumThrowBomb::Start(static_cast<VacuumCommand &>(command), shared_from_this());
+            VacuumThrowBomb::fn_80209698(static_cast<VacuumCommand &>(command), shared_from_this());
             m_chara->m_target->TurnOff();
-            m_collider->TurnOff(-1);
+            m_collider->vf_0x10(-1);
             m_state = 4;
         }
         break;
@@ -892,9 +892,9 @@ void ThrowBombImpl::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void ThrowBombImpl::OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args) {
+void ThrowBombImpl::fn_8020B3C4(PickupCharInfo::SetGrabPositionArgs &args) {
     fn_8040C148(&m_handMatrix, args.m_matrix);
-    fn_8040B52C(&m_handMatrix, 0.0f, s_radius, 0.0f);
+    fn_8040B52C(&m_handMatrix, 0.0f, lbl_805EFC74, 0.0f);
     if (m_state == 3) {
         fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_800496F8(&m_handMatrix));
         Mtx34f matrix;
@@ -903,7 +903,7 @@ void ThrowBombImpl::OnSetGrabPosition(PickupCharInfo::SetGrabPositionArgs &args)
         fn_8040B884(&matrix, m_chara.px->m_rotation.x);
         fn_8040B80C(&matrix, m_chara.px->m_rotation.z);
         fn_8040C148(&matrix, &(const Mtx34f &)fn_8001E044(&m_handMatrix, &matrix));
-        SetMatrix(matrix);
+        vf_0x08(matrix);
     }
 }
 
@@ -917,7 +917,7 @@ bool ThrowBombImpl::fn_8020B37C(float dt) {
     return false;
 }
 
-void ThrowBombImpl::Init(int kind) {
+void ThrowBombImpl::fn_8020B0A8(int kind) {
     switch (kind) {
     case 0: {
         static const s32 s_data[2] = {0x7FFFF, 0x807D0};
@@ -930,12 +930,12 @@ void ThrowBombImpl::Init(int kind) {
     case 1:
         fn_801A3CA4(&m_model, 0x14, 3, 0);
         if (GetStageGroup(lbl_8057D6A0.m_stageId) != -1) {
-            m_effect = fn_801D2BB0(0, s_effects[GetStageGroup(lbl_8057D6A0.m_stageId)].m_effect, 0);
+            m_effect = fn_801D2BB0(0, lbl_804EDC38[GetStageGroup(lbl_8057D6A0.m_stageId)].m_effect, 0);
         }
         break;
     case 2:
         if (GetStageGroup(lbl_8057D6A0.m_stageId) != -1) {
-            m_effect = fn_801D2BB0(3, s_effects[GetStageGroup(lbl_8057D6A0.m_stageId)].m_effect, 0);
+            m_effect = fn_801D2BB0(3, lbl_804EDC38[GetStageGroup(lbl_8057D6A0.m_stageId)].m_effect, 0);
         }
         break;
     }
@@ -946,45 +946,45 @@ void ThrowBombImpl::fn_8020AAD0() {
     m_chara = boost::shared_ptr<PickupCharInfo>(new PickupCharInfo(0x98));
     fn_800729B0(&m_chara.px->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ThrowBombImpl::OnCommand, this, _1)));
+                    boost::bind(&ThrowBombImpl::fn_8020B4A0, this, _1)));
     fn_801E4160(m_chara.px, m_chara, 0, 30.0f);
     fn_801DC984(m_chara.px, "ThrowBomb");
     m_chara->fn_8007876C(4);
     m_chara.px->field_0x30 = 2;
     m_chara.px->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
-        boost::bind(&ThrowBombImpl::OnSetGrabPosition, this, _1));
+        boost::bind(&ThrowBombImpl::fn_8020B3C4, this, _1));
     u32 flags = m_chara.px->m_target.px->m_flags;
     m_chara->m_target->SetFlags(flags | 0x80);
     m_chara->m_target->TurnOff();
 }
 
-void ThrowBombImpl::CreateCollider() {
-    m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x80, 7, 0, &lbl_805E07A0, s_radius);
+void ThrowBombImpl::fn_8020A1C4() {
+    m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x80, 7, 0, &lbl_805E07A0, lbl_805EFC74);
     if (m_collider.px != 0) {
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&ThrowBombImpl::OnAttack, this, _1));
+                AttackCallback(boost::bind(&ThrowBombImpl::fn_80209E38, this, _1));
         }
     }
 }
 
-void ThrowBombImpl::OnAttack(AttackCallbackParam &param) {
+void ThrowBombImpl::fn_80209E38(AttackCallbackParam &param) {
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
             if (collision->m_flags & 0x200) {
                 param.m_result = 3;
-                Explode();
-                Finish();
+                fn_80209D28();
+                fn_80209D0C();
             }
         }
     }
     param.m_result = 5;
 }
 
-void ThrowBombImpl::Explode() {
+void ThrowBombImpl::fn_80209D28() {
     if (!m_exploded) {
         m_exploded = 1;
         if (!m_owner.expired()) {
@@ -1001,7 +1001,7 @@ void ThrowBombImpl::Explode() {
     }
 }
 
-void ThrowBombImpl::Finish() {
+void ThrowBombImpl::fn_80209D0C() {
     if (m_task != 0) {
         m_task->m_flags |= 1;
     }
@@ -1023,7 +1023,7 @@ ThrowBombTask::~ThrowBombTask() {
 }
 
 void ThrowBombTask::Tick(float dt) {
-    m_bomb.px->Update(dt);
+    m_bomb.px->fn_8020C70C(dt);
 }
 
 /* The deleters the shared_ptr constructors below copy. GC/2.7 lays the compiler's own copies out in
@@ -1050,7 +1050,7 @@ inline shared_ptr<VacuumObject>::shared_ptr(VacuumThrowBomb *p) : px(p), pn(p, l
 
 extern "C" void fn_80209B58(Task *layer, int kind, const UnkEffectParam_80194C1C &param) {
     boost::shared_ptr<ThrowBombImpl> bomb = boost::shared_ptr<ThrowBombImpl>(new ThrowBombImpl(kind));
-    bomb->Throw(param);
+    bomb->vf_0x0C(param);
     new ThrowBombTask(layer, bomb);
 }
 
@@ -1060,11 +1060,11 @@ extern "C" boost::weak_ptr<ThrowBomb> fn_80209908(Task *layer, int kind) {
     return bomb;
 }
 
-void VacuumThrowBomb::Start(VacuumCommand &command, const boost::weak_ptr<ThrowBombImpl> &bomb) {
+void VacuumThrowBomb::fn_80209698(VacuumCommand &command, const boost::weak_ptr<ThrowBombImpl> &bomb) {
     boost::shared_ptr<VacuumObject> object =
         boost::shared_ptr<VacuumObject>(new VacuumThrowBomb(command, bomb));
-    object->fn_802382E0(bomb.lock()->GetPosition());
-    object->fn_80238268(bomb.lock()->GetRotation());
+    object->fn_802382E0(bomb.lock()->fn_8020C18C());
+    object->fn_80238268(bomb.lock()->fn_8020C180());
     new VacuumObjectTask(object);
 }
 
@@ -1079,28 +1079,28 @@ void VacuumThrowBomb::Tick(float dt) {
     VacuumObject::Tick(dt);
     if (boost::shared_ptr<ThrowBombImpl> bomb = m_bomb.lock()) {
         bomb->SetPosition(fn_802382B0(this));
-        bomb->SetRotation(fn_80238248(this));
-        bomb->UpdateMatrix(fn_802382B0(this), fn_80238248(this));
+        bomb->fn_8020C530(fn_80238248(this));
+        bomb->fn_8020C4A4(fn_802382B0(this), fn_80238248(this));
     }
 }
 
 void VacuumThrowBomb::fn_80238184(const Vec3f &velocity) {
-    fn_80014E1C(GetFlags(), 1);
+    fn_80014E1C(fn_802380B8(), 1);
     if (boost::shared_ptr<ThrowBombImpl> bomb = m_bomb.lock()) {
-        bomb->LetGo(velocity);
+        bomb->fn_8020BEF4(velocity);
     }
 }
 
 void VacuumThrowBomb::fn_80238180() {
     if (boost::shared_ptr<ThrowBombImpl> bomb = m_bomb.lock()) {
-        bomb->Remove();
+        bomb->vf_0x10();
     }
 }
 
 Mtx34f VacuumThrowBomb::fn_80237EE4() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &(const Mtx34f &)CalcMatrix());
-    Vec3f offset(0.0f, 0.0f, s_radius);
+    Vec3f offset(0.0f, 0.0f, lbl_805EFC74);
     fn_8040B59C(&matrix, &offset);
     return ((MatrixCopyFn)fn_8040C148)(&matrix);
 }

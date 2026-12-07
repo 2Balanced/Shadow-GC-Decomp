@@ -60,7 +60,7 @@ void ServerGC::fn_8034F01C(float level, float extra) {
     }
 }
 
-void ServerGC::Stop() {
+void ServerGC::vf_0x14() {
     fn_8006127C(&m_flags, 0);
     fn_80014E1C(&m_flags, 1);
     fn_8006127C(&m_flags, 3);
@@ -68,7 +68,7 @@ void ServerGC::Stop() {
     m_pulse = m_level = 0.0f;
 }
 
-void ServerGC::Update(float dt) {
+void ServerGC::vf_0x0C(float dt) {
     s32 index = m_pad;
     UnkPads_80051734 *pads = fn_80051734();
     UnkPad_8040DB6C *pad = pads->m_pads[index];

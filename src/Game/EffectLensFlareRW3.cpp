@@ -146,10 +146,10 @@ class UnkLensFlare_80431FDC {
             delete[] m_textures;
         }
     }
-    void Draw(u8 group);
+    void fn_80430DE8(u8 group);
     void fn_80431310();
     void fn_80431D18(RwTexDictionary *dict, UnkLensFlarePart_8053C9C0 *parts, int count);
-    UnkLensFlareParam_8043232C GetParam();
+    UnkLensFlareParam_8043232C fn_80431F38();
     void SetParam(const UnkLensFlareParam_8043232C &param);
     void SetParam(const UnkLensFlareParam_8043232C *param);
 
@@ -211,7 +211,7 @@ void fn_8043224C(EffectManagerRW3 *manager) {
 
 void fn_80432220(EffectManagerRW3 *manager, u8 group) {
     if (View(manager)->lensFlare) {
-        View(manager)->lensFlare->Draw(group);
+        View(manager)->lensFlare->fn_80430DE8(group);
     }
 }
 
@@ -223,7 +223,7 @@ void fn_804321F4(EffectManagerRW3 *manager, const UnkLensFlareParam_8043232C &pa
 
 UnkLensFlareParam_8043232C fn_80432174(EffectManagerRW3 *manager) {
     if (View(manager)->lensFlare) {
-        return View(manager)->lensFlare->GetParam();
+        return View(manager)->lensFlare->fn_80431F38();
     }
     UnkLensFlareParam_8043232C param;
     return param;
@@ -292,7 +292,7 @@ void UnkLensFlare_80431FDC::SetParam(const UnkLensFlareParam_8043232C &param) {
     m_param = param;
 }
 
-UnkLensFlareParam_8043232C UnkLensFlare_80431FDC::GetParam() {
+UnkLensFlareParam_8043232C UnkLensFlare_80431FDC::fn_80431F38() {
     return m_param;
 }
 
@@ -475,7 +475,7 @@ void UnkLensFlare_80431FDC::fn_80431310() {
     m_quad[3].y = height;
 }
 
-void UnkLensFlare_80431FDC::Draw(u8 group) {
+void UnkLensFlare_80431FDC::fn_80430DE8(u8 group) {
     EffectSystemRW3 *system = dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0());
     if (!system) {
         return;
@@ -596,8 +596,8 @@ EffectLensFlareRW3::EffectLensFlareRW3(UnkEffectDesc_801D0AFC *desc, EffectLaunc
 
 EffectLensFlareRW3::~EffectLensFlareRW3() {}
 
-void EffectLensFlareRW3::Update(float dt) {
-    EffectLensFlare::Update(dt);
+void EffectLensFlareRW3::vf_0x0C(float dt) {
+    EffectLensFlare::vf_0x0C(dt);
     if (!(m_flags & 1)) {
         return;
     }

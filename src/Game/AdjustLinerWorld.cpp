@@ -28,9 +28,9 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 AdjustLinerWorld::~AdjustLinerWorld() {}
 
-void AdjustLinerWorld::Start(const UnkCameraState_8000AA70 *from, CameraMode *mode) {}
+void AdjustLinerWorld::vf_0x0C(const UnkCameraState_8000AA70 *from, CameraMode *mode) {}
 
-void AdjustLinerWorld::UpdateEye(CameraMode *mode, float dt) {
+void AdjustLinerWorld::vf_0x10(CameraMode *mode, float dt) {
     const Vec3f *fromEye = &m_from.m_eye;
     const Vec3f *fromTarget = &m_from.m_target;
     float to = fn_8000A610(mode).z;
@@ -47,10 +47,10 @@ void AdjustLinerWorld::UpdateEye(CameraMode *mode, float dt) {
                 &(const Vec3f &)fn_8040CDD0(&target, fromTarget), fov);
 }
 
-CameraAdjust *AdjustLinerWorld::Create(const UnkCameraBlend_8000B2C0 &blend) {
+CameraAdjust *AdjustLinerWorld::fn_801CFB30(const UnkCameraBlend_8000B2C0 &blend) {
     return new AdjustLinerWorld(blend);
 }
 
-s32 AdjustLinerWorld::GetType() {
+s32 AdjustLinerWorld::vf_0x08() {
     return 1;
 }

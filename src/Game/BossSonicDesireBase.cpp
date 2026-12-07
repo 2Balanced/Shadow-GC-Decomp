@@ -17,7 +17,7 @@ BossSonicDesireBase::BossSonicDesireBase(const boost::shared_ptr<BossSonicWork> 
 
 BossSonicDesireBase::~BossSonicDesireBase() {}
 
-void BossSonicDesireBase::Begin() {}
+void BossSonicDesireBase::vf_0x10() {}
 
 } // namespace Desire
 } // namespace BossSonic

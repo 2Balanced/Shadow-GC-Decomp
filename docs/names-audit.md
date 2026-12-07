@@ -39,8 +39,8 @@ audit, would show here). Findings:
 | 1 | `__RTTI__19TPjsEventActionData` at 0x805E6814 and `__RTTI__4Task` at 0x805E681C | the record at 0x805E6814 points to the string `Task` (0x805F4C40), the one at 0x805E681C to `TPjsEventActionData` (0x804C3740) | Game/PjsEventActionScene (Matching) | labels swapped in symbols.txt; **applied by the plan** (the unit stays Matching, DOL OK) |
 | 2 | `RwTexDictionary_80430DE8` | `RwTexDictionary` (RTTI 0x804ABBE8 `RwTexDictionary *`, 0x804ABC74 `TOneFileAsync<RwTexDictionary>`) | src/Game/EffectLensFlareRW3.cpp; `SetParts__21UnkLensFlare_80431FDCFP24RwTexDictionary_80430DE8...` at 0x80431D18 | `python tools/rename_class.py RwTexDictionary_80430DE8 RwTexDictionary`; **applied by the plan** |
 | 3 | `Chao::CSD::RwTexDictionary` | global `RwTexDictionary` (same RTTI strings) | include/Game/CsdRW.h (declared inside `namespace Chao::CSD`), `__ct__Q34Chao3CSD12CRasterArrayFPQ34Chao3CSD15RwTexDictionary` at 0x80363AB4 | manual: declare `struct RwTexDictionary;` at global scope in CsdRW.h and drop the `Chao::CSD::` qualifier at its uses (rename_class cannot move a type out of a namespace); re-pair 0x80363AB4. Not applied |
-| 4 | global `CollisionResultList` | `SonicteamUSA::System::Collision::CollisionResultList` (RTTI 0x804B6C90, 0x804B6E98) | `PushOut__FP11SweepVectorP19CollisionResultList` at 0x8026EF38; global declarations in src/Game/CameraModeGeneral.cpp, CharaColliBase.cpp, CharaColliManager.cpp, CollisionResult.cpp, EggMecaCtrlUnit.cpp, FleetHolder.cpp, MeteorsHolder.cpp, PJSCameraCollisionQuery.cpp, PlayerCharaColliImpl.cpp, StageCameraPostProcess.cpp | manual: wrap each declaration in `namespace SonicteamUSA { namespace System { namespace Collision {` (the class already has that name in other units). `rename_class.py CollisionResultList SonicteamUSA::System::Collision::CollisionResultList` would double the qualifier where it is already written out, so it must be done per file. Not applied |
-| 5 | owner `Enemy` of `vf_0x0C__5EnemyFv` (0x8019AD0C) and `vf_0x10__5EnemyFv` (0x8019ABF4) | these two virtuals sit in the vtables of 23 RTTI classes that do not derive from `Enemy` (e.g. `BkChaos::BkChaos`, vtable 0x80556F84, whose RTTI bases are `EnemySetFunc`...`EnemyStatusObjBase`): they belong to a base those classes share with `Enemy` | Game/Enemy* units | owner class to be corrected when the slot is matched (names are `vf_` placeholders already). Not applied |
+| 4 | global `CollisionResultList` | `SonicteamUSA::System::Collision::CollisionResultList` (RTTI 0x804B6C90, 0x804B6E98) | `PushOut__FP11SweepVectorP19CollisionResultList` at 0x8026EF38; global declarations in src/Game/CameraModeGeneral.cpp, CharaColliBase.cpp, CharaColliManager.cpp, CollisionResult.cpp, EggMecaCtrlUnit.cpp, FleetHolder.cpp, MeteorsHolder.cpp, PJSCameraCollisionQuery.cpp, PlayerCharaColliImpl.cpp, StageCameraPostProcess.cpp | done in wave 55: include/Game/CollisionResultList.h declares it once inside the namespace; CharaColliBase, EggMecaCtrlUnit, PlayerCharaColliImpl, TVehicleCarMove, VehicleColliMove and VehicleSweep include it and use it by a using-declaration, SweepMove wraps its own definition in the namespace; 0x8026EF38 and 0x8026F0BC re-mangled with the qualified name. **Applied** |
+| 5 | owner `Enemy` of `vf_0x0C__5EnemyFv` (0x8019AD0C) and `vf_0x10__5EnemyFv` (0x8019ABF4) | not a mismatch: the catalog cut RTTI base lists at 16 entries. With the limit at 64 (tools/class_catalog.py, wave 55) `Enemy` is in the base list of all 50 RTTI classes whose vtables hold these two slots (`BkChaos::BkChaos` lists 22 bases, `Enemy` among them) | Game/Enemy* units | none (owner `Enemy` is right) |
 
 Not mismatches (checked): `RwRaster_8042E208` is RenderWare's `RwRaster` (a library name; no RTTI); the
 placeholders `UnkEnemyShield_801A7E1C`, `UnkEffectSystem_801D167C`, `UnkTargetList_80224850`,
@@ -6298,7 +6298,8 @@ Class names in symbols.txt that no RTTI string (and no library header) names, wi
 whose mangled name contains them. Most are non-polymorphic types (no vtable, so no RTTI exists to name
 them) and some are project vocabulary the briefs use (`Vec3f`, `Mtx34f`, `Vector3`, `PooledList`).
 Under the ruling they would become `Unk<Kind>_<address>` with `tools/rename_class.py`; the plan does not
-touch them (no single address names a type, and the owner should choose the address and kind).
+touch them (no single address names a type, and the owner should choose the address and kind). Plan 2 (wave 55)
+renames 270 of them; see [Plan 2](#plan-2-wave-55-members-virtual-slots-statics-and-type-names).
 
 | Type | Symbols | First address | Declared in |
 |---|---:|---|---|
@@ -6713,6 +6714,2151 @@ touch them (no single address names a type, and the owner should choose the addr
 | `std::__tree_end_node_csdmNode` | 1 | 0x8036BC58 | `src/Game/csdmNode.cpp` |
 | `std::__tree_end_node_csdmScene` | 1 | 0x803684CC | `src/Game/csdmScene.cpp` |
 
+## Plan 2 (wave 55): members, virtual slots, statics and type names
+
+`python tools/apply_names_plan2.py` applies the rest of the [Invented names](#invented-names) under the
+owner rulings of wave 55. A non-virtual member becomes `fn_<address>` inside its own class only; a file
+static becomes `fn_`/`lbl_<address>` in its own unit only (the same name in other units stays theirs); a
+virtual gets one name per vtable slot, `vf_0x<offset>` of the root class of the slot, wherever no
+override has a game-evidenced name; an invented class name becomes `Unk<Kind>_<address>` (the last word
+of the old name, the address of the first symbol that names it). The script compiles every unit before
+and after in a scratch copy (build/names_plan2), compares each object modulo the renames (sections other
+than extab, symbols, relocations) and keeps back any rename that changes an object or does not compile,
+until a round is clean; only then does it write src/, include/, symbols.txt, configure.py and config.yml.
+Rows are looked up by address, so a row already done or renamed meanwhile is skipped.
+
+Applied in worktree wt55/N2 on main as of this wave: 5407 of the 6542 planned member/static rows and all
+270 type renames (1117 source files, 7067 symbols.txt names). `ninja` ended with `main.dol: OK` before
+and after, every unit's report.json measures and the `tools/unitstatus.py -a` output were identical,
+and a second run renamed nothing.
+
+| Kind | Applied |
+|---|---:|
+| non-virtual member -> `fn_<address>` (own class only) | 2792 |
+| virtual -> `vf_0x<offset>` of the slot root (one name per slot) | 1727 |
+| static data member -> `lbl_<address>` (own class only) | 334 |
+| file static -> `fn_`/`lbl_<address>` (own unit only) | 350 |
+| namespace member -> `fn_`/`lbl_<address>` | 195 |
+| global -> `fn_`/`lbl_<address>` | 9 |
+| **members/statics** | **5407** |
+| invented class name -> `Unk<Kind>_<address>` | 270 |
+
+Findings #4 and #5 of [RTTI names that differ](#rtti-names-that-differ-from-the-projects) are settled:
+#4 is applied (include/Game/CollisionResultList.h declares the class once in its namespace, the seven
+units that declared a global `CollisionResultList` use it, and 0x8026EF38 and 0x8026F0BC are
+re-mangled); #5 is not a mismatch: `tools/class_catalog.py` read at most 16 RTTI bases, and with 64
+`Enemy` is a base of all 50 classes whose vtables hold the two slots (`BkChaos::BkChaos` has 22 bases).
+
+### Left by plan 2, and why
+
+Not planned (721): no single placeholder per address fits, or the name is a library's:
+
+| Reason | Symbols |
+|---|---:|
+| library name (declared in the vendored library headers) | 245 |
+| member of a class template: one source name for every instance | 234 |
+| virtual overriding slots of several hierarchies (one slot, two roots) | 222 |
+| function template instance | 20 |
+
+Planned but kept back by the compile check (1135):
+
+| Reason | Symbols |
+|---|---:|
+| two hierarchies meet: the slot placeholder already names another slot of a class in the family | 876 |
+| virtual in the source, but no vtable slot is known for it | 63 |
+| old and new name both in objects (the name is shared with another class or unit) | 53 |
+| same name as a static or member the compile check kept in another class or unit (kept together) | 42 |
+| a call resolves through another class (a base, an inline or a template) whose name stays | 37 |
+| the object would change (overload order or vtable layout) | 22 |
+| a source file defines it in a form the rename cannot follow (macro or out-of-class) | 15 |
+| symbol only: no class of that name in the source | 14 |
+| the placeholder would redeclare a member of the same class | 12 |
+| an overload set would no longer resolve | 1 |
+
+Where two hierarchies meet in one class its names stay. Not planned for that reason: 188 virtuals of the
+boss control units (one slot reached from the `*CtrlUnit*` classes and `MotionCallbackContainer`) and
+the virtuals of `Mission::CountMission`, `Mission::EnemyMission`, `Mission::RingMission` and
+`Mission::TimerMission` (their slots are `Mission::Mission` slots at other offsets). Kept back by the
+run for the same reason (the slot placeholder is already the name of another slot in the class): `BkChaos::BkChaos`, `BkChaos::BkChaosTask`, `BkGiant::BkGiant`, `BkGiant::BkGiantTask`, `BkNinja::BkNinja`, `BkNinja::BkNinjaTask`, `BkSoldier`, `BkSoldierBase`, `BkWingLarge`, `BkWingLargeAirCutter`, `BkWingLargeBase`, `BkWingSmall`, `BkWingSmallBase`, `BkWorm`, `BkWormBase`, `BlackBull0412ModeCtrlUnit_ATK_CHARGE`, `Chao::CSD::CScene`, `DevilDoomCtrlUnit_WingControl`, `EggPawn`, `EggPawnBase`, `EggPierrot::EggPierrot`, `EggPierrot::EggPierrotTask`, `EggShadowAndroid::EggShadowAndroidTask`, `EnemyFlyerCommon`, `EnemyTemplate`, `EnemyWalkerCommon`, `FlyerCommonBase`, `GunBeetle`, `GunBigfoot::GunBigfoot`, `GunBigfoot::GunBigfootTask`, `GunRobot`, `GunRobotTask`, `GunSoldier::GunSoldier`, `GunSoldier::GunSoldierBase`, `Player::Control::Bukuu`, `Player::Control::UserInput`, `SoldierCommonBase`, `TBlockManage`.
+
+The classes and symbols the compile check keeps back (the script's seed plus what the run found):
+
+| Class::member or symbol | First compile error or object difference |
+|---|---|
+| `Balloon::VacuumBalloon::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `BkChaos::BkChaos::vfStat_0x98` | old and new name both in objects (src/Game/BkChaos.cpp / src/Game/BkChaos.cpp) |
+| `BkGiant::BkGiant::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `BkNinja::BkNinja::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `BkSoldierBase::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `BkWormBase::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `Boss::Diablon::Behavior::Beam::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Boss::Diablon::Behavior::Bomb::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Boss::Diablon::Behavior::Event::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Boss::Diablon::Behavior::Idle::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Boss::Diablon::Behavior::Move::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Boss::Diablon::Behavior::Wipe::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `CEnemyVacuumObject::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Chao::CSD::CMemoryAlloc::Alloc` | a use is named vf_0x14 where the declaration kept Alloc (include/Game/CsdRCPtr.h:87) |
+| `Chao::CSD::CMemoryAlloc::Free` | a use is named vf_0x18 where the declaration kept Free (include/Game/CsdRCPtr.h:93) |
+| `Effect::PJS::EffectManagerPJS::CreateElement` | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| `Effect::RW3::EffectManagerRW3::CreateElement` | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| `Effect::System::EffectManager::CreateElement` | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| `Effect::System::EffectManager::Launch` | object of src/Game/EffectManagerPJS.cpp differs |
+| `EggPawnBase::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `EggPierrot::EggPierrot::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `Enemy::GetRotation` | a use is named fn_8017C684 where the declaration kept GetRotation (src/Game/GunSoldier.cpp:452) |
+| `EnemyBaseAI::GetCautionState` | a use is named fn_8019D328 where the declaration kept GetCautionState (src/Game/BkChaosAI.cpp:210) |
+| `EnemyBaseAI::GetWaitState` | a use is named fn_8019D178 where the declaration kept GetWaitState (src/Game/BkChaosAI.cpp:191) |
+| `EnemyMotionSequenceModule::Reset` | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| `EnemyStatFunc::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `EnemyStatusCommon::vfStat_0x78` | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| `EnemyStatusCommon::vfStat_0x98` | old and new name both in objects (src/Game/BkChaos.cpp / src/Game/BkChaos.cpp) |
+| `EnemyStatusCommon::vfStat_0x9C` | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| `EnemyStatusCommon::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `GunBeetleBase::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `GunBigfoot::GunBigfoot::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `GunRobot::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `GunSoldier::GunSoldierBase::vfStat_0xA0` | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| `ResourceOneFile::GetData` | object of src/Game/ResourceOneFile.cpp differs |
+| `ResourceOneFile::GetHierarchy` | object of src/Game/ResourceOneFile.cpp differs |
+| `ResourceOneFile::GetMotion` | object of src/Game/ResourceOneFile.cpp differs |
+| `ResourceOneFile::GetSize` | object of src/Game/ResourceOneFile.cpp differs |
+| `ResourceOneFileReq::GetData` | object of src/Game/ResourceOneFileReq.cpp differs |
+| `ResourceOneFileReq::GetHierarchy` | object of src/Game/ResourceOneFileReq.cpp differs |
+| `ResourceOneFileReq::GetMotion` | object of src/Game/ResourceOneFileReq.cpp differs |
+| `ResourceOneFileReq::GetSize` | object of src/Game/ResourceOneFileReq.cpp differs |
+| `SetItem::VacuumItemBox::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Sonicteam::System::Heap::Allocate` | object of src/Game/SonicteamHeap.cpp differs |
+| `Sonicteam::System::Heap::Free` | a use is named vf_0x18 where the declaration kept Free (include/Game/CsdRCPtr.h:93) |
+| `Sonicteam::System::Peripheral::Pad2Keyboard::Key::SetKey` | old and new name both in objects (src/Game/GamePeripheralTask.cpp / src/Game/SonicteamPad2KeyboardImplementor.cpp) |
+| `SonicteamUSA::System::Effect::EffectManagerUSA::CreateElement` | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| `TBlockManage::IsRequested` | old and new name both in objects (src/Game/LandManager.cpp / src/Game/TBlockManage.cpp) |
+| `UnkCsdHandle_80042DF0::Set` | function call 'fn_80043638(UnkCsdHandle_80042DF0 *, Chao::CSD::CSceneList *, Cha (include/Game/CsdProject.h:291) |
+| `UnkFogFilter_804386E4::SetParams` | no name fits a use of SetParams (src/Game/EffectFogRW3.cpp:136) |
+| `UnkGlare_80430524::SetParam` | no name fits a use of SetParam (src/Game/EffectGlareRW3.cpp:361) |
+| `UnkLensFlare_80431FDC::SetParam` | no name fits a use of SetParam (src/Game/EffectLensFlareRW3.cpp:291) |
+| `UnkScreenBlur_8042DA00::SetParam` | no name fits a use of SetParam (src/Game/EffectScreenBlurRW3.cpp:308) |
+| `UnkScreenShimmer_80436D48::Rebuild` | declaration syntax error (src/Game/EffectShimmerRW3.cpp:272) |
+| `UnkScreenShimmer_80436D48::SetParams` | no name fits a use of SetParams (src/Game/EffectShimmerRW3.cpp:261) |
+| `UnkStageTasks_800D51EC::Start` | old and new name both in objects (src/Game/StageManager.cpp / src/Game/PJSCameraPostTask.cpp) |
+| `VacuumBomb::Bomb::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `VacuumCityBombSmall::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `VacuumContainer::Container::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `VacuumObject::CalcMatrix` | a use of CalcMatrix finds no name (src/Game/VacuumBomb.cpp:158) |
+| `VacuumObject::GetMatrix` | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| `VacuumObject::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `VacuumThrowBomb::Tick` | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| `Vehicle::TVehicleBase::OnGetOn` | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| `CalcMatrix__FP6Mtx34fRC5Vec3fRC5Vec3ff` | a use is named fn_8026ECC4 where the declaration kept CalcMatrix (src/Game/VacuumBomb.cpp:158) |
+| `GetCautionState__10GunSoldierFv` | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| `GetCautionState__7BkChaosFv` | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| `GetCautionState__Fv` | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| `GetMatrix__6BKTankFP6Mtx34fPQ26BKTank9SetBKTank` | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| `GetMatrix__Q24Chao3CSDFv` | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| `GetWaitState__10EggPierrotFv` | a use of GetWaitState finds no name (src/Game/BkChaosAI.cpp:191) |
+| `GetWaitState__7BkChaosFv` | a use of GetWaitState finds no name (src/Game/BkChaosAI.cpp:191) |
+| `s_numberColors` | a use is named lbl_804EC1E0 where the declaration kept s_numberColors (src/Game/TGiCommandWindow.cpp:181) |
+| `s_stageEffects` | old and new name both in objects (src/Game/GroundEffectTracker.cpp / src/Game/GadgetStageData.cpp) |
+| `s_taskName` | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+
+Type names left (127): library name (the identifier occurs in library code) 53, several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) 33, library helper (MSL/runtime) 13, several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) 7, project vocabulary the briefs name 4, the identifier also names a member or function 4, several classes in symbols.txt end in Screen (AdvReal::BattleMode::Screen, AdvReal::SelectMode::Screen, AdvReal::Title::Screen) 3, several classes in symbols.txt end in Part (UnkModel_801A3E9C::Part, UnkMotion_8022F058::Impl::Part, Weapon::UnkWeaponModelImpl_8006465C::Part) 3, several classes in symbols.txt end in Cursor (AdvReal::BattleMode::Cursor, AdvReal::SelectMode::Cursor, AdvReal::Title::Cursor) 3, several classes in symbols.txt end in RingParams (EggLastMechFeverRing::RingParams, RegularRing::RingParams) 2, the identifier also names a namespace 1, several classes in symbols.txt end in Manager (ItemIcon::Manager, SetGenerator::Manager, StageSequence::Manager) 1.
+
+| Type | Symbols | Reason |
+|---|---:|---|
+| `Vec3f` | 701 | project vocabulary the briefs name |
+| `Vector3` | 136 | project vocabulary the briefs name |
+| `TPjsSceneTour::Motion` | 106 | library name (the identifier occurs in library code) |
+| `Mtx34f` | 69 | project vocabulary the briefs name |
+| `AdvReal::StoryLibrary::Impl` | 28 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Effect::Impl` | 26 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::SelectMode::Screen` | 23 | several classes in symbols.txt end in Screen (AdvReal::BattleMode::Screen, AdvReal::SelectMode::Screen, AdvReal::Title::Screen) |
+| `AdvReal::Title::Screen` | 23 | several classes in symbols.txt end in Screen (AdvReal::BattleMode::Screen, AdvReal::SelectMode::Screen, AdvReal::Title::Screen) |
+| `PooledList` | 23 | project vocabulary the briefs name |
+| `UnkMotion_8022F058::Impl` | 21 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Chao::CSD::CPtrList::iterator` | 20 | library name (the identifier occurs in library code) |
+| `AdvReal::Option::Impl` | 19 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::BattleMode::Screen` | 18 | several classes in symbols.txt end in Screen (AdvReal::BattleMode::Screen, AdvReal::SelectMode::Screen, AdvReal::Title::Screen) |
+| `RpAtomic` | 18 | library name (the identifier occurs in library code) |
+| `__tree` | 18 | library helper (MSL/runtime) |
+| `StageSequence::PlayStory::phaseImpl` | 17 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `Player::Shadow::Super::Impl` | 16 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Vehicle::BirdBase::BirdModelBase::Impl` | 15 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::Synopsis::Impl` | 14 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Controller::Impl` | 14 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Shadow::PlayerTarget::Impl` | 13 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Weapon::Bullet::HitResult` | 13 | the identifier also names a member or function |
+| `UnkModel_801A3E9C::Part` | 12 | several classes in symbols.txt end in Part (UnkModel_801A3E9C::Part, UnkMotion_8022F058::Impl::Part, Weapon::UnkWeaponModelImpl_8006465C::Part) |
+| `__set::iterator` | 12 | library name (the identifier occurs in library code) |
+| `Instance` | 11 | library name (the identifier occurs in library code) |
+| `VacuumObject::Impl` | 11 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::StaffRoll::Context` | 10 | library name (the identifier occurs in library code) |
+| `ElecSecurityCodeList::iterator` | 10 | library name (the identifier occurs in library code) |
+| `Player::Shadow::Electric::Impl` | 10 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `SaveCycle::Check::Impl` | 10 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `SaveCycle::Load::Impl` | 10 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `StageSequence::PlayHard::phaseImpl` | 10 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `Test::EffBelt::Impl` | 10 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::Logo::Impl` | 9 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Boss::Diablon::Executer::Impl` | 9 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `PooledList::iterator` | 9 | library name (the identifier occurs in library code) |
+| `SaveCycle::Save::Impl` | 9 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `UnkTree::Compare` | 9 | library name (the identifier occurs in library code) |
+| `Weapon::Bullet::BulletManager::Impl` | 9 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `AdvReal::StaffRoll::Movie` | 8 | the identifier also names a namespace |
+| `BkChaos::ChibiList::iterator` | 8 | library name (the identifier occurs in library code) |
+| `Chao::CSD::CProject::iterator` | 8 | library name (the identifier occurs in library code) |
+| `DebugDispList::iterator` | 8 | library name (the identifier occurs in library code) |
+| `ItemIcon::Manager` | 8 | several classes in symbols.txt end in Manager (ItemIcon::Manager, SetGenerator::Manager, StageSequence::Manager) |
+| `SonicteamUSA::System::CharaColli::ColliShapeList::const_iterator` | 8 | library name (the identifier occurs in library code) |
+| `SonicteamUSA::System::CharaColli::ColliShapeList::iterator` | 8 | library name (the identifier occurs in library code) |
+| `StageSequence::Play2PThree::phaseImpl` | 8 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `StageSequence::PlayFlashback::phaseImpl` | 8 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `Test::EffLocusMultiVtx::Impl` | 8 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `UnkLightColliList_801E6500::iterator` | 8 | library name (the identifier occurs in library code) |
+| `UnkPtrListOf_8001C6B0::const_iterator` | 8 | library name (the identifier occurs in library code) |
+| `Boss::Diablon::Controller::Impl` | 7 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Npc::BossSonicTarget::Impl` | 7 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Npc::NpcTarget::Impl` | 7 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `StageSequence::Play2POnce::phaseImpl` | 7 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `StageSequence::PlayEvent::phaseImpl` | 7 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `StageSequence::PlayOnce::phaseImpl` | 7 | several classes in symbols.txt end in phaseImpl (StageSequence::MovieTest::phaseImpl, StageSequence::Play2POnce::phaseImpl, StageSequence::Play2PThree::phaseImpl, StageSequence::PlayEvent::phaseImpl) |
+| `Weapon::Bullet::BulletList::iterator` | 7 | library name (the identifier occurs in library code) |
+| `__tree_iterator` | 7 | library helper (MSL/runtime) |
+| `__tree_value_allocator` | 7 | library helper (MSL/runtime) |
+| `AdvReal::Movie::Player` | 6 | library name (the identifier occurs in library code) |
+| `AdvReal::StaffRoll::Text` | 6 | library name (the identifier occurs in library code) |
+| `Boss::Diablon::Parts::UnkModel_802DB4D0::Node` | 6 | library name (the identifier occurs in library code) |
+| `BossCharaColli::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `BossCtrl::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `BossTarget::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `GadgetUtility::Watcher::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::CharaColliMove::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Player::Shadow::MotionHandImpl::Hand` | 6 | library name (the identifier occurs in library code) |
+| `RwFrame` | 6 | library name (the identifier occurs in library code) |
+| `ShootingGame::Balloon::Param` | 6 | the identifier also names a member or function |
+| `UnkMotion_8022F058::Impl::Node` | 6 | library name (the identifier occurs in library code) |
+| `UnkMotion_8022F058::Impl::Part` | 6 | several classes in symbols.txt end in Part (UnkModel_801A3E9C::Part, UnkMotion_8022F058::Impl::Part, Weapon::UnkWeaponModelImpl_8006465C::Part) |
+| `Vehicle::CharaColliMove::Impl` | 6 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Weapon::UnkWeaponModelImpl_8006465C::Node` | 6 | library name (the identifier occurs in library code) |
+| `Weapon::UnkWeaponModelImpl_8006465C::Part` | 6 | several classes in symbols.txt end in Part (UnkModel_801A3E9C::Part, UnkMotion_8022F058::Impl::Part, Weapon::UnkWeaponModelImpl_8006465C::Part) |
+| `__tree_node` | 6 | library helper (MSL/runtime) |
+| `Boss::Desire::DesireManager::Impl` | 5 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `Boss::Diablon::Parts::ModelDesc` | 5 | the identifier also names a member or function |
+| `BossAfterCtrl::Impl` | 5 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `BossMotion::Impl` | 5 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `BossRender::Impl` | 5 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `SaveCycle::CheckModule::Impl` | 5 | several classes in symbols.txt end in Impl (@unnamed@ScatteringWeapon_cpp@::Impl, AdvReal::Logo::Impl, AdvReal::Option::Impl, AdvReal::StoryLibrary::Impl) |
+| `__set` | 5 | library helper (MSL/runtime) |
+| `AdvReal::BattleMode::Cursor` | 4 | several classes in symbols.txt end in Cursor (AdvReal::BattleMode::Cursor, AdvReal::SelectMode::Cursor, AdvReal::Title::Cursor) |
+| `EggLastMechFeverRing::RingParams` | 4 | several classes in symbols.txt end in RingParams (EggLastMechFeverRing::RingParams, RegularRing::RingParams) |
+| `RwTexture` | 4 | library name (the identifier occurs in library code) |
+| `Sonicteam::System::Peripheral::Pad2Keyboard::Key` | 4 | library name (the identifier occurs in library code) |
+| `ThrowContext` | 4 | library name (the identifier occurs in library code) |
+| `UnkColliList_800C7768::iterator` | 4 | library name (the identifier occurs in library code) |
+| `Vehicle::TVehicleCarMove::State` | 4 | library name (the identifier occurs in library code) |
+| `__tree_node_allocator` | 4 | library helper (MSL/runtime) |
+| `AdvReal::SelectMode::Cursor` | 3 | several classes in symbols.txt end in Cursor (AdvReal::BattleMode::Cursor, AdvReal::SelectMode::Cursor, AdvReal::Title::Cursor) |
+| `AdvReal::Title::Cursor` | 3 | several classes in symbols.txt end in Cursor (AdvReal::BattleMode::Cursor, AdvReal::SelectMode::Cursor, AdvReal::Title::Cursor) |
+| `MWExceptionInfo` | 3 | library name (the identifier occurs in library code) |
+| `RpMaterial` | 3 | library name (the identifier occurs in library code) |
+| `RwIm3DVertex` | 3 | library name (the identifier occurs in library code) |
+| `UnkMotion_8022F058::Impl::Motion` | 3 | library name (the identifier occurs in library code) |
+| `UnkTree::EndNode` | 3 | the identifier also names a member or function |
+| `Vehicle::TVehicleCarMove::Boost` | 3 | library name (the identifier occurs in library code) |
+| `Weapon::UnkWeaponModelImpl_8006465C::Motion` | 3 | library name (the identifier occurs in library code) |
+| `Chao::CSD::RwTexture` | 2 | library name (the identifier occurs in library code) |
+| `RegularRing::RingParams` | 2 | several classes in symbols.txt end in RingParams (EggLastMechFeverRing::RingParams, RegularRing::RingParams) |
+| `RwMatrix` | 2 | library name (the identifier occurs in library code) |
+| `TGameDefaultParam::Option` | 2 | library name (the identifier occurs in library code) |
+| `UnkAttackIgnoreList_80053340::iterator` | 2 | library name (the identifier occurs in library code) |
+| `ActionIterator` | 1 | library name (the identifier occurs in library code) |
+| `AdvReal::StaffRoll::Line` | 1 | library name (the identifier occurs in library code) |
+| `GadgetUtility::Watcher::Impl::Slot` | 1 | library name (the identifier occurs in library code) |
+| `RwIm2DVertex` | 1 | library name (the identifier occurs in library code) |
+| `RwRGBA` | 1 | library name (the identifier occurs in library code) |
+| `RwRGBAReal` | 1 | library name (the identifier occurs in library code) |
+| `RwRaster` | 1 | library name (the identifier occurs in library code) |
+| `SavePointSelect::SavePointSelectImpl::Entry` | 1 | library name (the identifier occurs in library code) |
+| `SoldierCommonBase::Point` | 1 | library name (the identifier occurs in library code) |
+| `TGameDefaultParam::Start` | 1 | library name (the identifier occurs in library code) |
+| `Vehicle::TVehicleCamera::State` | 1 | library name (the identifier occurs in library code) |
+| `Vehicle::TVehicleCarMove::Body` | 1 | library name (the identifier occurs in library code) |
+| `Vehicle::TVehicleCarMove::Drive` | 1 | library name (the identifier occurs in library code) |
+| `Vehicle::TVehicleCarMove::Target` | 1 | library name (the identifier occurs in library code) |
+| `__partial_array_destructor` | 1 | library helper (MSL/runtime) |
+| `__tree_begin_pair` | 1 | library helper (MSL/runtime) |
+| `__tree_end_node` | 1 | library helper (MSL/runtime) |
+| `__tree_end_pair` | 1 | library helper (MSL/runtime) |
+| `__tree_node_base` | 1 | library helper (MSL/runtime) |
+| `__tree_size_base` | 1 | library helper (MSL/runtime) |
+| `__tree_size_pair` | 1 | library helper (MSL/runtime) |
+
+Planned rows kept back (1135):
+
+| Address | Invented | Placeholder | Kind | Unit | Reason |
+|---|---|---|---|---|---|
+| 0x800122A0 | `Tick` | `vf_0x0C` | v | Game/ResourceManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800145A4 | `GetSize` | `vf_0x40` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8001461C | `GetSize` | `vf_0x3C` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x80014718 | `GetMotion` | `vf_0x2C` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x80014790 | `GetMotion` | `vf_0x28` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x800147C4 | `GetHierarchy` | `vf_0x24` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8001483C | `GetHierarchy` | `vf_0x20` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x800148E0 | `GetData` | `vf_0x1C` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x80014980 | `GetData` | `vf_0x18` | v | Game/ResourceOneFile.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x80027770 | `CreateElement` | `vf_0x14` | v | Game/EffectManagerUSA.cpp | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| 0x80036B0C | `Tick` | `vf_0x0C` | v | Game/TMovieManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80039ED4 | `GetHandle` | `vf_0x0C` | v | Game/TBlockManage.cpp | the slot name vf_0x0C would meet another member of that name in TBlockManage |
+| 0x8003AA30 | `IsRequested` | `fn_8003AA30` | m | Game/TBlockManage.cpp | old and new name both in objects (src/Game/LandManager.cpp / src/Game/TBlockManage.cpp) |
+| 0x8003AAC0 | `Tick` | `vf_0x0C` | v | Game/TBlockManage.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8003CB64 | `Free` | `vf_0x18` | v | Game/TPjsCsd.cpp | a use is named vf_0x18 where the declaration kept Free (include/Game/CsdRCPtr.h:93) |
+| 0x8003DF84 | `Alloc` | `vf_0x14` | v | Game/TPjsCsd.cpp | a use is named vf_0x14 where the declaration kept Alloc (include/Game/CsdRCPtr.h:87) |
+| 0x80040088 | `CopyFrom` | `vf_0x0C` | v | Game/TPjsCsd.cpp | the slot name vf_0x0C would meet another member of that name in Chao::CSD::CScene |
+| 0x80042418 | `Allocate` | `vf_0x0C` | v | Game/TCsdSystem.cpp | object of src/Game/SonicteamHeap.cpp differs |
+| 0x80043638 | `Set` | `fn_80043638` | m | Game/TCsdSystem.cpp | function call 'fn_80043638(UnkCsdHandle_80042DF0 *, Chao::CSD::CSceneList *, Cha (include/Game/CsdProject.h:291) |
+| 0x80043824 | `Tick` | `vf_0x0C` | v | Game/TDestroyManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80043ED0 | `Tick` | `vf_0x0C` | v | Game/TExpandBG.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80044D54 | `Tick` | `vf_0x0C` | v | Game/FadeTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80044DE0 | `Tick` | `vf_0x0C` | v | Game/FadeTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800453B8 | `Tick` | `vf_0x0C` | v | Game/TBGRead.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800457E4 | `Tick` | `vf_0x0C` | v | Game/TBGRead.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800461E4 | `Tick` | `vf_0x0C` | v | Game/LandManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004668C | `Tick` | `vf_0x0C` | v | Game/LandManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004ACA8 | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D08C | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D108 | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D184 | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D200 | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D27C | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004D2F8 | `Tick` | `vf_0x0C` | v | Game/TOneFileAsync.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004E34C | `Tick` | `vf_0x0C` | v | Game/RenderUnit.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004EA3C | `Tick` | `vf_0x0C` | v | Game/Task.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8004F36C | `Tick` | `vf_0x0C` | v | Game/TTextureChange.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80053980 | `Tick` | `vf_0x0C` | v | Game/BulletCannon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80055150 | `Tick` | `vf_0x0C` | v | Game/BulletCannonBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8005615C | `Tick` | `vf_0x0C` | v | Game/BulletGun.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800571E8 | `Tick` | `vf_0x0C` | v | Game/BulletHoming.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80058A4C | `Tick` | `vf_0x0C` | v | Game/BulletManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80059E74 | `Tick` | `vf_0x0C` | v | Game/BulletRing.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80061D38 | `Tick` | `vf_0x0C` | v | Game/WeaponLockonMark.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8006ACF0 | `GetSize` | `vf_0x40` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AD74 | `GetSize` | `vf_0x3C` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006ADA8 | `GetMotion` | `vf_0x2C` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AE20 | `GetMotion` | `vf_0x28` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AE50 | `GetHierarchy` | `vf_0x24` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AEC8 | `GetHierarchy` | `vf_0x20` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AF68 | `GetData` | `vf_0x1C` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006AFEC | `GetData` | `vf_0x18` | v | Game/ResourceOneFileReq.cpp | object of src/Game/ResourceOneFile.cpp differs |
+| 0x8006CC78 | `Tick` | `vf_0x0C` | v | Game/NpcSonicMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8006FD48 | `Tick` | `vf_0x0C` | v | Game/NpcControlSonicType.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800700C8 | `Tick` | `vf_0x0C` | v | Game/NpcControlSonicType.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80070CF4 | `Tick` | `vf_0x0C` | v | Game/NpcHand.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80072510 | `Tick` | `vf_0x0C` | v | Game/SonicTypeExecuter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80075E80 | `Tick` | `vf_0x0C` | v | Game/NpcWatch.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80077518 | `Tick` | `vf_0x0C` | v | Game/PlayerActingInput.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80077A10 | `Tick` | `vf_0x0C` | v | Game/PlayerAttack.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80094A0C | `Tick` | `vf_0x0C` | v | Game/PlayerCharaColliMove.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8009E17C | `Leave` | `vf_0x10` | v | Game/PlayerControlApproach.cpp | the slot name vf_0x10 would meet another member of that name in Player::Control::UserInput |
+| 0x8009E1A4 | `Enter` | `vf_0x0C` | v | Game/PlayerControlApproach.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x8009E56C | `Leave` | `vf_0x10` | v | Game/PlayerControlBukuu.cpp | the slot name vf_0x10 would meet another member of that name in Player::Control::UserInput |
+| 0x8009E658 | `Enter` | `vf_0x0C` | v | Game/PlayerControlBukuu.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x8009EC2C | `Tick` | `vf_0x0C` | v | Game/PlayerController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A2270 | `Leave` | `vf_0x10` | v | Game/PlayerControlUserInput.cpp | the slot name vf_0x10 would meet another member of that name in Player::Control::UserInput |
+| 0x800A2274 | `Enter` | `vf_0x0C` | v | Game/PlayerControlUserInput.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x800A2DAC | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A3B84 | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A3F3C | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A4448 | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A4944 | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A51EC | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A553C | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A592C | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800A6ED4 | `Tick` | `vf_0x0C` | v | Game/PlayerEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800AA7C8 | `Tick` | `vf_0x0C` | v | Game/PlayerMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800AF940 | `Tick` | `vf_0x0C` | v | Game/PlayerShadowExecuter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800B0208 | `Tick` | `vf_0x0C` | v | Game/PlayerShadowMotionHand.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800B5320 | `Tick` | `vf_0x0C` | v | Game/PlayerShadowMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800B5C34 | `Tick` | `vf_0x0C` | v | Game/PlayerShadowMotionEye.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800B83B0 | `Tick` | `vf_0x0C` | v | Game/PlayerWatch.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800B8A24 | `Tick` | `vf_0x0C` | v | Game/TGiPause.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800BD0D0 | `Tick` | `vf_0x0C` | v | Game/TGiHdGage.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800BDA3C | `Tick` | `vf_0x0C` | v | Game/TGiHissatu.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800BE2FC | `Tick` | `vf_0x0C` | v | Game/TGiHPGaugeBoss.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800C90B4 | `Tick` | `vf_0x0C` | v | Game/CharaColliManageTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800C9528 | `Reset` | `vf_0x10` | v | Game/SetAdapterState.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| 0x800CB3AC | `Tick` | `vf_0x0C` | v | Game/SetManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800CF914 | `Tick` | `vf_0x0C` | v | Game/FleetHolder.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800DEB7C | `Tick` | `vf_0x0C` | v | Game/Tornado.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800DF7A0 | `Tick` | `vf_0x0C` | v | Game/TornadoCollision.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800E67C0 | `Tick` | `vf_0x14` | v | Game/Balloon.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x800E941C | `OnGetOn` | `vf_0x48` | v | Game/VehicleBatteryArmy.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x800EB504 | `OnGetOn` | `vf_0x48` | v | Game/VehicleBatteryBlackKiller.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x800ED440 | `Tick` | `vf_0x0C` | v | Game/BlockChange.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x800EE11C | `Tick` | `vf_0x0C` | v | Game/Bomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80101228 | `Tick` | `vf_0x0C` | v | Game/EnergyCore.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80107614 | `Tick` | `vf_0x0C` | v | Game/HealingUnit.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8010B658 | `Tick` | `vf_0x14` | v | Game/SetItem.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x8010BFAC | `Tick` | `vf_0x0C` | v | Game/SetItem.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80115908 | `Tick` | `vf_0x0C` | v | Game/Rocket.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80119400 | `Tick` | `vf_0x0C` | v | Game/SavePoint.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8011A098 | `Tick` | `vf_0x0C` | v | Game/ScatteringRing.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8011F12C | `Tick` | `vf_0x0C` | v | Game/SetWeapon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80129640 | `Tick` | `vf_0x0C` | v | Game/WarpHole.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80136BE8 | `Tick` | `vf_0x0C` | v | Game/Gong.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8013C0D8 | `Tick` | `vf_0x0C` | v | Game/BalloonGenerator.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8013D2E8 | `Tick` | `vf_0x0C` | v | Game/ShootingGameManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80146BF0 | `Tick` | `vf_0x0C` | v | Game/EggBalloon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8014DD94 | `Tick` | `vf_0x0C` | v | Game/Vine.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8014E4B0 | `Tick` | `vf_0x0C` | v | Game/Vine.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8015A944 | `Tick` | `vf_0x0C` | v | Game/Gadget.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8015DA18 | `Tick` | `vf_0x0C` | v | Game/GadgetCrash3D.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8015E194 | `Tick` | `vf_0x0C` | v | Game/GadgetCrash3D.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8015E570 | `Tick` | `vf_0x0C` | v | Game/GadgetCrash3D.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8015EE08 | `Tick` | `vf_0x0C` | v | Game/GadgetCrash3D.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80168834 | `Tick` | `vf_0x0C` | v | Game/GadgetPickup.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8016A520 | `Tick` | `vf_0x0C` | v | Game/TFogSet.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8016E440 | `Tick` | `vf_0x0C` | v | Game/MissionManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80171160 | `Tick` | `vf_0x0C` | v | Game/PjsEventActionScene.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80173034 | `Tick` | `vf_0x0C` | v | Game/PjsEventActionManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80176CDC | `Tick` | `vf_0x0C` | v | Game/StageInitalizeTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8017715C | `Tick` | `vf_0x0C` | v | Game/StageInitalizeTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80178694 | `Tick` | `vf_0x0C` | v | Game/StageManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80178DF8 | `Tick` | `vf_0x0C` | v | Game/BossCharaColli.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80179A34 | `Tick` | `vf_0x0C` | v | Game/BossCtrl.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8017A34C | `Tick` | `vf_0x0C` | v | Game/BossMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8017A71C | `Tick` | `vf_0x0C` | v | Game/BossRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8017AC5C | `Tick` | `vf_0x0C` | v | Game/BossTarget.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8017B50C | `vfCtrl_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017B538 | `vfSet_0x08` | `vf_0x08` | v | Game/EggPawn.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLarge |
+| 0x8017B540 | `vfSet_0x0C` | `vf_0x0C` | v | Game/EggPawn.cpp | the slot name vf_0x0C would meet another member of that name in BkNinja::BkNinja |
+| 0x8017B548 | `vfSet_0x10` | `vf_0x10` | v | Game/EggPawn.cpp | the slot name vf_0x10 would meet another member of that name in EnemyFlyerCommon |
+| 0x8017B554 | `vfSet_0x28` | `vf_0x28` | v | Game/EggPawn.cpp | the slot name vf_0x28 would meet another member of that name in EggPawn |
+| 0x8017B570 | `vfMove_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in BkWingSmall |
+| 0x8017B578 | `vfMove_0x10` | `vf_0x10` | v | Game/EggPawn.cpp | the slot name vf_0x10 would meet another member of that name in EnemyWalkerCommon |
+| 0x8017B580 | `vfMove_0x14` | `vf_0x14` | v | Game/EggPawn.cpp | the slot name vf_0x14 would meet another member of that name in SoldierCommonBase |
+| 0x8017B588 | `vfMove_0x28` | `vf_0x28` | v | Game/EggPawn.cpp | the slot name vf_0x28 would meet another member of that name in BkWingLargeBase |
+| 0x8017B590 | `vfMove_0x2C` | `vf_0x2C` | v | Game/EggPawn.cpp | the slot name vf_0x2C would meet another member of that name in EnemyFlyerCommon |
+| 0x8017B598 | `vfMove_0x30` | `vf_0x30` | v | Game/EggPawn.cpp | the slot name vf_0x30 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017B5A8 | `vfDisp_0x14` | `vf_0x14` | v | Game/EggPawn.cpp | the slot name vf_0x14 would meet another member of that name in BkNinja::BkNinja |
+| 0x8017B5B0 | `vfDisp_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in BkWormBase |
+| 0x8017B614 | `vfDisp_0x58` | `vf_0x58` | v | Game/EggPawn.cpp | the slot name vf_0x58 would meet another member of that name in EggPawnBase |
+| 0x8017B61C | `vfStat_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in GunRobot |
+| 0x8017B6F8 | `vfStat_0x24` | `vf_0x24` | v | Game/EggPawn.cpp | the slot name vf_0x24 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8017B700 | `vfStat_0x2C` | `vf_0x2C` | v | Game/EggPawn.cpp | the slot name vf_0x2C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017B708 | `vfStat_0x28` | `vf_0x28` | v | Game/EggPawn.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8017B710 | `vfStat_0x30` | `vf_0x30` | v | Game/EggPawn.cpp | the slot name vf_0x30 would meet another member of that name in GunBeetle |
+| 0x8017B718 | `vfStat_0x3C` | `vf_0x3C` | v | Game/EggPawn.cpp | the slot name vf_0x3C would meet another member of that name in SoldierCommonBase |
+| 0x8017B720 | `vfStat_0x34` | `vf_0x34` | v | Game/EggPawn.cpp | the slot name vf_0x34 would meet another member of that name in GunBeetle |
+| 0x8017B728 | `vfStat_0x40` | `vf_0x40` | v | Game/EggPawn.cpp | the slot name vf_0x40 would meet another member of that name in EnemyWalkerCommon |
+| 0x8017B730 | `vfStat_0x48` | `vf_0x48` | v | Game/EggPawn.cpp | the slot name vf_0x48 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8017B738 | `vfStat_0x4C` | `vf_0x4C` | v | Game/EggPawn.cpp | the slot name vf_0x4C would meet another member of that name in BkWingSmallBase |
+| 0x8017B740 | `vfStat_0x50` | `vf_0x50` | v | Game/EggPawn.cpp | the slot name vf_0x50 would meet another member of that name in EnemyFlyerCommon |
+| 0x8017B748 | `vfStat_0x54` | `vf_0x54` | v | Game/EggPawn.cpp | the slot name vf_0x54 would meet another member of that name in GunRobotTask |
+| 0x8017B750 | `vfStat_0x58` | `vf_0x58` | v | Game/EggPawn.cpp | the slot name vf_0x58 would meet another member of that name in BkWormBase |
+| 0x8017B758 | `vfStat_0x5C` | `vf_0x5C` | v | Game/EggPawn.cpp | the slot name vf_0x5C would meet another member of that name in EnemyFlyerCommon |
+| 0x8017B760 | `vfStat_0x60` | `vf_0x60` | v | Game/EggPawn.cpp | the slot name vf_0x60 would meet another member of that name in GunRobot |
+| 0x8017B768 | `vfStat_0x64` | `vf_0x64` | v | Game/EggPawn.cpp | the slot name vf_0x64 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8017B770 | `vfStat_0x68` | `vf_0x68` | v | Game/EggPawn.cpp | the slot name vf_0x68 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8017B778 | `vfStat_0x6C` | `vf_0x6C` | v | Game/EggPawn.cpp | the slot name vf_0x6C would meet another member of that name in BkWingLargeBase |
+| 0x8017B780 | `vfStat_0x74` | `vf_0x74` | v | Game/EggPawn.cpp | the slot name vf_0x74 would meet another member of that name in GunRobot |
+| 0x8017B8E4 | `vfPara_0x40` | `vf_0x40` | v | Game/EggPawn.cpp | the slot name vf_0x40 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8017B8EC | `vfPara_0x44` | `vf_0x44` | v | Game/EggPawn.cpp | the slot name vf_0x44 would meet another member of that name in GunRobotTask |
+| 0x8017BDB4 | `vfStat_0x70` | `vf_0x70` | v | Game/EggPawn.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8017C210 | `vfStat_0x38` | `vf_0x38` | v | Game/EggPawn.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8017C3C0 | `vfStat_0x3C` | `vf_0x3C` | v | Game/EggPawn.cpp | the slot name vf_0x3C would meet another member of that name in SoldierCommonBase |
+| 0x8017C3C4 | `vfStat_0x30` | `vf_0x30` | v | Game/EggPawn.cpp | the slot name vf_0x30 would meet another member of that name in GunBeetle |
+| 0x8017C3C8 | `vfCtrl_0x10` | `vf_0x10` | v | Game/EggPawn.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017C3CC | `vf_0x250` | `fn_8017C3CC` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x250 is virtual in the source but has no known vtable slot |
+| 0x8017C3D4 | `vf_0x24C` | `fn_8017C3D4` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x24C is virtual in the source but has no known vtable slot |
+| 0x8017C48C | `vf_0x248` | `fn_8017C48C` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x8017C494 | `vf_0x244` | `fn_8017C494` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x8017C584 | `vf_0x240` | `fn_8017C584` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x240 is virtual in the source but has no known vtable slot |
+| 0x8017C5A8 | `vf_0x23C` | `fn_8017C5A8` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x8017C5CC | `vf_0x238` | `fn_8017C5CC` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x8017C5F0 | `vfSet_0x1C` | `vf_0x1C` | v | Game/EggPawn.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x8017C680 | `vfCtrl_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017C684 | `GetRotation` | `fn_8017C684` | m | Game/EggPawn.cpp | a use is named fn_8017C684 where the declaration kept GetRotation (src/Game/GunSoldier.cpp:452) |
+| 0x8017C698 | `vfPara_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in BkWormBase |
+| 0x8017C70C | `vf_0x254` | `fn_8017C70C` | m | Game/EggPawn.cpp | EggPawnBase::vf_0x254 is virtual in the source but has no known vtable slot |
+| 0x8017C714 | `vfPara_0x64` | `vf_0x64` | v | Game/EggPawn.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x8017C71C | `vfPara_0x60` | `vf_0x60` | v | Game/EggPawn.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x8017C758 | `vfStat_0x74` | `vf_0x74` | v | Game/EggPawn.cpp | the slot name vf_0x74 would meet another member of that name in GunRobot |
+| 0x8017C760 | `vfPara_0x5C` | `vf_0x5C` | v | Game/EggPawn.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8017C79C | `vfPara_0x58` | `vf_0x58` | v | Game/EggPawn.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8017C7F0 | `vfPara_0x54` | `vf_0x54` | v | Game/EggPawn.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8017C81C | `vfPara_0x50` | `vf_0x50` | v | Game/EggPawn.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8017C824 | `vfPara_0x4C` | `vf_0x4C` | v | Game/EggPawn.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8017C86C | `vfPara_0x48` | `vf_0x48` | v | Game/EggPawn.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x8017C8CC | `vfDisp_0x40` | `vf_0x40` | v | Game/EggPawn.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x8017C934 | `vfDisp_0x44` | `vf_0x44` | v | Game/EggPawn.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8017CAC0 | `vfMove_0x2C` | `vf_0x2C` | v | Game/EggPawn.cpp | the slot name vf_0x2C would meet another member of that name in EnemyFlyerCommon |
+| 0x8017CAC8 | `vfMove_0x30` | `vf_0x30` | v | Game/EggPawn.cpp | the slot name vf_0x30 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017CAD0 | `vfDisp_0x10` | `vf_0x10` | v | Game/EggPawn.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017CC74 | `vfDisp_0x1C` | `vf_0x1C` | v | Game/EggPawn.cpp | the slot name vf_0x1C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017CC7C | `vfDisp_0x10` | `vf_0x10` | v | Game/EggPawn.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017CCE8 | `vfDisp_0x08` | `vf_0x08` | v | Game/EggPawn.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x8017D108 | `vfStat_0xA0` | `vf_0xA0` | v | Game/EggPawn.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x8017D2E4 | `vfDisp_0x64` | `vf_0x64` | v | Game/EggPawn.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8017D40C | `vfSet_0x20` | `vf_0x20` | v | Game/EggPawn.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017D788 | `vfSet_0x2C` | `vf_0x2C` | v | Game/EggPawn.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017D790 | `vfSet_0x2C` | `vf_0x2C` | v | Game/EggPawn.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8017DE34 | `vfStat_0x20` | `vf_0x20` | v | Game/EggPawnAI.cpp | the slot name vf_0x20 would meet another member of that name in GunRobot |
+| 0x8017DE3C | `vfStat_0x2C` | `vf_0x2C` | v | Game/EggPawnAI.cpp | the slot name vf_0x2C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017E14C | `vfPara_0x48` | `vf_0x48` | v | Game/EggPawnAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x8017E520 | `vfAI_0x48` | `vf_0x48` | v | Game/EggPawnAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8017E7A4 | `vfAI_0x3C` | `vf_0x3C` | v | Game/EggPawnAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8017E91C | `vfAI_0x38` | `vf_0x38` | v | Game/EggPawnAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8017EE98 | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkSoldierAI.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8017F0AC | `GetCautionState` | `fn_8017F0AC` | l | Game/BkSoldierAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x8017F234 | `vfDisp_0x3C` | `vf_0x3C` | v | Game/BkSoldierAI.cpp | the slot name vf_0x3C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8017FA70 | `vfStat_0x28` | `vf_0x28` | v | Game/BkSoldierAI.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8017FA78 | `vfPara_0x58` | `vf_0x58` | v | Game/BkSoldierAI.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8018019C | `vfPara_0x54` | `vf_0x54` | v | Game/BkSoldierAI.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x801801A4 | `vfStat_0x34` | `vf_0x34` | v | Game/BkSoldierAI.cpp | the slot name vf_0x34 would meet another member of that name in GunBeetle |
+| 0x80180384 | `vfAI_0x44` | `vf_0x44` | v | Game/BkSoldierAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x801803BC | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkSoldierAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80180BE4 | `vfSet_0x10` | `vf_0x10` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x10 would meet another member of that name in EnemyFlyerCommon |
+| 0x80180C58 | `vfPara_0x60` | `vf_0x60` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80180D7C | `GetCautionState` | `fn_80180D7C` | l | Game/BkWingLargeAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x80181038 | `vfDisp_0x20` | `vf_0x20` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x20 would meet another member of that name in BkWormBase |
+| 0x801811BC | `vfStat_0x24` | `vf_0x24` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x24 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x801812C8 | `vfDisp_0x50` | `vf_0x50` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801812CC | `vfAI_0x58` | `vf_0x58` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801813C8 | `vfAI_0x44` | `vf_0x44` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x8018141C | `vf_0x23C` | `fn_8018141C` | m | Game/BkWingLargeAI.cpp | BkWingLargeBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x80181430 | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801815A8 | `vf_0x238` | `fn_801815A8` | m | Game/BkWingLargeAI.cpp | BkWingLargeBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x801815BC | `vfAI_0x28` | `vf_0x28` | v | Game/BkWingLargeAI.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80181A08 | `GetCautionState` | `fn_80181A08` | l | Game/BkWingSmallAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x80181F04 | `vfPara_0x20` | `vf_0x20` | v | Game/BkWingSmallAI.cpp | the slot name vf_0x20 would meet another member of that name in BkWormBase |
+| 0x80181F30 | `vf_0x238` | `fn_80181F30` | m | Game/BkWingSmallAI.cpp | BkWingLargeBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x801821E4 | `vfAI_0x44` | `vf_0x44` | v | Game/BkWingSmallAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x8018221C | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkWingSmallAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80183474 | `vfAI_0x58` | `vf_0x58` | v | Game/BkWormAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801834D4 | `vfDisp_0x4C` | `vf_0x4C` | v | Game/BkWormAI.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801834D8 | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkWormAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80183530 | `vfAI_0x38` | `vf_0x38` | v | Game/BkWormAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80183A58 | `vf_0x248` | `fn_80183A58` | m | Game/FlyerCommonAI.cpp | FlyerCommonBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x80183AC4 | `vf_0x23C` | `fn_80183AC4` | m | Game/FlyerCommonAI.cpp | BkWingLargeBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x80183ACC | `vf_0x238` | `fn_80183ACC` | m | Game/FlyerCommonAI.cpp | BkWingLargeBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x80183AD4 | `vf_0x244` | `fn_80183AD4` | m | Game/FlyerCommonAI.cpp | FlyerCommonBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x80183EB4 | `vf_0x240` | `fn_80183EB4` | m | Game/FlyerCommonAI.cpp | FlyerCommonBase::vf_0x240 is virtual in the source but has no known vtable slot |
+| 0x80183F5C | `vfPara_0x48` | `vf_0x48` | v | Game/FlyerCommonAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80183F64 | `vfAI_0x58` | `vf_0x58` | v | Game/FlyerCommonAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801842D0 | `GetCautionState` | `fn_801842D0` | l | Game/GunBeetleAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x80184528 | `vfAI_0x44` | `vf_0x44` | v | Game/GunBeetleAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x80184560 | `vfAI_0x3C` | `vf_0x3C` | v | Game/GunBeetleAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80184620 | `vf_0x238` | `fn_80184620` | m | Game/GunBeetleAI.cpp | BkWingLargeBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x801856B8 | `vfAI_0x48` | `vf_0x48` | v | Game/GunBigfootAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8018586C | `vfAI_0x3C` | `vf_0x3C` | v | Game/GunBigfootAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801859FC | `vfAI_0x38` | `vf_0x38` | v | Game/GunBigfootAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x801861D4 | `vfAI_0x58` | `vf_0x58` | v | Game/GunRobotAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80186234 | `vfAI_0x48` | `vf_0x48` | v | Game/GunRobotAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80186318 | `vfAI_0x44` | `vf_0x44` | v | Game/GunRobotAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x801863D8 | `vfAI_0x3C` | `vf_0x3C` | v | Game/GunRobotAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80186498 | `vfAI_0x38` | `vf_0x38` | v | Game/GunRobotAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8018699C | `GetCautionState` | `fn_8018699C` | m | Game/GunSoldierAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x80187810 | `vfStat_0x4C` | `vf_0x4C` | v | Game/GunSoldierAI.cpp | the slot name vf_0x4C would meet another member of that name in BkWingSmallBase |
+| 0x80187CB8 | `vfSet_0x18` | `vf_0x18` | v | Game/GunSoldierAI.cpp | the slot name vf_0x18 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80187CBC | `vfMove_0x10` | `vf_0x10` | v | Game/GunSoldierAI.cpp | the slot name vf_0x10 would meet another member of that name in EnemyWalkerCommon |
+| 0x80187EFC | `vfAI_0x44` | `vf_0x44` | v | Game/GunSoldierAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x80187F34 | `vfAI_0x60` | `vf_0x60` | v | Game/GunSoldierAI.cpp | the slot name vf_0x60 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8018802C | `vfAI_0x3C` | `vf_0x3C` | v | Game/GunSoldierAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80188134 | `vfAI_0x58` | `vf_0x58` | v | Game/GunSoldierAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80188218 | `vfAI_0x38` | `vf_0x38` | v | Game/GunSoldierAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80188E0C | `vfDisp_0x30` | `vf_0x30` | v | Game/SoldierCommonAI.cpp | the slot name vf_0x30 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018AB64 | `Tick` | `vf_0x0C` | v | Game/BkLarva.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8018C310 | `Tick` | `vf_0x0C` | v | Game/BkLarva.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8018CE50 | `vfMove_0x0C` | `vf_0x0C` | v | Game/BkSoldier.cpp | the slot name vf_0x0C would meet another member of that name in EggPawnBase |
+| 0x8018CFEC | `vfStat_0xA0` | `vf_0xA0` | v | Game/BkSoldier.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x8018D414 | `vfDisp_0x50` | `vf_0x50` | v | Game/BkSoldier.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018D468 | `vfStat_0x70` | `vf_0x70` | v | Game/BkSoldier.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018D694 | `vf_0x23C` | `fn_8018D694` | m | Game/BkSoldier.cpp | BkSoldierBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x8018D6E4 | `vf_0x238` | `fn_8018D6E4` | m | Game/BkSoldier.cpp | BkSoldierBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x8018D79C | `vfPara_0x64` | `vf_0x64` | v | Game/BkSoldier.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x8018D7A4 | `vfPara_0x60` | `vf_0x60` | v | Game/BkSoldier.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x8018D7B8 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkSoldier.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8018D7CC | `vfPara_0x58` | `vf_0x58` | v | Game/BkSoldier.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8018D80C | `vfPara_0x54` | `vf_0x54` | v | Game/BkSoldier.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8018D840 | `vfPara_0x50` | `vf_0x50` | v | Game/BkSoldier.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8018D848 | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkSoldier.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8018D8B4 | `vfPara_0x48` | `vf_0x48` | v | Game/BkSoldier.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x8018D8E0 | `vfDisp_0x44` | `vf_0x44` | v | Game/BkSoldier.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8018D9B8 | `vfDisp_0x40` | `vf_0x40` | v | Game/BkSoldier.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x8018DA50 | `vfDisp_0x10` | `vf_0x10` | v | Game/BkSoldier.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8018DCF0 | `vfDisp_0x08` | `vf_0x08` | v | Game/BkSoldier.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x8018E008 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkSoldier.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8018E0C4 | `vfStat_0x38` | `vf_0x38` | v | Game/BkSoldier.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8018E264 | `vfSet_0x20` | `vf_0x20` | v | Game/BkSoldier.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8018E5B0 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkSoldier.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x8018EBA0 | `vfSet_0x08` | `vf_0x08` | v | Game/BkSoldier.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLarge |
+| 0x8018F8AC | `vfStat_0x08` | `vf_0x08` | v | Game/BkSoldier.cpp | the slot name vf_0x08 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8018F8B0 | `vfStat_0x0C` | `vf_0x0C` | v | Game/BkSoldier.cpp | the slot name vf_0x0C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018F8B4 | `vfStat_0x10` | `vf_0x10` | v | Game/BkSoldier.cpp | the slot name vf_0x10 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018F8B8 | `vfStat_0x14` | `vf_0x14` | v | Game/BkSoldier.cpp | the slot name vf_0x14 would meet another member of that name in GunRobot |
+| 0x8018F8BC | `vfStat_0x18` | `vf_0x18` | v | Game/BkSoldier.cpp | the slot name vf_0x18 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8018F8C0 | `vfStat_0x1C` | `vf_0x1C` | v | Game/BkSoldier.cpp | the slot name vf_0x1C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018F8C4 | `vfStat_0x38` | `vf_0x38` | v | Game/BkSoldier.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8018F8C8 | `vfStat_0x40` | `vf_0x40` | v | Game/BkSoldier.cpp | the slot name vf_0x40 would meet another member of that name in EnemyWalkerCommon |
+| 0x8018F8D0 | `vfStat_0x44` | `vf_0x44` | v | Game/BkSoldier.cpp | the slot name vf_0x44 would meet another member of that name in BkNinja::BkNinja |
+| 0x8018F8D8 | `vfStat_0x48` | `vf_0x48` | v | Game/BkSoldier.cpp | the slot name vf_0x48 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8018F8E0 | `vfStat_0x50` | `vf_0x50` | v | Game/BkSoldier.cpp | the slot name vf_0x50 would meet another member of that name in EnemyFlyerCommon |
+| 0x8018F8E8 | `vfStat_0x54` | `vf_0x54` | v | Game/BkSoldier.cpp | the slot name vf_0x54 would meet another member of that name in GunRobotTask |
+| 0x8018F8F0 | `vfStat_0x58` | `vf_0x58` | v | Game/BkSoldier.cpp | the slot name vf_0x58 would meet another member of that name in BkWormBase |
+| 0x8018F8F8 | `vfStat_0x5C` | `vf_0x5C` | v | Game/BkSoldier.cpp | the slot name vf_0x5C would meet another member of that name in EnemyFlyerCommon |
+| 0x8018F900 | `vfStat_0x60` | `vf_0x60` | v | Game/BkSoldier.cpp | the slot name vf_0x60 would meet another member of that name in GunRobot |
+| 0x8018F908 | `vfStat_0x64` | `vf_0x64` | v | Game/BkSoldier.cpp | the slot name vf_0x64 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8018F910 | `vfStat_0x68` | `vf_0x68` | v | Game/BkSoldier.cpp | the slot name vf_0x68 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x8018F918 | `vfStat_0x6C` | `vf_0x6C` | v | Game/BkSoldier.cpp | the slot name vf_0x6C would meet another member of that name in BkWingLargeBase |
+| 0x8018F920 | `vfStat_0x70` | `vf_0x70` | v | Game/BkSoldier.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8018F924 | `vfStat_0x78` | `vf_0x78` | v | Game/BkSoldier.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| 0x8018F93C | `vfStat_0x98` | `vf_0x98` | v | Game/BkSoldier.cpp | old and new name both in objects (src/Game/BkChaos.cpp / src/Game/BkChaos.cpp) |
+| 0x8018F940 | `vfStat_0x9C` | `vf_0x9C` | v | Game/BkSoldier.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| 0x8018F944 | `vfStat_0xA0` | `vf_0xA0` | v | Game/BkSoldier.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x8018F9BC | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkSoldier.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8018F9C4 | `vfPara_0x50` | `vf_0x50` | v | Game/BkSoldier.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8018F9CC | `vfPara_0x54` | `vf_0x54` | v | Game/BkSoldier.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8018F9D4 | `vfPara_0x58` | `vf_0x58` | v | Game/BkSoldier.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8018F9DC | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkSoldier.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8018F9E4 | `vfPara_0x60` | `vf_0x60` | v | Game/BkSoldier.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x8018F9EC | `vfPara_0x64` | `vf_0x64` | v | Game/BkSoldier.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x8018F9F4 | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkSoldier.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8018FBD0 | `vfMove_0x20` | `vf_0x20` | v | Game/BkWingLarge.cpp | the slot name vf_0x20 would meet another member of that name in BkWingSmall |
+| 0x8018FBD8 | `vfPara_0x68` | `vf_0x68` | v | Game/BkWingLarge.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80190070 | `vfDisp_0x50` | `vf_0x50` | v | Game/BkWingLarge.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801900B0 | `vfDisp_0x10` | `vf_0x10` | v | Game/BkWingLarge.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80190124 | `vf_0x248` | `fn_80190124` | m | Game/BkWingLarge.cpp | FlyerCommonBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x80190178 | `vf_0x244` | `fn_80190178` | m | Game/BkWingLarge.cpp | FlyerCommonBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x801901CC | `vfPara_0x60` | `vf_0x60` | v | Game/BkWingLarge.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x801901E4 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkWingLarge.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x801901EC | `vfPara_0x58` | `vf_0x58` | v | Game/BkWingLarge.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x801901F4 | `vfPara_0x54` | `vf_0x54` | v | Game/BkWingLarge.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80190220 | `vfPara_0x50` | `vf_0x50` | v | Game/BkWingLarge.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8019024C | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkWingLarge.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80190278 | `vfPara_0x48` | `vf_0x48` | v | Game/BkWingLarge.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80190280 | `vfDisp_0x44` | `vf_0x44` | v | Game/BkWingLarge.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80190314 | `vfSet_0x20` | `vf_0x20` | v | Game/BkWingLarge.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80190364 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkWingLarge.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x801903F4 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkWingLarge.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80190B48 | `Tick` | `vf_0x0C` | v | Game/BkWingLarge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80191028 | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkWingLarge.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80191278 | `vf_0x23C` | `fn_80191278` | m | Game/BkWingSmall.cpp | BkWingLargeBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x80191674 | `vf_0x248` | `fn_80191674` | m | Game/BkWingSmall.cpp | FlyerCommonBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x80191678 | `vf_0x244` | `fn_80191678` | m | Game/BkWingSmall.cpp | FlyerCommonBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x8019167C | `vfPara_0x60` | `vf_0x60` | v | Game/BkWingSmall.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80191684 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkWingSmall.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8019168C | `vfPara_0x58` | `vf_0x58` | v | Game/BkWingSmall.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x80191694 | `vfPara_0x54` | `vf_0x54` | v | Game/BkWingSmall.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8019169C | `vfPara_0x50` | `vf_0x50` | v | Game/BkWingSmall.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x801916C8 | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkWingSmall.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x801916F4 | `vfPara_0x48` | `vf_0x48` | v | Game/BkWingSmall.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x801916FC | `vfDisp_0x44` | `vf_0x44` | v | Game/BkWingSmall.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80191764 | `vfSet_0x20` | `vf_0x20` | v | Game/BkWingSmall.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801917B4 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkWingSmall.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80191844 | `vfDisp_0x48` | `vf_0x48` | v | Game/BkWingSmall.cpp | the slot name vf_0x48 would meet another member of that name in FlyerCommonBase |
+| 0x80191884 | `vfDisp_0x50` | `vf_0x50` | v | Game/BkWingSmall.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801918C4 | `vfDisp_0x10` | `vf_0x10` | v | Game/BkWingSmall.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801919C0 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkWingSmall.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80191C00 | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkWingSmall.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80191CF0 | `vfDisp_0x54` | `vf_0x54` | v | Game/BkWorm.cpp | the slot name vf_0x54 would meet another member of that name in BkWorm |
+| 0x80191CF4 | `vfDisp_0x5C` | `vf_0x5C` | v | Game/BkWorm.cpp | the slot name vf_0x5C would meet another member of that name in GunBigfoot::GunBigfoot |
+| 0x80191DD8 | `vfSet_0x20` | `vf_0x20` | v | Game/BkWorm.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80191E1C | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkWorm.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80192218 | `vfMove_0x10` | `vf_0x10` | v | Game/BkWorm.cpp | the slot name vf_0x10 would meet another member of that name in EnemyWalkerCommon |
+| 0x8019283C | `vfDisp_0x44` | `vf_0x44` | v | Game/BkWorm.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80192A88 | `vfDisp_0x4C` | `vf_0x4C` | v | Game/BkWorm.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80192B58 | `vfPara_0x3C` | `vf_0x3C` | v | Game/BkWorm.cpp | the slot name vf_0x3C would meet another member of that name in GunRobot |
+| 0x80192B60 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkWorm.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x80192B68 | `vfPara_0x48` | `vf_0x48` | v | Game/BkWorm.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80192BAC | `vfDisp_0x10` | `vf_0x10` | v | Game/BkWorm.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80192DB8 | `vfStat_0xA0` | `vf_0xA0` | v | Game/BkWorm.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x80192E5C | `vfDisp_0x64` | `vf_0x64` | v | Game/BkWorm.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80192F14 | `vfStat_0x70` | `vf_0x70` | v | Game/BkWorm.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80192FC8 | `vfStat_0x38` | `vf_0x38` | v | Game/BkWorm.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8019330C | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkWorm.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801938F8 | `vfStat_0x38` | `vf_0x38` | v | Game/FlyerCommonBase.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80193A0C | `vf_0x23C` | `fn_80193A0C` | m | Game/GunBeetle.cpp | BkWingLargeBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x80193E00 | `vfPara_0x60` | `vf_0x60` | v | Game/GunBeetle.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80193E08 | `vfPara_0x5C` | `vf_0x5C` | v | Game/GunBeetle.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x80193E10 | `vfPara_0x58` | `vf_0x58` | v | Game/GunBeetle.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x80193E3C | `vfPara_0x54` | `vf_0x54` | v | Game/GunBeetle.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80193E44 | `vfPara_0x50` | `vf_0x50` | v | Game/GunBeetle.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x80193E70 | `vfPara_0x4C` | `vf_0x4C` | v | Game/GunBeetle.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80193E9C | `vfPara_0x48` | `vf_0x48` | v | Game/GunBeetle.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80193EA4 | `vfPara_0x6C` | `vf_0x6C` | v | Game/GunBeetle.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x80193EC0 | `vf_0x248` | `fn_80193EC0` | m | Game/GunBeetle.cpp | FlyerCommonBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x80193ED8 | `vf_0x244` | `fn_80193ED8` | m | Game/GunBeetle.cpp | FlyerCommonBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x80193EF0 | `vfStat_0x38` | `vf_0x38` | v | Game/GunBeetle.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80193F74 | `vfSet_0x20` | `vf_0x20` | v | Game/GunBeetle.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80193FC4 | `vfSet_0x1C` | `vf_0x1C` | v | Game/GunBeetle.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80194184 | `vfDisp_0x10` | `vf_0x10` | v | Game/GunBeetle.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019448C | `GetPartMatrix` | `vf_0x24` | v | Game/GunBeetle.cpp | the slot name vf_0x24 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80194494 | `vfDisp_0x08` | `vf_0x08` | v | Game/GunBeetle.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x80194528 | `vfDisp_0x64` | `vf_0x64` | v | Game/GunBeetle.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x801945D0 | `vfStat_0xA0` | `vf_0xA0` | v | Game/GunBeetle.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x801946DC | `vfStat_0x70` | `vf_0x70` | v | Game/GunBeetle.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80194D3C | `vfSet_0x2C` | `vf_0x2C` | v | Game/GunBeetle.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801953A8 | `vf_0x250` | `fn_801953A8` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x250 is virtual in the source but has no known vtable slot |
+| 0x801953B0 | `vf_0x24C` | `fn_801953B0` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x24C is virtual in the source but has no known vtable slot |
+| 0x80195468 | `vf_0x248` | `fn_80195468` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x248 is virtual in the source but has no known vtable slot |
+| 0x80195470 | `vf_0x240` | `fn_80195470` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x240 is virtual in the source but has no known vtable slot |
+| 0x80195494 | `vf_0x23C` | `fn_80195494` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x801954B8 | `vf_0x238` | `fn_801954B8` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x801954E4 | `vfStat_0x38` | `vf_0x38` | v | Game/GunRobot.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80195684 | `vf_0x254` | `fn_80195684` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x254 is virtual in the source but has no known vtable slot |
+| 0x8019568C | `vfPara_0x60` | `vf_0x60` | v | Game/GunRobot.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80195694 | `vfPara_0x5C` | `vf_0x5C` | v | Game/GunRobot.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8019569C | `vfPara_0x58` | `vf_0x58` | v | Game/GunRobot.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x801956D8 | `vfPara_0x54` | `vf_0x54` | v | Game/GunRobot.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80195714 | `vfPara_0x50` | `vf_0x50` | v | Game/GunRobot.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8019571C | `vfPara_0x4C` | `vf_0x4C` | v | Game/GunRobot.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80195724 | `vfPara_0x48` | `vf_0x48` | v | Game/GunRobot.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80195760 | `vfPara_0x6C` | `vf_0x6C` | v | Game/GunRobot.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x8019577C | `vfDisp_0x44` | `vf_0x44` | v | Game/GunRobot.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8019588C | `vfMove_0x18` | `vf_0x18` | v | Game/GunRobot.cpp | the slot name vf_0x18 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80195894 | `vfDisp_0x40` | `vf_0x40` | v | Game/GunRobot.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x801958FC | `vfDisp_0x4C` | `vf_0x4C` | v | Game/GunRobot.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80195920 | `vfDisp_0x10` | `vf_0x10` | v | Game/GunRobot.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80195A80 | `vfDisp_0x08` | `vf_0x08` | v | Game/GunRobot.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x80195BC0 | `vfDisp_0x64` | `vf_0x64` | v | Game/GunRobot.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80195CF4 | `vfStat_0xA0` | `vf_0xA0` | v | Game/GunRobot.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x80195DDC | `vf_0x244` | `fn_80195DDC` | m | Game/GunRobot.cpp | EggPawnBase::vf_0x244 is virtual in the source but has no known vtable slot |
+| 0x80195F08 | `vfSet_0x1C` | `vf_0x1C` | v | Game/GunRobot.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80196080 | `vfSet_0x20` | `vf_0x20` | v | Game/GunRobot.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80196628 | `vfCtrl_0x1C` | `vf_0x1C` | v | Game/GunRobot.cpp | the slot name vf_0x1C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80196648 | `vfSet_0x2C` | `vf_0x2C` | v | Game/GunRobot.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801971FC | `vf_0x2A0` | `fn_801971FC` | m | Game/GunSoldier.cpp | GunSoldier::GunSoldier::vf_0x2A0 is virtual in the source but has no known vtable slot |
+| 0x80197228 | `vf_0x29C` | `fn_80197228` | m | Game/GunSoldier.cpp | GunSoldier::GunSoldier::vf_0x29C is virtual in the source but has no known vtable slot |
+| 0x8019734C | `vfStat_0x70` | `vf_0x70` | v | Game/GunSoldier.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80197584 | `vf_0x23C` | `fn_80197584` | m | Game/GunSoldier.cpp | BkSoldierBase::vf_0x23C is virtual in the source but has no known vtable slot |
+| 0x801975D4 | `vf_0x238` | `fn_801975D4` | m | Game/GunSoldier.cpp | BkSoldierBase::vf_0x238 is virtual in the source but has no known vtable slot |
+| 0x8019766C | `vfPara_0x64` | `vf_0x64` | v | Game/GunSoldier.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x80197674 | `vfPara_0x60` | `vf_0x60` | v | Game/GunSoldier.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80197688 | `vfPara_0x5C` | `vf_0x5C` | v | Game/GunSoldier.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8019769C | `vfPara_0x58` | `vf_0x58` | v | Game/GunSoldier.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8019778C | `vfPara_0x54` | `vf_0x54` | v | Game/GunSoldier.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x801977C8 | `vfPara_0x50` | `vf_0x50` | v | Game/GunSoldier.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x801977D0 | `vfPara_0x4C` | `vf_0x4C` | v | Game/GunSoldier.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8019780C | `vfPara_0x48` | `vf_0x48` | v | Game/GunSoldier.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80197838 | `vfPara_0x6C` | `vf_0x6C` | v | Game/GunSoldier.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x8019785C | `vfDisp_0x44` | `vf_0x44` | v | Game/GunSoldier.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80197940 | `vfDisp_0x40` | `vf_0x40` | v | Game/GunSoldier.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x801979B0 | `vfDisp_0x10` | `vf_0x10` | v | Game/GunSoldier.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80197BB0 | `vfDisp_0x08` | `vf_0x08` | v | Game/GunSoldier.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x80197D1C | `vfStat_0x0C` | `vf_0x0C` | v | Game/GunSoldier.cpp | the slot name vf_0x0C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80197DC0 | `vfStat_0xA0` | `vf_0xA0` | v | Game/GunSoldier.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x80197F38 | `vfStat_0x10` | `vf_0x10` | v | Game/GunSoldier.cpp | the slot name vf_0x10 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80197F7C | `vfStat_0x08` | `vf_0x08` | v | Game/GunSoldier.cpp | the slot name vf_0x08 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80197FEC | `vfDisp_0x64` | `vf_0x64` | v | Game/GunSoldier.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80198094 | `vfStat_0x38` | `vf_0x38` | v | Game/GunSoldier.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80198174 | `vfSet_0x20` | `vf_0x20` | v | Game/GunSoldier.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801985A8 | `vfSet_0x1C` | `vf_0x1C` | v | Game/GunSoldier.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80198890 | `vfSet_0x2C` | `vf_0x2C` | v | Game/GunSoldier.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019A4A0 | `vfAI_0x44` | `vf_0x44` | v | Game/EnemyWalkerAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x8019A4D8 | `GetCautionState` | `fn_8019A4D8` | m | Game/EnemyWalkerAI.cpp | a use is named fn_8019D328 where the declaration kept GetCautionState (src/Game/BkChaosAI.cpp:210) |
+| 0x8019AD04 | `vfPara_0x34` | `vf_0x34` | v | Game/Enemy.cpp | the slot name vf_0x34 would meet another member of that name in BkWormBase |
+| 0x8019B350 | `vfSet_0x0C` | `vf_0x0C` | v | Game/Enemy.cpp | the slot name vf_0x0C would meet another member of that name in BkNinja::BkNinja |
+| 0x8019B358 | `vfSet_0x14` | `vf_0x14` | v | Game/Enemy.cpp | the slot name vf_0x14 would meet another member of that name in BkWorm |
+| 0x8019B35C | `vfSet_0x1C` | `vf_0x1C` | v | Game/Enemy.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x8019B360 | `vfSet_0x20` | `vf_0x20` | v | Game/Enemy.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019B364 | `vfSet_0x24` | `vf_0x24` | v | Game/Enemy.cpp | the slot name vf_0x24 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8019B368 | `vfSet_0x28` | `vf_0x28` | v | Game/Enemy.cpp | the slot name vf_0x28 would meet another member of that name in EggPawn |
+| 0x8019B3A0 | `vfDisp_0x08` | `vf_0x08` | v | Game/Enemy.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x8019B3A4 | `vfDisp_0x0C` | `vf_0x0C` | v | Game/Enemy.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLarge |
+| 0x8019B3A8 | `vfDisp_0x10` | `vf_0x10` | v | Game/Enemy.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019B3AC | `vfDisp_0x14` | `vf_0x14` | v | Game/Enemy.cpp | the slot name vf_0x14 would meet another member of that name in BkNinja::BkNinja |
+| 0x8019B3B4 | `vfDisp_0x18` | `vf_0x18` | v | Game/Enemy.cpp | the slot name vf_0x18 would meet another member of that name in EnemyTemplate |
+| 0x8019B3BC | `vfDisp_0x28` | `vf_0x28` | v | Game/Enemy.cpp | the slot name vf_0x28 would meet another member of that name in EggPierrot::EggPierrot |
+| 0x8019B3DC | `vfDisp_0x2C` | `vf_0x2C` | v | Game/Enemy.cpp | the slot name vf_0x2C would meet another member of that name in BkWorm |
+| 0x8019B3FC | `vfDisp_0x34` | `vf_0x34` | v | Game/Enemy.cpp | the slot name vf_0x34 would meet another member of that name in EnemyFlyerCommon |
+| 0x8019B404 | `vfDisp_0x38` | `vf_0x38` | v | Game/Enemy.cpp | the slot name vf_0x38 would meet another member of that name in SoldierCommonBase |
+| 0x8019B408 | `vfDisp_0x40` | `vf_0x40` | v | Game/Enemy.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x8019B40C | `vfDisp_0x44` | `vf_0x44` | v | Game/Enemy.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8019B414 | `vfDisp_0x48` | `vf_0x48` | v | Game/Enemy.cpp | the slot name vf_0x48 would meet another member of that name in FlyerCommonBase |
+| 0x8019B418 | `vfDisp_0x54` | `vf_0x54` | v | Game/Enemy.cpp | the slot name vf_0x54 would meet another member of that name in BkWorm |
+| 0x8019B41C | `vfDisp_0x58` | `vf_0x58` | v | Game/Enemy.cpp | the slot name vf_0x58 would meet another member of that name in EggPawnBase |
+| 0x8019B420 | `vfCtrl_0x08` | `vf_0x08` | v | Game/Enemy.cpp | the slot name vf_0x08 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8019B424 | `vfCtrl_0x0C` | `vf_0x0C` | v | Game/Enemy.cpp | the slot name vf_0x0C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B428 | `vfCtrl_0x14` | `vf_0x14` | v | Game/Enemy.cpp | the slot name vf_0x14 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8019B430 | `vfCtrl_0x18` | `vf_0x18` | v | Game/Enemy.cpp | the slot name vf_0x18 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B438 | `vfMove_0x08` | `vf_0x08` | v | Game/Enemy.cpp | the slot name vf_0x08 would meet another member of that name in BkNinja::BkNinja |
+| 0x8019B43C | `vfMove_0x0C` | `vf_0x0C` | v | Game/Enemy.cpp | the slot name vf_0x0C would meet another member of that name in EggPawnBase |
+| 0x8019B440 | `vfMove_0x14` | `vf_0x14` | v | Game/Enemy.cpp | the slot name vf_0x14 would meet another member of that name in SoldierCommonBase |
+| 0x8019B448 | `vfMove_0x1C` | `vf_0x1C` | v | Game/Enemy.cpp | the slot name vf_0x1C would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8019B450 | `vfMove_0x20` | `vf_0x20` | v | Game/Enemy.cpp | the slot name vf_0x20 would meet another member of that name in BkWingSmall |
+| 0x8019B458 | `vfMove_0x28` | `vf_0x28` | v | Game/Enemy.cpp | the slot name vf_0x28 would meet another member of that name in BkWingLargeBase |
+| 0x8019B460 | `vfMove_0x34` | `vf_0x34` | v | Game/Enemy.cpp | the slot name vf_0x34 would meet another member of that name in EnemyFlyerCommon |
+| 0x8019B464 | `vfPara_0x08` | `vf_0x08` | v | Game/Enemy.cpp | the slot name vf_0x08 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B46C | `vfPara_0x0C` | `vf_0x0C` | v | Game/Enemy.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeBase |
+| 0x8019B474 | `vfPara_0x10` | `vf_0x10` | v | Game/Enemy.cpp | the slot name vf_0x10 would meet another member of that name in BkWingLargeBase |
+| 0x8019B47C | `vfPara_0x14` | `vf_0x14` | v | Game/Enemy.cpp | the slot name vf_0x14 would meet another member of that name in BkWingLargeBase |
+| 0x8019B484 | `vfPara_0x18` | `vf_0x18` | v | Game/Enemy.cpp | the slot name vf_0x18 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8019B48C | `vfPara_0x1C` | `vf_0x1C` | v | Game/Enemy.cpp | the slot name vf_0x1C would meet another member of that name in BkChaos::BkChaos |
+| 0x8019B494 | `vfPara_0x24` | `vf_0x24` | v | Game/Enemy.cpp | the slot name vf_0x24 would meet another member of that name in BkGiant::BkGiant |
+| 0x8019B49C | `vfPara_0x28` | `vf_0x28` | v | Game/Enemy.cpp | the slot name vf_0x28 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8019B4A4 | `vfPara_0x2C` | `vf_0x2C` | v | Game/Enemy.cpp | the slot name vf_0x2C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B4AC | `vfPara_0x30` | `vf_0x30` | v | Game/Enemy.cpp | the slot name vf_0x30 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019B4B4 | `vfPara_0x38` | `vf_0x38` | v | Game/Enemy.cpp | the slot name vf_0x38 would meet another member of that name in EnemyFlyerCommon |
+| 0x8019B4BC | `vfPara_0x40` | `vf_0x40` | v | Game/Enemy.cpp | the slot name vf_0x40 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B4C0 | `vfPara_0x44` | `vf_0x44` | v | Game/Enemy.cpp | the slot name vf_0x44 would meet another member of that name in GunRobotTask |
+| 0x8019B4C8 | `vfPara_0x50` | `vf_0x50` | v | Game/Enemy.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8019B4D0 | `vfPara_0x5C` | `vf_0x5C` | v | Game/Enemy.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8019B4D8 | `vfPara_0x64` | `vf_0x64` | v | Game/Enemy.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x8019B4E0 | `vfPara_0x68` | `vf_0x68` | v | Game/Enemy.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019B4E8 | `vfPara_0x6C` | `vf_0x6C` | v | Game/Enemy.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x8019B4F0 | `vfPara_0x70` | `vf_0x70` | v | Game/Enemy.cpp | the slot name vf_0x70 would meet another member of that name in GunRobotTask |
+| 0x8019B4F8 | `vfPara_0x74` | `vf_0x74` | v | Game/Enemy.cpp | the slot name vf_0x74 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019CB4C | `vfAI_0x60` | `vf_0x60` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x60 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8019CCB4 | `vfAI_0x58` | `vf_0x58` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8019CF6C | `vfAI_0x50` | `vf_0x50` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x50 would meet another member of that name in EggPawn |
+| 0x8019D178 | `GetWaitState` | `fn_8019D178` | m | Game/EnemyBaseAI.cpp | a use is named fn_8019D178 where the declaration kept GetWaitState (src/Game/BkChaosAI.cpp:191) |
+| 0x8019D1C8 | `vfAI_0x48` | `vf_0x48` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8019D278 | `vfAI_0x44` | `vf_0x44` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x8019D328 | `GetCautionState` | `fn_8019D328` | m | Game/EnemyBaseAI.cpp | a use is named fn_8019D328 where the declaration kept GetCautionState (src/Game/BkChaosAI.cpp:210) |
+| 0x8019D428 | `vfAI_0x3C` | `vf_0x3C` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8019D4D8 | `vfAI_0x38` | `vf_0x38` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8019D660 | `vfCtrl_0x1C` | `vf_0x1C` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x1C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019DA0C | `vfCtrl_0x18` | `vf_0x18` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x18 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019DAF0 | `vfCtrl_0x14` | `vf_0x14` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x14 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x8019DBC0 | `vfCtrl_0x10` | `vf_0x10` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019DC9C | `vfAI_0x28` | `vf_0x28` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019E710 | `vfCtrl_0x0C` | `vf_0x0C` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x0C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8019E798 | `vfAI_0x2C` | `vf_0x2C` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8019EB08 | `vfCtrl_0x08` | `vf_0x08` | v | Game/EnemyBaseAI.cpp | the slot name vf_0x08 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x801A04D4 | `vfDisp_0x54` | `vf_0x54` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x54 would meet another member of that name in BkWorm |
+| 0x801A056C | `vfDisp_0x50` | `vf_0x50` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A05EC | `vfDisp_0x4C` | `vf_0x4C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801A07A8 | `vfDisp_0x48` | `vf_0x48` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x48 would meet another member of that name in FlyerCommonBase |
+| 0x801A0AA8 | `vfDisp_0x44` | `vf_0x44` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x801A0AB0 | `vfDisp_0x40` | `vf_0x40` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x801A0AFC | `vfDisp_0x3C` | `vf_0x3C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x3C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x801A0B48 | `vfDisp_0x2C` | `vf_0x2C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x2C would meet another member of that name in BkWorm |
+| 0x801A0BAC | `vfDisp_0x34` | `vf_0x34` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x34 would meet another member of that name in EnemyFlyerCommon |
+| 0x801A0BB4 | `vfDisp_0x30` | `vf_0x30` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x30 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A0BBC | `vfDisp_0x28` | `vf_0x28` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x28 would meet another member of that name in EggPierrot::EggPierrot |
+| 0x801A0C58 | `GetPartMatrix` | `vf_0x24` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x24 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A0C8C | `vfDisp_0x18` | `vf_0x18` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x18 would meet another member of that name in EnemyTemplate |
+| 0x801A0CB0 | `vfDisp_0x1C` | `vf_0x1C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x1C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801A0CD4 | `vfDisp_0x10` | `vf_0x10` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801A0FB4 | `vfDisp_0x0C` | `vf_0x0C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLarge |
+| 0x801A128C | `vfDisp_0x5C` | `vf_0x5C` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x5C would meet another member of that name in GunBigfoot::GunBigfoot |
+| 0x801A170C | `vfDisp_0x08` | `vf_0x08` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x801A1BF4 | `vfDisp_0x38` | `vf_0x38` | v | Game/EnemyDispCommon.cpp | the slot name vf_0x38 would meet another member of that name in SoldierCommonBase |
+| 0x801A560C | `vfMove_0x34` | `vf_0x34` | v | Game/EnemyMoveCommon.cpp | the slot name vf_0x34 would meet another member of that name in EnemyFlyerCommon |
+| 0x801A5734 | `vfMove_0x1C` | `vf_0x1C` | v | Game/EnemyMoveCommon.cpp | the slot name vf_0x1C would meet another member of that name in BkGiant::BkGiantTask |
+| 0x801A5760 | `vfMove_0x18` | `vf_0x18` | v | Game/EnemyMoveCommon.cpp | the slot name vf_0x18 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801A5778 | `vfMove_0x0C` | `vf_0x0C` | v | Game/EnemyMoveCommon.cpp | the slot name vf_0x0C would meet another member of that name in EggPawnBase |
+| 0x801A5CBC | `vfMove_0x08` | `vf_0x08` | v | Game/EnemyMoveCommon.cpp | the slot name vf_0x08 would meet another member of that name in BkNinja::BkNinja |
+| 0x801A6230 | `vfPara_0x74` | `vf_0x74` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x74 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801A6250 | `vfPara_0x70` | `vf_0x70` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x70 would meet another member of that name in GunRobotTask |
+| 0x801A6270 | `vfPara_0x6C` | `vf_0x6C` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x801A6290 | `vfPara_0x68` | `vf_0x68` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A62B4 | `vfPara_0x34` | `vf_0x34` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x34 would meet another member of that name in BkWormBase |
+| 0x801A62D8 | `vfPara_0x30` | `vf_0x30` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x30 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801A62F8 | `vfPara_0x2C` | `vf_0x2C` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x2C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A631C | `vfPara_0x28` | `vf_0x28` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x28 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x801A6340 | `vfPara_0x24` | `vf_0x24` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x24 would meet another member of that name in BkGiant::BkGiant |
+| 0x801A6364 | `vfPara_0x20` | `vf_0x20` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x20 would meet another member of that name in BkWormBase |
+| 0x801A6384 | `vfPara_0x1C` | `vf_0x1C` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x1C would meet another member of that name in BkChaos::BkChaos |
+| 0x801A63A4 | `vfPara_0x3C` | `vf_0x3C` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x3C would meet another member of that name in GunRobot |
+| 0x801A63C4 | `vfPara_0x38` | `vf_0x38` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x38 would meet another member of that name in EnemyFlyerCommon |
+| 0x801A63F0 | `vfPara_0x18` | `vf_0x18` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x18 would meet another member of that name in EggPierrot::EggPierrotTask |
+| 0x801A6434 | `vfPara_0x14` | `vf_0x14` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x14 would meet another member of that name in BkWingLargeBase |
+| 0x801A6470 | `vfPara_0x10` | `vf_0x10` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x10 would meet another member of that name in BkWingLargeBase |
+| 0x801A64AC | `vfPara_0x0C` | `vf_0x0C` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeBase |
+| 0x801A64E4 | `vfPara_0x08` | `vf_0x08` | v | Game/EnemyParamCommon.cpp | the slot name vf_0x08 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A6AFC | `Tick` | `vf_0x0C` | v | Game/TEnemySetTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801A6E44 | `vfSet_0x18` | `vf_0x18` | v | Game/TEnemySetTask.cpp | the slot name vf_0x18 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A6E84 | `vfSet_0x14` | `vf_0x14` | v | Game/TEnemySetTask.cpp | the slot name vf_0x14 would meet another member of that name in BkWorm |
+| 0x801A6EC4 | `vfSet_0x24` | `vf_0x24` | v | Game/TEnemySetTask.cpp | the slot name vf_0x24 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801A7380 | `vfSet_0x20` | `vf_0x20` | v | Game/TEnemySetTask.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801A73A0 | `vfSet_0x1C` | `vf_0x1C` | v | Game/TEnemySetTask.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x801A78E0 | `Tick` | `vf_0x0C` | v | Game/EnemyShield.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801A7FA0 | `vfStat_0x38` | `vf_0x38` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x801A8020 | `vfStat_0x70` | `vf_0x70` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A833C | `vfStat_0x1C` | `vf_0x1C` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x1C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A8388 | `vfStat_0x78` | `vf_0x78` | v | Game/EnemyStatusCommon.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| 0x801A83D8 | `vfStat_0x18` | `vf_0x18` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x18 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x801A8440 | `vfStat_0x14` | `vf_0x14` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x14 would meet another member of that name in GunRobot |
+| 0x801A8494 | `vfStat_0x44` | `vf_0x44` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x44 would meet another member of that name in BkNinja::BkNinja |
+| 0x801A84DC | `vfStat_0xA0` | `vf_0xA0` | v | Game/EnemyStatusCommon.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x801A8504 | `vfStat_0x9C` | `vf_0x9C` | v | Game/EnemyStatusCommon.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/BkChaos.cpp) |
+| 0x801A85B4 | `vfStat_0x98` | `vf_0x98` | v | Game/EnemyStatusCommon.cpp | old and new name both in objects (src/Game/BkChaos.cpp / src/Game/BkChaos.cpp) |
+| 0x801A86A8 | `vfStat_0x10` | `vf_0x10` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x10 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A8CE8 | `vfStat_0x0C` | `vf_0x0C` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x0C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x801A9138 | `vfStat_0x08` | `vf_0x08` | v | Game/EnemyStatusCommon.cpp | the slot name vf_0x08 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x801A9288 | `Reset` | `vf_0x10` | v | Game/EnemyStatusCommon.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| 0x801AB4F4 | `Tick` | `vf_0x0C` | v | Game/EnemyWeapon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801AE200 | `OnGetOn` | `vf_0x48` | v | Game/VehicleWalker.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x801B14A0 | `OnGetOn` | `vf_0x48` | v | Game/VehicleAirSaucer.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x801B5B2C | `Tick` | `vf_0x0C` | v | Game/TVehicleBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801B62C4 | `OnGetOn` | `vf_0x48` | v | Game/TVehicleBase.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x801B922C | `OnGetOn` | `vf_0x48` | v | Game/TVehicleCar.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x801C9504 | `Tick` | `vf_0x0C` | v | Game/StageCameraManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801CC4D0 | `Tick` | `vf_0x0C` | v | Game/StageCameraPostProcess.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801CFDFC | `Tick` | `vf_0x0C` | v | Game/CameraRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801CFEB0 | `Tick` | `vf_0x0C` | v | Game/CameraRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801CFF8C | `Tick` | `vf_0x0C` | v | Game/CameraRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D0078 | `Tick` | `vf_0x0C` | v | Game/CameraRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D0134 | `Tick` | `vf_0x0C` | v | Game/CameraRender.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D076C | `Tick` | `vf_0x0C` | v | Game/PJSCameraPostTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D0878 | `Tick` | `vf_0x0C` | v | Game/PJSCameraPostTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D0940 | `Start` | `fn_801D0940` | m | Game/PJSCameraPostTask.cpp | old and new name both in objects (src/Game/StageManager.cpp / src/Game/PJSCameraPostTask.cpp) |
+| 0x801D0AFC | `CreateElement` | `vf_0x14` | v | Game/EffectManagerPJS.cpp | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| 0x801D1F78 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D21C4 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2250 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D22CC | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2348 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D23C4 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D245C | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D24D8 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2588 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D26F4 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2774 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D27F0 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D286C | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D28E8 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2964 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D29E0 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2A5C | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D2AD8 | `Tick` | `vf_0x0C` | v | Game/EffectTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D39C8 | `Tick` | `vf_0x0C` | v | Game/ActStageController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D3F6C | `Tick` | `vf_0x0C` | v | Game/AudioLoopManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D4B3C | `Tick` | `vf_0x0C` | v | Game/AudioManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D6A74 | `Tick` | `vf_0x0C` | v | Game/TObjBGM.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D6CF4 | `Tick` | `vf_0x0C` | v | Game/TObjBGM.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801D9D00 | `Tick` | `vf_0x0C` | v | Game/CharCommandManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801DDAE4 | `Tick` | `vf_0x0C` | v | Game/CommonBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801DDF50 | `Tick` | `vf_0x0C` | v | Game/DeltaMorphAnimManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E3BBC | `Tick` | `vf_0x0C` | v | Game/TPauseManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E4B30 | `Tick` | `vf_0x0C` | v | Game/RenderStatic.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E4BE0 | `Tick` | `vf_0x0C` | v | Game/RenderStatic.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E4DA4 | `Tick` | `vf_0x0C` | v | Game/RenderStatic.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E4DF0 | `Tick` | `vf_0x0C` | v | Game/RenderStatic.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801E76F8 | `Tick` | `vf_0x0C` | v | Game/TargetManageTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801EB480 | `Tick` | `vf_0x0C` | v | Game/TextureUVAnimManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801EC57C | `Tick` | `vf_0x0C` | v | Game/FlyTypeExecuter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801ED2D0 | `Tick` | `vf_0x0C` | v | Game/NpcDoomsEyeMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801EDE18 | `Tick` | `vf_0x0C` | v | Game/LightColli.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801F1BA4 | `Tick` | `vf_0x0C` | v | Game/BossAfterCtrl.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801F379C | `Leave` | `vf_0x10` | v | Game/NpcControlFlyType.cpp | the slot name vf_0x10 would meet another member of that name in Player::Control::UserInput |
+| 0x801F37A0 | `Enter` | `vf_0x0C` | v | Game/NpcControlFlyType.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x801FB29C | `Tick` | `vf_0x0C` | v | Game/MessageTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801FDDE0 | `Tick` | `vf_0x0C` | v | Game/NpcEggMonitorMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801FDF3C | `Tick` | `vf_0x0C` | v | Game/TGiCommandWindow.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x801FFC8C | `Tick` | `vf_0x0C` | v | Game/TGiRingChallenge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80200FB0 | `Tick` | `vf_0x0C` | v | Game/TGiScoreDisplay.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80203538 | `Tick` | `vf_0x0C` | v | Game/ResultTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80203B8C | `Tick` | `vf_0x0C` | v | Game/NpcNameDisplay.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80208CD0 | `Tick` | `vf_0x0C` | v | Game/StageTitleTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80209450 | `Tick` | `vf_0x14` | v | Game/ThrowBomb.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x80209C04 | `Tick` | `vf_0x0C` | v | Game/ThrowBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8020DD60 | `Tick` | `vf_0x0C` | v | Game/NpcKnucklesMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80212444 | `Tick` | `vf_0x0C` | v | Game/NpcMariaMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802138DC | `Tick` | `vf_0x0C` | v | Game/NpcTailsMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80214BD4 | `Tick` | `vf_0x0C` | v | Game/NpcOmegaMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80215F6C | `Tick` | `vf_0x0C` | v | Game/NpcEspioMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80217304 | `Tick` | `vf_0x0C` | v | Game/NpcVectorMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802185FC | `Tick` | `vf_0x0C` | v | Game/NpcRougeMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80219818 | `Tick` | `vf_0x0C` | v | Game/NpcBeeMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8021AB54 | `Tick` | `vf_0x0C` | v | Game/NpcAmyMotion.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8021E2A0 | `Tick` | `vf_0x0C` | v | Game/MeteorsHolder.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80220BF0 | `Tick` | `vf_0x0C` | v | Game/BulletLaser.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80221F98 | `Tick` | `vf_0x0C` | v | Game/ScatteringWeapon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80233574 | `OnHit` | `vf_0x08` | v | Game/BlackBull0210.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x802379B8 | `Tick` | `vf_0x0C` | v | Game/VacuumObject.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80237F10 | `CalcMatrix` | `fn_80237F10` | m | Game/VacuumObject.cpp | a use of CalcMatrix finds no name (src/Game/VacuumBomb.cpp:158) |
+| 0x80238000 | `GetMatrix` | `fn_80238000` | m | Game/VacuumObject.cpp | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| 0x80238188 | `Tick` | `vf_0x14` | v | Game/VacuumObject.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x8023B34C | `Tick` | `vf_0x0C` | v | Game/PlayerShadowWeapon.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8023F568 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x8023FC54 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80240464 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80240A74 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x8024120C | `OnMotion` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x8024189C | `OnMotion` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80242390 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x802426EC | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80242840 | `OnHit` | `vf_0x08` | v | Game/BlackBullCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x802464A0 | `OnHit` | `vf_0x08` | v | Game/BlackBull0412ModeCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80246540 | `OnMotion` | `vf_0x08` | v | Game/BlackBull0412ModeCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x8024A74C | `OnHit` | `vf_0x08` | v | Game/HeavyDogCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x8024BD78 | `OnMotion` | `vf_0x08` | v | Game/HeavyDogCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x8024D330 | `OnHit` | `vf_0x08` | v | Game/HeavyDogCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x8024D408 | `OnHit` | `vf_0x08` | v | Game/HeavyDogCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80254A84 | `Tick` | `vf_0x14` | v | Game/VacuumContainer.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x8025598C | `Tick` | `vf_0x0C` | v | Game/EscapePlane.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8025B414 | `Tick` | `vf_0x0C` | v | Game/ElecPanelManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8025DD60 | `Tick` | `vf_0x0C` | v | Game/StageTriggerEventTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8025EBAC | `Tick` | `vf_0x0C` | v | Game/EscapePlaneController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80266038 | `Tick` | `vf_0x0C` | v | Game/ElecFan.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8026ECC4 | `CalcMatrix` | `fn_8026ECC4` | p | Game/ArkLaser.cpp | a use is named fn_8026ECC4 where the declaration kept CalcMatrix (src/Game/VacuumBomb.cpp:158) |
+| 0x80273DEC | `Tick` | `vf_0x0C` | v | Game/EggBalloonController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80275984 | `Finalize` | `fn_80275984` | m | Game/WeaponSpecialHealCannon.cpp | symbol only: no class of that name in the source |
+| 0x80275988 | `Initialize` | `fn_80275988` | m | Game/WeaponSpecialHealCannon.cpp | symbol only: no class of that name in the source |
+| 0x80275AC4 | `Finalize` | `fn_80275AC4` | m | Game/WeaponSpecial.cpp | symbol only: no class of that name in the source |
+| 0x80275AF8 | `Initialize` | `fn_80275AF8` | m | Game/WeaponSpecial.cpp | symbol only: no class of that name in the source |
+| 0x80275D14 | `Finalize` | `fn_80275D14` | m | Game/WeaponSpecialKatana.cpp | symbol only: no class of that name in the source |
+| 0x80275D40 | `Initialize` | `fn_80275D40` | m | Game/WeaponSpecialKatana.cpp | symbol only: no class of that name in the source |
+| 0x802763AC | `Finalize` | `fn_802763AC` | m | Game/WeaponSpecialOmochaoGun.cpp | symbol only: no class of that name in the source |
+| 0x802763B0 | `Initialize` | `fn_802763B0` | m | Game/WeaponSpecialOmochaoGun.cpp | symbol only: no class of that name in the source |
+| 0x80276B34 | `Finalize` | `fn_80276B34` | m | Game/WeaponSpecialSatelliteLaser.cpp | symbol only: no class of that name in the source |
+| 0x80276B60 | `Initialize` | `fn_80276B60` | m | Game/WeaponSpecialSatelliteLaser.cpp | symbol only: no class of that name in the source |
+| 0x80276EBC | `Finalize` | `fn_80276EBC` | m | Game/WeaponSpecialShadowRifle.cpp | symbol only: no class of that name in the source |
+| 0x80276EE0 | `Initialize` | `fn_80276EE0` | m | Game/WeaponSpecialShadowRifle.cpp | symbol only: no class of that name in the source |
+| 0x8027734C | `Finalize` | `fn_8027734C` | m | Game/WeaponSpecialVacuumEgg.cpp | symbol only: no class of that name in the source |
+| 0x80277350 | `Initialize` | `fn_80277350` | m | Game/WeaponSpecialVacuumEgg.cpp | symbol only: no class of that name in the source |
+| 0x8027AFE0 | `Tick` | `vf_0x0C` | v | Game/BulletSatelliteLaser.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8027B6EC | `Tick` | `vf_0x0C` | v | Game/ThrowContainer.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8027CE70 | `Tick` | `vf_0x0C` | v | Game/ThrowObject.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8027DEB0 | `Tick` | `vf_0x0C` | v | Game/BossRootTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8027E19C | `Tick` | `vf_0x0C` | v | Game/PlayerShadowSuper.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8027F978 | `OnHit` | `vf_0x08` | v | Game/BlackDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80280284 | `OnHit` | `vf_0x08` | v | Game/BlackDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80280A40 | `OnHit` | `vf_0x08` | v | Game/BlackDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x802821A8 | `OnHit` | `vf_0x08` | v | Game/BlackDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x802873E0 | `vfStat_0x70` | `vf_0x70` | v | Game/GunBigfoot.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80287404 | `vfPara_0x60` | `vf_0x60` | v | Game/GunBigfoot.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80287418 | `vfPara_0x5C` | `vf_0x5C` | v | Game/GunBigfoot.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8028742C | `vfPara_0x58` | `vf_0x58` | v | Game/GunBigfoot.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x80287434 | `vfPara_0x54` | `vf_0x54` | v | Game/GunBigfoot.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80287474 | `vfPara_0x50` | `vf_0x50` | v | Game/GunBigfoot.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8028747C | `vfPara_0x4C` | `vf_0x4C` | v | Game/GunBigfoot.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80287484 | `vfPara_0x48` | `vf_0x48` | v | Game/GunBigfoot.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x8028749C | `vfPara_0x6C` | `vf_0x6C` | v | Game/GunBigfoot.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x802874B8 | `vfDisp_0x44` | `vf_0x44` | v | Game/GunBigfoot.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80287AF8 | `vfDisp_0x40` | `vf_0x40` | v | Game/GunBigfoot.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x80287B60 | `vfDisp_0x10` | `vf_0x10` | v | Game/GunBigfoot.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80287BD8 | `vfDisp_0x08` | `vf_0x08` | v | Game/GunBigfoot.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x80287BFC | `vfDisp_0x64` | `vf_0x64` | v | Game/GunBigfoot.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80287CE0 | `vfStat_0xA0` | `vf_0xA0` | v | Game/GunBigfoot.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x80287D78 | `vfStat_0x38` | `vf_0x38` | v | Game/GunBigfoot.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80287E38 | `vfSet_0x20` | `vf_0x20` | v | Game/GunBigfoot.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80287ECC | `vfPara_0x68` | `vf_0x68` | v | Game/GunBigfoot.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80287F04 | `vfStat_0x68` | `vf_0x68` | v | Game/GunBigfoot.cpp | the slot name vf_0x68 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x80287F3C | `vfStat_0x54` | `vf_0x54` | v | Game/GunBigfoot.cpp | the slot name vf_0x54 would meet another member of that name in GunRobotTask |
+| 0x80287F74 | `vfSet_0x1C` | `vf_0x1C` | v | Game/GunBigfoot.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80288400 | `vfSet_0x2C` | `vf_0x2C` | v | Game/GunBigfoot.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802889E0 | `vfDisp_0x50` | `vf_0x50` | v | Game/BkGiant.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80288A20 | `vfDisp_0x4C` | `vf_0x4C` | v | Game/BkGiant.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x80288AC8 | `vfStat_0x70` | `vf_0x70` | v | Game/BkGiant.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80288C38 | `vfPara_0x64` | `vf_0x64` | v | Game/BkGiant.cpp | the slot name vf_0x64 would meet another member of that name in BkWingLargeBase |
+| 0x80288C40 | `vfPara_0x60` | `vf_0x60` | v | Game/BkGiant.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80288C48 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkGiant.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x80288C50 | `vfPara_0x58` | `vf_0x58` | v | Game/BkGiant.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x80288CBC | `vfPara_0x54` | `vf_0x54` | v | Game/BkGiant.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80288CC4 | `vfPara_0x50` | `vf_0x50` | v | Game/BkGiant.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x80288CCC | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkGiant.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80288CD4 | `vfPara_0x48` | `vf_0x48` | v | Game/BkGiant.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80288D00 | `vfPara_0x6C` | `vf_0x6C` | v | Game/BkGiant.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x80288D1C | `vfDisp_0x44` | `vf_0x44` | v | Game/BkGiant.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x80288E20 | `vfDisp_0x40` | `vf_0x40` | v | Game/BkGiant.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x80288E88 | `vfDisp_0x10` | `vf_0x10` | v | Game/BkGiant.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80289000 | `vfStat_0xA0` | `vf_0xA0` | v | Game/BkGiant.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x802890F8 | `vfDisp_0x08` | `vf_0x08` | v | Game/BkGiant.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x80289218 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkGiant.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x802892B0 | `vfStat_0x38` | `vf_0x38` | v | Game/BkGiant.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x80289390 | `vfSet_0x20` | `vf_0x20` | v | Game/BkGiant.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802893F8 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkGiant.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x80289660 | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkGiant.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80289D34 | `vfStat_0xA0` | `vf_0xA0` | v | Game/EggPierrot.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x80289E80 | `vfStat_0x70` | `vf_0x70` | v | Game/EggPierrot.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x80289EA4 | `vfPara_0x60` | `vf_0x60` | v | Game/EggPierrot.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x80289EAC | `vfPara_0x5C` | `vf_0x5C` | v | Game/EggPierrot.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x80289EB4 | `vfPara_0x58` | `vf_0x58` | v | Game/EggPierrot.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x80289ECC | `vfPara_0x54` | `vf_0x54` | v | Game/EggPierrot.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x80289F00 | `vfPara_0x50` | `vf_0x50` | v | Game/EggPierrot.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x80289F08 | `vfPara_0x4C` | `vf_0x4C` | v | Game/EggPierrot.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x80289F10 | `vfPara_0x48` | `vf_0x48` | v | Game/EggPierrot.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x80289F3C | `vfPara_0x6C` | `vf_0x6C` | v | Game/EggPierrot.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x80289F44 | `vfDisp_0x44` | `vf_0x44` | v | Game/EggPierrot.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8028A028 | `vfDisp_0x40` | `vf_0x40` | v | Game/EggPierrot.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x8028A094 | `vfDisp_0x10` | `vf_0x10` | v | Game/EggPierrot.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8028A1C0 | `vfDisp_0x0C` | `vf_0x0C` | v | Game/EggPierrot.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLarge |
+| 0x8028A288 | `vfStat_0x10` | `vf_0x10` | v | Game/EggPierrot.cpp | the slot name vf_0x10 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8028A388 | `vfDisp_0x08` | `vf_0x08` | v | Game/EggPierrot.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x8028A82C | `vfDisp_0x64` | `vf_0x64` | v | Game/EggPierrot.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8028A8C4 | `vfStat_0x38` | `vf_0x38` | v | Game/EggPierrot.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8028A984 | `vfStat_0x3C` | `vf_0x3C` | v | Game/EggPierrot.cpp | the slot name vf_0x3C would meet another member of that name in SoldierCommonBase |
+| 0x8028A9FC | `vfSet_0x20` | `vf_0x20` | v | Game/EggPierrot.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8028AA94 | `vfSet_0x1C` | `vf_0x1C` | v | Game/EggPierrot.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x8028CA18 | `vfSet_0x2C` | `vf_0x2C` | v | Game/EggPierrot.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8028CDC0 | `Tick` | `vf_0x0C` | v | Game/EnemyVacuumBullet.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8028D1CC | `Tick` | `vf_0x14` | v | Game/EnemyVacuumObject.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x8028D8A4 | `Tick` | `vf_0x0C` | v | Game/PlayerShadowElectric.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8028E8FC | `vfAI_0x50` | `vf_0x50` | v | Game/BkGiantAI.cpp | the slot name vf_0x50 would meet another member of that name in EggPawn |
+| 0x8028E960 | `vfAI_0x48` | `vf_0x48` | v | Game/BkGiantAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8028EA68 | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkGiantAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8028EACC | `vfAI_0x38` | `vf_0x38` | v | Game/BkGiantAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8028EB30 | `vfAI_0x2C` | `vf_0x2C` | v | Game/BkGiantAI.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8028F9CC | `vfAI_0x48` | `vf_0x48` | v | Game/EggPierrotAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8028FC50 | `vfAI_0x3C` | `vf_0x3C` | v | Game/EggPierrotAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8028FC88 | `GetWaitState` | `fn_8028FC88` | m | Game/EggPierrotAI.cpp | a use of GetWaitState finds no name (src/Game/BkChaosAI.cpp:191) |
+| 0x8028FD34 | `vfAI_0x38` | `vf_0x38` | v | Game/EggPierrotAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8028FE40 | `vfAI_0x2C` | `vf_0x2C` | v | Game/EggPierrotAI.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x80292DF4 | `Tick` | `vf_0x0C` | v | Game/Parachute.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80297A38 | `Tick` | `vf_0x0C` | v | Game/PlayerPostManager.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80299BAC | `Tick` | `vf_0x0C` | v | Game/MemoryCardCtrl.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8029CA58 | `vfStat_0x70` | `vf_0x70` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8029CB44 | `vfPara_0x68` | `vf_0x68` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8029CB7C | `vfPara_0x60` | `vf_0x60` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x8029CB84 | `vfPara_0x5C` | `vf_0x5C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x8029CBBC | `vfPara_0x58` | `vf_0x58` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x8029CBC4 | `vfPara_0x54` | `vf_0x54` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8029CBCC | `vfPara_0x50` | `vf_0x50` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x8029CBD4 | `vfPara_0x4C` | `vf_0x4C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8029CBDC | `vfPara_0x48` | `vf_0x48` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x8029CC40 | `vfPara_0x6C` | `vf_0x6C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x8029D068 | `vfDisp_0x44` | `vf_0x44` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x8029D094 | `vfDisp_0x40` | `vf_0x40` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x8029D128 | `vfStat_0x1C` | `vf_0x1C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x1C would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x8029D160 | `vfDisp_0x10` | `vf_0x10` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8029D354 | `vfDisp_0x08` | `vf_0x08` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x8029D378 | `vfDisp_0x64` | `vf_0x64` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x8029D428 | `vfStat_0x38` | `vf_0x38` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x8029D4E8 | `vfSet_0x20` | `vf_0x20` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8029D580 | `vfSet_0x1C` | `vf_0x1C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x8029D88C | `Tick` | `vf_0x0C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8029DA40 | `vfSet_0x2C` | `vf_0x2C` | v | Game/EggShadowAndroid.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x8029EE84 | `vfAI_0x48` | `vf_0x48` | v | Game/EggShadowAndroidAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8029EF68 | `vfAI_0x3C` | `vf_0x3C` | v | Game/EggShadowAndroidAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x8029EFCC | `vfAI_0x38` | `vf_0x38` | v | Game/EggShadowAndroidAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x8029F080 | `vfAI_0x28` | `vf_0x28` | v | Game/EggShadowAndroidAI.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802AC464 | `vfMove_0x0C` | `vf_0x0C` | v | Game/BkNinja.cpp | the slot name vf_0x0C would meet another member of that name in EggPawnBase |
+| 0x802AC5E8 | `vfStat_0xA0` | `vf_0xA0` | v | Game/BkNinja.cpp | identifier 'EnemyStatusCommon::vf_0xA0()' redeclaredwas declared as: 'void ()'no (src/Game/GunSoldier.cpp:446) |
+| 0x802AC8AC | `vfDisp_0x50` | `vf_0x50` | v | Game/BkNinja.cpp | the slot name vf_0x50 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x802AC980 | `vfStat_0x70` | `vf_0x70` | v | Game/BkNinja.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x802AC9D0 | `vfPara_0x60` | `vf_0x60` | v | Game/BkNinja.cpp | the slot name vf_0x60 would meet another member of that name in EnemyTemplate |
+| 0x802ACA08 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkNinja.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x802ACA40 | `vfPara_0x58` | `vf_0x58` | v | Game/BkNinja.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x802ACA48 | `vfPara_0x54` | `vf_0x54` | v | Game/BkNinja.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x802ACA74 | `vfPara_0x50` | `vf_0x50` | v | Game/BkNinja.cpp | the slot name vf_0x50 would meet another member of that name in EggPawnBase |
+| 0x802ACA7C | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkNinja.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802ACAB4 | `vfPara_0x48` | `vf_0x48` | v | Game/BkNinja.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x802ACABC | `vfPara_0x6C` | `vf_0x6C` | v | Game/BkNinja.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x802ACAC4 | `vfDisp_0x44` | `vf_0x44` | v | Game/BkNinja.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x802ACB54 | `vfDisp_0x40` | `vf_0x40` | v | Game/BkNinja.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x802ACBE0 | `vfDisp_0x10` | `vf_0x10` | v | Game/BkNinja.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802ACF5C | `vfDisp_0x14` | `vf_0x14` | v | Game/BkNinja.cpp | the slot name vf_0x14 would meet another member of that name in BkNinja::BkNinja |
+| 0x802ACF80 | `vfDisp_0x08` | `vf_0x08` | v | Game/BkNinja.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x802AD170 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkNinja.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x802AD22C | `vfStat_0x38` | `vf_0x38` | v | Game/BkNinja.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x802AD30C | `vfSet_0x20` | `vf_0x20` | v | Game/BkNinja.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802AD640 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkNinja.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x802AD6D0 | `vfStat_0x68` | `vf_0x68` | v | Game/BkNinja.cpp | the slot name vf_0x68 would meet another member of that name in GunSoldier::GunSoldierBase |
+| 0x802AD708 | `vfPara_0x68` | `vf_0x68` | v | Game/BkNinja.cpp | the slot name vf_0x68 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x802AD740 | `vfStat_0x54` | `vf_0x54` | v | Game/BkNinja.cpp | the slot name vf_0x54 would meet another member of that name in GunRobotTask |
+| 0x802ADD3C | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkNinja.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802AEC8C | `vfAI_0x48` | `vf_0x48` | v | Game/BkNinjaAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802AED70 | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkNinjaAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x802AEF40 | `vfAI_0x38` | `vf_0x38` | v | Game/BkNinjaAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802AFAD0 | `vfStat_0x98` | `vf_0x98` | v | Game/BkChaos.cpp | old and new name both in objects (src/Game/BkChaos.cpp / src/Game/BkChaos.cpp) |
+| 0x802AFB34 | `vfStat_0x70` | `vf_0x70` | v | Game/BkChaos.cpp | the slot name vf_0x70 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x802AFBDC | `vfPara_0x58` | `vf_0x58` | v | Game/BkChaos.cpp | the slot name vf_0x58 would meet another member of that name in BkSoldier |
+| 0x802AFCA4 | `vfPara_0x5C` | `vf_0x5C` | v | Game/BkChaos.cpp | the slot name vf_0x5C would meet another member of that name in EggPawn |
+| 0x802AFCAC | `vfPara_0x54` | `vf_0x54` | v | Game/BkChaos.cpp | the slot name vf_0x54 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x802AFCD8 | `vfPara_0x4C` | `vf_0x4C` | v | Game/BkChaos.cpp | the slot name vf_0x4C would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802AFD04 | `vfPara_0x48` | `vf_0x48` | v | Game/BkChaos.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinja |
+| 0x802AFD0C | `vfPara_0x6C` | `vf_0x6C` | v | Game/BkChaos.cpp | the slot name vf_0x6C would meet another member of that name in GunBeetle |
+| 0x802AFE18 | `vfDisp_0x4C` | `vf_0x4C` | v | Game/BkChaos.cpp | the slot name vf_0x4C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x802AFEC8 | `vfDisp_0x44` | `vf_0x44` | v | Game/BkChaos.cpp | the slot name vf_0x44 would meet another member of that name in BkGiant::BkGiantTask |
+| 0x802AFF30 | `vfDisp_0x40` | `vf_0x40` | v | Game/BkChaos.cpp | the slot name vf_0x40 would meet another member of that name in BkSoldierBase |
+| 0x802B02AC | `vfDisp_0x10` | `vf_0x10` | v | Game/BkChaos.cpp | the slot name vf_0x10 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802B04B0 | `vfDisp_0x08` | `vf_0x08` | v | Game/BkChaos.cpp | the slot name vf_0x08 would meet another member of that name in BkWingLargeBase |
+| 0x802B0510 | `vfStat_0x10` | `vf_0x10` | v | Game/BkChaos.cpp | the slot name vf_0x10 would meet another member of that name in EggShadowAndroid::EggShadowAndroidTask |
+| 0x802B0624 | `vfDisp_0x64` | `vf_0x64` | v | Game/BkChaos.cpp | the slot name vf_0x64 would meet another member of that name in BkChaos::BkChaosTask |
+| 0x802B072C | `vfStat_0x38` | `vf_0x38` | v | Game/BkChaos.cpp | the slot name vf_0x38 would meet another member of that name in BkWingLarge |
+| 0x802B0784 | `vfSet_0x20` | `vf_0x20` | v | Game/BkChaos.cpp | the slot name vf_0x20 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802B0884 | `vfSet_0x1C` | `vf_0x1C` | v | Game/BkChaos.cpp | the slot name vf_0x1C would meet another member of that name in GunRobotTask |
+| 0x802B2D40 | `vfSet_0x2C` | `vf_0x2C` | v | Game/BkChaos.cpp | the slot name vf_0x2C would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802B308C | `GetCautionState` | `fn_802B308C` | m | Game/BkChaosAI.cpp | a use of GetCautionState finds no name (src/Game/BkChaosAI.cpp:210) |
+| 0x802B32D8 | `GetWaitState` | `fn_802B32D8` | m | Game/BkChaosAI.cpp | a use of GetWaitState finds no name (src/Game/BkChaosAI.cpp:191) |
+| 0x802B38EC | `vfAI_0x58` | `vf_0x58` | v | Game/BkChaosAI.cpp | the slot name vf_0x58 would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x802B394C | `vfAI_0x44` | `vf_0x44` | v | Game/BkChaosAI.cpp | the slot name vf_0x44 would meet another member of that name in EnemyTemplate |
+| 0x802B3984 | `vfAI_0x48` | `vf_0x48` | v | Game/BkChaosAI.cpp | the slot name vf_0x48 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802B3B38 | `vfAI_0x3C` | `vf_0x3C` | v | Game/BkChaosAI.cpp | the slot name vf_0x3C would meet another member of that name in GunBigfoot::GunBigfootTask |
+| 0x802B3B64 | `vfAI_0x38` | `vf_0x38` | v | Game/BkChaosAI.cpp | the slot name vf_0x38 would meet another member of that name in BkNinja::BkNinjaTask |
+| 0x802B3C6C | `vfAI_0x28` | `vf_0x28` | v | Game/BkChaosAI.cpp | the slot name vf_0x28 would meet another member of that name in GunSoldier::GunSoldier |
+| 0x802B51D4 | `Tick` | `vf_0x0C` | v | Game/AdvBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802B636C | `Tick` | `vf_0x0C` | v | Game/AdvFolder.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802B7DDC | `Tick` | `vf_0x0C` | v | Game/AdvOption.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802B9F54 | `Tick` | `vf_0x0C` | v | Game/AdvStoryLibrary.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802BCB38 | `Tick` | `vf_0x0C` | v | Game/AdvTitle.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802BE4FC | `Tick` | `vf_0x0C` | v | Game/NowLoading.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802BE8C8 | `Tick` | `vf_0x0C` | v | Game/NowLoading.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802C0DB8 | `Tick` | `vf_0x0C` | v | Game/AdvBattleMode.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802C41E0 | `Tick` | `vf_0x0C` | v | Game/AdvSelectMode.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802CB870 | `OnGetOn` | `vf_0x48` | v | Game/BirdBase.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x802CC818 | `OnGetOn` | `vf_0x48` | v | Game/VehicleAirBolt.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x802CE0F8 | `Tick` | `vf_0x0C` | v | Game/StageSequenceBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802CF93C | `Tick` | `vf_0x0C` | v | Game/StageSequencePlay2POnce.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D0020 | `Tick` | `vf_0x0C` | v | Game/StageSequencePlay2PThree.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D068C | `Tick` | `vf_0x0C` | v | Game/StageSequencePlayEvent.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D0A68 | `Tick` | `vf_0x0C` | v | Game/StageSequencePlayOnce.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D0E1C | `Tick` | `vf_0x0C` | v | Game/StageSequencePlayStory.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D2510 | `Tick` | `vf_0x0C` | v | Game/StageBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D2BC0 | `Tick` | `vf_0x0C` | v | Game/StageMovie.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D3348 | `Tick` | `vf_0x0C` | v | Game/AdvMovie.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D4A04 | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorEvent.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802D549C | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorIdle.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802D5994 | `Tick` | `vf_0x0C` | v | Game/DiablonController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D5E58 | `Tick` | `vf_0x0C` | v | Game/DiablonDesireBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D5F1C | `Tick` | `vf_0x0C` | v | Game/DiablonPartsBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D75C4 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsBody.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D7CC0 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsCharge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D80FC | `Tick` | `vf_0x0C` | v | Game/DiablonPartsChargeMeter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D8350 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsHead.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D88DC | `Tick` | `vf_0x0C` | v | Game/DiablonPartsShoulder.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802D9EFC | `Tick` | `vf_0x0C` | v | Game/DiablonExecuter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DA688 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsHPGauge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DA9F8 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsModelBase.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DC9D4 | `Tick` | `vf_0x0C` | v | Game/DiablonEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DDCEC | `Tick` | `vf_0x0C` | v | Game/EffBelt.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DEA10 | `Tick` | `vf_0x0C` | v | Game/EffLocusMultiVtx.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DF4E0 | `Tick` | `vf_0x0C` | v | Game/Sample.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DF70C | `Tick` | `vf_0x0C` | v | Game/TestNakazawa.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802DFA08 | `Tick` | `vf_0x0C` | v | Game/BossForceClear.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E10BC | `Tick` | `vf_0x0C` | v | Game/DebugDisp.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E2BC4 | `Tick` | `vf_0x0C` | v | Game/GiGameOver.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E3CAC | `Tick` | `vf_0x0C` | v | Game/SaveCycle.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E5C34 | `Tick` | `vf_0x0C` | v | Game/SaveCycleMessage.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E6428 | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorBeam.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802E6A30 | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorBomb.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802E7038 | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorWipe.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802E7784 | `Tick` | `vf_0x0C` | v | Game/DiablonDesireBeam.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E7C7C | `Tick` | `vf_0x0C` | v | Game/DiablonDesireBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E81CC | `Tick` | `vf_0x0C` | v | Game/DiablonDesireEvent.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E8774 | `Tick` | `vf_0x0C` | v | Game/DiablonDesireWipe.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802E9298 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsBarrier.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802EB9E0 | `Reset` | `vf_0x10` | v | Game/BasicMessage.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| 0x802ED02C | `Reset` | `vf_0x10` | v | Game/CountMessage.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| 0x802EECEC | `Reset` | `vf_0x10` | v | Game/TimerMessage.cpp | old and new name both in objects (src/Game/EnemyStatusCommon.cpp / src/Game/EnemyStatusCommon.cpp) |
+| 0x802F1FA4 | `Tick` | `vf_0x0C` | v | Game/BulletChaosSpear.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x802F4928 | `Tick` | `vf_0x14` | v | Game/CityBombSmall.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x802FE040 | `Tick` | `vf_0x0C` | v | Game/EggLastMechTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80305124 | `Tick` | `vf_0x0C` | v | Game/EffectPJS.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80305DC0 | `Tick` | `vf_0x0C` | v | Game/AdvMemoryCheck.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80306CD0 | `OnMotion` | `vf_0x08` | v | Game/DevilDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80307760 | `OnMotion` | `vf_0x08` | v | Game/DevilDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80308B04 | `OnHit` | `vf_0x08` | v | Game/DevilDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80309B5C | `OnMotion` | `vf_0x08` | v | Game/DevilDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80309E84 | `OnMotion` | `vf_0x08` | v | Game/DevilDoomCtrlUnit.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80310130 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803102C0 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x8031048C | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803105E0 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803107B0 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80310A64 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80310C54 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80310E58 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80310FDC | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803112CC | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80311718 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80311A5C | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80311C38 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80312048 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803123B0 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x803124B8 | `Enter` | `vf_0x0C` | v | Game/EggLastMechAIState.cpp | the slot name vf_0x0C would meet another member of that name in Player::Control::Bukuu |
+| 0x80313850 | `Tick` | `vf_0x0C` | v | Game/EggLastMechCamera.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80317038 | `OnGetOn` | `vf_0x48` | v | Game/GunLift.cpp | old and new name both in objects (src/Game/VehicleWalker.cpp / src/Game/BirdBase.cpp) |
+| 0x8031BBFC | `Tick` | `vf_0x14` | v | Game/DiablonBehaviorMove.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x8031C3E8 | `Tick` | `vf_0x0C` | v | Game/DiablonDesireMove.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8031D58C | `Tick` | `vf_0x0C` | v | Game/DiablonPartsBeam.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8031E648 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8031EA84 | `GetMatrix` | `fn_8031EA84` | m | Game/BKTank.cpp | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| 0x8031F9EC | `Tick` | `vf_0x0C` | v | Game/BKTank.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80321690 | `Tick` | `vf_0x0C` | v | Game/BKTankController.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80322680 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsCameraControl.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80322958 | `Tick` | `vf_0x0C` | v | Game/DiablonPartsCameraControl.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80322DE8 | `OnHit` | `vf_0x08` | v | Game/DevilDoomCtrlUnitPsychoObject.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80324A34 | `OnHit` | `vf_0x08` | v | Game/DevilDoomCtrlUnitBit.cpp | the slot name vf_0x08 would meet another member of that name in BlackBull0412ModeCtrlUnit_ATK_CHARGE |
+| 0x80328688 | `Tick` | `vf_0x0C` | v | Game/PjsEventActionFade.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8032CDDC | `Tick` | `vf_0x0C` | v | Game/NpcTailsTail.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8032D1C0 | `Tick` | `vf_0x0C` | v | Game/NpcBeeFeather.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8032FD34 | `Tick` | `vf_0x0C` | v | Game/StageSequenceMovieTest.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80330EAC | `Tick` | `vf_0x0C` | v | Game/SavePointSelect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033528C | `Tick` | `vf_0x0C` | v | Game/VehicleCharaColliMove.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x803365D4 | `OnMotion` | `vf_0x08` | v | Game/BossCallbackContainer.cpp | the slot name vf_0x08 would meet another member of that name in DevilDoomCtrlUnit_WingControl |
+| 0x80336940 | `Tick` | `vf_0x0C` | v | Game/MaterialBlink.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80337810 | `Tick` | `vf_0x0C` | v | Game/BossSonicSubControlJump.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80337E34 | `Tick` | `vf_0x0C` | v | Game/BossSonicDesireCounterAttack.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033821C | `Tick` | `vf_0x0C` | v | Game/BossSonicDesireDodge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80338B9C | `Tick` | `vf_0x0C` | v | Game/BossSonicDesireMove.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80339300 | `Tick` | `vf_0x0C` | v | Game/BossSonicExecuter.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80339AB4 | `Tick` | `vf_0x0C` | v | Game/BossSonicSubControlDodge.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033A430 | `Tick` | `vf_0x0C` | v | Game/BossSonicDesireAttack.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033DD34 | `Tick` | `vf_0x0C` | v | Game/PlayerBarrier.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033EEF8 | `Tick` | `vf_0x0C` | v | Game/ThrowVacuumBomb.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8033F7C4 | `Tick` | `vf_0x14` | v | Game/VacuumBomb.cpp | illegal function definition (src/Game/VacuumBomb.cpp:117) |
+| 0x803403F0 | `Tick` | `vf_0x0C` | v | Game/PlayerBarrierHeatEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8034085C | `Tick` | `vf_0x0C` | v | Game/PlayerBarrierMagnetEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80340B7C | `Tick` | `vf_0x0C` | v | Game/AdvSynopsis.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80341F8C | `Tick` | `vf_0x0C` | v | Game/AdvStaffRoll.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80342460 | `Tick` | `vf_0x0C` | v | Game/AdvStaffRoll.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80343E38 | `Tick` | `vf_0x0C` | v | Game/AdvLogo.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x803454CC | `Tick` | `vf_0x0C` | v | Game/ItemIconManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8034972C | `Tick` | `vf_0x0C` | v | Game/GamePeripheralTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8034B9EC | `Tick` | `vf_0x0C` | v | Game/VibrationManagerTask.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8034F284 | `Tick` | `vf_0x0C` | v | Game/VehicleEffect.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8034F72C | `Tick` | `vf_0x0C` | v | Game/PlayerShadowMotionSub.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80351DCC | `Tick` | `vf_0x0C` | v | Game/StageRouteDisplay.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80352FF8 | `Tick` | `vf_0x0C` | v | Game/CsdOneShot.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80353AE8 | `Tick` | `vf_0x0C` | v | Game/StageStaffroll.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80353E74 | `Tick` | `vf_0x0C` | v | Game/StageSequencePlayFlashback.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x803547AC | `Tick` | `vf_0x0C` | v | Game/StageSequencePlayHard.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80356C18 | `Tick` | `vf_0x0C` | v | Game/EffectKage.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80357828 | `Tick` | `vf_0x0C` | v | Game/EggLastMechFeverRing.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x80357D04 | `Tick` | `vf_0x0C` | v | Game/EggLastMechFeverRing.cpp | the slot name vf_0x0C would meet another member of that name in BkWingLargeAirCutter |
+| 0x8035BBA0 | `SearchNode` | `fn_8035BBA0` | m | Game/csdAccess.cpp | kept with the same-named static or member of another class or unit |
+| 0x8035BD78 | `SearchNode` | `fn_8035BD78` | m | Game/csdAccess.cpp | kept with the same-named static or member of another class or unit |
+| 0x8035C108 | `SearchScene` | `fn_8035C108` | m | Game/csdAccess.cpp | kept with the same-named static or member of another class or unit |
+| 0x8035C260 | `SearchScene` | `fn_8035C260` | m | Game/csdAccess.cpp | kept with the same-named static or member of another class or unit |
+| 0x8035F81C | `GetMatrix` | `fn_8035F81C` | m | Game/csdMatrix.cpp | no name fits a use of GetMatrix (src/Game/VacuumBomb.cpp:119) |
+| 0x80362C40 | `Load` | `fn_80362C40` | m | Game/csdFileSystemRW.cpp | Chao::CSD::UnkCFileSystemRW_80362BD4::Load is virtual in the source but has no known vtable slot |
+| 0x80362CE4 | `Load` | `fn_80362CE4` | m | Game/csdFileSystemRW.cpp | Chao::CSD::UnkCFileSystemRW_80362BD4::Load is virtual in the source but has no known vtable slot |
+| 0x80362E80 | `End` | `fn_80362E80` | m | Game/csdPlatformRW.cpp | Chao::CSD::UnkCPlatformRW_80362DB0::End is virtual in the source but has no known vtable slot |
+| 0x80362F70 | `Begin` | `fn_80362F70` | m | Game/csdPlatformRW.cpp | Chao::CSD::UnkCPlatformRW_80362DB0::Begin is virtual in the source but has no known vtable slot |
+| 0x803630C8 | `Draw` | `fn_803630C8` | m | Game/csdPlatformRW.cpp | Chao::CSD::UnkCPlatformRW_80362DB0::Draw is virtual in the source but has no known vtable slot |
+| 0x803632E4 | `SetBlend` | `fn_803632E4` | m | Game/csdPlatformRW.cpp | Chao::CSD::UnkCPlatformRW_80362DB0::SetBlend is virtual in the source but has no known vtable slot |
+| 0x80363370 | `GetType` | `fn_80363370` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::GetType is virtual in the source but has no known vtable slot |
+| 0x8036337C | `Create` | `fn_8036337C` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::Create is virtual in the source but has no known vtable slot |
+| 0x803636C8 | `SetFilter` | `fn_803636C8` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::SetFilter is virtual in the source but has no known vtable slot |
+| 0x80363724 | `SetWrap` | `fn_80363724` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::SetWrap is virtual in the source but has no known vtable slot |
+| 0x803637CC | `SetTexture` | `fn_803637CC` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::SetTexture is virtual in the source but has no known vtable slot |
+| 0x80363880 | `Load` | `fn_80363880` | m | Game/csdTexListRW.cpp | Chao::CSD::UnkCTexListRW_80363370::Load is virtual in the source but has no known vtable slot |
+| 0x80363FE8 | `Allocate` | `fn_80363FE8` | m | Game/csdRW.cpp | object of src/Game/SonicteamHeap.cpp differs |
+| 0x80364058 | `GetType` | `fn_80364058` | m | Game/csdTexListRW2.cpp | Chao::CSD::UnkCTexListRW_80363370::GetType is virtual in the source but has no known vtable slot |
+| 0x80364064 | `Create` | `fn_80364064` | m | Game/csdTexListRW2.cpp | Chao::CSD::UnkCTexListRW_80363370::Create is virtual in the source but has no known vtable slot |
+| 0x80364328 | `Load` | `fn_80364328` | m | Game/csdTexListRW2.cpp | Chao::CSD::UnkCTexListRW_80363370::Load is virtual in the source but has no known vtable slot |
+| 0x8036442C | `GetSubject` | `fn_8036442C` | m | Game/csdmScene.cpp | Chao::CSD::CScene::GetSubject is virtual in the source but has no known vtable slot |
+| 0x803667A4 | `Render` | `fn_803667A4` | m | Game/csdmScene.cpp | Chao::CSD::CScene::Render is virtual in the source but has no known vtable slot |
+| 0x803669B8 | `Update` | `fn_803669B8` | m | Game/csdmScene.cpp | Chao::CSD::CScene::Update is virtual in the source but has no known vtable slot |
+| 0x803675B4 | `CopyFrom` | `fn_803675B4` | m | Game/csdmScene.cpp | the slot name vf_0x0C would meet another member of that name in Chao::CSD::CScene |
+| 0x80369E80 | `CopyFrom` | `fn_80369E80` | m | Game/csdmMotionPattern.cpp | the slot name vf_0x0C would meet another member of that name in Chao::CSD::CScene |
+| 0x8036A208 | `GetSubject` | `fn_8036A208` | m | Game/csdmNode.cpp | Chao::CSD::CScene::GetSubject is virtual in the source but has no known vtable slot |
+| 0x8036E3A8 | `CopyFrom` | `fn_8036E3A8` | m | Game/csdmProject.cpp | the slot name vf_0x0C would meet another member of that name in Chao::CSD::CScene |
+| 0x8036F96C | `OnUpdate` | `fn_8036F96C` | m | Game/csdmScenePlayMode.cpp | Chao::CSD::UnkCSceneObserver_80365018::OnUpdate is virtual in the source but has no known vtable slot |
+| 0x8036F97C | `OnStart` | `fn_8036F97C` | m | Game/csdmScenePlayMode.cpp | Chao::CSD::UnkCScenePlayMode_80364F68::OnStart is virtual in the source but has no known vtable slot |
+| 0x8036FA18 | `OnEnd` | `fn_8036FA18` | m | Game/csdmScenePlayMode.cpp | Chao::CSD::UnkCScenePlayMode_80364F68::OnEnd is virtual in the source but has no known vtable slot |
+| 0x8036FAB4 | `OnEnd` | `fn_8036FAB4` | m | Game/csdmSceneObserver.cpp | Chao::CSD::UnkCScenePlayMode_80364F68::OnEnd is virtual in the source but has no known vtable slot |
+| 0x8036FAB8 | `OnStart` | `fn_8036FAB8` | m | Game/csdmSceneObserver.cpp | Chao::CSD::UnkCScenePlayMode_80364F68::OnStart is virtual in the source but has no known vtable slot |
+| 0x8040AD68 | `Free` | `vf_0x18` | v | Game/SonicteamHeap.cpp | a use is named vf_0x18 where the declaration kept Free (include/Game/CsdRCPtr.h:93) |
+| 0x8040AE60 | `Allocate` | `vf_0x0C` | v | Game/SonicteamHeap.cpp | object of src/Game/SonicteamHeap.cpp differs |
+| 0x8040AF58 | `Allocate` | `vf_0x08` | v | Game/SonicteamHeap.cpp | object of src/Game/SonicteamHeap.cpp differs |
+| 0x8040E330 | `SetKey` | `fn_8040E330` | m | Game/SonicteamPad2KeyboardImplementor.cpp | old and new name both in objects (src/Game/GamePeripheralTask.cpp / src/Game/SonicteamPad2KeyboardImplementor.cpp) |
+| 0x804255F4 | `Launch` | `vf_0x10` | v | Game/EffectManager.cpp | object of src/Game/EffectManagerPJS.cpp differs |
+| 0x80425630 | `Launch` | `vf_0x0C` | v | Game/EffectManager.cpp | object of src/Game/EffectManagerPJS.cpp differs |
+| 0x80425858 | `CreateElement` | `vf_0x14` | v | Game/EffectManager.cpp | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| 0x8042D9A0 | `SetParam` | `fn_8042D9A0` | m | Game/EffectScreenBlurRW3.cpp | no name fits a use of SetParam (src/Game/EffectScreenBlurRW3.cpp:308) |
+| 0x8042D9CC | `SetParam` | `fn_8042D9CC` | m | Game/EffectScreenBlurRW3.cpp | no name fits a use of SetParam (src/Game/EffectScreenBlurRW3.cpp:308) |
+| 0x80430444 | `SetParam` | `fn_80430444` | m | Game/EffectGlareRW3.cpp | no name fits a use of SetParam (src/Game/EffectGlareRW3.cpp:361) |
+| 0x804304B0 | `SetParam` | `fn_804304B0` | m | Game/EffectGlareRW3.cpp | no name fits a use of SetParam (src/Game/EffectGlareRW3.cpp:361) |
+| 0x80431F6C | `SetParam` | `fn_80431F6C` | m | Game/EffectLensFlareRW3.cpp | no name fits a use of SetParam (src/Game/EffectLensFlareRW3.cpp:291) |
+| 0x80431FA0 | `SetParam` | `fn_80431FA0` | m | Game/EffectLensFlareRW3.cpp | no name fits a use of SetParam (src/Game/EffectLensFlareRW3.cpp:291) |
+| 0x80432704 | `CreateElement` | `vf_0x14` | v | Game/EffectManagerRW3.cpp | a use is named vf_0x14 where the declaration kept CreateElement (src/Game/EffectManager.cpp:316) |
+| 0x804367E0 | `Rebuild` | `fn_804367E0` | m | Game/EffectShimmerRW3.cpp | declaration syntax error (src/Game/EffectShimmerRW3.cpp:272) |
+| 0x80436AFC | `SetParams` | `fn_80436AFC` | m | Game/EffectShimmerRW3.cpp | no name fits a use of SetParams (src/Game/EffectShimmerRW3.cpp:261) |
+| 0x80436C48 | `SetParams` | `fn_80436C48` | m | Game/EffectShimmerRW3.cpp | no name fits a use of SetParams (src/Game/EffectShimmerRW3.cpp:261) |
+| 0x80438684 | `SetParams` | `fn_80438684` | m | Game/EffectFogRW3.cpp | no name fits a use of SetParams (src/Game/EffectFogRW3.cpp:136) |
+| 0x804386B0 | `SetParams` | `fn_804386B0` | m | Game/EffectFogRW3.cpp | no name fits a use of SetParams (src/Game/EffectFogRW3.cpp:136) |
+| 0x804AC3F0 | `s_params` | `lbl_804AC3F0` | d | Game/BulletHoming.cpp | kept with the same-named static or member of another class or unit |
+| 0x804CD558 | `s_frames` | `lbl_804CD558` | d | Game/AirWingModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x804CD594 | `s_motions` | `lbl_804CD594` | d | Game/AirWingModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x804CD5D0 | `s_motionSets` | `lbl_804CD5D0` | d | Game/AirWingModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x804CD5E4 | `s_motionTable` | `lbl_804CD5E4` | d | Game/AirWingModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x804EC1E0 | `s_numberColors` | `lbl_804EC1E0` | l | Game/TGiCommandWindow.cpp | a use is named lbl_804EC1E0 where the declaration kept s_numberColors (src/Game/TGiCommandWindow.cpp:181) |
+| 0x804EC7E0 | `s_numberColors` | `lbl_804EC7E0` | l | Game/TGiRingChallenge.cpp | a use is named lbl_804EC1E0 where the declaration kept s_numberColors (src/Game/TGiCommandWindow.cpp:181) |
+| 0x804ECD88 | `s_numberColors` | `lbl_804ECD88` | l | Game/TGiScoreDisplay.cpp | a use is named lbl_804EC1E0 where the declaration kept s_numberColors (src/Game/TGiCommandWindow.cpp:181) |
+| 0x804EE238 | `s_frames` | `lbl_804EE238` | d | Game/WalkerModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x804EE2F8 | `s_motions` | `lbl_804EE2F8` | d | Game/WalkerModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x80500318 | `s_frames` | `lbl_80500318` | d | Game/AirBoltModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x80500354 | `s_motions` | `lbl_80500354` | d | Game/AirBoltModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x80500390 | `s_motionSets` | `lbl_80500390` | d | Game/AirBoltModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x805003A4 | `s_ids` | `lbl_805003A4` | d | Game/AirBoltModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x805003C0 | `s_motionTable` | `lbl_805003C0` | d | Game/AirBoltModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x8051D880 | `s_params` | `lbl_8051D880` | d | Game/BulletCannon.cpp | kept with the same-named static or member of another class or unit |
+| 0x8051DA28 | `s_params` | `lbl_8051DA28` | d | Game/BulletCannonBomb.cpp | kept with the same-named static or member of another class or unit |
+| 0x8053B5E8 | `s_param` | `lbl_8053B5E8` | d | Game/VehicleAirWing.cpp | kept with the same-named static or member of another class or unit |
+| 0x80557F58 | `s_param` | `lbl_80557F58` | d | Game/VehicleAirBolt.cpp | kept with the same-named static or member of another class or unit |
+| 0x8055EF40 | `s_stageEffects` | `lbl_8055EF40` | l | Game/GroundEffectTracker.cpp | old and new name both in objects (src/Game/GroundEffectTracker.cpp / src/Game/GadgetStageData.cpp) |
+| 0x80585A28 | `s_deleteTag` | `lbl_80585A28` | d | Game/csdTexListRW.cpp | kept with the same-named static or member of another class or unit |
+| 0x80585B48 | `s_deleteTag` | `lbl_80585B48` | d | Game/csdmScene.cpp | kept with the same-named static or member of another class or unit |
+| 0x805E3978 | `s_taskName` | `lbl_805E3978` | l | Game/Task.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3B10 | `s_taskName` | `lbl_805E3B10` | l | Game/WeaponAntiAircraftRifle.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3B30 | `s_taskName` | `lbl_805E3B30` | l | Game/WeaponAntiTankMissile.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3B50 | `s_taskName` | `lbl_805E3B50` | l | Game/WeaponAutoRifle.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3B78 | `s_taskName` | `lbl_805E3B78` | l | Game/WeaponBazooka.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3B98 | `s_taskName` | `lbl_805E3B98` | l | Game/WeaponBigBarrel.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3BB8 | `s_taskName` | `lbl_805E3BB8` | l | Game/WeaponBlackBarrel.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3BD8 | `s_taskName` | `lbl_805E3BD8` | l | Game/WeaponBlackSword.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3C08 | `s_taskName` | `lbl_805E3C08` | l | Game/WeaponFlashShot.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3C28 | `s_taskName` | `lbl_805E3C28` | l | Game/WeaponGrenade.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3C58 | `s_taskName` | `lbl_805E3C58` | l | Game/WeaponHandGun.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3C80 | `s_taskName` | `lbl_805E3C80` | l | Game/WeaponLightShot.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3CF0 | `s_taskName` | `lbl_805E3CF0` | l | Game/WeaponRingShot.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3DE0 | `s_taskName` | `lbl_805E3DE0` | l | Game/WeaponSubMachineGun.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3E00 | `s_taskName` | `lbl_805E3E00` | l | Game/WeaponTankCannon.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E3E20 | `s_taskName` | `lbl_805E3E20` | l | Game/WeaponVulcan.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E8410 | `s_taskName` | `lbl_805E8410` | l | Game/VehicleAirSaucer.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E8460 | `s_taskName` | `lbl_805E8460` | d | Game/VehicleAirWing.cpp | kept with the same-named static or member of another class or unit |
+| 0x805E8F38 | `s_taskName` | `lbl_805E8F38` | l | Game/WeaponEggBazooka.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E8F58 | `s_taskName` | `lbl_805E8F58` | l | Game/WeaponEggGun.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E9A60 | `s_taskName` | `lbl_805E9A60` | l | Game/WeaponReflector.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E9A88 | `s_taskName` | `lbl_805E9A88` | l | Game/WeaponSplitter.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E9AB0 | `s_taskName` | `lbl_805E9AB0` | l | Game/WeaponVacuumPod.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805E9F80 | `s_taskName` | `lbl_805E9F80` | l | Game/WeaponTorch.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805EB570 | `s_taskName` | `lbl_805EB570` | l | Game/MemoryCardCtrl.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805EC0E0 | `s_taskName` | `lbl_805EC0E0` | d | Game/VehicleAirBolt.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EC6D0 | `s_textPos` | `lbl_805EC6D0` | l | Game/SaveCycleMessage.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EC6D8 | `s_textPos` | `lbl_805EC6D8` | l | Game/SaveCycleMessage.cpp | kept with the same-named static or member of another class or unit |
+| 0x805ECA00 | `s_taskName` | `lbl_805ECA00` | l | Game/WeaponDarkHammer.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805ECA20 | `s_taskName` | `lbl_805ECA20` | l | Game/WeaponHeavyShot.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805ED8A8 | `s_taskName` | `lbl_805ED8A8` | l | Game/GamePeripheralTask.cpp | old and new name both in objects (src/Game/ThrowBomb.cpp / src/Game/Task.cpp) |
+| 0x805EE358 | `s_maxSpeed` | `lbl_805EE358` | d | Game/PlayerBehaviorElectricCircuit.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE3A4 | `s_maxSpeed` | `lbl_805EE3A4` | d | Game/PlayerBehaviorChaosControl.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE3C0 | `s_maxSpeed` | `lbl_805EE3C0` | d | Game/PlayerBehaviorDarkSpin.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE3D4 | `s_reach` | `lbl_805EE3D4` | d | Game/PlayerBehaviorEdgeHang.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE3F4 | `s_reach` | `lbl_805EE3F4` | d | Game/PlayerBehaviorGrind.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE4A0 | `s_lowHeight` | `lbl_805EE4A0` | d | Game/PlayerBehaviorSliding.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE4A4 | `s_heightStep` | `lbl_805EE4A4` | d | Game/PlayerBehaviorSliding.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE4B0 | `s_lowHeight` | `lbl_805EE4B0` | d | Game/PlayerBehaviorSpinDash.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EE4B4 | `s_heightStep` | `lbl_805EE4B4` | d | Game/PlayerBehaviorSpinDash.cpp | kept with the same-named static or member of another class or unit |
+| 0x805EF240 | `s_stageEffects` | `lbl_805EF240` | p | Game/GadgetStageData.cpp | old and new name both in objects (src/Game/GroundEffectTracker.cpp / src/Game/GadgetStageData.cpp) |
+| 0x805F0778 | `s_maxSpeed` | `lbl_805F0778` | d | Game/PlayerBehaviorSuper.cpp | kept with the same-named static or member of another class or unit |
+| 0x805F0A0C | `s_range` | `lbl_805F0A0C` | d | Game/EggLastMechCamera.cpp | kept with the same-named static or member of another class or unit |
+| 0x805F5A18 | `s_ids` | `lbl_805F5A18` | d | Game/AirWingModel.cpp | kept with the same-named static or member of another class or unit |
+| 0x805F68F0 | `s_black` | `lbl_805F68F0` | d | Game/DeadAction.cpp | kept with the same-named static or member of another class or unit |
+| 0x805F9168 | `s_textPos` | `lbl_805F9168` | l | Game/SaveCycleMessage.cpp | kept with the same-named static or member of another class or unit |
+| 0x805F99AC | `s_range` | `lbl_805F99AC` | d | Game/EggLastMechCamera.cpp | kept with the same-named static or member of another class or unit |
+| 0x805FA448 | `s_black` | `lbl_805FA448` | d | Game/TimeupAction.cpp | kept with the same-named static or member of another class or unit |
+
+Not planned, one row per symbol (721):
+
+| Address | Symbol | Reason |
+|---|---|---|
+| 0x80009930 | `Raise__Q512SonicteamUSA6System6Camera14CameraModeUser82UnkEvent_80009D58<Q512SonicteamUSA6System6Camera14CameraModeUser15SwitchEventArgs>CFRQ512SonicteamUSA6System6Camera14CameraModeUser15SwitchEventArgs` | member of a class template: one source name for every instance |
+| 0x8000995C | `empty__Q512SonicteamUSA6System6Camera14CameraModeUser82UnkEvent_80009D58<Q512SonicteamUSA6System6Camera14CameraModeUser15SwitchEventArgs>CFv` | member of a class template: one source name for every instance |
+| 0x80009A14 | `Raise__Q512SonicteamUSA6System6Camera14CameraModeUser82UnkEvent_80009D58<Q512SonicteamUSA6System6Camera14CameraModeUser15UpdateEventArgs>CFRQ512SonicteamUSA6System6Camera14CameraModeUser15UpdateEventArgs` | member of a class template: one source name for every instance |
+| 0x80009A40 | `empty__Q512SonicteamUSA6System6Camera14CameraModeUser82UnkEvent_80009D58<Q512SonicteamUSA6System6Camera14CameraModeUser15UpdateEventArgs>CFv` | member of a class template: one source name for every instance |
+| 0x8000A9A0 | `fabsf` | library name (declared in the vendored library headers) |
+| 0x8001C6C8 | `end__68UnkPtrListOf_8001C6B0<Q312SonicteamUSA6System20UnkPathLink_80017DBC>CFv` | member of a class template: one source name for every instance |
+| 0x8001C774 | `begin__68UnkPtrListOf_8001C6B0<Q312SonicteamUSA6System20UnkPathLink_80017DBC>CFv` | member of a class template: one source name for every instance |
+| 0x8001D800 | `push_back__68UnkPtrListOf_8001C6B0<Q312SonicteamUSA6System20UnkPathLink_80017DBC>FRCPQ312SonicteamUSA6System20UnkPathLink_80017DBC` | member of a class template: one source name for every instance |
+| 0x8003CC48 | `Assign__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FRCQ34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>` | member of a class template: one source name for every instance |
+| 0x8003DD94 | `Set__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CScene` | member of a class template: one source name for every instance |
+| 0x8003DFE8 | `Assign__Q34Chao3CSD24RCPtr<Q34Chao3CSD5CNode>FRCQ34Chao3CSD24RCPtr<Q34Chao3CSD5CNode>` | member of a class template: one source name for every instance |
+| 0x8003E548 | `Assign__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FRCQ34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>` | member of a class template: one source name for every instance |
+| 0x8003EDA0 | `Set__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FPQ34Chao3CSD8CTexList` | member of a class template: one source name for every instance |
+| 0x8003F44C | `Reset__Q34Chao3CSD34CResourceBase<Q34Chao3CSD7Project>Fv` | member of a class template: one source name for every instance |
+| 0x8003F4BC | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD9RCPtr<Uc>FPUcRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8003F6F8 | `Set__Q34Chao3CSD9RCPtr<Uc>FPUc` | member of a class template: one source name for every instance |
+| 0x80041610 | `Assign__Q34Chao3CSD9RCPtr<Uc>FRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x800425FC | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD24RCPtr<Q34Chao3CSD5CNode>FPQ34Chao3CSD5CNodeRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8004284C | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CSceneRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x80042B10 | `Release__Q44Chao3CSD30RCPtr<Q34Chao3CSD10CSceneList>33RCObject<Q34Chao3CSD10CSceneList>Fv` | member of a class template: one source name for every instance |
+| 0x80042E98 | `Set<Q34Chao3CSD11RCDeleteTag>__21UnkCsdHandle_80042DF0FPQ34Chao3CSD10CSceneListRCQ34Chao3CSD11RCDeleteTag` | function template instance |
+| 0x80042FBC | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FPQ34Chao3CSD8CTexListRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8004340C | `Set__Q34Chao3CSD24RCPtr<Q34Chao3CSD5CNode>FPQ34Chao3CSD5CNode` | member of a class template: one source name for every instance |
+| 0x80049108 | `GetInstance__Q39Sonicteam6System155Singleton<Q49Sonicteam6System11Diagnostics20DefaultDebugListener,Q39Sonicteam6System68CreateStatic<Q49Sonicteam6System11Diagnostics20DefaultDebugListener>>Fv` | member of a class template: one source name for every instance |
+| 0x8004913C | `Create__Q39Sonicteam6System68CreateStatic<Q49Sonicteam6System11Diagnostics20DefaultDebugListener>Fv` | member of a class template: one source name for every instance |
+| 0x8004AE38 | `Poll__34TOneFileAsync<17RpDMorphAnimation>FPP17RpDMorphAnimation` | member of a class template: one source name for every instance |
+| 0x8004B104 | `OnRead__34TOneFileAsync<17RpDMorphAnimation>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004B114 | `Count__28TOneFileAsyncManagerT<4Task>Fv` | member of a class template: one source name for every instance |
+| 0x8004B378 | `Poll__23TOneFileAsync<7RpWorld>FPP7RpWorld` | member of a class template: one source name for every instance |
+| 0x8004B650 | `OnRead__23TOneFileAsync<7RpWorld>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004B794 | `Poll__22TOneFileAsync<6RtDict>FPP6RtDict` | member of a class template: one source name for every instance |
+| 0x8004BA68 | `OnRead__22TOneFileAsync<6RtDict>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004BBAC | `Poll__23TOneFileAsync<7RpClump>FPP7RpClump` | member of a class template: one source name for every instance |
+| 0x8004BE84 | `OnRead__23TOneFileAsync<7RpClump>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004BFC8 | `Poll__32TOneFileAsync<15RwTexDictionary>FPP15RwTexDictionary` | member of a class template: one source name for every instance |
+| 0x8004C29C | `OnRead__32TOneFileAsync<15RwTexDictionary>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004C3E0 | `Poll__16TOneFileAsync<v>FPPv` | member of a class template: one source name for every instance |
+| 0x8004C68C | `OnRead__16TOneFileAsync<v>FUlPv` | member of a class template: one source name for every instance |
+| 0x8004D3FC | `Remove__28TOneFileAsyncManagerT<4Task>FP4Task` | member of a class template: one source name for every instance |
+| 0x8004D52C | `Add__28TOneFileAsyncManagerT<4Task>FP4TaskP19UnkOneFile_8004CFB0i` | member of a class template: one source name for every instance |
+| 0x80050E64 | `Free__FPv` | library name (declared in the vendored library headers) |
+| 0x800593E8 | `Create__FRCQ26Weapon8ShotInfo` | library name (declared in the vendored library headers) |
+| 0x80088094 | `Max<i>__FRCiRCi` | function template instance |
+| 0x800A3224 | `Create__Q39Sonicteam6System45CreateStatic<Q36Effect3PJS16EffectManagerPJS>Fv` | member of a class template: one source name for every instance |
+| 0x800E8898 | `Create__FPv` | library name (declared in the vendored library headers) |
+| 0x800EA954 | `Create__FPv` | library name (declared in the vendored library headers) |
+| 0x8010B278 | `Alloc__40UnkHintListBase<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x8010B288 | `Clear__40UnkHintListBase<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801192F8 | `root__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x80119318 | `header__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801193D8 | `root__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801193F8 | `header__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x80119798 | `destroy__33UnkTree<22UnkTreeValueA_801A2AF4>FP37UnkTreeNode<22UnkTreeValueA_801A2AF4>` | member of a class template: one source name for every instance |
+| 0x80119888 | `deallocate__Q233UnkTree<22UnkTreeValueA_801A2AF4>13NodeAllocatorFP37UnkTreeNode<22UnkTreeValueA_801A2AF4>Ul` | member of a class template: one source name for every instance |
+| 0x801198AC | `node_allocator__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801198B4 | `destroy__Q233UnkTree<22UnkTreeValueA_801A2AF4>14ValueAllocatorFP22UnkTreeValueA_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801198B8 | `value_allocator__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801198BC | `destroy__33UnkTree<22UnkTreeValueB_801A2AF4>FP37UnkTreeNode<22UnkTreeValueB_801A2AF4>` | member of a class template: one source name for every instance |
+| 0x801199AC | `deallocate__Q233UnkTree<22UnkTreeValueB_801A2AF4>13NodeAllocatorFP37UnkTreeNode<22UnkTreeValueB_801A2AF4>Ul` | member of a class template: one source name for every instance |
+| 0x801199D0 | `node_allocator__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801199D8 | `destroy__Q233UnkTree<22UnkTreeValueB_801A2AF4>14ValueAllocatorFP22UnkTreeValueB_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801199DC | `value_allocator__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x8013CCDC | `Add__Q212ShootingGame17RandomSampling<f>Ff` | member of a class template: one source name for every instance |
+| 0x8013CD94 | `Pop__Q212ShootingGame17RandomSampling<f>Fv` | member of a class template: one source name for every instance |
+| 0x8013CF0C | `Add__Q212ShootingGame44RandomSampling<Q312ShootingGame4Kind6__Kind>FQ312ShootingGame4Kind6__Kind` | member of a class template: one source name for every instance |
+| 0x8013CFB4 | `Pop__Q212ShootingGame44RandomSampling<Q312ShootingGame4Kind6__Kind>Fv` | member of a class template: one source name for every instance |
+| 0x80140260 | `Max<Ul>__FRCUlRCUl` | function template instance |
+| 0x8015250C | `end__48__set<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80152554 | `end__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80152588 | `header__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x8015262C | `begin__48__set<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80152668 | `begin__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x801526A0 | `begin_node__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80152768 | `insert__48__set<P10ElecBarSub,Q23std19less<P10ElecBarSub>>FRCP10ElecBarSub` | member of a class template: one source name for every instance |
+| 0x80152C24 | `root__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80152F0C | `destroy__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>FP26__tree_node<P10ElecBarSub>` | member of a class template: one source name for every instance |
+| 0x80152FFC | `deallocate__51__tree_node_allocator<26__tree_node<P10ElecBarSub>>FP26__tree_node<P10ElecBarSub>Ul` | member of a class template: one source name for every instance |
+| 0x80153020 | `node_alloc__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80153028 | `destroy__37__tree_value_allocator<P10ElecBarSub>FPP10ElecBarSub` | member of a class template: one source name for every instance |
+| 0x8015302C | `value_alloc__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x80153030 | `clear__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x801530B8 | `size_ref__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x801530BC | `insert_unique__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>FRCP10ElecBarSub` | member of a class template: one source name for every instance |
+| 0x801531D0 | `comp__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>Fv` | member of a class template: one source name for every instance |
+| 0x801532C8 | `insert_node__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>FP16__tree_node_basebbRCP10ElecBarSub` | member of a class template: one source name for every instance |
+| 0x801533DC | `construct__37__tree_value_allocator<P10ElecBarSub>FPP10ElecBarSubRCP10ElecBarSub` | member of a class template: one source name for every instance |
+| 0x801533F0 | `allocate__51__tree_node_allocator<26__tree_node<P10ElecBarSub>>FUlPCv` | member of a class template: one source name for every instance |
+| 0x80153448 | `max_size__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>CFv` | member of a class template: one source name for every instance |
+| 0x80153450 | `size__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>CFv` | member of a class template: one source name for every instance |
+| 0x80153474 | `size_ref__49__tree<P10ElecBarSub,Q23std19less<P10ElecBarSub>>CFv` | member of a class template: one source name for every instance |
+| 0x8016AA98 | `OnUpdate__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::EnemyMission+0x34, Mission::Mission+0x44, Mission::RingMission+0x34, Mission::TimerMission+0x24 |
+| 0x8016AAA4 | `OnReset__Q27Mission12CountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x30, Mission::Mission+0x40, Mission::TimerMission+0x20 |
+| 0x8016AAF0 | `OnRestore__Q27Mission12CountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x2C, Mission::Mission+0x3C, Mission::TimerMission+0x1C |
+| 0x8016AB34 | `OnSave__Q27Mission12CountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x28, Mission::Mission+0x38, Mission::TimerMission+0x18 |
+| 0x8016AB78 | `SetTarget__Q27Mission12CountMissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x24, Mission::Mission+0x2C |
+| 0x8016AB90 | `SetCount__Q27Mission12CountMissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x20, Mission::Mission+0x28 |
+| 0x8016AC28 | `AddCount__Q27Mission12CountMissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x1C, Mission::Mission+0x24 |
+| 0x8016ACE8 | `GetSubTarget__Q27Mission12CountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x18, Mission::Mission+0x20 |
+| 0x8016ACF0 | `GetTarget__Q27Mission12CountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x14, Mission::Mission+0x1C |
+| 0x8016ACF8 | `GetCount__Q27Mission12CountMissionFi` | virtual overriding slots of several hierarchies: Mission::CountMission+0x10, Mission::Mission+0x18 |
+| 0x8016AF40 | `OnSave__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x28, Mission::Mission+0x38, Mission::TimerMission+0x18 |
+| 0x8016AF44 | `OnRestore__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x2C, Mission::Mission+0x3C, Mission::TimerMission+0x1C |
+| 0x8016AF48 | `OnReset__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x30, Mission::Mission+0x40, Mission::TimerMission+0x20 |
+| 0x8016B21C | `SetTarget__Q27Mission7MissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x24, Mission::Mission+0x2C |
+| 0x8016B220 | `SetCount__Q27Mission7MissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x20, Mission::Mission+0x28 |
+| 0x8016B224 | `AddCount__Q27Mission7MissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x1C, Mission::Mission+0x24 |
+| 0x8016B230 | `GetSubTarget__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x18, Mission::Mission+0x20 |
+| 0x8016B238 | `GetTarget__Q27Mission7MissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x14, Mission::Mission+0x1C |
+| 0x8016B240 | `GetCount__Q27Mission7MissionFi` | virtual overriding slots of several hierarchies: Mission::CountMission+0x10, Mission::Mission+0x18 |
+| 0x8016ECF8 | `OnUpdate__Q27Mission11RingMissionFv` | virtual overriding slots of several hierarchies: Mission::EnemyMission+0x34, Mission::Mission+0x44, Mission::RingMission+0x34, Mission::TimerMission+0x24 |
+| 0x801792D8 | `End__63PooledList<Q412SonicteamUSA6System10CharaColli14CharaColliBase>CFv` | member of a class template: one source name for every instance |
+| 0x80179334 | `Get__67PooledListNode<Q412SonicteamUSA6System10CharaColli14CharaColliBase>CFv` | member of a class template: one source name for every instance |
+| 0x8017935C | `Head__63PooledList<Q412SonicteamUSA6System10CharaColli14CharaColliBase>CFv` | member of a class template: one source name for every instance |
+| 0x8017948C | `Release<Q412SonicteamUSA6System10CharaColli14CharaColliBase>__14PooledListPoolFP67PooledListNode<Q412SonicteamUSA6System10CharaColli14CharaColliBase>` | function template instance |
+| 0x801794F0 | `Clear__63PooledList<Q412SonicteamUSA6System10CharaColli14CharaColliBase>Fv` | member of a class template: one source name for every instance |
+| 0x80179800 | `PushBack__63PooledList<Q412SonicteamUSA6System10CharaColli14CharaColliBase>FQ25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>` | member of a class template: one source name for every instance |
+| 0x801798AC | `NewNode__63PooledList<Q412SonicteamUSA6System10CharaColli14CharaColliBase>FRP67PooledListNode<Q412SonicteamUSA6System10CharaColli14CharaColliBase>` | member of a class template: one source name for every instance |
+| 0x80179CB4 | `End__26PooledList<12BossCtrlUnit>CFv` | member of a class template: one source name for every instance |
+| 0x80179CBC | `Erase__26PooledList<12BossCtrlUnit>FQ226PooledList<12BossCtrlUnit>8iterator` | member of a class template: one source name for every instance |
+| 0x80179CE0 | `Remove__26PooledList<12BossCtrlUnit>FP30PooledListNode<12BossCtrlUnit>` | member of a class template: one source name for every instance |
+| 0x80179DCC | `Release<12BossCtrlUnit>__14PooledListPoolFP30PooledListNode<12BossCtrlUnit>` | function template instance |
+| 0x80179F50 | `Get__30PooledListNode<12BossCtrlUnit>CFv` | member of a class template: one source name for every instance |
+| 0x80179FB0 | `Head__26PooledList<12BossCtrlUnit>CFv` | member of a class template: one source name for every instance |
+| 0x8017A08C | `Clear__26PooledList<12BossCtrlUnit>Fv` | member of a class template: one source name for every instance |
+| 0x8017A268 | `NewNode__26PooledList<12BossCtrlUnit>FRP30PooledListNode<12BossCtrlUnit>` | member of a class template: one source name for every instance |
+| 0x8017AF84 | `End__19PooledList<6Target>CFv` | member of a class template: one source name for every instance |
+| 0x8017AFE0 | `Get__23PooledListNode<6Target>CFv` | member of a class template: one source name for every instance |
+| 0x8017B008 | `Head__19PooledList<6Target>CFv` | member of a class template: one source name for every instance |
+| 0x8017B138 | `Release<6Target>__14PooledListPoolFP23PooledListNode<6Target>` | function template instance |
+| 0x8017B19C | `Clear__19PooledList<6Target>Fv` | member of a class template: one source name for every instance |
+| 0x8017B2D8 | `PushBack__19PooledList<6Target>FQ25boost19shared_ptr<6Target>` | member of a class template: one source name for every instance |
+| 0x8017B384 | `NewNode__19PooledList<6Target>FRP23PooledListNode<6Target>` | member of a class template: one source name for every instance |
+| 0x8017D798 | `GetActionTime<12EggPawnParam>__FPC12EggPawnParami` | function template instance |
+| 0x8017D7C0 | `GetActionType<12EggPawnParam>__FPC12EggPawnParami` | function template instance |
+| 0x8017D7E8 | `GetMoveSpeedRatio<12EggPawnParam>__FPC12EggPawnParami` | function template instance |
+| 0x80196650 | `GetActionTime<13GunRobotParam>__FPC13GunRobotParami` | function template instance |
+| 0x80196678 | `GetActionType<13GunRobotParam>__FPC13GunRobotParami` | function template instance |
+| 0x801966A0 | `GetMoveSpeedRatio<13GunRobotParam>__FPC13GunRobotParami` | function template instance |
+| 0x801A229C | `end__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A2BA4 | `find_or_insert<l>__33UnkTree<22UnkTreeValueA_801A2AF4>FRCl` | member of a class template: one source name for every instance |
+| 0x801A2CD4 | `comp__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A2CDC | `find_or_insert<s>__33UnkTree<22UnkTreeValueB_801A2AF4>FRCs` | member of a class template: one source name for every instance |
+| 0x801A2E0C | `comp__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A2E14 | `find<s>__33UnkTree<22UnkTreeValueB_801A2AF4>FRCs` | member of a class template: one source name for every instance |
+| 0x801A2ED4 | `clear__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A2F5C | `begin_node__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A2F64 | `size_ref__33UnkTree<22UnkTreeValueA_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A3088 | `clear__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A3110 | `begin_node__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A3118 | `size_ref__33UnkTree<22UnkTreeValueB_801A2AF4>Fv` | member of a class template: one source name for every instance |
+| 0x801A323C | `insert_node__33UnkTree<22UnkTreeValueA_801A2AF4>FP15UnkTreeNodeBasebbRC22UnkTreeValueA_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801A3350 | `construct__Q233UnkTree<22UnkTreeValueA_801A2AF4>14ValueAllocatorFP22UnkTreeValueA_801A2AF4RC22UnkTreeValueA_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801A336C | `allocate__Q233UnkTree<22UnkTreeValueA_801A2AF4>13NodeAllocatorFUlPCv` | member of a class template: one source name for every instance |
+| 0x801A33C4 | `max_size__33UnkTree<22UnkTreeValueA_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A33CC | `size__33UnkTree<22UnkTreeValueA_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A33F0 | `size_ref__33UnkTree<22UnkTreeValueA_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A33F4 | `insert_node__33UnkTree<22UnkTreeValueB_801A2AF4>FP15UnkTreeNodeBasebbRC22UnkTreeValueB_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801A3508 | `construct__Q233UnkTree<22UnkTreeValueB_801A2AF4>14ValueAllocatorFP22UnkTreeValueB_801A2AF4RC22UnkTreeValueB_801A2AF4` | member of a class template: one source name for every instance |
+| 0x801A3524 | `allocate__Q233UnkTree<22UnkTreeValueB_801A2AF4>13NodeAllocatorFUlPCv` | member of a class template: one source name for every instance |
+| 0x801A357C | `max_size__33UnkTree<22UnkTreeValueB_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A3584 | `size__33UnkTree<22UnkTreeValueB_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A35A8 | `size_ref__33UnkTree<22UnkTreeValueB_801A2AF4>CFv` | member of a class template: one source name for every instance |
+| 0x801A47D4 | `end__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4808 | `header__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4AB0 | `begin__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4AE8 | `begin_node__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4CBC | `root__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4DF8 | `find_or_insert<Ul>__32UnkTree<21UnkTreeValue_801A4D28>FRCUl` | member of a class template: one source name for every instance |
+| 0x801A4F58 | `comp__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A4F60 | `find<Ul>__32UnkTree<21UnkTreeValue_801A4D28>FRCUl` | member of a class template: one source name for every instance |
+| 0x801A5094 | `destroy__32UnkTree<21UnkTreeValue_801A4D28>FP36UnkTreeNode<21UnkTreeValue_801A4D28>` | member of a class template: one source name for every instance |
+| 0x801A5184 | `deallocate__Q232UnkTree<21UnkTreeValue_801A4D28>13NodeAllocatorFP36UnkTreeNode<21UnkTreeValue_801A4D28>Ul` | member of a class template: one source name for every instance |
+| 0x801A51A8 | `node_allocator__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A51B0 | `destroy__Q232UnkTree<21UnkTreeValue_801A4D28>14ValueAllocatorFP21UnkTreeValue_801A4D28` | member of a class template: one source name for every instance |
+| 0x801A51B4 | `value_allocator__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A52D8 | `insert_node__32UnkTree<21UnkTreeValue_801A4D28>FP15UnkTreeNodeBasebbRC21UnkTreeValue_801A4D28` | member of a class template: one source name for every instance |
+| 0x801A53EC | `size_ref__32UnkTree<21UnkTreeValue_801A4D28>Fv` | member of a class template: one source name for every instance |
+| 0x801A53F0 | `construct__Q232UnkTree<21UnkTreeValue_801A4D28>14ValueAllocatorFP21UnkTreeValue_801A4D28RC21UnkTreeValue_801A4D28` | member of a class template: one source name for every instance |
+| 0x801A5460 | `allocate__Q232UnkTree<21UnkTreeValue_801A4D28>13NodeAllocatorFUlPCv` | member of a class template: one source name for every instance |
+| 0x801A54B8 | `max_size__32UnkTree<21UnkTreeValue_801A4D28>CFv` | member of a class template: one source name for every instance |
+| 0x801A54C0 | `size__32UnkTree<21UnkTreeValue_801A4D28>CFv` | member of a class template: one source name for every instance |
+| 0x801A54E4 | `size_ref__32UnkTree<21UnkTreeValue_801A4D28>CFv` | member of a class template: one source name for every instance |
+| 0x801AF64C | `Create__FPv` | library name (declared in the vendored library headers) |
+| 0x801B2CA0 | `Create__FPv` | library name (declared in the vendored library headers) |
+| 0x801E40D0 | `Clamp<l>__FRClRClRCl` | function template instance |
+| 0x801E4104 | `Max<l>__FRClRCl` | function template instance |
+| 0x801E411C | `Min<l>__FRClRCl` | function template instance |
+| 0x801F3994 | `OnUpdate__Q27Mission12EnemyMissionFv` | virtual overriding slots of several hierarchies: Mission::EnemyMission+0x34, Mission::Mission+0x44, Mission::RingMission+0x34, Mission::TimerMission+0x24 |
+| 0x801FAB78 | `end__36UnkHintList<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801FAB98 | `end__40UnkHintListBase<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801FABAC | `begin__36UnkHintList<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801FABCC | `begin__40UnkHintListBase<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801FABD4 | `empty__40UnkHintListBase<21UnkHintEntry_801FB180>CFv` | member of a class template: one source name for every instance |
+| 0x801FAC24 | `clear__36UnkHintList<21UnkHintEntry_801FB180>Fv` | member of a class template: one source name for every instance |
+| 0x801FAD90 | `push_back__36UnkHintList<21UnkHintEntry_801FB180>FRC21UnkHintEntry_801FB180` | member of a class template: one source name for every instance |
+| 0x801FADB0 | `push_back__40UnkHintListBase<21UnkHintEntry_801FB180>FRC21UnkHintEntry_801FB180` | member of a class template: one source name for every instance |
+| 0x801FB708 | `erase__40UnkHintListBase<21UnkHintEntry_801FB180>FP21UnkHintEntry_801FB180` | member of a class template: one source name for every instance |
+| 0x801FBAF4 | `UnkHintSwap<21UnkHintEntry_801FB180>__FR40UnkHintListBase<21UnkHintEntry_801FB180>R40UnkHintListBase<21UnkHintEntry_801FB180>` | function template instance |
+| 0x801FBB6C | `UnkHintSwap<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>__FR61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>R61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>` | function template instance |
+| 0x801FBB8C | `swap__61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>FR61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>` | member of a class template: one source name for every instance |
+| 0x801FBBAC | `swap__64UnkHintCapStorage<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>FR64UnkHintCapStorage<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>` | member of a class template: one source name for every instance |
+| 0x801FBD4C | `capacity__40UnkHintListBase<21UnkHintEntry_801FB180>CFv` | member of a class template: one source name for every instance |
+| 0x801FBD70 | `second__61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>CFv` | member of a class template: one source name for every instance |
+| 0x801FBD74 | `max_size__40UnkHintListBase<21UnkHintEntry_801FB180>CFv` | member of a class template: one source name for every instance |
+| 0x801FBDA4 | `first__61UnkHintCapPair<Q23std34allocator<21UnkHintEntry_801FB180>,Ul>CFv` | member of a class template: one source name for every instance |
+| 0x801FBDA8 | `reserve__40UnkHintListBase<21UnkHintEntry_801FB180>FUl` | member of a class template: one source name for every instance |
+| 0x80231B08 | `Tick__39BlackBull0210CtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80231F38 | `Tick__32BlackBull0210CtrlUnit_MoveMotionFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80233580 | `Tick__32BlackBullCtrlUnit_AttackCallbackFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802336D8 | `Tick__25BlackBull0210ModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80234D78 | `Tick__30BlackBull0210ModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802350B4 | `Tick__30BlackBull0210ModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023514C | `Tick__31BlackBull0210ModeCtrlUnit_CHASEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023520C | `Tick__32BlackBull0210ModeCtrlUnit_ESCAPEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802352EC | `Tick__31BlackBull0210ModeCtrlUnit_DIZZYFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802353C8 | `Tick__35BlackBull0210ModeCtrlUnit_GET_COMBOFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802354F4 | `Tick__33BlackBull0210ModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802357B0 | `Tick__36BlackBull0210ModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023599C | `Tick__31BlackBull0210ModeCtrlUnit_DEATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80235C98 | `Tick__36BlackBull0210ModeCtrlUnit_ATK_BREATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80235E50 | `Tick__38BlackBull0210ModeCtrlUnit_ATK_WAVERINGFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802360A8 | `Tick__40BlackBull0210ModeCtrlUnit_ATK_CLOSERANGEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80236248 | `Tick__31BlackBull0210ModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80236394 | `Tick__34BlackBull0210ModeCtrlUnit_MOVETESTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023F150 | `Tick__38BlackBullCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023F3B0 | `Tick__23BlackBullCtrlUnit_DizzyFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023F5D8 | `Tick__26BlackBullCtrlUnit_WallFireFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8023FCD4 | `Tick__30BlackBullCtrlUnit_WaveRingFireFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802404E4 | `Tick__31BlackBullCtrlUnit_FireExplosionFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80240AF4 | `Tick__26BlackBullCtrlUnit_FireBallFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802413B0 | `Tick__28BlackBullCtrlUnit_AdjustNeckFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80241928 | `Tick__27BlackBullCtrlUnit_AdjustEyeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80241B50 | `Tick__26BlackBullCtrlUnit_KnockOffFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80241F00 | `Tick__22BlackBullCtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80242AE4 | `Tick__27BlackBullCtrlUnit_GetStatusFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80243DBC | `Tick__25BlackBull0412ModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80244E28 | `Tick__30BlackBull0412ModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80244F6C | `Tick__30BlackBull0412ModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245004 | `Tick__32BlackBull0412ModeCtrlUnit_ESCAPEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245160 | `Tick__35BlackBull0412ModeCtrlUnit_GET_COMBOFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245254 | `Tick__33BlackBull0412ModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802454E4 | `Tick__36BlackBull0412ModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802456D0 | `Tick__31BlackBull0412ModeCtrlUnit_DEATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024597C | `Tick__36BlackBull0412ModeCtrlUnit_ATK_BREATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245B48 | `Tick__38BlackBull0412ModeCtrlUnit_ATK_WAVERINGFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245D90 | `Tick__40BlackBull0412ModeCtrlUnit_ATK_CLOSERANGEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80245F30 | `Tick__36BlackBull0412ModeCtrlUnit_ATK_CHARGEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802465F4 | `Tick__31BlackBull0412ModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802498AC | `Tick__30HeavyDogCtrlUnit_DestroyEffectFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80249BE0 | `Tick__27HeavyDogCtrlUnit_DispEnergyFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024A2DC | `Tick__27HeavyDogCtrlUnit_DispCanopyFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024A5B4 | `Tick__33HeavyDogCtrlUnit_CheckLauncherNumFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024A7CC | `Tick__24HeavyDogCtrlUnit_BarrierFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024B3C4 | `Tick__23HeavyDogCtrlUnit_EngineFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024C290 | `Tick__31HeavyDogCtrlUnit_RocketLauncherFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024CD18 | `Tick__23HeavyDogCtrlUnit_RotateFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024D6AC | `Tick__26HeavyDogCtrlUnit_GetStatusFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024DB40 | `Tick__31HeavyDogCtrlUnit_AttackCallbackFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024DBE0 | `Tick__37HeavyDogCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8024F37C | `Tick__24HeavyDog0410ModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250290 | `Tick__29HeavyDog0410ModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250394 | `Tick__29HeavyDog0410ModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250440 | `Tick__30HeavyDog0410ModeCtrlUnit_CHASEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250614 | `Tick__31HeavyDog0410ModeCtrlUnit_ESCAPEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250B90 | `Tick__32HeavyDog0410ModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250C78 | `Tick__30HeavyDog0410ModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250D94 | `Tick__35HeavyDog0410ModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80250ED0 | `Tick__32HeavyDog0410ModeCtrlUnit_DESTROYFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80251054 | `Tick__35HeavyDog0410ModeCtrlUnit_ATK_ROCKETFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802510F8 | `Tick__36HeavyDog0410ModeCtrlUnit_ATK_BARRIERFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8025131C | `Tick__33HeavyDog0410ModeCtrlUnit_ATK_MINEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802513C0 | `Tick__33HeavyDog0410ModeCtrlUnit_MOVETESTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802516C4 | `Tick__24HeavyDog0510ModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802526E0 | `Tick__29HeavyDog0510ModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802527A4 | `Tick__29HeavyDog0510ModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80252848 | `Tick__30HeavyDog0510ModeCtrlUnit_CHASEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80252B7C | `Tick__31HeavyDog0510ModeCtrlUnit_ESCAPEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80252EA4 | `Tick__32HeavyDog0510ModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80252F8C | `Tick__30HeavyDog0510ModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802530D4 | `Tick__35HeavyDog0510ModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8025321C | `Tick__32HeavyDog0510ModeCtrlUnit_DESTROYFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80253328 | `Tick__35HeavyDog0510ModeCtrlUnit_ATK_ROCKETFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802533CC | `Tick__36HeavyDog0510ModeCtrlUnit_ATK_BARRIERFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802535BC | `Tick__33HeavyDog0510ModeCtrlUnit_ATK_MINEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80253660 | `Tick__33HeavyDog0510ModeCtrlUnit_MOVETESTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80263578 | `Hover<5Vec3f>__FP5Vec3fPC5Vec3ffff` | function template instance |
+| 0x80263638 | `Move<5Vec3f>__FP5Vec3fPC5Vec3fPC5Vec3fff` | library name (declared in the vendored library headers) |
+| 0x8026B718 | `Tick__38HeavyDog0510CtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026BA80 | `Tick__25HeavyDog0510CtrlUnit_BombFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026BF54 | `Tick__25HeavyDog0510CtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026C4C8 | `Tick__25HeavyDog0410CtrlUnit_DustFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026C86C | `Tick__25HeavyDog0410CtrlUnit_MineFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026D220 | `Tick__25HeavyDog0410CtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026D53C | `Tick__39BlackBull0412CtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8026D7F8 | `Tick__32BlackBull0412CtrlUnit_MoveMotionFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8027F1B4 | `Tick__26BlackDoomCtrlUnit_DispAuraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8027F5C8 | `Tick__25BlackDoomCtrlUnit_DispEyeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8027FA04 | `Tick__27BlackDoomCtrlUnit_BoomerangFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8028030C | `Tick__24BlackDoomCtrlUnit_MeteorFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80280C18 | `Tick__22BlackDoomCtrlUnit_DiskFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80281534 | `Tick__22BlackDoomCtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80282258 | `Tick__32BlackDoomCtrlUnit_AttackCallbackFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802824E8 | `Tick__27BlackDoomCtrlUnit_GetStatusFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80282960 | `Tick__38BlackDoomCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80282A2C | `Tick__35BlackDoomCtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802839E4 | `Tick__21BlackDoomModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8028522C | `Tick__26BlackDoomModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80285310 | `Tick__26BlackDoomModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802853A8 | `Tick__31BlackDoomModeCtrlUnit_GET_COMBOFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8028558C | `Tick__29BlackDoomModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80285750 | `Tick__31BlackDoomModeCtrlUnit_ATK_READYFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80285B84 | `Tick__30BlackDoomModeCtrlUnit_ATK_DISKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80285EFC | `Tick__32BlackDoomModeCtrlUnit_ATK_METEORFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80286324 | `Tick__35BlackDoomModeCtrlUnit_ATK_BOOMERANGFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80286608 | `Tick__27BlackDoomModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80286708 | `Tick__32BlackDoomModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802868C0 | `Tick__27BlackDoomModeCtrlUnit_DEATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80286A44 | `Tick__30BlackDoomModeCtrlUnit_MOVETESTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80290374 | `Reset__24UnkWordArray_8007A4D4<3>Fv` | member of a class template: one source name for every instance |
+| 0x80290394 | `Tick__19BossCtrlUnit_ShadowFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80290548 | `Tick__24BossCtrlUnit_StageObjectFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80290C98 | `Tick__33BossCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80290DF4 | `Tick__23BossCtrlUnit_CheckEventFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80290FC8 | `Tick__22BossCtrlUnit_DispGaugeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80291120 | `Tick__29BossCtrlUnit_CheckFirstDamageFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029120C | `Tick__30BossCtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029176C | `Tick__29BossCtrlUnit_PlayCameraMotionFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802924C4 | `Tick__22BossCtrlUnit_DamageEffFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802925A0 | `Tick__16BossModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029F4D0 | `Tick__32EggMecaCtrlUnit_AdjustCircleAreaFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029F904 | `Tick__31EggMecaCtrlUnit_DispGuideCircleFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029F99C | `Tick__24EggMecaCtrlUnit_DispAuraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8029FDD0 | `Tick__25EggMecaCtrlUnit_ShockWaveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A0BB4 | `Tick__25EggMecaCtrlUnit_RollUpperFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A1738 | `Tick__20EggMecaCtrlUnit_BombFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A215C | `Tick__21EggMecaCtrlUnit_LaserFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A3918 | `Tick__24EggMecaCtrlUnit_IronBallFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A451C | `PushBack__26PooledList<12BossCtrlUnit>FQ25boost26shared_ptr<12BossCtrlUnit>` | member of a class template: one source name for every instance |
+| 0x802A4E74 | `Tick__23EggMecaCtrlUnit_DispEyeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A5538 | `Tick__26EggMecaCtrlUnit_DispEggmanFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A57AC | `Tick__26EggMecaCtrlUnit_DispCanopyFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A6048 | `Tick__20EggMecaCtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A659C | `Tick__30EggMecaCtrlUnit_AttackCallbackFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A6D6C | `Tick__25EggMecaCtrlUnit_GetStatusFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A7190 | `Tick__36EggMecaCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A725C | `Tick__33EggMecaCtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A7C9C | `Tick__19EggMecaModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A9594 | `Tick__24EggMecaModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A9D88 | `Tick__24EggMecaModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A9E20 | `Tick__29EggMecaModeCtrlUnit_GET_COMBOFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802A9F6C | `Tick__27EggMecaModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AA11C | `Tick__24EggMecaModeCtrlUnit_MOVEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AA288 | `Tick__24EggMecaModeCtrlUnit_DASHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AA4EC | `Tick__30EggMecaModeCtrlUnit_ATK_HAMMERFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AA620 | `Tick__29EggMecaModeCtrlUnit_ATK_SHOOTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AA8D4 | `Tick__28EggMecaModeCtrlUnit_ATK_MOVEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AAA00 | `Tick__28EggMecaModeCtrlUnit_ATK_BOMBFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AAB90 | `Tick__29EggMecaModeCtrlUnit_ATK_LASERFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AAD64 | `Tick__28EggMecaModeCtrlUnit_ATK_JUMPFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AB2E0 | `Tick__25EggMecaModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AB3E8 | `Tick__30EggMecaModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802AB5D8 | `Tick__25EggMecaModeCtrlUnit_DEATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802BF980 | `Tick__26BlackDoomCtrlUnit_AlterEgoFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x802C4154 | `Clear__Q37AdvReal10BattleMode9Cursor<3>Fv` | member of a class template: one source name for every instance |
+| 0x802C4198 | `Save__Q37AdvReal10BattleMode9Cursor<3>Fv` | member of a class template: one source name for every instance |
+| 0x802C8CD8 | `OnReset__Q27Mission12TimerMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x30, Mission::Mission+0x40, Mission::TimerMission+0x20 |
+| 0x802C8D04 | `OnRestore__Q27Mission12TimerMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x2C, Mission::Mission+0x3C, Mission::TimerMission+0x1C |
+| 0x802C8D30 | `OnSave__Q27Mission12TimerMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x28, Mission::Mission+0x38, Mission::TimerMission+0x18 |
+| 0x802C8D5C | `OnUpdate__Q27Mission12TimerMissionFv` | virtual overriding slots of several hierarchies: Mission::EnemyMission+0x34, Mission::Mission+0x44, Mission::RingMission+0x34, Mission::TimerMission+0x24 |
+| 0x802CC298 | `Create__FPv` | library name (declared in the vendored library headers) |
+| 0x802D2384 | `Count__21UnkFlags_801E5828<Us>CFv` | member of a class template: one source name for every instance |
+| 0x802D4ED4 | `Set__24UnkBitFlags_802D4ED4<32>FUl` | member of a class template: one source name for every instance |
+| 0x802D4EF4 | `Reset__24UnkBitFlags_802D4ED4<32>FUl` | member of a class template: one source name for every instance |
+| 0x802D58FC | `Test__24UnkBitFlags_802D4ED4<32>CFUl` | member of a class template: one source name for every instance |
+| 0x802EB5E8 | `SetCount__Q27Mission17TimerCountMissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x20, Mission::Mission+0x28 |
+| 0x802EB608 | `AddCount__Q27Mission17TimerCountMissionFii` | virtual overriding slots of several hierarchies: Mission::CountMission+0x1C, Mission::Mission+0x24 |
+| 0x802EB628 | `GetSubTarget__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x18, Mission::Mission+0x20 |
+| 0x802EB648 | `GetTarget__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x14, Mission::Mission+0x1C |
+| 0x802EB668 | `GetCount__Q27Mission17TimerCountMissionFi` | virtual overriding slots of several hierarchies: Mission::CountMission+0x10, Mission::Mission+0x18 |
+| 0x802EB688 | `OnUpdate__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::EnemyMission+0x34, Mission::Mission+0x44, Mission::RingMission+0x34, Mission::TimerMission+0x24 |
+| 0x802EB6B4 | `OnReset__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x30, Mission::Mission+0x40, Mission::TimerMission+0x20 |
+| 0x802EB6E8 | `OnRestore__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x2C, Mission::Mission+0x3C, Mission::TimerMission+0x1C |
+| 0x802EB71C | `OnSave__Q27Mission17TimerCountMissionFv` | virtual overriding slots of several hierarchies: Mission::CountMission+0x28, Mission::Mission+0x38, Mission::TimerMission+0x18 |
+| 0x803060C4 | `Tick__26DevilDoomCtrlUnit_DoomsEyeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x803065B0 | `Tick__30DevilDoomCtrlUnit_AdjustTargetFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030697C | `Tick__23DevilDoomCtrlUnit_CloudFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80306D18 | `Tick__29DevilDoomCtrlUnit_BallControlFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030798C | `Tick__29DevilDoomCtrlUnit_WingControlFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80308BB8 | `Tick__28DevilDoomCtrlUnit_FireBreathFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80309980 | `Tick__32DevilDoomCtrlUnit_CheckInterruptFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80309C28 | `Tick__28DevilDoomCtrlUnit_AdjustNeckFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030A0F8 | `Tick__27DevilDoomCtrlUnit_AdjustEyeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030A634 | `Tick__22DevilDoomCtrlUnit_MoveFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030AD30 | `Tick__27DevilDoomCtrlUnit_GetStatusFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030B444 | `Tick__32DevilDoomCtrlUnit_AttackCallbackFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030B4E4 | `Tick__38DevilDoomCtrlUnit_CheckMotionAttributeFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030B5B0 | `Tick__35DevilDoomCtrlUnit_FixLookCharCameraFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030CC08 | `Tick__21DevilDoomModeCtrlUnitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030E328 | `Tick__26DevilDoomModeCtrlUnit_WAITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030E6E8 | `Tick__26DevilDoomModeCtrlUnit_EDITFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030E780 | `Tick__29DevilDoomModeCtrlUnit_GET_ATKFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030E9D4 | `Tick__29DevilDoomModeCtrlUnit_INVERSEFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030EBEC | `Tick__35DevilDoomModeCtrlUnit_CHAOS_CONTROLFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030EEB8 | `Tick__30DevilDoomModeCtrlUnit_ATK_FIREFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F238 | `Tick__40DevilDoomModeCtrlUnit_ATK_PSYCHO_PREPAREFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F4C8 | `Tick__38DevilDoomModeCtrlUnit_ATK_PSYCHO_THROWFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F65C | `Tick__30DevilDoomModeCtrlUnit_ATK_BIT1Ff` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F700 | `Tick__30DevilDoomModeCtrlUnit_ATK_BIT2Ff` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F7A4 | `Tick__30DevilDoomModeCtrlUnit_ATK_BIT3Ff` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F848 | `Tick__27DevilDoomModeCtrlUnit_STARTFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030F99C | `Tick__32DevilDoomModeCtrlUnit_BELOW_HALFFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8030FB80 | `Tick__27DevilDoomModeCtrlUnit_DEATHFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80322E74 | `Tick__30DevilDoomCtrlUnit_PsychoObjectFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x803241B4 | `Tick__37DevilDoomCtrlUnit_PsychoObjectControlFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80324AE8 | `Tick__26DevilDoomCtrlUnit_BitLaserFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80326238 | `Tick__21DevilDoomCtrlUnit_BitFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80326DC8 | `Tick__33DevilDoomCtrlUnit_BitGroupControlFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x80327810 | `Tick__34DevilDoomCtrlUnit_BitAttackControlFf` | virtual overriding slots of several hierarchies (one slot, two roots) |
+| 0x8032E840 | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CSceneRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8035C630 | `modff__FfPf` | library name (declared in the vendored library headers) |
+| 0x8035EC6C | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FPQ34Chao3CSD8CTexListRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8036022C | `Pop__Q34Chao3CSD28CStack<PQ34Chao3CSD7SMatrix>Fv` | member of a class template: one source name for every instance |
+| 0x803602B8 | `Push__Q34Chao3CSD28CStack<PQ34Chao3CSD7SMatrix>FRCPQ34Chao3CSD7SMatrix` | member of a class template: one source name for every instance |
+| 0x8036342C | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FPQ34Chao3CSD8CTexListRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x80364114 | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD27RCPtr<Q34Chao3CSD8CTexList>FPQ34Chao3CSD8CTexListRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x80364678 | `CopyFrom__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SFontList>FRCQ34Chao3CSD36CResourceBase<Q34Chao3CSD9SFontList>` | member of a class template: one source name for every instance |
+| 0x80364764 | `Reset__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SFontList>Fv` | member of a class template: one source name for every instance |
+| 0x80364978 | `Set__Q34Chao3CSD38CResourceBase<Q34Chao3CSD10SSceneInfo>FPQ34Chao3CSD10SSceneInfoRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x803649BC | `Reset__Q34Chao3CSD38CResourceBase<Q34Chao3CSD10SSceneInfo>Fv` | member of a class template: one source name for every instance |
+| 0x80364C7C | `Set__Q34Chao3CSD28RCPtr<Q34Chao3CSD9SUserData>FPQ34Chao3CSD9SUserData` | member of a class template: one source name for every instance |
+| 0x8036542C | `RemoveSubject__Q34Chao3CSD29CObserver<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CScene` | member of a class template: one source name for every instance |
+| 0x80365458 | `remove__Q34Chao3CSD28CPtrList<Q34Chao3CSD6CScene>FRCPQ34Chao3CSD6CScene` | member of a class template: one source name for every instance |
+| 0x80365478 | `Notify__Q34Chao3CSD56CSubject<Q34Chao3CSD6CScene,Q34Chao3CSD14CSceneObserver>FMQ34Chao3CSD14CSceneObserverFPCvPvPQ34Chao3CSD6CScene_vPQ34Chao3CSD6CScene` | member of a class template: one source name for every instance |
+| 0x80365524 | `end__Q34Chao3CSD37CPtrList<Q34Chao3CSD14CSceneObserver>Fv` | member of a class template: one source name for every instance |
+| 0x80365588 | `begin__Q34Chao3CSD37CPtrList<Q34Chao3CSD14CSceneObserver>Fv` | member of a class template: one source name for every instance |
+| 0x803655C8 | `GetSubject__Q34Chao3CSD56CSubject<Q34Chao3CSD6CScene,Q34Chao3CSD14CSceneObserver>Fv` | member of a class template: one source name for every instance |
+| 0x803655D0 | `remove__Q34Chao3CSD27CPtrList<Q34Chao3CSD5CNode>FRCPQ34Chao3CSD5CNode` | member of a class template: one source name for every instance |
+| 0x803655F0 | `GetSubject__Q34Chao3CSD54CSubject<Q34Chao3CSD5CNode,Q34Chao3CSD13CNodeObserver>Fv` | member of a class template: one source name for every instance |
+| 0x803655F8 | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD24RCPtr<Q34Chao3CSD5CNode>FPQ34Chao3CSD5CNodeRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x803659AC | `remove__Q34Chao3CSD37CPtrList<Q34Chao3CSD14CSceneObserver>FRCPQ34Chao3CSD14CSceneObserver` | member of a class template: one source name for every instance |
+| 0x803660C8 | `Set__Q34Chao3CSD24RCPtr<Q34Chao3CSD5SCast>FPQ34Chao3CSD5SCast` | member of a class template: one source name for every instance |
+| 0x803662EC | `Reset__Q34Chao3CSD32CResourceBase<Q34Chao3CSD5SCast>Fv` | member of a class template: one source name for every instance |
+| 0x80367398 | `Set__Q34Chao3CSD34CResourceBase<Q34Chao3CSD7SMotion>FPQ34Chao3CSD7SMotionRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x803673DC | `Reset__Q34Chao3CSD34CResourceBase<Q34Chao3CSD7SMotion>Fv` | member of a class template: one source name for every instance |
+| 0x803674B8 | `CopyFrom__Q34Chao3CSD34CResourceBase<Q34Chao3CSD7SMotion>FRCQ34Chao3CSD34CResourceBase<Q34Chao3CSD7SMotion>` | member of a class template: one source name for every instance |
+| 0x803676E8 | `CopyFrom__Q34Chao3CSD38CResourceBase<Q34Chao3CSD10SSceneInfo>FRCQ34Chao3CSD38CResourceBase<Q34Chao3CSD10SSceneInfo>` | member of a class template: one source name for every instance |
+| 0x80367A9C | `CopyFrom__Q34Chao3CSD32CResourceBase<Q34Chao3CSD5SCast>FRCQ34Chao3CSD32CResourceBase<Q34Chao3CSD5SCast>` | member of a class template: one source name for every instance |
+| 0x80367ADC | `CopyFrom__Q34Chao3CSD39CResourceBase<Q34Chao3CSD11SSceneState>FRCQ34Chao3CSD39CResourceBase<Q34Chao3CSD11SSceneState>` | member of a class template: one source name for every instance |
+| 0x80368880 | `Set__Q34Chao3CSD32CResourceBase<Q34Chao3CSD5SCast>FPQ34Chao3CSD5SCastRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x80368950 | `Reset<Q34Chao3CSD14RCFreeFunc<Uc>>__Q34Chao3CSD9RCPtr<Uc>FPUcRCQ34Chao3CSD14RCFreeFunc<Uc>` | member of a class template: one source name for every instance |
+| 0x80368970 | `Set<Q34Chao3CSD14RCFreeFunc<Uc>>__Q34Chao3CSD9RCPtr<Uc>FPUcRCQ34Chao3CSD14RCFreeFunc<Uc>` | member of a class template: one source name for every instance |
+| 0x80368BF8 | `Reset__Q34Chao3CSD39CResourceBase<Q34Chao3CSD11SSceneState>Fv` | member of a class template: one source name for every instance |
+| 0x80369BB0 | `Attach<Q34Chao3CSD9RCFreeTag>__Q34Chao3CSD24RCPtr<Q34Chao3CSD5SCast>FPQ34Chao3CSD5SCastQ34Chao3CSD9RCFreeTag` | member of a class template: one source name for every instance |
+| 0x80369BD0 | `Set<Q34Chao3CSD9RCFreeTag>__Q34Chao3CSD24RCPtr<Q34Chao3CSD5SCast>FPQ34Chao3CSD5SCastRCQ34Chao3CSD9RCFreeTag` | member of a class template: one source name for every instance |
+| 0x80369FA0 | `Set<Q34Chao3CSD14RCFreeFunc<Uc>>__Q34Chao3CSD9RCPtr<Uc>FPUcRCQ34Chao3CSD14RCFreeFunc<Uc>` | member of a class template: one source name for every instance |
+| 0x8036AAC8 | `Notify__Q34Chao3CSD54CSubject<Q34Chao3CSD5CNode,Q34Chao3CSD13CNodeObserver>FMQ34Chao3CSD13CNodeObserverFPCvPvPQ34Chao3CSD5CNode_vPQ34Chao3CSD5CNode` | member of a class template: one source name for every instance |
+| 0x8036AB74 | `end__Q34Chao3CSD36CPtrList<Q34Chao3CSD13CNodeObserver>Fv` | member of a class template: one source name for every instance |
+| 0x8036ABD8 | `begin__Q34Chao3CSD36CPtrList<Q34Chao3CSD13CNodeObserver>Fv` | member of a class template: one source name for every instance |
+| 0x8036B38C | `Set__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SCastInfo>FPQ34Chao3CSD9SCastInfoRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x8036B3D0 | `Reset__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SCastInfo>Fv` | member of a class template: one source name for every instance |
+| 0x8036B5D4 | `CopyFrom__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SCastInfo>FRCQ34Chao3CSD36CResourceBase<Q34Chao3CSD9SCastInfo>` | member of a class template: one source name for every instance |
+| 0x8036B9FC | `RemoveSubject__Q34Chao3CSD28CObserver<Q34Chao3CSD5CNode>FPQ34Chao3CSD5CNode` | member of a class template: one source name for every instance |
+| 0x8036BDE4 | `Attach<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CSceneQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8036BE04 | `Set<Q34Chao3CSD11RCDeleteTag>__Q34Chao3CSD25RCPtr<Q34Chao3CSD6CScene>FPQ34Chao3CSD6CSceneRCQ34Chao3CSD11RCDeleteTag` | member of a class template: one source name for every instance |
+| 0x8036D448 | `Set<Q34Chao3CSD11RCDeleteTag>__21UnkCsdHandle_80042DF0FPQ34Chao3CSD10CSceneListRCQ34Chao3CSD11RCDeleteTag` | function template instance |
+| 0x8036DD44 | `Init<Q34Chao3CSD9RCFreeTag>__Q34Chao3CSD8CProjectFPQ34Chao3CSD12SProjectRootPUcQ34Chao3CSD9RCFreeTag` | function template instance |
+| 0x8036DE6C | `Set__Q34Chao3CSD36CResourceBase<Q34Chao3CSD9SFontList>FPQ34Chao3CSD9SFontListRCQ34Chao3CSD9RCPtr<Uc>` | member of a class template: one source name for every instance |
+| 0x8036DEF8 | `Attach<Q34Chao3CSD9RCFreeTag>__Q34Chao3CSD9RCPtr<Uc>FPUcQ34Chao3CSD9RCFreeTag` | member of a class template: one source name for every instance |
+| 0x8036DF18 | `Set<Q34Chao3CSD9RCFreeTag>__Q34Chao3CSD9RCPtr<Uc>FPUcRCQ34Chao3CSD9RCFreeTag` | member of a class template: one source name for every instance |
+| 0x8036FBA8 | `end__Q34Chao3CSD28CPtrList<Q34Chao3CSD6CScene>Fv` | member of a class template: one source name for every instance |
+| 0x8036FC54 | `begin__Q34Chao3CSD28CPtrList<Q34Chao3CSD6CScene>Fv` | member of a class template: one source name for every instance |
+| 0x805E3940 | `s_taskName__28TOneFileAsyncManagerT<4Task>` | member of a class template: one source name for every instance |
+| 0x805EDF80 | `ms_instance__Q39Sonicteam6System155Singleton<Q49Sonicteam6System11Diagnostics20DefaultDebugListener,Q39Sonicteam6System68CreateStatic<Q49Sonicteam6System11Diagnostics20DefaultDebugListener>>` | member of a class template: one source name for every instance |
+| 0x805EE020 | `s_instance__30Instance<18UnkObject_80079808>` | member of a class template: one source name for every instance |
+| 0x805EE10C | `ms_instance__Q39Sonicteam6System71Singleton<10TCsdSystem,Q39Sonicteam6System26CreateStatic<10TCsdSystem>>` | member of a class template: one source name for every instance |
+| 0x805EE19C | `s_cached__28TOneFileAsyncManagerT<4Task>` | member of a class template: one source name for every instance |
+| 0x805EE218 | `_1__26@unnamed@BulletCannon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE240 | `_1__30@unnamed@BulletCannonBomb_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE250 | `_1__23@unnamed@BulletGun_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE268 | `_1__26@unnamed@BulletHoming_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE290 | `_1__24@unnamed@BulletRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE2C0 | `_1__30@unnamed@WeaponLockonMark_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE2D0 | `_1__29@unnamed@WeaponStickBase_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE2E8 | `s_instance__33Instance<21UnkCharaList_80074194>` | member of a class template: one source name for every instance |
+| 0x805EE2FC | `s_instance__36Instance<Q27Mission14MissionManager>` | member of a class template: one source name for every instance |
+| 0x805EE30C | `s_instance__35Instance<23UnkCharManager_8006F754>` | member of a class template: one source name for every instance |
+| 0x805EE310 | `s_instance__28Instance<16UnkPair_800A26E0>` | member of a class template: one source name for every instance |
+| 0x805EE320 | `_1__31@unnamed@SonicTypeExecuter_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE33C | `s_instance__30Instance<18StageActionManager>` | member of a class template: one source name for every instance |
+| 0x805EE340 | `s_instance__38Instance<26UnkCardCtrlHolder_801E5B80>` | member of a class template: one source name for every instance |
+| 0x805EE360 | `_1__26@unnamed@PlayerAttack_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE384 | `s_instance__32Instance<20CharacterFileManager>` | member of a class template: one source name for every instance |
+| 0x805EE388 | `_1__38@unnamed@PlayerBehaviorChaosBlast_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE3A0 | `_1__40@unnamed@PlayerBehaviorChaosControl_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE3C8 | `_1__36@unnamed@PlayerBehaviorEdgeHang_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE3F0 | `_1__33@unnamed@PlayerBehaviorGrind_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE420 | `_1__40@unnamed@PlayerBehaviorGroundAttack_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE430 | `_1__40@unnamed@PlayerBehaviorHomingAttack_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE450 | `_1__36@unnamed@PlayerBehaviorJumpDash_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE478 | `_1__40@unnamed@PlayerBehaviorPickupObject_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE490 | `_1__40@unnamed@PlayerBehaviorPickupWeapon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE4B8 | `_1__33@unnamed@PlayerBehaviorThrow_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE4C8 | `_1__36@unnamed@PlayerBehaviorTurnOver_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE4D8 | `_1__36@unnamed@PlayerBehaviorWallHang_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE4F0 | `_1__36@unnamed@PlayerBehaviorWallJump_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE508 | `_1__34@unnamed@PlayerCharaColliMove_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE520 | `_1__34@unnamed@PlayerCharaColliImpl_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE568 | `_1__26@unnamed@PlayerEffect_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE598 | `_1__24@unnamed@PlayerPath_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE5D0 | `_1__34@unnamed@PlayerShadowExecuter_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE5E0 | `_1__32@unnamed@PlayerShadowMotion_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE608 | `_1__22@unnamed@TGiPause_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE638 | `_1__23@unnamed@TGiHdGage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE648 | `_1__24@unnamed@TGiHissatu_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE658 | `_1__28@unnamed@TGiHPGaugeBoss_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE670 | `_1__28@unnamed@GiHPGaugeEnemy_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE708 | `_1__25@unnamed@FleetHolder_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE770 | `_1__29@unnamed@PowerDeviceCage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE798 | `_1__30@unnamed@PowerDeviceNaked_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE7C0 | `_1__24@unnamed@RollCircle_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE7D8 | `_1__24@unnamed@PoleHolder_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE820 | `_1__25@unnamed@StoneStatue_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE848 | `_1__30@unnamed@CityChaosEmerald_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE870 | `_1__26@unnamed@FallBuilding_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE888 | `_1__31@unnamed@BreakableOrnament_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE898 | `_1__21@unnamed@Balloon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE8D0 | `_1__32@unnamed@VehicleBatteryArmy_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE8F0 | `_1__39@unnamed@VehicleBatteryBlackKiller_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE910 | `_1__24@unnamed@BlastBreak_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE920 | `_1__18@unnamed@Bomb_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE960 | `_1__22@unnamed@BreakObj_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE970 | `_1__18@unnamed@Cage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE980 | `_1__25@unnamed@CaptureCage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE9A0 | `_1__24@unnamed@CatchStick_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EE9C8 | `_1__29@unnamed@ContainerNormal_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEA18 | `_1__27@unnamed@ContainerHard_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEA68 | `_1__30@unnamed@ContainerUnbreak_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEA80 | `_1__29@unnamed@ContainerWeapon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEAC0 | `_1__23@unnamed@DashPanel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEAD0 | `_1__22@unnamed@DashRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEAE0 | `_1__24@unnamed@EnergyCore_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEAF0 | `_1__17@unnamed@Fan_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEB08 | `_1__18@unnamed@Fire_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEB28 | `_1__19@unnamed@Fruit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEB38 | `_1__22@unnamed@GoalRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEB48 | `_1__25@unnamed@HealingUnit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEB78 | `_1__22@unnamed@HintRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEBA0 | `_1__21@unnamed@SetItem_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEBE0 | `_1__23@unnamed@JumpBoard_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEBF0 | `_1__24@unnamed@LongSpring_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEC00 | `_1__23@unnamed@PoisonGas_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEC30 | `_1__25@unnamed@RegularRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEC58 | `_1__20@unnamed@Rocket_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEC88 | `_1__23@unnamed@SavePoint_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EECD0 | `_1__28@unnamed@ScatteringRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EECF8 | `_1__23@unnamed@SecretKey_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EED08 | `_1__26@unnamed@SetCollision_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EED30 | `_1__23@unnamed@SetWeapon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EED50 | `_1__20@unnamed@Spring_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EED70 | `_1__19@unnamed@Stick_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EED90 | `_1__20@unnamed@Switch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEDB0 | `_1__26@unnamed@TargetSwitch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEDC0 | `_1__22@unnamed@TurnOver_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEDE0 | `_1__24@unnamed@UpDownReel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEE18 | `_1__22@unnamed@WarpHole_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEE30 | `_1__20@unnamed@Weight_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEE50 | `_1__25@unnamed@CandleStick_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEE68 | `_1__24@unnamed@ChaoHolder_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEE90 | `_1__24@unnamed@CircusBall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEEA0 | `_1__24@unnamed@CircusPole_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEEB8 | `_1__21@unnamed@Coaster_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEEF0 | `_1__19@unnamed@Cream_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEF10 | `_1__22@unnamed@FireRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEF30 | `_1__18@unnamed@Gong_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEF50 | `_1__21@unnamed@Monster_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEF78 | `_1__28@unnamed@MonsterControl_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEF90 | `_1__30@unnamed@BalloonGenerator_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEFC8 | `_1__31@unnamed@ShootingGameScore_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEFD8 | `_1__29@unnamed@ThreatObjHolder_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EEFF8 | `_1__23@unnamed@BreakWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF018 | `_1__22@unnamed@Catapult_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF030 | `_1__18@unnamed@Door_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF050 | `_1__24@unnamed@EggBalloon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF070 | `_1__22@unnamed@Elevator_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF090 | `_1__28@unnamed@FootingMovable_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF0B8 | `_1__26@unnamed@StretchGrass_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF0E0 | `_1__18@unnamed@Vine_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF118 | `_1__21@unnamed@ElecBar_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF140 | `_1__29@unnamed@ElecSearchLight_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF180 | `_1__30@unnamed@ElecSecurityCode_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF1A0 | `_1__25@unnamed@SpringPanel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF650 | `_1__21@unnamed@BkLarva_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF6D8 | `_1__26@unnamed@AttackObject_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF6F8 | `_1__25@unnamed@EnemyBaseAI_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF718 | `_1__29@unnamed@EnemyDispCommon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF730 | `_1__31@unnamed@EnemyStatusCommon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF778 | `_1__27@unnamed@VehicleWalker_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF7A0 | `_1__30@unnamed@VehicleAirSaucer_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF7C8 | `_1__34@unnamed@VehicleAirWingCamera_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF7F0 | `_1__27@unnamed@VehicleAttack_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF800 | `_1__26@unnamed@TVehicleBase_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF818 | `_1__28@unnamed@TVehicleCamera_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF848 | `_1__29@unnamed@TVehicleCarMove_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF928 | `_1__36@unnamed@StageCameraPostProcess_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF988 | `_1__24@unnamed@CommonBomb_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF998 | `_1__31@unnamed@TGameDefaultParam_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EF9D8 | `s_instance__28Instance<16NowLoadingScreen>` | member of a class template: one source name for every instance |
+| 0x805EF9DC | `s_instance__33Instance<21UnkFileIndex_801E2878>` | member of a class template: one source name for every instance |
+| 0x805EF9E0 | `s_instance__34Instance<22UnkThreadList_801E2178>` | member of a class template: one source name for every instance |
+| 0x805EFA60 | `_1__30@unnamed@TargetManageTask_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFA98 | `_1__29@unnamed@FlyTypeExecuter_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFAA8 | `_1__24@unnamed@LightColli_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFAE0 | `_1__29@unnamed@ElecCoreProgram_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFB50 | `_1__26@unnamed@ElecFireWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFB60 | `_1__33@unnamed@ElecCircuitEntrance_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFB70 | `_1__29@unnamed@ElecCristalWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFB90 | `_1__37@unnamed@PlayerBehaviorFirstMeet_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFBB0 | `_1__30@unnamed@TGiCommandWindow_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFBC8 | `_1__30@unnamed@TGiRingChallenge_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFBE0 | `_1__29@unnamed@TGiScoreDisplay_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFC00 | `_1__28@unnamed@NpcNameDisplay_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFC50 | `_1__30@unnamed@SetHintCollision_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFC70 | `_1__23@unnamed@ThrowBomb_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFCC0 | `_1__25@unnamed@WalkerModel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFD40 | `_1__27@unnamed@ElecSmallCube_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFD50 | `_1__20@unnamed@Meteor_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFD70 | `_1__27@unnamed@MeteorsHolder_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFDA0 | `_1__25@unnamed@BulletLaser_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFDC8 | `_1__27@unnamed@DefenseShield_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFDD8 | `_1__27@unnamed@DefenseSystem_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE00 | `_1__23@unnamed@ArkCannon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE18 | `_1__23@unnamed@CloseWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE30 | `_1__25@unnamed@DefenseWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE50 | `_1__24@unnamed@MagmaGuard_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE70 | `_1__27@unnamed@SecurityLaser_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFE90 | `_1__27@unnamed@SuperComputer_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFEA8 | `_1__22@unnamed@ElecKyuu_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFED0 | `_1__26@unnamed@GiantLantern_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFEF8 | `_1__24@unnamed@VacuumRing_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF18 | `_1__32@unnamed@PlayerShadowWeapon_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF28 | `_1__35@unnamed@PlayerShadowWeaponGun_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF48 | `_1__25@unnamed@WeaponTorch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF60 | `_1__33@unnamed@GravityChangeSwitch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF70 | `_1__31@unnamed@GravityChangeZone_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF80 | `_1__29@unnamed@ElecAccessPanel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFF98 | `_1__30@unnamed@HeavyDogCtrlUnit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFFC0 | `_1__25@unnamed@EscapePlane_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFFE0 | `_1__22@unnamed@BaseDoor_cpp@` | library name (declared in the vendored library headers) |
+| 0x805EFFF0 | `_1__24@unnamed@RailSwitch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0008 | `_1__23@unnamed@ElecPanel_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0030 | `_1__29@unnamed@EscapePlaneColi_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0048 | `_1__35@unnamed@EscapePlaneController_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0060 | `_1__30@unnamed@CommandCollision_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0070 | `_1__25@unnamed@FootingRoll_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0080 | `_1__26@unnamed@FootingBreak_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F00A0 | `_1__26@unnamed@ElecCoreWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F00C0 | `_1__21@unnamed@ElecFan_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F00D0 | `_1__26@unnamed@ElecRollHexa_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F00E0 | `_1__25@unnamed@WatchCamera_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0108 | `_1__25@unnamed@SpaceGadget_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0128 | `_1__22@unnamed@ArkLaser_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0198 | `_1__28@unnamed@EggBalloonColi_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F01A8 | `_1__34@unnamed@EggBalloonController_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F01D8 | `_1__29@unnamed@ContainerSecret_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0228 | `_1__25@unnamed@ThrowObject_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0268 | `_1__24@unnamed@EggPierrot_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0308 | `_1__26@unnamed@BossCtrlUnit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0328 | `_1__23@unnamed@Parachute_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F03E8 | `_1__29@unnamed@EggMecaCtrlUnit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0480 | `_1__21@unnamed@BkChaos_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F04E8 | `_1__29@unnamed@GiMissionTarget_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F05E0 | `_1__22@unnamed@BirdBase_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0658 | `_1__24@unnamed@StageMovie_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0670 | `_1__34@unnamed@DiablonBehaviorEvent_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0698 | `_1__30@unnamed@DiablonPartsBody_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F06B8 | `_1__25@unnamed@EnemyAttack_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F06F0 | `_1__24@unnamed@GiGameOver_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0758 | `_1__33@unnamed@DiablonPartsBarrier_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0780 | `_1__26@unnamed@BasicMessage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F07B8 | `_1__30@unnamed@BulletChaosSpear_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F07E8 | `_1__25@unnamed@CityBombBig_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0810 | `_1__27@unnamed@CityBombSmall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0840 | `_1__24@unnamed@CityGadget_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0850 | `_1__24@unnamed@Helicopter_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0880 | `_1__24@unnamed@SecretDisk_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0898 | `_1__25@unnamed@EggLastMech_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F08C8 | `_1__23@unnamed@BAGunShip_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F08E8 | `_1__20@unnamed@BAMine_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0908 | `_1__22@unnamed@BASwitch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0938 | `_1__27@unnamed@SuctionPillar_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0A08 | `_1__31@unnamed@EggLastMechCamera_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0A38 | `_1__25@unnamed@BombingWall_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0A48 | `_1__24@unnamed@BombServer_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0A60 | `_1__21@unnamed@GunLift_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0A80 | `_1__24@unnamed@Researcher_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0AA8 | `_1__35@unnamed@BossCameraLamborghini_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0AD8 | `_1__30@unnamed@DiablonPartsBeam_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0AF8 | `_1__30@unnamed@DiablonPartsBomb_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B10 | `_1__20@unnamed@BKTank_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B30 | `_1__24@unnamed@BKTankColi_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B40 | `_1__30@unnamed@BKTankController_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B58 | `_1__32@unnamed@PjsEventActionFade_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B68 | `_1__23@unnamed@BreakRoad_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0B78 | `_1__25@unnamed@GunBuilding_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0BE8 | `_1__35@unnamed@EggLastMechSlotDisp2D_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0C00 | `_1__35@unnamed@EggLastMechSlotSwitch_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0C20 | `_1__36@unnamed@StageSequenceMovieTest_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0C38 | `_1__29@unnamed@SavePointSelect_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0C70 | `_1__35@unnamed@VehicleCharaColliMove_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0C80 | `_1__26@unnamed@BossCtrlUnit_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0CB8 | `_1__31@unnamed@BossSonicExecuter_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0CD0 | `_1__26@unnamed@VehicleArrow_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0CF8 | `_1__30@unnamed@ElecCircuitColli_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0D40 | `_1__37@unnamed@PlayerBarrierHeatEffect_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0D70 | `_1__33@unnamed@ItemIconManagerTask_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0D98 | `_1__24@unnamed@ShowAction_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0DD8 | `_1__28@unnamed@Result2PAction_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0DE8 | `_1__31@unnamed@StageRouteDisplay_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0DF8 | `_1__24@unnamed@CsdOneShot_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0E40 | `_1__24@unnamed@EffectKage_cpp@` | library name (declared in the vendored library headers) |
+| 0x805F0E58 | `_1__34@unnamed@EggLastMechFeverRing_cpp@` | library name (declared in the vendored library headers) |
+
 ## How to apply on main
 
 ```sh
@@ -6720,6 +8866,16 @@ python tools/apply_names_plan.py --dry-run   # what it would do, and what it ski
 python tools/apply_names_plan.py
 ninja                                        # must end with build/GUPE8P/main.dol: OK
 python tools/unitstatus.py -a                # compare with the output from before the run
+```
+
+Plan 2 (wave 55) on a configured tree (build.ninja present; it compiles every unit twice, about 7 minutes):
+
+```sh
+python tools/unitstatus.py -a > before.txt
+python tools/apply_names_plan2.py --dry-run   # rows to do, done already, skipped
+python tools/apply_names_plan2.py             # add --keep to keep build/names_plan2 (kept.txt)
+ninja                                         # must end with build/GUPE8P/main.dol: OK
+python tools/unitstatus.py -a > after.txt     # must equal before.txt
 ```
 
 Proof in worktree wt54/N1: before and after the run `ninja` ended with `main.dol: OK`, every unit's

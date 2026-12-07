@@ -23,9 +23,9 @@ struct AttackCallbackParam;
 } // namespace SonicteamUSA
 
 /* A rotation (struct name unknown): unlike Vec3f it is copied word by word. */
-struct UnkRotation {
-    UnkRotation() : x(0.0f), y(0.0f), z(0.0f) {}
-    UnkRotation(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+struct UnkRotation_801910D4 {
+    UnkRotation_801910D4() : x(0.0f), y(0.0f), z(0.0f) {}
+    UnkRotation_801910D4(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 
     float x;
     float y;
@@ -34,9 +34,9 @@ struct UnkRotation {
 
 /* What an attack object is made from (struct name unknown; AttackObject keeps a copy at 0x34).
  * The meanings of the numbers are unknown. */
-struct AttackObjectParam {
-    AttackObjectParam(float radius, s32 arg1, s32 arg2, s32 arg3, float arg4, s32 arg5, s32 arg6,
-                      s32 arg7, const Vec3f &position, UnkRotation rotation) {
+struct UnkAttackObjectParam_80190D0C {
+    UnkAttackObjectParam_80190D0C(float radius, s32 arg1, s32 arg2, s32 arg3, float arg4, s32 arg5, s32 arg6,
+                      s32 arg7, const Vec3f &position, UnkRotation_801910D4 rotation) {
         m_radius = radius;
         field_0x4 = arg1;
         field_0x8 = arg2;
@@ -58,16 +58,16 @@ struct AttackObjectParam {
     /* 0x18 */ s32 field_0x18;
     /* 0x1C */ s32 field_0x1C;
     /* 0x20 */ Fn8040CopyVector3 m_position; /* copied out of line by the implicit copy (0x801997F0) */
-    /* 0x2C */ UnkRotation m_rotation;
+    /* 0x2C */ UnkRotation_801910D4 m_rotation;
 };
-SIZE_ASSERT(AttackObjectParam, 0x38);
+SIZE_ASSERT(UnkAttackObjectParam_80190D0C, 0x38);
 
 /* AttackObject (class name from RTTI): it lives until m_time passes the parameters' m_radius
  * (a time limit, in seconds, by its use), and its collider's attack collision calls back slots
  * 0x14, 0x18 and 0x1C (meanings inferred). */
 class AttackObject {
   public:
-    AttackObject(const AttackObjectParam *param); /* 0x801992A8 */
+    AttackObject(const UnkAttackObjectParam_80190D0C *param); /* 0x801992A8 */
 
     virtual ~AttackObject(); /* 0x80198F64 */
     /* Ends the object (name inferred). */
@@ -100,13 +100,13 @@ class AttackObject {
     }
 
     /* Removes the collider from the collision manager (fn_80198F24; name inferred). */
-    void ReleaseCollider();
+    void fn_80198F24();
 
     /* 0x04 */ Vec3f m_position;
     /* 0x10 */ Vec3f field_0x10; /* the position before the last move */
-    /* 0x1C */ UnkRotation m_rotation;
-    /* 0x28 */ UnkRotation field_0x28;
-    /* 0x34 */ AttackObjectParam m_param;
+    /* 0x1C */ UnkRotation_801910D4 m_rotation;
+    /* 0x28 */ UnkRotation_801910D4 field_0x28;
+    /* 0x34 */ UnkAttackObjectParam_80190D0C m_param;
     /* 0x6C */ float m_time;
     /* 0x70 */ u8 m_ended;
     /* 0x71 */ u8 field_0x71;
@@ -117,7 +117,7 @@ class AttackObject {
 SIZE_ASSERT(AttackObject, 0x80);
 
 /* How a flying object moves (struct name unknown; the meanings of the fields are unknown). */
-struct FlyingObjectMotion {
+struct UnkFlyingObjectMotion_80190D0C {
     /* 0x00 */ float m_speed;
     /* 0x04 */ u32 field_0x4;
     /* 0x08 */ u32 field_0x8;
@@ -130,7 +130,7 @@ struct FlyingObjectMotion {
  * with Game/BkWingLarge.cpp). */
 class FlyingObject : public AttackObject {
   public:
-    FlyingObject(const FlyingObjectMotion *motion, const AttackObjectParam *param)
+    FlyingObject(const UnkFlyingObjectMotion_80190D0C *motion, const UnkAttackObjectParam_80190D0C *param)
         : AttackObject(param), field_0x80(0.0f, 0.0f, 0.0f), m_motion(*motion) {}
 
     virtual ~FlyingObject() {}
@@ -142,7 +142,7 @@ class FlyingObject : public AttackObject {
     }
 
     /* 0x80 */ Vec3f field_0x80;
-    /* 0x8C */ FlyingObjectMotion m_motion;
+    /* 0x8C */ UnkFlyingObjectMotion_80190D0C m_motion;
     /* 0xA4 */ u32 field_0xA4;
 };
 SIZE_ASSERT(FlyingObject, 0xA8);

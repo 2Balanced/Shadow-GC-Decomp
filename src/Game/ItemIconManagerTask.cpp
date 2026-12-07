@@ -82,20 +82,20 @@ struct UnkObject_80074470 {
 };
 
 /* A point or a size on the screen, and a rectangle (see Game/ScreenViewport.cpp). */
-struct ScreenPoint {
-    ScreenPoint(s32 x, s32 y) : x(x), y(y) {}
-    ScreenPoint(const ScreenPoint &point) : x(point.x), y(point.y) {}
+struct UnkScreenPoint_80045EFC {
+    UnkScreenPoint_80045EFC(s32 x, s32 y) : x(x), y(y) {}
+    UnkScreenPoint_80045EFC(const UnkScreenPoint_80045EFC &point) : x(point.x), y(point.y) {}
 
     s32 x;
     s32 y;
 };
 
-struct ScreenRect {
-    ScreenRect(ScreenPoint position, ScreenPoint size);
-    ScreenRect(const ScreenRect &rect) : position(rect.position), size(rect.size) {}
+struct UnkScreenRect_80045EFC {
+    UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC position, UnkScreenPoint_80045EFC size);
+    UnkScreenRect_80045EFC(const UnkScreenRect_80045EFC &rect) : position(rect.position), size(rect.size) {}
 
-    ScreenPoint position;
-    ScreenPoint size;
+    UnkScreenPoint_80045EFC position;
+    UnkScreenPoint_80045EFC size;
 };
 
 /* The game's screen (see Game/ScreenHolder.h; only the members used here). */
@@ -126,9 +126,9 @@ UnkScreenHolder_8000DCC0 *fn_8000DCC0(void);
 /* The viewport index for a player under the current layout (0x80271D8C; see Game/ScreenHolder.h). */
 s32 fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder, int player);
 /* A viewport's rectangle, and a rectangle's left and top edges (behaviour inferred). */
-const ScreenRect *fn_80272E7C(int viewport);
-s32 fn_8000F850(const ScreenRect *rect);
-s32 fn_8000F858(const ScreenRect *rect);
+const UnkScreenRect_80045EFC *fn_80272E7C(int viewport);
+s32 fn_8000F850(const UnkScreenRect_80045EFC *rect);
+s32 fn_8000F858(const UnkScreenRect_80045EFC *rect);
 }
 
 namespace ItemIcon {
@@ -141,11 +141,11 @@ class Manager {
   public:
     Manager();
     ~Manager();
-    void Update(float dt);
-    void Clear();
-    void Show(int player, int icon);
+    void fn_80344C8C(float dt);
+    void fn_80344D4C();
+    void fn_80344DA0(int player, int icon);
     void fn_80344E78(int player, int kind, int count);
-    void Release();
+    void fn_80344F24();
     void fn_80344F70();
 
     /* 0x00 */ ManagerTask *m_task;
@@ -157,7 +157,7 @@ class Icon {
   public:
     Icon(ManagerUnit *unit, int kind, int index);
     ~Icon();
-    void Draw(RednerDrawArgs &args);
+    void fn_80345B00(RednerDrawArgs &args);
 
     /* 0x00 */ ManagerUnit *m_unit;
     /* 0x04 */ s32 m_kind;  /* the texture */
@@ -170,9 +170,9 @@ class ManagerUnit {
   public:
     ManagerUnit(int player);
     ~ManagerUnit();
-    void Update(float dt);
-    void Add(int kind);
-    void Clear();
+    void fn_80345888(float dt);
+    void fn_803455BC(int kind);
+    void fn_80345564();
 
     /* 0x00 */ s32 m_player;
     /* 0x04 */ float m_timer; /* until the row disappears */
@@ -243,12 +243,12 @@ static UnkIm2DVertex lbl_805857F0[4];
 
 Icon::Icon(ManagerUnit *unit, int kind, int index) : m_unit(unit), m_kind(kind), m_index(index) {
     m_render = fn_8004E24C(fn_80046178()->field_0x4C);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Icon::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Icon::fn_80345B00, this, _1));
 }
 
 Icon::~Icon() {}
 
-void Icon::Draw(RednerDrawArgs &args) {
+void Icon::fn_80345B00(RednerDrawArgs &args) {
     if (fn_80074470()->m_mode == 5) {
         return;
     }
@@ -256,7 +256,7 @@ void Icon::Draw(RednerDrawArgs &args) {
     if (viewport == -1) {
         return;
     }
-    ScreenRect rect(*fn_80272E7C(viewport));
+    UnkScreenRect_80045EFC rect(*fn_80272E7C(viewport));
     float x = fn_8000F850(&rect) + 0.5f * rect.size.x;
     float y = 372.0f + fn_8000F858(&rect);
     float left = -(26.0f * (m_unit->m_icons.size() - 1.0f));
@@ -289,42 +289,42 @@ ManagerUnit::ManagerUnit(int player) : m_player(player) {
 }
 
 ManagerUnit::~ManagerUnit() {
-    Clear();
+    fn_80345564();
 }
 
-void ManagerUnit::Update(float dt) {
+void ManagerUnit::fn_80345888(float dt) {
     if (m_icons.empty()) {
         return;
     }
     s32 mode = fn_80074470()->m_mode;
     if (mode != 3 && mode != 9 && mode != 5) {
-        Clear();
+        fn_80345564();
     } else {
         if (!lbl_805EE1DC) {
             m_timer -= dt;
         }
         if (m_timer < 0.0f) {
-            Clear();
+            fn_80345564();
         }
     }
 }
 
-void ManagerUnit::Add(int kind) {
+void ManagerUnit::fn_803455BC(int kind) {
     m_timer = 2.2f;
     m_icons.push_back(boost::shared_ptr<Icon>(new Icon(this, kind, m_icons.size())));
 }
 
-void ManagerUnit::Clear() {
+void ManagerUnit::fn_80345564() {
     m_icons.clear();
     m_timer = 0.0f;
 }
 
 ManagerTask::~ManagerTask() {
-    fn_8009B6A0()->Release();
+    fn_8009B6A0()->fn_80344F24();
 }
 
 void ManagerTask::Tick(float dt) {
-    fn_8009B6A0()->Update(dt);
+    fn_8009B6A0()->fn_80344C8C(dt);
 }
 
 Manager::Manager() : m_task(0) {
@@ -351,8 +351,8 @@ void Manager::fn_80344F70() {
     m_task = new ManagerTask(fn_801EB304(fn_8001C4F8(), 15));
 }
 
-void Manager::Release() {
-    Clear();
+void Manager::fn_80344F24() {
+    fn_80344D4C();
     memset(lbl_805857C8, 0, sizeof(lbl_805857C8));
     lbl_805F0D74 = 0;
     m_task = 0;
@@ -394,10 +394,10 @@ void Manager::fn_80344E78(int player, int kind, int count) {
         icon = 7;
         break;
     }
-    Show(player, icon);
+    fn_80344DA0(player, icon);
 }
 
-void Manager::Show(int player, int icon) {
+void Manager::fn_80344DA0(int player, int icon) {
     if (player >= 0 && player < 2 && icon > -1 && icon < 10) {
         if (lbl_805F0D74 == 0) {
             lbl_805F0D74 = fn_80012700(fn_800122D4(), 0, lbl_805ED840);
@@ -412,19 +412,19 @@ void Manager::Show(int player, int icon) {
                 return;
             }
         }
-        m_units.at(player)->Add(icon);
+        m_units.at(player)->fn_803455BC(icon);
     }
 }
 
-void Manager::Clear() {
+void Manager::fn_80344D4C() {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = m_units.begin(); it != m_units.end(); ++it) {
-        (*it)->Clear();
+        (*it)->fn_80345564();
     }
 }
 
-void Manager::Update(float dt) {
+void Manager::fn_80344C8C(float dt) {
     for (std::vector<boost::shared_ptr<ManagerUnit> >::iterator it = m_units.begin(); it != m_units.end(); ++it) {
-        (*it)->Update(dt);
+        (*it)->fn_80345888(dt);
     }
 }
 

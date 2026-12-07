@@ -56,7 +56,7 @@ struct UnkColliMoveContact_803334A4 {
     ~UnkColliMoveContact_803334A4();
 
     /* Stands on character chara (0x803333A4). */
-    void SetCharInfo(const boost::weak_ptr<CharInfo> &chara);
+    void fn_803333A4(const boost::weak_ptr<CharInfo> &chara);
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -204,23 +204,23 @@ class WallHang : public Behavior {
     WallHang(const boost::shared_ptr<PlayerBase> &player);
     virtual ~WallHang();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_800911E0(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_800911DC();
 
     WallJumpDirection fn_80091228();
     void fn_800913C8(const Vec3f &normal);
-    void OnCollision(CollisionEventArgs &args);
-    bool CheckWall();
-    void Fall();
+    void fn_80091528(CollisionEventArgs &args);
+    bool fn_80091598();
+    void fn_80091640();
 
-    static const char *s_name;
+    static const char *lbl_805E4510;
 
     /* 0x1C */ s32 m_mode;      /* 0 holding on, 1 climbing on, 2 moving along the wall */
     /* 0x20 */ Vec3f m_normal;  /* the wall's normal */
@@ -236,7 +236,7 @@ SIZE_ASSERT(WallHang, 0x50);
 } // namespace Behavior
 } // namespace Player
 
-const char *Player::Behavior::WallHang::s_name = "WallHang";
+const char *Player::Behavior::WallHang::lbl_805E4510 = "WallHang";
 
 /* Attribute masks of the walls the player may hang on and of those it may not (meanings inferred;
  * Game/PlayerBehaviorJumpDash.cpp reads them too; they keep their lbl_ names). */
@@ -255,7 +255,7 @@ inline float DynamicFloat(float value) {
 // lbl_805EE4DC: wall reach
 static float lbl_805EE4DC = DynamicFloat(4.0f);
 
-WallHang::WallHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xD) {}
+WallHang::WallHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4510, 0xD) {}
 
 WallHang::~WallHang() {}
 
@@ -263,7 +263,7 @@ bool WallHang::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void WallHang::Enter(int prevId, const InitializeArgs &args) {
+void WallHang::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsWallHang *hang = dynamic_cast<const InitializeArgsWallHang *>(&args);
     fn_80076CA8(m_player.get()->m_stateBits, 0xE);
     fn_80076CA8(m_player.get()->m_stateBits, 0x36);
@@ -277,22 +277,22 @@ void WallHang::Enter(int prevId, const InitializeArgs &args) {
     m_wall = hang->m_wall;
     {
         UnkColliMoveContact_803334A4 contact;
-        contact.SetCharInfo(m_wall);
+        contact.fn_803333A4(m_wall);
         fn_80078E00(m_player.get(), &contact);
         fn_80076CA8(m_player.get()->m_stateBits, 0x37);
     }
-    m_player.get()->m_sound->StopVoice(0x13);
+    m_player.get()->m_sound->vf_0x14(0x13);
     fn_8034DF48(0xA, m_player.get()->field_0x54);
 }
 
-void WallHang::Leave(int nextId) {
+void WallHang::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0xD);
     fn_80076CC8(m_player.get()->m_stateBits, 0xE);
     fn_80076CC8(m_player.get()->m_stateBits, 0x36);
     fn_80076CC8(m_player.get()->m_stateBits, 0x39);
     fn_8006127C(&m_player.get()->m_flags, 1);
-    PlayerCollisionEventCallback(m_player.get()).Clear();
+    PlayerCollisionEventCallback(m_player.get()).fn_800858B0();
     fn_80076CC8(m_player.get()->m_stateBits, 0x37);
     fn_80078DD4(m_player.get());
 }
@@ -308,7 +308,7 @@ void WallHang::vf_0x18(CharCommand *command) {
             if (contact != 0) {
                 boost::shared_ptr<CharInfo> wall = contact->m_chara.lock();
                 if (wall) {
-                    wall->PushCommand(
+                    wall->vf_0x10(
                         new WallJumpCommand(m_player.get()->m_self, m_player.get()->m_position));
                 }
             }
@@ -321,21 +321,21 @@ void WallHang::vf_0x18(CharCommand *command) {
         break;
     case 0x106:
         if (m_wait <= 0.0f) {
-            Fall();
+            fn_80091640();
         }
         command->Flags() |= 2;
         break;
     }
 }
 
-void WallHang::Update(float dt) {
+void WallHang::vf_0x1C(float dt) {
     m_wait -= dt;
     if (m_wait < 0.0f) {
         m_wait = 0.0f;
     }
     m_holdTime -= dt;
     if (m_holdTime < 0.0f) {
-        Fall();
+        fn_80091640();
         return;
     }
     Vec3f input;
@@ -355,8 +355,8 @@ void WallHang::Update(float dt) {
         }
         m_player.get()->m_motion->vf_0x10(
             !m_mirrored ? MOTION_WALL_HOLD : MOTION_WALL_HOLD_MIRRORED, 5.0f);
-        if (!CheckWall()) {
-            Fall();
+        if (!fn_80091598()) {
+            fn_80091640();
         }
         break;
     case 1:
@@ -366,7 +366,7 @@ void WallHang::Update(float dt) {
         fn_80076CA8(m_player.get()->m_stateBits, 0x39);
         fn_800091D0(&FieldsOf(m_player.get())->m_up, &m_normal);
         PlayerCollisionEventCallback(m_player.get()) =
-            CollisionEventCallback(boost::bind(&WallHang::OnCollision, this, _1));
+            CollisionEventCallback(boost::bind(&WallHang::fn_80091528, this, _1));
         m_mode = 2;
         m_holdTime = 1.0f;
         m_player.get()->m_motion->vf_0x10(
@@ -377,17 +377,17 @@ void WallHang::Update(float dt) {
         fn_80079720(m_player.get());
         fn_800091D0(&FieldsOf(m_player.get())->m_up, &m_normal);
         if (!moving || fn_8040CF90(&input, &front) <= 0.0f) {
-            Fall();
+            fn_80091640();
         }
         if (m_contacts == 0) {
-            Fall();
+            fn_80091640();
         }
         m_contacts = 0;
         break;
     }
     UnkObject_8007FE50 *object = FieldsOf(m_player.get())->field_0x278;
     if (object->field_0x24 && object->field_0x20 < 10.0f) {
-        Fall();
+        fn_80091640();
     }
     fn_80076CA8(m_player.get()->m_stateBits, 2);
     fn_8009728C(&m_player, 0);
@@ -396,14 +396,14 @@ void WallHang::Update(float dt) {
 void WallHang::vf_0x20() {}
 
 /* Lets go of the wall (name inferred). */
-void WallHang::Fall() {
+void WallHang::fn_80091640() {
     fn_800091D0(&m_player.px->field_0x18, &(const Vec3f &)fn_8040CDA8(&m_normal, 50.0f));
     fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
     return;
 }
 
 /* Whether the wall is still behind the hands (as Player::Behavior::EdgeHang's CheckWall). */
-bool WallHang::CheckWall() {
+bool WallHang::fn_80091598() {
     Line line;
     fn_800091D0(&line.m_start, &m_player.get()->m_position);
     fn_800091D0(&line.m_end,
@@ -413,7 +413,7 @@ bool WallHang::CheckWall() {
     return !(fn_800979A0(&m_player, &line, 0, 0x1A93, 0x40000, 2) < 0.0f);
 }
 
-void WallHang::OnCollision(CollisionEventArgs &args) {
+void WallHang::fn_80091528(CollisionEventArgs &args) {
     UnkColliContactNode_800587A0 *contact = args.m_contact;
     u32 attributes = contact->GetAttributes();
     if (attributes & lbl_805E4514) {
@@ -478,15 +478,15 @@ WallJumpDirection WallHang::fn_80091228() {
     return reinterpret_cast<TransformDirection>(fn_8040B67C)(&rotation, &m_normal);
 }
 
-Behavior *WallHang::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *WallHang::fn_800911E0(const boost::shared_ptr<PlayerBase> &player) {
     return new WallHang(player);
 }
 
-void WallHang::Release() {}
+void WallHang::fn_800911DC() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds WallHang by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B1234 = {
-    Player::Behavior::WallHang::Create, Player::Behavior::WallHang::Release, 0};
+    Player::Behavior::WallHang::fn_800911E0, Player::Behavior::WallHang::fn_800911DC, 0};

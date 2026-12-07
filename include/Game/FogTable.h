@@ -26,16 +26,16 @@ static const int kFogAreaCount = 24;
 
 /* What the file system's load request takes (layout from Game/FogTable.cpp). The callback gets the
  * request back with the data filled in. */
-struct FogRequest {
+struct UnkFogRequest_8016A108 {
     /* 0x00 */ const char *m_path;
     /* 0x04 */ void *m_data;
     /* 0x08 */ u32 m_size;
     /* 0x0C */ void *m_user;
-    /* 0x10 */ void (*m_callback)(FogRequest *request);
+    /* 0x10 */ void (*m_callback)(UnkFogRequest_8016A108 *request);
 };
 
 /* The loaded table and its loading state. A single static instance exists (Get). */
-class FogTable {
+class UnkFogTable_8016A108 {
   public:
     enum State {
         STATE_NONE = 0,
@@ -43,24 +43,24 @@ class FogTable {
         STATE_LOADED = 2,
     };
 
-    FogTable();
+    UnkFogTable_8016A108();
     /* The instance, constructed on first use (defined in Game/TFogSet.cpp). */
-    static FogTable *Get();
+    static UnkFogTable_8016A108 *fn_8016A4C8();
     /* Starts loading the stage's table; false while a load is already running. */
-    bool Load();
-    void Release();
+    bool fn_8016A288();
+    void fn_8016A240();
     void fn_8016A200();
     /* Called by the file system when the table is loaded: swaps it to the game's byte order. */
-    static void OnLoaded(FogRequest *request);
+    static void fn_8016A108(UnkFogRequest_8016A108 *request);
 
     /* The instance once Get made it (defined in Game/FogTable.cpp). */
-    static FogTable *s_instance;
+    static UnkFogTable_8016A108 *lbl_805EF250;
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ FogArea *m_areas;
     /* 0x08 */ u8 m_disabled;
     /* 0x09 */ char m_fileName[0x27];
 };
-SIZE_ASSERT(FogTable, 0x30);
+SIZE_ASSERT(UnkFogTable_8016A108, 0x30);
 
 #endif

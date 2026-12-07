@@ -14,7 +14,7 @@ bool AdvBase::Tick() {
     return 1;
 }
 
-bool AdvBase::Draw() {
+bool AdvBase::vf_0x10() {
     return 1;
 }
 

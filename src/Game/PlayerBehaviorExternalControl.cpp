@@ -71,14 +71,14 @@ class ExternalControl : public Behavior {
     ExternalControl(const boost::shared_ptr<PlayerBase> &player);
     virtual ~ExternalControl();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's function (name inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
+    static Behavior *fn_800800D4(const boost::shared_ptr<PlayerBase> &player);
 
     /* 0x1C */ boost::weak_ptr<CharInfo> m_controller;
     /* 0x24 */ const Vec3f *m_position;
@@ -106,7 +106,7 @@ bool ExternalControl::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void ExternalControl::Enter(int prevId, const InitializeArgs &args) {
+void ExternalControl::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsExternalControl *control =
         dynamic_cast<const InitializeArgsExternalControl *>(&args);
     m_controller = control->m_controller;
@@ -121,22 +121,22 @@ void ExternalControl::Enter(int prevId, const InitializeArgs &args) {
     }
     if ((m_flags & 2) && !m_controller.expired()) {
         boost::shared_ptr<CharInfo> controller = m_controller.lock();
-        controller->PushCommand(new RideCommand(boost::weak_ptr<CharInfo>(m_player.get()->m_self),
+        controller->vf_0x10(new RideCommand(boost::weak_ptr<CharInfo>(m_player.get()->m_self),
                                                 m_player.get()->m_position));
     }
 }
 
-void ExternalControl::Leave(int nextId) {
+void ExternalControl::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x29);
     fn_8006127C(&m_player.get()->m_flags, 1);
     if ((m_flags & 2) && !m_controller.expired()) {
         boost::shared_ptr<CharInfo> controller = m_controller.lock();
-        controller->PushCommand(new LeaveCommand(boost::weak_ptr<CharInfo>(m_player.get()->m_self),
+        controller->vf_0x10(new LeaveCommand(boost::weak_ptr<CharInfo>(m_player.get()->m_self),
                                                  m_player.get()->m_position));
     }
 }
 
-void ExternalControl::Update(float dt) {
+void ExternalControl::vf_0x1C(float dt) {
     if ((m_flags & 2) && m_controller.expired()) {
         m_state.Set(0);
     }
@@ -155,7 +155,7 @@ void ExternalControl::Update(float dt) {
 
 void ExternalControl::vf_0x20() {}
 
-Behavior *ExternalControl::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *ExternalControl::fn_800800D4(const boost::shared_ptr<PlayerBase> &player) {
     return new ExternalControl(player);
 }
 
@@ -164,4 +164,4 @@ Behavior *ExternalControl::Create(const boost::shared_ptr<PlayerBase> &player) {
 
 /* The record the behavior factory table finds ExternalControl by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFD74 = {
-    Player::Behavior::ExternalControl::Create, 0, 0};
+    Player::Behavior::ExternalControl::fn_800800D4, 0, 0};

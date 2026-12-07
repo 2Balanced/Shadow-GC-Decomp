@@ -59,7 +59,7 @@ void Player::vf_0x38() {
     fn_80076CA8(m_stateBits, 0x27);
 }
 
-bool Player::IsWeaponHidden() {
+bool Player::vf_0x3C() {
     return fn_8006CD78(m_stateBits, 0x27);
 }
 
@@ -82,7 +82,7 @@ void Player::vf_0x48() {
     if (!m_object.expired()) {
         boost::shared_ptr<PickupCharInfo> object = m_object.lock();
         if (object) {
-            object->PushCommand(new CastCommand(
+            object->vf_0x10(new CastCommand(
                 m_self, reinterpret_cast<UnkPlayerFields_80076D88 *>(this)->m_direction));
             vf_0x44();
         }

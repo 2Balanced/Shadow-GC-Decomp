@@ -120,9 +120,9 @@ extern "C" {
 void fn_8019AA40(Enemy *enemy, u16 sound, int arg);
 void fn_8019A954(Enemy *enemy, u16 sound, int arg);
 float fn_8019B184(Enemy *enemy, const Vec3f *direction);
-void fn_801989D4(SoldierCommonBase *soldier, SoldierParam *params, Vec3f *position);
+void fn_801989D4(SoldierCommonBase *soldier, UnkSoldierParam_8018ED00 *params, Vec3f *position);
 void fn_8017CA2C(Enemy *enemy);
-boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const EnemyMotionTable &table, int arg);
+boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const UnkEnemyMotionTable_801A7D90 &table, int arg);
 /* The weapon's state calls. */
 bool fn_801AAC68(EnemyWeapon *weapon);
 bool fn_801AAC40(EnemyWeapon *weapon);
@@ -155,7 +155,7 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DE08(int pattern, const Vec3f *
 /* Resources and models. */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 void *fn_802CD420(EnemyRender *render);
 void fn_80415808(void *motion, int id, void (*callback)(void *), void *data);
@@ -169,8 +169,8 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *lhs, const Vec3f *rhs);
 
 /* A motion table built in place (not original; it gives retail's stack layout, as in
  * EggLastMechSlotSwitch.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -194,7 +194,7 @@ Mtx34f fn_8001E044(const Mtx34f *a, const Mtx34f *b); /* product */
 void fn_8040BAC4(Mtx34f *matrix, const Mtx34f *other);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 /* The pitch and yaw of a direction (behaviour inferred). */
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 /* value moved toward target by at most step (behaviour inferred). */
 float fn_8040F314(float value, float target, float step);
 }
@@ -243,20 +243,20 @@ static const MotionSequenceTable lbl_805F5248 = {lbl_804C89D8, 18};
 static const s32 lbl_804C8A68[] = {0, 0x1F, 8, 9, 0xF, 0x1A, 0x18, 0xB, 0xA};
 
 /* The model and shield motion tables. */
-static const EnemyMotionEntry lbl_805F5250[] = {{5, -1}};
-static const EnemyMotionEntry lbl_805F5254[] = {{3, -1}, {4, 0x2345}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F5250[] = {{5, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F5254[] = {{3, -1}, {4, 0x2345}};
 
 /* The model's update callback: turns the soldier's upper body toward its target, at most 30
  * degrees up or down and 10 to the side (behaviour inferred). */
-void BkSoldierBase::OnModelUpdate(void *data) {
+void BkSoldierBase::fn_8018F630(void *data) {
     UnkModelCallbackArg *arg = static_cast<UnkModelCallbackArg *>(data);
     BkSoldierBase *self = arg->m_owner;
     Mtx34f matrix;
     fn_80016370(&matrix, arg->m_node);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(&matrix));
-    Vec2f angles(0.0f, 0.0f);
-    Matrix34 rotation = fn_8018F870(self->GetRotation(), 0);
+    UnkVec2f_8000A9E8 angles(0.0f, 0.0f);
+    UnkMatrix34_801A4EE8 rotation = fn_8018F870(self->GetRotation(), 0);
     if (self->field_0x359 && self->fn_8018D120()) {
         fn_8040FA20(&rotation, &position);
         Vec3f local;
@@ -304,7 +304,7 @@ BkSoldierBase::BkSoldierBase()
 
 BkSoldierBase::~BkSoldierBase() {
     if (!m_enemy->m_set->vfSet_0x08()) {
-        ReleaseVehicle();
+        fn_8018D2D0();
     }
     if (!m_shield.expired()) {
         m_shield.lock()->fn_801A7478();
@@ -322,7 +322,7 @@ BkSoldierBase::~BkSoldierBase() {
     }
 }
 
-int BkSoldierBase::vfStat_0xB8() {
+int BkSoldierBase::vf_0xB8() {
     int result = 0x58;
     if (m_params.HaveShield != 0) {
         result = 0x59;
@@ -334,7 +334,7 @@ void BkSoldierBase::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -439,9 +439,9 @@ void BkSoldierBase::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     }
     fn_801989D4(this, &m_params, &m_enemy->field_0x48);
     if (m_appearType == 4 || m_appearType == 5) {
-        GetPosition()->x += m_params.Pos1_X;
-        GetPosition()->y += m_params.Pos1_WaitSec;
-        GetPosition()->z += m_params.Pos1_Z;
+        fn_8017C690()->x += m_params.Pos1_X;
+        fn_8017C690()->y += m_params.Pos1_WaitSec;
+        fn_8017C690()->z += m_params.Pos1_Z;
     }
     if (m_appearType == 5) {
         field_0x360 = 1.0f;
@@ -451,7 +451,7 @@ void BkSoldierBase::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
 void BkSoldierBase::vfStat_0x38() {
     if (m_appearType == 4 || m_appearType == 5) {
         void *key = m_ctrl->vfCtrl_0x10();
-        if (!m_enemy->field_0xA8.Contains(key)) {
+        if (!m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_enemy->m_status->vfStat_0x30(false);
             m_enemy->m_status->vfStat_0x3C(true);
             if (m_weapon != 0) {
@@ -481,22 +481,22 @@ void BkSoldierBase::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 6);
     void *motion = fn_80012608(loader, slot, 8);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_805F5250, 1), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_805F5250, 1), model, motion);
     void *data = fn_802CD420(m_render.get());
     if (data != 0) {
-        fn_80415808(data, 0x15, OnModelUpdate, this);
+        fn_80415808(data, 0x15, fn_8018F630, this);
     }
 }
 
-inline boost::weak_ptr<EnemyShield> BkSoldierBase::CreateShield() {
-    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, MotionTable(lbl_805F5254, 2), 0x1C);
+inline boost::weak_ptr<EnemyShield> BkSoldierBase::fn_8018DF90() {
+    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, UnkMotionTable_80195CE8(lbl_805F5254, 2), 0x1C);
     return shield;
 }
 
 void BkSoldierBase::vfDisp_0x08() {
     EnemyDispCommon::vfDisp_0x08();
     if (m_shield.expired() && field_0x270) {
-        m_shield = CreateShield();
+        m_shield = fn_8018DF90();
     }
     if (m_weapon == 0 && m_weaponType != 0) {
         m_weapon = new EnemyWeapon(fn_8017D014(this), lbl_804C8A68[GetWeaponType()]);
@@ -506,7 +506,7 @@ void BkSoldierBase::vfDisp_0x08() {
         if (slot != 0) {
             fn_800C9938(m_enemy->m_set->vfSet_0x2C());
             fn_801B5D1C(slot);
-            fn_801B5D24(slot, m_enemy->GetPosition(), m_enemy->GetRotation());
+            fn_801B5D24(slot, m_enemy->fn_8017C690(), m_enemy->GetRotation());
             m_vehicle = slot->fn_8018DF2C();
             boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock();
             if (vehicle) {
@@ -551,7 +551,7 @@ void BkSoldierBase::vfDisp_0x10(float dt) {
         m_weapon->vf_0x0C(dt);
     }
     void *key = m_enemy->m_ctrl->vfCtrl_0x10();
-    if (m_enemy->field_0xA8.Contains(key)) {
+    if (m_enemy->field_0xA8.fn_801A68C0(key)) {
         if ((field_0x35C -= dt) < 0.0f) {
             field_0x35C = fn_8040EC80(8.0f, 12.0f);
             static bool s_toggle = false;
@@ -584,7 +584,7 @@ bool BkSoldierBase::vfDisp_0x44(int *command) {
         fn_8017CA2C(this);
         break;
     case 4:
-        fn_8034DE08(10, GetPosition(), -2);
+        fn_8034DE08(10, fn_8017C690(), -2);
         fn_8019AA40(this, 0x6010, 1);
         break;
     case 7:
@@ -694,7 +694,7 @@ void BkSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
                                       reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]))) <
                 0.5f * lbl_805FAD38) {
                 param.m_result = 5;
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
                 fn_8019AA40(this, 0x6076, 1);
                 return;
             }
@@ -709,7 +709,7 @@ void BkSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
                 field_0x270 = 0;
             } else {
                 fn_8019AA40(this, 0x6076, 1);
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
             }
         }
         EnemyStatusCommon::vfStat_0x70(param);
@@ -725,7 +725,7 @@ void BkSoldierBase::vfStat_0x70(AttackCallbackParam &param) {
 
 void BkSoldierBase::vfDisp_0x50() {
     EnemyDispCommon::vfDisp_0x50();
-    fn_801D54F4(fn_80053164(), 0x6012, GetPosition(), 0, 1);
+    fn_801D54F4(fn_80053164(), 0x6012, fn_8017C690(), 0, 1);
 }
 
 void BkSoldierBase::fn_8018D3B0() {
@@ -748,17 +748,17 @@ void BkSoldierBase::fn_8018D34C() {
     }
 }
 
-void BkSoldierBase::ReleaseVehicle() {
+void BkSoldierBase::fn_8018D2D0() {
     if (boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock()) {
         fn_801B6944(vehicle.get());
         m_vehicle.reset();
     }
 }
 
-void BkSoldierBase::GetOffVehicle() {
+void BkSoldierBase::fn_8018D178() {
     m_params.RideAirSaucer = 0;
     if (boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock()) {
-        vehicle->OnGetOff();
+        vehicle->vf_0x4C();
         fn_801B6718(vehicle.get(), fn_8017D014(this));
         m_vehicle.reset();
         GetRotation()->x = 0.0f;
@@ -767,7 +767,7 @@ void BkSoldierBase::GetOffVehicle() {
 }
 
 bool BkSoldierBase::fn_8018D120() {
-    return field_0xA8.Contains(m_ctrl->vfCtrl_0x10());
+    return field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10());
 }
 
 void BkSoldierBase::vfStat_0xA0() {
@@ -791,9 +791,9 @@ void BkSoldierBase::vfStat_0xA0() {
     }
 }
 
-void BkSoldierBase::vfStat_0xC0() {
+void BkSoldierBase::vf_0xC0() {
     if (!m_vehicle.expired()) {
-        GetOffVehicle();
+        fn_8018D178();
     }
 }
 
@@ -802,10 +802,10 @@ void BkSoldierBase::vfMove_0x0C(float dt) {
         if (boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock()) {
             Vec3f direction;
             fn_800091EC(&direction,
-                        &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&this->Enemy::field_0x6C, GetPosition()));
+                        &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&this->Enemy::field_0x6C, fn_8017C690()));
             vehicle->m_rotation.y = GetRotation()->y;
-            vehicle->PushCommand(new AccelerateInputCommand(fn_8040CEE8(&direction), 4));
-            vehicle->GetSeat(GetPosition(), GetRotation());
+            vehicle->vf_0x10(new AccelerateInputCommand(fn_8040CEE8(&direction), 4));
+            vehicle->vf_0x34(fn_8017C690(), GetRotation());
             return;
         }
     }
@@ -922,21 +922,21 @@ static float UnkConstantUser(float x) {
 BkSoldier::BkSoldier(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<BkSoldierBase, BkSoldierAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E76F0;
 }
 
 BkSoldier::~BkSoldier() {}
 
-void BkSoldier::LoadFiles() {
+void BkSoldier::fn_8018C79C() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0xC, new ResourceOneFile("enemy/BkSoldierData.one", false));
 }
 
-void BkSoldier::DropFiles() {
+void BkSoldier::fn_8018C774() {
     fn_800127F8(fn_800122D4(), 0xC);
 }
 
-void BkSoldier::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void BkSoldier::fn_8018C71C(UnkPlacement_800C9CD0 *placement) {
     new BkSoldier(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -969,12 +969,12 @@ static GadgetParamDesc lbl_80530980[] = {
 };
 
 GadgetClassDesc lbl_80530D68 = {
-    "BK_SOLDIER", BkSoldier::LoadFiles, BkSoldier::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkSoldier::Instantiate), 0, 0, 0x8D, 2, 0,
+    "BK_SOLDIER", BkSoldier::fn_8018C79C, BkSoldier::fn_8018C774,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(BkSoldier::fn_8018C71C), 0, 0, 0x8D, 2, 0,
     5, lbl_80530980,
 };
 
-const char *BkSoldier::s_taskName = "BkSoldier";
+const char *BkSoldier::lbl_805E76F0 = "BkSoldier";
 
 /* Not called anywhere: the linker strips it. Retail's .data, which the linker keeps whole, has the
  * zero-filled copy of sp_counted_base's vtable after EnemyTemplate's; this function, defined

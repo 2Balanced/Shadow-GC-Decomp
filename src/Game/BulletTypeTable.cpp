@@ -1,18 +1,18 @@
 /* The bullet types: the table of each type's record (the types' units define them; see
- * Game/BulletGun.cpp) and the functions that read it, with the HitResult and ShotInfo
+ * Game/BulletGun.cpp) and the functions that read it, with the HitResult and UnkShotInfo_80051D10
  * constructors (Game/WeaponBullet.h) that this unit is the first to need. Other units call the
  * functions by their addresses, so they keep those names. The unit has no class of its own; the
  * file name and the other names are inferred. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
  * Matching since wave 39, which settled three things:
- * - ShotInfo's side parameter is an int (Game/WeaponBullet.h declared it bool, which GC/2.7
+ * - UnkShotInfo_80051D10's side parameter is an int (Game/WeaponBullet.h declared it bool, which GC/2.7
  *   zero-extends before storing it in the 32-bit m_side; see Game/WeaponUtil.cpp).
- * - HitCallback holds its boost::function1 as a member: retail's destructor passes -1 to the
+ * - UnkHitCallback_80051DBC holds its boost::function1 as a member: retail's destructor passes -1 to the
  *   function's destructor, as for a member (a base gets 0).
- * - 0x80051D10 is ShotInfo's matrix constructor and carries its name (it was
+ * - 0x80051D10 is UnkShotInfo_80051D10's matrix constructor and carries its name (it was
  * fn_80051D10; Game/ArkCannon.cpp and Game/HeavyDogCtrlUnit.cpp, which called it by that name,
- * now construct a ShotInfo). */
+ * now construct a UnkShotInfo_80051D10). */
 #include "Game/CharInfo.h"
 #include "Game/MathTypes.h"
 #include "Game/WeaponBullet.h"
@@ -22,7 +22,7 @@
 #include "size_assert.h"
 
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::Bullet::HitResult;
 
 extern "C" {
@@ -37,9 +37,9 @@ void fn_8040CE60(Vec3f *vector);
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
     /* What a shot would hit within time seconds. */
-    /* 0x0C */ HitResult (*hitTest)(const ShotInfo &info, float time);
+    /* 0x0C */ HitResult (*hitTest)(const UnkShotInfo_80051D10 &info, float time);
     /* 0x10 */ float m_reach;
 };
 SIZE_ASSERT(UnkBulletType_80546018, 0x14);
@@ -110,7 +110,7 @@ UnkTargetManager_80060058 *lbl_805EE200;
 
 namespace Weapon {
 
-ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
+UnkShotInfo_80051D10::UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f &position,
                    const Vec3f &direction)
     : m_owner(owner), m_position(position), m_direction(direction), m_side(side) {
     boost::shared_ptr<CharInfo> chara = m_owner.lock();
@@ -125,9 +125,9 @@ ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, int side, const Vec3f
 
 namespace Weapon {
 
-/* The shot from matrix's translation, forwards along it (0x80051D10; ArkCannon and HeavyDog call
+/* The shot from matrix's translation, forwards along it (0x80051D10; ArkCannon and UnkHeavyDog_805F7558 call
  * it as fn_80051D10, a name the symbol keeps). */
-ShotInfo::ShotInfo(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
+UnkShotInfo_80051D10::UnkShotInfo_80051D10(const boost::weak_ptr<CharInfo> &owner, const boost::shared_ptr<LockonTarget> &target,
                    int side, const Mtx34f *matrix, const Vec3f &aim)
     : m_owner(owner), m_target(target), m_aim(aim), m_side(side) {
     fn_800091D0(reinterpret_cast<Vec3f *>(&m_position), &(const Vec3f &)fn_8040FB08(matrix));
@@ -152,7 +152,7 @@ extern "C" void fn_80051C80(int type) {
     }
 }
 
-extern "C" void fn_80051C34(int type, const ShotInfo &info) {
+extern "C" void fn_80051C34(int type, const UnkShotInfo_80051D10 &info) {
     UnkBulletType_80546018 *record = lbl_8051D720[type];
     if (record != 0 && record->create != 0) {
         record->create(info);
@@ -170,7 +170,7 @@ HitResult::HitResult(bool hit)
 } // namespace Weapon
 
 /* What a shot of a bullet type would hit within time seconds. */
-extern "C" HitResult fn_80051AF0(int type, const ShotInfo *shot, float time) {
+extern "C" HitResult fn_80051AF0(int type, const UnkShotInfo_80051D10 *shot, float time) {
     UnkBulletType_80546018 *record = lbl_8051D720[type];
     if (record != 0 && record->hitTest != 0) {
         return record->hitTest(*shot, time);

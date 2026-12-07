@@ -9,7 +9,7 @@
  * inlining emits functions last-defined first). Matching since wave 51 (vfDisp_0x64, see there). */
 /* See EnemyReferer (Game/Enemy.h): keeps EnemyTemplate's destructor out of line, as in EggPawn.cpp. */
 #define ENEMY_REFERER_DTOR
-/* See CharacterFileManager (Game/CharacterFiles.h). */
+/* See UnkCharacterFileManager_8027A9A8 (Game/CharacterFiles.h). */
 #define CHARACTER_FILES_GET_HANDLE_EXTERN
 
 #include "Game/EggShadowAndroid.h"
@@ -48,11 +48,11 @@ class EggShadowAndroidTask : public EnemyTemplate<EggShadowAndroid, EggShadowAnd
     virtual ~EggShadowAndroidTask();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_8029C1F4(UnkPlacement_800C9CD0 *placement);
+    static void fn_8029C274();
+    static void fn_8029C24C();
 
-    static const char *s_taskName;
+    static const char *lbl_805EB5A0;
 };
 SIZE_ASSERT(EggShadowAndroidTask, 0x3E8);
 
@@ -64,7 +64,7 @@ class Belt : public Task {
     virtual ~Belt();
     virtual void Tick(float dt);
 
-    void Finish();
+    void fn_8029D83C();
 
     /* 0x28 */ Test::EffBelt *m_belt;
     /* 0x2C */ EggShadowAndroid *m_owner;
@@ -85,7 +85,7 @@ class UnkLabelQuery_800CBC20 {
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const Weapon::ShotInfo &info);
+    /* 0x08 */ void (*create)(const Weapon::UnkShotInfo_80051D10 &info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float m_reach;
 };
@@ -101,7 +101,7 @@ bool fn_801A2030(void);
 void *fn_80012684(void *loader, int slot, int kind);
 int fn_80012608(void *loader, int slot, int kind);
 void *fn_8001258C(void *loader, int handle, const char *name);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* An effect at a matrix, timed by time (see ClumpFrameEffects.cpp). */
 boost::weak_ptr<EffectElement> fn_801D2C28(int kind, const Mtx34f *matrix, int id,
@@ -121,14 +121,14 @@ void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
 void fn_8040FAA0(Vec3f *translation, const Mtx34f *matrix);
 Vec3f fn_8040B618(const Mtx34f *matrix, const Vec3f *vector);
 Vec3f fn_8040FB08(const Mtx34f *matrix);
-Vec2f fn_8040F760(const Vec3f *direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f *direction);
 Vec3f fn_8040CEE8(const Vec3f *v);
 Vec3f fn_8040CDA8(const Vec3f *v, float scale);
 }
 
 /* A motion table built in place (not original; as in BkWorm.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -169,7 +169,7 @@ static const MotionSequence lbl_804FBA10[] = {
 static MotionSequenceTable lbl_805EB598 = {lbl_804FBA10, 15};
 
 /* The model's motion table. */
-static const EnemyMotionEntry lbl_805F8670[] = {{3, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F8670[] = {{3, -1}};
 
 /* The belt's colour (name inferred). */
 // lbl_805F0398: belt color
@@ -177,7 +177,7 @@ static UnkColor_8040D2EC lbl_805F0398 = UnkColor_8040D2EC(0x7F, 0x40, 0);
 
 namespace EggShadowAndroid {
 
-const char *EggShadowAndroidTask::s_taskName = "EggShadowAndroid";
+const char *EggShadowAndroidTask::lbl_805EB5A0 = "EggShadowAndroid";
 
 Belt::Belt(Task *parent, EggShadowAndroid *owner, float width) : Task(parent), m_owner(owner) {
     m_name = "Android Belt";
@@ -207,9 +207,9 @@ void Belt::Tick(float dt) {
     }
 }
 
-void Belt::Finish() {
+void Belt::fn_8029D83C() {
     if (m_belt != 0) {
-        m_belt->Finish();
+        m_belt->fn_802DDC94();
         m_belt = 0;
     }
     if (m_owner != 0) {
@@ -237,7 +237,7 @@ void EggShadowAndroid::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -245,14 +245,14 @@ void EggShadowAndroid::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     if (m_params.AppearType == 1) {
-        GetPosition()->x += m_params.OffsetPos_X;
-        GetPosition()->y += m_params.OffsetPos_Y;
-        GetPosition()->z += m_params.OffsetPos_Z;
+        fn_8017C690()->x += m_params.OffsetPos_X;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->z += m_params.OffsetPos_Z;
     }
 }
 
 void EggShadowAndroid::vfStat_0x38() {
-    if (m_params.AppearType == 1 && !field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
+    if (m_params.AppearType == 1 && !field_0xA8.fn_801A68C0(m_ctrl->vfCtrl_0x10())) {
         m_status->vfStat_0x3C(true);
         m_status->vfStat_0x30(false);
     } else {
@@ -338,9 +338,9 @@ inline s32 MotionSlotOf(EggShadowAndroid *self) {
 void EggShadowAndroid::vfDisp_0x64() {
     void *loader = fn_800122D4();
     void *model = fn_80012684(loader, MotionSlotOf(this), 5);
-    s32 handle = fn_80078C88()->GetHandle(0xC);
+    s32 handle = fn_80078C88()->fn_8027AB1C(0xC);
     void *motion = fn_8001258C(loader, handle, "SHADOW.MTP");
-    m_render = fn_802CDB08(MotionSlotOf(this), MotionTable(lbl_805F8670, 1), model, motion);
+    m_render = fn_802CDB08(MotionSlotOf(this), UnkMotionTable_80195CE8(lbl_805F8670, 1), model, motion);
 }
 
 void EggShadowAndroid::vfDisp_0x08() {
@@ -362,7 +362,7 @@ void EggShadowAndroid::vfDisp_0x10(float dt) {
     if (!m_boostEffect.expired()) {
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(fn_8028F324(this)));
-        Vec2f angles = fn_8040F760(&direction);
+        UnkVec2f_8000A9E8 angles = fn_8040F760(&direction);
         float pitch = angles.x;
         float yaw = angles.y;
         fn_8040B6F8(&m_boostMatrix);
@@ -387,7 +387,7 @@ void EggShadowAndroid::vfDisp_0x40(EnemyMotionEventArg &arg) {
                 m_tube = 0;
             }
         } else if (arg.m_data->value == 101) {
-            FireMissile();
+            fn_8029CC48();
         }
     }
 }
@@ -403,13 +403,13 @@ bool EggShadowAndroid::vfDisp_0x44(int *command) {
 void EggShadowAndroid::fn_8029CE00() {
     m_lockon = boost::shared_ptr<Weapon::LockonTarget>(new Weapon::LockonTarget());
     if (m_lockon) {
-        boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), GetPosition());
+        boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), fn_8017C690());
         if (!player.expired()) {
             boost::shared_ptr<CharInfo> chara = player.lock();
             boost::shared_ptr<Player::PlayerBase> base =
                 boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
             if (base.get() != 0 && base->m_target != 0) {
-                m_lockon->SetTarget(fn_80206574(base->m_target));
+                m_lockon->fn_80061054(fn_80206574(base->m_target));
                 m_lockon->fn_80060F70();
                 fn_8019AA40(this, 0x605D, 1);
             }
@@ -424,7 +424,7 @@ void EggShadowAndroid::fn_8029CDD0() {
     }
 }
 
-void EggShadowAndroid::FireMissile() {
+void EggShadowAndroid::fn_8029CC48() {
     if (m_lockon) {
         Mtx34f *matrix = GetPartMatrix(m_tube * 1000 + 1000);
         if (matrix != 0) {
@@ -432,7 +432,7 @@ void EggShadowAndroid::FireMissile() {
             fn_8040FAA0(&position, matrix);
             Vec3f direction(0.0f, 0.0f, -1.0f);
             fn_800091D0(&direction, &(const Vec3f &)fn_8040B618(matrix, &direction));
-            Weapon::ShotInfo shot(fn_8017D014(m_enemy), m_lockon, true, position, direction,
+            Weapon::UnkShotInfo_80051D10 shot(fn_8017D014(m_enemy), m_lockon, true, position, direction,
                                   lbl_805E07A0);
             lbl_8051DDA0.create(shot);
             fn_8019AA40(this, 0x605E, 1);
@@ -500,7 +500,7 @@ void EggShadowAndroid::vfStat_0x70(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-int EggShadowAndroid::vfStat_0xB8() {
+int EggShadowAndroid::vf_0xB8() {
     return fn_801A2030() ? 0x6D : 0x67;
 }
 
@@ -514,7 +514,7 @@ void EggShadowAndroid::fn_8029C9BC() {
 // fn_8029C97C: delete belt
 void EggShadowAndroid::fn_8029C97C() {
     if (m_belt != 0) {
-        m_belt->Finish();
+        m_belt->fn_8029D83C();
         m_belt = 0;
     }
 }
@@ -558,7 +558,7 @@ u8 EggShadowAndroid::fn_8029C75C() {
     return m_hit;
 }
 
-void EggShadowAndroid::Fall() {
+void EggShadowAndroid::fn_8029C648() {
     UnkWords_8007A4D4 flags;
     if (m_moveFlags.Test(0)) {
         fn_80076CA8(&flags, 2);
@@ -570,14 +570,14 @@ void EggShadowAndroid::Fall() {
     fn_80008E1C(&gravity, 0.0f, -320.0f, 0.0f);
     fn_8040CFF8(fn_8029C750(), &gravity);
     Vec3f up(0.0f, 1.0f, 0.0f);
-    fn_80093728(GetPosition(), fn_8028F324(this), fn_8029C750(), &up, &flags, fn_8017C3B0());
+    fn_80093728(fn_8017C690(), fn_8028F324(this), fn_8029C750(), &up, &flags, fn_8017C3B0());
     fn_8040CE60(fn_8029C750());
 }
 
 EggShadowAndroidTask::EggShadowAndroidTask(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<EggShadowAndroid, EggShadowAndroidAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805EB5A0;
 }
 
 EggShadowAndroidTask::~EggShadowAndroidTask() {}
@@ -605,16 +605,16 @@ extern "C" const char *fn_8029C2D4(UnkLabelQuery_800CBC20 *query) {
 
 namespace EggShadowAndroid {
 
-void EggShadowAndroidTask::LoadFiles() {
+void EggShadowAndroidTask::fn_8029C274() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0x15, new ResourceOneFile("enemy/EggShadowAndroidData.one", false));
 }
 
-void EggShadowAndroidTask::DropFiles() {
+void EggShadowAndroidTask::fn_8029C24C() {
     fn_800127F8(fn_800122D4(), 0x15);
 }
 
-void EggShadowAndroidTask::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void EggShadowAndroidTask::fn_8029C1F4(UnkPlacement_800C9CD0 *placement) {
     new EggShadowAndroidTask(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -636,10 +636,10 @@ static GadgetParamDesc lbl_805529D0[] = {
 };
 
 GadgetClassDesc lbl_80552BB0 = {
-    "EGG_SHADOWANDROID", EggShadowAndroid::EggShadowAndroidTask::LoadFiles,
-    EggShadowAndroid::EggShadowAndroidTask::DropFiles,
+    "EGG_SHADOWANDROID", EggShadowAndroid::EggShadowAndroidTask::fn_8029C274,
+    EggShadowAndroid::EggShadowAndroidTask::fn_8029C24C,
     reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(
-        EggShadowAndroid::EggShadowAndroidTask::Instantiate),
+        EggShadowAndroid::EggShadowAndroidTask::fn_8029C1F4),
     0, 0, 0x7A, 2, 0, 5, lbl_805529D0,
 };
 

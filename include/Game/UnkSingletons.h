@@ -5,7 +5,7 @@
 #include "size_assert.h"
 
 #ifdef UNK_TREE_MAP
-/* The library parts that the search and insertion code of UnkTree below uses. */
+/* The library parts that the search and insertion code of UnkTree_8011928C below uses. */
 #include <functional>
 #include <memory>
 #endif
@@ -22,7 +22,7 @@ class UnkObject_802E5B2C {
     ~UnkObject_802E5B2C();
 
     /* The object's address once created (see fn_80117514; name inferred). */
-    static UnkObject_802E5B2C *s_cached;
+    static UnkObject_802E5B2C *lbl_805EECC4;
 
     /* 0x0 */ u32 field_0x0;
 };
@@ -34,28 +34,28 @@ class UnkObject_801175AC {
     UnkObject_801175AC() : field_0x0(0) {}
 
     /* The object's address once created (see fn_80117578; name inferred). */
-    static UnkObject_801175AC *s_cached;
+    static UnkObject_801175AC *lbl_805EECC8;
 
     /* 0x0 */ u32 field_0x0;
 };
 SIZE_ASSERT(UnkObject_801175AC, 0x4);
 
 /* A node of the trees below: its links, then its value. */
-struct UnkTreeNodeBase {
+struct UnkTreeNodeBase_801A323C {
 #ifdef UNK_TREE_MAP
     /* Links the node under p; the parent link keeps the node's colour in its low bit. */
-    void SetParent(UnkTreeNodeBase *p) {
-        parent = reinterpret_cast<UnkTreeNodeBase *>(reinterpret_cast<u32>(p) |
+    void SetParent(UnkTreeNodeBase_801A323C *p) {
+        parent = reinterpret_cast<UnkTreeNodeBase_801A323C *>(reinterpret_cast<u32>(p) |
                                                      (reinterpret_cast<u32>(parent) & 1));
     }
 
 #endif
-    /* 0x0 */ UnkTreeNodeBase *left;
-    /* 0x4 */ UnkTreeNodeBase *right;
-    /* 0x8 */ UnkTreeNodeBase *parent;
+    /* 0x0 */ UnkTreeNodeBase_801A323C *left;
+    /* 0x4 */ UnkTreeNodeBase_801A323C *right;
+    /* 0x8 */ UnkTreeNodeBase_801A323C *parent;
 };
 
-template <class T> struct UnkTreeNode : public UnkTreeNodeBase {
+template <class T> struct UnkTreeNode_80119798 : public UnkTreeNodeBase_801A323C {
     /* 0xC */ T value;
 };
 
@@ -76,10 +76,10 @@ class Enemy;
 
 extern "C" {
 /* Rebalances the tree under root after x was linked in (the library code <map> also calls). */
-void fn_8000CD64(UnkTreeNodeBase *x, UnkTreeNodeBase *root);
+void fn_8000CD64(UnkTreeNodeBase_801A323C *x, UnkTreeNodeBase_801A323C *root);
 #ifdef UNK_TREE_ITERATE
 /* Steps an iterator to the next node (the library code <map> also calls). */
-void fn_80012E90(UnkTreeNodeBase **iterator);
+void fn_80012E90(UnkTreeNodeBase_801A323C **iterator);
 #endif
 }
 #endif
@@ -90,9 +90,9 @@ void fn_80012E90(UnkTreeNodeBase **iterator);
  * unit sees what the destructor needs; the search and insertion code, and the layout it uses, only
  * a unit that defines UNK_TREE_MAP (Game/EnemyEntry.cpp, which holds that code; the larger members
  * are in Game/UnkTreeMap.h). Names are inferred. */
-template <class T> class UnkTree {
+template <class T> class UnkTree_8011928C {
   public:
-    typedef UnkTreeNode<T> Node;
+    typedef UnkTreeNode_80119798<T> Node;
 #ifdef UNK_TREE_MAP
     typedef typename T::KeyType KeyType;
     typedef std::less<KeyType> KeyCompare;
@@ -118,7 +118,7 @@ template <class T> class UnkTree {
     /* A position in the tree. */
     class Iterator {
       public:
-        Iterator(UnkTreeNodeBase *node) : m_node(node) {}
+        Iterator(UnkTreeNodeBase_801A323C *node) : m_node(node) {}
         Iterator(const Iterator &x) : m_node(x.m_node) {}
 
         T &operator*() const {
@@ -137,14 +137,14 @@ template <class T> class UnkTree {
         }
 #endif
 
-        /* 0x0 */ UnkTreeNodeBase *m_node;
+        /* 0x0 */ UnkTreeNodeBase_801A323C *m_node;
     };
 #endif
 
     /* The allocators: values need no destruction; nodes are freed with operator delete. */
-    struct ValueAllocator {
+    struct UnkValueAllocator_801198B4 {
 #ifdef UNK_TREE_MAP
-        ValueAllocator() {}
+        UnkValueAllocator_801198B4() {}
 
         void construct(T *p, const T &value) {
             new ((void *)p) T(value);
@@ -154,9 +154,9 @@ template <class T> class UnkTree {
             UnkTreeNothing();
         }
     };
-    struct NodeAllocator {
+    struct UnkNodeAllocator_80119888 {
 #ifdef UNK_TREE_MAP
-        NodeAllocator() {}
+        UnkNodeAllocator_80119888() {}
 
         /* An allocation failure stops the game. */
         Node *allocate(u32 n, const void *hint = 0) {
@@ -173,9 +173,9 @@ template <class T> class UnkTree {
     };
 
 #ifdef UNK_TREE_MAP
-    UnkTree(const KeyCompare &comp, const ValueAllocator &a);
+    UnkTree_8011928C(const KeyCompare &comp, const UnkValueAllocator_801198B4 &a);
 #endif
-    ~UnkTree() {
+    ~UnkTree_8011928C() {
         if (root() != 0) {
             destroy(static_cast<Node *>(root()));
         }
@@ -206,16 +206,16 @@ template <class T> class UnkTree {
     void clear();
 #endif
 
-    UnkTreeNodeBase *&root() {
+    UnkTreeNodeBase_801A323C *&root() {
         return header()->left;
     }
-    UnkTreeNodeBase *header() {
+    UnkTreeNodeBase_801A323C *header() {
         return HeaderNode();
     }
-    ValueAllocator &value_allocator() {
+    UnkValueAllocator_801198B4 &value_allocator() {
         return ValueAllocatorOf();
     }
-    NodeAllocator &node_allocator() {
+    UnkNodeAllocator_80119888 &node_allocator() {
         return NodeAllocatorOf();
     }
 
@@ -227,40 +227,40 @@ template <class T> class UnkTree {
     const u32 &size_ref() const {
         return m_size.second();
     }
-    UnkTreeNodeBase *&begin_node() {
+    UnkTreeNodeBase_801A323C *&begin_node() {
         return m_begin.second();
     }
     Compare &comp() {
         return m_begin.first();
     }
-    Node *insert_node(UnkTreeNodeBase *parent, bool left, bool leftmost, const T &v);
+    Node *insert_node(UnkTreeNodeBase_801A323C *parent, bool left, bool leftmost, const T &v);
 
-    UnkTreeNodeBase *HeaderNode() {
-        return reinterpret_cast<UnkTreeNodeBase *>(&m_header);
+    UnkTreeNodeBase_801A323C *HeaderNode() {
+        return reinterpret_cast<UnkTreeNodeBase_801A323C *>(&m_header);
     }
 #else
-    UnkTreeNodeBase *HeaderNode() {
+    UnkTreeNodeBase_801A323C *HeaderNode() {
         return &m_header;
     }
 #endif
-    ValueAllocator &ValueAllocatorOf() {
-        return *reinterpret_cast<ValueAllocator *>(this);
+    UnkValueAllocator_801198B4 &ValueAllocatorOf() {
+        return *reinterpret_cast<UnkValueAllocator_801198B4 *>(this);
     }
-    NodeAllocator &NodeAllocatorOf() {
-        return *reinterpret_cast<NodeAllocator *>(&m_header);
+    UnkNodeAllocator_80119888 &NodeAllocatorOf() {
+        return *reinterpret_cast<UnkNodeAllocator_80119888 *>(&m_header);
     }
 
   public:
 #ifdef UNK_TREE_MAP
     /* The tree's three parts, each also holding an allocator or the comparison (as <map>'s tree
      * has them): the size, the end node (its left link is the root) and the leftmost node. */
-    struct SizeBase : public ValueAllocator {
-        SizeBase(const ValueAllocator &a, u32 n) : m_value(UnkTreeId(n)) {}
+    struct UnkSizeBase_801A3080 : public UnkValueAllocator_801198B4 {
+        UnkSizeBase_801A3080(const UnkValueAllocator_801198B4 &a, u32 n) : m_value(UnkTreeId(n)) {}
 
         /* 0x0 */ u32 m_value;
     };
-    struct SizePair : public SizeBase {
-        SizePair(const ValueAllocator &a, u32 n) : SizeBase(a, n) {}
+    struct UnkSizePair_801A3050 : public UnkSizeBase_801A3080 {
+        UnkSizePair_801A3050(const UnkValueAllocator_801198B4 &a, u32 n) : UnkSizeBase_801A3080(a, n) {}
 
         u32 &second() {
             return this->m_value;
@@ -270,36 +270,36 @@ template <class T> class UnkTree {
         }
     };
     struct EndNode {
-        EndNode() : m_left(UnkTreeId<UnkTreeNodeBase *>(0)) {}
+        EndNode() : m_left(UnkTreeId<UnkTreeNodeBase_801A323C *>(0)) {}
 
-        /* 0x0 */ UnkTreeNodeBase *m_left;
+        /* 0x0 */ UnkTreeNodeBase_801A323C *m_left;
     };
-    struct HeaderPair : public NodeAllocator {
-        HeaderPair(const NodeAllocator &a) {}
+    struct UnkHeaderPair_801A3014 : public UnkNodeAllocator_80119888 {
+        UnkHeaderPair_801A3014(const UnkNodeAllocator_80119888 &a) {}
 
         /* 0x0 */ EndNode m_end;
     };
-    struct BeginPair : public Compare {
-        BeginPair(const KeyCompare &c) : Compare(c) {
+    struct UnkBeginPair_801A2FD8 : public Compare {
+        UnkBeginPair_801A2FD8(const KeyCompare &c) : Compare(c) {
             UnkTreeNothing();
         }
 
         Compare &first() {
             return *this;
         }
-        UnkTreeNodeBase *&second() {
+        UnkTreeNodeBase_801A323C *&second() {
             return m_leftmost;
         }
 
-        /* 0x4 */ UnkTreeNodeBase *m_leftmost;
+        /* 0x4 */ UnkTreeNodeBase_801A323C *m_leftmost;
     };
 
-    /* 0x0 */ SizePair m_size;
-    /* 0x4 */ HeaderPair m_header;
-    /* 0x8 */ BeginPair m_begin;
+    /* 0x0 */ UnkSizePair_801A3050 m_size;
+    /* 0x4 */ UnkHeaderPair_801A3014 m_header;
+    /* 0x8 */ UnkBeginPair_801A2FD8 m_begin;
 #else
     /* 0x0 */ u32 m_size;
-    /* 0x4 */ UnkTreeNodeBase m_header;
+    /* 0x4 */ UnkTreeNodeBase_801A323C m_header;
 #endif
 };
 
@@ -335,9 +335,9 @@ struct UnkTreeValueB_801A2AF4 {
 /* The maps of UnkObject_801A2AF4 (class names unknown). */
 struct UnkMapA_801A2AF4 {
 #ifdef UNK_TREE_MAP
-    typedef UnkTree<UnkTreeValueA_801A2AF4> Tree;
+    typedef UnkTree_8011928C<UnkTreeValueA_801A2AF4> Tree;
 
-    UnkMapA_801A2AF4() : m_tree(Tree::KeyCompare(), Tree::ValueAllocator()) {}
+    UnkMapA_801A2AF4() : m_tree(Tree::KeyCompare(), Tree::UnkValueAllocator_801198B4()) {}
 
     Enemy *&operator[](const s32 &handle) {
         return m_tree.find_or_insert(handle).second;
@@ -347,21 +347,21 @@ struct UnkMapA_801A2AF4 {
     }
 
 #endif
-    UnkTree<UnkTreeValueA_801A2AF4> m_tree;
+    UnkTree_8011928C<UnkTreeValueA_801A2AF4> m_tree;
 };
 struct UnkMapB_801A2AF4 {
 #ifdef UNK_TREE_MAP
-    typedef UnkTree<UnkTreeValueB_801A2AF4> Tree;
+    typedef UnkTree_8011928C<UnkTreeValueB_801A2AF4> Tree;
 
-    UnkMapB_801A2AF4() : m_tree(Tree::KeyCompare(), Tree::ValueAllocator()) {}
+    UnkMapB_801A2AF4() : m_tree(Tree::KeyCompare(), Tree::UnkValueAllocator_801198B4()) {}
 
     s16 &operator[](const s16 &group) {
         return m_tree.find_or_insert(group).second;
     }
-    Tree::Iterator find(const s16 &group) {
+    Tree::Iterator fn_801A22D0(const s16 &group) {
         return m_tree.find(group);
     }
-    Tree::Iterator end() {
+    Tree::Iterator fn_801A2270() {
         return m_tree.end();
     }
     void clear() {
@@ -369,7 +369,7 @@ struct UnkMapB_801A2AF4 {
     }
 
 #endif
-    UnkTree<UnkTreeValueB_801A2AF4> m_tree;
+    UnkTree_8011928C<UnkTreeValueB_801A2AF4> m_tree;
 };
 
 /* A 0x68-byte object holding two maps; its constructor is out of line (0x801A2AF4). It counts the
@@ -381,7 +381,7 @@ class UnkObject_801A2AF4 {
     UnkObject_801A2AF4();
 
     /* The object's address once created (see fn_80119178; name inferred). */
-    static UnkObject_801A2AF4 *s_cached;
+    static UnkObject_801A2AF4 *lbl_805EECCC;
 
     /* 0x00 */ UnkMapA_801A2AF4 m_mapA; /* the enemies by handle */
     /* 0x10 */ UnkMapB_801A2AF4 m_mapB; /* the enemies still about by switch number */

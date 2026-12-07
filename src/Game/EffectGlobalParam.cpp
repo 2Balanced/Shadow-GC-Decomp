@@ -39,7 +39,7 @@ EffectGlobalParam::EffectGlobalParam(UnkEffectDesc_801D0AFC *desc, EffectLaunchI
 
 EffectGlobalParam::~EffectGlobalParam() {}
 
-void EffectGlobalParam::Update(float dt) {
+void EffectGlobalParam::vf_0x0C(float dt) {
     if (!(m_flags & 1)) {
         return;
     }

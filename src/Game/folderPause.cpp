@@ -38,7 +38,7 @@ extern RCPtr<CNode> lbl_805EE11C;
 extern "C" {
 /* The scene list at path of project, and a scene of a scene list by name (behaviour inferred; see
  * Game/csdmProject.cpp). */
-UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::CProject *project, const char *path, void *factory);
+UnkCsdHandle_80042DF0 fn_8036D2FC(Chao::CSD::UnkCProject_8003E808 *project, const char *path, void *factory);
 RCPtr<CScene> fn_8036F470(void *object, const char *name);
 /* Whether a scene's queued motions have all been played (see Game/CsdSceneSet.h). */
 bool fn_8003DBB0(TPjsSceneTour *scene);
@@ -139,23 +139,23 @@ extern "C" TPauseManager *fn_800BADE8(void) {
 /* The player is passed on to InitScenes, which does not read it: that unused argument is what
  * keeps the value in r5 across the cursor's load, as retail has it (wave 39;
  * probes/Game_folderPause*.py record the shapes that did not give it). */
-folderPause::folderPause(Chao::CSD::CProject *project) {
+folderPause::folderPause(Chao::CSD::UnkCProject_8003E808 *project) {
     TPauseManager *manager = fn_800BADE8();
     m_managerState = manager->m_state;
     s32 player = manager->m_player;
     s32 cursor = manager->m_cursor;
     m_player = player;
     m_cursor = cursor;
-    InitScenes(project, player);
-    m_mission.Reset();
-    m_heroIcon.Reset();
-    m_normalIcon.Reset();
-    m_darkIcon.Reset();
-    m_missionBoard.Reset();
-    m_changeMission.Reset();
-    m_pause.Reset();
-    m_text.Reset();
-    m_storyRouteText.Reset();
+    fn_800BA734(project, player);
+    m_mission.fn_8003D9B0();
+    m_heroIcon.fn_8003D9B0();
+    m_normalIcon.fn_8003D9B0();
+    m_darkIcon.fn_8003D9B0();
+    m_missionBoard.fn_8003D9B0();
+    m_changeMission.fn_8003D9B0();
+    m_pause.fn_8003D9B0();
+    m_text.fn_8003D9B0();
+    m_storyRouteText.fn_8003D9B0();
     m_state = 0;
 }
 
@@ -171,7 +171,7 @@ void TPjsSceneTour::fn_800BAC10(const RCPtr<CScene> &scene) {
     m_scene = scene;
 }
 
-void folderPause::InitScenes(Chao::CSD::CProject *project, s32) {
+void folderPause::fn_800BA734(Chao::CSD::UnkCProject_8003E808 *project, s32) {
     m_sceneList = fn_8036D2FC(project, "Root/Pause", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
         m_mission.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "Mission"));
@@ -196,13 +196,13 @@ void folderPause::InitScenes(Chao::CSD::CProject *project, s32) {
                 RCPtr<CNode> node;
                 switch (i) {
                 case 0:
-                    node = fn_803666B4(m_darkIcon.GetScene().Get(), "dark");
+                    node = fn_803666B4(m_darkIcon.fn_8003CBEC().Get(), "dark");
                     break;
                 case 1:
-                    node = fn_803666B4(m_normalIcon.GetScene().Get(), "normal");
+                    node = fn_803666B4(m_normalIcon.fn_8003CBEC().Get(), "normal");
                     break;
                 case 2:
-                    node = fn_803666B4(m_heroIcon.GetScene().Get(), "hero");
+                    node = fn_803666B4(m_heroIcon.fn_8003CBEC().Get(), "hero");
                     break;
                 }
                 if (node != lbl_805EE11C) {
@@ -213,23 +213,23 @@ void folderPause::InitScenes(Chao::CSD::CProject *project, s32) {
     }
 }
 
-void folderPause::Open() {
-    m_mission.Play("MissionOpen", 1);
-    m_heroIcon.Play("HeroOpen", 1);
-    m_normalIcon.Play("NormalOpen", 1);
-    m_darkIcon.Play("DarkOpen", 1);
-    m_missionBoard.Play("MBoardOpen", 1);
-    m_changeMission.Play("CMissionOpen", 1);
-    m_pause.Play("PauseOpen", 1);
-    m_text.Play("TextOpen", 1);
+void folderPause::fn_800BA1A8() {
+    m_mission.fn_8003DA58("MissionOpen", 1);
+    m_heroIcon.fn_8003DA58("HeroOpen", 1);
+    m_normalIcon.fn_8003DA58("NormalOpen", 1);
+    m_darkIcon.fn_8003DA58("DarkOpen", 1);
+    m_missionBoard.fn_8003DA58("MBoardOpen", 1);
+    m_changeMission.fn_8003DA58("CMissionOpen", 1);
+    m_pause.fn_8003DA58("PauseOpen", 1);
+    m_text.fn_8003DA58("TextOpen", 1);
     {
-    RCPtr<CNode> resume = fn_803666B4(m_text.GetScene().Get(), "resume");
-    RCPtr<CNode> restart = fn_803666B4(m_text.GetScene().Get(), "restart");
-    RCPtr<CNode> quit = fn_803666B4(m_text.GetScene().Get(), "quit");
+    RCPtr<CNode> resume = fn_803666B4(m_text.fn_8003CBEC().Get(), "resume");
+    RCPtr<CNode> restart = fn_803666B4(m_text.fn_8003CBEC().Get(), "restart");
+    RCPtr<CNode> quit = fn_803666B4(m_text.fn_8003CBEC().Get(), "quit");
     if (lbl_805EF9F4->m_canRestart) {
-        RCPtr<CNode> resumePos = fn_803666B4(m_text.GetScene().Get(), "nresume");
-        RCPtr<CNode> restartPos = fn_803666B4(m_text.GetScene().Get(), "nrestart");
-        RCPtr<CNode> quitPos = fn_803666B4(m_text.GetScene().Get(), "nquit");
+        RCPtr<CNode> resumePos = fn_803666B4(m_text.fn_8003CBEC().Get(), "nresume");
+        RCPtr<CNode> restartPos = fn_803666B4(m_text.fn_8003CBEC().Get(), "nrestart");
+        RCPtr<CNode> quitPos = fn_803666B4(m_text.fn_8003CBEC().Get(), "nquit");
         UnkCsdPosition_8036AE98 position = fn_8036AE98(resumePos.Get());
         fn_8036AE70(resume.Get(), &position);
         UnkCsdPosition_8036AE98 position2 = fn_8036AE98(restartPos.Get());
@@ -238,8 +238,8 @@ void folderPause::Open() {
         fn_8036AE70(quit.Get(), &position3);
         fn_8036AD78(restart.Get(), 0);
     } else {
-        RCPtr<CNode> resumePos = fn_803666B4(m_text.GetScene().Get(), "nresume2");
-        RCPtr<CNode> quitPos = fn_803666B4(m_text.GetScene().Get(), "nquit2");
+        RCPtr<CNode> resumePos = fn_803666B4(m_text.fn_8003CBEC().Get(), "nresume2");
+        RCPtr<CNode> quitPos = fn_803666B4(m_text.fn_8003CBEC().Get(), "nquit2");
         UnkCsdPosition_8036AE98 position = fn_8036AE98(resumePos.Get());
         fn_8036AE70(resume.Get(), &position);
         UnkCsdPosition_8036AE98 position2 = fn_8036AE98(quitPos.Get());
@@ -248,7 +248,7 @@ void folderPause::Open() {
     }
     }
     if (m_showStoryRoute) {
-        m_storyRouteText.Play("SROpen", 1);
+        m_storyRouteText.fn_8003DA58("SROpen", 1);
     }
     fn_800BA110();
     fn_800B9FAC();
@@ -259,13 +259,13 @@ void folderPause::Open() {
 void folderPause::fn_800BA110() {
     switch (lbl_805EF9F4->m_cursor) {
     case 0:
-        m_text.Play("Resume", 1);
+        m_text.fn_8003DA58("Resume", 1);
         break;
     case 1:
-        m_text.Play("Restart", 1);
+        m_text.fn_8003DA58("Restart", 1);
         break;
     case 2:
-        m_text.Play("Quit", 1);
+        m_text.fn_8003DA58("Quit", 1);
         break;
     }
     m_cursor = lbl_805EF9F4->m_cursor;
@@ -275,41 +275,41 @@ void folderPause::fn_800BA110() {
 void folderPause::fn_800B9FAC() {
     switch (lbl_805EF9F4->m_player) {
     case 0:
-        m_changeMission.Play("arrowLend", 1);
+        m_changeMission.fn_8003DA58("arrowLend", 1);
         break;
     case 1:
-        m_changeMission.Play("arrowM", 1);
+        m_changeMission.fn_8003DA58("arrowM", 1);
         break;
     case 2:
-        m_changeMission.Play("arrowRend", 1);
+        m_changeMission.fn_8003DA58("arrowRend", 1);
         break;
     }
     switch (lbl_805EF9F4->m_player) {
     case 0:
-        m_darkIcon.Play("DarkSelect", 1);
-        m_normalIcon.Play("NormalStationary", 1);
-        m_heroIcon.Play("HeroStationary", 1);
+        m_darkIcon.fn_8003DA58("DarkSelect", 1);
+        m_normalIcon.fn_8003DA58("NormalStationary", 1);
+        m_heroIcon.fn_8003DA58("HeroStationary", 1);
         break;
     case 1:
-        m_darkIcon.Play("DarkStationary", 1);
-        m_normalIcon.Play("NormalSelect", 1);
-        m_heroIcon.Play("HeroStationary", 1);
+        m_darkIcon.fn_8003DA58("DarkStationary", 1);
+        m_normalIcon.fn_8003DA58("NormalSelect", 1);
+        m_heroIcon.fn_8003DA58("HeroStationary", 1);
         break;
     case 2:
-        m_darkIcon.Play("DarkStationary", 1);
-        m_normalIcon.Play("NormalStationary", 1);
-        m_heroIcon.Play("HeroSelect", 1);
+        m_darkIcon.fn_8003DA58("DarkStationary", 1);
+        m_normalIcon.fn_8003DA58("NormalStationary", 1);
+        m_heroIcon.fn_8003DA58("HeroSelect", 1);
         break;
     }
     m_player = lbl_805EF9F4->m_player;
 }
 
-bool folderPause::Update() {
+bool folderPause::fn_800B9D04() {
     switch (m_state) {
     case 0:
         if (lbl_805EF9F4->m_state == 2 || lbl_805EF9F4->m_state == 3) {
             m_managerState = lbl_805EF9F4->m_state;
-            Open();
+            fn_800BA1A8();
         }
         break;
     case 1:
@@ -321,9 +321,9 @@ bool folderPause::Update() {
         if (m_player != lbl_805EF9F4->m_player) {
             int player = lbl_805EF9F4->m_player;
             if (player < m_player) {
-                m_changeMission.Play("arrowL", 1);
+                m_changeMission.fn_8003DA58("arrowL", 1);
             } else if (player > m_player) {
-                m_changeMission.Play("arrowR", 1);
+                m_changeMission.fn_8003DA58("arrowR", 1);
             }
             fn_800B9FAC();
         }
@@ -331,16 +331,16 @@ bool folderPause::Update() {
             fn_800BA110();
         }
         if (lbl_805EF9F4->m_state != 2 && lbl_805EF9F4->m_state != 3) {
-            m_mission.Play("MissionClose", 1);
-            m_heroIcon.Play("HeroClose", 1);
-            m_normalIcon.Play("NormalClose", 1);
-            m_darkIcon.Play("DarkClose", 1);
-            m_missionBoard.Play("MBoardClose", 1);
-            m_changeMission.Play("CMissionClose", 1);
-            m_pause.Play("PauseClose", 1);
-            m_text.Play("TextClose", 1);
+            m_mission.fn_8003DA58("MissionClose", 1);
+            m_heroIcon.fn_8003DA58("HeroClose", 1);
+            m_normalIcon.fn_8003DA58("NormalClose", 1);
+            m_darkIcon.fn_8003DA58("DarkClose", 1);
+            m_missionBoard.fn_8003DA58("MBoardClose", 1);
+            m_changeMission.fn_8003DA58("CMissionClose", 1);
+            m_pause.fn_8003DA58("PauseClose", 1);
+            m_text.fn_8003DA58("TextClose", 1);
             if (m_showStoryRoute) {
-                m_storyRouteText.Play("SRClose", 1);
+                m_storyRouteText.fn_8003DA58("SRClose", 1);
             }
             m_state = 3;
         }
@@ -352,19 +352,19 @@ bool folderPause::Update() {
         }
         break;
     }
-    int busy = m_mission.Update(false);
-    busy += m_heroIcon.Update(false);
-    busy += m_normalIcon.Update(false);
-    busy += m_darkIcon.Update(false);
-    busy += m_missionBoard.Update(false);
-    busy += m_changeMission.Update(false);
-    busy += m_pause.Update(false);
-    busy += m_text.Update(false);
-    busy += m_storyRouteText.Update(false);
+    int busy = m_mission.fn_8003D914(false);
+    busy += m_heroIcon.fn_8003D914(false);
+    busy += m_normalIcon.fn_8003D914(false);
+    busy += m_darkIcon.fn_8003D914(false);
+    busy += m_missionBoard.fn_8003D914(false);
+    busy += m_changeMission.fn_8003D914(false);
+    busy += m_pause.fn_8003D914(false);
+    busy += m_text.fn_8003D914(false);
+    busy += m_storyRouteText.fn_8003D914(false);
     return busy != 0;
 }
 
-void folderPause::Draw() {
+void folderPause::fn_800B9B2C() {
     switch (m_state) {
     case 2:
         if (!lbl_8057D6A0.field_0x125 &&

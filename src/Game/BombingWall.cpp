@@ -105,22 +105,22 @@ class BombingWall : public Gadget {
   public:
     BombingWall(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BombingWall();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80314E94(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement, switch id and parameters (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80314B44(UnkPlacement_800C9CD0 *owner);
     /* Shows the model and registers OnAttack with its collision (name inferred). */
-    void SetupModel();
+    void fn_8031485C();
     /* Moves the model and the target to the character info's place (name inferred). */
-    void UpdatePosition();
+    void fn_803144EC();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80314410(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ED098;
 
     /* Member names are inferred. */
     /* 0x30 */ s32 m_state; /* 0 standing, 1 bombed, 2 set off */
@@ -135,17 +135,17 @@ SIZE_ASSERT(BombingWall, 0x58);
 /* The model part whose debris each type scatters. */
 static const int lbl_805F99C8[] = {1000, 1001};
 
-const char *BombingWall::s_taskName = "BombingWall";
+const char *BombingWall::lbl_805ED098 = "BombingWall";
 
 BombingWall::BombingWall(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805ED098;
     m_chara = fn_8015CD90(0x5B, 4);
-    ReadPlacement(owner);
+    fn_80314B44(owner);
     m_model = fn_8015F800(1, "BOMBINGWALL.BIN");
     m_target = fn_801E7128(m_chara, 0xA000);
-    SetupModel();
-    UpdatePosition();
+    fn_8031485C();
+    fn_803144EC();
 }
 
 BombingWall::~BombingWall() {}
@@ -156,11 +156,11 @@ extern "C" void fn_80314EEC(void) {
 
 extern "C" void fn_80314EE8(void) {}
 
-void BombingWall::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BombingWall::fn_80314E94(UnkPlacement_800C9CD0 *owner) {
     new BombingWall(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void BombingWall::Behave(float dt) {
+void BombingWall::vf_0x10(float dt) {
     switch (m_state) {
     case 1:
     case 2: {
@@ -207,39 +207,39 @@ void BombingWall::Behave(float dt) {
     m_model->fn_80162FB0(dt);
 }
 
-void BombingWall::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BombingWall::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     BombingWallParams params = m_params;
 
-    ReadPlacement(owner);
+    fn_80314B44(owner);
     if (m_params.type != params.type) {
         m_model->fn_80162804();
         m_model->fn_80161880();
         m_state = 0;
-        SetupModel();
+        fn_8031485C();
     }
-    UpdatePosition();
+    fn_803144EC();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.range);
 }
 
-void BombingWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BombingWall::fn_80314B44(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void BombingWall::SetupModel() {
+void BombingWall::fn_8031485C() {
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
     boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
     if (collision.get() != 0) {
-        fn_80096B64(collision.get(), 1, boost::bind(&BombingWall::OnAttack, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&BombingWall::fn_80314410, this, _1));
     }
 }
 
-void BombingWall::UpdatePosition() {
+void BombingWall::fn_803144EC() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -251,7 +251,7 @@ void BombingWall::UpdatePosition() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void BombingWall::OnAttack(AttackCallbackParam &param) {
+void BombingWall::fn_80314410(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 0) {
         boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock();
@@ -273,5 +273,5 @@ static GadgetParamDesc lbl_8055BE7C[] = {
 };
 
 GadgetClassDesc lbl_8055BEF4 = {
-    "BombingWall", fn_80314EEC, fn_80314EE8, BombingWall::Instantiate, 0, 0, 0x1004, 1, 0, 10, lbl_8055BE7C,
+    "BombingWall", fn_80314EEC, fn_80314EE8, BombingWall::fn_80314E94, 0, 0, 0x1004, 1, 0, 10, lbl_8055BE7C,
 };

@@ -34,7 +34,7 @@ class TPjsCsd {
     virtual ~TPjsCsd();
 
 #ifdef TPJS_CSD_IMPL
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x0C */ Chao::CSD::RCPtr<Chao::CSD::CTexList> m_texList;
 #else
     /* 0x08 */ u32 field_0x8;

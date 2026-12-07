@@ -18,9 +18,9 @@ inline UnkHandlePool_80045AD0 &UnkHandlePool_80045AD0_Instance() {
     return s_pool;
 }
 
-UnkHandlePool_80045AD0 *UnkHandlePool_80045AD0::s_cached;
+UnkHandlePool_80045AD0 *UnkHandlePool_80045AD0::lbl_805EE154;
 
-void UnkHandleEntry_80045A00::Set(HandleUser *user) {
+void UnkHandleEntry_80045A00::fn_80045ED8(HandleUser *user) {
     m_handle.m_serial++;
     user->field_0x4 = m_handle.m_serial;
     user->field_0x6 = m_handle.m_index;
@@ -45,7 +45,7 @@ UnkHandleTable_80045A00::~UnkHandleTable_80045A00() {
     }
 }
 
-bool UnkHandleTable_80045A00::Register(HandleUser *user) {
+bool UnkHandleTable_80045A00::fn_80045D84(HandleUser *user) {
     s32 tries = 0;
     do {
         tries++;
@@ -54,7 +54,7 @@ bool UnkHandleTable_80045A00::Register(HandleUser *user) {
         }
         UnkHandleEntry_80045A00 *entry = &m_entries[m_next];
         if (entry->m_user == 0) {
-            entry->Set(user);
+            entry->fn_80045ED8(user);
             return true;
         }
         m_next++;
@@ -62,13 +62,13 @@ bool UnkHandleTable_80045A00::Register(HandleUser *user) {
     return false;
 }
 
-s16 UnkHandle_80045A98::GetIndex() const {
+s16 UnkHandle_80045A98::fn_80045D7C() const {
     return m_index;
 }
 
-bool UnkHandleTable_80045A00::Release(UnkHandle_80045A98 &handle) {
+bool UnkHandleTable_80045A00::fn_80045D0C(UnkHandle_80045A98 &handle) {
     if (handle.m_index != -1) {
-        UnkHandleEntry_80045A00 *entry = &m_entries[handle.GetIndex()];
+        UnkHandleEntry_80045A00 *entry = &m_entries[handle.fn_80045D7C()];
         handle.m_serial = 0;
         handle.m_index = -1;
         entry->m_user = 0;
@@ -77,16 +77,16 @@ bool UnkHandleTable_80045A00::Release(UnkHandle_80045A98 &handle) {
     return false;
 }
 
-HandleUser *UnkHandleEntry_80045A00::Get(UnkHandle_80045A98 handle) {
+HandleUser *UnkHandleEntry_80045A00::fn_80045CCC(UnkHandle_80045A98 handle) {
     if (handle == m_handle) {
         return m_user;
     }
     return 0;
 }
 
-HandleUser *UnkHandleTable_80045A00::Get(const UnkHandle_80045A98 &handle) {
+HandleUser *UnkHandleTable_80045A00::fn_80045C7C(const UnkHandle_80045A98 &handle) {
     if (handle.m_index != -1) {
-        return m_entries[handle.m_index].Get(handle);
+        return m_entries[handle.m_index].fn_80045CCC(handle);
     }
     return 0;
 }
@@ -129,8 +129,8 @@ UnkHandlePool_80045AD0 *fn_80045B04(void) {
 
 /* The handle pool. */
 extern "C" UnkHandlePool_80045AD0 *fn_80045AD0(void) {
-    if (UnkHandlePool_80045AD0::s_cached == 0) {
-        UnkHandlePool_80045AD0::s_cached = fn_80045B04();
+    if (UnkHandlePool_80045AD0::lbl_805EE154 == 0) {
+        UnkHandlePool_80045AD0::lbl_805EE154 = fn_80045B04();
     }
-    return UnkHandlePool_80045AD0::s_cached;
+    return UnkHandlePool_80045AD0::lbl_805EE154;
 }

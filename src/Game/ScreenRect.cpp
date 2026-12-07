@@ -1,13 +1,13 @@
-/* ScreenRect's constructor (the mangled name is the game's), and two screen positions with static
- * initializers that nothing reads. The file name is inferred. The weak copies of ScreenPoint's and
- * ScreenSize's constructors that the static initializer calls come after it (they are generated
+/* UnkScreenRect_80045EFC's constructor (the mangled name is the game's), and two screen positions with static
+ * initializers that nothing reads. The file name is inferred. The weak copies of UnkScreenPoint_80045EFC's and
+ * UnkScreenSize_80045F84's constructors that the static initializer calls come after it (they are generated
  * last); the static initializer at 0x8004DEDC calls these copies too. */
 #include "Game/ScreenRect.h"
 #include <dolphin/types.h>
 
 // lbl_805EE158: screen position
-static ScreenPoint lbl_805EE158 = ScreenPoint(0, 340);
+static UnkScreenPoint_80045EFC lbl_805EE158 = UnkScreenPoint_80045EFC(0, 340);
 // lbl_805EE160: screen size
-static ScreenSize lbl_805EE160 = ScreenSize(640, 120);
+static UnkScreenSize_80045F84 lbl_805EE160 = UnkScreenSize_80045F84(640, 120);
 
-ScreenRect::ScreenRect(ScreenPoint position, ScreenPoint size) : position(position), size(size) {}
+UnkScreenRect_80045EFC::UnkScreenRect_80045EFC(UnkScreenPoint_80045EFC position, UnkScreenPoint_80045EFC size) : position(position), size(size) {}

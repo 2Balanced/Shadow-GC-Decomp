@@ -43,7 +43,7 @@ extern "C" {
  * collider's removal (see ArkLaser.cpp and BlockChange.cpp). */
 void *fn_80021B08(void);
 boost::shared_ptr<CharaColliBase> fn_800C86A8(void *manager, u32 table, const Vec3f *position,
-                                              const UnkRotation *rotation, s32 arg4, s32 arg5,
+                                              const UnkRotation_801910D4 *rotation, s32 arg4, s32 arg5,
                                               int arg6, const boost::weak_ptr<CharInfo> &owner);
 boost::weak_ptr<CharaColliAttack> fn_800C4374(void *manager, boost::shared_ptr<CharaColliBase> collider);
 void fn_800C78B0(void *manager, boost::shared_ptr<CharaColliBase> *collider);
@@ -78,7 +78,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
     fn_800091D0(&vector, &value);
 }
 
-AttackObject::AttackObject(const AttackObjectParam *param) : m_param(*param) {
+AttackObject::AttackObject(const UnkAttackObjectParam_80190D0C *param) : m_param(*param) {
     if (m_param.m_radius < 0.0f) {
         m_param.m_radius = 1.0f / 60.0f;
     }
@@ -110,10 +110,10 @@ AttackObject::AttackObject(const AttackObjectParam *param) : m_param(*param) {
 }
 
 AttackObject::~AttackObject() {
-    ReleaseCollider();
+    fn_80198F24();
 }
 
-void AttackObject::ReleaseCollider() {
+void AttackObject::fn_80198F24() {
     if (m_collider.get() != 0) {
         fn_800C78B0(fn_80021B08(), &m_collider);
     }
@@ -176,8 +176,8 @@ void FlyingObject::vf_0x38(float dt) {
         vf_0x20();
     }
     if (m_collider.get() != 0) {
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_position));
-        m_collider->SetRotation(reinterpret_cast<Vec3f *>(&m_rotation));
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_position));
+        m_collider->vf_0x40(reinterpret_cast<Vec3f *>(&m_rotation));
     }
 }
 

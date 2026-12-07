@@ -46,25 +46,25 @@ void fn_800C76C0(void *manager, int kinds);
 }
 
 /* A clump the manager animates and how often its name was added (struct name unknown). */
-struct UnkDeltaMorphClump {
+struct UnkDeltaMorphClump_801DE058 {
     /* 0x0 */ RpClump *m_clump;
     /* 0x4 */ s32 m_count;
 
     /* An empty destructor: written out, the pair's destructor is called out of line from the tree
      * (retail calls it there; see the header comment for fn_801DE0EC). */
-    ~UnkDeltaMorphClump() {}
+    ~UnkDeltaMorphClump_801DE058() {}
 };
 
 /* The manager of the clumps whose delta morph animations play (class name unknown; see
  * Game/CircusPole.cpp). */
 class UnkDeltaMorphAnimManager_801DE414 {
   public:
-    typedef std::map<std::string, UnkDeltaMorphClump> ClumpMap;
+    typedef std::map<std::string, UnkDeltaMorphClump_801DE058> ClumpMap;
 
     UnkDeltaMorphAnimManager_801DE414();
     ~UnkDeltaMorphAnimManager_801DE414();
 
-    static UnkDeltaMorphAnimManager_801DE414 *s_cached;
+    static UnkDeltaMorphAnimManager_801DE414 *lbl_805EEEB0;
 
     /* 0x00 */ ClumpMap m_clumps;
     /* 0x10 */ u32 field_0x10;
@@ -79,10 +79,10 @@ inline UnkDeltaMorphAnimManager_801DE414 &DeltaMorphAnimManagerObject() {
 }
 
 inline UnkDeltaMorphAnimManager_801DE414 *fn_80130B2C() {
-    if (UnkDeltaMorphAnimManager_801DE414::s_cached == 0) {
-        UnkDeltaMorphAnimManager_801DE414::s_cached = &DeltaMorphAnimManagerObject();
+    if (UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0 == 0) {
+        UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0 = &DeltaMorphAnimManagerObject();
     }
-    return UnkDeltaMorphAnimManager_801DE414::s_cached;
+    return UnkDeltaMorphAnimManager_801DE414::lbl_805EEEB0;
 }
 
 extern "C" {
@@ -98,12 +98,12 @@ void fn_801DE1F0(UnkDeltaMorphAnimManager_801DE414 *manager, float dt);
 class DeltaMorphAnimManagerTask : public Task {
   public:
     DeltaMorphAnimManagerTask(Task *parent) : Task(parent) {
-        m_name = s_taskName;
+        m_name = lbl_805E8C98;
     }
     virtual ~DeltaMorphAnimManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E8C98;
 };
 SIZE_ASSERT(DeltaMorphAnimManagerTask, 0x28);
 
@@ -148,7 +148,7 @@ static const struct {
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }, 0};
 
-const char *DeltaMorphAnimManagerTask::s_taskName = "DeltaMorphAnimManagerTask";
+const char *DeltaMorphAnimManagerTask::lbl_805E8C98 = "DeltaMorphAnimManagerTask";
 
 /* Not called anywhere: the linker strips it from the game. Retail's .rodata has the allocation
  * failure message before the tree's length error, the order of a unit that uses it before the
@@ -180,7 +180,7 @@ struct UnkDeltaMorphClumpValue {
         /* 0x4 */ s32 m_count;
     };
 
-    UnkDeltaMorphClumpValue(const std::string &name, const UnkDeltaMorphClump &entry) : first(name) {
+    UnkDeltaMorphClumpValue(const std::string &name, const UnkDeltaMorphClump_801DE058 &entry) : first(name) {
         second.m_clump = entry.m_clump;
         second.m_count = entry.m_count;
     }
@@ -195,7 +195,7 @@ bool fn_801DE0EC(UnkDeltaMorphAnimManager_801DE414 *manager, const std::string &
         (*it).second.m_count++;
         return false;
     }
-    UnkDeltaMorphClump entry;
+    UnkDeltaMorphClump_801DE058 entry;
     entry.m_clump = clump;
     entry.m_count = 1;
     if (false) {
@@ -240,9 +240,9 @@ extern "C" void fn_801DDDD4(void) {
     for (s32 i = 0; i < 18; i++) {
         for (s32 j = 0; j < 18; j++) {
             if (lbl_804D0C98.kinds[i][j]) {
-                matrix.Set(i, j);
+                matrix.fn_80039D0C(i, j);
             } else {
-                matrix.Clear(i, j);
+                matrix.fn_80039CD8(i, j);
             }
         }
     }

@@ -237,7 +237,7 @@ class BlackBullCtrlUnit_KnockOff : public BlackBullCtrlUnit {
 SIZE_ASSERT(BlackBullCtrlUnit_KnockOff, 0x28);
 
 /* Turns matrix toward target by at most maxAngle (name inferred; as in DevilDoomCtrlUnit.cpp). */
-static void TurnToward(Mtx34f *matrix, const Vec3f *target, float maxAngle) {
+static void fn_80242F0C(Mtx34f *matrix, const Vec3f *target, float maxAngle) {
     float limit = fn_8000F3D4(maxAngle);
     Vec3f local;
     fn_800091EC(&local, &Ref(fn_8040B67C(&RefM(fn_8040BEF8(matrix)), target)));
@@ -341,7 +341,7 @@ void BlackBullCtrlUnit_AttackCallbackBody::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void BlackBullCtrlUnit_AttackCallbackBody::OnDamage(AttackCallbackParam &param) {
+void BlackBullCtrlUnit_AttackCallbackBody::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
     } else {
@@ -359,7 +359,7 @@ void BlackBullCtrlUnit_AttackCallbackEye::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void BlackBullCtrlUnit_AttackCallbackEye::OnDamage(AttackCallbackParam &param) {
+void BlackBullCtrlUnit_AttackCallbackEye::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
         return;
@@ -409,7 +409,7 @@ void BlackBullCtrlUnit_AttackCallbackOther::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void BlackBullCtrlUnit_AttackCallbackOther::OnDamage(AttackCallbackParam &param) {
+void BlackBullCtrlUnit_AttackCallbackOther::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
     } else {
@@ -564,7 +564,7 @@ void BlackBullCtrlUnit_AdjustEye::OnMotion(_stMtnCallbackParam &param) {
     fn_80016370(&matrix, param.m_frame);
     Mtx34f aimed;
     fn_8040C148(&aimed, &matrix);
-    TurnToward(&aimed, &m_owner->m_testDestination, lbl_805FAD38 / 3.0f);
+    fn_80242F0C(&aimed, &m_owner->m_testDestination, lbl_805FAD38 / 3.0f);
     Mtx34f blended;
     fn_8040C148(&blended, &RefM(fn_8040EFA4(&matrix, &aimed, m_blend)));
     fn_800163F4(param.m_frame, &blended);
@@ -622,7 +622,7 @@ void BlackBullCtrlUnit_AdjustNeck::OnMotion(_stMtnCallbackParam &param) {
         target.y = limit;
     }
     fn_8040B884(&aimed, ToRadian(m_owner->field_0x16C));
-    TurnToward(&aimed, &target, lbl_805FAD38 / 6.0f);
+    fn_80242F0C(&aimed, &target, lbl_805FAD38 / 6.0f);
     fn_8040B884(&aimed, ToRadian(-m_owner->field_0x16C));
     fn_8040C148(&blended, &RefM(fn_8040EFA4(&matrix, &aimed, m_blend)));
     fn_800163F4(param.m_frame, &blended);
@@ -713,7 +713,7 @@ int BlackBullCtrlUnit_FireBall::Tick(float dt) {
         return true;
     }
     if (CharaColliBase *collider = m_collider.get()) {
-        collider->SetCharInfo((CharInfo *)&m_position);
+        collider->vf_0x3C((CharInfo *)&m_position);
     }
     return false;
 }
@@ -724,7 +724,7 @@ void BlackBullCtrlUnit_FireBall::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = attack.lock()->m_power;
 }
 
-void BlackBullCtrlUnit_FireBall::OnDamage(AttackCallbackParam &param) {
+void BlackBullCtrlUnit_FireBall::vf_0x10(AttackCallbackParam &param) {
     Param(param).m_result = 5;
 }
 
@@ -1002,7 +1002,7 @@ int BlackBullCtrlUnit_Dizzy::Tick(float dt) {
 
 /* Plays the sound of motion attribute 0x5001's value, and keeps attribute 0x5000's
  * (meanings inferred). */
-void BlackBullCtrlUnit_CheckMotionAttribute::OnAttribute(u16 attribute, int value) {
+void BlackBullCtrlUnit_CheckMotionAttribute::vf_0x10(u16 attribute, int value) {
     switch (attribute) {
     case 0x5001:
         switch (*reinterpret_cast<int *>(value)) {

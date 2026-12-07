@@ -213,8 +213,8 @@ EffectGlobalParamRW3::~EffectGlobalParamRW3() {
     }
 }
 
-void EffectGlobalParamRW3::Update(float dt) {
-    EffectGlobalParam::Update(dt);
+void EffectGlobalParamRW3::vf_0x0C(float dt) {
+    EffectGlobalParam::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4)) {
         EffectManagerRW3 *rw3Manager = dynamic_cast<EffectManagerRW3 *>(m_manager);
         if (rw3Manager != 0) {

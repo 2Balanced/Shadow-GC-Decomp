@@ -99,7 +99,7 @@ void fn_800C9D68(UnkPlacement_800C9CD0 *owner, const void *params, int size);
 /* Gives the character info a command handler unless it has one (behaviour inferred). */
 void fn_8015CF7C(GadgetCharInfo *charInfo);
 
-/* Model helpers (behaviour inferred, as in Door). */
+/* UnkModel_801BAF44 helpers (behaviour inferred, as in Door). */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 int fn_8015FF44(GadgetModelInfo *model);
 void fn_80161FC8(GadgetModelInfo *model, int index, const boost::weak_ptr<CharInfo> &info);
@@ -155,7 +155,7 @@ inline float fn_8000AB90(float degrees) {
 }
 
 /* The collider attribute added while the footing is faded (as in Door). */
-const u32 kTransparentAttribute = 0x100;
+const u32 lbl_805F46DC = 0x100;
 
 /* The 0x18 bytes fn_80020A20 builds a debug line in; retail passes a temporary (name inferred). */
 struct UnkSegment {
@@ -193,11 +193,11 @@ class FootingMovable : public Gadget {
   public:
     FootingMovable(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FootingMovable();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the footing under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8014985C(UnkPlacement_800C9CD0 *owner);
 
     /* The states (names inferred): 0 waits for the switch; 1, 2, 3, 10, 12 and 14 start the
      * movements 4, 5, 6, 11, 13 and 15; 7 is the pause after an attack; 9 is the one-way move. */
@@ -219,21 +219,21 @@ class FootingMovable : public Gadget {
     void fn_8014AA34(float t);
     /* Copies the owner's placement, parameters and switch id and picks the first state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8014A024(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info (name inferred). */
-    void RebuildTransform();
+    void fn_80149F98();
     /* Swings between the ends, pausing at each (name inferred). */
-    void Swing(float dt);
+    void fn_80149E08(float dt);
     /* Starts or stops the moving sound (name inferred). */
-    void UpdateSound(float dt);
+    void fn_80149CBC(float dt);
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80149BCC(AttackCallbackParam &param);
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801499C8(CharCommand &command);
     /* Creates the particle controller and starts it (name inferred). */
     void fn_801498E0();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6320;
 
     /* Member names are inferred. */
     /* 0x030 */ s32 m_type;
@@ -265,18 +265,18 @@ SIZE_ASSERT(FootingMovable::FootingMovable, 0x168);
 
 namespace FootingMovable {
 
-const char *FootingMovable::s_taskName = "FootingMovable";
+const char *FootingMovable::lbl_805E6320 = "FootingMovable";
 
 FootingMovable::FootingMovable(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner) {
     fn_80014E04(&m_flags);
-    m_name = s_taskName;
+    m_name = lbl_805E6320;
     m_chara = fn_8015CD90(0x20, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&FootingMovable::OnCommand, this, _1)));
-    LoadFromOwner(owner);
+                    boost::bind(&FootingMovable::fn_801499C8, this, _1)));
+    fn_8014A024(owner);
     m_model = fn_8015F800(1, "FOOTINGMOVABLE.BIN");
     m_shownModel = m_params.model;
     m_model->fn_80162A68(m_shownModel, 1);
@@ -293,7 +293,7 @@ FootingMovable::FootingMovable(Task *parent, UnkPlacement_800C9CD0 *owner)
             fn_80014E1C(&m_flags, 5);
         }
     }
-    RebuildTransform();
+    fn_80149F98();
 }
 
 FootingMovable::~FootingMovable() {
@@ -348,7 +348,7 @@ void FootingMovable::fn_8014B148(float dt) {
         m_state = 6;
         m_chara->m_rotation.x = 0.0f;
         m_chara->m_rotation.z = 0.0f;
-        RebuildTransform();
+        fn_80149F98();
     }
     fn_801498E0();
 }
@@ -368,7 +368,7 @@ void FootingMovable::fn_8014B05C(float dt) {
     fn_8040CE38(&direction, halfLength - halfLength * std::cos(fn_8000AB90(m_phase)));
     const Vec3f &position = fn_8040CDD0(&direction, &m_origin);
     fn_800091D0(&m_chara->m_position, &position);
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014AFA0: update path
@@ -381,7 +381,7 @@ void FootingMovable::fn_8014AFA0(float dt) {
                 distance);
     m_chara->m_rotation.x = 0.0f;
     m_chara->m_rotation.z = 0.0f;
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014AF04: update loop path
@@ -394,7 +394,7 @@ void FootingMovable::fn_8014AF04(float dt) {
     }
     m_chara->m_rotation.x = 0.0f;
     m_chara->m_rotation.z = 0.0f;
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014AE68: update one way
@@ -407,14 +407,14 @@ void FootingMovable::fn_8014AE68(float dt) {
     fn_8040CE38(&offset, m_phase);
     const Vec3f &position = fn_8040CDD0(&m_origin, &offset);
     fn_800091D0(&m_chara->m_position, &position);
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014AE10: start normal sync
 void FootingMovable::fn_8014AE10(float dt) {
     m_time = lbl_8057D6A0.m_time;
     fn_8014AA34(m_time);
-    RebuildTransform();
+    fn_80149F98();
     m_state = 11;
     fn_801498E0();
 }
@@ -423,7 +423,7 @@ void FootingMovable::fn_8014AE10(float dt) {
 void FootingMovable::fn_8014ADC0(float dt) {
     m_time += **reinterpret_cast<float **>(m_chara->field_0x3C + (0x60 - 0x3C));
     fn_8014AA34(m_time);
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014ACF4: start path sync
@@ -433,7 +433,7 @@ void FootingMovable::fn_8014ACF4(float dt) {
         fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_80018634(&m_path));
         m_chara->m_rotation = fn_80018434(&m_path, 0, 0);
         m_state = 13;
-        RebuildTransform();
+        fn_80149F98();
     }
     m_time = lbl_8057D6A0.m_time;
     fn_801498E0();
@@ -450,13 +450,13 @@ void FootingMovable::fn_8014AC0C(float dt) {
                 distance);
     m_chara->m_rotation.x = 0.0f;
     m_chara->m_rotation.z = 0.0f;
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014ABBC: start normal pause
 void FootingMovable::fn_8014ABBC(float dt) {
-    Swing(dt);
-    RebuildTransform();
+    fn_80149E08(dt);
+    fn_80149F98();
     fn_80014E1C(&m_flags, 2);
     m_state = 15;
     fn_801498E0();
@@ -470,9 +470,9 @@ void FootingMovable::fn_8014AB28(float dt) {
             fn_8006127C(&m_flags, 1);
         }
     } else {
-        Swing(dt);
+        fn_80149E08(dt);
     }
-    RebuildTransform();
+    fn_80149F98();
 }
 
 // fn_8014AA34: set normal sync position
@@ -492,7 +492,7 @@ void FootingMovable::fn_8014AA34(float t) {
     fn_800091D0(&m_chara->m_position, &position);
 }
 
-void FootingMovable::Behave(float dt) {
+void FootingMovable::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -552,11 +552,11 @@ void FootingMovable::Behave(float dt) {
         fn_8014AB28(dt);
         break;
     }
-    UpdateSound(dt);
+    fn_80149CBC(dt);
 }
 
-void FootingMovable::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void FootingMovable::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8014A024(owner);
     if (m_model.get() != 0) {
         if (m_shownModel != m_params.model) {
             int count = fn_8015FF44(m_model.get());
@@ -579,12 +579,12 @@ void FootingMovable::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                 locked->field_0x54 = 0;
                 locked->field_0x55 = 1;
                 locked->m_attackCallback =
-                    AttackCallback(boost::bind(&FootingMovable::OnAttack, this, _1));
+                    AttackCallback(boost::bind(&FootingMovable::fn_80149BCC, this, _1));
             }
             m_params.model = m_shownModel;
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
-        RebuildTransform();
+        fn_80149F98();
 
         Vec3f start;
         fn_800091EC(&start, &m_chara->m_position);
@@ -595,7 +595,7 @@ void FootingMovable::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void FootingMovable::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void FootingMovable::fn_8014A024(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -648,7 +648,7 @@ void FootingMovable::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_time = 0.0f;
 }
 
-void FootingMovable::RebuildTransform() {
+void FootingMovable::fn_80149F98() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -661,7 +661,7 @@ void FootingMovable::RebuildTransform() {
     }
 }
 
-void FootingMovable::Swing(float dt) {
+void FootingMovable::fn_80149E08(float dt) {
     m_phase += dt * (20.0f * m_params.acc);
     Vec3f direction(m_params.param0, m_params.param1, m_params.param2);
     Vec3f end;
@@ -691,7 +691,7 @@ void FootingMovable::Swing(float dt) {
     fn_800091D0(&m_chara->m_position, &position);
 }
 
-void FootingMovable::UpdateSound(float dt) {
+void FootingMovable::fn_80149CBC(float dt) {
     if (fn_80014E34(&m_flags, 4)) {
         if (fn_80014E34(&m_flags, 5)) {
             m_sound.fn_801D455C();
@@ -719,7 +719,7 @@ void FootingMovable::UpdateSound(float dt) {
     }
 }
 
-void FootingMovable::OnAttack(AttackCallbackParam &param) {
+void FootingMovable::fn_80149BCC(AttackCallbackParam &param) {
     if (fn_80014E34(&m_flags, 0)) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
             if ((attacker->m_flags & 0x140) == 0) {
@@ -737,7 +737,7 @@ void FootingMovable::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
 }
 
-void FootingMovable::OnCommand(CharCommand &command) {
+void FootingMovable::fn_801499C8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17: /* SetTransparentCommand */
         if (static_cast<SetTransparentCommand &>(command).m_transparent != 0) {
@@ -746,15 +746,15 @@ void FootingMovable::OnCommand(CharCommand &command) {
                 boost::shared_ptr<CharaColliBase> collider =
                     fn_80161614(m_model.get(), m_shownModel).lock();
                 if (collider.get() != 0) {
-                    int count = collider->GetShapeCount();
+                    int count = collider->vf_0x08();
                     if (count > 16) {
                         count = 16;
                     }
                     for (int i = 0; i < count; i++) {
-                        u32 attributes = collider->GetAttributes(i);
+                        u32 attributes = collider->vf_0x30(i);
                         m_attributes[i] = attributes;
-                        attributes |= kTransparentAttribute;
-                        collider->SetAttributes(attributes, i);
+                        attributes |= lbl_805F46DC;
+                        collider->vf_0x58(attributes, i);
                     }
                 }
             }
@@ -764,12 +764,12 @@ void FootingMovable::OnCommand(CharCommand &command) {
                 boost::shared_ptr<CharaColliBase> collider =
                     fn_80161614(m_model.get(), m_shownModel).lock();
                 if (collider.get() != 0) {
-                    int count = collider->GetShapeCount();
+                    int count = collider->vf_0x08();
                     if (count > 16) {
                         count = 16;
                     }
                     for (int i = 0; i < count; i++) {
-                        collider->SetAttributes(m_attributes[i], i);
+                        collider->vf_0x58(m_attributes[i], i);
                     }
                 }
             }
@@ -801,7 +801,7 @@ extern "C" void fn_801498B4(void) {
 
 extern "C" void fn_801498B0(void) {}
 
-void FootingMovable::FootingMovable::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FootingMovable::FootingMovable::fn_8014985C(UnkPlacement_800C9CD0 *owner) {
     new FootingMovable(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -859,6 +859,6 @@ static GadgetParamDesc lbl_80529EF8[] = {
 };
 
 GadgetClassDesc lbl_8052A0B0 = {
-    "MOVE_FOOTING", fn_801498B4, fn_801498B0, FootingMovable::FootingMovable::Instantiate, 0, 0, 0xF,
+    "MOVE_FOOTING", fn_801498B4, fn_801498B0, FootingMovable::FootingMovable::fn_8014985C, 0, 0, 0xF,
     1, 0, 10, lbl_80529EF8,
 };

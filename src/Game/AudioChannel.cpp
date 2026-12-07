@@ -62,7 +62,7 @@ UnkSound_80053164 *fn_80053164(void);
 /* The distance from position to the player, and how far entry can be heard (behaviours inferred;
  * see Game/AudioListener.cpp). */
 float fn_801D9964(const Vec3f *position);
-float fn_801D9BCC(const UnkSoundBankEntry *entry);
+float fn_801D9BCC(const UnkSoundBankEntry_801D5678 *entry);
 /* The character of a player number (see Game/BkLarva.cpp). */
 boost::weak_ptr<CharInfo> fn_800A8B74(UnkCharaList_80074194 *list, int id);
 /* The angle of (x, z) (see Game/BlackBullCtrlUnit.cpp). */
@@ -163,7 +163,7 @@ void UnkSoundChannel_801D98FC::fn_801D984C(s8 *group, u8 *voice) {
     }
 }
 
-void UnkSoundChannel_801D98FC::fn_801D978C(int id, UnkSoundBankEntry *entry, u8 priority) {
+void UnkSoundChannel_801D98FC::fn_801D978C(int id, UnkSoundBankEntry_801D5678 *entry, u8 priority) {
     m_entry = entry;
     m_bank = m_entry->field_0x8;
     m_program = m_entry->field_0x9;

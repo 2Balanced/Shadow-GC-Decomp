@@ -36,17 +36,17 @@ class SetParticle : public Gadget {
   public:
     SetParticle(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetParticle();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8011DC3C(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters and rebuilds the matrix (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8011DC98(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5BC0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ SetParticleParams m_params;
@@ -55,12 +55,12 @@ class SetParticle : public Gadget {
 };
 SIZE_ASSERT(SetParticle, 0x80);
 
-const char *SetParticle::s_taskName = "SetParticle";
+const char *SetParticle::lbl_805E5BC0 = "SetParticle";
 
 SetParticle::SetParticle(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5BC0;
     m_chara = fn_8015CE20(0x39);
-    LoadFromOwner(m_owner);
+    fn_8011DC98(m_owner);
 
     Vec3f up(0.0f, 1.0f, 0.0f);
     m_effect = fn_80168C48(m_chara.px, &up, m_params.number);
@@ -82,12 +82,12 @@ SetParticle::~SetParticle() {
     }
 }
 
-void SetParticle::Behave(float dt) {}
+void SetParticle::vf_0x10(float dt) {}
 
-void SetParticle::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetParticle::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int number = m_params.number;
 
-    LoadFromOwner(owner);
+    fn_8011DC98(owner);
     if (number != m_params.number) {
         if (!m_effect.expired()) {
             boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
@@ -108,7 +108,7 @@ void SetParticle::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetParticle::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetParticle::fn_8011DC98(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -124,7 +124,7 @@ extern "C" void fn_8011DC94(void) {}
 
 extern "C" void fn_8011DC90(void) {}
 
-void SetParticle::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetParticle::fn_8011DC3C(UnkPlacement_800C9CD0 *owner) {
     new SetParticle(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -137,5 +137,5 @@ static GadgetParamDesc lbl_805274F0[] = {
 };
 
 GadgetClassDesc lbl_805275B8 = {
-    "PARTICLE", fn_8011DC94, fn_8011DC90, SetParticle::Instantiate, 0, 0, 0x258A, 1, 0, 10, lbl_805274F0,
+    "PARTICLE", fn_8011DC94, fn_8011DC90, SetParticle::fn_8011DC3C, 0, 0, 0x258A, 1, 0, 10, lbl_805274F0,
 };

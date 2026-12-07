@@ -47,8 +47,8 @@ class BkGiant : public EnemyWalkerCommon {
     virtual void vfDisp_0x10(float dt);
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
-    virtual bool vfStat_0xC8();
+    virtual int vf_0xB8();
+    virtual bool vf_0xC8();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
     virtual void vfDisp_0x40(EnemyMotionEventArg &arg);

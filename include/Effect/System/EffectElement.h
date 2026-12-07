@@ -106,17 +106,17 @@ class EffectElement {
      * members below, so the plain layout above stays the default. */
     virtual ~EffectElement();
     /* Advances the effect by dt, and draws it (names inferred; see Game/EffectManagerPJS.h). */
-    virtual void Update(float dt) = 0;
-    virtual void Draw() = 0;
+    virtual void vf_0x0C(float dt) = 0;
+    virtual void vf_0x10() = 0;
     /* Elements live in the effect system's memory (see Game/EffectManagerPJS.cpp). */
     static void *operator new(unsigned long size) {
-        return fn_8042A5D0()->Allocate(size);
+        return fn_8042A5D0()->vf_0x10(size);
     }
 #ifdef EFFECT_ELEMENT_DELETE_OUT_OF_LINE
     static void operator delete(void *p);
 #else
     static void operator delete(void *p) {
-        fn_8042A5D0()->Free(p);
+        fn_8042A5D0()->vf_0x14(p);
     }
 #endif
 
@@ -131,14 +131,14 @@ class EffectElement {
     }
     /* Builds m_worldMatrix from the followed matrix, position and rotation, the offsets, angles
      * and scale, and the velocity from the last two positions (0x80425C34). */
-    void UpdateTransform(float dt);
+    void fn_80425C34(float dt);
     /* m_speed (the launch command gives a launched effect its parent's; its copy of GetSpeed is
      * at 0x80424D18, Game/EffectCommandExec.cpp, which defines it out of line ahead of its first
      * function: retail emits it right behind that function, not behind its first caller). */
 #ifdef EFFECT_ELEMENT_GETSPEED_EXTERN
-    float GetSpeed() const;
+    float fn_80424D18() const;
 #else
-    float GetSpeed() const {
+    float fn_80424D18() const {
         return m_speed;
     }
 #endif

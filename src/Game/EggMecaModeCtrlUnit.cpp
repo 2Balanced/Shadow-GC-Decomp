@@ -287,7 +287,7 @@ class EggMecaModeCtrlUnit_WAIT : public EggMecaCtrlUnit {
     int fn_802A9B60();
     int fn_802A9800();
     bool fn_802A9938();
-    bool IsFacing();
+    bool fn_802A9A80();
     bool fn_802A9AF0();
 
     /* 0x0C */ float m_time;
@@ -358,7 +358,7 @@ class EggMecaModeCtrlUnit_MOVE : public EggMecaCtrlUnit {
     }
     virtual ~EggMecaModeCtrlUnit_MOVE();
     virtual int Tick(float dt);
-    void Check();
+    void fn_802AA140();
 };
 
 /* DASH: runs around the arena. */
@@ -375,7 +375,7 @@ class EggMecaModeCtrlUnit_DASH : public EggMecaCtrlUnit {
     }
     virtual ~EggMecaModeCtrlUnit_DASH();
     virtual int Tick(float dt);
-    void Check();
+    void fn_802AA344();
 };
 
 /* ATK_HAMMER: swings the hammer. */
@@ -842,7 +842,7 @@ inline int EggMecaModeCtrlUnit_ATK_HAMMER::Tick(float dt) {
 inline EggMecaModeCtrlUnit_DASH::~EggMecaModeCtrlUnit_DASH() {}
 
 /* Ends the dash near the player (mode 0xD, the jump) or far from the destination. */
-inline void EggMecaModeCtrlUnit_DASH::Check() {
+inline void EggMecaModeCtrlUnit_DASH::fn_802AA344() {
     float range = m_owner->m_settings.m_dashRadius + m_owner->m_settings.m_jumpDistance;
     float angle = std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y));
     Vec3f offset;
@@ -869,7 +869,7 @@ inline int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
     CharInfo *chara = Chara();
     fn_804103E8(&chara->m_position, &chara->field_0x18, &target, m_owner->m_settings.m_circleSpeed,
                 lbl_8057D6A0.m_dt);
-    Check();
+    fn_802AA344();
     fn_801D53C4(fn_80053164(), 0x7C2F, Chara(), this, 3, 0, 5);
     return 0;
 }
@@ -877,7 +877,7 @@ inline int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
 inline EggMecaModeCtrlUnit_MOVE::~EggMecaModeCtrlUnit_MOVE() {}
 
 /* Picks the next move by the player's distance. */
-inline void EggMecaModeCtrlUnit_MOVE::Check() {
+inline void EggMecaModeCtrlUnit_MOVE::fn_802AA140() {
     if (lbl_8057D6A0.m_stageId == STAGE_411 &&
         m_owner->m_settings.m_cameraFreeHeight <= m_owner->m_target.y) {
         if (m_owner->m_distance < m_owner->m_settings.m_nearDistance) {
@@ -895,7 +895,7 @@ inline void EggMecaModeCtrlUnit_MOVE::Check() {
 }
 
 inline int EggMecaModeCtrlUnit_MOVE::Tick(float dt) {
-    Check();
+    fn_802AA140();
     return 0;
 }
 
@@ -999,7 +999,7 @@ inline bool EggMecaModeCtrlUnit_WAIT::fn_802A9AF0() {
            0.5f * m_owner->m_settings.m_turnAngle2 * (lbl_805FAD38 / 180.0f);
 }
 
-inline bool EggMecaModeCtrlUnit_WAIT::IsFacing() {
+inline bool EggMecaModeCtrlUnit_WAIT::fn_802A9A80() {
     return std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y)) <
            0.5f * m_owner->m_settings.m_turnAngle * (lbl_805FAD38 / 180.0f);
 }
@@ -1046,7 +1046,7 @@ inline int EggMecaModeCtrlUnit_WAIT::fn_802A9800() {
             m_owner->m_hintTime = 0.0f;
         }
     }
-    if (0.0f == m_time && IsFacing()) {
+    if (0.0f == m_time && fn_802A9A80()) {
         if (m_owner->m_health >= 0.5f * m_owner->m_maxHealth) {
             if (fn_802A9938()) {
                 m_owner->m_nextMode = 0xC;
@@ -1060,7 +1060,7 @@ inline int EggMecaModeCtrlUnit_WAIT::fn_802A9800() {
     return 0;
 }
 
-BossCtrlUnit *EggMecaModeCtrlUnit::CreateMode(int mode) {
+BossCtrlUnit *EggMecaModeCtrlUnit::vf_0x10(int mode) {
     switch (mode) {
     case 0:
     case 2:

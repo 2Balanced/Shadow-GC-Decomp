@@ -221,13 +221,13 @@ struct RingFlags {
 
 /* One ring (name and member names inferred). Flag bit 1: the ring is there; bit 2: it is a ghost;
  * bit 3: it is hidden for m_hideTimer seconds. */
-struct RingElement {
-    RingElement();
+struct UnkRingElement_801120DC {
+    UnkRingElement_801120DC();
 
     /* Hides the ring and its target and collider for time seconds. */
-    void Hide(float time);
+    void fn_8011450C(float time);
     /* Shows the ring again once its hide time is over. */
-    void Tick(float dt);
+    void fn_80114590(float dt);
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f field_0xC;
@@ -242,17 +242,17 @@ struct RingElement {
     /* 0x48 */ float m_hideTimer;
     /* 0x4C */ RingFlags m_flags;
 };
-SIZE_ASSERT(RingElement, 0x50);
+SIZE_ASSERT(UnkRingElement_801120DC, 0x50);
 
 /* The state the owner keeps: one bit per ring that is left (class name from RTTI). */
 class RingState : public SetAdapterState {
   public:
-    RingState(RingElement *elements, int count);
+    RingState(UnkRingElement_801120DC *elements, int count);
     virtual ~RingState() {}
 
     /* Marks the rings that were collected: removed, or ghosts when ghost is set (name
      * inferred). */
-    void Apply(RingElement *elements, int count, bool ghost);
+    void fn_801120DC(UnkRingElement_801120DC *elements, int count, bool ghost);
 
     /* 0x04 */ u32 m_bits[4];
 };
@@ -282,30 +282,30 @@ class Ring : public Gadget {
   public:
     Ring(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Ring();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80112350(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    bool CheckHit(ColliDetectArgs &args, bool ghost);
+    void fn_80113B30(UnkPlacement_800C9CD0 *owner);
+    bool fn_80113AE8(ColliDetectArgs &args, bool ghost);
     void fn_8011357C(const RingParams *params);
     void fn_8011318C();
     void fn_80112CBC(const RingParams *params);
-    void CheckContacts();
-    void UpdateTargets();
+    void fn_80112AF4();
+    void fn_80112A70();
     void fn_80112A04();
-    void Draw(RednerDrawArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_80112888(RednerDrawArgs &args);
+    void fn_801124E8(CharCommand &command);
     void fn_8011245C();
     void fn_801123D0();
 
-    static const char *s_taskName;
+    static const char *lbl_805E59C0;
 
     /* Member names are inferred. */
-    /* 0x30 */ RingElement *m_elements;
+    /* 0x30 */ UnkRingElement_801120DC *m_elements;
     /* 0x34 */ s32 m_count;
     /* 0x38 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x40 */ RingParams m_params;
@@ -316,15 +316,15 @@ class Ring : public Gadget {
 };
 SIZE_ASSERT(Ring, 0x68);
 
-const char *Ring::s_taskName = "Ring";
+const char *Ring::lbl_805E59C0 = "Ring";
 
-RingElement::RingElement()
+UnkRingElement_801120DC::UnkRingElement_801120DC()
     : m_rotation(0.0f, 0.0f, 0.0f), m_phase(0.0f), field_0x28(0.0f), field_0x2C(0.0f), m_clump(0),
       m_ghostClump(0), m_hideTimer(0.0f) {
     m_flags.Set(1);
 }
 
-void RingElement::Tick(float dt) {
+void UnkRingElement_801120DC::fn_80114590(float dt) {
     if (m_flags.Test(3)) {
         m_hideTimer -= dt;
         if (m_hideTimer <= 0.0f) {
@@ -332,27 +332,27 @@ void RingElement::Tick(float dt) {
                 m_target->TurnOn();
             }
             if (m_collider.get() != 0) {
-                m_collider->TurnOn(-1);
+                m_collider->vf_0x0C(-1);
             }
             m_flags.Reset(3);
         }
     }
 }
 
-void RingElement::Hide(float time) {
+void UnkRingElement_801120DC::fn_8011450C(float time) {
     m_flags.Set(3);
     m_hideTimer = time;
     if (m_target.get() != 0) {
         m_target->TurnOff();
     }
     if (m_collider.get() != 0) {
-        m_collider->TurnOff(-1);
+        m_collider->vf_0x10(-1);
     }
 }
 
 /* Collects the ring for a character that may take it, unless it is a ghost or was already taken
  * in this check (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_8011445C(boost::shared_ptr<CharInfo> hit, void *user) {
     if (hit->vf_0x1C()) {
         RingHitContext *context = static_cast<RingHitContext *>(user);
         if (context != 0) {
@@ -367,19 +367,19 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 Ring::Ring(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E59C0;
     m_elements = 0;
     m_count = 0;
     m_chara = fn_8015CD90(0x26, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&Ring::OnCommand, this, _1)));
-    LoadFromOwner(m_owner);
+                    boost::bind(&Ring::fn_801124E8, this, _1)));
+    fn_80113B30(m_owner);
     fn_8011357C(&m_params);
     fn_80112CBC(&m_params);
-    CheckContacts();
-    UpdateTargets();
+    fn_80112AF4();
+    fn_80112A70();
 }
 
 Ring::~Ring() {
@@ -390,7 +390,7 @@ Ring::~Ring() {
     fn_8011318C();
 }
 
-void Ring::Behave(float dt) {
+void Ring::vf_0x10(float dt) {
     switch (m_state) {
     case 0:
         if (m_switchId > 0) {
@@ -414,7 +414,7 @@ void Ring::Behave(float dt) {
             bool left = false;
             for (int i = 0; i < m_count; i++) {
                 if (m_elements[i].m_flags.Test(1)) {
-                    m_elements[i].Tick(dt);
+                    m_elements[i].fn_80114590(dt);
                     m_elements[i].m_phase += 0.01f;
                     m_elements[i].m_rotation.y += 0.05f * std::sin(m_elements[i].m_phase);
                     left = true;
@@ -428,7 +428,7 @@ void Ring::Behave(float dt) {
                 }
                 m_flags |= 1;
             } else {
-                CheckContacts();
+                fn_80112AF4();
             }
         }
         break;
@@ -437,8 +437,8 @@ void Ring::Behave(float dt) {
     }
 }
 
-void Ring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void Ring::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80113B30(owner);
     if (m_params.num != m_count) {
         if (m_params.num > 0) {
             fn_8011318C();
@@ -448,12 +448,12 @@ void Ring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     } else if (m_elements != 0) {
         fn_80112CBC(&m_params);
     }
-    CheckContacts();
-    UpdateTargets();
+    fn_80112AF4();
+    fn_80112A70();
     fn_80112A04();
 }
 
-void Ring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Ring::fn_80113B30(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, 0x14);
@@ -462,11 +462,11 @@ void Ring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_status.Clear();
 }
 
-bool Ring::CheckHit(ColliDetectArgs &args, bool ghost) {
+bool Ring::fn_80113AE8(ColliDetectArgs &args, bool ghost) {
     RingHitContext context;
 
     context.m_ghost = ghost;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_8011445C, &context);
     return context.m_hit;
 }
 
@@ -474,7 +474,7 @@ bool Ring::CheckHit(ColliDetectArgs &args, bool ghost) {
 void Ring::fn_8011357C(const RingParams *params) {
     if (params->num > 0) {
         m_count = params->num;
-        m_elements = new RingElement[m_count];
+        m_elements = new UnkRingElement_801120DC[m_count];
         RpClump *clump = fn_8001277C(fn_800122D4(), 0, 0x7C);
         RpClump *ghostClump = fn_8001277C(fn_800122D4(), 0, 0x5E);
         for (int i = 0; i < m_count; i++) {
@@ -489,9 +489,9 @@ void Ring::fn_8011357C(const RingParams *params) {
         RingState *state = dynamic_cast<RingState *>(m_owner->m_adapterState);
         if (state != 0) {
             if (m_params.ghost == 0) {
-                state->Apply(m_elements, m_count, false);
+                state->fn_801120DC(m_elements, m_count, false);
             } else {
-                state->Apply(m_elements, m_count, true);
+                state->fn_801120DC(m_elements, m_count, true);
             }
         }
 
@@ -510,7 +510,7 @@ void Ring::fn_8011357C(const RingParams *params) {
 
         if (m_render.get() == 0) {
             m_render = fn_8004DFB0(fn_80046178()->field_0x8, "SetRing");
-            fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Ring::Draw, this, _1));
+            fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&Ring::fn_80112888, this, _1));
         }
     }
 }
@@ -613,7 +613,7 @@ void Ring::fn_80112CBC(const RingParams *params) {
     }
 }
 
-void Ring::CheckContacts() {
+void Ring::fn_80112AF4() {
     ColliDetectArgs args;
 
     for (int i = 0; i < m_count; i++) {
@@ -626,10 +626,10 @@ void Ring::CheckContacts() {
                 if (m_elements[i].m_flags.Test(2)) {
                     ghost = true;
                 }
-                if (CheckHit(args, ghost)) {
+                if (fn_80113AE8(args, ghost)) {
                     if (m_params.ghost == 1) {
                         m_elements[i].m_flags.Set(2);
-                        m_elements[i].Hide(1.0f);
+                        m_elements[i].fn_8011450C(1.0f);
                         m_elements[i].m_target->SetFlags(8);
                     } else {
                         fn_800C78B0(fn_80021B08(), &m_elements[i].m_collider);
@@ -643,13 +643,13 @@ void Ring::CheckContacts() {
     }
 }
 
-void Ring::UpdateTargets() {
+void Ring::fn_80112A70() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_target.get() != 0) {
             m_elements[i].m_target->fn_800CCE38(&m_elements[i].m_position);
         }
         if (m_elements[i].m_collider.get() != 0) {
-            m_elements[i].m_collider->SetCharInfo(
+            m_elements[i].m_collider->vf_0x3C(
                 reinterpret_cast<CharInfo *>(&m_elements[i].m_position));
         }
     }
@@ -659,12 +659,12 @@ void Ring::UpdateTargets() {
 void Ring::fn_80112A04() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_collider.get() != 0) {
-            m_elements[i].m_collider->Reset();
+            m_elements[i].m_collider->vf_0x70();
         }
     }
 }
 
-void Ring::Draw(RednerDrawArgs &args) {
+void Ring::fn_80112888(RednerDrawArgs &args) {
     if (!m_status.Test(0)) {
         RwSphere sphere;
 
@@ -701,7 +701,7 @@ void Ring::Draw(RednerDrawArgs &args) {
  * out of them into a sixth saved register (8 bytes more); no source shape stops that (wave 40,
  * probes/Game_RegularRing.py). */
 #pragma opt_loop_invariants off
-void Ring::OnCommand(CharCommand &command) {
+void Ring::fn_801124E8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14: /* VacuumCommand */
         for (int i = 0; i < m_count; i++) {
@@ -710,7 +710,7 @@ void Ring::OnCommand(CharCommand &command) {
                     static_cast<VacuumCommand &>(command).m_target.lock()) {
                     if (m_params.ghost == 1) {
                         m_elements[i].m_flags.Set(2);
-                        m_elements[i].Hide(1.0f);
+                        m_elements[i].fn_8011450C(1.0f);
                         m_elements[i].m_target->SetFlags(8);
                     } else {
                         fn_800C78B0(fn_80021B08(), &m_elements[i].m_collider);
@@ -737,7 +737,7 @@ void Ring::OnCommand(CharCommand &command) {
                             }
                         }
                         m_elements[i].m_flags.Set(2);
-                        m_elements[i].Hide(1.0f);
+                        m_elements[i].fn_8011450C(1.0f);
                         m_elements[i].m_target->SetFlags(8);
                     } else {
                         fn_800C78B0(fn_80021B08(), &m_elements[i].m_collider);
@@ -791,7 +791,7 @@ extern "C" void fn_801123A4(void) {}
 
 namespace RegularRing {
 
-void Ring::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Ring::fn_80112350(UnkPlacement_800C9CD0 *owner) {
     new Ring(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -822,7 +822,7 @@ extern "C" const char *fn_801122A8(UnkLabelQuery_800CBC20 *cursor) {
 
 namespace RegularRing {
 
-RingState::RingState(RingElement *elements, int count) {
+RingState::RingState(UnkRingElement_801120DC *elements, int count) {
     __construct_array(m_bits, (void *)fn_80014E04, 0, sizeof(u32), 4);
     for (int i = 0; i < 4; i++) {
         fn_80014E10(&m_bits[i]);
@@ -834,7 +834,7 @@ RingState::RingState(RingElement *elements, int count) {
     }
 }
 
-void RingState::Apply(RingElement *elements, int count, bool ghost) {
+void RingState::fn_801120DC(UnkRingElement_801120DC *elements, int count, bool ghost) {
     for (int i = 0; i < count; i++) {
         if (fn_80014E34(&m_bits[i / 32], i % 32)) {
             elements[i].m_flags.Set(1);
@@ -858,6 +858,6 @@ static GadgetParamDesc lbl_80526AF4[] = {
 };
 
 GadgetClassDesc lbl_80526BE4 = {
-    "RING", fn_801123A8, fn_801123A4, RegularRing::Ring::Instantiate, 0, 0, 0x10, 1, 0, 10,
+    "RING", fn_801123A8, fn_801123A4, RegularRing::Ring::fn_80112350, 0, 0, 0x10, 1, 0, 10,
     lbl_80526AF4,
 };

@@ -63,7 +63,7 @@ AdjustLinerLocal::AdjustLinerLocal(const UnkCameraBlend_8000B2C0 &blend) : Camer
 
 AdjustLinerLocal::~AdjustLinerLocal() {}
 
-void AdjustLinerLocal::Start(const UnkCameraState_8000AA70 *from, CameraMode *mode) {
+void AdjustLinerLocal::vf_0x0C(const UnkCameraState_8000AA70 *from, CameraMode *mode) {
     UnkCameraState_80359164 *last = fn_801CFA4C(fn_80009548(), mode->field_0xA0);
     AssignVector(m_startOffset,
                  ((VectorSubtractFn)fn_8040CD74)(&m_from.m_eye, &last->m_targetPosition));
@@ -72,7 +72,7 @@ void AdjustLinerLocal::Start(const UnkCameraState_8000AA70 *from, CameraMode *mo
     fn_8040CE74(&m_startDirection);
 }
 
-void AdjustLinerLocal::UpdateEye(CameraMode *mode, float dt) {
+void AdjustLinerLocal::vf_0x10(CameraMode *mode, float dt) {
     float fov = m_eyeRate * (ModeFov(mode) - m_from.m_fov) + m_from.m_fov;
     const Vec3f *target = &mode->m_target;
     boost::shared_ptr<CharInfo> player(fn_800A8C54(fn_80074194(), mode->field_0xA0).lock());
@@ -104,10 +104,10 @@ void AdjustLinerLocal::UpdateEye(CameraMode *mode, float dt) {
     fn_8000A588(&m_state, &mode->m_eye, target, fov);
 }
 
-CameraAdjust *AdjustLinerLocal::Create(const UnkCameraBlend_8000B2C0 &blend) {
+CameraAdjust *AdjustLinerLocal::fn_801CF758(const UnkCameraBlend_8000B2C0 &blend) {
     return new AdjustLinerLocal(blend);
 }
 
-s32 AdjustLinerLocal::GetType() {
+s32 AdjustLinerLocal::vf_0x08() {
     return 2;
 }

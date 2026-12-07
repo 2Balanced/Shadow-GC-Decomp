@@ -116,7 +116,7 @@ boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 /* Returns the model manager, and the table or model a file keeps in it (behaviour inferred). */
 void *fn_800122D4(void);
 s32 fn_80012700(void *manager, int arg1, const char *fileName);
-/* Model table lookups (behaviour inferred): whether there is a model entry for id, the entry,
+/* UnkModel_801BAF44 table lookups (behaviour inferred): whether there is a model entry for id, the entry,
  * and the sound entry called name. */
 bool fn_80208BB8(UnkModelTable_80208888 *table, int id);
 boost::shared_ptr<GadgetBuilder::CrashInfoCtrl> fn_80208978(UnkModelTable_80208888 *table, int id);
@@ -198,25 +198,25 @@ class Stick : public Gadget {
   public:
     Stick(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Stick();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the stick under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80121AAC(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_80122094(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_80122008();
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_80121ECC(AttackCallbackParam &param);
     /* Spawns the break debris and plays the break sound of the model entry (name inferred). */
     void fn_80121D50();
     /* Switches the model to the entry's break part and plays its break motion and sound; false
      * when the entry has none (name inferred). */
     bool fn_80121B30();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5C90;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -233,13 +233,13 @@ class Stick : public Gadget {
 };
 SIZE_ASSERT(Stick, 0x88);
 
-const char *Stick::s_taskName = "Stick";
+const char *Stick::lbl_805E5C90 = "Stick";
 
 Stick::Stick(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_motionFlags);
-    m_name = s_taskName;
+    m_name = lbl_805E5C90;
     m_chara = fn_8015CB88(0x45, 4, "Stick");
-    LoadFromOwner(m_owner);
+    fn_80122094(m_owner);
     m_modelId = m_params.model;
     m_model = fn_8015F800(1, "STICK.BIN");
     m_table = (UnkModelTable_80208888 *)fn_80012700(fn_800122D4(), 1, "STICK.BIN");
@@ -274,17 +274,17 @@ Stick::Stick(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = boost::bind(&Stick::OnAttack, this, _1);
+            collision->m_attackCallback = boost::bind(&Stick::fn_80121ECC, this, _1);
         }
     }
-    RebuildTransform();
+    fn_80122008();
 }
 
 Stick::~Stick() {
     m_sound.fn_801D455C();
 }
 
-void Stick::Behave(float dt) {
+void Stick::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -378,14 +378,14 @@ void Stick::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80122008();
 }
 
-void Stick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Stick::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int model = m_params.model;
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_80122094(owner);
+    fn_80122008();
     if (m_model.get() != 0) {
         if (m_params.model != model) {
             m_model->fn_80161880();
@@ -403,7 +403,7 @@ void Stick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                 if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
                     collision->field_0x54 = 0;
                     collision->field_0x55 = 1;
-                    collision->m_attackCallback = boost::bind(&Stick::OnAttack, this, _1);
+                    collision->m_attackCallback = boost::bind(&Stick::fn_80121ECC, this, _1);
                 }
             }
         }
@@ -411,7 +411,7 @@ void Stick::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Stick::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Stick::fn_80122094(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -419,7 +419,7 @@ void Stick::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_timer = 0.0f;
 }
 
-void Stick::RebuildTransform() {
+void Stick::fn_80122008() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -432,7 +432,7 @@ void Stick::RebuildTransform() {
     }
 }
 
-void Stick::OnAttack(AttackCallbackParam &param) {
+void Stick::fn_80121ECC(AttackCallbackParam &param) {
     if (m_state == 1) {
         boost::weak_ptr<CharInfo> attacker;
         if (boost::shared_ptr<CharaColliAttack> attack = param.m_attacker.lock()) {
@@ -490,13 +490,13 @@ bool Stick::fn_80121B30() {
         m_model->fn_80161880();
         m_model->fn_80162804();
         fn_801629D8(m_model.get(), fn_802087A0(m_entry.get()), 0);
-        RebuildTransform();
+        fn_80122008();
         if (m_model->fn_80160BA0(fn_802087A0(m_entry.get()))) {
             m_model->fn_8015FF60();
             fn_80161AB8(m_model.get(), fn_80208784(m_entry.get()), m_chara,
                         fn_802087A0(m_entry.get()));
             fn_801609F8(m_model.get(), fn_802087A0(m_entry.get()));
-            RebuildTransform();
+            fn_80122008();
             m_state = 3;
         } else if (fn_80208784(m_entry.get()) != 0) {
             m_model->fn_80161F08(fn_80208784(m_entry.get()), m_chara);
@@ -524,7 +524,7 @@ extern "C" void fn_80121B04(void) {
 
 extern "C" void fn_80121B00(void) {}
 
-void Stick::Stick::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Stick::Stick::fn_80121AAC(UnkPlacement_800C9CD0 *owner) {
     new Stick(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -557,5 +557,5 @@ static GadgetParamDesc lbl_80527998[] = {
 };
 
 GadgetClassDesc lbl_80527A10 = {
-    "STICK", fn_80121B04, fn_80121B00, Stick::Stick::Instantiate, 0, 0, 0x12C, 1, 0, 10, lbl_80527998,
+    "STICK", fn_80121B04, fn_80121B00, Stick::Stick::fn_80121AAC, 0, 0, 0x12C, 1, 0, 10, lbl_80527998,
 };

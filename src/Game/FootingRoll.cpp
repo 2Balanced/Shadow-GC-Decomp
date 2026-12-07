@@ -43,7 +43,7 @@ void *fn_80020A20(void *segment, const Vec3f *start, const Vec3f *end);
 extern u32 lbl_805F06D8;
 /* Gives the character info a command handler unless it has one (behaviour inferred). */
 void fn_8015CF7C(GadgetCharInfo *charInfo);
-/* Model helpers (behaviour inferred, as in Door): load a model file, attach a character info to
+/* UnkModel_801BAF44 helpers (behaviour inferred, as in Door): load a model file, attach a character info to
  * the collision of variant index, fade the model to alpha and make it opaque again. */
 boost::shared_ptr<GadgetModelInfo> fn_8015F800(int arg0, const char *fileName);
 void fn_80161FC8(GadgetModelInfo *model, int index, const boost::weak_ptr<CharInfo> &info);
@@ -99,21 +99,21 @@ class FootingRoll : public Gadget {
   public:
     FootingRoll(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~FootingRoll();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the footing under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80261600(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id, and resets the motion. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80261010(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info, turned by the roll angle about the axis. */
-    void RebuildTransform();
+    void fn_80260EF0();
     /* The command unit's callback: fades the model. */
-    void OnCommand(CharCommand &command);
+    void fn_80260E88(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA678;
 
     /* Member names are inferred. */
     /* 0x30 */ FootingRollParams m_params;
@@ -130,17 +130,17 @@ class FootingRoll : public Gadget {
 };
 SIZE_ASSERT(FootingRoll, 0x88);
 
-const char *FootingRoll::s_taskName = "FootingRoll";
+const char *FootingRoll::lbl_805EA678 = "FootingRoll";
 
 FootingRoll::FootingRoll(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA678;
     m_chara = fn_8015CD90(0x6D, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&FootingRoll::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&FootingRoll::fn_80260E88, this, _1)));
+    fn_80261010(owner);
     m_model = fn_8015F800(1, "FOOTINGROLL.BIN");
     m_model->fn_80162A68(m_params.model, 1);
     fn_80161FC8(m_model.get(), m_params.model * 2, m_chara);
@@ -155,11 +155,11 @@ extern "C" void fn_80261658(void) {
 
 extern "C" void fn_80261654(void) {}
 
-void FootingRoll::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void FootingRoll::fn_80261600(UnkPlacement_800C9CD0 *owner) {
     new FootingRoll(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void FootingRoll::Behave(float dt) {
+void FootingRoll::vf_0x10(float dt) {
     if (m_state == 0) {
         u8 switchId = m_switchId;
         if (switchId == 0 || fn_8016904C(fn_800CB69C(), switchId) == 1) {
@@ -221,14 +221,14 @@ void FootingRoll::Behave(float dt) {
             }
             break;
         }
-        RebuildTransform();
+        fn_80260EF0();
     }
     m_model->fn_80162FB0(dt);
 }
 
-void FootingRoll::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FootingRoll::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     FootingRollParams old = m_params;
-    ReadPlacement(owner);
+    fn_80261010(owner);
     if (old.model != m_params.model) {
         m_model->fn_80162804();
         m_model->fn_80161880();
@@ -236,7 +236,7 @@ void FootingRoll::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         fn_80161FC8(m_model.get(), m_params.model * 2, m_chara);
         fn_80161FC8(m_model.get(), m_params.model * 2 + 1, m_chara);
     }
-    RebuildTransform();
+    fn_80260EF0();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 
@@ -272,7 +272,7 @@ void FootingRoll::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0((UnkDebugLine_80020A20 *)axisSegment, &color, 2.0f);
 }
 
-void FootingRoll::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void FootingRoll::fn_80261010(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -287,7 +287,7 @@ void FootingRoll::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_angle = 0.0f;
 }
 
-void FootingRoll::RebuildTransform() {
+void FootingRoll::fn_80260EF0() {
     Mtx34f matrix;
     Mtx34f placed;
 
@@ -314,7 +314,7 @@ void FootingRoll::RebuildTransform() {
     m_model->fn_801633DC(&placed);
 }
 
-void FootingRoll::OnCommand(CharCommand &command) {
+void FootingRoll::fn_80260E88(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17: /* SetTransparentCommand */
         if (static_cast<SetTransparentCommand &>(command).m_alpha < 1.0f) {
@@ -342,6 +342,6 @@ static GadgetParamDesc lbl_8054BA6C[] = {
 };
 
 GadgetClassDesc lbl_8054BC24 = {
-    "FootingRoll", fn_80261658, fn_80261654, FootingRoll::Instantiate, 0, 0, 0x189F, 1, 0, 10,
+    "FootingRoll", fn_80261658, fn_80261654, FootingRoll::fn_80261600, 0, 0, 0x189F, 1, 0, 10,
     lbl_8054BA6C,
 };

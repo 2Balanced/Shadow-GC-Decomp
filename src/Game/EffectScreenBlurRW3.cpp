@@ -137,9 +137,9 @@ class UnkScreenBlur_8042DA00 {
             m_raster = 0;
         }
     }
-    void Draw();
-    void Capture();
-    UnkScreenBlurParam_8042D974 GetParam() const;
+    void fn_8042D204();
+    void fn_8042D7E8();
+    UnkScreenBlurParam_8042D974 fn_8042D974() const;
     void SetParam(const UnkScreenBlurParam_8042D974 &param);
     void SetParam(const UnkScreenBlurParam_8042D974 *param);
 
@@ -183,13 +183,13 @@ void fn_8042E148(EffectManagerRW3 *manager) {
 
 void fn_8042E11C(EffectManagerRW3 *manager) {
     if (View(manager)->blur) {
-        View(manager)->blur->Draw();
+        View(manager)->blur->fn_8042D204();
     }
 }
 
 void fn_8042E0F0(EffectManagerRW3 *manager) {
     if (View(manager)->blur) {
-        View(manager)->blur->Capture();
+        View(manager)->blur->fn_8042D7E8();
     }
 }
 
@@ -207,7 +207,7 @@ void fn_8042E098(EffectManagerRW3 *manager, const UnkScreenBlurParam_8042D974 &p
 
 UnkScreenBlurParam_8042D974 fn_8042E034(EffectManagerRW3 *manager) {
     if (View(manager)->blur) {
-        return View(manager)->blur->GetParam();
+        return View(manager)->blur->fn_8042D974();
     }
     UnkScreenBlurParam_8042D974 param;
     return param;
@@ -310,12 +310,12 @@ void UnkScreenBlur_8042DA00::SetParam(const UnkScreenBlurParam_8042D974 &param) 
 }
 
 #pragma scheduling off
-UnkScreenBlurParam_8042D974 UnkScreenBlur_8042DA00::GetParam() const {
+UnkScreenBlurParam_8042D974 UnkScreenBlur_8042DA00::fn_8042D974() const {
     return m_param;
 }
 #pragma scheduling reset
 
-void UnkScreenBlur_8042DA00::Capture() {
+void UnkScreenBlur_8042DA00::fn_8042D7E8() {
     m_captured = 0;
     if (!m_param.enabled) {
         return;
@@ -356,7 +356,7 @@ void UnkScreenBlur_8042DA00::Capture() {
  * height first 6) gives the rest. Earlier shapes (waves 41 to 43, 51 rows or more): copy
  * propagation off, the frame buffer's size read elsewhere or as u32, int copies of the offsets,
  * the pairs member by member or v before u, and the optimizer pragmas around Draw. */
-void UnkScreenBlur_8042DA00::Draw() {
+void UnkScreenBlur_8042DA00::fn_8042D204() {
     if (!m_param.enabled) {
         return;
     }

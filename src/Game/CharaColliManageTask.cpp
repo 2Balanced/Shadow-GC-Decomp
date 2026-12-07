@@ -25,14 +25,14 @@ class CharaColliManageTask : public Task {
     virtual ~CharaColliManageTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E4D80;
 };
 SIZE_ASSERT(CharaColliManageTask, 0x28);
 
-const char *CharaColliManageTask::s_taskName = "CharaColliManageTask";
+const char *CharaColliManageTask::lbl_805E4D80 = "CharaColliManageTask";
 
 CharaColliManageTask::CharaColliManageTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E4D80;
     fn_801DDDD4();
 }
 

@@ -13,18 +13,18 @@ namespace Desire {
  * class name unknown, no RTTI; its code is in Game/BossDesireManager.cpp). It holds the boss's
  * desires, raises them every frame and starts the behaviour of the desire that became full.
  * Member names are inferred. */
-class DesireManager {
+class UnkDesireManager_803370C8 {
   public:
     struct Impl;
 
-    DesireManager();
-    ~DesireManager();
+    UnkDesireManager_803370C8();
+    ~UnkDesireManager_803370C8();
     /* Makes room for count desires. */
-    void Init(int count);
-    void Set(int index, const boost::shared_ptr<DesireBase> &desire);
+    void fn_8033735C(int count);
+    void fn_80337328(int index, const boost::shared_ptr<DesireBase> &desire);
     /* Flag bit 0 stops the desires from growing, bit 1 from being chosen. */
     void fn_80337300(int bit, bool on);
-    void Tick(float dt);
+    void fn_803370C8(float dt);
 
     /* 0x0 */ boost::scoped_ptr<Impl> m_impl;
 };

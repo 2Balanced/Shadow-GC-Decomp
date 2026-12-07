@@ -200,14 +200,14 @@ void *__dt__Q412SonicteamUSA6System5Range13RangeTriangleFv(void *triangle, short
 
 /* A contact as the results hold it (UnkColliHit_8002686C): pooled, with the contact of
  * Game/RangeBase.h. */
-struct UnkColliHit {
-    /* 0x00 */ UnkColliHit *m_prev;
-    /* 0x04 */ UnkColliHit *m_next;
+struct UnkColliHit_8001FBD8 {
+    /* 0x00 */ UnkColliHit_8001FBD8 *m_prev;
+    /* 0x04 */ UnkColliHit_8001FBD8 *m_next;
     /* 0x08 */ u8 m_unpooled;
     /* 0x0C */ UnkColliContact_8001FF00 m_contact;
     /* 0x44 */ float field_0x44;
 };
-SIZE_ASSERT(UnkColliHit, 0x48);
+SIZE_ASSERT(UnkColliHit_8001FBD8, 0x48);
 
 namespace SonicteamUSA {
 namespace System {
@@ -221,13 +221,13 @@ class CollisionResult {
      * when it orders the saved registers (see fn_800201D4). */
     static void *operator new(size_t size);
 
-    CollisionResult(RangeBase *shape, UnkColliHit *hit, s32 arg);
+    CollisionResult(RangeBase *shape, UnkColliHit_8001FBD8 *hit, s32 arg);
 
     /* 0x00 */ boost::weak_ptr<CharaColliBase> m_owner;
     /* 0x08 */ s32 field_0x8;
     /* 0x0C */ RangeBase *m_shape;
     /* 0x10 */ CollisionResult *m_next;
-    /* 0x14 */ UnkColliHit *m_hit;
+    /* 0x14 */ UnkColliHit_8001FBD8 *m_hit;
     /* 0x18 */ u8 field_0x18[0x24 - 0x18];
 };
 
@@ -281,7 +281,7 @@ void fn_800268B0(void *pool, CollisionResultList **list);
 /* A result's deleting destructor. */
 void fn_800265A4(CollisionResult *result, int flags);
 /* A contact's constructor from a shape and contact, and from those and a squared length. */
-UnkColliHit *fn_800267B0(UnkColliHit *hit, RangeBase *shape, const UnkColliContact_8001FF00 *contact,
+UnkColliHit_8001FBD8 *fn_800267B0(UnkColliHit_8001FBD8 *hit, RangeBase *shape, const UnkColliContact_8001FF00 *contact,
                          float length2);
 /* The contact pool's element destructor. */
 void *fn_800266DC(void *hit, short flags);
@@ -413,8 +413,8 @@ inline UnkPool<RangeTriangle> &TrianglePoolObject() {
     return s_pool;
 }
 
-inline UnkPool<UnkColliHit> &HitPoolObject() {
-    static UnkPool<UnkColliHit> s_pool;
+inline UnkPool<UnkColliHit_8001FBD8> &HitPoolObject() {
+    static UnkPool<UnkColliHit_8001FBD8> s_pool;
     return s_pool;
 }
 
@@ -427,7 +427,7 @@ void *lbl_805EE078;
 void *lbl_805EE07C;
 UnkPool<RangeTriangle> *lbl_805EE080;
 /* The contact pool's instance (Game/UnkPathManager_8001B494.cpp). */
-extern UnkPool<UnkColliHit> *lbl_805EE034;
+extern UnkPool<UnkColliHit_8001FBD8> *lbl_805EE034;
 
 /* The attack collider the queries pass to the collider manager (Game/CharaColliBaseCharInfo.cpp). */
 extern boost::shared_ptr<CharaColliAttack> lbl_805EE6A0;
@@ -522,15 +522,15 @@ extern "C" void *__nw__20UnkColliHit_8002686CFUl(u32 size);
     }
 
 #define NEW_HIT(var, shape, contact)                                                                            \
-    var = static_cast<UnkColliHit *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                                       \
+    var = static_cast<UnkColliHit_8001FBD8 *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                                       \
     if (var != 0) {                                                                                            \
-        var = reinterpret_cast<UnkColliHit *>(                                                                 \
+        var = reinterpret_cast<UnkColliHit_8001FBD8 *>(                                                                 \
             __ct__20UnkColliHit_8002686CFPQ412SonicteamUSA6System5Range9RangeBasePC24UnkColliContact_8001FF00(reinterpret_cast<UnkColliHit_8002686C *>(var), shape, contact));                       \
     }
 
 #define NEW_MOVING_HIT(var, shape, contact, length2)                                                            \
     {                                                                                                          \
-        UnkColliHit *hit_ = static_cast<UnkColliHit *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                     \
+        UnkColliHit_8001FBD8 *hit_ = static_cast<UnkColliHit_8001FBD8 *>(__nw__20UnkColliHit_8002686CFUl(0x48));                                     \
         if (hit_ != 0) {                                                                                       \
             hit_ = fn_800267B0(hit_, shape, contact, length2);                                                 \
         }                                                                                                      \
@@ -550,21 +550,21 @@ extern "C" {
 UnkResultIter *fn_8001EDFC(UnkResultIter *it, CollisionResult *node);
 CollisionResult *fn_8001EDEC(CollisionResultList *list);
 CollisionResult *fn_8001EE04(CollisionResultList *list);
-s32 fn_8001EDF4(UnkColliHit *hit);
-s32 fn_8001E9F0(UnkColliHit *hit);
+s32 fn_8001EDF4(UnkColliHit_8001FBD8 *hit);
+s32 fn_8001E9F0(UnkColliHit_8001FBD8 *hit);
 float fn_8001E9E8(UnkColliContact_8001FF00 *contact);
-const Vec3f *fn_8001E9C4(UnkColliHit *hit);
-const Vec3f *fn_8001E9BC(UnkColliHit *hit);
+const Vec3f *fn_8001E9C4(UnkColliHit_8001FBD8 *hit);
+const Vec3f *fn_8001E9BC(UnkColliHit_8001FBD8 *hit);
 CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *world, Vec3f *center, Vec3f *move,
                                  s32 arg4, s32 arg5, CharaColliBase::Filter filter, u32 arg,
                                  CollisionResultList *list, bool arg9, float radius);
 void *fn_8001FADC(u32 size);
 void *fn_8001FB68(void);
 void *__nw__20UnkColliHit_8002686CFUl(u32 size);
-UnkPool<UnkColliHit> *fn_8001FD38(void);
-UnkPool<UnkColliHit> *fn_8001FD6C(void);
-void *fn_8001FE54(UnkPool<UnkColliHit> *pool, short flags);
-UnkColliHit *fn_8001FEB8(UnkColliHit *hit);
+UnkPool<UnkColliHit_8001FBD8> *fn_8001FD38(void);
+UnkPool<UnkColliHit_8001FBD8> *fn_8001FD6C(void);
+void *fn_8001FE54(UnkPool<UnkColliHit_8001FBD8> *pool, short flags);
+UnkColliHit_8001FBD8 *fn_8001FEB8(UnkColliHit_8001FBD8 *hit);
 UnkColliContact_8001FF00 *fn_8001FF1C(UnkColliContact_8001FF00 *contact, const Vec3f *position, float distance,
                                       float depth, const Vec3f *normal, s32 type, s32 index, s32 arg7,
                                       const Vec3f *other);
@@ -837,7 +837,7 @@ extern "C" CollisionResult *fn_80021678(CollisionQuery *query, RpWorld *world, c
     fn_8001FF1C(&contact, &(const Vec3f &)ret::fn_800169F8(&point), length * nearest, length * nearest,
                 triangle->fn_80035E2C(), 0, -1, 1,
                 &(const Vec3f &)Vec3f(0.0f, 0.0f, 0.0f));
-    UnkColliHit *hit;
+    UnkColliHit_8001FBD8 *hit;
     NEW_HIT(hit, triangle, &contact)
     CollisionResult *result = new CollisionResult(triangle, hit, 0);
     if (outDistance != 0) {
@@ -1151,20 +1151,20 @@ extern "C" void fn_800201D4(CollisionQuery *query, RpIntersection *intersection,
         UnkColliContact_8001FF00 contact;
         fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, &lbl_80570C00, type,
                     index, 1, shape->fn_80035E2C());
-        UnkColliHit *hit;
+        UnkColliHit_8001FBD8 *hit;
         NEW_HIT(hit, shape, &contact)
         result = new CollisionResult(shape, hit, 0);
     } else {
         UnkColliContact_8001FF00 contact;
         fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, shape->fn_80035E2C(),
                     type, index, 1, &(const Vec3f &)Vec3f(0.0f, 0.0f, 0.0f));
-        UnkColliHit *hit;
+        UnkColliHit_8001FBD8 *hit;
         NEW_HIT(hit, shape, &contact)
         result = new CollisionResult(shape, hit, 0);
     }
     if (distance < 0.0f && lbl_805EE048 != 0) {
         if (type == 0) {
-            UnkColliHit *hit = result->m_hit;
+            UnkColliHit_8001FBD8 *hit = result->m_hit;
             hit->m_contact.m_distance = distance * intersection->t.sphere.radius;
             hit->m_contact.field_0x10 = (distance - 1.0f) * intersection->t.sphere.radius;
             fn_80026D8C(lbl_805EE048, result);
@@ -1290,7 +1290,7 @@ extern "C" void fn_8001FF00(UnkColliContact_8001FF00 *contact) {
 }
 
 /* The pooled contact's constructor. */
-extern "C" UnkColliHit *fn_8001FEB8(UnkColliHit *hit) {
+extern "C" UnkColliHit_8001FBD8 *fn_8001FEB8(UnkColliHit_8001FBD8 *hit) {
     hit->m_prev = 0;
     hit->m_next = 0;
     fn_8001FF00(&hit->m_contact);
@@ -1299,7 +1299,7 @@ extern "C" UnkColliHit *fn_8001FEB8(UnkColliHit *hit) {
 }
 
 /* The contact pool's destructor. */
-extern "C" void *fn_8001FE54(UnkPool<UnkColliHit> *pool, short flags) {
+extern "C" void *fn_8001FE54(UnkPool<UnkColliHit_8001FBD8> *pool, short flags) {
     if (pool != 0) {
         if (pool->m_array != 0) {
             __destroy_new_array(pool->m_array, (void *)fn_800266DC);
@@ -1313,9 +1313,9 @@ extern "C" void *fn_8001FE54(UnkPool<UnkColliHit> *pool, short flags) {
 }
 
 /* The contact pool (a function-local static). */
-extern "C" UnkPool<UnkColliHit> *fn_8001FD6C(void) {
+extern "C" UnkPool<UnkColliHit_8001FBD8> *fn_8001FD6C(void) {
     if (!lbl_805EE061) {
-        UnkColliHit *array = static_cast<UnkColliHit *>(
+        UnkColliHit_8001FBD8 *array = static_cast<UnkColliHit_8001FBD8 *>(
             __construct_new_array(__nwa__FUl(0x910), (void *)fn_8001FEB8, (void *)fn_800266DC, 0x48, 0x20));
         HitPoolObject().m_array = array;
         if (array == 0) {
@@ -1332,7 +1332,7 @@ extern "C" UnkPool<UnkColliHit> *fn_8001FD6C(void) {
     return &HitPoolObject();
 }
 
-extern "C" UnkPool<UnkColliHit> *fn_8001FD38(void) {
+extern "C" UnkPool<UnkColliHit_8001FBD8> *fn_8001FD38(void) {
     if (lbl_805EE034 == 0) {
         lbl_805EE034 = fn_8001FD6C();
     }
@@ -1344,7 +1344,7 @@ extern "C" void *__nw__20UnkColliHit_8002686CFUl(u32 size) {
     return PoolNew(fn_8001FD38(), size);
 }
 
-CollisionResult::CollisionResult(RangeBase *shape, UnkColliHit *hit, s32 arg)
+CollisionResult::CollisionResult(RangeBase *shape, UnkColliHit_8001FBD8 *hit, s32 arg)
     : field_0x8(arg), m_shape(shape), m_next(0), m_hit(hit) {}
 
 /* The list pool (a function-local static). */
@@ -1629,7 +1629,7 @@ extern "C" CollisionResultList *fn_8001EE0C(CollisionQuery *query, RpWorld *worl
                     inside = 1;
                 }
                 RangeTriangle *shape = NewTriangle(&ct, material);
-                UnkColliHit *contactHit;
+                UnkColliHit_8001FBD8 *contactHit;
                 if (type == 1 || type == 2) {
                     ColliVector at(ret::fn_800169F8(&point));
                     Vec3f to(center->x + move->x, center->y + move->y, center->z + move->z);
@@ -1680,7 +1680,7 @@ extern "C" UnkResultIter *fn_8001EDFC(UnkResultIter *it, CollisionResult *node) 
     return it;
 }
 
-extern "C" s32 fn_8001EDF4(UnkColliHit *hit) {
+extern "C" s32 fn_8001EDF4(UnkColliHit_8001FBD8 *hit) {
     return hit->m_contact.field_0x30;
 }
 
@@ -1701,7 +1701,7 @@ extern "C" void fn_8001E9F8(CollisionResultList *list) {
         while (it.m_node != fn_8001EDEC(list)) {
             current = it;
             fn_80027374(&it, 0);
-            UnkColliHit *hit;
+            UnkColliHit_8001FBD8 *hit;
             RangeBase *shape;
             shape = current.m_node->m_shape;
             hit = current.m_node->m_hit;
@@ -1714,7 +1714,7 @@ extern "C" void fn_8001E9F8(CollisionResultList *list) {
             }
             for (other = it; other.m_node != fn_8001EDEC(list); fn_80027374(&other, 0)) {
                 RangeBase *face = other.m_node->m_shape;
-                UnkColliHit *faceHit = other.m_node->m_hit;
+                UnkColliHit_8001FBD8 *faceHit = other.m_node->m_hit;
                 if (face == 0 || face->m_priority != -1 || fn_8001E9F0(faceHit) != 0) {
                     continue;
                 }
@@ -1764,7 +1764,7 @@ extern "C" void fn_8001E9F8(CollisionResultList *list) {
 }
 
 /* A pooled contact's type, its contact's depth, normal and position. */
-extern "C" s32 fn_8001E9F0(UnkColliHit *hit) {
+extern "C" s32 fn_8001E9F0(UnkColliHit_8001FBD8 *hit) {
     return hit->m_contact.field_0x2C;
 }
 
@@ -1772,7 +1772,7 @@ extern "C" float fn_8001E9E8(UnkColliContact_8001FF00 *contact) {
     return contact->field_0x10;
 }
 
-extern "C" const Vec3f *fn_8001E9C4(UnkColliHit *hit) {
+extern "C" const Vec3f *fn_8001E9C4(UnkColliHit_8001FBD8 *hit) {
     s32 type = hit->m_contact.field_0x2C;
     if (type == 1 || type == 2) {
         return reinterpret_cast<const Vec3f *>(&hit->m_contact.field_0x20);
@@ -1780,12 +1780,12 @@ extern "C" const Vec3f *fn_8001E9C4(UnkColliHit *hit) {
     return reinterpret_cast<const Vec3f *>(&hit->m_contact.m_normal);
 }
 
-extern "C" const Vec3f *fn_8001E9BC(UnkColliHit *hit) {
+extern "C" const Vec3f *fn_8001E9BC(UnkColliHit_8001FBD8 *hit) {
     return reinterpret_cast<const Vec3f *>(&hit->m_contact.m_position);
 }
 
 /* The push out of a contact for a sphere of the given radius at position. */
-extern "C" Vec3f fn_8001E858(CollisionQuery *query, UnkColliHit *hit, const Vec3f *position, float radius) {
+extern "C" Vec3f fn_8001E858(CollisionQuery *query, UnkColliHit_8001FBD8 *hit, const Vec3f *position, float radius) {
     UnkColliContact_8001FF00 *contact = &hit->m_contact;
     switch (fn_8001E9F0(hit)) {
     case 0:

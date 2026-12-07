@@ -30,7 +30,7 @@ class CancelBehaviorCommand : public PlayerCommand {
     CancelBehaviorCommand(int arg) : PlayerCommand(Id(), arg) {}
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~CancelBehaviorCommand();
 #endif
@@ -42,7 +42,7 @@ class StartActionCommand : public PlayerCommand {
     StartActionCommand(int arg);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h). */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 };
 
@@ -51,7 +51,7 @@ class PressGroundCommand : public PlayerCommand {
     PressGroundCommand(int arg);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     virtual ~PressGroundCommand();
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 };
 
@@ -68,7 +68,7 @@ class TouchHangCommand : public PlayerCommand {
           m_rotation(rotation), field_0x24(arg3) {}
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~TouchHangCommand();
 #endif
@@ -90,7 +90,7 @@ class TouchLineCommand : public PlayerCommand {
         : PlayerCommand(0x111, arg), m_target(target), m_line(line) {}
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~TouchLineCommand();
 #endif
@@ -126,7 +126,7 @@ class StartExternalControlCommand : public PlayerCommand {
           field_0x20(reinterpret_cast<u32>(rotation)), field_0x24(arg0) {}
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~StartExternalControlCommand();
 #endif
@@ -156,7 +156,7 @@ class SetMotionCommand : public PlayerCommand {
 #endif
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h). */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* 0x14 */ s32 m_motion;
@@ -193,7 +193,7 @@ class AddWeaponCommand : public PlayerCommand {
     AddWeaponCommand(s32 type, s32 ammo, int arg) : PlayerCommand(Id(), arg), m_type(type), m_ammo(ammo) {}
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~AddWeaponCommand();
 #endif
@@ -224,7 +224,7 @@ class StreamCommand : public PlayerCommand {
     StreamCommand(bool on, int arg1);
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h). */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #endif
 
     /* 0x14 */ s32 m_on; /* signed: Player::Behavior::LineHang compares it with cmpwi */
@@ -251,7 +251,7 @@ class HomingJumpCommand : public PlayerCommand {
     }
 #ifdef CHARCOMMAND_PLAYER_COMMANDS
     /* Game/PlayerCommands.cpp (see Game/CharCommand.h); the destructor is implicit there. */
-    virtual void Reject(const boost::weak_ptr<CharInfo> &receiver);
+    virtual void vf_0x0C(const boost::weak_ptr<CharInfo> &receiver);
 #else
     virtual ~HomingJumpCommand();
 #endif

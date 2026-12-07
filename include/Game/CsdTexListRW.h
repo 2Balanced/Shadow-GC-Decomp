@@ -12,10 +12,10 @@ namespace Chao {
 namespace CSD {
 
 /* The rasters of a texture dictionary's textures, by index (names inferred). */
-class CRasterArray {
+class UnkCRasterArray_80363A60 {
   public:
-    CRasterArray(RwTexDictionary *dict);
-    ~CRasterArray();
+    UnkCRasterArray_80363A60(RwTexDictionary *dict);
+    ~UnkCRasterArray_80363A60();
 
     RwRaster *Get(s32 index) {
         if (index < m_count && m_count != 0) {
@@ -34,10 +34,10 @@ class CRasterArray {
 
 /* The texture list of the RenderWare build: a texture dictionary read from a texture list chunk
  * (type '.RWT'; names inferred). */
-class CTexListRW : public CTexList {
+class UnkCTexListRW_80363370 : public CTexList {
   public:
-    CTexListRW() : m_dictionary(0), m_rasters(0) {}
-    virtual ~CTexListRW();
+    UnkCTexListRW_80363370() : m_dictionary(0), m_rasters(0) {}
+    virtual ~UnkCTexListRW_80363370();
     virtual u32 GetType();
     virtual RCPtr<CTexList> Create();
     virtual s32 Load(const void *data, u32 size);
@@ -46,7 +46,7 @@ class CTexListRW : public CTexList {
     virtual void SetWrap(s32 s, s32 t, const void *state, s32 count);
 
     /* 0x8 */ RwTexDictionary *m_dictionary;
-    /* 0xC */ CRasterArray *m_rasters;
+    /* 0xC */ UnkCRasterArray_80363A60 *m_rasters;
 };
 
 } // namespace CSD

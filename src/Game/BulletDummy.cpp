@@ -4,13 +4,13 @@
 #include "Game/WeaponBullet.h"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 
 /* A bullet type's record (struct name unknown; see BulletLaser.cpp). */
 struct UnkBulletType_80546018 {
     /* 0x00 */ void (*initialize)(void);
     /* 0x04 */ void (*finalize)(void);
-    /* 0x08 */ void (*create)(const ShotInfo &info);
+    /* 0x08 */ void (*create)(const UnkShotInfo_80051D10 &info);
     /* 0x0C */ u32 field_0xC;
     /* 0x10 */ float m_reach;
 };

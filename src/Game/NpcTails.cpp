@@ -59,7 +59,7 @@ namespace Npc {
 namespace SonicType {
 class SonicTypeExecuter {
   public:
-    static SonicTypeExecuter *Create(Task *parent, const shared_ptr<Npc> &npc);
+    static SonicTypeExecuter *fn_80072030(Task *parent, const shared_ptr<Npc> &npc);
 };
 } // namespace SonicType
 
@@ -67,7 +67,7 @@ class SonicTypeExecuter {
 namespace Tails {
 class MotionImpl {
   public:
-    static Task *Create(Task *parent, const shared_ptr<Npc> &npc);
+    static Task *fn_80212E0C(Task *parent, const shared_ptr<Npc> &npc);
 };
 } // namespace Tails
 
@@ -119,10 +119,10 @@ inline float Value(float value) {
 }
 
 /* The NPC's name, which is also its root task's (name inferred). */
-static const char s_name[] = "Tails";
+static const char lbl_805F6B28[] = "Tails";
 
 /* The range the constructor sets (name inferred). */
-static const float s_range = Value(5.0f);
+static const float lbl_805EFD00 = Value(5.0f);
 
 /* Sets the NPC's range at 0x274 and passes it on (meaning inferred; the value stays in the
  * argument register for both). */
@@ -142,19 +142,19 @@ class NpcTails : public Npc {
     virtual void vf_0x30();
 
     /* Makes Tails. */
-    static shared_ptr<Npc> Create();
+    static shared_ptr<Npc> fn_80212AEC();
 };
 SIZE_ASSERT(NpcTails, 0x294);
 
-shared_ptr<Npc> NpcTails::Create() {
+shared_ptr<Npc> NpcTails::fn_80212AEC() {
     shared_ptr<Npc> npc = shared_ptr<Npc>(new NpcTails);
     npc->m_self = npc;
     npc->vf_0x30();
     return npc;
 }
 
-NpcTails::NpcTails() : Npc(2, 2, s_name, 2) {
-    fn_80168798(this, s_range);
+NpcTails::NpcTails() : Npc(2, 2, lbl_805F6B28, 2) {
+    fn_80168798(this, lbl_805EFD00);
 }
 
 NpcTails::~NpcTails() {}
@@ -163,14 +163,14 @@ void NpcTails::vf_0x30() {
     shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(m_self.lock());
     m_layerTask = fn_80075E30(fn_801EB304(fn_8001C4F8(), 7), npc);
     m_rootTask = new Task(fn_801EB304(fn_8001C4F8(), 13));
-    m_rootTask->m_name = s_name;
+    m_rootTask->m_name = lbl_805F6B28;
     fn_800B8310(m_layerTask, m_self);
     PlayerBase::vf_0x30();
     m_target = new NpcTarget(npc);
     new Controller(m_layerTask, npc);
     fn_80094088(m_rootTask, npc);
-    SonicType::SonicTypeExecuter::Create(m_rootTask, npc);
-    MotionImpl::Create(m_rootTask, npc);
+    SonicType::SonicTypeExecuter::fn_80072030(m_rootTask, npc);
+    MotionImpl::fn_80212E0C(m_rootTask, npc);
     new Attack(m_rootTask, npc);
     new Effect(m_rootTask, npc);
     fn_802DB7F0(m_rootTask, npc);
@@ -189,7 +189,7 @@ using Player::Npc::Tails::NpcTails;
 
 /* Creates Tails, registers it with the NPCs and starts its control 2 (name inferred). */
 extern "C" weak_ptr<CharInfo> fn_8021262C(void) {
-    shared_ptr<Npc> npc = NpcTails::Create();
+    shared_ptr<Npc> npc = NpcTails::fn_80212AEC();
     if (npc) {
         fn_80074D94(fn_8006F754(), npc);
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));

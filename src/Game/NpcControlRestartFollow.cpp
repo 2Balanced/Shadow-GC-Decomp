@@ -46,18 +46,18 @@ using SonicteamUSA::System::CharaColli::CharaColliBaseCharInfo;
 
 namespace Mission {
 
-/* MissionManager (class name from its constructor's symbol; see Game/Mission.cpp): the current
+/* UnkMissionManager_8016D89C (class name from its constructor's symbol; see Game/Mission.cpp): the current
  * player at 0x20. */
-class MissionManager {
+class UnkMissionManager_8016D89C {
   public:
-    MissionManager();
-    ~MissionManager();
+    UnkMissionManager_8016D89C();
+    ~UnkMissionManager_8016D89C();
 
     /* 0x00 */ u8 field_0x0[0x20];
     /* 0x20 */ s32 m_currentPlayer;
     /* 0x24 */ u8 field_0x24[0x44 - 0x24];
 };
-SIZE_ASSERT(MissionManager, 0x44);
+SIZE_ASSERT(UnkMissionManager_8016D89C, 0x44);
 
 } // namespace Mission
 
@@ -110,7 +110,7 @@ weak_ptr<CharInfo> fn_800586EC(CharaColliBaseCharInfo *collider);
 /* The mission manager, made on first use (other units call it by its address). */
 /* Returns x (an inline call, so that the accessor below is not inlined itself; deferred inlining
  * is one level deep). */
-inline Mission::MissionManager *ManagerRef(Mission::MissionManager *manager) {
+inline Mission::UnkMissionManager_8016D89C *ManagerRef(Mission::UnkMissionManager_8016D89C *manager) {
     return manager;
 }
 
@@ -121,12 +121,12 @@ template <class T> struct Instance {
 
 template <class T> T *Instance<T>::s_instance;
 
-extern "C" inline Mission::MissionManager *fn_8006D6A8(void) {
-    if (Instance<Mission::MissionManager>::s_instance == 0) {
-        static Mission::MissionManager s_manager;
-        Instance<Mission::MissionManager>::s_instance = ManagerRef(&s_manager);
+extern "C" inline Mission::UnkMissionManager_8016D89C *fn_8006D6A8(void) {
+    if (Instance<Mission::UnkMissionManager_8016D89C>::s_instance == 0) {
+        static Mission::UnkMissionManager_8016D89C s_manager;
+        Instance<Mission::UnkMissionManager_8016D89C>::s_instance = ManagerRef(&s_manager);
     }
-    return Instance<Mission::MissionManager>::s_instance;
+    return Instance<Mission::UnkMissionManager_8016D89C>::s_instance;
 }
 
 /* The player members the control reads (names inferred). */
@@ -150,13 +150,13 @@ class NpcRestartFollow : public ControlBase {
     virtual void vf_0x14(float dt);
 
     /* Puts the NPC back to following (control 2) after placing it. */
-    void Restart();
+    void fn_8006D2B0();
     /* Gives up and switches the NPC back to control 2. */
     void fn_8006D360();
     /* A free point on the ground near leader (false: none). */
     bool fn_8006D3B4(const shared_ptr<PlayerBase> &leader, Vec3f *point);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3EA0;
 
     /* 0x14 */ shared_ptr<Npc> m_npc;
 };
@@ -165,7 +165,7 @@ SIZE_ASSERT(NpcRestartFollow, 0x1C);
 } // namespace
 
 /* Whether a line check stops at collision: not at players' or their partners' (name inferred). */
-static bool IsBlocking(const UnkCollision_80021E24 *collision) {
+static bool fn_8006DC80(const UnkCollision_80021E24 *collision) {
     if (collision->m_flags & 0x40000) {
         return false;
     }
@@ -233,10 +233,10 @@ namespace {
 
 /* Defined here, after GetFollowPoint: the game has the name's string behind that function's table
  * of offsets in .rodata. */
-const char *NpcRestartFollow::s_taskName = "NpcRestartFollow";
+const char *NpcRestartFollow::lbl_805E3EA0 = "NpcRestartFollow";
 
 NpcRestartFollow::NpcRestartFollow(const shared_ptr<PlayerBase> &player)
-    : ControlBase(player, s_taskName, 4) {
+    : ControlBase(player, lbl_805E3EA0, 4) {
     m_npc = boost::dynamic_pointer_cast<Npc>(m_player);
 }
 
@@ -270,7 +270,7 @@ void NpcRestartFollow::vf_0x14(float dt) {
         if (fn_8006D3B4(leader, &point)) {
             fn_800B8000(m_player.get()->m_self, point, leader.get()->m_rotation);
             fn_800091D0(&Fields(m_npc.get())->m_ground, &Fields(leader.get())->m_ground);
-            Restart();
+            fn_8006D2B0();
         }
     }
 }
@@ -294,7 +294,7 @@ bool NpcRestartFollow::fn_8006D3B4(const shared_ptr<PlayerBase> &leader, Vec3f *
         if (ground.m_visible) {
             UnkSegment_80020A20 segment;
             fn_80020A20(&segment, &leader.get()->m_position, &candidate);
-            void *hits = fn_80021E24(fn_80020D40(), &segment, 3, 2, IsBlocking, 0);
+            void *hits = fn_80021E24(fn_80020D40(), &segment, 3, 2, fn_8006DC80, 0);
             if (hits) {
                 fn_800265A4(hits, 1);
             } else {
@@ -311,7 +311,7 @@ void NpcRestartFollow::fn_8006D360() {
     fn_8009EBA4(m_npc.get()->m_task, &Player::Control::InitializeArgs(2));
 }
 
-void NpcRestartFollow::Restart() {
+void NpcRestartFollow::fn_8006D2B0() {
     fn_8007393C(m_npc.get());
     fn_8009EBA4(m_npc.get()->m_task, &Player::Control::InitializeArgs(2));
 }

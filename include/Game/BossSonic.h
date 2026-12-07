@@ -53,11 +53,11 @@ struct BossSonicFlags {
  * in Game/BossSonicWork.cpp). While a sub control (SubControlJump) runs, requests are refused.
  * Modes: 1 move, 2 the move desire's, 3 jump, 4 counter attack, 5 dodge (inferred from the
  * desires and ControlAI). */
-struct BossSonicMode {
-    BossSonicMode() : m_locked(0), m_mode(1), m_next(0) {}
-    void Apply();
-    bool HasRequest();
-    void Request(int mode);
+struct UnkBossSonicMode_8033A8B8 {
+    UnkBossSonicMode_8033A8B8() : m_locked(0), m_mode(1), m_next(0) {}
+    void fn_8033A8B8();
+    bool fn_8033A8CC();
+    void fn_8033A8DC(int mode);
     void Lock() {
         m_locked = 1;
     }
@@ -76,7 +76,7 @@ struct BossSonicMode {
     /* 0x4 */ s32 m_mode;
     /* 0x8 */ s32 m_next; /* 0: none */
 };
-SIZE_ASSERT(BossSonicMode, 0xC);
+SIZE_ASSERT(UnkBossSonicMode_8033A8B8, 0xC);
 
 /* The AI's tuning of a stage (struct name unknown; three tables at 0x80558710, 0x805587F4 and
  * 0x805588D8, picked by the stage number). Only the members the AI reads are named. */
@@ -108,14 +108,14 @@ class BossSonicWork {
     BossSonicWork(const boost::weak_ptr<Npc> &npc);
     ~BossSonicWork();
     /* Takes the character closest to the NPC as the target (0x8033A5D4). */
-    void UpdateTarget();
+    void fn_8033A5D4();
 
     /* 0x00 */ BossSonicFlags m_flags;
-    /* 0x04 */ BossSonicMode m_mode;
+    /* 0x04 */ UnkBossSonicMode_8033A8B8 m_mode;
     /* 0x10 */ boost::weak_ptr<Npc> m_npc;
     /* 0x18 */ boost::weak_ptr<CharInfo> m_target; /* the character the boss watches */
     /* 0x20 */ boost::weak_ptr<CharInfo> m_player;
-    /* 0x28 */ Boss::Desire::DesireManager m_desires;
+    /* 0x28 */ Boss::Desire::UnkDesireManager_803370C8 m_desires;
     /* 0x2C */ BossSonicParams *m_params;
     /* 0x30 */ Vec3f m_destination; /* where Desire::Move wants the boss to go */
     /* 0x3C */ boost::scoped_ptr<UnkBossSonicPart_8033A8B4> m_part;
@@ -131,7 +131,7 @@ class BossSonicDesireBase : public Boss::Desire::DesireBase {
   public:
     BossSonicDesireBase(const boost::shared_ptr<BossSonicWork> &work, const char *name, int arg);
     virtual ~BossSonicDesireBase();
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* 0x14 */ boost::shared_ptr<BossSonicWork> m_work;
 };

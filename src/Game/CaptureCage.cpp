@@ -111,27 +111,27 @@ class CaptureCage : public Gadget {
   public:
     CaptureCage(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CaptureCage();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the cage under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800F3484(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters and restarts the cage (name
      * inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800F39C8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and Y rotation (name inferred). */
-    void RebuildTransform();
+    void fn_800F395C();
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_800F3810(AttackCallbackParam &param);
     /* Spawns the debris of the broken cage (name inferred). */
-    void Break();
+    void fn_800F3724();
     /* The model's collision callback: captures the nearest character (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_800F3508(ColliDetectArgs &args);
 
-    static const char *s_fileName;       /* (name inferred) */
-    static const char *s_debrisFileName; /* (name inferred) */
-    static const char *s_taskName;
+    static const char *lbl_805E5470;       /* (name inferred) */
+    static const char *lbl_805E5474; /* (name inferred) */
+    static const char *lbl_805E5478;
 
     /* Member names and meanings are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -147,23 +147,23 @@ class CaptureCage : public Gadget {
 SIZE_ASSERT(CaptureCage, 0x68);
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct CaptureCageHitContext {
-    CaptureCageHitContext() : m_nearestDistance(100000000.0f), m_found(false) {}
+struct UnkCaptureCageHitContext_800F3690 {
+    UnkCaptureCageHitContext_800F3690() : m_nearestDistance(100000000.0f), m_found(false) {}
 
     /* 0x00 */ Vec3f m_position;          /* the cage's position */
     /* 0x0C */ boost::weak_ptr<CharInfo> m_nearest;
     /* 0x14 */ float m_nearestDistance;           /* squared */
     /* 0x18 */ bool m_found;
 };
-SIZE_ASSERT(CaptureCageHitContext, 0x1C);
+SIZE_ASSERT(UnkCaptureCageHitContext_800F3690, 0x1C);
 
-const char *CaptureCage::s_fileName = "CAPTURECAGE.BIN";
-const char *CaptureCage::s_debrisFileName = "CAPTCAGECRSH01.DFF";
-const char *CaptureCage::s_taskName = "CaptureCage";
+const char *CaptureCage::lbl_805E5470 = "CAPTURECAGE.BIN";
+const char *CaptureCage::lbl_805E5474 = "CAPTCAGECRSH01.DFF";
+const char *CaptureCage::lbl_805E5478 = "CaptureCage";
 
 /* The hit function of OnColliDetect: keeps the nearest character hit (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    CaptureCageHitContext *context = static_cast<CaptureCageHitContext *>(user);
+static void fn_800F48A8(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkCaptureCageHitContext_800F3690 *context = static_cast<UnkCaptureCageHitContext_800F3690 *>(user);
 
     if (context != 0) {
         Vec3f offset;
@@ -179,10 +179,10 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 
 CaptureCage::CaptureCage(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     fn_80014E04(&m_cageFlags);
-    m_name = s_taskName;
+    m_name = lbl_805E5478;
     m_chara = fn_8015CB88(0x16, 4, "CaptureCage");
-    ReadPlacement(owner);
-    m_model = fn_8015F800(0, s_fileName);
+    fn_800F39C8(owner);
+    m_model = fn_8015F800(0, lbl_805E5470);
     m_model->fn_80162A68(0, 0);
     if (fn_80161FC8(m_model.get(), 0, m_chara)) {
         boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
@@ -190,17 +190,17 @@ CaptureCage::CaptureCage(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&CaptureCage::OnAttack, this, _1));
+                AttackCallback(boost::bind(&CaptureCage::fn_800F3810, this, _1));
         }
     }
-    fn_800D0B64(m_model->field_0x4, boost::bind(&CaptureCage::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&CaptureCage::fn_800F3508, this, _1));
     fn_80161FC8(m_model.get(), 1, m_chara);
-    RebuildTransform();
+    fn_800F395C();
 }
 
 CaptureCage::~CaptureCage() {}
 
-void CaptureCage::Behave(float dt) {
+void CaptureCage::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -212,15 +212,15 @@ void CaptureCage::Behave(float dt) {
     case 2:
         m_model->fn_80161880();
         m_model->fn_80162804();
-        Break();
+        fn_800F3724();
         m_model->fn_80162A68(1, 0);
         fn_80161FC8(m_model.get(), 1, m_chara);
-        RebuildTransform();
+        fn_800F395C();
         m_timer = 10.0f;
         m_state = 3;
         if (!m_captured.expired()) {
             if (boost::shared_ptr<CharInfo> captured = m_captured.lock()) {
-                captured->PushCommand(new ReleaseCommand(boost::weak_ptr<CharInfo>(m_chara)));
+                captured->vf_0x10(new ReleaseCommand(boost::weak_ptr<CharInfo>(m_chara)));
             }
             m_captured.reset();
             fn_8006127C(&m_cageFlags, 0);
@@ -244,15 +244,15 @@ void CaptureCage::Behave(float dt) {
     }
 }
 
-void CaptureCage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void CaptureCage::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800F39C8(owner);
+    fn_800F395C();
     if (m_model.get() != 0) {
         m_model->fn_8016108C();
     }
 }
 
-void CaptureCage::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CaptureCage::fn_800F39C8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -261,7 +261,7 @@ void CaptureCage::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_timer = 0.0f;
 }
 
-void CaptureCage::RebuildTransform() {
+void CaptureCage::fn_800F395C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -272,7 +272,7 @@ void CaptureCage::RebuildTransform() {
     }
 }
 
-void CaptureCage::OnAttack(AttackCallbackParam &param) {
+void CaptureCage::fn_800F3810(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> collision = param.m_attacker.lock()) {
@@ -295,8 +295,8 @@ void CaptureCage::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void CaptureCage::Break() {
-    s32 model = fn_80012700(fn_800122D4(), 0, s_debrisFileName);
+void CaptureCage::fn_800F3724() {
+    s32 model = fn_80012700(fn_800122D4(), 0, lbl_805E5474);
     if (model != 0) {
         UnkDebrisParam_8015F0B8 debris(m_chara, 0);
 
@@ -311,7 +311,7 @@ void CaptureCage::Break() {
     }
 }
 
-void CaptureCage::OnColliDetect(ColliDetectArgs &args) {
+void CaptureCage::fn_800F3508(ColliDetectArgs &args) {
     if (fn_80014E34(&m_cageFlags, 1)) {
         return;
     }
@@ -319,13 +319,13 @@ void CaptureCage::OnColliDetect(ColliDetectArgs &args) {
         return;
     }
 
-    CaptureCageHitContext context;
+    UnkCaptureCageHitContext_800F3690 context;
     fn_800091D0(&context.m_position, &m_chara->m_position);
-    fn_8015B70C(args, HitCharacter, &context, 3);
+    fn_8015B70C(args, fn_800F48A8, &context, 3);
     if (context.m_found) {
         m_captured = context.m_nearest;
         if (boost::shared_ptr<CharInfo> captured = m_captured.lock()) {
-            captured->PushCommand(new BindCommand(boost::weak_ptr<CharInfo>(m_chara)));
+            captured->vf_0x10(new BindCommand(boost::weak_ptr<CharInfo>(m_chara)));
         }
     }
 }
@@ -333,14 +333,14 @@ void CaptureCage::OnColliDetect(ColliDetectArgs &args) {
 } // namespace CaptureCage
 
 extern "C" void fn_800F34E0(void) {
-    fn_8006B474(CaptureCage::CaptureCage::s_fileName, 1);
+    fn_8006B474(CaptureCage::CaptureCage::lbl_805E5470, 1);
 }
 
 extern "C" void fn_800F34DC(void) {}
 
 namespace CaptureCage {
 
-void CaptureCage::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CaptureCage::fn_800F3484(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new CaptureCage(parent, owner);
 }
@@ -355,6 +355,6 @@ static GadgetParamDesc lbl_80525078[] = {
 };
 
 GadgetClassDesc lbl_80525118 = {
-    "CAPTURE_CAGE", fn_800F34E0, fn_800F34DC, CaptureCage::CaptureCage::Instantiate, 0, 0, 0x37, 1, 0, 10,
+    "CAPTURE_CAGE", fn_800F34E0, fn_800F34DC, CaptureCage::CaptureCage::fn_800F3484, 0, 0, 0x37, 1, 0, 10,
     lbl_80525078,
 };

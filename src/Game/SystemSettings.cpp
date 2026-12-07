@@ -35,14 +35,14 @@ extern "C" s32 fn_80305BE8(void) {
 class UnkSoundSetting_80305B34 {
   public:
     /* Takes the console's sound mode (name inferred; not a constructor: it does not return this). */
-    void Init();
-    void Set(s32 mode);
+    void fn_80305B34();
+    void fn_80305B88(s32 mode);
 
     /* 0x0 */ s32 m_mode;
 };
 SIZE_ASSERT(UnkSoundSetting_80305B34, 0x4);
 
-void UnkSoundSetting_80305B34::Set(s32 mode) {
+void UnkSoundSetting_80305B34::fn_80305B88(s32 mode) {
     if (mode != m_mode) {
         m_mode = mode;
         if (mode == 1) {
@@ -54,7 +54,7 @@ void UnkSoundSetting_80305B34::Set(s32 mode) {
     }
 }
 
-void UnkSoundSetting_80305B34::Init() {
+void UnkSoundSetting_80305B34::fn_80305B34() {
     switch (fn_80376F58()) {
     case 1:
     default:

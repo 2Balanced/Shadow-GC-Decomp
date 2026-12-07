@@ -73,21 +73,21 @@ class CharaColliBase {
     u16 Halfword(int offset) const {
         return *reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(this) + offset);
     }
-    u16 GetType() const {
+    u16 fn_800898C8() const {
         return Halfword(0x4);
     }
     bool fn_80089884() const {
-        int type = GetType();
+        int type = fn_800898C8();
         return type == 4 || type == 5;
     }
 #endif
 
     /* The number of shapes in the collider (meaning inferred; slot 0x08). */
-    virtual u16 GetShapeCount() CHARACOLLI_PURE;
+    virtual u16 vf_0x08() CHARACOLLI_PURE;
     /* Turns the collider back on and off (names inferred from RegularRing; id: one shape's id, or -1
      * for the whole collider). */
-    virtual void TurnOn(u32 id);
-    virtual void TurnOff(u32 id);
+    virtual void vf_0x0C(u32 id);
+    virtual void vf_0x10(u32 id);
     /* The collider's position and rotation (slots 0x14 and 0x18; names inferred). */
     virtual Vec3f *vf_0x14() CHARACOLLI_PURE;
     virtual Vec3f *vf_0x18() CHARACOLLI_PURE;
@@ -102,27 +102,27 @@ class CharaColliBase {
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x2C(u32 id) const CHARACOLLI_PURE;
     /* Returns the collider's attributes (the counterpart of SetAttributes; meaning of arg
      * unknown). */
-    virtual u32 GetAttributes(int arg) const CHARACOLLI_PURE;
+    virtual u32 vf_0x30(int arg) const CHARACOLLI_PURE;
     /* The attributes of shape id (0 if none). */
     virtual u32 vf_0x34(u32 id) const CHARACOLLI_PURE;
     /* The radius of a sphere around the collider (meaning inferred). */
     virtual float vf_0x38();
     /* Attaches the collision to a character info. */
-    virtual void SetCharInfo(CharInfo *info) CHARACOLLI_PURE;
+    virtual void vf_0x3C(CharInfo *info) CHARACOLLI_PURE;
     /* Sets the collision's rotation. */
-    virtual void SetRotation(const Vec3f *rotation) CHARACOLLI_PURE;
+    virtual void vf_0x40(const Vec3f *rotation) CHARACOLLI_PURE;
     /* Sets the collision's scale (name and argument inferred from CityGadget). */
-    virtual void SetScale(const Vec3f *scale) CHARACOLLI_PURE;
+    virtual void vf_0x44(const Vec3f *scale) CHARACOLLI_PURE;
     /* Sets the size of a box collider, and its offset from the character info (meaning of arg
      * unknown). */
-    virtual void SetSize(float x, float y, float z, int arg);
-    virtual void SetOffset(const Vec3f *offset, int arg);
+    virtual void vf_0x48(float x, float y, float z, int arg);
+    virtual void vf_0x4C(const Vec3f *offset, int arg);
     /* Sets the collider's colour in the debug view (name inferred; Game/LightColli.cpp). */
-    virtual void SetDebugColor(const UnkColor_8040D2D8 *color) CHARACOLLI_PURE;
+    virtual void vf_0x50(const UnkColor_8040D2D8 *color) CHARACOLLI_PURE;
     /* Makes owner the owner of the shapes (meaning inferred). */
     virtual void vf_0x54(const boost::weak_ptr<CharaColliBase> &owner) CHARACOLLI_PURE;
     /* Sets the collider's attributes (meaning of the arguments unknown). */
-    virtual void SetAttributes(u32 attributes, int arg1) CHARACOLLI_PURE;
+    virtual void vf_0x58(u32 attributes, int arg1) CHARACOLLI_PURE;
     /* Sets the attributes of shape id. */
     virtual void vf_0x5C(u32 attributes, u32 id) CHARACOLLI_PURE;
     /* Tests a line, a segment, a sphere and a moving sphere against the collider; filter (when
@@ -136,7 +136,7 @@ class CharaColliBase {
     virtual SonicteamUSA::System::Range::RangeBase *vf_0x6C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
                                              UnkColliContact_8001FF00 *result, Filter filter, u32 arg) CHARACOLLI_PURE;
     /* Re-registers the collision after its owner moved. */
-    virtual void Reset() CHARACOLLI_PURE;
+    virtual void vf_0x70() CHARACOLLI_PURE;
     /* Draws the collider for debugging (meaning inferred). */
     virtual void vf_0x74() CHARACOLLI_PURE;
     virtual ~CharaColliBase();

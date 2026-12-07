@@ -44,7 +44,7 @@ using SonicteamUSA::System::CharaColli::AttackCallbackParam;
 using SonicteamUSA::System::CharaColli::CharaColliAttack;
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 using Vehicle::TVehicleBase;
-using Vehicle::WalkerModel;
+using Vehicle::UnkWalkerModel_8020E2E0;
 using Vehicle::BirdBase::UnkBirdCollision_801B4EBC;
 
 namespace std {
@@ -60,7 +60,7 @@ struct UnkVehicleEntry {
 
 /* What a mover stands on (see Game/VehicleCharaColliMove.cpp). */
 struct UnkColliMoveContact_803334A4 {
-    bool IsValid() const;
+    bool fn_803333E8() const;
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -107,10 +107,10 @@ class UnkVehicleColliMove_8033377C {
     UnkVehicleColliMove_8033377C(TVehicleBase *vehicle);
     ~UnkVehicleColliMove_8033377C();
 
-    bool Move(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
+    bool fn_80333590(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
     void fn_80333708(float dt);
     void fn_80333568();
-    bool IsOnGround();
+    bool fn_80333518();
     bool fn_803334F0();
 
     /* 0x00 */ Vec3f m_velocity;
@@ -126,16 +126,16 @@ class UnkVehicleGun_80347A18 {
   public:
     UnkVehicleGun_80347A18(TVehicleBase *vehicle, const Mtx34f *parent);
     ~UnkVehicleGun_80347A18();
-    void Update(float dt);
+    void fn_80347938(float dt);
     void fn_8034790C();
     void fn_803478E0();
     void fn_803478B4();
     void fn_80347888();
     void fn_8034785C();
     void fn_8034781C();
-    void Hide();
-    void Show();
-    void SetFade(const UnkClumpFade_80027D5C *source);
+    void fn_803477F8();
+    void fn_803477D4();
+    void fn_80347770(const UnkClumpFade_80027D5C *source);
 
     /* 0x0 */ void *m_impl;
 };
@@ -184,25 +184,25 @@ void fn_801B4850(int type);
 void *fn_800122D4(void);
 void *fn_8001277C(void *loader, int arg1, int id);
 
-/* The walker's model (Vehicle::WalkerModel, behaviour inferred): loading the cannon's and the
+/* The walker's model (Vehicle::UnkWalkerModel_8020E2E0, behaviour inferred): loading the cannon's and the
  * walker's files, the motion's flag word, whether the motion ended, the fade, showing and hiding
  * it, a frame, placing it, its update, the motion playing and starting one. */
 void fn_8020DF48(void);
 void fn_8020DFD0(void);
-u32 *fn_8020E034(WalkerModel *model);
-bool fn_8020E040(WalkerModel *model);
-void fn_8020E068(WalkerModel *model, void *fade);
-void fn_8020E090(WalkerModel *model);
-void fn_8020E0EC(WalkerModel *model);
-bool fn_8020E140(WalkerModel *model);
-void fn_8020E16C(WalkerModel *model);
-void fn_8020E190(WalkerModel *model);
-float fn_8020E1BC(WalkerModel *model);
-const Mtx34f *fn_8020E1F4(WalkerModel *model, int index);
-void fn_8020E22C(WalkerModel *model, const Vec3f *position, const Vec3f *rotation);
-void fn_8020E274(WalkerModel *model, float dt);
-int fn_8020E298(WalkerModel *model);
-void fn_8020E2BC(WalkerModel *model, int motion);
+u32 *fn_8020E034(UnkWalkerModel_8020E2E0 *model);
+bool fn_8020E040(UnkWalkerModel_8020E2E0 *model);
+void fn_8020E068(UnkWalkerModel_8020E2E0 *model, void *fade);
+void fn_8020E090(UnkWalkerModel_8020E2E0 *model);
+void fn_8020E0EC(UnkWalkerModel_8020E2E0 *model);
+bool fn_8020E140(UnkWalkerModel_8020E2E0 *model);
+void fn_8020E16C(UnkWalkerModel_8020E2E0 *model);
+void fn_8020E190(UnkWalkerModel_8020E2E0 *model);
+float fn_8020E1BC(UnkWalkerModel_8020E2E0 *model);
+const Mtx34f *fn_8020E1F4(UnkWalkerModel_8020E2E0 *model, int index);
+void fn_8020E22C(UnkWalkerModel_8020E2E0 *model, const Vec3f *position, const Vec3f *rotation);
+void fn_8020E274(UnkWalkerModel_8020E2E0 *model, float dt);
+int fn_8020E298(UnkWalkerModel_8020E2E0 *model);
+void fn_8020E2BC(UnkWalkerModel_8020E2E0 *model, int motion);
 
 /* TVehicleBase's other functions (behaviour inferred; see Game/BirdBase.cpp): the rider leaves,
  * the vehicle's life (set and get) and a change of it, its kind, the end of the ride, the default
@@ -286,7 +286,7 @@ Vec3f fn_8040D118(const Vec3f *vector, float angle);
 float fn_8040E99C(float angle);
 float fn_8040F314(float from, float to, float rate);
 Vec3f fn_8040F5F4(const Vec3f *forward, const Vec3f *up, int order);
-Vec2f fn_8040F664(const Vec3f *direction); /* the pitch and the heading */
+UnkVec2f_8000A9E8 fn_8040F664(const Vec3f *direction); /* the pitch and the heading */
 void fn_8040F990(Vec3f *along, Vec3f *across, const Vec3f *vector, const Vec3f *axis);
 void fn_804103E8(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration, float drag,
                  float dt);
@@ -356,14 +356,14 @@ class Walker : public TVehicleBase {
   public:
     Walker(void *arg);
     virtual ~Walker();
-    virtual void SetPlacement(const Vec3f *position, const Vec3f *rotation);
-    virtual void GetSeat(Vec3f *position, Vec3f *rotation);
-    virtual void Setup();
-    virtual void OnCommand(CharCommand *command);
+    virtual void vf_0x30(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x34(Vec3f *position, Vec3f *rotation);
+    virtual void vf_0x38();
+    virtual void vf_0x3C(CharCommand *command);
     virtual void vf_0x40(UnkColliContactNode_800587A0 *const &hit);
-    virtual void Tick(float dt);
+    virtual void vf_0x44(float dt);
     virtual void OnGetOn(const boost::weak_ptr<CharInfo> &rider);
-    virtual void OnGetOff();
+    virtual void vf_0x4C();
     virtual bool vf_0x50();
     virtual bool vf_0x5C();
     virtual bool vf_0x60();
@@ -381,27 +381,27 @@ class Walker : public TVehicleBase {
         m_stateTime = 0.0f;
     }
 
-    void UpdateModel(float dt);
-    void SetupModel();
-    void Turn(float dt);
-    void Accelerate(float dt);
+    void fn_801ACAB0(float dt);
+    void fn_801ACB94();
+    void fn_801ACC84(float dt);
+    void fn_801ACE34(float dt);
     void fn_801AD158(float dt);
     void fn_801AD228(float dt);
     void fn_801AD2AC(float dt);
     void fn_801AD338(float dt);
     void fn_801AD3BC(float dt);
     void fn_801AD59C(float dt);
-    void OnHit(AttackCallbackParam &param);
-    void OnAttackEnd(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
-    void Damage(float power, const Vec3f *position, const Vec3f *direction);
-    void OnColliMove(CharaColliMoveArgs &args);
-    void Move(float dt);
-    void CreateBodyCollider();
+    void fn_801AD61C(AttackCallbackParam &param);
+    void fn_801AD6FC(AttackCallbackParam &param);
+    void fn_801AD700(AttackCallbackParam &param);
+    void fn_801AD7DC(float power, const Vec3f *position, const Vec3f *direction);
+    void fn_801AD8F4(CharaColliMoveArgs &args);
+    void fn_801ADA88(float dt);
+    void fn_801ADB50();
     void fn_801ADCA8();
 
     /* 0x09C */ UnkVehicleGun_80347A18 *m_gun;
-    /* 0x0A0 */ WalkerModel *m_model;
+    /* 0x0A0 */ UnkWalkerModel_8020E2E0 *m_model;
     /* 0x0A4 */ UnkBirdCollision_801B4EBC m_collision;
     /* 0x0A8 */ UnkVehicleColliMove_8033377C *m_colliMove;
     /* 0x0AC */ UnkShadow_8009368C m_shadow;
@@ -452,7 +452,7 @@ Walker::~Walker() {
     }
 }
 
-void Walker::GetSeat(Vec3f *position, Vec3f *rotation) {
+void Walker::vf_0x34(Vec3f *position, Vec3f *rotation) {
     if (m_model != 0) {
         const Mtx34f *frame = fn_8020E1F4(m_model, 1);
         if (position != 0) {
@@ -468,7 +468,7 @@ void Walker::GetSeat(Vec3f *position, Vec3f *rotation) {
     }
 }
 
-void Walker::Setup() {
+void Walker::vf_0x38() {
     if (lbl_8057D6A0.m_twoPlayer != 0) {
         fn_801B6570(this, 40.0f);
         fn_801B6504(40.0f);
@@ -476,15 +476,15 @@ void Walker::Setup() {
         fn_801B6570(this, 8.0f);
         fn_801B6504(8.0f);
     }
-    SetupModel();
+    fn_801ACB94();
     m_flags.Set(0);
     m_flags.Set(1);
     fn_801ADCA8();
-    fn_801B61DC(this, CharaColliMoveCallback(boost::bind(&Walker::OnColliMove, this, _1)));
+    fn_801B61DC(this, CharaColliMoveCallback(boost::bind(&Walker::fn_801AD8F4, this, _1)));
     SetState(0);
 }
 
-void Walker::OnCommand(CharCommand *command) {
+void Walker::vf_0x3C(CharCommand *command) {
     switch (command->TypeId()) {
     case 1:
         fn_8040CFF8(&m_steer, &static_cast<AccelerateInputCommand *>(command)->m_direction);
@@ -504,11 +504,11 @@ void Walker::OnCommand(CharCommand *command) {
         break;
     case 4:
     case 5:
-        command->Reject(fn_800E8CD4());
+        command->vf_0x0C(fn_800E8CD4());
         command->Flags() |= 2;
         break;
     case 7:
-        Damage(static_cast<DamageCommand *>(command)->m_amount, &m_position,
+        fn_801AD7DC(static_cast<DamageCommand *>(command)->m_amount, &m_position,
                &static_cast<DamageCommand *>(command)->m_direction);
         command->Flags() |= 2;
         break;
@@ -519,7 +519,7 @@ void Walker::OnCommand(CharCommand *command) {
             command->Flags() |= 2;
             break;
         case 2:
-            if (m_colliMove->IsOnGround()) {
+            if (m_colliMove->fn_80333518()) {
                 m_flags.Set(5);
             } else {
                 m_flags.Set(6);
@@ -553,14 +553,14 @@ void Walker::OnCommand(CharCommand *command) {
 
 void Walker::vf_0x40(UnkColliContactNode_800587A0 *const &hit) {}
 
-void Walker::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
-    TVehicleBase::SetPlacement(position, rotation);
-    UpdateModel(0.0f);
+void Walker::vf_0x30(const Vec3f *position, const Vec3f *rotation) {
+    TVehicleBase::vf_0x30(position, rotation);
+    fn_801ACAB0(0.0f);
     AssignVector(*reinterpret_cast<Vec3f *>(field_0x64), m_position);
     m_flags.Set(7);
 }
 
-void Walker::Tick(float dt) {
+void Walker::vf_0x44(float dt) {
     if (m_flinchTime > 0.0f) {
         fn_8020E190(m_model);
         if (m_gun != 0) {
@@ -578,7 +578,7 @@ void Walker::Tick(float dt) {
     if (m_colliMove != 0) {
         m_colliMove->fn_80333708(dt);
     }
-    if (m_colliMove->IsOnGround()) {
+    if (m_colliMove->fn_80333518()) {
         if (m_flags.Test(5)) {
             SetState(1);
         }
@@ -603,7 +603,7 @@ void Walker::Tick(float dt) {
         break;
     case 4:
         fn_801AD228(dt);
-        if (m_colliMove->IsOnGround()) {
+        if (m_colliMove->fn_80333518()) {
             grounded = true;
         }
         break;
@@ -614,10 +614,10 @@ void Walker::Tick(float dt) {
     if (grounded && m_flags.Test(4)) {
         fn_801B6030(this, 0);
     }
-    Turn(dt);
-    Accelerate(dt);
-    Move(dt);
-    UpdateModel(dt);
+    fn_801ACC84(dt);
+    fn_801ACE34(dt);
+    fn_801ADA88(dt);
+    fn_801ACAB0(dt);
     {
         ColliderList ignore;
         ignore.push_back(fn_801B6380(this));
@@ -661,19 +661,19 @@ void Walker::OnGetOn(const boost::weak_ptr<CharInfo> &rider) {
         collider = fn_800C7DEC(manager, boost::weak_ptr<CharInfo>(fn_800E8CD4()), 0, 2, 0, lbl_805EF780,
                                &lbl_805E07A0);
         fn_801B4DAC(&m_collision, &collider);
-        fn_801B4D3C(&m_collision, AttackCallback(boost::bind(&Walker::OnAttack, this, _1)),
-                    AttackCallback(boost::bind(&Walker::OnAttackEnd, this, _1)));
-        fn_801B4D18(&m_collision, AttackCallback(boost::bind(&Walker::OnHit, this, _1)));
+        fn_801B4D3C(&m_collision, AttackCallback(boost::bind(&Walker::fn_801AD700, this, _1)),
+                    AttackCallback(boost::bind(&Walker::fn_801AD6FC, this, _1)));
+        fn_801B4D18(&m_collision, AttackCallback(boost::bind(&Walker::fn_801AD61C, this, _1)));
     }
     fn_801D560C(fn_80053164(), 0x204A, 0, 0);
     if (m_gun != 0) {
         m_gun->fn_803478B4();
     }
-    CreateBodyCollider();
+    fn_801ADB50();
 }
 
-void Walker::OnGetOff() {
-    TVehicleBase::OnGetOff();
+void Walker::vf_0x4C() {
+    TVehicleBase::vf_0x4C();
     m_flags.Clear(2);
     m_flags.Clear(3);
     fn_801B4CF4(&m_collision);
@@ -714,21 +714,21 @@ bool Walker::vf_0x70() {
 void Walker::vf_0x74() {
     fn_8020E0EC(m_model);
     if (m_gun != 0) {
-        m_gun->Hide();
+        m_gun->fn_803477F8();
     }
 }
 
 void Walker::vf_0x78() {
     fn_8020E090(m_model);
     if (m_gun != 0) {
-        m_gun->Show();
+        m_gun->fn_803477D4();
     }
 }
 
 void Walker::vf_0x7C(void *arg) {
     fn_8020E068(m_model, arg);
     if (m_gun != 0) {
-        m_gun->SetFade((const UnkClumpFade_80027D5C *)arg);
+        m_gun->fn_80347770((const UnkClumpFade_80027D5C *)arg);
     }
 }
 
@@ -740,7 +740,7 @@ void Walker::fn_801ADCA8() {
     fn_801B64B8(this, fn_8001277C(loader, 3, 0x2F));
 }
 
-void Walker::CreateBodyCollider() {
+void Walker::fn_801ADB50() {
     void *manager = fn_80021B08();
     boost::shared_ptr<CharaColliBase> collider = fn_800C7DEC(
         manager, boost::weak_ptr<CharInfo>(fn_800E8CD4()), 0x80302, 2, 0, 0.51f + lbl_805EF77C, &lbl_805E07A0);
@@ -748,20 +748,20 @@ void Walker::CreateBodyCollider() {
     fn_801B63D4(this, boost::shared_ptr<CharaColliBase>());
 }
 
-void Walker::Move(float dt) {
+void Walker::fn_801ADA88(float dt) {
     Vec3f delta;
     ConstructVector(&delta, ((VectorSubtractFn)fn_8040CD74)(&m_position,
                                                             reinterpret_cast<Vec3f *>(field_0x64)));
     Vec3f position;
     ConstructVector(&position, *reinterpret_cast<Vec3f *>(field_0x64));
-    m_colliMove->Move(&position, &delta, true, 0);
-    if (m_colliMove->IsOnGround() && !fn_8000A950(dt)) {
+    m_colliMove->fn_80333590(&position, &delta, true, 0);
+    if (m_colliMove->fn_80333518() && !fn_8000A950(dt)) {
         AssignVector(field_0x18, fn_8040CDA8(&delta, 1.0f / dt));
     }
     AssignVector(m_position, position);
 }
 
-void Walker::OnColliMove(CharaColliMoveArgs &args) {
+void Walker::fn_801AD8F4(CharaColliMoveArgs &args) {
     Mtx34f matrix;
     Mtx34f translation;
     fn_8040B034(&translation, &args.m_current.m_position);
@@ -778,15 +778,15 @@ void Walker::OnColliMove(CharaColliMoveArgs &args) {
     Vec3f position;
     ConstructVector(&position, *reinterpret_cast<Vec3f *>(field_0x64));
     ColliderList ignore;
-    if (args.m_contact != 0 && args.m_contact->IsValid() && !args.m_contact->m_collider.expired()) {
+    if (args.m_contact != 0 && args.m_contact->fn_803333E8() && !args.m_contact->m_collider.expired()) {
         ignore.push_back(args.m_contact->m_collider.lock());
     }
-    m_colliMove->Move(&position, &delta, false, (UnkColliList_80095314 *)&ignore);
+    m_colliMove->fn_80333590(&position, &delta, false, (UnkColliList_80095314 *)&ignore);
     AssignVector(m_position, position);
     AssignVector(*reinterpret_cast<Vec3f *>(field_0x64), position);
 }
 
-void Walker::Damage(float power, const Vec3f *position, const Vec3f *direction) {
+void Walker::fn_801AD7DC(float power, const Vec3f *position, const Vec3f *direction) {
     if (power >= 1.0f) {
         fn_801D2AFC(0, position, direction, 0x17, 0);
         if (m_flinchTime <= 0.0f) {
@@ -801,7 +801,7 @@ void Walker::Damage(float power, const Vec3f *position, const Vec3f *direction) 
     }
 }
 
-void Walker::OnAttack(AttackCallbackParam &param) {
+void Walker::fn_801AD700(AttackCallbackParam &param) {
     WalkerAttackParam &hit = Param(param);
     if (!fn_80053538(&hit.m_target)) {
         if (fn_803553E8(&m_hits, &hit.m_target)) {
@@ -823,9 +823,9 @@ void Walker::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void Walker::OnAttackEnd(AttackCallbackParam &param) {}
+void Walker::fn_801AD6FC(AttackCallbackParam &param) {}
 
-void Walker::OnHit(AttackCallbackParam &param) {
+void Walker::fn_801AD61C(AttackCallbackParam &param) {
     if (!fn_80053538(&param.m_attacker) && m_state == 2) {
         bool armed = param.m_attacker.lock()->m_kind >= 1;
         if (armed && Param(param).m_position.y < m_position.y) {
@@ -833,7 +833,7 @@ void Walker::OnHit(AttackCallbackParam &param) {
             return;
         }
     }
-    Damage(param.m_damage, &Param(param).m_position, &Param(param).m_direction);
+    fn_801AD7DC(param.m_damage, &Param(param).m_position, &Param(param).m_direction);
     if (fn_801B64F8(this) <= 0.0f) {
         param.m_result = 3;
     } else {
@@ -849,7 +849,7 @@ void Walker::fn_801AD59C(float dt) {
         m_step++;
     }
     m_accel = 2400.0f;
-    if (!m_colliMove->IsOnGround()) {
+    if (!m_colliMove->fn_80333518()) {
         SetState(2);
     }
 }
@@ -885,7 +885,7 @@ void Walker::fn_801AD3BC(float dt) {
     }
     if (fn_8040CF90(&field_0x18, &m_up) <= 0.0f) {
         SetState(2);
-    } else if (m_colliMove->IsOnGround()) {
+    } else if (m_colliMove->fn_80333518()) {
         SetState(3);
     }
 }
@@ -899,7 +899,7 @@ void Walker::fn_801AD338(float dt) {
         m_step++;
         break;
     default:
-        if (m_colliMove->IsOnGround()) {
+        if (m_colliMove->fn_80333518()) {
             SetState(3);
         }
         break;
@@ -948,7 +948,7 @@ void Walker::fn_801AD158(float dt) {
     case 1:
         if (!m_flags.Test(3)) {
             SetState(2);
-        } else if (m_colliMove->IsOnGround()) {
+        } else if (m_colliMove->fn_80333518()) {
             SetState(3);
             m_flags.Clear(3);
         }
@@ -956,11 +956,11 @@ void Walker::fn_801AD158(float dt) {
     }
 }
 
-void Walker::Accelerate(float dt) {
+void Walker::fn_801ACE34(float dt) {
     Vec3f up;
     ConstructVector(&up, m_up);
     if (m_flags.Test(0)) {
-        float gravity = m_colliMove->IsOnGround() ? -4000.0f : -475.0f;
+        float gravity = m_colliMove->fn_80333518() ? -4000.0f : -475.0f;
         if (Dot(&m_colliMove->m_normal, &Vec3f(0.0f, 1.0f, 0.0f)) > std::cos(fn_8000AB90(30.0f))) {
             AssignVector(up, m_colliMove->m_normal);
         }
@@ -981,7 +981,7 @@ void Walker::Accelerate(float dt) {
         AssignVector(forward, fn_8040D0AC(&forward, m_rotation.y));
         float drive = fn_8040CF90(&m_steer, &forward);
         drive = fn_80070494(drive, 0.05f);
-        if (m_colliMove->IsOnGround()) {
+        if (m_colliMove->fn_80333518()) {
             fn_8040CFF8(&field_0x24, &(const Vec3f &)fn_800091A4(&(const Vec3f &)fn_800091A4(&forward, drive), m_accel));
         } else {
             fn_8040CFF8(&field_0x24, &(const Vec3f &)fn_800091A4(&(const Vec3f &)fn_800091A4(&m_steer, drive), m_accel));
@@ -998,9 +998,9 @@ void Walker::Accelerate(float dt) {
     AssignVector(field_0x18, fn_8040CDD0(&velocityAcross, &velocityAlong));
 }
 
-void Walker::Turn(float dt) {
+void Walker::fn_801ACC84(float dt) {
     if (!IsSmall(m_steer)) {
-        Vec2f angles = fn_8040F664(&(const Vec3f &)fn_80016284(&m_steer));
+        UnkVec2f_8000A9E8 angles = fn_8040F664(&(const Vec3f &)fn_80016284(&m_steer));
         float yaw = angles.y;
         float step = dt * fn_8000AB90(125.0f);
         float rate = step / std::fabs(fn_8040E99C(m_rotation.y - yaw));
@@ -1011,12 +1011,12 @@ void Walker::Turn(float dt) {
             boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
             Vec3f target;
             fn_800091EC(&target, &(const Vec3f &)fn_8040CDD0(&m_position, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&m_steer), 300.0f)));
-            rider->PushCommand(new Player::SetLookAtPositionCommand(target, 0.05f));
+            rider->vf_0x10(new Player::SetLookAtPositionCommand(target, 0.05f));
         }
     }
 }
 
-void Walker::SetupModel() {
+void Walker::fn_801ACB94() {
     if (m_model != 0) {
         if (m_model != 0) {
             delete m_model;
@@ -1027,17 +1027,17 @@ void Walker::SetupModel() {
             m_gun = 0;
         }
     }
-    m_model = new WalkerModel(this);
+    m_model = new UnkWalkerModel_8020E2E0(this);
     if (fn_801B6938(this) == 6) {
         const Mtx34f *frame = fn_8020E1F4(m_model, 3);
         m_gun = new UnkVehicleGun_80347A18(this, frame);
     }
     if (field_0x74 != 0) {
-        reinterpret_cast<Vehicle::Effect *>(field_0x74)->SetNode((void *)fn_8020E1F4(m_model, 0));
+        reinterpret_cast<Vehicle::Effect *>(field_0x74)->fn_8034F250((void *)fn_8020E1F4(m_model, 0));
     }
 }
 
-void Walker::UpdateModel(float dt) {
+void Walker::fn_801ACAB0(float dt) {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B848(&matrix, m_rotation.y);
@@ -1048,7 +1048,7 @@ void Walker::UpdateModel(float dt) {
     fn_8020E22C(m_model, &position, &m_rotation);
     fn_8020E274(m_model, dt);
     if (m_gun != 0) {
-        m_gun->Update(dt);
+        m_gun->fn_80347938(dt);
     }
 }
 

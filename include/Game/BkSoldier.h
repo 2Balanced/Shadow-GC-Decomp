@@ -16,12 +16,12 @@ class EnemyShield;
 class EnemyWeapon;
 
 /* The Black Arms soldier's parameters (struct name unknown). */
-struct BkSoldierParam : public SoldierParam {
-    BkSoldierParam() : RideAirSaucer(0) {}
+struct UnkBkSoldierParam_8018ECC8 : public UnkSoldierParam_8018ED00 {
+    UnkBkSoldierParam_8018ECC8() : RideAirSaucer(0) {}
 
     /* 0x5C */ s32 RideAirSaucer;
 };
-SIZE_ASSERT(BkSoldierParam, 0x60);
+SIZE_ASSERT(UnkBkSoldierParam_8018ECC8, 0x60);
 
 /* BkSoldierBase (class name from RTTI; vtable 0x80532190): the soldier's body. */
 class BkSoldierBase : public SoldierCommonBase {
@@ -30,11 +30,11 @@ class BkSoldierBase : public SoldierCommonBase {
     virtual ~BkSoldierBase();
     virtual int vf_0x238(int index);
     virtual int vf_0x23C();
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfStat_0x38();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual void vfStat_0xA0();
-    virtual void vfStat_0xC0();
+    virtual void vf_0xC0();
     virtual void vfDisp_0x64();
     virtual void vfDisp_0x08();
     virtual void vfDisp_0x40(EnemyMotionEventArg &arg);
@@ -57,16 +57,16 @@ class BkSoldierBase : public SoldierCommonBase {
     void fn_8018D34C();
     void fn_8018D3B0();
     /* Gets off the Air Saucer it rides (names inferred). */
-    void GetOffVehicle();
-    void ReleaseVehicle();
+    void fn_8018D178();
+    void fn_8018D2D0();
     bool fn_8018D120();
     /* The shield's group (fn_8018DF90; name inferred). */
-    boost::weak_ptr<EnemyShield> CreateShield();
+    boost::weak_ptr<EnemyShield> fn_8018DF90();
 
     /* The model's update callback (behaviour inferred). */
-    static void OnModelUpdate(void *arg);
+    static void fn_8018F630(void *arg);
 
-    /* 0x2E8 */ BkSoldierParam m_params;
+    /* 0x2E8 */ UnkBkSoldierParam_8018ECC8 m_params;
     /* 0x348 */ s32 field_0x348;
     /* 0x34C */ boost::weak_ptr<EnemyShield> m_shield;
     /* 0x354 */ EnemyWeapon *m_weapon;
@@ -87,11 +87,11 @@ class BkSoldier : public EnemyTemplate<BkSoldierBase, BkSoldierAI> {
     virtual ~BkSoldier();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_8018C71C(UnkPlacement_800C9CD0 *placement);
+    static void fn_8018C79C();
+    static void fn_8018C774();
 
-    static const char *s_taskName;
+    static const char *lbl_805E76F0;
 };
 SIZE_ASSERT(BkSoldier, 0x438);
 

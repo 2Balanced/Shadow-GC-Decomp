@@ -85,7 +85,7 @@ inline u32 ParentConfig(const EffectElement *parent) {
 
 /* Not inline: retail's only copy (0x80424D18) stands right behind EffCmdSingleExec's constructor,
  * where a function defined ahead of it is emitted (wave 41). */
-float EffectElement::GetSpeed() const {
+float EffectElement::fn_80424D18() const {
     return m_speed;
 }
 
@@ -115,7 +115,7 @@ EffCmdSingleExec::EffCmdSingleExec(const u8 *data, u32 *state,
     }
 }
 
-bool EffCmdSingleExec::Exec(float dt) {
+bool EffCmdSingleExec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -133,7 +133,7 @@ bool EffCmdSingleExec::Exec(float dt) {
     return true;
 }
 
-EffCmdVector2Exec::EffCmdVector2Exec(const u8 *data, u32 *state, Vec2f *target)
+EffCmdVector2Exec::EffCmdVector2Exec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target)
     : EffectCommandExec(data), m_state(state), m_target(reinterpret_cast<Vec3f *>(target)), m_elapsed(0.0f) {
     const UnkEffectVector2Command_804248D4 *c =
         static_cast<const UnkEffectVector2Command_804248D4 *>(reinterpret_cast<const UnkEffectCommand_80421834 *>(m_data));
@@ -165,7 +165,7 @@ EffCmdVector2Exec::EffCmdVector2Exec(const u8 *data, u32 *state, Vec2f *target)
     }
 }
 
-bool EffCmdVector2Exec::Exec(float dt) {
+bool EffCmdVector2Exec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -218,7 +218,7 @@ EffCmdVector3Exec::EffCmdVector3Exec(const u8 *data, u32 *state,
     }
 }
 
-bool EffCmdVector3Exec::Exec(float dt) {
+bool EffCmdVector3Exec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -238,7 +238,7 @@ bool EffCmdVector3Exec::Exec(float dt) {
 
 #pragma opt_propagation off
 EffCmdPtnAnimExec::EffCmdPtnAnimExec(const u8 *data, u32 *state,
-                                     Vec2f *uvMin, Vec2f *uvMax)
+                                     UnkVec2f_8000A9E8 *uvMin, UnkVec2f_8000A9E8 *uvMax)
     : EffectCommandExec(data), m_state(state), m_uvMin(uvMin), m_uvMax(uvMax), m_cell(0),
       m_elapsed(0.0f) {
     const UnkEffectPatternCommand_8042425C *c =
@@ -274,7 +274,7 @@ EffCmdPtnAnimExec::EffCmdPtnAnimExec(const u8 *data, u32 *state,
 }
 
 #pragma opt_propagation reset
-bool EffCmdPtnAnimExec::Exec(float dt) {
+bool EffCmdPtnAnimExec::vf_0x0C(float dt) {
     if (m_grid == 0) {
         EndCommand(this);
         return false;
@@ -323,7 +323,7 @@ EffCmdGlareSWExec::EffCmdGlareSWExec(const u8 *data, u32 *state)
     }
 }
 
-bool EffCmdGlareSWExec::Exec(float dt) {
+bool EffCmdGlareSWExec::vf_0x0C(float dt) {
     EndCommand(this);
     return false;
 }
@@ -367,7 +367,7 @@ EffCmd3DSclExec::EffCmd3DSclExec(const u8 *data, u32 *state, Vec3f *target)
     }
 }
 
-bool EffCmd3DSclExec::Exec(float dt) {
+bool EffCmd3DSclExec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -385,7 +385,7 @@ bool EffCmd3DSclExec::Exec(float dt) {
     return true;
 }
 
-EffCmd2DSclExec::EffCmd2DSclExec(const u8 *data, u32 *state, Vec2f *target)
+EffCmd2DSclExec::EffCmd2DSclExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target)
     : EffectCommandExec(data), m_state(state), m_target(reinterpret_cast<Vec3f *>(target)), m_elapsed(0.0f) {
     const UnkEffectVector2Command_804248D4 *c =
         static_cast<const UnkEffectVector2Command_804248D4 *>(reinterpret_cast<const UnkEffectCommand_80421834 *>(m_data));
@@ -420,7 +420,7 @@ EffCmd2DSclExec::EffCmd2DSclExec(const u8 *data, u32 *state, Vec2f *target)
     }
 }
 
-bool EffCmd2DSclExec::Exec(float dt) {
+bool EffCmd2DSclExec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -511,7 +511,7 @@ EffCmdMatColorExec::EffCmdMatColorExec(const u8 *data, u32 *state, u32 *target)
 }
 
 #pragma opt_propagation reset
-bool EffCmdMatColorExec::Exec(float dt) {
+bool EffCmdMatColorExec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -577,7 +577,7 @@ EffCmdMatAlphaExec::EffCmdMatAlphaExec(const u8 *data, u32 *state, u32 *target)
 }
 
 #pragma opt_propagation reset
-bool EffCmdMatAlphaExec::Exec(float dt) {
+bool EffCmdMatAlphaExec::vf_0x0C(float dt) {
     if (m_target == 0) {
         EndCommand(this);
         return false;
@@ -615,7 +615,7 @@ EffCmdWaitExec::EffCmdWaitExec(const u8 *data, u32 *state, EffectCommandExec *pr
     m_previous = previous;
 }
 
-bool EffCmdWaitExec::Exec(float dt) {
+bool EffCmdWaitExec::vf_0x0C(float dt) {
     if (m_duration < 0.0001f) {
         if (m_previous == 0 || m_previous != m_prev) {
             EndCommand(this);
@@ -641,7 +641,7 @@ EffCmdLoopStartExec::EffCmdLoopStartExec(const u8 *data, u32 *state)
     m_done = false;
 }
 
-bool EffCmdLoopStartExec::Exec(float dt) {
+bool EffCmdLoopStartExec::vf_0x0C(float dt) {
     if (m_done) {
         EndCommand(this);
         return false;
@@ -684,7 +684,7 @@ EffCmdLoopEndExec::EffCmdLoopEndExec(const u8 *data, u32 *state,
     }
 }
 
-bool EffCmdLoopEndExec::Exec(float dt) {
+bool EffCmdLoopEndExec::vf_0x0C(float dt) {
     if (m_closed) {
         EndCommand(this);
     }
@@ -694,7 +694,7 @@ bool EffCmdLoopEndExec::Exec(float dt) {
 EffCmdCallbackExec::EffCmdCallbackExec(const u8 *data, u32 *state)
     : EffectCommandExec(data), m_state(state) {}
 
-bool EffCmdCallbackExec::Exec(float dt) {
+bool EffCmdCallbackExec::vf_0x0C(float dt) {
     EndCommand(this);
     return false;
 }
@@ -740,7 +740,7 @@ EffCmdLaunchExec::EffCmdLaunchExec(const u8 *data, u32 *state,
     m_child = manager->Launch(info, c->m_id);
     boost::shared_ptr<EffectElement> element(m_child.lock());
     if (element) {
-        element->SetSpeed(m_parent->GetSpeed());
+        element->SetSpeed(m_parent->fn_80424D18());
     }
 }
 
@@ -751,7 +751,7 @@ EffCmdLaunchExec::~EffCmdLaunchExec() {
     }
 }
 
-bool EffCmdLaunchExec::Exec(float dt) {
+bool EffCmdLaunchExec::vf_0x0C(float dt) {
     boost::shared_ptr<EffectElement> element(m_child.lock());
     if (!element || !element->IsActive()) {
         EndCommand(this);
@@ -771,7 +771,7 @@ bool EffCmdLaunchExec::Exec(float dt) {
     } else if (!parent->IsPaused() && element->IsPaused()) {
         element->ClearFlag4();
     }
-    element->SetSpeed(m_parent->GetSpeed());
+    element->SetSpeed(m_parent->fn_80424D18());
     if (!field_0x10) {
         field_0x10 = 1;
         fn_8040C148(&m_matrix, &parent->m_worldMatrix);
@@ -821,7 +821,7 @@ EffCmdRequestStopExec::EffCmdRequestStopExec(const u8 *data, u32 *state,
     }
 }
 
-bool EffCmdRequestStopExec::Exec(float dt) {
+bool EffCmdRequestStopExec::vf_0x0C(float dt) {
     EndCommand(this);
     return false;
 }

@@ -16,9 +16,9 @@ class Dodge : public BossSonicDesireBase {
     Dodge(const boost::shared_ptr<BossSonicWork> &work) : BossSonicDesireBase(work, "Dodge", 3) {}
     virtual ~Dodge();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
-    static boost::shared_ptr<BossSonicDesireBase> Instantiate(const boost::shared_ptr<BossSonicWork> &work);
+    static boost::shared_ptr<BossSonicDesireBase> fn_80337FE4(const boost::shared_ptr<BossSonicWork> &work);
 };
 SIZE_ASSERT(Dodge, 0x1C);
 
@@ -30,16 +30,16 @@ void Dodge::Tick(float dt) {
     }
 }
 
-void Dodge::Begin() {
-    BossSonicDesireBase::Begin();
+void Dodge::vf_0x10() {
+    BossSonicDesireBase::vf_0x10();
     if (m_work->m_flags.Test(2)) {
         m_work->m_flags.Clear(2);
-        m_work->m_mode.Request(5);
+        m_work->m_mode.fn_8033A8DC(5);
     }
     m_desire = 0.0f;
 }
 
-boost::shared_ptr<BossSonicDesireBase> Dodge::Instantiate(const boost::shared_ptr<BossSonicWork> &work) {
+boost::shared_ptr<BossSonicDesireBase> Dodge::fn_80337FE4(const boost::shared_ptr<BossSonicWork> &work) {
     return boost::shared_ptr<BossSonicDesireBase>(new Dodge(work));
 }
 

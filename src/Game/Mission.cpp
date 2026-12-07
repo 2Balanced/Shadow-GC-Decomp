@@ -53,7 +53,7 @@ int Mission::GetSubTarget() {
     return 1;
 }
 
-float Mission::GetTimeLimit() {
+float Mission::vf_0x14() {
     return 0.0f;
 }
 
@@ -69,27 +69,27 @@ int Mission::vf_0x30() {
 
 void Mission::vf_0x34() {}
 
-void Mission::Update(float dt) {
+void Mission::fn_8016B1D0(float dt) {
     if (!IsState(2) && !IsState(1)) {
         OnUpdate();
     }
 }
 
-void Mission::Save() {
+void Mission::fn_8016B170() {
     m_savedState = m_state;
     m_savedFlag = m_flag;
-    MessageOf(m_message).Save();
+    MessageOf(m_message).vf_0x08();
     OnSave();
 }
 
-void Mission::Restore() {
+void Mission::fn_8016B110() {
     m_state = m_savedState;
     m_flag = m_savedFlag;
-    MessageOf(m_message).Restore();
+    MessageOf(m_message).vf_0x0C();
     OnRestore();
 }
 
-void Mission::Reset() {
+void Mission::fn_8016B0AC() {
     m_state = m_savedState = 0;
     m_flag = m_savedFlag = 0;
     MessageOf(m_message).Reset();
@@ -99,26 +99,26 @@ void Mission::Reset() {
 // fn_8016B058: on cleared
 void Mission::fn_8016B058() {
     if (fn_80074470()->m_mode != 9) {
-        m_message.Show(kMissionCleared);
+        m_message.fn_802EBE68(kMissionCleared);
         fn_80175EEC(fn_80074470(), 6, 0);
     }
 }
 
 /* Retail forms the game state's address in r5 and loads the format string's address last, into
  * r4. GC/2.7 does so with the language in a named local and copy propagation off for this
- * function (as NowLoadingScreen::Load in Game/NowLoading.cpp; wave 41, probes/Game_Mission_W41.py);
+ * function (as UnkNowLoadingScreen_801E26C8::Load in Game/NowLoading.cpp; wave 41, probes/Game_Mission_W41.py);
  * with propagation on, about thirty source shapes formed the state's address in r4 and the
  * string's in r5 first (probes/Game_Mission.py, probes/Game_Mission_R2.py). */
 #pragma opt_propagation off
 // fn_8016AF4C: on failed
 void Mission::fn_8016AF4C() {
     if (fn_80074470()->m_mode != 9) {
-        MissionManager *manager = fn_8006D6A8();
+        UnkMissionManager_8016D89C *manager = fn_8006D6A8();
         if (m_player == manager->m_currentPlayer) {
-            manager->SetPlayer(1);
+            manager->fn_8016DE3C(1);
         }
         m_flag = 0;
-        m_message.Show(kMissionFailed);
+        m_message.fn_802EBE68(kMissionFailed);
         if (!manager->m_allTimed) {
             char path[0x40];
             memset(path, 0, sizeof(path));
@@ -142,7 +142,7 @@ void Mission::OnRestore() {}
 
 void Mission::OnSave() {}
 
-int Mission::GetType() {
+int Mission::vf_0x0C() {
     return 0;
 }
 

@@ -252,7 +252,7 @@ inline bool operator==(const Vec3f &a, const Vec3f &b) {
 struct UnkColliNode_800C4D5C {
     UnkColliNode_800C4D5C() : m_raw(0), m_prev(0), m_next(0), m_allocated(false) {}
 
-    boost::weak_ptr<CharaColliBase> Get() const {
+    boost::weak_ptr<CharaColliBase> fn_800C46AC() const {
         return m_value;
     }
 
@@ -288,7 +288,7 @@ struct UnkColliList_800C7768 {
         iterator(Node *node) : m_node(node) {}
 
         boost::weak_ptr<CharaColliBase> operator*() const {
-            return m_node->Get();
+            return m_node->fn_800C46AC();
         }
         iterator operator++(int) {
             iterator previous = *this;
@@ -307,13 +307,13 @@ struct UnkColliList_800C7768 {
 
     UnkColliList_800C7768() : m_pool(fn_8005A91C()) {
         Node *node;
-        NewNode(node);
+        fn_800C4CBC(node);
         node->m_raw = 0;
         m_head = m_tail = node;
         m_size = 0;
     }
     ~UnkColliList_800C7768() {
-        Clear();
+        fn_800C7834();
         Node *node = m_head;
         if (!node->m_allocated) {
             fn_800C4B34(m_pool, node);
@@ -322,7 +322,7 @@ struct UnkColliList_800C7768 {
         }
     }
 
-    void Clear() {
+    void fn_800C7834() {
         Node *node = m_head;
         while (node != m_tail) {
             Node *next = node->m_next;
@@ -338,14 +338,14 @@ struct UnkColliList_800C7768 {
         m_size = 0;
     }
 
-    Node *Head() const {
+    Node *fn_800C46D4() const {
         return m_head;
     }
-    Node *End() const {
+    Node *fn_800C4650() const {
         return m_tail;
     }
 
-    void NewNode(Node *&result) {
+    void fn_800C4CBC(Node *&result) {
         Node *node;
         UnkAttackIgnorePool_800535A4 *pool = m_pool;
         node = reinterpret_cast<Node *>(pool->m_free);
@@ -364,9 +364,9 @@ struct UnkColliList_800C7768 {
         result = node;
     }
 
-    void PushFront(boost::weak_ptr<CharaColliBase> value) {
+    void fn_800C4BE4(boost::weak_ptr<CharaColliBase> value) {
         Node *node;
-        NewNode(node);
+        fn_800C4CBC(node);
         node->m_prev = 0;
         node->m_value = value;
         if (value.lock()) {
@@ -380,7 +380,7 @@ struct UnkColliList_800C7768 {
         m_size++;
     }
 
-    void EraseNode(Node *node) {
+    void fn_800C4A48(Node *node) {
         if (node) {
             if (node->m_prev) {
                 node->m_prev->m_next = node->m_next;
@@ -400,8 +400,8 @@ struct UnkColliList_800C7768 {
             m_size--;
         }
     }
-    void Erase(const iterator &it) {
-        EraseNode(it.m_node);
+    void fn_800C4A24(const iterator &it) {
+        fn_800C4A48(it.m_node);
     }
 
     /* 0x0 */ UnkAttackIgnorePool_800535A4 *m_pool;
@@ -510,7 +510,7 @@ boost::shared_ptr<CharaColliBase> fn_800C86A8(Manager *manager, const UnkColliSh
 
 UnkColliderManager_80021B08::UnkColliderManager_80021B08() : m_count(1), m_matrix(1, 1, true) {
     m_lists = new List[1];
-    m_lists->Clear();
+    m_lists->fn_800C7834();
 }
 
 UnkColliderManager_80021B08::~UnkColliderManager_80021B08() {
@@ -741,16 +741,16 @@ void fn_800C6C80(Manager *manager) {
         if (manager->m_lists[i].m_size == 0) {
             continue;
         }
-        it = manager->m_lists[i].Head();
+        it = manager->m_lists[i].fn_800C46D4();
         s32 kind = i;
-        while (it != manager->m_lists[i].End()) {
+        while (it != manager->m_lists[i].fn_800C4650()) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
             int j;
             bool moved = false;
             if (colliderRef.expired()) {
                 next = it;
                 next++;
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 it = next;
                 continue;
             }
@@ -762,24 +762,24 @@ void fn_800C6C80(Manager *manager) {
             CollisionResultList *results = ResultsOf(collider);
             rit = fn_8001EDFC(fn_8001EE04(results));
             j = i;
-            if (it == manager->m_lists[i].End()) {
+            if (it == manager->m_lists[i].fn_800C4650()) {
                 j = i + 1;
             }
             for (; j < manager->m_count; j++) {
-                if (manager->m_lists[j].m_size == 0 || !manager->m_matrix.Get(j, kind)) {
+                if (manager->m_lists[j].m_size == 0 || !manager->m_matrix.fn_80039CA0(j, kind)) {
                     continue;
                 }
                 if (j == i) {
                     it2 = it;
                 } else {
-                    it2 = manager->m_lists[j].Head();
+                    it2 = manager->m_lists[j].fn_800C46D4();
                 }
-                while (it2 != manager->m_lists[j].End()) {
+                while (it2 != manager->m_lists[j].fn_800C4650()) {
                     boost::weak_ptr<CharaColliBase> otherRef = *it2;
                     if (otherRef.expired()) {
                         next2 = it2;
                         next2++;
-                        manager->m_lists[j].Erase(it2);
+                        manager->m_lists[j].fn_800C4A24(it2);
                         it2 = next2;
                         continue;
                     }
@@ -1041,17 +1041,17 @@ CollisionResultList *fn_800C5D74(Manager *manager, const UnkDebugLine_80020A20 *
                                  CollisionResultList *results, CharaColliBase::Filter filter, u32 filterArg,
                                  boost::weak_ptr<CharaColliAttack> attack) {
     for (int i = 0; i < manager->m_count; i++) {
-        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
+        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.fn_80039CA0(kind, i)) {
             continue;
         }
         ColliList::iterator it;
         ColliList::iterator next;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End();) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650();) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
             if (colliderRef.expired()) {
                 next = it;
                 next++;
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 it = next;
                 continue;
             }
@@ -1112,17 +1112,17 @@ CollisionResult *fn_800C5938(Manager *manager, const UnkDebugLine_80020A20 *line
     fn_8001FF00(&nearestContact);
     UnkDebugLine_80020A20 segment(*line);
     for (i = 0; i < manager->m_count; i++) {
-        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
+        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.fn_80039CA0(kind, i)) {
             continue;
         }
         ColliList::iterator it;
         ColliList::iterator next;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End();) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650();) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
             if (colliderRef.expired()) {
                 next = it;
                 next++;
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 it = next;
                 continue;
             }
@@ -1186,17 +1186,17 @@ CollisionResultList *fn_800C5478(Manager *manager, const UnkSphere_8004E6CC *sph
                                  CollisionResultList *results, CharaColliBase::Filter filter, u32 filterArg,
                                  boost::weak_ptr<CharaColliAttack> attack) {
     for (int i = 0; i < manager->m_count; i++) {
-        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
+        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.fn_80039CA0(kind, i)) {
             continue;
         }
         ColliList::iterator it;
         ColliList::iterator next;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End();) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650();) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
             if (colliderRef.expired()) {
                 next = it;
                 next++;
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 it = next;
                 continue;
             }
@@ -1260,17 +1260,17 @@ CollisionResultList *fn_800C4DE0(Manager *manager, const UnkSphere_8004E6CC *sph
         }
     }
     for (int i = 0; i < manager->m_count; i++) {
-        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
+        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.fn_80039CA0(kind, i)) {
             continue;
         }
         ColliList::iterator it;
         ColliList::iterator next;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End();) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650();) {
             boost::weak_ptr<CharaColliBase> colliderRef = *it;
             if (colliderRef.expired()) {
                 next = it;
                 next++;
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 it = next;
                 continue;
             }
@@ -1364,7 +1364,7 @@ CollisionResultList *fn_800C4DE0(Manager *manager, const UnkSphere_8004E6CC *sph
 /* Adds a collider to the list of its kind. */
 void fn_800C4B8C(Manager *manager, boost::shared_ptr<CharaColliBase> collider) {
     CharaColliBase *raw = collider.get();
-    manager->m_lists[raw->m_type].PushFront(collider);
+    manager->m_lists[raw->m_type].fn_800C4BE4(collider);
 }
 
 /* Takes collider out of the list of its kind and out of the results of the colliders that touch
@@ -1373,27 +1373,27 @@ void fn_800C46DC(Manager *manager, CharaColliBase *collider) {
     ColliList::iterator it;
     int type = collider->m_type;
     ColliList::iterator next;
-    for (it = manager->m_lists[type].Head(); it != manager->m_lists[type].End(); it = next) {
+    for (it = manager->m_lists[type].fn_800C46D4(); it != manager->m_lists[type].fn_800C4650(); it = next) {
         next = it;
         next++;
         if ((*it).expired()) {
-            manager->m_lists[type].Erase(it);
+            manager->m_lists[type].fn_800C4A24(it);
         } else if ((*it).lock().get() == collider) {
-            manager->m_lists[type].Erase(it);
+            manager->m_lists[type].fn_800C4A24(it);
         }
     }
     u16 kind = type;
     for (int i = 0; i < manager->m_count; i++) {
-        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.Get(kind, i)) {
+        if (manager->m_lists[i].m_size == 0 || !manager->m_matrix.fn_80039CA0(kind, i)) {
             continue;
         }
         UnkResultIter_8001EDFC rit;
         UnkResultIter_8001EDFC rnext;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End(); it = next) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650(); it = next) {
             next = it;
             next++;
             if ((*it).expired()) {
-                manager->m_lists[i].Erase(it);
+                manager->m_lists[i].fn_800C4A24(it);
                 continue;
             }
             CharaColliBase *other = (*it).lock().get();
@@ -1421,7 +1421,7 @@ void fn_800C46DC(Manager *manager, CharaColliBase *collider) {
 void DrawColliders(Manager *manager) {
     for (int i = 0; i < manager->m_count; i++) {
         ColliList::iterator it;
-        for (it = manager->m_lists[i].Head(); it != manager->m_lists[i].End(); it++) {
+        for (it = manager->m_lists[i].fn_800C46D4(); it != manager->m_lists[i].fn_800C4650(); it++) {
             boost::shared_ptr<CharaColliBase> collider = (*it).lock();
             if (collider.get()) {
                 collider->vf_0x74();

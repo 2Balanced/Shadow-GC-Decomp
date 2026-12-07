@@ -60,11 +60,11 @@ void fn_8027DE28(BossRootTask *task);
  * BlackBull0210.cpp). */
 boost::shared_ptr<SonicteamUSA::System::Effect::EffectLaunchInfoUSA> lbl_805F0240;
 
-const char *BossRootTask::s_taskName = "BossRootTask";
+const char *BossRootTask::lbl_805EAC80 = "BossRootTask";
 
 BossRootTask::BossRootTask(Task *parent, UnkPlacement_800C9CD0 *owner, bool flag, BossVarParam *param)
     : Task(parent), m_param(param) {
-    m_name = s_taskName;
+    m_name = lbl_805EAC80;
     if (owner != 0) {
         m_owner = owner;
         fn_800C9CD0(m_owner, this);
@@ -83,7 +83,7 @@ BossRootTask::~BossRootTask() {
 void BossRootTask::Tick(float dt) {
     if (!m_started) {
         if (fn_80012408(fn_800122D4(), 0x16) == 3 && fn_80074470()->m_mode == 3) {
-            Init();
+            vf_0x10();
             m_started = 1;
         } else {
             return;

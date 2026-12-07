@@ -57,15 +57,15 @@ struct UnkCsdPosition_8036AE98 {
     float y;
 };
 
-/* The 0x4C-byte CSD project (Chao::CSD::CProject, Game/csdmProject.cpp); its copy constructor
+/* The 0x4C-byte CSD project (Chao::CSD::UnkCProject_8003E808, Game/csdmProject.cpp); its copy constructor
  * (Game/GiHPGaugeEnemy.cpp, 0x800BFF30) makes one from a loaded resource. Its allocation goes
  * through the CSD allocator (the class operator new of csdBase.h, line 40). */
 namespace Chao {
 namespace CSD {
-class CProject {
+class UnkCProject_8003E808 {
   public:
-    CProject(const CProject &other);
-    virtual ~CProject();
+    UnkCProject_8003E808(const UnkCProject_8003E808 &other);
+    virtual ~UnkCProject_8003E808();
 
     /* 0x04 */ u8 field_0x4[0x4C - 0x4];
 
@@ -92,11 +92,11 @@ void *fn_80012700(void *loader, int arg1, const char *fileName);
 
 /* Projects (behaviour inferred): drawing, advancing, resetting, a scene by name and playing a
  * scene's motion. */
-void fn_8036D94C(Chao::CSD::CProject *project);
-void fn_8036DA1C(Chao::CSD::CProject *project, float dt);
-void fn_8036C248(Chao::CSD::CProject *project);
-RCPtr<CScene> fn_8036D660(Chao::CSD::CProject *project, const char *name);
-RCPtr<CScene> fn_8036D890(Chao::CSD::CProject *project, const char *name, int motion, int arg3);
+void fn_8036D94C(Chao::CSD::UnkCProject_8003E808 *project);
+void fn_8036DA1C(Chao::CSD::UnkCProject_8003E808 *project, float dt);
+void fn_8036C248(Chao::CSD::UnkCProject_8003E808 *project);
+RCPtr<CScene> fn_8036D660(Chao::CSD::UnkCProject_8003E808 *project, const char *name);
+RCPtr<CScene> fn_8036D890(Chao::CSD::UnkCProject_8003E808 *project, const char *name, int motion, int arg3);
 /* Scenes and nodes (behaviour inferred): a node by name, a node's position, placing a scene at a
  * position, and a word of the scene. */
 RCPtr<CNode> fn_803666B4(CScene *scene, const char *name);
@@ -209,7 +209,7 @@ static const char *lbl_805ED4B8 = "Shadow";
 /* Whether the stage has a save point menu, and its number of save points (names inferred). */
 // lbl_805F0C39: enabled
 static bool lbl_805F0C39;
-static s32 s_count;
+static s32 lbl_805F0C3C;
 
 namespace SavePointSelect {
 
@@ -227,13 +227,13 @@ class SavePointSelectImpl {
     ~SavePointSelectImpl();
 
     /* Runs the menu (name inferred). */
-    void Tick(float dt);
+    void fn_803319A4(float dt);
     /* Moves the cursor and chooses (name inferred). */
     void fn_80331388(float dt);
     /* Waits for the box to close (name inferred). */
     void fn_803312B0(float dt);
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80331234(RednerDrawArgs &args);
     /* Whether the menu has to close (name inferred). */
     bool fn_803311D4();
 
@@ -264,9 +264,9 @@ class SavePointSelectImpl {
     }
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_box;
-    /* 0x0C */ Chao::CSD::CProject *m_icons[8];
-    /* 0x2C */ Chao::CSD::CProject *m_shadow;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_box;
+    /* 0x0C */ Chao::CSD::UnkCProject_8003E808 *m_icons[8];
+    /* 0x2C */ Chao::CSD::UnkCProject_8003E808 *m_shadow;
     /* 0x30 */ s32 m_state;
     /* 0x34 */ s32 m_cursor;
     /* 0x38 */ s32 m_count;
@@ -327,9 +327,9 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
         break;
     }
     m_render = fn_8004DFB0(fn_80046178()->field_0x38, "SavePointSelectImpll");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SavePointSelectImpl::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SavePointSelectImpl::fn_80331234, this, _1));
 
-    m_box = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
+    m_box = new Chao::CSD::UnkCProject_8003E808(*(Chao::CSD::UnkCProject_8003E808 *)resource);
     {
         RCPtr<CScene> scene = fn_8036D890(m_box, lbl_805ED4B0, 0, 0);
         fn_803659DC(scene.Get(), 0);
@@ -351,7 +351,7 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
     SkipDisabled(1);
 
     for (int i = 0; i < m_count; i++) {
-        m_icons[i] = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
+        m_icons[i] = new Chao::CSD::UnkCProject_8003E808(*(Chao::CSD::UnkCProject_8003E808 *)resource);
         if (m_entries[i].m_enabled) {
             const char *name;
             int motion;
@@ -383,7 +383,7 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
 
     for (int i = 0; i < m_count; i++) {
         if (m_entries[i].m_number == m_current) {
-            m_shadow = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
+            m_shadow = new Chao::CSD::UnkCProject_8003E808(*(Chao::CSD::UnkCProject_8003E808 *)resource);
             fn_8036D890(m_shadow, lbl_805ED4B8, 1, 0);
             RCPtr<CScene> scene = fn_8036D660(m_shadow, lbl_805ED4B8);
             char text[32];
@@ -415,7 +415,7 @@ SavePointSelectImpl::~SavePointSelectImpl() {
     }
 }
 
-void SavePointSelectImpl::Tick(float dt) {
+void SavePointSelectImpl::fn_803319A4(float dt) {
     if (m_box != 0) {
         fn_8036DA1C(m_box, dt);
     }
@@ -530,7 +530,7 @@ void SavePointSelectImpl::fn_803312B0(float dt) {
     }
 }
 
-void SavePointSelectImpl::Draw(RednerDrawArgs &args) {
+void SavePointSelectImpl::fn_80331234(RednerDrawArgs &args) {
     if (m_box != 0) {
         fn_8036D94C(m_box);
     }
@@ -555,27 +555,27 @@ bool SavePointSelectImpl::fn_803311D4() {
     return !fn_802E5810(fn_80117514());
 }
 
-const char *SavePointSelectTask::s_taskName = "SavePointSelectTask";
+const char *SavePointSelectTask::lbl_805ED4C4 = "SavePointSelectTask";
 
 SavePointSelectTask::SavePointSelectTask(Task *parent, int arg)
-    : Task(parent), m_impl(new SavePointSelectImpl(s_count, arg)) {
-    m_name = s_taskName;
+    : Task(parent), m_impl(new SavePointSelectImpl(lbl_805F0C3C, arg)) {
+    m_name = lbl_805ED4C4;
 }
 
 SavePointSelectTask::~SavePointSelectTask() {}
 
 void SavePointSelectTask::Tick(float dt) {
-    m_impl->Tick(dt);
+    m_impl->fn_803319A4(dt);
     if (m_impl->TestFlag(0)) {
-        if (!m_onSelect.IsEmpty()) {
+        if (!m_onSelect.fn_80330FC0()) {
             Args args(m_impl->fn_80330FAC());
-            m_onSelect.Call(args);
+            m_onSelect.fn_80330F80(args);
         }
         m_flags |= 1;
     } else if (m_impl->TestFlag(1)) {
-        if (!m_onCancel.IsEmpty()) {
+        if (!m_onCancel.fn_80330FC0()) {
             Args args(-1);
-            m_onCancel.Call(args);
+            m_onCancel.fn_80330F80(args);
         }
         m_flags |= 1;
     }
@@ -607,9 +607,9 @@ extern "C" void fn_80330CC4(void) {
     SavePointSelect::EventArgs args;
     args.field_0x0 = 0;
     fn_800CB47C(fn_800C9B84(), SavePointSelect::fn_80330E54, &args);
-    s_count = args.m_count;
+    lbl_805F0C3C = args.m_count;
     lbl_805F0C39 = 1;
-    switch (s_count) {
+    switch (lbl_805F0C3C) {
     case 5:
         fn_8006B474(fn_8004237C(fn_8003F8D4(), "CHECKPOINT5", 1), 0);
         break;

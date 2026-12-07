@@ -118,16 +118,16 @@ class Ornament : public Gadget {
   public:
     Ornament(Task *parent, UnkPlacement_800C9CD0 *owner, const char *fileName);
     virtual ~Ornament();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_800E5BB8(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation and rotation, scaled (name
      * inferred). */
-    void RebuildTransform();
+    void fn_800E5B18();
 
-    static const char *s_taskName;
+    static const char *lbl_805E51F8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -143,11 +143,11 @@ class Ornament : public Gadget {
 };
 SIZE_ASSERT(Ornament, 0x90);
 
-const char *Ornament::s_taskName = "Ornament";
+const char *Ornament::lbl_805E51F8 = "Ornament";
 
 Ornament::Ornament(Task *parent, UnkPlacement_800C9CD0 *owner, const char *fileName)
     : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E51F8;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(0x77, 4);
     m_shownModel = m_params.model;
@@ -178,8 +178,8 @@ Ornament::Ornament(Task *parent, UnkPlacement_800C9CD0 *owner, const char *fileN
             m_model->fn_80161F08(nodeName, m_chara);
         }
     }
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800E5BB8(m_owner);
+    fn_800E5B18();
     SetTaskName(this, fn_801626D8(m_model.get()));
 }
 
@@ -188,7 +188,7 @@ Ornament::~Ornament() {
     m_sound.fn_801D455C();
 }
 
-void Ornament::Behave(float dt) {
+void Ornament::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -241,14 +241,14 @@ void Ornament::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_800E5B18();
 }
 
-void Ornament::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Ornament::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int model = m_params.model;
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_800E5BB8(owner);
+    fn_800E5B18();
     if (m_model.get() != 0) {
         if (m_params.model != model) {
             m_particle.reset();
@@ -280,14 +280,14 @@ void Ornament::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Ornament::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Ornament::fn_800E5BB8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void Ornament::RebuildTransform() {
+void Ornament::fn_800E5B18() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 

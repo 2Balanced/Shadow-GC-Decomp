@@ -48,7 +48,7 @@ CameraModeUser::CameraModeUser(UnkCameraOwner_8000E9BC *owner, int screen)
 
 CameraModeUser::~CameraModeUser() {}
 
-void CameraModeUser::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
+void CameraModeUser::vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     if (m_onUpdate.empty()) {
         return;
     }
@@ -58,7 +58,7 @@ void CameraModeUser::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     m_onUpdate.Raise(args);
 }
 
-void CameraModeUser::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
+void CameraModeUser::vf_0x10(UnkCameraSwitchArg_8000996C *arg) {
     if (m_onSwitch.empty()) {
         return;
     }
@@ -76,7 +76,7 @@ void CameraModeUser::vf_0x14(UnkCameraArg_800098E4 *arg) {
     field_0xB8.Raise(args);
 }
 
-CameraMode *CameraModeUser::Create(UnkCameraOwner_8000E9BC *owner, int screen) {
+CameraMode *CameraModeUser::fn_80009894(UnkCameraOwner_8000E9BC *owner, int screen) {
     return new CameraModeUser(owner, screen);
 }
 
@@ -95,6 +95,6 @@ void fn_80009618(boost::shared_ptr<CameraModeUser> *mode) {
 
 } // extern "C"
 
-int CameraModeUser::GetModeId() {
+int CameraModeUser::vf_0x08() {
     return -0x3FE;
 }

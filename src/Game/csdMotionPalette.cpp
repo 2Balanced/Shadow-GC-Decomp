@@ -68,7 +68,7 @@ namespace Chao {
 namespace CSD {
 
 void fn_8035C294(void *cast);
-s32 fn_8035BA28(const SNameIndex *table, s32 count, const char *name);
+s32 fn_8035BA28(const UnkSNameIndex_8035BA28 *table, s32 count, const char *name);
 void fn_80361B7C(float *x, float *y);
 void fn_80361AE4(float *w, float *h);
 
@@ -95,8 +95,8 @@ void fn_803605F8(f32 *pool, s32 size) {
 /* Marks the casts that need their own companion matrices: those not both scale-locked
  * (0x400 | 0x800) and keeping their parent's scale (2), and the parents of such casts. */
 // fn_80360614: mark cast tree
-void fn_80360614(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent) {
-    SCast *cast = &layer->m_casts[index];
+void fn_80360614(UnkSLayer_8035DE60 *layer, s32 index, const UnkSLayerInfo_8035DE60 *info, UnkSCast_8035CDCC *parent) {
+    UnkSCast_8035CDCC *cast = &layer->m_casts[index];
     u32 mode = info->m_casts[index]->m_mode;
     if (!(mode & 0x400) || !(mode & 0x800) || !(mode & 2)) {
         cast->m_matrix.m_scale = (f32 *)1;
@@ -113,14 +113,14 @@ void fn_80360614(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent
 }
 
 // fn_80360804: mark layer
-void fn_80360804(SLayer *layer, const SLayerInfo *info) {
+void fn_80360804(UnkSLayer_8035DE60 *layer, const UnkSLayerInfo_8035DE60 *info) {
     if (info->m_root >= 0) {
         fn_80360614(layer, info->m_root, info, 0);
     }
 }
 
 /* The number of companion matrices the scene's casts need. */
-inline void ClearMatrices(SSceneState *state) {
+inline void ClearMatrices(UnkSSceneState_8035E15C *state) {
     for (s32 i = 0; i < state->m_layerCount; i++) {
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
             state->m_layers[i].m_casts[j].m_matrix.m_base = 0;
@@ -130,9 +130,9 @@ inline void ClearMatrices(SSceneState *state) {
 }
 
 // fn_80360838: count matrices
-s32 fn_80360838(SSceneState *state, const SSceneInfo *info) {
+s32 fn_80360838(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info) {
     s32 count;
-    SLayerInfo *layers;
+    UnkSLayerInfo_8035DE60 *layers;
     ClearMatrices(state);
     layers = info->m_layers;
     count = info->m_layerCount;
@@ -154,12 +154,12 @@ s32 fn_80360838(SSceneState *state, const SSceneInfo *info) {
 /* Clears the done flag of a cast and its parents, and the updated flags of the topmost one's
  * layer and scene. */
 // fn_803609D4: clear cast done
-void fn_803609D4(SCast *cast) {
+void fn_803609D4(UnkSCast_8035CDCC *cast) {
     cast->m_changed &= ~0x100000;
     if (cast->m_parent != 0) {
         fn_803609D4(cast->m_parent);
     } else {
-        SLayer *layer = cast->m_layer;
+        UnkSLayer_8035DE60 *layer = cast->m_layer;
         layer->m_updated = 0;
         layer->m_scene->m_updated = 0;
         layer->m_scene->m_refresh = 1;
@@ -167,7 +167,7 @@ void fn_803609D4(SCast *cast) {
 }
 
 // fn_80360A6C: destroy cast
-void fn_80360A6C(SCast *cast) {
+void fn_80360A6C(UnkSCast_8035CDCC *cast) {
     cast->m_matrix.m_base = 0;
     cast->m_matrix.m_scale = 0;
     if (cast->m_overrideValues != 0) {
@@ -181,10 +181,10 @@ void fn_80360A6C(SCast *cast) {
 }
 
 // fn_80360ADC: destroy scene
-void fn_80360ADC(SSceneState *state) {
+void fn_80360ADC(UnkSSceneState_8035E15C *state) {
     for (s32 i = 0; i < state->m_layerCount; i++) {
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
-            SCast *cast = &state->m_layers[i].m_casts[j];
+            UnkSCast_8035CDCC *cast = &state->m_layers[i].m_casts[j];
             fn_80360A6C(cast);
         }
     }
@@ -203,7 +203,7 @@ inline f32 *AllocMatrix() {
 }
 
 // fn_80360BB4: alloc matrices
-void fn_80360BB4(SCast *cast) {
+void fn_80360BB4(UnkSCast_8035CDCC *cast) {
     if (cast->m_matrix.m_base != 0 && cast->m_matrix.m_scale != 0) {
         return;
     }
@@ -213,10 +213,10 @@ void fn_80360BB4(SCast *cast) {
 
 #pragma dont_inline on
 // fn_80360C18: init cast tree
-void fn_80360C18(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent, const SSceneInfo *scene,
+void fn_80360C18(UnkSLayer_8035DE60 *layer, s32 index, const UnkSLayerInfo_8035DE60 *info, UnkSCast_8035CDCC *parent, const UnkSSceneInfo_8035CDCC *scene,
                   void *texList) {
-    SCast *cast = &layer->m_casts[index];
-    SCastInfo *castInfo = info->m_casts[index];
+    UnkSCast_8035CDCC *cast = &layer->m_casts[index];
+    UnkSCastInfo_8035CDCC *castInfo = info->m_casts[index];
     fn_80361380(cast, castInfo, scene, texList);
     u32 mode = castInfo->m_mode;
     if (!(mode & 0x400) || !(mode & 0x800) || !(mode & 2)) {
@@ -248,10 +248,10 @@ struct SFont {
 };
 
 /* The fonts of a project. */
-struct SFontList {
+struct UnkSFontList_80364620 {
     s32 m_count;
     SFont *m_fonts;
-    SNameIndex *m_names;
+    UnkSNameIndex_8035BA28 *m_names;
 };
 
 int fn_803616B4(const s32 *a, const s32 *b);
@@ -267,8 +267,8 @@ inline int IsLeadByte(u8 c) {
 
 /* Builds the quads of a text cast from its string and font. */
 // fn_80360D18: init text cast
-void fn_80360D18(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *fontList) {
-    SFontList *fonts = (SFontList *)fontList;
+void fn_80360D18(UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSSceneInfo_8035CDCC *scene, void *fontList) {
+    UnkSFontList_80364620 *fonts = (UnkSFontList_80364620 *)fontList;
     if (fonts == 0) {
         return;
     }
@@ -374,7 +374,7 @@ void fn_80360D18(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, vo
             SVertexT *first = &v[n * 4];
             SPattern *pat = &scene->m_patterns[pattern];
             cast->m_textures[n] = pat->m_texture;
-            SVec2 *size = &scene->m_textureSizes[pat->m_texture];
+            UnkSVec2_8035E9B4 *size = &scene->m_textureSizes[pat->m_texture];
             float pw = size->m_x;
             pw *= pat->m_uv[1].m_x - pat->m_uv[0].m_x;
             float sy = size->m_y;
@@ -430,7 +430,7 @@ void fn_80360D18(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, vo
 }
 
 // fn_8036127C: init sprite cast
-void fn_8036127C(SCast *cast, const SCastInfo *info) {
+void fn_8036127C(UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info) {
     if (cast->m_textures != 0) {
         if (cast->m_allocated != 0) {
             fn_80360528(cast->m_vertices);
@@ -459,7 +459,7 @@ void fn_8036127C(SCast *cast, const SCastInfo *info) {
 }
 
 // fn_80361380: init cast from info
-void fn_80361380(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *texList) {
+void fn_80361380(UnkSCast_8035CDCC *cast, const UnkSCastInfo_8035CDCC *info, const UnkSSceneInfo_8035CDCC *scene, void *texList) {
     switch (info->m_type) {
     case 0:
         fn_8036127C(cast, info);
@@ -474,7 +474,7 @@ void fn_80361380(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, vo
 }
 
 // fn_803613D8: init layer tree
-void fn_803613D8(SLayer *layer, const SLayerInfo *info, const SSceneInfo *scene, void *texList) {
+void fn_803613D8(UnkSLayer_8035DE60 *layer, const UnkSLayerInfo_8035DE60 *info, const UnkSSceneInfo_8035CDCC *scene, void *texList) {
     if (info->m_root >= 0) {
         fn_80360C18(layer, info->m_root, info, 0, scene, texList);
     }
@@ -482,9 +482,9 @@ void fn_803613D8(SLayer *layer, const SLayerInfo *info, const SSceneInfo *scene,
 
 #pragma dont_inline on
 // fn_80361418: init layers
-void fn_80361418(SSceneState *state, const SSceneInfo *info, void *texList) {
+void fn_80361418(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info, void *texList) {
     s32 count;
-    SLayerInfo *layers;
+    UnkSLayerInfo_8035DE60 *layers;
     layers = info->m_layers;
     count = info->m_layerCount;
     for (s32 i = 0; i < count; i++) {
@@ -508,14 +508,14 @@ void fn_80361418(SSceneState *state, const SSceneInfo *info, void *texList) {
 #pragma dont_inline reset
 
 // fn_803614D8: init scene
-void fn_803614D8(SSceneState *state, const SSceneInfo *info, void *texList) {
+void fn_803614D8(UnkSSceneState_8035E15C *state, const UnkSSceneInfo_8035CDCC *info, void *texList) {
     s32 castIndex = 0;
     state->m_layerCount = info->m_layerCount;
-    state->m_layers = (SLayer *)(state + 1);
+    state->m_layers = (UnkSLayer_8035DE60 *)(state + 1);
     for (s32 i = 0; i < state->m_layerCount; i++) {
         state->m_layers[i].m_castCount = info->m_layers[i].m_castCount;
         state->m_layers[i].m_casts =
-            (SCast *)((u8 *)state + state->m_layerCount * sizeof(SLayer) + castIndex * sizeof(SCast) + sizeof(SSceneState));
+            (UnkSCast_8035CDCC *)((u8 *)state + state->m_layerCount * sizeof(UnkSLayer_8035DE60) + castIndex * sizeof(UnkSCast_8035CDCC) + sizeof(UnkSSceneState_8035E15C));
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
             fn_8035C294(&state->m_layers[i].m_casts[j]);
             state->m_layers[i].m_casts[j].m_layer = &state->m_layers[i];
@@ -542,13 +542,13 @@ void fn_803614D8(SSceneState *state, const SSceneInfo *info, void *texList) {
 
 /* The size of the run-time state of a scene. */
 // fn_80361674: get scene state size
-s32 fn_80361674(const SSceneInfo *info) {
+s32 fn_80361674(const UnkSSceneInfo_8035CDCC *info) {
     s32 count = info->m_layerCount;
     s32 casts = 0;
     for (s32 i = 0; i < count; i++) {
         casts += info->m_layers[i].m_castCount;
     }
-    return sizeof(SSceneState) + count * sizeof(SLayer) + casts * sizeof(SCast);
+    return sizeof(UnkSSceneState_8035E15C) + count * sizeof(UnkSLayer_8035DE60) + casts * sizeof(UnkSCast_8035CDCC);
 }
 
 
@@ -562,37 +562,37 @@ int fn_803616B4(const s32 *a, const s32 *b) {
 }
 
 // fn_803616E4: get wrap t
-s32 fn_803616E4(const SCastInfo *info) {
+s32 fn_803616E4(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 18) & 3;
 }
 
 // fn_803616F0: get wrap s
-s32 fn_803616F0(const SCastInfo *info) {
+s32 fn_803616F0(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 16) & 3;
 }
 
 // fn_803616FC: is flip y
-s32 fn_803616FC(const SCastInfo *info) {
+s32 fn_803616FC(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 11) & 1;
 }
 
 // fn_80361708: is flip x
-s32 fn_80361708(const SCastInfo *info) {
+s32 fn_80361708(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 10) & 1;
 }
 
 // fn_80361714: get filter
-s32 fn_80361714(const SCastInfo *info) {
+s32 fn_80361714(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 12) & 3;
 }
 
 // fn_80361720: get alpha mode
-s32 fn_80361720(const SCastInfo *info) {
+s32 fn_80361720(const UnkSCastInfo_8035CDCC *info) {
     return (info->m_flags >> 8) & 3;
 }
 
 // fn_8036172C: get blend mode
-s32 fn_8036172C(const SCastInfo *info) {
+s32 fn_8036172C(const UnkSCastInfo_8035CDCC *info) {
     return info->m_flags & 0xFF;
 }
 

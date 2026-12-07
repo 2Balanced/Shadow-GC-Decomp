@@ -16,10 +16,10 @@ namespace CSD {
 
 extern "C" {
 /* Has the project remove the scene at its next update (Game/csdmProject.cpp). */
-void fn_8036D6E0(CProject *project, CScene *scene);
+void fn_8036D6E0(UnkCProject_8003E808 *project, CScene *scene);
 }
 
-void CScenePlayMode::OnEnd(CScene *scene) {
+void UnkCScenePlayMode_80364F68::OnEnd(CScene *scene) {
     switch (m_endMode) {
     case 0:
         fn_803659F0(scene);
@@ -36,7 +36,7 @@ void CScenePlayMode::OnEnd(CScene *scene) {
     }
 }
 
-void CScenePlayMode::OnStart(CScene *scene) {
+void UnkCScenePlayMode_80364F68::OnStart(CScene *scene) {
     switch (m_startMode) {
     case 0:
         fn_803659F0(scene);

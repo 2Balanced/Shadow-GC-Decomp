@@ -52,8 +52,8 @@ struct UnkEffectVector3Command_804245CC : UnkEffectTimedCommand_80421834 {
 };
 
 struct UnkEffectVector2Command_804248D4 : UnkEffectTimedCommand_80421834 {
-    /* 0x0C */ Vec2f m_base;
-    /* 0x14 */ Vec2f m_range;
+    /* 0x0C */ UnkVec2f_8000A9E8 m_base;
+    /* 0x14 */ UnkVec2f_8000A9E8 m_range;
 };
 
 struct UnkEffectSingleCommand_80424B80 : UnkEffectTimedCommand_80421834 {
@@ -113,7 +113,7 @@ class EffectCommandExec {
     /* 0x80421E98. */
     virtual ~EffectCommandExec();
     /* Runs the command for dt; false once it is done. */
-    virtual bool Exec(float dt) = 0;
+    virtual bool vf_0x0C(float dt) = 0;
 
 #ifdef EFFECT_SYSTEM_FULL
     /* The executors live in the current pool (EffectSystem::SetPool). */
@@ -140,7 +140,7 @@ class EffCmdVector3Exec : public EffectCommandExec {
   public:
     EffCmdVector3Exec(const u8 *data, u32 *state, Vec3f *target);
     virtual ~EffCmdVector3Exec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ Vec3f *m_target;
@@ -175,7 +175,7 @@ class EffCmd3DSclExec : public EffectCommandExec {
   public:
     EffCmd3DSclExec(const u8 *data, u32 *state, Vec3f *target);
     virtual ~EffCmd3DSclExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ Vec3f *m_target;
@@ -187,9 +187,9 @@ class EffCmd3DSclExec : public EffectCommandExec {
 /* Scales the first two components of a vector (0x804239E0). */
 class EffCmd2DSclExec : public EffectCommandExec {
   public:
-    EffCmd2DSclExec(const u8 *data, u32 *state, Vec2f *target);
+    EffCmd2DSclExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target);
     virtual ~EffCmd2DSclExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ Vec3f *m_target; /* changed through the Vec3f helpers */
@@ -204,7 +204,7 @@ class EffCmdWaitExec : public EffectCommandExec {
   public:
     EffCmdWaitExec(const u8 *data, u32 *state, EffectCommandExec *previous);
     virtual ~EffCmdWaitExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ float m_elapsed;
@@ -217,7 +217,7 @@ class EffCmdLoopStartExec : public EffectCommandExec {
   public:
     EffCmdLoopStartExec(const u8 *data, u32 *state);
     virtual ~EffCmdLoopStartExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ u32 m_count;
@@ -231,7 +231,7 @@ class EffCmdLoopEndExec : public EffectCommandExec {
     EffCmdLoopEndExec(const u8 *data, u32 *state, EffectCommandExec *previous,
                       const u8 **jump);
     virtual ~EffCmdLoopEndExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ bool m_closed; /* no open loop was found */
@@ -242,7 +242,7 @@ class EffCmdCallbackExec : public EffectCommandExec {
   public:
     EffCmdCallbackExec(const u8 *data, u32 *state);
     virtual ~EffCmdCallbackExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
 };
@@ -254,7 +254,7 @@ class EffCmdLaunchExec : public EffectCommandExec {
     EffCmdLaunchExec(const u8 *data, u32 *state, EffectManager *manager, EffectLaunchInfo *info,
                      EffectElement *parent);
     virtual ~EffCmdLaunchExec();
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ float m_elapsed;
@@ -272,7 +272,7 @@ class EffCmdLaunchExec : public EffectCommandExec {
     EffCmdLaunchExec(const u8 *data, u32 *state, EffectManager *manager, EffectLaunchInfo *info,
                      EffectElement *parent);
     virtual ~EffCmdLaunchExec();
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 };
 #endif
 
@@ -281,7 +281,7 @@ class EffCmdRequestStopExec : public EffectCommandExec {
   public:
     EffCmdRequestStopExec(const u8 *data, u32 *state, EffectElement *element);
     virtual ~EffCmdRequestStopExec();
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
 };
@@ -291,7 +291,7 @@ class EffCmdSingleExec : public EffectCommandExec {
   public:
     EffCmdSingleExec(const u8 *data, u32 *state, float *target);
     virtual ~EffCmdSingleExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ float *m_target;
@@ -303,9 +303,9 @@ class EffCmdSingleExec : public EffectCommandExec {
 /* Moves two floats of the element (0x804248D4). */
 class EffCmdVector2Exec : public EffectCommandExec {
   public:
-    EffCmdVector2Exec(const u8 *data, u32 *state, Vec2f *target);
+    EffCmdVector2Exec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *target);
     virtual ~EffCmdVector2Exec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ Vec3f *m_target; /* changed through the Vec3f helpers */
@@ -319,7 +319,7 @@ class EffCmdMatAlphaExec : public EffectCommandExec {
   public:
     EffCmdMatAlphaExec(const u8 *data, u32 *state, u32 *target);
     virtual ~EffCmdMatAlphaExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ int *m_target;
@@ -333,7 +333,7 @@ class EffCmdMatColorExec : public EffectCommandExec {
   public:
     EffCmdMatColorExec(const u8 *data, u32 *state, u32 *target);
     virtual ~EffCmdMatColorExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
     /* 0x18 */ int *m_target;
@@ -347,7 +347,7 @@ class EffCmdGlareSWExec : public EffectCommandExec {
   public:
     EffCmdGlareSWExec(const u8 *data, u32 *state);
     virtual ~EffCmdGlareSWExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* 0x14 */ u32 *m_state;
 };
@@ -355,9 +355,9 @@ class EffCmdGlareSWExec : public EffectCommandExec {
 /* Plays a texture pattern animation: picks the cells of a grid in turn (0x8042425C). */
 class EffCmdPtnAnimExec : public EffectCommandExec {
   public:
-    EffCmdPtnAnimExec(const u8 *data, u32 *state, Vec2f *uvMin, Vec2f *uvMax);
+    EffCmdPtnAnimExec(const u8 *data, u32 *state, UnkVec2f_8000A9E8 *uvMin, UnkVec2f_8000A9E8 *uvMax);
     virtual ~EffCmdPtnAnimExec() {}
-    virtual bool Exec(float dt);
+    virtual bool vf_0x0C(float dt);
 
     /* Sets the texture coordinates of the current cell. */
     void SetCell() {
@@ -371,8 +371,8 @@ class EffCmdPtnAnimExec : public EffectCommandExec {
     }
 
     /* 0x14 */ u32 *m_state;
-    /* 0x18 */ Vec2f *m_uvMin;
-    /* 0x1C */ Vec2f *m_uvMax;
+    /* 0x18 */ UnkVec2f_8000A9E8 *m_uvMin;
+    /* 0x1C */ UnkVec2f_8000A9E8 *m_uvMax;
     /* 0x20 */ u8 m_cell;
     /* 0x21 */ u8 m_firstCell;
     /* 0x22 */ u8 m_lastCell;

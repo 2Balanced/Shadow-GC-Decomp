@@ -57,21 +57,21 @@ class CityChaosEmerald : public Gadget {
   public:
     CityChaosEmerald(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CityChaosEmerald();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_800DFD78(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     /* Copies the owner's position, rotation and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_800DFCC4(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's position and heading. */
-    void RebuildTransform();
+    void fn_800DFC64();
     /* The model's collision callback. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_800DFBAC(ColliDetectArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5108;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -81,17 +81,17 @@ class CityChaosEmerald : public Gadget {
 };
 SIZE_ASSERT(CityChaosEmerald, 0x60);
 
-const char *CityChaosEmerald::s_taskName = "CityChaosEmerald";
+const char *CityChaosEmerald::lbl_805E5108 = "CityChaosEmerald";
 
 CityChaosEmerald::CityChaosEmerald(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5108;
     m_chara = fn_8015CD90(0x4F, 4);
     m_model = fn_8015F800(1, "CITYCHAOSEMERALD.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&CityChaosEmerald::OnColliDetect, this, _1));
-    ReadPlacement(owner);
-    RebuildTransform();
+    fn_800D0B64(m_model->field_0x4, boost::bind(&CityChaosEmerald::fn_800DFBAC, this, _1));
+    fn_800DFCC4(owner);
+    fn_800DFC64();
     m_sound = fn_801D3E58(0x712E, m_chara.get(), this);
 }
 
@@ -105,27 +105,27 @@ extern "C" void fn_800DFDD0(void) {
 
 extern "C" void fn_800DFDCC(void) {}
 
-void CityChaosEmerald::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CityChaosEmerald::fn_800DFD78(UnkPlacement_800C9CD0 *owner) {
     new CityChaosEmerald(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void CityChaosEmerald::Behave(float dt) {
+void CityChaosEmerald::vf_0x10(float dt) {
     m_model->fn_80162FB0(dt);
 }
 
-void CityChaosEmerald::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void CityChaosEmerald::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_800DFCC4(owner);
+    fn_800DFC64();
     m_model->fn_80162EF4();
 }
 
-void CityChaosEmerald::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityChaosEmerald::fn_800DFCC4(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
 }
 
-void CityChaosEmerald::RebuildTransform() {
+void CityChaosEmerald::fn_800DFC64() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -134,7 +134,7 @@ void CityChaosEmerald::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void CityChaosEmerald::OnColliDetect(ColliDetectArgs &args) {
+void CityChaosEmerald::fn_800DFBAC(ColliDetectArgs &args) {
     if (fn_8015D2EC(args.m_contacts)) {
         Vec3f direction(0.0f, 0.0f, -1.0f);
         fn_80168C48(&m_chara->m_position, &direction, 12);
@@ -147,5 +147,5 @@ void CityChaosEmerald::OnColliDetect(ColliDetectArgs &args) {
 }
 
 GadgetClassDesc lbl_80523F9C = {
-    "CityChaosEmerald", fn_800DFDD0, fn_800DFDCC, CityChaosEmerald::Instantiate, 0, 0, 0x3E8, 1, 0, 10, 0,
+    "CityChaosEmerald", fn_800DFDD0, fn_800DFDCC, CityChaosEmerald::fn_800DFD78, 0, 0, 0x3E8, 1, 0, 10, 0,
 };

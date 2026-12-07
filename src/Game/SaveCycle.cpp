@@ -40,7 +40,7 @@ UnkCardCtrlHolder_801E5B80::UnkCardCtrlHolder_801E5B80() {
 }
 
 /* Adds a user, creating the controller for the first one (name inferred). */
-TMemoryCardCtrl *UnkCardCtrlHolder_801E5B80::Acquire() {
+TMemoryCardCtrl *UnkCardCtrlHolder_801E5B80::fn_802E48A8() {
     m_users++;
     if (m_ctrl != 0) {
         return m_ctrl;
@@ -51,7 +51,7 @@ TMemoryCardCtrl *UnkCardCtrlHolder_801E5B80::Acquire() {
 }
 
 /* Drops a user, ending the controller after the last one (name inferred). */
-bool UnkCardCtrlHolder_801E5B80::Release() {
+bool UnkCardCtrlHolder_801E5B80::fn_802E483C() {
     m_users--;
     if (m_users != 0) {
         return true;
@@ -68,24 +68,24 @@ bool UnkCardCtrlHolder_801E5B80::Release() {
 namespace SaveCycle {
 
 CycleBase::CycleBase(int id) : m_id(id) {
-    fn_801E5B80()->Acquire();
+    fn_801E5B80()->fn_802E48A8();
 }
 
 CycleBase::~CycleBase() {
-    fn_801E5B80()->Release();
+    fn_801E5B80()->fn_802E483C();
 }
 
-bool CycleBase::Update() {
+bool CycleBase::vf_0x0C() {
     return false;
 }
 
-void CycleBase::Draw() {}
+void CycleBase::vf_0x10() {}
 
 } // namespace SaveCycle
 
 // lbl_805F0708: card usable
 u8 UnkMemoryCard_802E472C::lbl_805F0708;
-int UnkMemoryCard_802E472C::s_result;
+int UnkMemoryCard_802E472C::lbl_805F070C;
 
 // fn_802E478C: set card usable
 void UnkMemoryCard_802E472C::fn_802E478C(u8 usable) {
@@ -98,22 +98,22 @@ extern "C" u8 fn_802E4784(void) {
 
 // fn_802E477C: set result
 void UnkMemoryCard_802E472C::fn_802E477C(int result) {
-    s_result = result;
+    lbl_805F070C = result;
 }
 
-int UnkMemoryCard_802E472C::GetResult() {
-    return s_result;
+int UnkMemoryCard_802E472C::fn_802E4774() {
+    return lbl_805F070C;
 }
 
 UnkMemoryCard_802E472C::UnkMemoryCard_802E472C(int id) {
-    ChangePhase(id);
+    fn_802E3ED4(id);
     lbl_805F0708 = 0;
 }
 
 UnkMemoryCard_802E472C::~UnkMemoryCard_802E472C() {}
 
 /* Replaces the phase with a new one of phase id, or ends it for id 0 (name inferred). */
-void UnkMemoryCard_802E472C::ChangePhase(int id) {
+void UnkMemoryCard_802E472C::fn_802E3ED4(int id) {
     if (!m_phase || id != m_phase->m_id) {
         m_phase.reset();
         switch (id) {
@@ -134,8 +134,8 @@ void UnkMemoryCard_802E472C::ChangePhase(int id) {
 }
 
 extern "C" void fn_802E3E7C(UnkMemoryCard_802E472C *card) {
-    if (card->m_phase && !card->m_phase->Update()) {
-        card->ChangePhase(SaveCycle::PHASE_NONE);
+    if (card->m_phase && !card->m_phase->vf_0x0C()) {
+        card->fn_802E3ED4(SaveCycle::PHASE_NONE);
     }
 }
 
@@ -143,7 +143,7 @@ extern "C" void fn_802E3E7C(UnkMemoryCard_802E472C *card) {
  * read card->m_phase above the store of the link register, the way retail does. */
 extern "C" void fn_802E3E44(const UnkMemoryCard_802E472C *card) {
     if (card->m_phase) {
-        card->m_phase->Draw();
+        card->m_phase->vf_0x10();
     }
 }
 

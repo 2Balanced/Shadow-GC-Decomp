@@ -89,7 +89,7 @@ class ShadowExecuter : public Executer {
     virtual ~ShadowExecuter();
     virtual void Tick(float dt);
 
-    void OnCommand(CharCommand &command);
+    void fn_800AF53C(CharCommand &command);
     void fn_800AF480();
     void fn_800AF3D0();
     void fn_800AF2BC();
@@ -104,7 +104,7 @@ ShadowExecuter::ShadowExecuter(Task *parent, const shared_ptr<PlayerBase> &playe
     : Executer(parent, player) {
     m_name = "ShadowExecuter";
     fn_800729B0(&GetCommandUnit(m_player.get())->m_callback,
-                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&ShadowExecuter::OnCommand, this, _1)));
+                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&ShadowExecuter::fn_800AF53C, this, _1)));
     m_gaugeTime = 0.0f;
 }
 
@@ -118,7 +118,7 @@ void ShadowExecuter::Tick(float dt) {
     fn_800A7D78(this);
 }
 
-void ShadowExecuter::OnCommand(CharCommand &command) {
+void ShadowExecuter::fn_800AF53C(CharCommand &command) {
     u32 type = command.TypeId();
     if (type != 1 && type != 0x17) {
         fn_80078D10(m_player.get());
@@ -189,7 +189,7 @@ void ShadowExecuter::OnCommand(CharCommand &command) {
     if (command.Flags() & 2) {
         return;
     }
-    command.Reject(boost::weak_ptr<CharInfo>(m_player->m_self));
+    command.vf_0x0C(boost::weak_ptr<CharInfo>(m_player->m_self));
     if (command.Flags() & 2) {
         return;
     }

@@ -34,9 +34,9 @@ template<class T> inline void shared_ptr<T>::reset() {
 
 /* The gadget type's callbacks (defined at the end). */
 namespace EggLastMech {
-static void Load();
-static void Unload();
-static void Instantiate(UnkPlacement_800C9CD0 *owner);
+static void fn_802FDF30();
+static void fn_802FDF04();
+static void fn_802FDEB0(UnkPlacement_800C9CD0 *owner);
 } // namespace EggLastMech
 
 /* The EGG_LASTMECH type record (a central table references it). Retail has four zero bytes after
@@ -49,7 +49,7 @@ struct EggLastMechTypeInfo {
 SIZE_ASSERT(EggLastMechTypeInfo, 0x28);
 
 EggLastMechTypeInfo lbl_8055A7F8 = {
-    {"EGG_LASTMECH", EggLastMech::Load, EggLastMech::Unload, EggLastMech::Instantiate, 0, 0x800, 0xBD, 2,
+    {"EGG_LASTMECH", EggLastMech::fn_802FDF30, EggLastMech::fn_802FDF04, EggLastMech::fn_802FDEB0, 0, 0x800, 0xBD, 2,
      0, 0xA, 0},
     0,
 };
@@ -65,9 +65,9 @@ class EggLastMechTask : public Task {
     virtual void Tick(float dt);
 
     /* Releases the boss and finishes the task (name inferred). */
-    void Retire();
+    void fn_802FDF8C();
 
-    static const char *s_taskName;
+    static const char *lbl_805ECC90;
 
     /* 0x28 */ boost::shared_ptr<EggLastMech> m_mech;
     /* 0x30 */ UnkPlacement_800C9CD0 *m_owner;
@@ -79,17 +79,17 @@ SIZE_ASSERT(EggLastMechTask, 0x38);
 // lbl_8050AE20: data file
 static const char lbl_8050AE20[] = "enemy/boss/EggLastMechData.one";
 
-const char *EggLastMechTask::s_taskName = "EggLastMech";
+const char *EggLastMechTask::lbl_805ECC90 = "EggLastMech";
 
 EggLastMechTask::EggLastMechTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Task(parent), m_owner(0) {
-    m_name = s_taskName;
+    m_name = lbl_805ECC90;
     if (owner != 0) {
         m_owner = owner;
         fn_800C9CD0(m_owner, this);
-        m_mech = EggLastMech::Instantiate(this);
+        m_mech = EggLastMech::fn_802FD8D8(this);
         if (m_mech.get() != 0) {
-            m_mech->Init(m_owner);
+            m_mech->fn_802FD414(m_owner);
         }
     }
 }
@@ -104,14 +104,14 @@ EggLastMechTask::~EggLastMechTask() {
 void EggLastMechTask::Tick(float dt) {
     if (m_mech.get() != 0) {
         if (m_owner != 0 && fn_800C9A64(m_owner)) {
-            Retire();
+            fn_802FDF8C();
         } else {
-            m_mech->Tick(dt);
+            m_mech->fn_802FD098(dt);
         }
     }
 }
 
-void EggLastMechTask::Retire() {
+void EggLastMechTask::fn_802FDF8C() {
     if (m_mech.get() != 0) {
         m_mech.reset();
     }
@@ -119,19 +119,19 @@ void EggLastMechTask::Retire() {
 }
 
 /* Loads the boss's data file into resource slot 0x16 (name inferred). */
-static void Load() {
+static void fn_802FDF30() {
     fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile(lbl_8050AE20, false));
     fn_8032D9B8();
 }
 
 /* Releases the boss's data (name inferred). */
-static void Unload() {
+static void fn_802FDF04() {
     fn_8032D970();
     fn_800127F8(fn_800122D4(), 0x16);
 }
 
 /* Creates the boss's task under task layer 14 (name inferred). */
-static void Instantiate(UnkPlacement_800C9CD0 *owner) {
+static void fn_802FDEB0(UnkPlacement_800C9CD0 *owner) {
     new EggLastMechTask(fn_801EB304(fn_8001C4F8(), 0xE), owner);
 }
 

@@ -92,7 +92,7 @@ UnkPart_80334C78::UnkPart_80334C78(EggLastMech *mech) : m_mech(mech) {
         m_lastArea[i] = -1;
         m_areaTime[i] = 0.0f;
     }
-    m_characters[0] = m_mech->GetPlayer();
+    m_characters[0] = m_mech->fn_802FB1B8();
     m_characters[1] = m_mech->fn_802FB430();
 }
 

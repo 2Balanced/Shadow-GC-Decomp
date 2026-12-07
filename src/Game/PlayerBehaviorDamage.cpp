@@ -88,18 +88,18 @@ class Damage : public Behavior {
     Damage(const boost::shared_ptr<PlayerBase> &player);
     virtual ~Damage();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007C9AC(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007C9A8();
 
-    void Land();
+    void fn_8007C9F4();
 
-    static const char *s_name;
+    static const char *lbl_805E4130;
 
     /* 0x1C */ s32 m_state; /* 0 start, 1 knocked, 2 landed */
     /* 0x20 */ s32 m_step;
@@ -107,7 +107,7 @@ class Damage : public Behavior {
 };
 SIZE_ASSERT(Damage, 0x28);
 
-const char *Damage::s_name = "Damage";
+const char *Damage::lbl_805E4130 = "Damage";
 
 /* The speed the player is knocked back with in the air (name inferred). The game sets it in
  * __sinit rather than in .sdata, as an initializer that is not a constant expression does; the
@@ -118,7 +118,7 @@ inline float DynamicFloat(float value) {
 // lbl_805EE3B8: air knock speed
 static float lbl_805EE3B8 = DynamicFloat(700.0f);
 
-Damage::Damage(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x1E) {}
+Damage::Damage(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E4130, 0x1E) {}
 
 Damage::~Damage() {}
 
@@ -128,7 +128,7 @@ bool Damage::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void Damage::Enter(int prevId, const InitializeArgs &args) {
+void Damage::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsDamage &damage = dynamic_cast<const InitializeArgsDamage &>(args);
     m_player.get()->vf_0x48();
     fn_80076CA8(m_player.get()->m_stateBits, 0x11);
@@ -155,21 +155,21 @@ void Damage::Enter(int prevId, const InitializeArgs &args) {
         fn_800091D0(&m_player.get()->field_0x18, &velocity);
         fn_800B7D48(&m_player, 10);
     }
-    m_player.get()->m_sound->StopVoice(0xF);
+    m_player.get()->m_sound->vf_0x14(0xF);
     fn_8034DF48(4, m_player.get()->field_0x54);
     m_state = 0;
     m_step = 0;
     m_time = 0.0f;
 }
 
-void Damage::Leave(int nextId) {
+void Damage::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0x11);
     fn_80076CC8(m_player.get()->m_stateBits, 0x44);
     fn_80079028(m_player.get(), 2.0f);
 }
 
-void Damage::Update(float dt) {
+void Damage::vf_0x1C(float dt) {
     m_time += dt;
     switch (m_state) {
     case 0:
@@ -187,7 +187,7 @@ void Damage::Update(float dt) {
         }
         break;
     case 2:
-        Land();
+        fn_8007C9F4();
         break;
     }
     fn_80079720(m_player.get());
@@ -196,7 +196,7 @@ void Damage::Update(float dt) {
 
 /* After the landing: pushes off along the player's up axis and away from gravity, then waits until
  * the player is down to switch (behaviour inferred). */
-void Damage::Land() {
+void Damage::fn_8007C9F4() {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x25)) {
         InitializeArgs args(0x22);
         fn_800A7F14(m_player.get()->m_behaviors, &args);
@@ -226,15 +226,15 @@ void Damage::Land() {
     }
 }
 
-Behavior *Damage::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *Damage::fn_8007C9AC(const boost::shared_ptr<PlayerBase> &player) {
     return new Damage(player);
 }
 
-void Damage::Release() {}
+void Damage::fn_8007C9A8() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds Damage by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFA7C = {
-    Player::Behavior::Damage::Create, Player::Behavior::Damage::Release, 0};
+    Player::Behavior::Damage::fn_8007C9AC, Player::Behavior::Damage::fn_8007C9A8, 0};

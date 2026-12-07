@@ -51,7 +51,7 @@ class TExpandNotice : public Task {
     TExpandNotice(void *owner, Task *parent, ExpandCallback callback, u32 size, void *arg);
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3810;
 
     /* 0x28 */ ExpandCallback m_callback;
     /* 0x2C */ u32 m_size;
@@ -64,10 +64,10 @@ class TExpandBG : public SonicteamUSA::System::Thread {
   public:
     TExpandBG(const u8 *src, u8 *dst, ExpandCallback callback, void *arg);
     virtual ~TExpandBG();
-    virtual bool Run();
+    virtual bool vf_0x0C();
 
     /* Starts the task that reports the size (name inferred). */
-    void Notify();
+    void fn_80043D88();
 
     /* 0x32C */ u32 field_0x32C;
     /* 0x330 */ const u8 *m_src;
@@ -79,7 +79,7 @@ class TExpandBG : public SonicteamUSA::System::Thread {
 };
 SIZE_ASSERT(TExpandBG, 0x348);
 
-const char *TExpandNotice::s_taskName = "TExpandNotice";
+const char *TExpandNotice::lbl_805E3810 = "TExpandNotice";
 
 /* Expands the compressed data src into dst and returns the expanded size (name inferred). */
 extern "C" u32 fn_80043FB8(const void *srcData, void *dstData) {
@@ -152,7 +152,7 @@ extern "C" u32 fn_80043FB8(const void *srcData, void *dstData) {
 
 TExpandNotice::TExpandNotice(void *owner, Task *parent, ExpandCallback callback, u32 size, void *arg)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E3810;
     m_flags |= 0x100;
     m_callback = callback;
     m_arg = arg;
@@ -184,16 +184,16 @@ TExpandBG::~TExpandBG() {
     fn_8025D144(fn_80014B90(), this);
 }
 
-void TExpandBG::Notify() {
+void TExpandBG::fn_80043D88() {
     new TExpandNotice(this, fn_801EB304(fn_8001C4F8(), 0), m_callback, m_size, m_arg);
 }
 
-bool TExpandBG::Run() {
+bool TExpandBG::vf_0x0C() {
     UnkThreadQueue_8032CCFC *queue = fn_8032BAE0();
     if (queue != 0) {
         fn_8037847C(queue);
     }
     m_size = fn_80043FB8(m_src, m_dst);
-    Notify();
+    fn_80043D88();
     return false;
 }

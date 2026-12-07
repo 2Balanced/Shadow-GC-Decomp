@@ -16,7 +16,7 @@
 #include "size_assert.h"
 
 using Weapon::LockonTarget;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -37,7 +37,7 @@ extern "C" {
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* The range of weapon type type (see WeaponWormShooter.cpp). */
@@ -48,7 +48,7 @@ void fn_8005B760(int type);
 void fn_801D560C(void *sound, int id, int arg2, int arg3);
 /* Builds the shot of a weapon from a muzzle matrix toward a locked target (see
  * WeaponWormShooter.cpp). */
-ShotInfo fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
+UnkShotInfo_80051D10 fn_800690E4(Weapon::WeaponBase *weapon, const Mtx34f *muzzle,
                      const boost::shared_ptr<LockonTarget> &target);
 /* Sets the colour of a lock-on weapon's target marks (behaviour inferred). */
 void fn_8005F830(Weapon::WeaponLockonBase *weapon, const UnkColor_8040D2D8 *color);
@@ -66,8 +66,8 @@ class SatelliteLaser : public Weapon::WeaponLockonBase {
         fn_8005F830(this, color);
     }
     virtual ~SatelliteLaser();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
     virtual void vf_0x30();
     virtual float vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index);
 };
@@ -82,7 +82,7 @@ using WeaponSpecialSatelliteLaser::SatelliteLaser;
 static float lbl_805EAAD0 = 0.25f;
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F7478[] = {
     {-1, 0x2328, 0x4D, -1, 0, 0},
     {0x233C, -1, 0x4E, -1, 0, 0},
 };
@@ -91,7 +91,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F7FA0[] = {0x2329, 0x2329};
 
 // lbl_804F74A8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F74A8 = {s_effects, 2, lbl_805F7FA0, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804F74A8 = {lbl_804F7478, 2, lbl_805F7FA0, 2};
 
 // lbl_804F74B8: item effects
 static const UnkWeaponEffect_80063428 lbl_804F74B8[] = {
@@ -124,12 +124,12 @@ SatelliteLaser::~SatelliteLaser() {
     delete m_model;
 }
 
-void SatelliteLaser::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    Weapon::WeaponBase::SetTransform(position, rotation);
+void SatelliteLaser::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    Weapon::WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void SatelliteLaser::Tick(float dt) {
+void SatelliteLaser::vf_0x10(float dt) {
     fn_8005FAF0();
     m_model->fn_800632A0(dt);
     float range = fn_80051AC8(m_type);
@@ -165,26 +165,26 @@ void WeaponSpecialSatelliteLaser::Finalize() {
 }
 
 /* The records' callbacks (names inferred). */
-static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_80276AA0(const boost::weak_ptr<CharInfo> &owner) {
     return new SatelliteLaser(owner, 1, 0x3B, &lbl_804F74A8, &lbl_805F01C8);
 }
 
-static Weapon::Item *CreateItem01() {
+static Weapon::Item *fn_80276A60() {
     return new Weapon::Item(&lbl_804F74E8);
 }
 
-static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
+static Weapon::WeaponBase *fn_802769CC(const boost::weak_ptr<CharInfo> &owner) {
     return new SatelliteLaser(owner, 2, 0x3C, &lbl_804F74A8, &lbl_805F01C8);
 }
 
-static Weapon::Item *CreateItem02() {
+static Weapon::Item *fn_8027698C() {
     return new Weapon::Item(&lbl_804F74E8);
 }
 
 UnkWeaponTypeInfo lbl_8054D460 = {
-    lbl_805EAAD4, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 6, 1, 0x2002, 0.0f, 0.0f, 0,
+    lbl_805EAAD4, fn_80276AA0, fn_80276A60, 0, Span(1.0f), Span(5.0f), 6, 1, 0x2002, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D490 = {
-    lbl_805EAAD8, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 0.0f, 0.0f, 0,
+    lbl_805EAAD8, fn_802769CC, fn_8027698C, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 0.0f, 0.0f, 0,
 };

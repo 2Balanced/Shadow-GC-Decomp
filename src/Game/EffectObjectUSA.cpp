@@ -111,8 +111,8 @@ EffectObjectUSA::EffectObjectUSA(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo 
     }
 }
 
-void EffectObjectUSA::Update(float dt) {
-    EffectObjectRW3::Update(dt);
+void EffectObjectUSA::vf_0x0C(float dt) {
+    EffectObjectRW3::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && m_clump != 0) {
         float scale = 1.0f / 255.0f;
         u32 alpha = (m_color[3] >> 22) & 0xFF;

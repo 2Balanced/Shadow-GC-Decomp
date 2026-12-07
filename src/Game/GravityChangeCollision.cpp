@@ -110,16 +110,16 @@ class GravityChangeCollision : public Gadget {
   public:
     GravityChangeCollision(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~GravityChangeCollision();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802478A0(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802476A8(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EA158;
 
     /* Member names are inferred. */
     /* 0x30 */ GravityChangeCollisionParams m_params;
@@ -130,13 +130,13 @@ class GravityChangeCollision : public Gadget {
 };
 SIZE_ASSERT(GravityChangeCollision, 0x58);
 
-const char *GravityChangeCollision::s_taskName = "GravityChangeCollision";
+const char *GravityChangeCollision::lbl_805EA158 = "GravityChangeCollision";
 
 GravityChangeCollision::GravityChangeCollision(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_touch(0) {
-    m_name = s_taskName;
+    m_name = lbl_805EA158;
     m_chara = fn_8015CD90(0x68, 4);
-    ReadPlacement(owner);
+    fn_802476A8(owner);
     Vec3f size(m_params.x, m_params.y, m_params.z);
     m_collider = fn_800C7C34(fn_80021B08(), m_chara, &size, 0x140100, 7, 0, &lbl_805E07A0,
                              &lbl_805E07B8, 0);
@@ -152,11 +152,11 @@ extern "C" void fn_802478F4(void) {
     fn_80293AE4();
 }
 
-void GravityChangeCollision::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeCollision::fn_802478A0(UnkPlacement_800C9CD0 *owner) {
     new GravityChangeCollision(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void GravityChangeCollision::Behave(float dt) {
+void GravityChangeCollision::vf_0x10(float dt) {
     if (fn_8015D2EC(GetContacts(m_collider.get()))) {
         m_touch.Set(0);
     }
@@ -170,11 +170,11 @@ void GravityChangeCollision::Behave(float dt) {
     }
 }
 
-void GravityChangeCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void GravityChangeCollision::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802476A8(owner);
     if (m_collider) {
-        m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
-        m_collider->Reset();
+        m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
+        m_collider->vf_0x70();
     }
     Vec3f direction;
     fn_800091EC(&direction, fn_80293B60(m_params.gravity));
@@ -184,7 +184,7 @@ void GravityChangeCollision::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 1.0f);
 }
 
-void GravityChangeCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void GravityChangeCollision::fn_802476A8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -202,6 +202,6 @@ static GadgetParamDesc lbl_80548968[] = {
 };
 
 GadgetClassDesc lbl_80548A30 = {
-    "GravityChangeCollision", fn_80247914, fn_802478F4, GravityChangeCollision::Instantiate, 0, 0, 0x14B6,
+    "GravityChangeCollision", fn_80247914, fn_802478F4, GravityChangeCollision::fn_802478A0, 0, 0, 0x14B6,
     1, 0, 10, lbl_80548968,
 };

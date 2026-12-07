@@ -20,12 +20,12 @@ class EffectElement;
 }
 } // namespace Effect
 
-class GunBeetleGun;
+class UnkGunBeetleGun_80194A08;
 
 /* The Beetle's parameters (struct name unknown; its constructor 0x801949C0 is inline). */
-struct GunBeetleParam : public FlyerParam {
-    GunBeetleParam() {
-        FlyerParam::Reset();
+struct UnkGunBeetleParam_801949C0 : public UnkFlyerParam_801907A8 {
+    UnkGunBeetleParam_801949C0() {
+        UnkFlyerParam_801907A8::fn_801907A8();
         BodyType = 0;
         WeaponType = 0;
         SparkDischarge = 2.0f;
@@ -37,7 +37,7 @@ struct GunBeetleParam : public FlyerParam {
     /* 0x40 */ float SparkDischarge;
     /* 0x44 */ float SparkWait;
 };
-SIZE_ASSERT(GunBeetleParam, 0x48);
+SIZE_ASSERT(UnkGunBeetleParam_801949C0, 0x48);
 
 /* GunBeetleBase (class name from RTTI; vtable 0x80536C54): the Beetle's body. It may carry a gun
  * (WeaponType) and, with ActionType 1, discharges sparks: it waits SparkWait seconds, then sparks
@@ -53,7 +53,7 @@ class GunBeetleBase : public FlyerCommonBase {
     virtual void vf_0x244();
     virtual void vf_0x248();
     virtual void vfStat_0x70(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfStat_0xA0();
     virtual float vfPara_0x6C();
     virtual int vfPara_0x48();
@@ -72,8 +72,8 @@ class GunBeetleBase : public FlyerCommonBase {
     /* Enemy::field_0xEC, read out of line (name inferred). */
     float fn_80194484();
 
-    /* 0x310 */ GunBeetleParam m_params;
-    /* 0x358 */ GunBeetleGun *m_gun;
+    /* 0x310 */ UnkGunBeetleParam_801949C0 m_params;
+    /* 0x358 */ UnkGunBeetleGun_80194A08 *m_gun;
     /* 0x35C */ boost::weak_ptr<Effect::System::EffectElement> m_spark;
     /* 0x364 */ s32 m_sparkState;
     /* 0x368 */ float m_sparkTimer;
@@ -99,11 +99,11 @@ class GunBeetle : public EnemyTemplate<GunBeetleBase, GunBeetleAI> {
     virtual ~GunBeetle();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_80193A20(UnkPlacement_800C9CD0 *placement);
+    static void fn_80193AA0();
+    static void fn_80193A78();
 
-    static const char *s_taskName;
+    static const char *lbl_805E7BF0;
 };
 SIZE_ASSERT(GunBeetle, 0x470);
 

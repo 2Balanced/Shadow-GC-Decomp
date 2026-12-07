@@ -12,7 +12,7 @@
  *   on the stack and builds the second point first, the shape of a call over two temporaries.
  *   GC/2.7 calls a temporary's constructor out of line when the call that takes it is itself the
  *   argument of an inline call: `distance = f(...)` is the argument of the implicit assignment and
- *   `Vec2f distance = f(...)` of the copy constructor (both kept the constructors out of line in
+ *   `UnkVec2f_8000A9E8 distance = f(...)` of the copy constructor (both kept the constructors out of line in
  *   waves 41 and 42, and the named points kept the slot below them). With the result bound to a
  *   reference first and copied from it, the constructors are inlined and every row matches. The
  *   difference fn_8040CBF8 has C linkage, so it is declared here with the references its
@@ -55,6 +55,7 @@
 #include "Game/PJSCameraMode.h"
 #include "Game/PooledList.h"
 #include "Game/Vibration.h"
+#include "Game/CollisionResultList.h"
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
@@ -223,7 +224,7 @@ struct UnkCollisionCandidate_80021934 {
 };
 
 /* The hits of a sweep or a line (see MeteorsHolder.cpp and BlackBullCtrlUnit.cpp). */
-struct CollisionResultList;
+using SonicteamUSA::System::Collision::CollisionResultList;
 
 /* A line for fn_80021FE4 (see BlackBullCtrlUnit.cpp). */
 struct UnkLine_80020A20 {
@@ -262,9 +263,9 @@ class CameraModeFixLookChar : public PJSCameraMode {
   public:
     CameraModeFixLookChar(UnkCameraOwner_8000E9BC *owner, int number);
     virtual ~CameraModeFixLookChar();
-    virtual int GetModeId();
-    virtual void Update(float dt, UnkCameraUpdateArg_800099B8 *arg);
-    virtual void OnSwitch(UnkCameraSwitchArg_8000996C *arg);
+    virtual int vf_0x08();
+    virtual void vf_0x0C(float dt, UnkCameraUpdateArg_800099B8 *arg);
+    virtual void vf_0x10(UnkCameraSwitchArg_8000996C *arg);
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
 
     /* 0xAC */ float m_distance;
@@ -387,8 +388,8 @@ float fn_80016260(float x, float z); /* the angle of (x, z) */
 Vec3f fn_80016284(const Vec3f *direction);
 void fn_8003B9E8(const Vec3f *direction, float *pitch, float *yaw);
 bool fn_8003B7AC(float *root1, float *root2, float a, float b, float c);
-Vec2f fn_8040CBF8(const Vec2f &a, const Vec2f &b); /* a - b (pointers in Game/SonicteamVector2.cpp) */
-float fn_8040CCEC(const Vec2f *vector);
+UnkVec2f_8000A9E8 fn_8040CBF8(const UnkVec2f_8000A9E8 &a, const UnkVec2f_8000A9E8 &b); /* a - b (pointers in Game/SonicteamVector2.cpp) */
+float fn_8040CCEC(const UnkVec2f_8000A9E8 *vector);
 void fn_8040CFF8(Vec3f *vector, const Vec3f *value);
 void fn_8040B790(Mtx34f *matrix, const Vec3f *scale);
 void fn_804103E8(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration, float arg3,
@@ -515,12 +516,12 @@ EggMecaCtrlUnit_AttackCallback::EggMecaCtrlUnit_AttackCallback(EggMecaVarParam *
         switch (i) {
         case 0:
             collision->m_attackCallback =
-                AttackCallback(boost::bind(&EggMecaCtrlUnit_AttackCallback::OnDamage, this, _1));
+                AttackCallback(boost::bind(&EggMecaCtrlUnit_AttackCallback::fn_802A6388, this, _1));
             break;
         case 1:
-            (*it)->SetAttributes(0x40004, -1);
+            (*it)->vf_0x58(0x40004, -1);
             collision->m_hitCallback =
-                AttackCallback(boost::bind(&EggMecaCtrlUnit_AttackCallback::OnHit, this, _1));
+                AttackCallback(boost::bind(&EggMecaCtrlUnit_AttackCallback::fn_802A634C, this, _1));
             break;
         }
     }
@@ -532,7 +533,7 @@ int EggMecaCtrlUnit_AttackCallback::Tick(float dt) {
     return false;
 }
 
-void EggMecaCtrlUnit_AttackCallback::OnDamage(AttackCallbackParam &param) {
+void EggMecaCtrlUnit_AttackCallback::fn_802A6388(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
         return;
@@ -565,7 +566,7 @@ void EggMecaCtrlUnit_AttackCallback::OnDamage(AttackCallbackParam &param) {
     }
 }
 
-void EggMecaCtrlUnit_AttackCallback::OnHit(AttackCallbackParam &param) {
+void EggMecaCtrlUnit_AttackCallback::fn_802A634C(AttackCallbackParam &param) {
     fn_800091D0(&Param(param).m_offset, &Param(param).m_direction);
     Param(param).m_damage = 1.0f;
 }
@@ -617,7 +618,7 @@ inline boost::weak_ptr<ExternalCameraRequest> fn_802A5F48(BossCtrlUnit_FixLookCh
 /* Each interpolation names its ratio, and copy propagation is off for the function: that numbers
  * the constants before the difference, as retail does (wave 41, probes/Game_EggMecaCtrlUnit_W41.py). */
 #pragma opt_propagation off
-bool EggMecaCtrlUnit_FixLookCharCamera::IsEnabled() {
+bool EggMecaCtrlUnit_FixLookCharCamera::vf_0x10() {
     s32 stage = lbl_8057D6A0.m_stage;
     if (stage == 0x136) {
         Vec3f target;
@@ -628,7 +629,7 @@ bool EggMecaCtrlUnit_FixLookCharCamera::IsEnabled() {
             boost::weak_ptr<ExternalCameraRequest> request = fn_802A5F48(*this);
             if (!request.expired()) {
                 boost::shared_ptr<ExternalCameraRequest> locked = request.lock();
-                boost::shared_ptr<CameraMode> mode = locked->GetMode();
+                boost::shared_ptr<CameraMode> mode = locked->fn_801CA8D0();
                 CameraModeFixLookChar *camera = dynamic_cast<CameraModeFixLookChar *>(mode.get());
                 if (camera != 0) {
                     if (350.0f <= distance) {
@@ -646,7 +647,7 @@ bool EggMecaCtrlUnit_FixLookCharCamera::IsEnabled() {
         boost::weak_ptr<ExternalCameraRequest> request = fn_802A5F48(*this);
         if (!request.expired()) {
             boost::shared_ptr<ExternalCameraRequest> locked = request.lock();
-            boost::shared_ptr<CameraMode> mode = locked->GetMode();
+            boost::shared_ptr<CameraMode> mode = locked->fn_801CA8D0();
             dynamic_cast<CameraModeFixLookChar *>(mode.get());
         }
         float distance = m_owner->m_target.x * m_owner->m_target.x +
@@ -664,7 +665,7 @@ bool EggMecaCtrlUnit_FixLookCharCamera::IsEnabled() {
         boost::weak_ptr<ExternalCameraRequest> request = fn_802A5F48(*this);
         if (!request.expired()) {
             boost::shared_ptr<ExternalCameraRequest> locked = request.lock();
-            boost::shared_ptr<CameraMode> mode = locked->GetMode();
+            boost::shared_ptr<CameraMode> mode = locked->fn_801CA8D0();
             CameraModeFixLookChar *camera = dynamic_cast<CameraModeFixLookChar *>(mode.get());
             if (camera != 0) {
                 if (distance >= 250.0f || m_owner->m_health < 0.5f * m_owner->m_maxHealth) {
@@ -686,7 +687,7 @@ bool EggMecaCtrlUnit_FixLookCharCamera::IsEnabled() {
 
 #pragma opt_propagation reset
 
-void EggMecaCtrlUnit_CheckMotionAttribute::OnAttribute(u16 attribute, int value) {
+void EggMecaCtrlUnit_CheckMotionAttribute::vf_0x10(u16 attribute, int value) {
     switch (attribute) {
     case 0x5001:
         switch (*(s32 *)value) {
@@ -783,7 +784,7 @@ EggMecaCtrlUnit_DispEye::EggMecaCtrlUnit_DispEye(EggMecaVarParam *param)
     m_kind = 2;
     if (m_owner->m_motion) {
         m_callback =
-            MotionCallbackFunction(boost::bind(&EggMecaCtrlUnit_DispEye::OnMotion, this, _1));
+            MotionCallbackFunction(boost::bind(&EggMecaCtrlUnit_DispEye::fn_802A4D44, this, _1));
         fn_80415808(m_owner->m_motion, 0x1E, fn_80335844, &m_callback);
     }
 }
@@ -801,7 +802,7 @@ int EggMecaCtrlUnit_DispEye::Tick(float dt) {
     return false;
 }
 
-void EggMecaCtrlUnit_DispEye::OnMotion(_stMtnCallbackParam &param) {
+void EggMecaCtrlUnit_DispEye::fn_802A4D44(_stMtnCallbackParam &param) {
     Mtx34f matrix;
     fn_80016370(&matrix, param.m_frame);
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
@@ -914,7 +915,7 @@ static bool fn_802A4780(const UnkCollisionCandidate_80021934 *candidate) {
             if (chara) {
                 s32 kind = chara->field_0x5C;
                 if (kind == 1 || kind == 2 ||
-                    (kind == 4 && !(collider->GetAttributes(0) & 0x40004))) {
+                    (kind == 4 && !(collider->vf_0x30(0) & 0x40004))) {
                     return true;
                 }
             }
@@ -1097,20 +1098,20 @@ int EggMecaCtrlUnit_IronBall::Tick(float dt) {
     if (hits != 0) {
         boost::shared_ptr<CharaColliAttack> attack(new CharaColliAttack);
         fn_80054DD0(attack.get(), 4, 1, 1.0f,
-                    boost::bind(&EggMecaCtrlUnit_IronBall::OnHit, this, _1),
-                    boost::bind(&EggMecaCtrlUnit_IronBall::OnEnd, this, _1));
+                    boost::bind(&EggMecaCtrlUnit_IronBall::fn_802A35DC, this, _1),
+                    boost::bind(&EggMecaCtrlUnit_IronBall::fn_802A35D8, this, _1));
         fn_800C4190(fn_80021B08(), attack, hits, 0);
         fn_80026FB4(hits, 1);
     }
     return false;
 }
 
-void EggMecaCtrlUnit_IronBall::OnHit(AttackCallbackParam &param) {
+void EggMecaCtrlUnit_IronBall::fn_802A35DC(AttackCallbackParam &param) {
     fn_800091D0(&Param(param).m_offset, &Param(param).m_direction);
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void EggMecaCtrlUnit_IronBall::OnEnd(AttackCallbackParam &param) {}
+void EggMecaCtrlUnit_IronBall::fn_802A35D8(AttackCallbackParam &param) {}
 
 /* The launch velocity that throws a body from from to to through height under gravity (name
  * inferred). */
@@ -1131,8 +1132,8 @@ bool EggMecaCtrlUnit_IronBall::fn_802A3490(const Vec3f *from, const Vec3f *to,
     }
     /* The points are temporaries, and the result is bound to a reference before it is copied (see
      * the header comment). */
-    const Vec2f &difference = fn_8040CBF8(Vec2f(from->x, from->z), Vec2f(to->x, to->z));
-    Vec2f distance = difference;
+    const UnkVec2f_8000A9E8 &difference = fn_8040CBF8(UnkVec2f_8000A9E8(from->x, from->z), UnkVec2f_8000A9E8(to->x, to->z));
+    UnkVec2f_8000A9E8 distance = difference;
     float speed = fn_8040CCEC(&distance) / time;
     fn_801F8040(&velocity->x, &velocity->z, fn_80016260(from->x - to->x, from->z - to->z),
                    -speed);
@@ -1148,10 +1149,10 @@ EggMecaCtrlUnit_Laser::EggMecaCtrlUnit_Laser(EggMecaVarParam *param, int index)
 }
 
 EggMecaCtrlUnit_Laser::~EggMecaCtrlUnit_Laser() {
-    StopEffects();
+    fn_802A3210();
 }
 
-void EggMecaCtrlUnit_Laser::StopEffects() {
+void EggMecaCtrlUnit_Laser::fn_802A3210() {
     boost::shared_ptr<EffectElement> effect(m_beam.lock());
     if (effect) {
         effect->Retire();
@@ -1172,7 +1173,7 @@ void EggMecaCtrlUnit_Laser::fn_802A31A4() {
     fn_800091D0(&m_muzzle, &Ref(fn_800169F8(&matrix.pos)));
 }
 
-void EggMecaCtrlUnit_Laser::Aim() {
+void EggMecaCtrlUnit_Laser::fn_802A30B4() {
     fn_802A31A4();
     Vec3f target;
     fn_800091EC(&target, &m_owner->m_target);
@@ -1214,7 +1215,7 @@ void EggMecaCtrlUnit_Laser::fn_802A3018(boost::shared_ptr<EffectElement> effect,
     }
 }
 
-void EggMecaCtrlUnit_Laser::Fire(bool attack) {
+void EggMecaCtrlUnit_Laser::fn_802A2830(bool attack) {
     void *world = fn_80020D40();
     Vec3f direction(0.0f, 0.0f, 1000.0f);
     Vec3f end;
@@ -1255,8 +1256,8 @@ void EggMecaCtrlUnit_Laser::Fire(bool attack) {
         if (attack) {
             boost::shared_ptr<CharaColliAttack> collision(new CharaColliAttack);
             fn_80054DD0(collision.get(), 4, 1, m_owner->m_settings.m_laserPower,
-                        boost::bind(&EggMecaCtrlUnit_Laser::OnHit, this, _1),
-                        boost::bind(&EggMecaCtrlUnit_Laser::OnEnd, this, _1));
+                        boost::bind(&EggMecaCtrlUnit_Laser::fn_802A2114, this, _1),
+                        boost::bind(&EggMecaCtrlUnit_Laser::fn_802A2110, this, _1));
             fn_800C4190(fn_80021B08(), collision, hits, 0);
         }
         fn_80026FB4(hits, 1);
@@ -1284,15 +1285,15 @@ void EggMecaCtrlUnit_Laser::Fire(bool attack) {
         if (hits != 0) {
             boost::shared_ptr<CharaColliAttack> collision(new CharaColliAttack);
             fn_80054DD0(collision.get(), 4, 1, m_owner->m_settings.m_laserPower,
-                        boost::bind(&EggMecaCtrlUnit_Laser::OnHit, this, _1),
-                        boost::bind(&EggMecaCtrlUnit_Laser::OnEnd, this, _1));
+                        boost::bind(&EggMecaCtrlUnit_Laser::fn_802A2114, this, _1),
+                        boost::bind(&EggMecaCtrlUnit_Laser::fn_802A2110, this, _1));
             fn_800C4190(fn_80021B08(), collision, hits, 0);
             fn_80026FB4(hits, 1);
         }
     }
 }
 
-void EggMecaCtrlUnit_Laser::UpdateBeam() {
+void EggMecaCtrlUnit_Laser::fn_802A2438() {
     boost::shared_ptr<EffectElement> effect(m_beam.lock());
     if (effect) {
         Mtx34f matrix;
@@ -1325,9 +1326,9 @@ int EggMecaCtrlUnit_Laser::Tick(float dt) {
                 break;
             case 1:
                 m_beam = fn_800A31F0()->Launch(m_owner->m_effects, 0x14);
-                Aim();
+                fn_802A30B4();
                 m_sweep = 0.0f;
-                UpdateBeam();
+                fn_802A2438();
                 m_fireTime = 0.0f;
                 m_chargeTime = 0.0f;
                 break;
@@ -1346,48 +1347,48 @@ int EggMecaCtrlUnit_Laser::Tick(float dt) {
             m_chargeTime = m_owner->m_settings.m_laserChargeTime;
             m_owner->m_laserRequest[m_index] = 2;
         }
-        Fire(false);
+        fn_802A2830(false);
         if (0.0f != m_owner->m_settings.m_laserChargeTime) {
             m_width = m_chargeTime / m_owner->m_settings.m_laserChargeTime;
         } else {
             m_width = 1.0f;
         }
-        UpdateBeam();
+        fn_802A2438();
         break;
     case 2:
         m_fireTime += lbl_8057D6A0.m_frameTime;
         if (m_fireTime >= m_owner->m_settings.m_laserFireTime) {
             m_fireTime = m_owner->m_settings.m_laserFireTime;
             m_owner->m_laserRequest[m_index] = 0;
-            StopEffects();
+            fn_802A3210();
         }
         if (0.0f != m_owner->m_settings.m_laserFireTime) {
             m_sweep = m_fireTime * (m_sweepRange / m_owner->m_settings.m_laserFireTime);
         }
-        Fire(true);
-        UpdateBeam();
+        fn_802A2830(true);
+        fn_802A2438();
         break;
     case 0:
         m_chargeTime = 0.0f;
         m_fireTime = 0.0f;
-        StopEffects();
+        fn_802A3210();
         break;
     }
     return false;
 }
 
-void EggMecaCtrlUnit_Laser::OnHit(AttackCallbackParam &param) {
+void EggMecaCtrlUnit_Laser::fn_802A2114(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void EggMecaCtrlUnit_Laser::OnEnd(AttackCallbackParam &param) {}
+void EggMecaCtrlUnit_Laser::fn_802A2110(AttackCallbackParam &param) {}
 
 EggMecaCtrlUnit_Bomb::EggMecaCtrlUnit_Bomb(EggMecaVarParam *param, const Vec3f &center, float angle,
                                            float spin)
     : BossCtrlUnit(param), EggMecaCtrlUnit(param), m_center(center), m_angle(angle), m_spin(spin) {
     m_kind = 3;
     m_height = m_owner->m_settings.m_bombHeight;
-    UpdatePosition();
+    fn_802A13E4();
     m_effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x1D);
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
@@ -1450,13 +1451,13 @@ int EggMecaCtrlUnit_Bomb::Tick(float dt) {
         break;
     }
     case 1: {
-        Spring(m_owner->m_settings.m_bombDamping, lbl_8057D6A0.m_frameTime, &m_height, &m_speed,
+        fn_802A1288(m_owner->m_settings.m_bombDamping, lbl_8057D6A0.m_frameTime, &m_height, &m_speed,
                &m_owner->m_settings.m_bombAcceleration);
         if (m_owner->m_settings.m_bombDropHeight < m_height) {
             m_request = 2;
         }
         m_angle += m_spin * lbl_8057D6A0.m_frameTime;
-        UpdatePosition();
+        fn_802A13E4();
         boost::shared_ptr<EffectElement> effect(m_effect.lock());
         if (effect) {
             fn_80425E4C(effect.get(), &m_position);
@@ -1475,8 +1476,8 @@ int EggMecaCtrlUnit_Bomb::Tick(float dt) {
     CollisionResultList *hits = fn_80021934(world, &sphere, &velocity, 2, 6, 0, 0, 0, 0);
     if (hits != 0) {
         boost::shared_ptr<CharaColliAttack> attack(new CharaColliAttack);
-        fn_80054DD0(attack.get(), 4, 1, 1.0f, boost::bind(&EggMecaCtrlUnit_Bomb::OnHit, this, _1),
-                    boost::bind(&EggMecaCtrlUnit_Bomb::OnEnd, this, _1));
+        fn_80054DD0(attack.get(), 4, 1, 1.0f, boost::bind(&EggMecaCtrlUnit_Bomb::fn_802A1380, this, _1),
+                    boost::bind(&EggMecaCtrlUnit_Bomb::fn_802A137C, this, _1));
         fn_800C4190(fn_80021B08(), attack, hits, 0);
         fn_80026FB4(hits, 1);
     }
@@ -1484,21 +1485,21 @@ int EggMecaCtrlUnit_Bomb::Tick(float dt) {
 }
 
 /* Moves the bomb to its place at its angle and height around the centre (name inferred). */
-void EggMecaCtrlUnit_Bomb::UpdatePosition() {
+void EggMecaCtrlUnit_Bomb::fn_802A13E4() {
     fn_800091D0(&m_position, &Ref(fn_8040CDD0(m_center.Get(),
                                               &Ref(fn_8040D0AC(&Vec3f(0.0f, m_owner->m_settings.m_bombDistance, m_height), m_angle)))));
 }
 
-void EggMecaCtrlUnit_Bomb::OnHit(AttackCallbackParam &param) {
+void EggMecaCtrlUnit_Bomb::fn_802A1380(AttackCallbackParam &param) {
     fn_800091D0(&Param(param).m_offset, &Ref(fn_80016284(&Param(param).m_direction)));
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void EggMecaCtrlUnit_Bomb::OnEnd(AttackCallbackParam &param) {}
+void EggMecaCtrlUnit_Bomb::fn_802A137C(AttackCallbackParam &param) {}
 
 /* A damped spring: speed accelerates by acceleration and decays with damping over dt, and height
  * follows it (name inferred). */
-void EggMecaCtrlUnit_Bomb::Spring(float damping, float dt, float *height, float *speed,
+void EggMecaCtrlUnit_Bomb::fn_802A1288(float damping, float dt, float *height, float *speed,
                                   const float *acceleration) {
     if (damping <= 0.0f) {
         *height = *height + *speed * dt + dt * (*acceleration * dt) / 2.0f;
@@ -1521,7 +1522,7 @@ EggMecaCtrlUnit_RollUpper::EggMecaCtrlUnit_RollUpper(EggMecaVarParam *param)
     m_speed = 0.0f;
     if (m_owner->m_motion) {
         m_callback =
-            MotionCallbackFunction(boost::bind(&EggMecaCtrlUnit_RollUpper::OnMotion, this, _1));
+            MotionCallbackFunction(boost::bind(&EggMecaCtrlUnit_RollUpper::fn_802A09D0, this, _1));
         fn_80415808(m_owner->m_motion, 0xA, fn_80335844, &m_callback);
     }
 }
@@ -1544,16 +1545,16 @@ int EggMecaCtrlUnit_RollUpper::Tick(float dt) {
 // lbl_805EB800: rest
 static float lbl_805EB800[1] = {0.0f};
 
-void EggMecaCtrlUnit_RollUpper::OnMotion(_stMtnCallbackParam &param) {
+void EggMecaCtrlUnit_RollUpper::fn_802A09D0(_stMtnCallbackParam &param) {
     Mtx34f matrix;
     fn_80016370(&matrix, param.m_frame);
     if (m_owner->m_moving) {
-        Spring(m_owner->m_settings.m_rollDamping, m_dt, &m_angle, &m_speed, &m_owner->m_settings.m_rollAcceleration);
+        fn_802A08A0(m_owner->m_settings.m_rollDamping, m_dt, &m_angle, &m_speed, &m_owner->m_settings.m_rollAcceleration);
     } else if (0.0f != m_speed) {
         if (m_speed > m_owner->m_settings.m_rollStopSpeed) {
-            Spring(m_owner->m_settings.m_rollDamping, m_dt, &m_angle, &m_speed, lbl_805EB800);
+            fn_802A08A0(m_owner->m_settings.m_rollDamping, m_dt, &m_angle, &m_speed, lbl_805EB800);
         } else {
-            m_angle = Approach(0.0f, m_angle, m_speed * m_dt);
+            m_angle = fn_802A0828(0.0f, m_angle, m_speed * m_dt);
             if (0.0f == m_angle) {
                 m_speed = 0.0f;
             }
@@ -1576,7 +1577,7 @@ void EggMecaCtrlUnit_RollUpper::OnMotion(_stMtnCallbackParam &param) {
 
 /* The damped spring of the spin, which keeps the angle wrapped (name inferred; see
  * EggMecaCtrlUnit_Bomb::Spring). */
-void EggMecaCtrlUnit_RollUpper::Spring(float damping, float dt, float *angle, float *speed,
+void EggMecaCtrlUnit_RollUpper::fn_802A08A0(float damping, float dt, float *angle, float *speed,
                                        const float *acceleration) {
     if (damping <= 0.0f) {
         *angle = *angle + *speed * dt + dt * (*acceleration * dt) / 2.0f;
@@ -1604,7 +1605,7 @@ inline float WrapOnce(float angle) {
 }
 
 /* angle turned by step toward target, or target when it is within step (name inferred). */
-float EggMecaCtrlUnit_RollUpper::Approach(float target, float angle, float step) {
+float EggMecaCtrlUnit_RollUpper::fn_802A0828(float target, float angle, float step) {
     float diff = WrapOnce(target - angle);
     if (diff <= step && diff >= -step) {
         return target;
@@ -1640,7 +1641,7 @@ EggMecaCtrlUnit_ShockWave::EggMecaCtrlUnit_ShockWave(EggMecaVarParam *param, int
             collision->m_power = 4.0f;
             collision->m_flags = 0x200;
             collision->m_hitCallback =
-                AttackCallback(boost::bind(&EggMecaCtrlUnit_ShockWave::OnHit, this, _1));
+                AttackCallback(boost::bind(&EggMecaCtrlUnit_ShockWave::fn_8029FDCC, this, _1));
         }
     }
     fn_8034DE08(8, &position, -2);
@@ -1672,13 +1673,13 @@ int EggMecaCtrlUnit_ShockWave::Tick(float dt) {
         fn_800091EC(&position, &m_position);
         radius /= std::cos(0.45f * lbl_805FAD38);
         position.y -= radius * std::sin(0.45f * lbl_805FAD38);
-        m_collider->SetCharInfo((CharInfo *)&position);
-        m_collider->SetSize(radius, 0.0f, 0.0f, -2);
+        m_collider->vf_0x3C((CharInfo *)&position);
+        m_collider->vf_0x48(radius, 0.0f, 0.0f, -2);
     }
     return done;
 }
 
-void EggMecaCtrlUnit_ShockWave::OnHit(AttackCallbackParam &param) {}
+void EggMecaCtrlUnit_ShockWave::fn_8029FDCC(AttackCallbackParam &param) {}
 
 EggMecaCtrlUnit_DispAura::EggMecaCtrlUnit_DispAura(EggMecaVarParam *param)
     : BossCtrlUnit(param), EggMecaCtrlUnit(param), m_clump(0), m_updater(0), m_fade(0) {

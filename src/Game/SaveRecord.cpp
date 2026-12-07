@@ -85,21 +85,21 @@ struct UnkScore {
 SIZE_ASSERT(UnkScore, 0xC);
 
 /* A checkpoint (struct name unknown). */
-struct UnkCheckpoint {
+struct UnkCheckpoint_80178DE4 {
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_rotation;
     /* 0x18 */ u8 m_valid;
 };
-SIZE_ASSERT(UnkCheckpoint, 0x1C);
+SIZE_ASSERT(UnkCheckpoint_80178DE4, 0x1C);
 
 /* The checkpoints of both players (struct name unknown). */
-struct UnkCheckpoints {
+struct UnkCheckpoints_80178D9C {
     /* 0x000 */ s32 m_last;
     /* 0x004 */ s32 m_frame;
     /* 0x008 */ float m_time;
-    /* 0x00C */ UnkCheckpoint m_points[2][32];
+    /* 0x00C */ UnkCheckpoint_80178DE4 m_points[2][32];
 };
-SIZE_ASSERT(UnkCheckpoints, 0x70C);
+SIZE_ASSERT(UnkCheckpoints_80178D9C, 0x70C);
 
 /* Three counters and the frames they last changed (struct name unknown). */
 struct UnkCounters {
@@ -127,7 +127,7 @@ const s32 *fn_8016F268(const s32 *a, const s32 *b);
 extern "C" const float lbl_805F4BF0[2] = {30000.0f, 0.0f};
 
 /* The lower bound of a score (an aggregate initializer keeps it in .sdata). */
-static s32 s_zero[1] = {0};
+static s32 lbl_805E6808[1] = {0};
 
 extern "C" void fn_8016F674(UnkFloatPair *pair, float value) {
     pair->m_a = value;
@@ -168,7 +168,7 @@ extern "C" void fn_8016F5B8(UnkCounters *counters, int kind, int count) {
 inline int CurrentStageId() { return lbl_8057D6A0.m_stageId; }
 
 /* Resets the checkpoints to the stage's start positions. */
-extern "C" void fn_8016F4E8(UnkCheckpoints *points) {
+extern "C" void fn_8016F4E8(UnkCheckpoints_80178D9C *points) {
     points->m_last = 0;
     points->m_frame = 0;
     points->m_time = 0.0f;
@@ -185,7 +185,7 @@ extern "C" void fn_8016F4E8(UnkCheckpoints *points) {
 }
 
 
-extern "C" int fn_8016F3D4(UnkCheckpoints *points, const Vec3f *position, Vec3f *rotation, int index) {
+extern "C" int fn_8016F3D4(UnkCheckpoints_80178D9C *points, const Vec3f *position, Vec3f *rotation, int index) {
     if (index >= 32) {
         return 0;
     }
@@ -205,7 +205,7 @@ extern "C" int fn_8016F3D4(UnkCheckpoints *points, const Vec3f *position, Vec3f 
     return 1;
 }
 
-extern "C" int fn_8016F3A0(UnkCheckpoints *points) {
+extern "C" int fn_8016F3A0(UnkCheckpoints_80178D9C *points) {
     int count = 0;
     for (int i = 0; i < 32; i++) {
         if (points->m_points[0][i].m_valid) {
@@ -215,15 +215,15 @@ extern "C" int fn_8016F3A0(UnkCheckpoints *points) {
     return count;
 }
 
-extern "C" Vec3f *fn_8016F380(UnkCheckpoints *points, int player) {
+extern "C" Vec3f *fn_8016F380(UnkCheckpoints_80178D9C *points, int player) {
     return &points->m_points[player][points->m_last].m_position;
 }
 
-extern "C" Vec3f *fn_8016F360(UnkCheckpoints *points, int player) {
+extern "C" Vec3f *fn_8016F360(UnkCheckpoints_80178D9C *points, int player) {
     return &points->m_points[player][points->m_last].m_rotation;
 }
 
-extern "C" Vec3f *fn_8016F344(UnkCheckpoints *points, int index, int player) {
+extern "C" Vec3f *fn_8016F344(UnkCheckpoints_80178D9C *points, int index, int player) {
     return &points->m_points[player][index].m_position;
 }
 
@@ -281,7 +281,7 @@ extern "C" s32 fn_8016F1C0(UnkScore *score) {
 extern "C" void fn_8016F178(UnkScore *scores, int player, int value) {
     UnkScore *score = &scores[player];
     score->m_score = value;
-    score->m_score = *fn_8016F21C(&score->m_score, s_zero, &score->m_max);
+    score->m_score = *fn_8016F21C(&score->m_score, lbl_805E6808, &score->m_max);
 }
 
 extern "C" void fn_8016F0CC(UnkScore *scores, int player, int points) {
@@ -300,7 +300,7 @@ extern "C" void fn_8016F0CC(UnkScore *scores, int player, int points) {
     }
     UnkScore *score = &scores[player];
     score->m_score += points;
-    score->m_score = *fn_8016F21C(&score->m_score, s_zero, &score->m_max);
+    score->m_score = *fn_8016F21C(&score->m_score, lbl_805E6808, &score->m_max);
 }
 
 extern "C" void fn_8016F0B4(UnkScore *scores, int player) {

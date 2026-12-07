@@ -68,22 +68,22 @@ void fn_8040CDA8(Vec3f *out, const Vec3f *vector, float scale); /* vector * scal
 // fn_802709D8: get current mode
 boost::shared_ptr<CameraMode> CameraManagerUnit::fn_802709D8() {
     boost::shared_ptr<CameraMode> mode;
-    if (HasRequest()) {
+    if (fn_80270920()) {
         mode = m_requests.front().lock()->m_mode;
     }
     return mode;
 }
 
-boost::shared_ptr<CameraRequest> CameraManagerUnit::GetCurrentRequest() {
+boost::shared_ptr<CameraRequest> CameraManagerUnit::fn_80270950() {
     boost::shared_ptr<CameraRequest> request;
-    if (HasRequest()) {
+    if (fn_80270920()) {
         request = m_requests.front().lock();
     }
     return request;
 }
 
-void CameraManagerUnit::Update(float dt) {
-    if (!HasRequest()) {
+void CameraManagerUnit::fn_80270618(float dt) {
+    if (!fn_80270920()) {
         return;
     }
     std::list<boost::weak_ptr<CameraRequest> >::iterator it = m_requests.begin();
@@ -100,7 +100,7 @@ void CameraManagerUnit::Update(float dt) {
             boost::shared_ptr<CameraRequest> request = it->lock();
             if (request && (request->m_flags & 2)) {
                 boost::shared_ptr<CameraMode> other(request->m_mode);
-                other->Update(dt, reinterpret_cast<UnkCameraUpdateArg_800099B8 *>(request.get()));
+                other->vf_0x0C(dt, reinterpret_cast<UnkCameraUpdateArg_800099B8 *>(request.get()));
             }
         }
         if (top->m_blend != 0) {
@@ -142,7 +142,7 @@ void CameraManagerUnit::Update(float dt) {
     m_lastState.m_state = m_state;
 }
 
-void CameraManagerUnit::AddMode(boost::shared_ptr<CameraMode> mode) {
+void CameraManagerUnit::fn_802704F4(boost::shared_ptr<CameraMode> mode) {
     m_modes.push_back(boost::weak_ptr<CameraMode>(mode));
 }
 
@@ -157,7 +157,7 @@ void CameraManagerUnit::fn_8027041C() {
     }
 }
 
-void CameraManagerUnit::AddRequest(boost::shared_ptr<CameraRequest> request) {
+void CameraManagerUnit::fn_802701A4(boost::shared_ptr<CameraRequest> request) {
     std::list<boost::weak_ptr<CameraRequest> >::iterator it = m_requests.begin();
     for (; it != m_requests.end(); it++) {
         if (fn_8000EC28(request.get(), it->lock().get())) {
@@ -181,7 +181,7 @@ void CameraManagerUnit::AddRequest(boost::shared_ptr<CameraRequest> request) {
     m_requests.insert(it, boost::weak_ptr<CameraRequest>(request));
 }
 
-void CameraManagerUnit::RemoveRequest(CameraRequest *request) {
+void CameraManagerUnit::fn_8026FEC8(CameraRequest *request) {
     std::list<boost::weak_ptr<CameraRequest> >::iterator it = m_requests.begin();
     for (; it != m_requests.end(); it++) {
         if (it->expired()) {
@@ -232,7 +232,7 @@ static void fn_8026F8DC(CameraMode *mode) {
 /* The deleter of a request: takes it off its unit's requests and deletes it. */
 // fn_8026F878: delete request
 static void fn_8026F878(CameraRequest *request) {
-    fn_8000D0F0(fn_80009548(), request->m_mode->field_0xA0)->RemoveRequest(request);
+    fn_8000D0F0(fn_80009548(), request->m_mode->field_0xA0)->fn_8026FEC8(request);
     delete request;
 }
 
@@ -241,7 +241,7 @@ static void fn_8026F878(CameraRequest *request) {
 extern "C" boost::shared_ptr<CameraMode> fn_8026F6A4(int arg0, int arg1, int index) {
     boost::shared_ptr<CameraMode> mode(fn_8000BB00(fn_80009548()->m_factory, arg0, arg1, index),
                                        fn_8026F8DC);
-    fn_8000D0F0(fn_80009548(), index)->AddMode(mode);
+    fn_8000D0F0(fn_80009548(), index)->fn_802704F4(mode);
     return mode;
 }
 
@@ -254,7 +254,7 @@ extern "C" void fn_8026F684(boost::shared_ptr<CameraMode> *mode) {
 extern "C" boost::shared_ptr<CameraRequest> fn_8026F464(const boost::shared_ptr<CameraMode> &mode, int arg1,
                                                         int arg2, int arg3, int arg4) {
     boost::shared_ptr<CameraRequest> request(new CameraRequest(mode, arg1, arg2, arg3, arg4), fn_8026F878);
-    fn_8000D0F0(fn_80009548(), mode->field_0xA0)->AddRequest(request);
+    fn_8000D0F0(fn_80009548(), mode->field_0xA0)->fn_802701A4(request);
     return request;
 }
 

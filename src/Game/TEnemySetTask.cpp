@@ -174,7 +174,7 @@ extern "C" void fn_801A724C(TEnemySetBase *set, UnkPlacement_800C9CD0 *placement
     rotation.z = fn_8040E99C(rotation.z);
     fn_801A735C(set->m_enemy, &position);
     fn_801A7340(set->m_enemy, &rotation);
-    fn_800091D0(set->m_enemy->GetPosition(), &position);
+    fn_800091D0(set->m_enemy->fn_8017C690(), &position);
     *set->m_enemy->GetRotation() = rotation;
     void *params = fn_800C9D30(placement);
     fn_801A69FC(&set->m_enemy->field_0xA8, &position, &rotation, params);

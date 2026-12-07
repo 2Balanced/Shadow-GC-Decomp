@@ -21,8 +21,8 @@ bool fn_80014E34(u32 *flags, int bit);
 namespace GadgetPickup {
 
 /* A 32-bit flag word (class name unknown; its out-of-line members are the fn_80014E04 family). */
-struct PickupFlags {
-    PickupFlags() {
+struct UnkPickupFlags_800EF008 {
+    UnkPickupFlags_800EF008() {
         fn_80014E04(&m_bits);
     }
     void Clear() {
@@ -50,15 +50,15 @@ class PickupBase : public GadgetCharInfo {
     /* Moves the character info to position and rotation (0x801689FC). */
     virtual void SetPosition(const Vec3f &position, const Vec3f &rotation);
     /* Sets the object up (owner is null when game code spawns it). */
-    virtual void Init(UnkPlacement_800C9CD0 *owner) {}
-    virtual void Tick(float dt) = 0;
+    virtual void vf_0x34(UnkPlacement_800C9CD0 *owner) {}
+    virtual void vf_0x38(float dt) = 0;
     /* Re-reads the owner's placement. */
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner) = 0;
+    virtual void vf_0x3C(UnkPlacement_800C9CD0 *owner) = 0;
     /* Places a spawned object. */
-    virtual void SetPlacement(const Vec3f &position, const Vec3f &rotation) {}
+    virtual void vf_0x40(const Vec3f &position, const Vec3f &rotation) {}
     /* Whether the object is done, given the task's request flags (bit 0: always, bit 1: only when
      * out of range); the task then finishes. */
-    virtual bool IsDone(PickupFlags *request) = 0;
+    virtual bool vf_0x44(UnkPickupFlags_800EF008 *request) = 0;
 };
 SIZE_ASSERT(PickupBase, 0x6C);
 
@@ -90,10 +90,10 @@ class SetPickupBaseTask : public Gadget {
     SetPickupBaseTask(Task *parent, UnkPlacement_800C9CD0 *owner,
                       const boost::shared_ptr<PickupBase> &pickup);
     virtual ~SetPickupBaseTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E66C0;
 
     /* 0x30 */ PickupBaseTask *m_task;
     /* 0x34 */ u32 field_0x34;

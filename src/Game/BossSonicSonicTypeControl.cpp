@@ -35,7 +35,7 @@ class SonicTypeControl : public Control::Factory {
   public:
     SonicTypeControl(const shared_ptr<Npc> &npc, const shared_ptr<BossSonicWork> &work);
     virtual ~SonicTypeControl();
-    virtual shared_ptr<ControlBase> Create(int id);
+    virtual shared_ptr<ControlBase> vf_0x0C(int id);
 
     /* 0x04 */ shared_ptr<Npc> m_npc;
     /* 0x0C */ shared_ptr<BossSonicWork> m_work;
@@ -47,7 +47,7 @@ SonicTypeControl::SonicTypeControl(const shared_ptr<Npc> &npc, const shared_ptr<
 
 SonicTypeControl::~SonicTypeControl() {}
 
-shared_ptr<ControlBase> SonicTypeControl::Create(int id) {
+shared_ptr<ControlBase> SonicTypeControl::vf_0x0C(int id) {
     shared_ptr<ControlBase> control;
     switch (id) {
     case 0:

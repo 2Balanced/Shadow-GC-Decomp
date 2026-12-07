@@ -237,7 +237,7 @@ class VacuumItemBox : public VacuumObject {
 
     /* Starts a VacuumItemBox for item at position and rotation, and a task for it (name
      * inferred). */
-    static void Start(VacuumCommand &command, int item, const Vec3f &position,
+    static void fn_8010B348(VacuumCommand &command, int item, const Vec3f &position,
                       const Vec3f &rotation);
 
     /* 0x08 */ int m_item;
@@ -245,8 +245,8 @@ class VacuumItemBox : public VacuumObject {
 };
 
 /* What the hit functions pass to GiveItem (name inferred). */
-struct ItemBoxHitContext {
-    ItemBoxHitContext() : m_item(0), m_given(false) {}
+struct UnkItemBoxHitContext_8010B648 {
+    UnkItemBoxHitContext_8010B648() : m_item(0), m_given(false) {}
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ int m_item;
@@ -255,8 +255,8 @@ struct ItemBoxHitContext {
 
 /* The box's clumps, placement, item and timer (struct name unknown; its constructor is out of
  * line). */
-struct ItemBoxState {
-    ItemBoxState()
+struct UnkItemBoxState_8010DE30 {
+    UnkItemBoxState_8010DE30()
         : m_clump(0), m_position(0.0f, 0.0f, 0.0f), m_rotation(0.0f, 0.0f, 0.0f), m_item(0),
           m_time(0.0f) {}
 
@@ -276,15 +276,15 @@ class ItemBox {
     ItemBox(int item, float delay);
     ~ItemBox();
 
-    void Tick(float dt);
-    bool IsOutOfRange(float distanceSquared);
-    void SetPlacement(const Vec3f &position, Vec3f &rotation);
-    void UpdateMatrix();
-    void OnColliDetect(ColliDetectArgs &args);
-    void OnAttack(AttackCallbackParam &param);
-    void LoadClump();
-    void Draw(RednerDrawArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_8010CC5C(float dt);
+    bool fn_8010C684(float distanceSquared);
+    void fn_8010C628(const Vec3f &position, Vec3f &rotation);
+    void fn_8010C594();
+    void fn_8010C4FC(ColliDetectArgs &args);
+    void fn_8010C394(AttackCallbackParam &param);
+    void fn_8010C318();
+    void fn_8010C210(RednerDrawArgs &args);
+    void fn_8010C110(CharCommand &command);
 
     /* True once the item was taken or the box vacuumed (name inferred). */
     bool IsDone() {
@@ -295,7 +295,7 @@ class ItemBox {
     /* 0x08 */ boost::shared_ptr<GadgetModelInfo> m_model;
     /* 0x10 */ boost::shared_ptr<Render> m_render;
     /* 0x18 */ boost::shared_ptr<Target> m_target;
-    /* 0x20 */ ItemBoxState m_state;
+    /* 0x20 */ UnkItemBoxState_8010DE30 m_state;
     /* 0x48 */ int m_param; /* the item it was created with: 10 is the roulette */
     /* 0x4C */ int m_mode;  /* 0 new, 1 waiting, 2 roulette, 3 taken, 4 vacuumed */
     /* 0x50 */ float m_delay; /* until the collision callbacks are set */
@@ -327,7 +327,7 @@ class ItemBoxTask : public Task {
     virtual ~ItemBoxTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5890;
 
     /* 0x28 */ boost::shared_ptr<ItemBox> m_box;
 };
@@ -337,18 +337,18 @@ class SetItemBoxTask : public Gadget {
   public:
     SetItemBoxTask(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetItemBoxTask();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8010BB68(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and item (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8010BC20(UnkPlacement_800C9CD0 *owner);
     /* Moves the box to the character info (name inferred). */
     void fn_8010BBE8();
 
-    static const char *s_taskName;
+    static const char *lbl_805E5894;
 
     /* 0x30 */ boost::shared_ptr<ItemBox> m_box;
     /* 0x38 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -359,20 +359,20 @@ class SetItemBoxTask : public Gadget {
 } // namespace SetItem
 
 SIZE_ASSERT(SetItem::VacuumItemBox, 0x14);
-SIZE_ASSERT(SetItem::ItemBoxHitContext, 0x14);
-SIZE_ASSERT(SetItem::ItemBoxState, 0x28);
+SIZE_ASSERT(SetItem::UnkItemBoxHitContext_8010B648, 0x14);
+SIZE_ASSERT(SetItem::UnkItemBoxState_8010DE30, 0x28);
 SIZE_ASSERT(SetItem::ItemBox, 0x58);
 SIZE_ASSERT(SetItem::ItemBoxTask, 0x30);
 SIZE_ASSERT(SetItem::SetItemBoxTask, 0x48);
 
 namespace SetItem {
 
-const char *ItemBoxTask::s_taskName = "ItemBoxTask";
-const char *SetItemBoxTask::s_taskName = "SetItemBoxTask";
+const char *ItemBoxTask::lbl_805E5890 = "ItemBoxTask";
+const char *SetItemBoxTask::lbl_805E5894 = "SetItemBoxTask";
 
 /* Gives hit the context's item unless it was already given (name inferred). */
-static void GiveItem(boost::shared_ptr<CharInfo> hit, void *user) {
-    ItemBoxHitContext *context = static_cast<ItemBoxHitContext *>(user);
+static void fn_8010DE60(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkItemBoxHitContext_8010B648 *context = static_cast<UnkItemBoxHitContext_8010B648 *>(user);
 
     if (!context->m_given) {
         static const int s_items[10] = {0, 0, 0, 1, 2, 3, 4, 9, 6, 5};
@@ -393,7 +393,7 @@ static void GiveItem(boost::shared_ptr<CharInfo> hit, void *user) {
         if (hit->vf_0x24()) {
             if (!fn_800B7AD0(hit)) {
                 Vec3f velocity(0.0f, 0.0f, 0.0f);
-                hit->PushCommand(new Player::HomingJumpCommand(velocity, 4));
+                hit->vf_0x10(new Player::HomingJumpCommand(velocity, 4));
             }
         }
         context->m_given = true;
@@ -407,13 +407,13 @@ ItemBox::ItemBox(int item, float delay) {
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ItemBox::OnCommand, this, _1)));
+                    boost::bind(&ItemBox::fn_8010C110, this, _1)));
     m_model = fn_8015F9D8(0, 0xD7);
     m_model->fn_80162A68(1000, 0);
     m_model->fn_80161F08("col", m_chara);
     m_render = fn_8004E24C(fn_80046178()->field_0x8);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ItemBox::Draw, this, _1));
-    LoadClump();
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ItemBox::fn_8010C210, this, _1));
+    fn_8010C318();
     m_target = fn_801E7128(m_chara, 0xC90);
     m_target->fn_80168798(fn_8005AE20(5.0f));
     m_mode = 0;
@@ -426,18 +426,18 @@ ItemBox::~ItemBox() {
     fn_801E7108(&m_target);
 }
 
-void ItemBox::Tick(float dt) {
+void ItemBox::fn_8010CC5C(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
     m_delay -= dt;
     if (!m_flags.Test(2) && m_delay < 0.0f) {
-        fn_800D0B64(m_model->field_0x4, boost::bind(&ItemBox::OnColliDetect, this, _1));
+        fn_800D0B64(m_model->field_0x4, boost::bind(&ItemBox::fn_8010C4FC, this, _1));
         boost::weak_ptr<CharaColliAttack> attack = fn_80161334(m_model.get(), "col");
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = AttackCallback(boost::bind(&ItemBox::OnAttack, this, _1));
+            collision->m_attackCallback = AttackCallback(boost::bind(&ItemBox::fn_8010C394, this, _1));
         }
         m_flags.Set(2);
     }
@@ -450,7 +450,7 @@ void ItemBox::Tick(float dt) {
         } else {
             m_mode = 1;
         }
-        LoadClump();
+        fn_8010C318();
         break;
     case 2:
         m_state.m_time -= dt;
@@ -460,7 +460,7 @@ void ItemBox::Tick(float dt) {
             if (m_state.m_item > 8) {
                 m_state.m_item = 0;
             }
-            LoadClump();
+            fn_8010C318();
         }
         break;
     case 3:
@@ -472,17 +472,17 @@ void ItemBox::Tick(float dt) {
     }
 }
 
-bool ItemBox::IsOutOfRange(float distanceSquared) {
+bool ItemBox::fn_8010C684(float distanceSquared) {
     return fn_80169BE4(&m_chara->m_position, distanceSquared);
 }
 
-void ItemBox::SetPlacement(const Vec3f &position, Vec3f &rotation) {
+void ItemBox::fn_8010C628(const Vec3f &position, Vec3f &rotation) {
     fn_800091D0(&m_chara->m_position, &position);
     CopyRotation(m_chara->m_rotation, rotation);
-    UpdateMatrix();
+    fn_8010C594();
 }
 
-void ItemBox::UpdateMatrix() {
+void ItemBox::fn_8010C594() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -497,31 +497,31 @@ void ItemBox::UpdateMatrix() {
     }
 }
 
-void ItemBox::OnColliDetect(ColliDetectArgs &args) {
+void ItemBox::fn_8010C4FC(ColliDetectArgs &args) {
     if (m_flags.Test(0) && (m_mode == 1 || m_mode == 2)) {
-        ItemBoxHitContext context;
+        UnkItemBoxHitContext_8010B648 context;
 
         fn_800091D0(&context.m_position, &m_chara->m_position);
         context.m_item = m_state.m_item;
-        fn_8015B004(args, GiveItem, &context);
+        fn_8015B004(args, fn_8010DE60, &context);
         if (context.m_given) {
             m_mode = 3;
         }
     }
 }
 
-void ItemBox::OnAttack(AttackCallbackParam &param) {
+void ItemBox::fn_8010C394(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_flags.Test(0) && (m_mode == 1 || m_mode == 2)) {
         boost::weak_ptr<CharaColliAttack> attack = param.m_attacker;
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             if (boost::shared_ptr<CharInfo> attacker = collision->m_owner.lock()) {
                 if (attacker->vf_0x1C()) {
-                    ItemBoxHitContext context;
+                    UnkItemBoxHitContext_8010B648 context;
 
                     fn_800091D0(&context.m_position, &m_chara->m_position);
                     context.m_item = m_state.m_item;
-                    GiveItem(attacker, &context);
+                    fn_8010DE60(attacker, &context);
                     m_mode = 3;
                     param.m_result = 3;
                 }
@@ -530,7 +530,7 @@ void ItemBox::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void ItemBox::LoadClump() {
+void ItemBox::fn_8010C318() {
     static const s32 s_clumps[11] = {0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x73,
                                      0x70, 0x71, 0x74, 0x72, -1};
 
@@ -543,7 +543,7 @@ void ItemBox::LoadClump() {
     }
 }
 
-void ItemBox::Draw(RednerDrawArgs &args) {
+void ItemBox::fn_8010C210(RednerDrawArgs &args) {
     if (m_state.m_clump == 0 || m_state.m_box == 0) {
         return;
     }
@@ -565,7 +565,7 @@ void ItemBox::Draw(RednerDrawArgs &args) {
     }
 }
 
-void ItemBox::OnCommand(CharCommand &command) {
+void ItemBox::fn_8010C110(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x1A:
         m_flags.Reset(0);
@@ -586,7 +586,7 @@ void ItemBox::OnCommand(CharCommand &command) {
             if (item == 10) {
                 item = m_state.m_item;
             }
-            VacuumItemBox::Start(vacuum, item, m_chara->m_position, m_chara->m_rotation);
+            VacuumItemBox::fn_8010B348(vacuum, item, m_chara->m_position, m_chara->m_rotation);
             m_mode = 4;
         }
         break;
@@ -594,7 +594,7 @@ void ItemBox::OnCommand(CharCommand &command) {
 }
 
 ItemBoxTask::ItemBoxTask(Task *parent, boost::shared_ptr<ItemBox> box) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E5890;
     m_box = box;
 }
 
@@ -602,28 +602,28 @@ ItemBoxTask::~ItemBoxTask() {}
 
 void ItemBoxTask::Tick(float dt) {
     if (m_box.get() != 0) {
-        if (m_box->IsOutOfRange(1000000.0f)) {
+        if (m_box->fn_8010C684(1000000.0f)) {
             m_flags |= 1;
         } else if (m_box->IsDone()) {
             m_flags |= 1;
         } else {
-            m_box->Tick(dt);
+            m_box->fn_8010CC5C(dt);
         }
     }
 }
 
 SetItemBoxTask::SetItemBoxTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_param(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E5894;
     m_chara = fn_8015CB88(0x17, 4, "ItemBox");
-    LoadFromOwner(owner);
+    fn_8010BC20(owner);
     m_box = boost::shared_ptr<ItemBox>(new ItemBox(m_item, 0.0f));
     fn_8010BBE8();
 }
 
 SetItemBoxTask::~SetItemBoxTask() {}
 
-void SetItemBoxTask::Behave(float dt) {
+void SetItemBoxTask::vf_0x10(float dt) {
     if (m_box.get() != 0) {
         if (m_box->IsDone()) {
             if (m_owner != 0) {
@@ -631,15 +631,15 @@ void SetItemBoxTask::Behave(float dt) {
             }
             m_flags |= 1;
         } else {
-            m_box->Tick(dt);
+            m_box->fn_8010CC5C(dt);
         }
     }
 }
 
-void SetItemBoxTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetItemBoxTask::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     s32 previous = m_item;
 
-    LoadFromOwner(owner);
+    fn_8010BC20(owner);
     fn_8010BBE8();
     if (previous != m_item) {
         m_box.reset();
@@ -647,7 +647,7 @@ void SetItemBoxTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void SetItemBoxTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetItemBoxTask::fn_8010BC20(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_param, sizeof(m_param));
@@ -657,7 +657,7 @@ void SetItemBoxTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
 // fn_8010BBE8: place box
 void SetItemBoxTask::fn_8010BBE8() {
     if (m_box.get() != 0) {
-        m_box->SetPlacement(m_chara->m_position, m_chara->m_rotation);
+        m_box->fn_8010C628(m_chara->m_position, m_chara->m_rotation);
     }
 }
 
@@ -671,7 +671,7 @@ extern "C" void fn_8010BBBC(void) {}
 
 namespace SetItem {
 
-void SetItemBoxTask::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void SetItemBoxTask::fn_8010BB68(UnkPlacement_800C9CD0 *owner) {
     new SetItemBoxTask(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -691,7 +691,7 @@ static GadgetParamDesc lbl_80526560[] = {
 };
 
 GadgetClassDesc lbl_805265B0 = {
-    "ITEM_BOX", fn_8010BBC0, fn_8010BBBC, SetItem::SetItemBoxTask::Instantiate, 0, 0, 0x12, 1, 0, 10,
+    "ITEM_BOX", fn_8010BBC0, fn_8010BBBC, SetItem::SetItemBoxTask::fn_8010BB68, 0, 0, 0x12, 1, 0, 10,
     lbl_80526560,
 };
 
@@ -702,7 +702,7 @@ extern "C" void fn_8010B824(int item, const Vec3f &position, Vec3f &rotation,
     if (item >= 0 && item < 11) {
         boost::shared_ptr<SetItem::ItemBox> box =
             boost::shared_ptr<SetItem::ItemBox>(new SetItem::ItemBox(item, delay));
-        box->SetPlacement(position, rotation);
+        box->fn_8010C628(position, rotation);
         Task *parent = fn_801EB304(fn_8001C4F8(), 11);
         new SetItem::ItemBoxTask(parent, box);
     }
@@ -753,16 +753,16 @@ void VacuumItemBox::Tick(float dt) {
 void VacuumItemBox::fn_80238180() {
     boost::shared_ptr<CharInfo> character = fn_80238058(this).lock();
     if (character.get() != 0) {
-        ItemBoxHitContext context;
+        UnkItemBoxHitContext_8010B648 context;
 
         AssignVector(context.m_position, fn_802382B0(this));
         context.m_item = m_item;
         context.m_given = false;
-        GiveItem(character, &context);
+        fn_8010DE60(character, &context);
     }
 }
 
-void VacuumItemBox::Start(VacuumCommand &command, int item, const Vec3f &position,
+void VacuumItemBox::fn_8010B348(VacuumCommand &command, int item, const Vec3f &position,
                           const Vec3f &rotation) {
     boost::shared_ptr<VacuumObject> object =
         boost::shared_ptr<VacuumObject>(new VacuumItemBox(command, item));

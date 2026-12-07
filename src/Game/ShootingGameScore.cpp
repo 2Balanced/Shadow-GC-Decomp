@@ -45,20 +45,20 @@ struct UnkMaterialAnim_801621F0 {
 };
 
 using ShootingGame::BalloonPosition;
-using ShootingGame::BalloonTable;
+using ShootingGame::UnkBalloonTable_8013D818;
 
 extern "C" {
 /* The manager's table (see ShootingGameManager.cpp). */
-extern BalloonTable *lbl_805EEFC0;
+extern UnkBalloonTable_8013D818 *lbl_805EEFC0;
 /* The table's accessors (see ShootingGameManager.cpp). */
-s32 fn_8013D794(BalloonTable *table, int id);
-void fn_8013D72C(BalloonTable *table, int id);
-void fn_8013D5BC(BalloonTable *table, int id, boost::weak_ptr<CharInfo> character);
-void fn_8013D568(BalloonTable *table, int id);
-void fn_8013D524(BalloonTable *table, int id);
-bool fn_8013D4D8(BalloonTable *table, int id);
-void fn_8013D49C(BalloonTable *table, int id, BalloonPosition *position);
-float fn_8013D474(BalloonTable *table, int id);
+s32 fn_8013D794(UnkBalloonTable_8013D818 *table, int id);
+void fn_8013D72C(UnkBalloonTable_8013D818 *table, int id);
+void fn_8013D5BC(UnkBalloonTable_8013D818 *table, int id, boost::weak_ptr<CharInfo> character);
+void fn_8013D568(UnkBalloonTable_8013D818 *table, int id);
+void fn_8013D524(UnkBalloonTable_8013D818 *table, int id);
+bool fn_8013D4D8(UnkBalloonTable_8013D818 *table, int id);
+void fn_8013D49C(UnkBalloonTable_8013D818 *table, int id, BalloonPosition *position);
+float fn_8013D474(UnkBalloonTable_8013D818 *table, int id);
 
 /* A 32-bit flag word: fn_80014E04 constructs it clear, fn_80014E1C sets bit and fn_80014E34 tests
  * bit (see ShootingGameManager.cpp). */
@@ -101,7 +101,7 @@ extern UnkColor_8040D2D8 lbl_805F137C;
 
 /* True when the manager's entry id is in state (inlined in the original; name inferred; see
  * BalloonGenerator.cpp). */
-inline bool IsEntryState(BalloonTable *table, int id, int state) {
+inline bool IsEntryState(UnkBalloonTable_8013D818 *table, int id, int state) {
     if (id >= 0 && id < 0x100) {
         return table->m_entries[id].m_state == state;
     }
@@ -129,26 +129,26 @@ class Score : public Gadget {
   public:
     Score(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Score();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
-    virtual bool HasEnded();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
+    virtual bool vf_0x1C();
 
     /* Creates the panel under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8013D8C0(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's position, rotation and parameters and restarts (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8013E32C(UnkPlacement_800C9CD0 *owner);
     /* Places the model (name inferred). */
-    void RebuildTransform();
+    void fn_8013E2EC();
     /* Clears the model's motion and state (name inferred). */
     void fn_8013DA24();
     /* Shows model variant: 0 idle, 1 "hit", 2 "act" with its lamps (name inferred). */
     void fn_8013DD50(int variant);
     /* The attack callback of the model's collision (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8013E0B0(AttackCallbackParam &param);
 
-    static const char *s_taskName;
-    static const char *s_fileName;
+    static const char *lbl_805E6138;
+    static const char *lbl_805E613C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -164,14 +164,14 @@ class Score : public Gadget {
 };
 SIZE_ASSERT(Score, 0xA0);
 
-const char *Score::s_taskName = "ShootingGame::Score";
-const char *Score::s_fileName = "SHOOTINGGAMESCORE.BIN";
+const char *Score::lbl_805E6138 = "ShootingGame::Score";
+const char *Score::lbl_805E613C = "SHOOTINGGAMESCORE.BIN";
 
 Score::Score(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_id(-1) {
-    m_name = s_taskName;
+    m_name = lbl_805E6138;
     m_chara = fn_8015CB88(0x49, 4, "Score");
-    LoadFromOwner(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_8013E32C(owner);
+    m_model = fn_8015F800(1, lbl_805E613C);
     if (lbl_805EEFC0 != 0 && IsEntryState(lbl_805EEFC0, m_id, 1)) {
         if (!fn_8013D4D8(lbl_805EEFC0, m_id)) {
             fn_8013DD50(1);
@@ -199,12 +199,12 @@ Score::Score(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
     } else {
         fn_8013DD50(0);
     }
-    RebuildTransform();
+    fn_8013E2EC();
 }
 
 Score::~Score() {}
 
-void Score::Behave(float dt) {
+void Score::vf_0x10(float dt) {
     m_model->fn_80162FB0(dt);
     switch (m_state) {
     case 0:
@@ -218,7 +218,7 @@ void Score::Behave(float dt) {
                 m_model->fn_80160BA0("hit");
                 m_model->fn_8015FF60();
                 fn_801609F8(m_model.get(), "hit");
-                RebuildTransform();
+                fn_8013E2EC();
                 m_state = 2;
             } else if (IsEntryState(lbl_805EEFC0, m_id, 2)) {
                 m_state = 5;
@@ -309,17 +309,17 @@ void Score::Behave(float dt) {
         m_flags |= 1;
         break;
     }
-    RebuildTransform();
+    fn_8013E2EC();
 }
 
-void Score::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void Score::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8013E32C(owner);
+    fn_8013E2EC();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void Score::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Score::fn_8013E32C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_id, sizeof(m_id));
@@ -331,14 +331,14 @@ void Score::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Score::RebuildTransform() {
+void Score::fn_8013E2EC() {
     Mtx34f matrix;
 
     fn_8015CEA0(m_chara.get(), &matrix);
     m_model->fn_801633DC(&matrix);
 }
 
-void Score::OnAttack(AttackCallbackParam &param) {
+void Score::fn_8013E0B0(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 1) {
         if (boost::shared_ptr<CharaColliAttack> attacker = param.m_attacker.lock()) {
@@ -386,7 +386,7 @@ void Score::fn_8013DD50(int variant) {
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
         collision->field_0x54 = 0;
         collision->field_0x55 = 1;
-        collision->m_attackCallback = AttackCallback(boost::bind(&Score::OnAttack, this, _1));
+        collision->m_attackCallback = AttackCallback(boost::bind(&Score::fn_8013E0B0, this, _1));
     }
     if (variant == 2) {
         for (int i = 0; i < 16; i++) {
@@ -404,7 +404,7 @@ void Score::fn_8013DA24() {
     m_model->fn_80162804();
 }
 
-bool Score::HasEnded() {
+bool Score::vf_0x1C() {
     if (m_owner != 0) {
         if (fn_800C9A64(m_owner)) {
             m_flags |= 1;
@@ -424,12 +424,12 @@ bool Score::HasEnded() {
 } // namespace ShootingGame
 
 extern "C" void fn_8013D91C(void) {
-    fn_8006B474(ShootingGame::Score::s_fileName, 1);
+    fn_8006B474(ShootingGame::Score::lbl_805E613C, 1);
 }
 
 extern "C" void fn_8013D918(void) {}
 
-void ShootingGame::Score::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ShootingGame::Score::fn_8013D8C0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Score(parent, owner);
 }
@@ -440,6 +440,6 @@ static GadgetParamDesc lbl_805292AC[] = {
 };
 
 GadgetClassDesc lbl_805292FC = {
-    "SHOOTING_PANEL", fn_8013D91C, fn_8013D918, ShootingGame::Score::Instantiate, 0, 0, 0xC83, 1, 0, 10,
+    "SHOOTING_PANEL", fn_8013D91C, fn_8013D918, ShootingGame::Score::fn_8013D8C0, 0, 0, 0xC83, 1, 0, 10,
     lbl_805292AC,
 };

@@ -87,8 +87,8 @@ Mtx34f fn_8040FFBC(const Mtx34f *matrix, const Vec3f *angles, int order);
 /* Interpolates from rotation a towards b by t (behaviour inferred). */
 Vec3f fn_8040F16C(const Vec3f *a, const Vec3f *b, int order, float t);
 /* Converts a direction into two angles, and two angles into a rotation (behaviour inferred). */
-Vec2f fn_8040F760(const Vec3f &direction);
-Vec3f fn_800576CC(const Vec2f &angles);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
+Vec3f fn_800576CC(const UnkVec2f_8000A9E8 &angles);
 /* The smaller of two values. */
 const float &fn_800704AC(const float &a, const float &b);
 }
@@ -150,9 +150,9 @@ class Impl : public Task {
     /* An unused out-of-line copy of IsExpired (name inferred; see its definition). */
     bool IsExpiredOutOfLine();
     /* Turns the weapon towards its spin (name inferred). */
-    void AdvanceSpin(float dt);
+    void fn_80221E10(float dt);
     /* Moves the weapon under gravity and tests what it hits (name inferred). */
-    void UpdateMotion(float dt);
+    void fn_80221E84(float dt);
 
     /* Member names are inferred. */
     /* 0x28 */ boost::shared_ptr<Weapon::Item> m_item;
@@ -200,8 +200,8 @@ Impl::~Impl() {}
 
 void Impl::Tick(float dt) {
     m_time += dt;
-    UpdateMotion(dt);
-    AdvanceSpin(dt);
+    fn_80221E84(dt);
+    fn_80221E10(dt);
     if (m_item->m_ammo == 0) {
         if (m_time > 0.4f && m_item.get() != 0) {
             fn_8005F09C(m_item.get());
@@ -218,11 +218,11 @@ void Impl::Tick(float dt) {
     }
     if (m_item.get() != 0) {
         fn_8005F274(m_item.get(), &m_position, &m_rotation);
-        m_item->Tick(dt);
+        m_item->vf_0x10(dt);
     }
 }
 
-void Impl::UpdateMotion(float dt) {
+void Impl::fn_80221E84(float dt) {
     Vec3f gravity(0.0f, lbl_805EFDC0, 0.0f);
     Vec3f previous;
     fn_800091EC(&previous, &m_position);
@@ -234,7 +234,7 @@ void Impl::UpdateMotion(float dt) {
     fn_801BFC68(&m_hitPosition, &m_hitNormal, 0, &m_position, &delta, &m_status.m_bits, 0x2000, 5.0f);
 }
 
-void Impl::AdvanceSpin(float dt) {
+void Impl::fn_80221E10(float dt) {
     float t = 4.0f * dt;
     t = fn_800704AC(t, 1.0f);
     m_rotation = fn_8040F16C(&m_rotation, &m_spin, 2, t);

@@ -16,12 +16,12 @@ DebugDispCylinder::DebugDispCylinder(const Vec3f &center, const Vec3f &rotation,
     m_axis = axis;
 }
 
-void DebugDispCylinder::Draw() {
-    Render(fn_800169F8(&m_cylinder.m_center), m_cylinder.m_halfHeight, m_cylinder.m_radius,
+void DebugDispCylinder::vf_0x0C() {
+    fn_802E2590(fn_800169F8(&m_cylinder.m_center), m_cylinder.m_halfHeight, m_cylinder.m_radius,
            m_cylinder.m_rotation, m_color, m_axis);
 }
 
-void DebugDispCylinder::Render(const Vec3f &center, float halfHeight, float radius,
+void DebugDispCylinder::fn_802E2590(const Vec3f &center, float halfHeight, float radius,
                                const Vec3f &rotation, const UnkColor_8040D2D8 &color, int axis) {
     RpClump *clump;
     Mtx34f matrix;

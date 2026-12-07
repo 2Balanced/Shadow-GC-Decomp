@@ -44,7 +44,7 @@ extern "C" void fn_80198B5C(SoldierCommonBase *soldier) {
  * inferred; BkSoldier and GunSoldier call it from vfSet_0x20). The parameters and home are const:
  * retail loads them ahead of the stores before them, which the compiler does for const data
  * only. */
-extern "C" void fn_801989D4(SoldierCommonBase *soldier, const SoldierParam *params,
+extern "C" void fn_801989D4(SoldierCommonBase *soldier, const UnkSoldierParam_8018ED00 *params,
                             const Vec3f *home) {
     soldier->field_0x270 = params->HaveShield != 0;
     soldier->m_appearType = params->AppearType;

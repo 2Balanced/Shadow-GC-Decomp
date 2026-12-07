@@ -98,14 +98,14 @@ class phaseImpl {
     ~phaseImpl();
 
     /* Runs the phase; false once it ended. */
-    bool Tick();
+    bool fn_80354F1C();
     /* Ends the stage early (name inferred). */
-    void Skip();
+    void fn_80354900();
 
     /* The states (names inferred). */
-    void PlayStage();
-    void PlayStaffroll();
-    void WaitSave();
+    void fn_80354BCC();
+    void fn_803549B4();
+    void fn_80354930();
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ boost::shared_ptr<UnkHintTarget_801FB180> m_message;
@@ -162,16 +162,16 @@ phaseImpl::phaseImpl() : m_saveTask(0) {
 
 phaseImpl::~phaseImpl() {}
 
-bool phaseImpl::Tick() {
+bool phaseImpl::fn_80354F1C() {
     switch (m_state) {
     case 0:
-        PlayStage();
+        fn_80354BCC();
         break;
     case 1:
-        PlayStaffroll();
+        fn_803549B4();
         break;
     case 2:
-        WaitSave();
+        fn_80354930();
         break;
     case 3:
         return false;
@@ -179,7 +179,7 @@ bool phaseImpl::Tick() {
     return true;
 }
 
-void phaseImpl::PlayStage() {
+void phaseImpl::fn_80354BCC() {
     switch (m_stage->Tick()) {
     case 1:
         break;
@@ -207,7 +207,7 @@ void phaseImpl::PlayStage() {
     }
 }
 
-void phaseImpl::PlayStaffroll() {
+void phaseImpl::fn_803549B4() {
     if (m_stage->Tick() == 8) {
         TMessageDisp *message = (TMessageDisp *)operator new(0x74);
         if (message != 0) {
@@ -221,7 +221,7 @@ void phaseImpl::PlayStaffroll() {
     }
 }
 
-void phaseImpl::WaitSave() {
+void phaseImpl::fn_80354930() {
     if (m_saveTask != 0) {
         if (fn_802B8DF0(m_saveTask)) {
             m_saveTask->m_flags |= 1;
@@ -234,7 +234,7 @@ void phaseImpl::WaitSave() {
     }
 }
 
-void phaseImpl::Skip() {
+void phaseImpl::fn_80354900() {
     m_stage->vf_0x10();
 }
 
@@ -243,11 +243,11 @@ Phase::Phase() : m_impl(new phaseImpl) {}
 Phase::~Phase() {}
 
 bool Phase::Tick() {
-    return m_impl->Tick();
+    return m_impl->fn_80354F1C();
 }
 
-void Phase::Skip() {
-    m_impl->Skip();
+void Phase::vf_0x10() {
+    m_impl->fn_80354900();
 }
 
 } // namespace PlayHard

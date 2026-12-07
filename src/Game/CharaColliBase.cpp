@@ -17,6 +17,7 @@
 #include "Game/RangeCapsule.h"
 #include "Game/RangeCylinder.h"
 #include "Game/RangeSphere.h"
+#include "Game/CollisionResultList.h"
 #include "boost/shared_ptr.hpp"
 #include "boost/weak_ptr.hpp"
 #include <dolphin/types.h>
@@ -49,7 +50,7 @@ class RangePlane {
 using SonicteamUSA::System::Range::RangePlane;
 
 /* The collision result list the collider keeps at 0xC (Game/CharaColliManager.cpp). */
-class CollisionResultList;
+using SonicteamUSA::System::Collision::CollisionResultList;
 
 extern "C" {
 CollisionResultList *fn_800270CC(CollisionResultList *list);
@@ -80,7 +81,7 @@ CharaColliBase::~CharaColliBase() {
     fn_80026FB4(reinterpret_cast<CollisionResultList *>(field_0xC), -1);
 }
 
-void CharaColliBase::TurnOn(u32 id) {
+void CharaColliBase::vf_0x0C(u32 id) {
     if (field_0x2A == 0) {
         field_0x2B = 0;
         field_0x2A = 1;
@@ -88,7 +89,7 @@ void CharaColliBase::TurnOn(u32 id) {
     }
 }
 
-void CharaColliBase::TurnOff(u32 id) {
+void CharaColliBase::vf_0x10(u32 id) {
     field_0x2B = field_0x2A;
     field_0x2A = 0;
 }
@@ -123,11 +124,11 @@ s32 CharaColliBase::vf_0x1C(float *x, float *y, float *z, u32 id) {
     RangeBase *shape;
     if (id == FIRST_SHAPE) {
         shape = vf_0x28(0);
-        shape->GetSize(x, y, z);
+        shape->vf_0x18(x, y, z);
     } else {
         shape = vf_0x2C(id);
         if (shape != 0) {
-            shape->GetSize(x, y, z);
+            shape->vf_0x18(x, y, z);
         } else {
             return -1;
         }
@@ -135,13 +136,13 @@ s32 CharaColliBase::vf_0x1C(float *x, float *y, float *z, u32 id) {
     return shape->m_priority;
 }
 
-void CharaColliBase::SetSize(float x, float y, float z, int id) {
+void CharaColliBase::vf_0x48(float x, float y, float z, int id) {
     if (id == FIRST_SHAPE) {
-        vf_0x28(0)->SetSize(x, y, z);
+        vf_0x28(0)->vf_0x28(x, y, z);
     } else {
         RangeBase *shape = vf_0x2C(id);
         if (shape != 0) {
-            shape->SetSize(x, y, z);
+            shape->vf_0x28(x, y, z);
         } else {
             return;
         }
@@ -154,23 +155,23 @@ Fn8040CopyVector3 CharaColliBase::vf_0x20(u32 id) {
     RangeBase *shape;
     if (id == FIRST_SHAPE) {
         shape = vf_0x28(0);
-        return shape->GetExtent();
+        return shape->vf_0x0C();
     }
     shape = vf_0x2C(id);
     if (shape != 0) {
-        return shape->GetExtent();
+        return shape->vf_0x0C();
     } else {
         return Fn8040CopyVector3(lbl_805E07A0);
     }
 }
 
-void CharaColliBase::SetOffset(const Vec3f *offset, int id) {
+void CharaColliBase::vf_0x4C(const Vec3f *offset, int id) {
     if (id == FIRST_SHAPE) {
-        vf_0x28(0)->SetOffset(offset);
+        vf_0x28(0)->vf_0x1C(offset);
     } else {
         RangeBase *shape = vf_0x2C(id);
         if (shape != 0) {
-            shape->SetOffset(offset);
+            shape->vf_0x1C(offset);
         } else {
             return;
         }

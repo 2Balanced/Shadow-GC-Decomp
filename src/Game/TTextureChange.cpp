@@ -92,10 +92,10 @@ class TTextureChange : public Task, public HandleUser {
     virtual ~TTextureChange();
     virtual void Tick(float dt);
 
-    bool Setup(UnkTextureChangeParam_8004F22C *params, s32 count);
+    bool fn_8004F22C(UnkTextureChangeParam_8004F22C *params, s32 count);
     void fn_8004F1D0();
-    void Update(s32 index);
-    s32 GetFrame(UnkTextureChangeEntry_8004F0A4 *entry);
+    void fn_8004F16C(s32 index);
+    s32 fn_8004F0A4(UnkTextureChangeEntry_8004F0A4 *entry);
 
     /* 0x030 */ s32 m_count;
     /* 0x034 */ float m_time; /* in 1/60 s */
@@ -146,7 +146,7 @@ TTextureChange::TTextureChange(Task *parent, UnkTextureChangeParam_8004F22C *par
                           params->m_holder->m_anim->m_baseName);
     m_name = m_label.c_str();
     fn_80045A64(*this);
-    Setup(params, count);
+    fn_8004F22C(params, count);
 }
 
 TTextureChange::~TTextureChange() {
@@ -157,7 +157,7 @@ TTextureChange::~TTextureChange() {
 void TTextureChange::Tick(float dt) {
     m_time += 60.0f * dt;
     for (s32 i = 0; i < m_count; i++) {
-        Update(i);
+        fn_8004F16C(i);
     }
 }
 
@@ -176,7 +176,7 @@ inline void LoadFrames(UnkTextureChangeEntry_8004F0A4 *entry, RwTexDictionary *d
     }
 }
 
-bool TTextureChange::Setup(UnkTextureChangeParam_8004F22C *params, s32 count) {
+bool TTextureChange::fn_8004F22C(UnkTextureChangeParam_8004F22C *params, s32 count) {
     /* Declared in the order of retail's saved registers (r31, r30, r29; the counter of the frame
      * loop inlined from LoadFrames shares r22 with the parameter record). */
     RwTexDictionary *dict;
@@ -213,16 +213,16 @@ void TTextureChange::fn_8004F1D0() {
     }
 }
 
-void TTextureChange::Update(s32 index) {
+void TTextureChange::fn_8004F16C(s32 index) {
     UnkTextureChangeEntry_8004F0A4 *entry = &m_entries[index];
-    s32 frame = GetFrame(entry);
+    s32 frame = fn_8004F0A4(entry);
     if (frame >= 0 && frame != entry->m_current) {
         fn_8045B270(entry->m_material, entry->m_textures[frame]);
         entry->m_current = frame;
     }
 }
 
-s32 TTextureChange::GetFrame(UnkTextureChangeEntry_8004F0A4 *entry) {
+s32 TTextureChange::fn_8004F0A4(UnkTextureChangeEntry_8004F0A4 *entry) {
     /* The frame table is declared after the counter: GC/2.7 hands out the registers in declaration
      * order, and retail keeps the animation in r5, its length in r6, the counter in r7 and the
      * table in r8 (wave 39; probes/Game_TTextureChange.py). */

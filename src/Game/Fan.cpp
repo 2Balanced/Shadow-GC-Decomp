@@ -205,40 +205,40 @@ struct FanFlags {
 };
 
 /* What the collision callback passes to the hit functions (name inferred). */
-struct FanHitContext {
-    FanHitContext() : m_params(0), m_hit(false) {}
+struct UnkFanHitContext_80103228 {
+    UnkFanHitContext_80103228() : m_params(0), m_hit(false) {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ boost::weak_ptr<CharInfo> m_target;
     /* 0x10 */ FanParams *m_params;
     /* 0x14 */ bool m_hit;
 };
-SIZE_ASSERT(FanHitContext, 0x18);
+SIZE_ASSERT(UnkFanHitContext_80103228, 0x18);
 
 class Fan : public Gadget {
   public:
     Fan(Task *parent, UnkPlacement_800C9CD0 *owner, int stage);
     virtual ~Fan();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Instantiate a FAN and a FAN STAGE under task layer 11 (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801022A0(UnkPlacement_800C9CD0 *owner);
     static void fn_80102218(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void RebuildTransform();
-    void OnColliDetect(ColliDetectArgs &args);
-    void SetupCollision();
+    void fn_801033E8(UnkPlacement_800C9CD0 *owner);
+    void fn_8010330C();
+    void fn_80103098(ColliDetectArgs &args);
+    void fn_80102BE4();
     void fn_801025A4(float dt);
     /* Whether target stands within the fan's collider, seen from above. It takes the character
      * infos rather than their positions: the original reads each position after storing the
      * previous one, which loads through Vec3f references would let the scheduler hoist. */
-    bool IsInside(CharInfo *target, CharInfo *fan);
+    bool fn_80102408(CharInfo *target, CharInfo *fan);
 
-    static const char *s_taskName;
+    static const char *lbl_805E56CC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -258,13 +258,13 @@ class Fan : public Gadget {
 SIZE_ASSERT(Fan, 0xA0);
 
 /* The model file (name inferred). */
-const char *s_fileName = "FAN.BIN";
-const char *Fan::s_taskName = "Fan";
+const char *lbl_805E56C8 = "FAN.BIN";
+const char *Fan::lbl_805E56CC = "Fan";
 
 /* Pushes a character along the fan's axis, upward fans less the higher it is (name inferred). */
 // fn_80103D44: push character
 static void fn_80103D44(boost::shared_ptr<CharInfo> hit, void *user) {
-    FanHitContext *context = static_cast<FanHitContext *>(user);
+    UnkFanHitContext_80103228 *context = static_cast<UnkFanHitContext_80103228 *>(user);
 
     boost::shared_ptr<GadgetCharInfo> fan = context->m_chara.lock();
     if (fan.get() == 0) {
@@ -286,7 +286,7 @@ static void fn_80103D44(boost::shared_ptr<CharInfo> hit, void *user) {
         float top = 2.0f * context->m_params->z + 5.0f * std::cos(lbl_8057D6A0.field_0x98);
         fn_8040CE38(&direction, (top - height) / top);
     }
-    hit->PushCommand(new AccelerateCommand(direction, 4));
+    hit->vf_0x10(new AccelerateCommand(direction, 4));
     context->m_hit = true;
     context->m_target = hit;
 }
@@ -294,28 +294,28 @@ static void fn_80103D44(boost::shared_ptr<CharInfo> hit, void *user) {
 /* Stops a player and holds it in the stream (name inferred). */
 // fn_80103C4C: catch character
 static void fn_80103C4C(boost::shared_ptr<CharInfo> hit, void *user) {
-    FanHitContext *context = static_cast<FanHitContext *>(user);
+    UnkFanHitContext_80103228 *context = static_cast<UnkFanHitContext_80103228 *>(user);
 
     if (context != 0 && GetCharKind(hit.get()) == 1) {
-        hit->PushCommand(new ClrVelocityCommand(4));
-        hit->PushCommand(new Player::StreamCommand(true, 4));
+        hit->vf_0x10(new ClrVelocityCommand(4));
+        hit->vf_0x10(new Player::StreamCommand(true, 4));
         context->m_hit = true;
         context->m_target = hit;
     }
 }
 
 Fan::Fan(Task *parent, UnkPlacement_800C9CD0 *owner, int stage) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E56CC;
     m_chara = fn_8015CD90(0x10, 4);
-    LoadFromOwner(owner);
-    m_model = fn_8015F800(stage, s_fileName);
+    fn_801033E8(owner);
+    m_model = fn_8015F800(stage, lbl_805E56C8);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
     m_model->fn_8015FF60();
     fn_80160A84(m_model.get(), 0, 1);
     m_motion = fn_801602B4(m_model.get(), 0);
-    SetupCollision();
-    RebuildTransform();
+    fn_80102BE4();
+    fn_8010330C();
     if (m_params.disp == 0) {
         fn_80162790(m_model.get());
     }
@@ -330,11 +330,11 @@ Fan::~Fan() {
     }
     boost::shared_ptr<CharInfo> target = m_target.lock();
     if (target.get() != 0 && fn_800B7938(target)) {
-        target->PushCommand(new Player::StreamCommand(false, 4));
+        target->vf_0x10(new Player::StreamCommand(false, 4));
     }
 }
 
-void Fan::Behave(float dt) {
+void Fan::vf_0x10(float dt) {
     m_flags.Reset(0);
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -353,13 +353,13 @@ void Fan::Behave(float dt) {
         if (target.get() != 0 && fn_800B7938(target)) {
             bool release = true;
             if (m_params.type == 0) {
-                if (IsInside(target.get(), m_chara.get())) {
+                if (fn_80102408(target.get(), m_chara.get())) {
                     release = false;
                     if (!m_flags.Test(0)) {
                         Player::PlayerBase *player =
                             dynamic_cast<Player::PlayerBase *>(target.get());
                         if (player != 0) {
-                            player->PushCommand(new AccelerateCommand(
+                            player->vf_0x10(new AccelerateCommand(
                                 fn_8040CDA8(&GetPlayerVelocity(player), -30.0f), 4));
                         }
                     }
@@ -373,7 +373,7 @@ void Fan::Behave(float dt) {
                 }
             }
             if (release) {
-                target->PushCommand(new Player::StreamCommand(false, 4));
+                target->vf_0x10(new Player::StreamCommand(false, 4));
                 m_target.reset();
             }
         }
@@ -383,18 +383,18 @@ void Fan::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_8010330C();
 }
 
-void Fan::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Fan::vf_0x18(UnkPlacement_800C9CD0 *owner) {
     int form = m_params.form;
     int disp = m_params.disp;
 
-    LoadFromOwner(owner);
-    RebuildTransform();
+    fn_801033E8(owner);
+    fn_8010330C();
     if (form != m_params.form) {
         m_handle.reset();
-        SetupCollision();
+        fn_80102BE4();
     }
     if (disp != m_params.disp) {
         if (m_params.disp != 0) {
@@ -407,13 +407,13 @@ void Fan::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         m_model->fn_80162EF4();
     }
     if (m_handle.get() != 0) {
-        m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+        m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
         switch (m_params.form) {
         case 1:
-            m_handle->m_collider->SetOffset(&Vec3f(0.0f, m_params.y, 0.0f), -2);
+            m_handle->m_collider->vf_0x4C(&Vec3f(0.0f, m_params.y, 0.0f), -2);
             break;
         case 0:
-            m_handle->m_collider->SetOffset(&Vec3f(0.0f, m_params.z, 0.0f), -2);
+            m_handle->m_collider->vf_0x4C(&Vec3f(0.0f, m_params.z, 0.0f), -2);
             break;
         }
     }
@@ -425,7 +425,7 @@ void Fan::fn_800CBC1C() {
     }
 }
 
-void Fan::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void Fan::fn_801033E8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -449,7 +449,7 @@ void Fan::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void Fan::RebuildTransform() {
+void Fan::fn_8010330C() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -466,12 +466,12 @@ void Fan::RebuildTransform() {
     }
 }
 
-void Fan::OnColliDetect(ColliDetectArgs &args) {
+void Fan::fn_80103098(ColliDetectArgs &args) {
     if (m_flags.Test(2)) {
         boost::shared_ptr<CharInfo> nearest(
             fn_800A8A7C(fn_80074194(), &m_chara->m_position));
         if (nearest.get() != 0 && !fn_800B7938(nearest)) {
-            FanHitContext context;
+            UnkFanHitContext_80103228 context;
 
             context.m_chara = m_chara;
             context.m_params = &m_params;
@@ -482,7 +482,7 @@ void Fan::OnColliDetect(ColliDetectArgs &args) {
         }
     }
     if (m_flags.Test(2)) {
-        FanHitContext context;
+        UnkFanHitContext_80103228 context;
 
         context.m_chara = m_chara;
         context.m_params = &m_params;
@@ -493,7 +493,7 @@ void Fan::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void Fan::SetupCollision() {
+void Fan::fn_80102BE4() {
     Vec3f size;
     fn_800091EC(&size, &Vec3f(1.0f, 1.0f, 1.0f));
     boost::shared_ptr<CharaColliBase> collider;
@@ -514,17 +514,17 @@ void Fan::SetupCollision() {
     }
     }
     m_handle = fn_8015B8C4(collider);
-    fn_800F5980(m_handle.get(), boost::bind(&Fan::OnColliDetect, this, _1));
-    m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
+    fn_800F5980(m_handle.get(), boost::bind(&Fan::fn_80103098, this, _1));
+    m_handle->m_collider->vf_0x48(m_params.x, m_params.y, m_params.z, -2);
     switch (m_params.form) {
     case 1: {
         Vec3f offset(0.0f, m_params.y, 0.0f);
-        m_handle->m_collider->SetOffset(&offset, -2);
+        m_handle->m_collider->vf_0x4C(&offset, -2);
         break;
     }
     case 0: {
         Vec3f offset(0.0f, m_params.z, 0.0f);
-        m_handle->m_collider->SetOffset(&offset, -2);
+        m_handle->m_collider->vf_0x4C(&offset, -2);
         break;
     }
     }
@@ -596,7 +596,7 @@ void Fan::fn_801025A4(float dt) {
     }
 }
 
-bool Fan::IsInside(CharInfo *target, CharInfo *fan) {
+bool Fan::fn_80102408(CharInfo *target, CharInfo *fan) {
     bool inside = false;
 
     switch (m_params.form) {
@@ -674,7 +674,7 @@ extern "C" void fn_80102300(void) {
 
 extern "C" void fn_801022FC(void) {}
 
-void Fan::Fan::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Fan::Fan::fn_801022A0(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Fan(parent, owner, 0);
 }
@@ -706,7 +706,7 @@ static GadgetParamDesc lbl_80525C6C[] = {
 };
 
 GadgetClassDesc lbl_80525E24 = {
-    "FAN", fn_80102300, fn_801022FC, Fan::Fan::Instantiate, 0, 0, 0x1A, 1, 0, 10, lbl_80525C6C,
+    "FAN", fn_80102300, fn_801022FC, Fan::Fan::fn_801022A0, 0, 0, 0x1A, 1, 0, 10, lbl_80525C6C,
 };
 
 GadgetClassDesc lbl_80525E48 = {

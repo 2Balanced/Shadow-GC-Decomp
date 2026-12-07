@@ -34,13 +34,13 @@ class Render;
 struct RednerDrawArgs;
 namespace Chao {
 namespace CSD {
-class CProject;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
-class StageMovieScript;
+class UnkStageMovieScript_802D2DDC;
 
 /* StageMovie (vtable at 0x80558478; Game/StageMovie.cpp): a stage that plays a movie file, with
- * the subtitles of its event script (StageMovieScript). 0x58 bytes. */
+ * the subtitles of its event script (UnkStageMovieScript_802D2DDC). 0x58 bytes. */
 class StageMovie : public StageBase::Base {
   public:
     StageMovie(const char *fileName);
@@ -50,9 +50,9 @@ class StageMovie : public StageBase::Base {
     virtual void vf_0x10();
 
     /* Starts the movie; false when it cannot (name inferred). */
-    bool Start();
+    bool fn_802D2858();
     /* The Render's draw callback: shows the subtitles up to the frame played (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_802D2B40(RednerDrawArgs &args);
 
     /* 0x08 */ boost::shared_ptr<Render> m_render;
     /* 0x10 */ s32 m_frame; /* the movie's frame */
@@ -65,7 +65,7 @@ class StageMovie : public StageBase::Base {
     /* 0x48 */ u8 m_ended; /* set by vf_0x10 */
     /* 0x4C */ float m_wait;
     /* 0x50 */ s32 m_state; /* 0 starting, 1 playing, 2 failed, 3 ended, 4 waiting */
-    /* 0x54 */ boost::scoped_ptr<StageMovieScript> m_script;
+    /* 0x54 */ boost::scoped_ptr<UnkStageMovieScript_802D2DDC> m_script;
 };
 
 /* StageRouteDisplay (vtable at 0x8055F560): a stage that shows the story's route up to a stage
@@ -78,10 +78,10 @@ class StageRouteDisplay : public StageBase::Base {
     virtual int Tick();
 
     /* The Render's draw callback (Game/StageRouteDisplay.cpp). */
-    void Draw(RednerDrawArgs &args);
+    void fn_80351DA0(RednerDrawArgs &args);
 
     /* 0x08 */ boost::shared_ptr<Render> m_render;
-    /* 0x10 */ Chao::CSD::CProject *m_project; /* the CSD project "CsdFiles/RouteDisplay" */
+    /* 0x10 */ Chao::CSD::UnkCProject_8003E808 *m_project; /* the CSD project "CsdFiles/RouteDisplay" */
     /* 0x14 */ float m_time;
     /* 0x18 */ s32 m_state;
 };
@@ -106,7 +106,7 @@ class StageSequenceBase {
     /* Runs the phase; false once it finished (meaning inferred). */
     virtual bool Tick();
     /* Ends the phase early (name inferred). */
-    virtual void Skip();
+    virtual void vf_0x10();
 };
 
 /* The phases (class names from RTTI): each keeps its state in a phaseImpl of its own unit
@@ -118,7 +118,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -131,7 +131,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -144,7 +144,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -157,7 +157,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -170,7 +170,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -183,7 +183,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -196,7 +196,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -209,7 +209,7 @@ class Phase : public StageSequenceBase {
     Phase();
     virtual ~Phase();
     virtual bool Tick();
-    virtual void Skip();
+    virtual void vf_0x10();
 
     /* 0x4 */ boost::scoped_ptr<phaseImpl> m_impl;
 };
@@ -222,10 +222,10 @@ class Manager : public GameSystem {
   public:
     Manager();
     virtual ~Manager();
-    virtual bool Initialize();
-    virtual int IsFinished();
-    virtual bool Finalize();
-    virtual void Abort();
+    virtual bool vf_0x0C();
+    virtual int vf_0x10();
+    virtual bool vf_0x14();
+    virtual void vf_0x18();
 
     /* The sequence playing (0x802CF1D4). */
     static s32 fn_802CF1D4();

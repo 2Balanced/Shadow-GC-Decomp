@@ -98,7 +98,7 @@ inline float DynamicFloat(float value) {
 }
 
 /* How far beyond the eye the line tests reach (name inferred). */
-static const float s_radius = DynamicFloat(2.0f);
+static const float lbl_805EF908 = DynamicFloat(2.0f);
 
 namespace PJSCamera {
 namespace Collision {
@@ -111,10 +111,10 @@ class ProcessDeltaMoveNoLook : public ProcessBase {
     ProcessDeltaMoveNoLook();
     virtual ~ProcessDeltaMoveNoLook();
     virtual void vf_0x0C();
-    virtual bool Process(CameraMode *mode, Vec3f *eye, CharInfo *chara);
+    virtual bool vf_0x10(CameraMode *mode, Vec3f *eye, CharInfo *chara);
 
     /* Pulls the eye in when it is the first frame or the eye's movement hits the stage. */
-    bool Push(CameraMode *mode, Vec3f *eye, CharInfo *chara);
+    bool fn_801C6A98(CameraMode *mode, Vec3f *eye, CharInfo *chara);
 
     /* 0x04 */ ProcessFlags m_flags; /* bit 0: the first frame after a reset */
     /* 0x08 */ Vec3f m_lastEye;
@@ -125,12 +125,12 @@ SIZE_ASSERT(ProcessDeltaMoveNoLook, 0x14);
 class ProcessRay2Eye : public ProcessBase {
   public:
     virtual void vf_0x0C() {}
-    virtual bool Process(CameraMode *mode, Vec3f *eye, CharInfo *chara);
+    virtual bool vf_0x10(CameraMode *mode, Vec3f *eye, CharInfo *chara);
 };
 SIZE_ASSERT(ProcessRay2Eye, 0x4);
 
-bool ProcessRay2Eye::Process(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
-    return fn_801C7A20(mode, eye, chara, s_radius);
+bool ProcessRay2Eye::vf_0x10(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
+    return fn_801C7A20(mode, eye, chara, lbl_805EF908);
 }
 
 } // namespace Collision
@@ -158,15 +158,15 @@ void ProcessDeltaMoveNoLook::vf_0x0C() {
     fn_800091D0(&m_lastEye, &lbl_805E07A0);
 }
 
-bool ProcessDeltaMoveNoLook::Process(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
-    bool pushed = Push(mode, eye, chara);
+bool ProcessDeltaMoveNoLook::vf_0x10(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
+    bool pushed = fn_801C6A98(mode, eye, chara);
     fn_800091D0(&m_lastEye, &mode->m_eye);
     return pushed;
 }
 
-bool ProcessDeltaMoveNoLook::Push(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
+bool ProcessDeltaMoveNoLook::fn_801C6A98(CameraMode *mode, Vec3f *eye, CharInfo *chara) {
     if (m_flags.Test(0)) {
-        bool pushed = fn_801C7A20(mode, eye, chara, s_radius);
+        bool pushed = fn_801C7A20(mode, eye, chara, lbl_805EF908);
         m_flags.Clear(0);
         return pushed;
     }
@@ -179,13 +179,13 @@ bool ProcessDeltaMoveNoLook::Push(CameraMode *mode, Vec3f *eye, CharInfo *chara)
     fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&now, &m_lastEye));
     float length = fn_8040CF50(&move);
     fn_8040CE74(&move);
-    fn_8040CE38(&move, length + s_radius);
+    fn_8040CE38(&move, length + lbl_805EF908);
     boost::shared_ptr<CollisionResult> hit(
         fn_801C7C70(&m_lastEye, &(const Vec3f &)fn_8040CDD0(&m_lastEye, &move)));
     if (hit.get() == 0) {
         return false;
     }
-    return fn_801C7A20(mode, eye, chara, s_radius);
+    return fn_801C7A20(mode, eye, chara, lbl_805EF908);
 }
 
 } // namespace Collision

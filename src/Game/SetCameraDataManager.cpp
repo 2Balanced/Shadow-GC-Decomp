@@ -70,32 +70,32 @@ fn_800C7B4C(void *manager, const Vec3f &position, const Vec3f &rotation, int arg
             const Vec3f &arg10, int arg11, float height, float radius);
 }
 
-SetCameraShape::~SetCameraShape() {}
+UnkSetCameraShape_801C7D3C::~UnkSetCameraShape_801C7D3C() {}
 
-boost::shared_ptr<CharaColliBase> SetCameraShape::CreateCollision() const {
+boost::shared_ptr<CharaColliBase> UnkSetCameraShape_801C7D3C::fn_801C8470() const {
     s32 kind = m_kind;
     boost::shared_ptr<CharaColliBase> collision;
     switch (kind) {
     case 0:
-        collision = fn_800C7EA8(fn_80021B08(), &(const Vec3f &)GetPosition(), 0, 0xE, 0,
+        collision = fn_800C7EA8(fn_80021B08(), &(const Vec3f &)fn_801C7D3C(), 0, 0xE, 0,
                                 lbl_805EE698, &lbl_805E07A0, m_size[0]);
         break;
     case 1:
-        collision = fn_800C7D04(fn_80021B08(), GetPosition(), Vec3f(m_size[0], m_size[1], m_size[2]),
-                                GetRotation(), 1, 0, 0xE, 0, lbl_805EE698, lbl_805E07A0,
+        collision = fn_800C7D04(fn_80021B08(), fn_801C7D3C(), Vec3f(m_size[0], m_size[1], m_size[2]),
+                                fn_801C8810(), 1, 0, 0xE, 0, lbl_805EE698, lbl_805E07A0,
                                 lbl_805E07B8, 0);
         break;
     case 3:
-        collision = fn_800C7B4C(fn_80021B08(), GetPosition(), GetRotation(), 1, 0, 0xE, 0,
+        collision = fn_800C7B4C(fn_80021B08(), fn_801C7D3C(), fn_801C8810(), 1, 0, 0xE, 0,
                                 lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0, m_size[1], m_size[0]);
         break;
     case 2:
-        collision = fn_800C799C(fn_80021B08(), GetPosition(), GetRotation(), 1, 0, 0xE, 0,
+        collision = fn_800C799C(fn_80021B08(), fn_801C7D3C(), fn_801C8810(), 1, 0, 0xE, 0,
                                 lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0, m_size[1], m_size[0]);
         break;
     case 4:
-        collision = fn_800C7D04(fn_80021B08(), GetPosition(), Vec3f(m_size[0], m_size[1], 0.0f),
-                                GetRotation(), 1, 0, 0xE, 0, lbl_805EE698, lbl_805E07A0,
+        collision = fn_800C7D04(fn_80021B08(), fn_801C7D3C(), Vec3f(m_size[0], m_size[1], 0.0f),
+                                fn_801C8810(), 1, 0, 0xE, 0, lbl_805EE698, lbl_805E07A0,
                                 lbl_805E07B8, 0);
         break;
     }
@@ -109,7 +109,7 @@ SetCameraDataManager::SetCameraDataManager(int stage) : m_stage(stage), m_state(
 }
 
 SetCameraDataManager::~SetCameraDataManager() {
-    Clear();
+    fn_801C7E8C();
 }
 
 void SetCameraDataManager::RequestFileLoad() {
@@ -122,7 +122,7 @@ void SetCameraDataManager::RequestFileLoad() {
         fn_803A953C("SetCameraDataManager::RequestFileLoad() %s File not exist, Camera Set Data is empty.\n",
                     m_fileName);
     }
-    Load(static_cast<const SetCameraDataFile *>(data));
+    fn_801C7FA0(static_cast<const UnkSetCameraDataFile_801C7FA0 *>(data));
     if (data != 0) {
         fn_80049B34(data);
     }
@@ -131,14 +131,14 @@ void SetCameraDataManager::RequestFileLoad() {
 
 /* The area at index, or 0 (never called; the linker drops it, keeping the out-of-line size
  * accessors it reaches first in the game's order). */
-SetCameraData *SetCameraDataManager::GetData(u32 index) {
+UnkSetCameraData_801C7D58 *SetCameraDataManager::GetData(u32 index) {
     if (index < m_data.size()) {
         return m_data.begin()[index];
     }
     return 0;
 }
 
-bool SetCameraDataManager::Load(const SetCameraDataFile *file) {
+bool SetCameraDataManager::fn_801C7FA0(const UnkSetCameraDataFile_801C7FA0 *file) {
     m_data.clear();
     if (file != 0) {
         if (file->m_version != 3) {
@@ -147,24 +147,24 @@ bool SetCameraDataManager::Load(const SetCameraDataFile *file) {
         }
         u32 count = file->m_count;
         m_data.reserve(count);
-        const SetCameraData *data = reinterpret_cast<const SetCameraData *>(file + 1);
+        const UnkSetCameraData_801C7D58 *data = reinterpret_cast<const UnkSetCameraData_801C7D58 *>(file + 1);
         for (u32 i = 0; i < count; i++) {
-            m_data.push_back(new SetCameraData(*data));
+            m_data.push_back(new UnkSetCameraData_801C7D58(*data));
             data++;
         }
     }
     return true;
 }
 
-void SetCameraDataManager::Clear() {
-    for (std::vector<SetCameraData *>::iterator it = m_data.begin(); it != m_data.end(); ++it) {
+void SetCameraDataManager::fn_801C7E8C() {
+    for (std::vector<UnkSetCameraData_801C7D58 *>::iterator it = m_data.begin(); it != m_data.end(); ++it) {
         delete *it;
     }
     m_data.clear();
     m_state = 0;
 }
 
-SetCameraFlags::SetCameraFlags(const SetCameraFlags &flags) : m_bits(flags.m_bits) {}
+UnkSetCameraFlags_801C7E80::UnkSetCameraFlags_801C7E80(const UnkSetCameraFlags_801C7E80 &flags) : m_bits(flags.m_bits) {}
 
 /* UnkCameraModeArgs_8000EBB0's copy (Game/CameraState.h): member by member, the parameters from
  * 0x4C as one block. */
@@ -177,8 +177,8 @@ UnkCameraModeArgs_8000EBB0::UnkCameraModeArgs_8000EBB0(const UnkCameraModeArgs_8
         *reinterpret_cast<const UnkCameraModeParams_8000EBB0 *>(&args.m_distance);
 }
 
-SetCameraData::~SetCameraData() {}
+UnkSetCameraData_801C7D58::~UnkSetCameraData_801C7D58() {}
 
-Vec3f SetCameraShape::GetPosition() const {
+Vec3f UnkSetCameraShape_801C7D3C::fn_801C7D3C() const {
     return Vec3f(m_x, m_y, m_z);
 }

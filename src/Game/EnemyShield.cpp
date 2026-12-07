@@ -34,7 +34,7 @@ extern "C" {
 /* The enemy model calls (Game/EnemyModel.cpp; names inferred there): load the parts, release
  * them, the two draw modes, alpha, update, attach to and detach from a frame, the body's frame, a
  * bone's frame and the body's placement. */
-void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable *table, _stMtnPlayWork *motion);
+void fn_801A3CE4(UnkModel_801A3E9C *model, int slot, const UnkEnemyMotionTable_801A7D90 *table, _stMtnPlayWork *motion);
 void fn_801A3B58(UnkModel_801A3E9C *model);
 void fn_801A3AFC(UnkModel_801A3E9C *model);
 void fn_801A3AA0(UnkModel_801A3E9C *model);
@@ -47,7 +47,7 @@ RwFrame *fn_801A3704(UnkModel_801A3E9C *model, int id);
 void fn_801A367C(UnkModel_801A3E9C *model, const Vec3f *position, const Vec3f *rotation);
 /* A frame's world matrix, the translation of a matrix and the rotation of one (see
  * Game/EnemyTarget.cpp and Game/EnemyDispCommon.cpp). */
-Matrix34 fn_802C8068(RwFrame *frame);
+UnkMatrix34_801A4EE8 fn_802C8068(RwFrame *frame);
 Vec3f fn_8040FB08(const Mtx34f *matrix);
 void fn_800494F8(Vec3f *rotation, const Mtx34f *matrix);
 /* Moves position by velocity under acceleration over dt (behaviour inferred). */
@@ -73,7 +73,7 @@ inline float Radians(float degrees) {
 }
 
 /* Loads model from table (name inferred). */
-inline void LoadModel(UnkModel_801A3E9C *model, int slot, const EnemyMotionTable &table) {
+inline void LoadModel(UnkModel_801A3E9C *model, int slot, const UnkEnemyMotionTable_801A7D90 &table) {
     fn_801A3CE4(model, slot, &table, 0);
 }
 
@@ -84,13 +84,13 @@ struct UnkEnemyShield_801A7E1C {
         fn_801A3B58(&m_model);
     }
 
-    void Setup(const EnemyMotionTable &table, int bone);
-    void Update(float dt);
+    void fn_801A7D90(const UnkEnemyMotionTable_801A7D90 &table, int bone);
+    void fn_801A7CD8(float dt);
     void fn_801A7C4C(AttackCallbackParam &param);
     void fn_801A7C04();
-    void Release();
-    bool Fall(float dt);
-    float GetAlpha();
+    void fn_801A7B40();
+    bool fn_801A7A5C(float dt);
+    float fn_801A79F0();
     /* Takes the shield away at once. */
     void Remove() {
         fn_801A3B58(&m_model);
@@ -161,7 +161,7 @@ UnkEnemyShield_801A7E1C::UnkEnemyShield_801A7E1C(Enemy *enemy)
  * and reads the slot into r4 instead (23 shapes in waves 38-39). Copy propagation is off for this
  * function (wave 41, probes/Game_EnemyShield_W41.py: the pragma alone is enough). */
 #pragma opt_propagation off
-void UnkEnemyShield_801A7E1C::Setup(const EnemyMotionTable &table, int bone) {
+void UnkEnemyShield_801A7E1C::fn_801A7D90(const UnkEnemyMotionTable_801A7D90 &table, int bone) {
     if (m_enemy != 0) {
         LoadModel(&m_model, m_enemy->m_motionBase, table);
         UnkModel_801A3E9C *body = reinterpret_cast<UnkModel_801A3E9C *>(m_enemy->m_disp->vfDisp_0x18());
@@ -175,7 +175,7 @@ void UnkEnemyShield_801A7E1C::Setup(const EnemyMotionTable &table, int bone) {
 }
 #pragma opt_propagation reset
 
-void UnkEnemyShield_801A7E1C::Update(float dt) {
+void UnkEnemyShield_801A7E1C::fn_801A7CD8(float dt) {
     switch (m_state) {
     case 0:
         break;
@@ -185,14 +185,14 @@ void UnkEnemyShield_801A7E1C::Update(float dt) {
         } else {
             fn_801A3AA0(&m_model);
         }
-        if (Fall(dt)) {
+        if (fn_801A7A5C(dt)) {
             m_state = 2;
         }
         break;
     case 2:
         return;
     }
-    fn_801A39E0(&m_model, GetAlpha());
+    fn_801A39E0(&m_model, fn_801A79F0());
     fn_801A38E8(&m_model);
 }
 
@@ -212,17 +212,17 @@ void UnkEnemyShield_801A7E1C::fn_801A7C4C(AttackCallbackParam &param) {
 // fn_801A7C04: break off
 void UnkEnemyShield_801A7E1C::fn_801A7C04() {
     if (m_state < 1) {
-        Release();
+        fn_801A7B40();
         m_state = 1;
         m_enemy = 0;
     }
 }
 
 /* Takes the model off the enemy where it is, and gives it a push away from it. */
-void UnkEnemyShield_801A7E1C::Release() {
+void UnkEnemyShield_801A7E1C::fn_801A7B40() {
     RwFrame *frame = fn_801A3750(&m_model);
     if (frame != 0) {
-        Matrix34 matrix = fn_802C8068(frame);
+        UnkMatrix34_801A4EE8 matrix = fn_802C8068(frame);
         fn_800091D0(&m_position, &(const Vec3f &)fn_8040FB08(&matrix));
         fn_800494F8(&m_rotation, &matrix);
     }
@@ -232,7 +232,7 @@ void UnkEnemyShield_801A7E1C::Release() {
     fn_801A37C8(&m_model);
 }
 
-bool UnkEnemyShield_801A7E1C::Fall(float dt) {
+bool UnkEnemyShield_801A7E1C::fn_801A7A5C(float dt) {
     Vec3f gravity(0.0f, -60.0f, 0.0f);
     fn_804103E8(&m_position, &m_velocity, &gravity, 0.0f, dt);
     m_rotation.y = fn_8040E99C(m_rotation.y + dt * Radians(100.0f));
@@ -245,7 +245,7 @@ bool UnkEnemyShield_801A7E1C::Fall(float dt) {
     return false;
 }
 
-float UnkEnemyShield_801A7E1C::GetAlpha() {
+float UnkEnemyShield_801A7E1C::fn_801A79F0() {
     if (m_state >= 1) {
         return std::cos(0.5f * ((1.0f - m_fallTime / 1.5f) * lbl_805FAD38));
     }
@@ -266,7 +266,7 @@ void EnemyShieldTask::Tick(float dt) {
     if (m_shield.get() == 0 || m_shield->m_impl->m_state >= 2) {
         m_flags |= 1;
     } else {
-        m_shield->m_impl->Update(dt);
+        m_shield->m_impl->fn_801A7CD8(dt);
     }
 }
 
@@ -276,10 +276,10 @@ EnemyShield::EnemyShield(Enemy *enemy) : m_impl(new UnkEnemyShield_801A7E1C(enem
 EnemyShield::~EnemyShield() {}
 
 /* Creates the shield of enemy from table and hangs it from bone (name inferred). */
-extern "C" boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const EnemyMotionTable &table, int bone) {
+extern "C" boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const UnkEnemyMotionTable_801A7D90 &table, int bone) {
     boost::shared_ptr<EnemyShield> shield = boost::shared_ptr<EnemyShield>(new EnemyShield(enemy));
     if (shield.get() != 0) {
-        shield->m_impl->Setup(table, bone);
+        shield->m_impl->fn_801A7D90(table, bone);
     }
     new EnemyShieldTask(fn_801EB304(fn_8001C4F8(), 0xE), shield);
     return shield;

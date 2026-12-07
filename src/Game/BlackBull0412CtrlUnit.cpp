@@ -48,7 +48,7 @@ class BlackBull0412CtrlUnit_FixLookCharCamera : public BlackBull0412CtrlUnit,
     virtual int Tick(float dt) {
         return BossCtrlUnit_FixLookCharCamera::Tick(dt);
     }
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 
     /* 0x40 */ s32 m_view; /* 0 none, 1 level, 2 below (meanings inferred) */
 };
@@ -119,7 +119,7 @@ BlackBull0412CtrlUnit_FixLookCharCamera::BlackBull0412CtrlUnit_FixLookCharCamera
     : BossCtrlUnit(param), BlackBull0412CtrlUnit(param), BossCtrlUnit_FixLookCharCamera(param),
       m_view(0) {}
 
-bool BlackBull0412CtrlUnit_FixLookCharCamera::IsEnabled() {
+bool BlackBull0412CtrlUnit_FixLookCharCamera::vf_0x10() {
     if (m_owner->field_0x15C < m_owner->field_0xB0 && m_owner->m_height < -30.0f) {
         m_view = 0;
         return false;

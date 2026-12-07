@@ -59,7 +59,7 @@ class Launcher : public SonicteamUSA::System::Effect::EffectLaunchInfoUSA {
     virtual ~Launcher();
 
     /* Whether the effect data has been loaded (name inferred). */
-    bool IsLoaded() const;
+    bool fn_803052B4() const;
 
     /* 0x0C */ s32 m_slot;
     /* 0x10 */ s32 field_0x10; /* how many users loaded it (see Game/EffectLauncherTable.cpp) */

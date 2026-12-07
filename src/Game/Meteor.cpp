@@ -197,22 +197,22 @@ class Meteor : public Gadget {
   public:
     Meteor(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~Meteor();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8021D2D8(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_8021CB30(UnkPlacement_800C9CD0 *owner);
     /* Moves the model and the target to the character info's place (name inferred). */
-    void RebuildTransform();
+    void fn_8021CAA4();
     /* The callbacks of the model's attack collision (names inferred). */
-    void OnAttackEnd(AttackCallbackParam &param);
-    void OnHit(AttackCallbackParam &param);
-    void OnAttack(AttackCallbackParam &param);
+    void fn_8021CA58(AttackCallbackParam &param);
+    void fn_8021CA5C(AttackCallbackParam &param);
+    void fn_8021C994(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805E98B8;
 
     /* Member names are inferred. */
     /* 0x30 */ MeteorParams m_params;
@@ -227,7 +227,7 @@ class Meteor : public Gadget {
 };
 SIZE_ASSERT(Meteor, 0x88);
 
-const char *Meteor::s_taskName = "Meteor";
+const char *Meteor::lbl_805E98B8 = "Meteor";
 
 /* Converts the parameters' metres to world units (name inferred). */
 inline float MetresToUnits(float metres) {
@@ -251,16 +251,16 @@ static UnkColor_8040D2D8 lbl_805EFD58(0xFF, 0xFF, 0x73, 0x00);
 static const float lbl_805EFD5C = Plain(100.0f);
 
 Meteor::Meteor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner), m_state(0) {
-    m_name = s_taskName;
+    m_name = lbl_805E98B8;
     m_chara = fn_8015CD90(0x61, 4);
-    ReadPlacement(owner);
+    fn_8021CB30(owner);
     m_target = fn_801E72DC(0xA800);
     m_model = fn_8015F800(1, "METEOR.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80162424(m_model.get(), 0);
     UnkMaterialAnim_801621F0 *anim = fn_80162298(m_model.get(), 0);
     anim->color = lbl_805EFD54;
-    RebuildTransform();
+    fn_8021CAA4();
     m_particle = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 attach;
@@ -271,9 +271,9 @@ Meteor::Meteor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     fn_80161FC8(m_model.get(), 0, m_chara);
     boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
     if (collision.get() != 0) {
-        fn_80096B64(collision.get(), 1, boost::bind(&Meteor::OnAttack, this, _1));
-        fn_80054DD0(collision.get(), 4, 1, 5.0f, boost::bind(&Meteor::OnHit, this, _1),
-                    boost::bind(&Meteor::OnAttackEnd, this, _1));
+        fn_80096B64(collision.get(), 1, boost::bind(&Meteor::fn_8021C994, this, _1));
+        fn_80054DD0(collision.get(), 4, 1, 5.0f, boost::bind(&Meteor::fn_8021CA5C, this, _1),
+                    boost::bind(&Meteor::fn_8021CA58, this, _1));
     }
 }
 
@@ -286,11 +286,11 @@ extern "C" void fn_8021D330(void) {
 
 extern "C" void fn_8021D32C(void) {}
 
-void Meteor::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Meteor::fn_8021D2D8(UnkPlacement_800C9CD0 *owner) {
     new Meteor(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void Meteor::Behave(float dt) {
+void Meteor::vf_0x10(float dt) {
     switch (m_state) {
     case 0: {
         boost::shared_ptr<CharInfo> enemy = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
@@ -370,16 +370,16 @@ void Meteor::Behave(float dt) {
     m_chara->m_rotation.x += m_params.spinX * dt;
     m_chara->m_rotation.y += m_params.spinY * dt;
     m_chara->m_rotation.z += m_params.spinZ * dt;
-    RebuildTransform();
+    fn_8021CAA4();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
         fn_8016761C(m_particle.get(), dt);
     }
 }
 
-void Meteor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void Meteor::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8021CB30(owner);
+    fn_8021CAA4();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
     fn_802E0E84(&m_chara->m_position, &lbl_805F06D8, m_params.range);
@@ -399,7 +399,7 @@ void Meteor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_802E0AA0(&segment, UnkColor_8040D2D8(0xFF, 0xFF, 0xFF, 0x00), 10.0f);
 }
 
-void Meteor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void Meteor::fn_8021CB30(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -422,7 +422,7 @@ void Meteor::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_health = 1.0f;
 }
 
-void Meteor::RebuildTransform() {
+void Meteor::fn_8021CAA4() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -434,16 +434,16 @@ void Meteor::RebuildTransform() {
     m_target->fn_800CCE38(&m_chara->m_position);
 }
 
-void Meteor::OnHit(AttackCallbackParam &param) {
+void Meteor::fn_8021CA5C(AttackCallbackParam &param) {
     /* The direction and speed of the hit at 0x34 and 0x4C (meanings inferred). */
     AssignVector(*reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)), m_direction);
     *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = m_params.speed;
     param.m_damage = 5.0f;
 }
 
-void Meteor::OnAttackEnd(AttackCallbackParam &param) {}
+void Meteor::fn_8021CA58(AttackCallbackParam &param) {}
 
-void Meteor::OnAttack(AttackCallbackParam &param) {
+void Meteor::fn_8021C994(AttackCallbackParam &param) {
     param.m_result = 1;
     if (m_state != 2) {
         m_health -= param.m_damage;
@@ -471,5 +471,5 @@ static GadgetParamDesc lbl_80545A64[] = {
 };
 
 GadgetClassDesc lbl_80545BCC = {
-    "METEOR_L", fn_8021D330, fn_8021D32C, Meteor::Instantiate, 0, 0, 0x138A, 1, 0, 10, lbl_80545A64,
+    "METEOR_L", fn_8021D330, fn_8021D32C, Meteor::fn_8021D2D8, 0, 0, 0x138A, 1, 0, 10, lbl_80545A64,
 };

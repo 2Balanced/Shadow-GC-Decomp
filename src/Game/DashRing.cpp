@@ -53,20 +53,20 @@ class DashRing : public Gadget {
   public:
     DashRing(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~DashRing();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the ring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80100198(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8010021C(ColliDetectArgs &args);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_80100370();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_801003FC(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5670;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -77,15 +77,15 @@ class DashRing : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct DashRingHitContext {
-    DashRingHitContext() : m_params(0), m_launched(false) {}
+struct UnkDashRingHitContext_801002D0 {
+    UnkDashRingHitContext_801002D0() : m_params(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x10 */ DashRingParams *m_params;
     /* 0x14 */ bool m_launched;
 };
-SIZE_ASSERT(DashRingHitContext, 0x18);
+SIZE_ASSERT(UnkDashRingHitContext_801002D0, 0x18);
 
 } // namespace DashRing
 
@@ -93,11 +93,11 @@ SIZE_ASSERT(DashRing::DashRing, 0x70);
 
 namespace DashRing {
 
-const char *DashRing::s_taskName = "DashRing";
+const char *DashRing::lbl_805E5670 = "DashRing";
 
 /* Launches hit through the ring unless the ring already launched it (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    DashRingHitContext *context = static_cast<DashRingHitContext *>(user);
+static void fn_80100CBC(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkDashRingHitContext_801002D0 *context = static_cast<UnkDashRingHitContext_801002D0 *>(user);
     Mtx34f matrix;
     Vec3f velocity;
     Vec3f up;
@@ -106,13 +106,13 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
-    hit->PushCommand(new ClrVelocityCommand(4));
-    hit->PushCommand(new SetPositionCommand(self->m_position, 4));
+    hit->vf_0x10(new Player::IgnoreInputCommand(0, context->m_params->noControlTime));
+    hit->vf_0x10(new ClrVelocityCommand(4));
+    hit->vf_0x10(new SetPositionCommand(self->m_position, 4));
 
     int level = context->m_params->level;
     float speed = lbl_804BAD80[level];
@@ -137,9 +137,9 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     up.y = 1.0f;
     up.z = 0.0f;
     Vec3f angles = fn_8040F5F4(&velocity, &up, 2);
-    hit->PushCommand(new SetAngleCommand(angles, 2, 4));
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new SetAngleCommand(angles, 2, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 1);
     fn_801D560C(fn_80053164(), 0xE012, 0, 0);
@@ -147,15 +147,15 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 DashRing::DashRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5670;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(11, 4);
     m_model = fn_8015F9D8(0, 0xD1);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&DashRing::OnColliDetect, this, _1));
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800D0B64(m_model->field_0x4, boost::bind(&DashRing::fn_8010021C, this, _1));
+    fn_801003FC(m_owner);
+    fn_80100370();
     m_sound = fn_801D3DC8(0xE011, m_chara.px, this);
     m_hitList = fn_801695B8();
 }
@@ -165,18 +165,18 @@ DashRing::~DashRing() {
     m_sound.fn_801D455C();
 }
 
-void DashRing::Behave(float dt) {
+void DashRing::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void DashRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void DashRing::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801003FC(owner);
+    fn_80100370();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -197,13 +197,13 @@ void DashRing::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void DashRing::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void DashRing::fn_801003FC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void DashRing::RebuildTransform() {
+void DashRing::fn_80100370() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -216,13 +216,13 @@ void DashRing::RebuildTransform() {
     }
 }
 
-void DashRing::OnColliDetect(ColliDetectArgs &args) {
-    DashRingHitContext context;
+void DashRing::fn_8010021C(ColliDetectArgs &args) {
+    UnkDashRingHitContext_801002D0 context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
     context.m_params = &m_params;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_80100CBC, &context);
 }
 
 } // namespace DashRing
@@ -233,7 +233,7 @@ extern "C" void fn_801001F4(void) {
 
 extern "C" void fn_801001F0(void) {}
 
-void DashRing::DashRing::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void DashRing::DashRing::fn_80100198(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new DashRing(parent, owner);
 }
@@ -245,5 +245,5 @@ static GadgetParamDesc lbl_80525A84[] = {
 };
 
 GadgetClassDesc lbl_80525AFC = {
-    "DASHRING", fn_801001F4, fn_801001F0, DashRing::DashRing::Instantiate, 0, 0, 6, 1, 0, 10, lbl_80525A84,
+    "DASHRING", fn_801001F4, fn_801001F0, DashRing::DashRing::fn_80100198, 0, 0, 6, 1, 0, 10, lbl_80525A84,
 };

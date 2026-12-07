@@ -110,15 +110,15 @@ bool fn_8004962C(const Vec3f *vector); /* whether the vector is zero */
 bool fn_8006CD78(u32 *bits, int bit);
 const float &fn_800704AC(const float &a, const float &b); /* the smaller */
 Vec3f fn_800796DC(PlayerBase *player); /* the player's front */
-void fn_8007A34C(Quatf *rotation, const Quatf *value);
+void fn_8007A34C(UnkQuatf_801B1DD4 *rotation, const UnkQuatf_801B1DD4 *value);
 float fn_800979E8(boost::shared_ptr<PlayerBase> *player, void *position, void *normal, void *arg3,
                   void *arg4, void *arg5, void *segment, int arg7, u32 attributes, u32 mask,
                   int arg10);
-Mtx34f fn_8040B228(const Quatf *rotation);
+Mtx34f fn_8040B228(const UnkQuatf_801B1DD4 *rotation);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 Mtx34f fn_8040BEF8(const Mtx34f *matrix); /* the inverse */
-Quatf fn_8040C3EC(const Quatf *from, const Quatf *to, float t);
-Quatf fn_8040C874(const Vec3f *axis, float angle);
+UnkQuatf_801B1DD4 fn_8040C3EC(const UnkQuatf_801B1DD4 *from, const UnkQuatf_801B1DD4 *to, float t);
+UnkQuatf_801B1DD4 fn_8040C874(const Vec3f *axis, float angle);
 Vec3f fn_8040CDA8(const Vec3f *vector, float scale); /* vector * scale */
 Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);   /* a + b */
 float fn_8040CE74(Vec3f *vector);                    /* normalizes */
@@ -172,10 +172,10 @@ struct UnkPlayerFields_800930AC {
     /* 0x11C */ UnkPlayerMtx_800930AC field_0x11C;
     /* 0x14C */ u8 field_0x14C[0x17C - 0x14C];
     /* 0x17C */ Vec3f field_0x17C;
-    /* 0x188 */ Quatf field_0x188;
+    /* 0x188 */ UnkQuatf_801B1DD4 field_0x188;
     /* 0x198 */ UnkPlayerMtx_800930AC field_0x198;
     /* 0x1C8 */ Vec3f m_groundUp;
-    /* 0x1D4 */ Quatf field_0x1D4;
+    /* 0x1D4 */ UnkQuatf_801B1DD4 field_0x1D4;
     /* 0x1E4 */ UnkPlayerMtx_800930AC field_0x1E4;
     /* 0x214 */ u8 field_0x214[0x278 - 0x214];
     /* 0x278 */ UnkShadow_8009368C *m_shadow;
@@ -452,7 +452,7 @@ void PlayerUtilDefaultInputOutOfLine(Vec3f *input) {
 }
 
 /* The rotation that turns the world's up to up. */
-extern "C" Quatf fn_800934FC(const Vec3f *up) {
+extern "C" UnkQuatf_801B1DD4 fn_800934FC(const Vec3f *up) {
     Vec3f axis;
     Vec3f worldUp(0.0f, 1.0f, 0.0f);
     Vec3f to;
@@ -480,7 +480,7 @@ inline Vec3f RotateBy(const Mtx34f &matrix, const Vec3f &v) {
 extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const Vec3f *up) {
     fn_800091D0(&Fields(player->px)->m_groundUp, up);
     fn_8007A34C(&Fields(player->get())->field_0x1D4,
-                &(const Quatf &)fn_800934FC(&Fields(player->get())->m_groundUp));
+                &(const UnkQuatf_801B1DD4 &)fn_800934FC(&Fields(player->get())->m_groundUp));
     Fields(player->operator->())->field_0x1E4 =
         fn_8040B228(&Fields(player->operator->())->field_0x1D4);
     float rate = 15.0f * (lbl_805FAD38 / 180.0f) /
@@ -488,7 +488,7 @@ extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const V
                                          &Fields(player->get())->m_groundUp));
     rate = fn_800704AC(rate, lbl_805E459C);
     fn_8007A34C(&Fields(player->get())->field_0x188,
-                &(const Quatf &)fn_8040C3EC(&Fields(player->get())->field_0x188,
+                &(const UnkQuatf_801B1DD4 &)fn_8040C3EC(&Fields(player->get())->field_0x188,
                                             &Fields(player->get())->field_0x1D4, rate));
     Fields(player->operator->())->field_0x198 =
         fn_8040B228(&Fields(player->operator->())->field_0x188);

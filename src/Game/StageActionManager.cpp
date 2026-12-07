@@ -22,12 +22,12 @@ template<class T> inline void shared_ptr<T>::reset() {
 
 } // namespace boost
 
-extern "C" void fn_80174590(StageActionManager *manager);
+extern "C" void fn_80174590(UnkStageActionManager_800744DC *manager);
 
-StageActionManager::StageActionManager() : m_prevState(0), m_locked(0) {}
+UnkStageActionManager_800744DC::UnkStageActionManager_800744DC() : m_prevState(0), m_locked(0) {}
 
 /* Clears the holds and starts the stage over (name inferred). */
-extern "C" void fn_80175F18(StageActionManager *manager) {
+extern "C" void fn_80175F18(UnkStageActionManager_800744DC *manager) {
     memset(manager->m_holds, 0, sizeof(manager->m_holds));
     manager->m_locked = 0;
     if (!manager->m_holds[2] && !manager->m_locked) {
@@ -37,7 +37,7 @@ extern "C" void fn_80175F18(StageActionManager *manager) {
 
 /* Requests state unless the current one is held, or the manager is locked and force is false
  * (name inferred). */
-extern "C" void fn_80175EEC(StageActionManager *manager, int state, bool force) {
+extern "C" void fn_80175EEC(UnkStageActionManager_800744DC *manager, int state, bool force) {
     if (manager->m_holds[state]) {
         return;
     }
@@ -48,7 +48,7 @@ extern "C" void fn_80175EEC(StageActionManager *manager, int state, bool force) 
 }
 
 /* Replaces the action when the state changed (name inferred). */
-extern "C" void fn_80174590(StageActionManager *manager) {
+extern "C" void fn_80174590(UnkStageActionManager_800744DC *manager) {
     if (manager->m_state != 0 && manager->m_state != manager->m_prevState) {
         switch (manager->m_state) {
         case 1:
@@ -130,15 +130,15 @@ extern "C" void fn_80174590(StageActionManager *manager) {
 }
 
 /* Runs the state machine and the current action (name inferred). */
-extern "C" void fn_80174544(StageActionManager *manager) {
+extern "C" void fn_80174544(UnkStageActionManager_800744DC *manager) {
     fn_80174590(manager);
     if (manager->m_action) {
-        manager->m_action->Execute();
+        manager->m_action->vf_0x08();
     }
 }
 
 /* Starts the stage (name inferred). */
-extern "C" void fn_80174504(StageActionManager *manager) {
+extern "C" void fn_80174504(UnkStageActionManager_800744DC *manager) {
     if (!manager->m_holds[1] && !manager->m_locked) {
         manager->m_state = 1;
     }

@@ -68,9 +68,9 @@ class TestNakazawa : public Task {
     virtual void Tick(float dt);
 
     /* Creates the object under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802DF6B0(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805EC598;
 
     /* 0x28 */ UnkPlacement_800C9CD0 *m_owner;
     /* 0x2C */ CharInfo *m_chara;
@@ -78,10 +78,10 @@ class TestNakazawa : public Task {
 };
 SIZE_ASSERT(TestNakazawa, 0x40);
 
-const char *TestNakazawa::s_taskName = "TestNakazawa";
+const char *TestNakazawa::lbl_805EC598 = "TestNakazawa";
 
 TestNakazawa::TestNakazawa(Task *parent, UnkPlacement_800C9CD0 *owner) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805EC598;
     m_owner = owner;
     fn_800C9CD0(m_owner, this);
     m_chara = new CharInfo(5);
@@ -141,10 +141,10 @@ extern "C" void fn_802DF708(void) {}
 
 extern "C" void fn_802DF704(void) {}
 
-void TestNakazawa::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void TestNakazawa::fn_802DF6B0(UnkPlacement_800C9CD0 *owner) {
     new TestNakazawa(fn_801EB304(fn_8001C4F8(), 0xB), owner);
 }
 
 GadgetClassDesc lbl_80559210 = {
-    "TESTNAKAZAWA", fn_802DF708, fn_802DF704, TestNakazawa::Instantiate, 0, 0, 0x2587, 1, 0, 10, 0,
+    "TESTNAKAZAWA", fn_802DF708, fn_802DF704, TestNakazawa::fn_802DF6B0, 0, 0, 0x2587, 1, 0, 10, 0,
 };

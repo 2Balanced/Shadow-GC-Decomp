@@ -95,7 +95,7 @@ void fn_8019A9DC(Enemy *enemy, u16 sound, int arg);
 float fn_8019B184(Enemy *enemy, const Vec3f *direction);
 /* A random point at most range from the enemy's home (behaviour inferred). */
 void fn_8019B000(const Enemy *enemy, Vec3f *point, float range);
-boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const EnemyMotionTable &table, int arg);
+boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const UnkEnemyMotionTable_801A7D90 &table, int arg);
 /* Whether the game runs at its hard difficulty (behaviour inferred). */
 bool fn_801A2030(void);
 /* The weapon's state calls. */
@@ -112,7 +112,7 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DE08(int pattern, const Vec3f *
 /* Resources and models. */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* v turned about y by angle, by value. */
 Vec3f fn_8040D0AC(const Vec3f *v, float angle);
@@ -134,7 +134,7 @@ inline Vec3f *Enemy::GetRotation() {
     return &m_chara->m_rotation;
 }
 
-inline Vec3f *Enemy::GetPosition() {
+inline Vec3f *Enemy::fn_8017C690() {
     return &m_chara->m_position;
 }
 
@@ -179,33 +179,33 @@ inline void EnemyParamCommon::vfPara_0x40(int value) {
     field_0x8 = value;
 }
 
-inline float EnemyStatusCommon::vfStat_0xCC() {
+inline float EnemyStatusCommon::vf_0xCC() {
     return 0.5f * field_0x78;
 }
 
-inline int EnemyStatusCommon::vfStat_0xC4() {
+inline int EnemyStatusCommon::vf_0xC4() {
     return 0;
 }
 
-inline void EnemyStatusCommon::vfStat_0xB4(float dt) {
-    if ((field_0x7C += dt) > vfStat_0xB0()) {
-        field_0x7C = vfStat_0xB0();
+inline void EnemyStatusCommon::vf_0xB4(float dt) {
+    if ((field_0x7C += dt) > vf_0xB0()) {
+        field_0x7C = vf_0xB0();
     }
 }
 
-inline float EnemyStatusCommon::vfStat_0xB0() {
+inline float EnemyStatusCommon::vf_0xB0() {
     return field_0x78;
 }
 
-inline float EnemyStatusCommon::vfStat_0xAC() {
+inline float EnemyStatusCommon::vf_0xAC() {
     return field_0x7C;
 }
 
-inline EnemyFlags *EnemyStatusCommon::vfStat_0xA8() {
+inline EnemyFlags *EnemyStatusCommon::vf_0xA8() {
     return &m_flags;
 }
 
-inline void EnemyStatusCommon::vfStat_0x8C(bool value) {
+inline void EnemyStatusCommon::vf_0x8C(bool value) {
     if (value) {
         fn_801A9540(&field_0x8, -1);
     } else {
@@ -213,19 +213,19 @@ inline void EnemyStatusCommon::vfStat_0x8C(bool value) {
     }
 }
 
-inline void EnemyStatusCommon::vfStat_0x7C(bool arg0, bool arg1) {
+inline void EnemyStatusCommon::vf_0x7C(bool arg0, bool arg1) {
     fn_801A95F8(&field_0x8, arg0, arg1);
 }
 
-inline void EnemyStatusCommon::vfStat_0x88(u32 value) {
+inline void EnemyStatusCommon::vf_0x88(u32 value) {
     fn_801A96C4(&field_0x8, value);
 }
 
-inline void EnemyStatusCommon::vfStat_0x84(int kind) {
+inline void EnemyStatusCommon::vf_0x84(int kind) {
     fn_801A9784(&field_0x8, kind);
 }
 
-inline void EnemyStatusCommon::vfStat_0x80(bool value) {
+inline void EnemyStatusCommon::vf_0x80(bool value) {
     field_0x77 = value;
 }
 
@@ -381,8 +381,8 @@ inline void EnemyBaseAI::vfCtrl_0x20() {
 
 /* A motion table built in place (not original; it gives retail's stack layout, as in
  * BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -435,8 +435,8 @@ static const s32 lbl_804C62C4[] = {0, 7, 0x11, 0x21};
 static const MotionSequenceTable lbl_805F4F40 = {lbl_804C621C, 21};
 
 /* The model and shield motion tables. */
-static const EnemyMotionEntry lbl_805F4F48[] = {{4, -1}};
-static const EnemyMotionEntry lbl_805F4F4C[] = {{3, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F4F48[] = {{4, -1}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_805F4F4C[] = {{3, -1}};
 
 EggPawnBase::EggPawnBase() : EnemyWalker(0xC), m_weapon(0) {
     m_enemy = this;
@@ -458,7 +458,7 @@ EggPawnBase::~EggPawnBase() {
     }
 }
 
-int EggPawnBase::vfStat_0xB8() {
+int EggPawnBase::vf_0xB8() {
     if (fn_801A2030()) {
         int result = 0x69;
         if (m_params.HaveShield != 0) {
@@ -477,9 +477,9 @@ void EggPawnBase::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
     if (m_params.AppearType != 0) {
-        GetPosition()->x += m_params.OffsetPos_X;
-        GetPosition()->y += m_params.OffsetPos_Y;
-        GetPosition()->z += m_params.OffsetPos_Z;
+        fn_8017C690()->x += m_params.OffsetPos_X;
+        fn_8017C690()->y += m_params.OffsetPos_Y;
+        fn_8017C690()->z += m_params.OffsetPos_Z;
     }
     if (m_params.HaveShield != 0) {
         field_0x270 = 1;
@@ -494,11 +494,11 @@ void EggPawnBase::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 5);
     void *motion = fn_80012608(loader, slot, 7);
-    m_render = fn_802CDB08(slot, MotionTable(lbl_805F4F48, 1), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(lbl_805F4F48, 1), model, motion);
 }
 
-boost::weak_ptr<EnemyShield> EggPawnBase::CreateShield() {
-    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, MotionTable(lbl_805F4F4C, 1), 0xD4A);
+boost::weak_ptr<EnemyShield> EggPawnBase::fn_8017D22C() {
+    boost::weak_ptr<EnemyShield> shield = fn_801A752C(this, UnkMotionTable_80195CE8(lbl_805F4F4C, 1), 0xD4A);
     return shield;
 }
 
@@ -525,7 +525,7 @@ void EggPawnBase::vfStat_0xA0() {
 void EggPawnBase::vfDisp_0x08() {
     EnemyDispCommon::vfDisp_0x08();
     if (m_shield.expired() && field_0x270) {
-        m_shield = CreateShield();
+        m_shield = fn_8017D22C();
     }
     if (m_weapon == 0 && m_params.WeaponType != 0) {
         m_weapon = new EnemyWeapon(fn_8017D014(this), lbl_804C62C4[m_params.GetWeaponType()]);
@@ -534,7 +534,7 @@ void EggPawnBase::vfDisp_0x08() {
 }
 
 /* Whether the walker is on the ground (behaviour inferred from fn_803444B0). */
-inline u8 IsOnGround(const EnemyWalkerCommon *walker) {
+inline u8 fn_8017CC40(const EnemyWalkerCommon *walker) {
     CollisionEffect *effect = walker->m_collision.get();
     if (effect != 0) {
         return fn_803444B0(effect);
@@ -547,7 +547,7 @@ inline u8 IsOnGround(const EnemyWalkerCommon *walker) {
 inline void fn_8017CBAC(EnemyWalkerCommon *walker) {
     CollisionEffect *effect = walker->m_collision.get();
     if (effect != 0) {
-        fn_803444E0(effect, walker->GetPosition(),
+        fn_803444E0(effect, walker->fn_8017C690(),
                     static_cast<const Vec3f *>(walker->m_enemy->m_move->vfMove_0x30()), 0,
                     walker->m_enemy->m_move->vfMove_0x2C());
     }
@@ -561,7 +561,7 @@ void EggPawnBase::vfDisp_0x10(float dt) {
         m_weapon->vf_0x0C(dt);
     }
     if (field_0x2F1) {
-        if (!IsOnGround(this)) {
+        if (!fn_8017CC40(this)) {
             fn_8019AA40(this, 0x601A, 1);
         }
         fn_8017CBAC(this);
@@ -574,7 +574,7 @@ void EggPawnBase::vfDisp_0x10(float dt) {
 extern "C" void fn_8017CA2C(EnemyWalkerCommon *walker) {
     CollisionEffect *effect = walker->m_collision.get();
     if (effect != 0) {
-        fn_80344504(effect, walker->GetPosition(),
+        fn_80344504(effect, walker->fn_8017C690(),
                     static_cast<const Vec3f *>(walker->m_enemy->m_move->vfMove_0x30()), 0,
                     walker->m_enemy->m_move->vfMove_0x2C());
     }
@@ -586,7 +586,7 @@ bool EggPawnBase::vfDisp_0x44(int *command) {
     }
     switch (*command) {
     case 12:
-        fn_8034DE08(10, GetPosition(), -2);
+        fn_8034DE08(10, fn_8017C690(), -2);
         fn_8019AA40(this, 0x6017, 1);
         return true;
     case 11:
@@ -612,11 +612,11 @@ void EggPawnBase::vfDisp_0x40(EnemyMotionEventArg &arg) {
     }
 }
 
-int EggPawnBase::GetAppearType() {
+int EggPawnBase::fn_8017C8C4() {
     return m_params.AppearType;
 }
 
-int EggPawnBase::GetWeaponType() {
+int EggPawnBase::fn_8017C8BC() {
     return m_params.WeaponType;
 }
 
@@ -699,12 +699,12 @@ float EggPawnBase::vfPara_0x20() {
  * code; taking the function's address instead would leave a member pointer in .data). */
 void EggPawnBase::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     if (false) {
-        GetPosition();
+        fn_8017C690();
     }
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
 }
 
@@ -773,7 +773,7 @@ int EggPawnBase::vf_0x250() {
 void EggPawnBase::vfStat_0x38() {
     if (m_params.AppearType != 0 || m_params.AppearType == 2) {
         void *key = m_ctrl->vfCtrl_0x10();
-        if (!m_enemy->field_0xA8.Contains(key)) {
+        if (!m_enemy->field_0xA8.fn_801A68C0(key)) {
             if (m_weapon != 0) {
                 fn_801AA830(m_weapon);
             }
@@ -809,7 +809,7 @@ void EggPawnBase::vfStat_0x70(AttackCallbackParam &param) {
                                       reinterpret_cast<Vec3f *>(&param.field_0x8[0x34 - 0x8]))) <
                 0.5f * lbl_805FAD38) {
                 param.m_result = 5;
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
                 fn_8019AA40(this, 0x6074, 1);
                 return;
             }
@@ -824,7 +824,7 @@ void EggPawnBase::vfStat_0x70(AttackCallbackParam &param) {
                 field_0x270 = 0;
             } else {
                 fn_8019AA40(this, 0x6074, 1);
-                vfStat_0xA8()->Set(5);
+                vf_0xA8()->Set(5);
             }
         }
     }
@@ -834,21 +834,21 @@ void EggPawnBase::vfStat_0x70(AttackCallbackParam &param) {
 EggPawn::EggPawn(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<EggPawnBase, EggPawnAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E6A38;
 }
 
 EggPawn::~EggPawn() {}
 
-void EggPawn::LoadFiles() {
+void EggPawn::fn_8017BA5C() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 0x13, new ResourceOneFile("enemy/EggPawnData.one", false));
 }
 
-void EggPawn::DropFiles() {
+void EggPawn::fn_8017BA34() {
     fn_800127F8(fn_800122D4(), 0x13);
 }
 
-void EggPawn::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void EggPawn::fn_8017B9DC(UnkPlacement_800C9CD0 *placement) {
     new EggPawn(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -977,7 +977,7 @@ extern "C" const char *fn_8017B8F4(UnkLabelQuery_800CBC20 *query) {
     return s_buffer;
 }
 
-const char *EggPawn::s_taskName = "EggPawn";
+const char *EggPawn::lbl_805E6A38 = "EggPawn";
 
 static GadgetParamDesc lbl_8052BF5C[] = {
     {4, "MoveRange", 0, 0, 0, 200.0f, 0.0f, 65536.0f, fn_800CBC20, 0},
@@ -1011,8 +1011,8 @@ static GadgetParamDesc lbl_8052BF5C[] = {
 };
 
 GadgetClassDesc lbl_8052C3BC = {
-    "EGG_PAWN", EggPawn::LoadFiles, EggPawn::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(EggPawn::Instantiate), 0, 0, 0x79, 2, 0,
+    "EGG_PAWN", EggPawn::fn_8017BA5C, EggPawn::fn_8017BA34,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(EggPawn::fn_8017B9DC), 0, 0, 0x79, 2, 0,
     5, lbl_8052BF5C,
 };
 

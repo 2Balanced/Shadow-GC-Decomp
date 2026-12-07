@@ -150,7 +150,7 @@ bool fn_8015AC84(ColliDetectArgs &args);
 void fn_8015F5D8(const Vec3f *position, float size);
 
 /* Fires a bullet of type type (see BAGunShip.cpp). */
-void fn_80051C34(int type, const Weapon::ShotInfo *shot);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *shot);
 }
 
 /* The empty character info and the current player's id (.sbss; meanings inferred). */
@@ -204,10 +204,10 @@ class Monitor {
     Monitor();
     ~Monitor();
 
-    void Show();
-    void Hide();
+    void fn_80268214();
+    void fn_80268240();
     /* Places the frame in front of the camera, scaled to the screen. */
-    void Tick(float dt);
+    void fn_8026826C(float dt);
 
     /* 0x0 */ boost::shared_ptr<GadgetModelInfo> m_model;
 };
@@ -221,12 +221,12 @@ class Sight {
     ~Sight();
 
     /* Replaces the effect with effect id. */
-    void SetEffect(int id);
+    void fn_80267DBC(int id);
     /* The searching and locked-on looks. */
     void fn_80267ED8();
     void fn_80267F24();
-    void Show();
-    void Hide();
+    void fn_80267F70();
+    void fn_80267FFC();
     void SetPosition(const Vec3f &position);
     void Tick() {}
 
@@ -264,33 +264,33 @@ class SetWatchCamera : public Gadget {
   public:
     SetWatchCamera(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetWatchCamera();
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     virtual void fn_800CBC1C();
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 14. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80267D34(UnkPlacement_800C9CD0 *owner);
 
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
-    void RebuildTransform();
+    void fn_802691B0(UnkPlacement_800C9CD0 *owner);
+    void fn_80269164();
     /* Places the trigger collider. */
-    void UpdateCollider();
+    void fn_80269064();
     /* The trigger's callback: turns the camera on while a character is inside. */
-    void OnColliDetect(ColliDetectArgs &args);
-    void StartCamera();
+    void fn_80268FD4(ColliDetectArgs &args);
+    void fn_80268CE0();
     void fn_80268998();
     /* The camera mode's update callback: places the camera. */
-    void OnCameraUpdate(CameraModeUser::UpdateEventArgs &args);
+    void fn_80268924(CameraModeUser::UpdateEventArgs &args);
     /* Whether nothing is between the camera and the player. */
     bool fn_80268804();
     /* Fires at the sight and returns the time to the next shot. */
-    float Fire();
+    float fn_802686E8();
     /* Moves the sight to random points around the player. */
     void fn_802684D0();
     /* Moves the sight towards the player. */
-    void UpdateAim();
+    void fn_80268414();
 
-    static const char *s_taskName;
+    static const char *lbl_805EA7D8;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -320,7 +320,7 @@ class SetWatchCamera : public Gadget {
 };
 SIZE_ASSERT(SetWatchCamera, 0xF8);
 
-const char *SetWatchCamera::s_taskName = "SetWatchCamera";
+const char *SetWatchCamera::lbl_805EA7D8 = "SetWatchCamera";
 
 /* The line-of-sight probe's filter: objects without flag bit 19 (meaning inferred). Defined first,
  * it is emitted last, after the constructor and its callees. */
@@ -332,9 +332,9 @@ static bool fn_8026A388(UnkCollision_80021E24 *hit) {
 SetWatchCamera::SetWatchCamera(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_position(0.0f, 0.0f, 0.0f), m_angle(0.0f, 0.0f, 0.0f),
       m_size(10.0f, 10.0f, 10.0f), m_lookPosition(0.0f, 0.0f, 0.0f), m_lookAngle(0.0f, 0.0f, 0.0f) {
-    m_name = s_taskName;
+    m_name = lbl_805EA7D8;
     m_chara = fn_8015CD90(0x87, 4);
-    ReadPlacement(owner);
+    fn_802691B0(owner);
     m_model = fn_8015F800(1, "WATCHCAMERA.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80160C28(0);
@@ -347,27 +347,27 @@ SetWatchCamera::SetWatchCamera(Task *parent, UnkPlacement_800C9CD0 *owner)
             fn_800C7D04(fn_80021B08(), m_chara.get(), size, m_chara->m_rotation, 2, 0x40100,
                         10, 0, lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0);
         m_handle = fn_8015B8C4(collider);
-        fn_800F5980(m_handle.get(), boost::bind(&SetWatchCamera::OnColliDetect, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&SetWatchCamera::fn_80268FD4, this, _1));
         fn_8015BDC4(m_handle.get(), 2, 1);
-        UpdateCollider();
+        fn_80269064();
     }
     m_monitor = boost::shared_ptr<Monitor>(new Monitor());
-    m_monitor->Hide();
+    m_monitor->fn_80268240();
     Vec3f sight(m_lookPosition.x, m_lookPosition.y, m_lookPosition.z);
     AddVector(sight, m_chara->m_position);
     AssignVector(m_sightPosition, sight);
     m_sight = boost::shared_ptr<Sight>(new Sight(m_sightPosition));
-    m_sight->Hide();
+    m_sight->fn_80267FFC();
     m_motion = fn_801602B4(m_model.get(), 0);
     m_flags.Set(4);
-    RebuildTransform();
+    fn_80269164();
 }
 
 SetWatchCamera::~SetWatchCamera() {
     fn_80268998();
 }
 
-void SetWatchCamera::Behave(float dt) {
+void SetWatchCamera::vf_0x10(float dt) {
     m_flags.Clear(1);
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -376,12 +376,12 @@ void SetWatchCamera::Behave(float dt) {
         fn_8015BE9C(m_handle.get(), dt);
     }
     if (m_monitor.get() != 0) {
-        m_monitor->Tick(dt);
+        m_monitor->fn_8026826C(dt);
     }
     if (m_flags.Test(0)) {
         m_fireTimer -= dt;
         if (m_fireTimer <= 0.0f) {
-            m_fireTimer = Fire();
+            m_fireTimer = fn_802686E8();
         }
     }
     if (m_sight.get() != 0) {
@@ -433,7 +433,7 @@ void SetWatchCamera::Behave(float dt) {
                 m_flags.Set(0);
             }
         }
-        UpdateAim();
+        fn_80268414();
         break;
     case 4:
         m_timer -= dt;
@@ -450,7 +450,7 @@ void SetWatchCamera::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_80269164();
     if (m_flags.Test(4)) {
         if (boost::shared_ptr<_stMtnPlayWork> work = m_motion.lock()) {
             UnkMotionEvent_80415A18 sound;
@@ -470,16 +470,16 @@ void SetWatchCamera::fn_800CBC1C() {
     fn_8015F5D8(&position, 20.0f);
 }
 
-void SetWatchCamera::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void SetWatchCamera::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802691B0(owner);
+    fn_80269164();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
     }
-    UpdateCollider();
+    fn_80269064();
 }
 
-void SetWatchCamera::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void SetWatchCamera::fn_802691B0(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_position, 0x3C);
@@ -492,7 +492,7 @@ void SetWatchCamera::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_8040CE60(&m_sightVelocity);
 }
 
-void SetWatchCamera::RebuildTransform() {
+void SetWatchCamera::fn_80269164() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -501,7 +501,7 @@ void SetWatchCamera::RebuildTransform() {
     }
 }
 
-void SetWatchCamera::UpdateCollider() {
+void SetWatchCamera::fn_80269064() {
     if (m_handle.get() != 0) {
         Vec3f position(m_position.x, m_position.y, m_position.z);
         AddVector(position, m_chara->m_position);
@@ -509,16 +509,16 @@ void SetWatchCamera::UpdateCollider() {
         rotation.x = m_angle.x * (lbl_805FAD38 / 180.0f);
         rotation.y = m_angle.y * (lbl_805FAD38 / 180.0f);
         rotation.z = m_angle.z * (lbl_805FAD38 / 180.0f);
-        m_handle->m_collider->SetCharInfo((CharInfo *)&position);
-        m_handle->m_collider->SetRotation(&rotation);
-        m_handle->m_collider->SetSize(m_size.x, m_size.y, m_size.z, -2);
+        m_handle->m_collider->vf_0x3C((CharInfo *)&position);
+        m_handle->m_collider->vf_0x40(&rotation);
+        m_handle->m_collider->vf_0x48(m_size.x, m_size.y, m_size.z, -2);
     }
 }
 
-void SetWatchCamera::OnColliDetect(ColliDetectArgs &args) {
+void SetWatchCamera::fn_80268FD4(ColliDetectArgs &args) {
     if (fn_8015AC84(args)) {
         if (!m_flags.Test(2)) {
-            StartCamera();
+            fn_80268CE0();
             if (m_model.get() != 0) {
                 fn_80162790(m_model.get());
             }
@@ -530,17 +530,17 @@ void SetWatchCamera::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void SetWatchCamera::StartCamera() {
+void SetWatchCamera::fn_80268CE0() {
     m_camera = fn_80009704(0, 0);
     fn_800A673C(&m_camera.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&SetWatchCamera::OnCameraUpdate, this, _1)));
+                    boost::bind(&SetWatchCamera::fn_80268924, this, _1)));
     m_request = fn_801CED24(boost::shared_ptr<CameraMode>(m_camera), 0, 0, 0, 0, 0, 0);
     if (m_monitor.get() != 0) {
-        m_monitor->Show();
+        m_monitor->fn_80268214();
     }
     if (m_sight.get() != 0) {
-        m_sight->Show();
+        m_sight->fn_80267F70();
     }
 }
 
@@ -551,14 +551,14 @@ void SetWatchCamera::fn_80268998() {
         fn_80009618(&m_camera);
     }
     if (m_monitor.get() != 0) {
-        m_monitor->Hide();
+        m_monitor->fn_80268240();
     }
     if (m_sight.get() != 0) {
-        m_sight->Hide();
+        m_sight->fn_80267FFC();
     }
 }
 
-void SetWatchCamera::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
+void SetWatchCamera::fn_80268924(CameraModeUser::UpdateEventArgs &args) {
     if (m_camera.get() != 0) {
         fn_8000DB78(m_camera.get(), &m_chara.get()->m_position);
         Vec3f target(m_lookPosition.x, m_lookPosition.y, m_lookPosition.z);
@@ -591,7 +591,7 @@ bool SetWatchCamera::fn_80268804() {
     return visible;
 }
 
-float SetWatchCamera::Fire() {
+float SetWatchCamera::fn_802686E8() {
     Vec3f origin;
     fn_800091EC(&origin, &m_chara.get()->m_position);
     origin.y += -20.0f;
@@ -599,7 +599,7 @@ float SetWatchCamera::Fire() {
     fn_800091EC(&direction,
                 &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_sight->m_position, &origin));
     fn_8040CE74(&direction);
-    Weapon::ShotInfo shot(m_chara, true, origin, direction, Vec3f(0.0f, 0.0f, 0.0f));
+    Weapon::UnkShotInfo_80051D10 shot(m_chara, true, origin, direction, Vec3f(0.0f, 0.0f, 0.0f));
     fn_80051C34(0x1C, &shot);
     fn_801D560C(fn_80053164(), 0x7840, 0, 0);
     return 0.083333336f;
@@ -649,7 +649,7 @@ void Sight::SetPosition(const Vec3f &position) {
     AssignVector(m_position, position);
 }
 
-void SetWatchCamera::UpdateAim() {
+void SetWatchCamera::fn_80268414() {
     if (m_sight.get() != 0) {
         Vec3f direction;
         ConstructVector(&direction,
@@ -670,7 +670,7 @@ Monitor::Monitor() {
 
 Monitor::~Monitor() {}
 
-void Monitor::Tick(float dt) {
+void Monitor::fn_8026826C(float dt) {
     if (m_model.get() != 0) {
         Mtx34f matrix;
         Vec3f eye;
@@ -691,13 +691,13 @@ void Monitor::Tick(float dt) {
     }
 }
 
-void Monitor::Hide() {
+void Monitor::fn_80268240() {
     if (m_model.get() != 0) {
         fn_80162790(m_model.get());
     }
 }
 
-void Monitor::Show() {
+void Monitor::fn_80268214() {
     if (m_model.get() != 0) {
         fn_8016271C(m_model.get());
     }
@@ -718,14 +718,14 @@ Sight::~Sight() {
     m_effect.reset();
 }
 
-void Sight::Hide() {
+void Sight::fn_80267FFC() {
     if (boost::shared_ptr<EffectElement> effect = m_effect.lock()) {
         effect->Hide();
     }
     m_flags.Set(3);
 }
 
-void Sight::Show() {
+void Sight::fn_80267F70() {
     if (boost::shared_ptr<EffectElement> effect = m_effect.lock()) {
         effect->Show();
     }
@@ -734,21 +734,21 @@ void Sight::Show() {
 
 // fn_80267F24: set locked
 void Sight::fn_80267F24() {
-    SetEffect(0x6F);
+    fn_80267DBC(0x6F);
     if (m_flags.Test(3)) {
-        Hide();
+        fn_80267FFC();
     }
 }
 
 // fn_80267ED8: set searching
 void Sight::fn_80267ED8() {
-    SetEffect(0x6A);
+    fn_80267DBC(0x6A);
     if (m_flags.Test(3)) {
-        Hide();
+        fn_80267FFC();
     }
 }
 
-void Sight::SetEffect(int id) {
+void Sight::fn_80267DBC(int id) {
     if (boost::shared_ptr<EffectElement> effect = m_effect.lock()) {
         effect->Retire();
     }
@@ -767,7 +767,7 @@ extern "C" void fn_80267D90(void) {
 
 extern "C" void fn_80267D8C(void) {}
 
-void WatchCamera::SetWatchCamera::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void WatchCamera::SetWatchCamera::fn_80267D34(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 14);
     new SetWatchCamera(parent, owner);
 }
@@ -792,7 +792,7 @@ static GadgetParamDesc lbl_8054C328[] = {
 };
 
 GadgetClassDesc lbl_8054C5A8 = {
-    "WATCH CAMERA", fn_80267D90, fn_80267D8C, WatchCamera::SetWatchCamera::Instantiate, 0, 0, 0x1770, 1,
+    "WATCH CAMERA", fn_80267D90, fn_80267D8C, WatchCamera::SetWatchCamera::fn_80267D34, 0, 0, 0x1770, 1,
     0, 10, lbl_8054C328,
 };
 

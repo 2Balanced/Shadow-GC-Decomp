@@ -49,11 +49,11 @@ class AirWing : public BirdBase {
   public:
     AirWing(void *arg);
     virtual ~AirWing();
-    virtual void GetSeat(Vec3f *position, Vec3f *rotation);
-    virtual void Setup();
-    virtual void OnCommand(CharCommand *command);
+    virtual void vf_0x34(Vec3f *position, Vec3f *rotation);
+    virtual void vf_0x38();
+    virtual void vf_0x3C(CharCommand *command);
 
-    void CreateModel();
+    void fn_801B2D7C();
 };
 SIZE_ASSERT(AirWing, 0x120);
 
@@ -63,7 +63,7 @@ inline float MetresToUnits(float metres) {
 }
 
 /* The AirWing's tuning (the same as the AirBolt's). The static initializer stores the two radii. */
-static BirdParam s_param = {
+static UnkBirdParam_802CC0E8 s_param = {
     MetresToUnits(1.5f), MetresToUnits(1.4f), 5.0f, 500.0f, 1900.0f, 0.125f, 2.0f, 150.0f,
     1.0f, 2.0f, 30.0f, 60.0f, 1.0f, 10.0f, 130.0f, 1.0f, 100.0f, 2.0f, 200.0f, 3.0f, 2.0f, 2.0f,
     1.0f,
@@ -75,16 +75,16 @@ static const char *s_taskName = "AirWing";
 inline AirWing::AirWing(void *arg) : BirdBase(arg, &s_param) {}
 
 AirWing::~AirWing() {
-    Release();
+    fn_802CAD5C();
     if (m_model != 0) {
         delete m_model;
         m_model = 0;
     }
 }
 
-void AirWing::GetSeat(Vec3f *position, Vec3f *rotation) {
+void AirWing::vf_0x34(Vec3f *position, Vec3f *rotation) {
     if (m_model != 0) {
-        void *frame = m_model->GetFrame(0);
+        void *frame = m_model->fn_802C8FC4(0);
         if (position != 0) {
             fn_800091D0(position, &(const Vec3f &)fn_8040FB08(frame));
         }
@@ -100,11 +100,11 @@ void AirWing::GetSeat(Vec3f *position, Vec3f *rotation) {
     }
 }
 
-void AirWing::Setup() {
+void AirWing::vf_0x38() {
     fn_801B6570(this, 14.0f);
     fn_801B6504(14.0f);
-    CreateModel();
-    CreateAttack();
+    fn_801B2D7C();
+    fn_802CAD60();
     fn_80014E10(&m_flags.m_bits);
     m_speed = 0.0f;
     void *loader = fn_800122D4();
@@ -113,11 +113,11 @@ void AirWing::Setup() {
     fn_801B64B8(this, fn_8001277C(loader, 3, 0x54));
 }
 
-void AirWing::OnCommand(CharCommand *command) {
-    BirdBase::OnCommand(command);
+void AirWing::vf_0x3C(CharCommand *command) {
+    BirdBase::vf_0x3C(command);
 }
 
-void AirWing::CreateModel() {
+void AirWing::fn_801B2D7C() {
     if (m_model != 0) {
         if (m_model != 0) {
             delete m_model;
@@ -125,9 +125,9 @@ void AirWing::CreateModel() {
         }
     }
     m_model = new AirWingModel(this);
-    m_model->SetState(0);
+    m_model->fn_802C9044(0);
     if (field_0x74 != 0) {
-        reinterpret_cast<Vehicle::Effect *>(field_0x74)->SetNode(m_model->GetFrame(0));
+        reinterpret_cast<Vehicle::Effect *>(field_0x74)->fn_8034F250(m_model->fn_802C8FC4(0));
     }
 }
 
@@ -137,7 +137,7 @@ void AirWing::CreateModel() {
 extern "C" void fn_801B2D28(void) {
     fn_803A953C("%s::Initialize\n", Vehicle::BirdBase::s_taskName);
     fn_801B4850(8);
-    Vehicle::AirWingModel::Load();
+    Vehicle::AirWingModel::fn_801B4204();
     fn_8006B50C(0x53, 0);
     fn_8006B50C(0x54, 0);
 }

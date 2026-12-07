@@ -99,7 +99,7 @@ UnkPadState_8040DD24::UnkPadState_8040DD24() {
     m_subStick.m_rawY = 0;
 }
 
-void UnkPadState_8040DD24::Clear() {
+void UnkPadState_8040DD24::fn_8040DCE8() {
     m_down = m_up = m_pressed = m_released = 0;
     m_stick.x = m_stick.y = 0.0f;
     m_stick.m_rawX = m_stick.m_rawY = 0;
@@ -126,12 +126,12 @@ UnkPad_8040DB6C *fn_8040DB6C(void *object, u32 index) {
 #pragma opt_common_subs off
 void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
     u32 changed;
-    PadState states[4];
-    StickRange range;
-    if (manager->m_imp->Read(states, manager->m_count)) {
+    UnkPadState_80358938 states[4];
+    UnkStickRange_80358908 range;
+    if (manager->m_imp->vf_0x14(states, manager->m_count)) {
         for (u32 i = 0; i < manager->m_count; i++) {
             UnkPad_8040DB6C *pad = &manager->m_pads[i];
-            PadState *state = &states[i];
+            UnkPadState_80358938 *state = &states[i];
             s32 status = pad->m_status;
             switch (state->m_state) {
             case 0: {
@@ -167,7 +167,7 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
                 break;
             default:
                 pad->m_status = state->m_state;
-                pad->m_state.Clear();
+                pad->m_state.fn_8040DCE8();
                 break;
             }
         }

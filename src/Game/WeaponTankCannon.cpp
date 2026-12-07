@@ -40,20 +40,20 @@ static const char *s_taskName = "TankCannon";
 
 /* The motions of the weapon model (none, and the recoil), and the parts of the weapon model and of
  * the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_motions[] = {
+static const UnkWeaponEffectSub_80063428 lbl_804AE794[] = {
     {-1, 0, 0},
     {0x73, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, 0x2328, 0x38, 0x62, s_motions, 2},
+static const UnkWeaponEffect_80063428 lbl_804AE7AC[] = {
+    {-1, 0x2328, 0x38, 0x62, lbl_804AE794, 2},
 };
 
 // lbl_805F2250: sounds
 static const u32 lbl_805F2250[] = {0x2329};
 
 // lbl_804AE7C4: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804AE7C4 = {s_effects, 1, lbl_805F2250, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804AE7C4 = {lbl_804AE7AC, 1, lbl_805F2250, 1};
 
 // lbl_804AE7D4: item effects
 static const UnkWeaponEffect_80063428 lbl_804AE7D4[] = {
@@ -77,8 +77,8 @@ class TankCannon : public WeaponCannonBase {
     }
     virtual void vf_0x38();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_80068F10(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_80068ED0();
 };
 SIZE_ASSERT(TankCannon, 0x3C);
 
@@ -104,7 +104,7 @@ void TankCannon::vf_0x38() {
 } // namespace Weapon
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_80068FA4() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x38, 0);
     fn_8006B50C(0x62, 0);
@@ -113,24 +113,24 @@ static void Initialize() {
     fn_8005B760(0xE);
 }
 
-static void Finalize() {
+static void fn_80068F6C() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(0xE);
 }
 
-Weapon::WeaponBase *Weapon::TankCannon::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::TankCannon::fn_80068F10(const boost::weak_ptr<CharInfo> &owner) {
     return new TankCannon(owner);
 }
 
-Weapon::Item *Weapon::TankCannon::CreateItem() {
+Weapon::Item *Weapon::TankCannon::fn_80068ED0() {
     return new Item(&lbl_804AE7EC);
 }
 
 UnkWeaponTaskInfo lbl_8051F8C8 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00DE0400, 0, 0,
+    s_taskName, fn_80068FA4, fn_80068F6C, 0, 0, 0x80, 0x00DE0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F8EC = {
-    s_taskName, Weapon::TankCannon::Instantiate, Weapon::TankCannon::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::TankCannon::fn_80068F10, Weapon::TankCannon::fn_80068ED0, 0, Span(1.0f), Span(5.0f),
     4, 1, 0x2002, 0.0f, 1.0f, 0x3F800000,
 };

@@ -76,7 +76,7 @@ inline float Span(float length) {
 static float lbl_805EFC38 = Span(150.0f);
 // lbl_805EFC3C: max turn
 static float lbl_805EFC3C = fn_8000AB90(40.0f);
-static float s_turnSpeed = fn_8000AB90(200.0f);
+static float lbl_805EFC40 = fn_8000AB90(200.0f);
 /* The speed at which the turn is full (name inferred). */
 // lbl_805E9298: full turn speed
 static float lbl_805E9298 = 1.0f;
@@ -109,7 +109,7 @@ void PlayerTargetBase::vf_0x0C() {
             Vec3f position;
             if (fn_8006CD78(m_player->m_stateBits, 0x10)) {
                 boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_player->m_vehicle.lock();
-                vehicle->GetSeat(&position, 0);
+                vehicle->vf_0x34(&position, 0);
             } else {
                 fn_800091D0(&position, &m_player->m_position);
             }
@@ -133,7 +133,7 @@ void PlayerTargetBase::vf_0x0C() {
             break;
         }
     }
-    float step = s_turnSpeed * fn_80087F84(m_player.get());
+    float step = lbl_805EFC40 * fn_80087F84(m_player.get());
     m_turn = fn_80070460(turn, m_turn - step, m_turn + step);
 }
 
@@ -141,7 +141,7 @@ int PlayerTargetBase::vf_0x10() {
     return 0;
 }
 
-bool PlayerTargetBase::HasTarget() {
+bool PlayerTargetBase::vf_0x14() {
     return false;
 }
 
@@ -151,11 +151,11 @@ AimPosition PlayerTargetBase::vf_0x1C() {
     return lbl_805E07A0;
 }
 
-AimPosition PlayerTargetBase::GetTargetPosition() {
+AimPosition PlayerTargetBase::vf_0x20() {
     return lbl_805E07A0;
 }
 
-boost::weak_ptr<Target> PlayerTargetBase::GetTarget() {
+boost::weak_ptr<Target> PlayerTargetBase::vf_0x24() {
     return boost::weak_ptr<Target>();
 }
 
@@ -163,7 +163,7 @@ boost::weak_ptr<Target> PlayerTargetBase::vf_0x28() {
     return boost::weak_ptr<Target>();
 }
 
-Vec3f PlayerTargetBase::ToAimSpace(const Vec3f &vector) {
+Vec3f PlayerTargetBase::vf_0x2C(const Vec3f &vector) {
     return fn_80079628(m_player.get(), &vector);
 }
 

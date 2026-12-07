@@ -35,7 +35,7 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 /* The path of a localized file, and loading a texture list file into resource (behaviour
  * inferred; see Game/TGiCommandWindow.cpp). */
 const char *fn_800C02CC(const char *name);
-void fn_800422A8(Chao::CSD::CProject *resource, const char *file);
+void fn_800422A8(Chao::CSD::UnkCProject_8003E808 *resource, const char *file);
 /* The sound manager, and playing sound id through it (behaviour inferred). */
 void *fn_80053164(void);
 void fn_801D51A0(void *manager, int id, int arg2, int arg3);
@@ -49,7 +49,7 @@ void fn_8036ACCC(CNode *node, const u32 *color);
  * linker drops the table; the RTTI names and literals below reuse these copies). The .rodata is
  * kept whole (the constructor addresses it through one base), so it also holds the RTTI names of
  * the CSD and boost headers' inline classes, which this unit does not reconstruct. */
-static const char *s_fileName = "csdFiles/GameOver";
+static const char *lbl_805EC638 = "csdFiles/GameOver";
 static const char *s_rodataPool[] = {
     "boost::_bi::bind_t<void, boost::_mfi::mf1<void, GiGameOver, RednerDrawArgs &>, boost::_bi::list2<boost::_bi::value<GiGameOver *>, boost::arg<1>>>",
     "GiGameOver",
@@ -85,9 +85,9 @@ class GiGameOver : public Task {
     void fn_802E2B98(RednerDrawArgs &args);
 
     /* The screen being shown, if any (name inferred). */
-    static GiGameOver *s_instance;
+    static GiGameOver *lbl_805F06F4;
 
-    /* 0x28 */ Chao::CSD::CProject *m_project;
+    /* 0x28 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x2C */ boost::shared_ptr<Render> m_render;
     /* 0x34 */ float m_timer;
     /* 0x38 */ s32 m_state;
@@ -98,11 +98,11 @@ class GiGameOver : public Task {
 };
 SIZE_ASSERT(GiGameOver, 0x40);
 
-GiGameOver *GiGameOver::s_instance;
+GiGameOver *GiGameOver::lbl_805F06F4;
 
 /* Creates the screen unless one exists (name inferred). */
 extern "C" bool fn_802E3B64(void) {
-    if (GiGameOver::s_instance != 0) {
+    if (GiGameOver::lbl_805F06F4 != 0) {
         return false;
     }
     new GiGameOver(fn_801EB304(fn_8001C4F8(), 3));
@@ -111,36 +111,36 @@ extern "C" bool fn_802E3B64(void) {
 
 /* Ends the screen (name inferred). */
 extern "C" bool fn_802E3B3C(void) {
-    if (GiGameOver::s_instance == 0) {
+    if (GiGameOver::lbl_805F06F4 == 0) {
         return false;
     }
-    GiGameOver::s_instance->m_flags |= 1;
+    GiGameOver::lbl_805F06F4->m_flags |= 1;
     return true;
 }
 
 /* Whether the screen is not yet asking (name inferred). */
 extern "C" u8 fn_802E3B20(void) {
-    if (GiGameOver::s_instance != 0) {
-        return GiGameOver::s_instance->m_waiting;
+    if (GiGameOver::lbl_805F06F4 != 0) {
+        return GiGameOver::lbl_805F06F4->m_waiting;
     }
     return 0;
 }
 
 /* Sets the answer (name inferred). */
 extern "C" void fn_802E3B0C(u8 yes) {
-    if (GiGameOver::s_instance == 0) {
+    if (GiGameOver::lbl_805F06F4 == 0) {
         return;
     }
-    GiGameOver::s_instance->m_yes = yes;
+    GiGameOver::lbl_805F06F4->m_yes = yes;
 }
 
 /* Confirms the answer (name inferred). */
 extern "C" void fn_802E3AEC(void) {
-    if (GiGameOver::s_instance == 0) {
+    if (GiGameOver::lbl_805F06F4 == 0) {
         return;
     }
-    GiGameOver::s_instance->m_decided = 1;
-    GiGameOver::s_instance->m_waiting = 1;
+    GiGameOver::lbl_805F06F4->m_decided = 1;
+    GiGameOver::lbl_805F06F4->m_waiting = 1;
 }
 
 /* this in r31 and the .rodata base in r30 (wave 44; the unit links with it). GC/2.7 colours a
@@ -166,12 +166,12 @@ GiGameOver::GiGameOver(Task *parent) : Task(parent) {
     m_decided = 0;
     m_waiting = 1;
     m_name = "GiGameOver";
-    s_instance = this;
-    m_project = new Chao::CSD::CProject();
+    lbl_805F06F4 = this;
+    m_project = new Chao::CSD::UnkCProject_8003E808();
     if (m_project != 0) {
         fn_8003F8D4();
-        fn_800422A8(m_project, fn_800C02CC(s_fileName));
-        fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), s_fileName, 0));
+        fn_800422A8(m_project, fn_800C02CC(lbl_805EC638));
+        fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), lbl_805EC638, 0));
         fn_8036D598(m_project, 0);
         RCPtr<CScene> scene(fn_8036D660(m_project, "GameOver"));
         if (scene.Get() != 0) {
@@ -198,7 +198,7 @@ GiGameOver::~GiGameOver() {
     if (m_project != 0) {
         delete m_project;
     }
-    s_instance = 0;
+    lbl_805F06F4 = 0;
 }
 
 /* Tick's colours are defined here, behind the constructor: retail's .sdata has the bound

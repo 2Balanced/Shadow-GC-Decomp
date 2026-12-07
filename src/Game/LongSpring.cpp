@@ -61,20 +61,20 @@ class LongSpring : public Gadget {
   public:
     LongSpring(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~LongSpring();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the spring under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8010F508(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8010F588(ColliDetectArgs &args);
     /* Places the model and moves the three contact points and their targets (name inferred). */
     void fn_8010F708();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8010F880(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5938;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -86,8 +86,8 @@ class LongSpring : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct LongSpringHitContext {
-    LongSpringHitContext() : m_params(0), m_points(0), m_launched(false) {}
+struct UnkLongSpringHitContext_8010F664 {
+    UnkLongSpringHitContext_8010F664() : m_params(0), m_points(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
@@ -95,7 +95,7 @@ struct LongSpringHitContext {
     /* 0x14 */ Vec3f *m_points;
     /* 0x18 */ bool m_launched;
 };
-SIZE_ASSERT(LongSpringHitContext, 0x1C);
+SIZE_ASSERT(UnkLongSpringHitContext_8010F664, 0x1C);
 
 } // namespace LongSpring
 
@@ -103,12 +103,12 @@ SIZE_ASSERT(LongSpring::LongSpring, 0x90);
 
 namespace LongSpring {
 
-const char *LongSpring::s_taskName = "LongSpring";
+const char *LongSpring::lbl_805E5938 = "LongSpring";
 
 /* Launches hit from the nearest contact point unless the spring already launched it (name
  * inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    LongSpringHitContext *context = static_cast<LongSpringHitContext *>(user);
+static void fn_80110320(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkLongSpringHitContext_8010F664 *context = static_cast<UnkLongSpringHitContext_8010F664 *>(user);
     Mtx34f matrix;
     Vec3f velocity;
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
@@ -116,13 +116,13 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new SpringCommand());
-    hit->PushCommand(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
-    hit->PushCommand(new ClrVelocityCommand(4));
+    hit->vf_0x10(new SpringCommand());
+    hit->vf_0x10(new Player::IgnoreInputCommand(1, context->m_params->noControlTime));
+    hit->vf_0x10(new ClrVelocityCommand(4));
 
     float nearestDistance = 100000000.0f;
     int nearest = 0;
@@ -144,7 +144,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         speed += delta * (context->m_params->level - level);
     }
 
-    hit->PushCommand(new SetPositionCommand(context->m_points[nearest], 4));
+    hit->vf_0x10(new SetPositionCommand(context->m_points[nearest], 4));
 
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B848(&matrix, self->m_rotation.y);
@@ -156,8 +156,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     velocity.z = 0.0f;
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(1, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(1, 4));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 5);
     fn_801D560C(fn_80053164(), 0xE00F, 0, 0);
@@ -165,20 +165,20 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 LongSpring::LongSpring(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5938;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CB88(5, 4, "LongSpring");
     m_model = fn_8015F9D8(0, 0xD9);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&LongSpring::OnColliDetect, this, _1));
+    fn_800D0B64(m_model->field_0x4, boost::bind(&LongSpring::fn_8010F588, this, _1));
     m_model->fn_80160BA0("motion");
     m_model->fn_8015FF60();
     for (int i = 0; i < 3; i++) {
         fn_8040CE60(&m_points[i]);
         m_targets[i] = fn_801E72DC(0x400);
     }
-    LoadFromOwner(m_owner);
+    fn_8010F880(m_owner);
     fn_8010F708();
     m_hitList = fn_801695B8();
 }
@@ -190,9 +190,9 @@ LongSpring::~LongSpring() {
     }
 }
 
-void LongSpring::Behave(float dt) {
+void LongSpring::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
@@ -200,8 +200,8 @@ void LongSpring::Behave(float dt) {
     fn_8010F708();
 }
 
-void LongSpring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
+void LongSpring::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8010F880(owner);
     fn_8010F708();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
@@ -250,7 +250,7 @@ void LongSpring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void LongSpring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void LongSpring::fn_8010F880(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -289,14 +289,14 @@ void LongSpring::fn_8010F708() {
     }
 }
 
-void LongSpring::OnColliDetect(ColliDetectArgs &args) {
-    LongSpringHitContext context;
+void LongSpring::fn_8010F588(ColliDetectArgs &args) {
+    UnkLongSpringHitContext_8010F664 context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
     context.m_params = &m_params;
     context.m_points = m_points;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_80110320, &context);
     if (context.m_launched && m_model.get() != 0) {
         m_model->fn_80160B18(0);
     }
@@ -310,7 +310,7 @@ extern "C" void fn_8010F560(void) {
 
 extern "C" void fn_8010F55C(void) {}
 
-void LongSpring::LongSpring::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void LongSpring::LongSpring::fn_8010F508(UnkPlacement_800C9CD0 *owner) {
     new LongSpring(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
@@ -321,5 +321,5 @@ static GadgetParamDesc lbl_805267F4[] = {
 };
 
 GadgetClassDesc lbl_8052686C = {
-    "LONGSPRING", fn_8010F560, fn_8010F55C, LongSpring::LongSpring::Instantiate, 0, 0, 2, 1, 0, 10, lbl_805267F4,
+    "LONGSPRING", fn_8010F560, fn_8010F55C, LongSpring::LongSpring::fn_8010F508, 0, 0, 2, 1, 0, 10, lbl_805267F4,
 };

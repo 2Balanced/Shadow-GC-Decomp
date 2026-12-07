@@ -232,10 +232,10 @@ class EggLastMechFeverRing : public Task {
     virtual ~EggLastMechFeverRing();
     virtual void Tick(float dt);
 
-    bool TestHit(ColliDetectArgs &args);
-    void Draw(RednerDrawArgs &args);
+    bool fn_80357CC4(ColliDetectArgs &args);
+    void fn_80357BF4(RednerDrawArgs &args);
 
-    static const char *s_taskName;
+    static const char *lbl_805EDA90;
 
     /* 0x28 */ boost::shared_ptr<Render> m_render;
     /* 0x30 */ boost::shared_ptr<CharaColliBase> m_collider;
@@ -252,7 +252,7 @@ class EggLastMechFeverRingGenerator : public Task {
     virtual void Tick(float dt);
 
     /* Throws one ring. */
-    void Spawn();
+    void fn_8035797C();
 
     /* 0x28 */ UnkParam_803577D4 m_params;
     /* 0x38 */ s32 m_remaining; /* rings left in this wave */
@@ -264,10 +264,10 @@ class EggLastMechFeverRingGenerator : public Task {
 };
 SIZE_ASSERT(EggLastMechFeverRingGenerator, 0x50);
 
-const char *EggLastMechFeverRing::s_taskName = "EggLastMechFeverRing";
+const char *EggLastMechFeverRing::lbl_805EDA90 = "EggLastMechFeverRing";
 
 /* Gives the character the ring unless the ring was already taken in this test. */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_8035872C(boost::shared_ptr<CharInfo> hit, void *user) {
     if (hit->vf_0x1C()) {
         bool *taken = static_cast<bool *>(user);
         if (taken != 0 && !*taken) {
@@ -279,11 +279,11 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 EggLastMechFeverRing::EggLastMechFeverRing(Task *parent, const RingParams &params) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805EDA90;
     m_params = params;
     m_chara = fn_8015CD90(0x26, 4);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "EggLastMechFeverRing");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&EggLastMechFeverRing::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&EggLastMechFeverRing::fn_80357BF4, this, _1));
     m_collider = fn_800C7EA8(fn_80021B08(), &m_params.position, 0x40000, 10, 0, lbl_805EE698,
                              &lbl_805E07A0, lbl_805F3CB0);
     m_status.Set(0);
@@ -303,7 +303,7 @@ void EggLastMechFeverRing::Tick(float dt) {
             ColliDetectArgs args;
             args.m_contacts = contacts;
             args.m_index = 0;
-            if (TestHit(args)) {
+            if (fn_80357CC4(args)) {
                 fn_801D5300(fn_80053164());
                 fn_8015D794(&m_params.position, 0x8A);
                 m_flags |= 1;
@@ -347,17 +347,17 @@ void EggLastMechFeverRing::Tick(float dt) {
     }
     m_params.rotation.y += fn_8000AB90(dt * (lbl_805F3CAC * lbl_805F3CB4));
     if (m_collider.get() != 0) {
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_params.position));
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_params.position));
     }
 }
 
-bool EggLastMechFeverRing::TestHit(ColliDetectArgs &args) {
+bool EggLastMechFeverRing::fn_80357CC4(ColliDetectArgs &args) {
     bool taken = false;
-    fn_8015B004(args, HitCharacter, &taken);
+    fn_8015B004(args, fn_8035872C, &taken);
     return taken;
 }
 
-void EggLastMechFeverRing::Draw(RednerDrawArgs &args) {
+void EggLastMechFeverRing::fn_80357BF4(RednerDrawArgs &args) {
     if (!m_status.Test(2)) {
         RwSphere sphere;
         sphere.radius = lbl_805F3CB0;
@@ -393,7 +393,7 @@ EggLastMechFeverRingGenerator::EggLastMechFeverRingGenerator(Task *parent,
     m_playSound = true;
 }
 
-void EggLastMechFeverRingGenerator::Spawn() {
+void EggLastMechFeverRingGenerator::fn_8035797C() {
     Mtx34f matrix;
     Vec3f velocity;
     float forward = 30.0f * fn_8040EC80(0.3f, 1.0f);
@@ -444,7 +444,7 @@ void EggLastMechFeverRingGenerator::Tick(float dt) {
         count = m_remaining;
     }
     for (int i = 0; i < count; i++) {
-        Spawn();
+        fn_8035797C();
         m_remaining--;
     }
 

@@ -28,12 +28,12 @@ struct UnkDesireFlags_803375E8 {
         fn_80014E04(&m_bits);
     }
     /* Sets or clears bit (name inferred). */
-    void Set(int bit, bool on);
+    void fn_803375E8(int bit, bool on);
 
     /* 0x0 */ u32 m_bits;
 };
 
-struct DesireManager::Impl {
+struct UnkDesireManager_803370C8::Impl {
     Impl();
     ~Impl();
 
@@ -41,13 +41,13 @@ struct DesireManager::Impl {
     /* 0x4 */ UnkDesireFlags_803375E8 m_flags;
     /* 0x8 */ boost::scoped_array<boost::shared_ptr<DesireBase> > m_desires;
 };
-SIZE_ASSERT(DesireManager::Impl, 0xC);
+SIZE_ASSERT(UnkDesireManager_803370C8::Impl, 0xC);
 
 } // namespace Desire
 } // namespace Boss
 
 /* Deletes the state (name inferred; see checked_delete below). */
-inline void DeleteImpl(Boss::Desire::DesireManager::Impl *impl) {
+inline void DeleteImpl(Boss::Desire::UnkDesireManager_803370C8::Impl *impl) {
     delete impl;
 }
 
@@ -55,7 +55,7 @@ inline void DeleteImpl(Boss::Desire::DesireManager::Impl *impl) {
  * (0x80337558): the specialization calls an inline helper (as in Game/BossCtrl.cpp; see
  * docs/research-notes.md). */
 namespace boost {
-template <> inline void checked_delete<Boss::Desire::DesireManager::Impl>(Boss::Desire::DesireManager::Impl *x) {
+template <> inline void checked_delete<Boss::Desire::UnkDesireManager_803370C8::Impl>(Boss::Desire::UnkDesireManager_803370C8::Impl *x) {
     DeleteImpl(x);
 }
 } // namespace boost
@@ -63,7 +63,7 @@ template <> inline void checked_delete<Boss::Desire::DesireManager::Impl>(Boss::
 namespace Boss {
 namespace Desire {
 
-void UnkDesireFlags_803375E8::Set(int bit, bool on) {
+void UnkDesireFlags_803375E8::fn_803375E8(int bit, bool on) {
     if (on) {
         m_bits |= 1 << bit;
     } else {
@@ -71,31 +71,31 @@ void UnkDesireFlags_803375E8::Set(int bit, bool on) {
     }
 }
 
-DesireManager::Impl::Impl() {
+UnkDesireManager_803370C8::Impl::Impl() {
     m_count = 0;
 }
 
-DesireManager::Impl::~Impl() {}
+UnkDesireManager_803370C8::Impl::~Impl() {}
 
-DesireManager::DesireManager() : m_impl(new Impl) {}
+UnkDesireManager_803370C8::UnkDesireManager_803370C8() : m_impl(new Impl) {}
 
-DesireManager::~DesireManager() {}
+UnkDesireManager_803370C8::~UnkDesireManager_803370C8() {}
 
-void DesireManager::Init(int count) {
+void UnkDesireManager_803370C8::fn_8033735C(int count) {
     m_impl->m_count = count;
     m_impl->m_desires.reset(new boost::shared_ptr<DesireBase>[count]);
 }
 
-void DesireManager::Set(int index, const boost::shared_ptr<DesireBase> &desire) {
+void UnkDesireManager_803370C8::fn_80337328(int index, const boost::shared_ptr<DesireBase> &desire) {
     m_impl->m_desires[index] = desire;
 }
 
 // fn_80337300: set flag
-void DesireManager::fn_80337300(int bit, bool on) {
-    m_impl->m_flags.Set(bit, on);
+void UnkDesireManager_803370C8::fn_80337300(int bit, bool on) {
+    m_impl->m_flags.fn_803375E8(bit, on);
 }
 
-void DesireManager::Tick(float dt) {
+void UnkDesireManager_803370C8::fn_803370C8(float dt) {
     boost::shared_ptr<DesireBase> chosen;
     for (int i = 0; i < m_impl->m_count; i++) {
         boost::shared_ptr<DesireBase> desire = m_impl->m_desires[i];
@@ -115,7 +115,7 @@ void DesireManager::Tick(float dt) {
         }
     }
     if (chosen) {
-        chosen->Begin();
+        chosen->vf_0x10();
     }
 }
 

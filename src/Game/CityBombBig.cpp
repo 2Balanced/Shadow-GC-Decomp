@@ -200,22 +200,22 @@ class CityBombBig : public Gadget {
   public:
     CityBombBig(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~CityBombBig();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_802F3768(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and switch id and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802F33CC(UnkPlacement_800C9CD0 *owner);
     /* Places the model, the target and the positioned object (name inferred). */
-    void RebuildTransform();
+    void fn_802F3324();
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_802F32CC(CharCommand &command);
     /* The attack collision's callback (name inferred). */
-    void OnAttack(AttackCallbackParam &param);
+    void fn_802F31DC(AttackCallbackParam &param);
 
-    static const char *s_taskName;
+    static const char *lbl_805ECAA0;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -232,30 +232,30 @@ class CityBombBig : public Gadget {
 };
 SIZE_ASSERT(CityBombBig, 0x88);
 
-const char *CityBombBig::s_taskName = "CityBombBig";
+const char *CityBombBig::lbl_805ECAA0 = "CityBombBig";
 
 CityBombBig::CityBombBig(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECAA0;
     m_chara = fn_8015CD90(0x54, 4);
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&CityBombBig::OnCommand, this, _1)));
-    ReadPlacement(owner);
+                    boost::bind(&CityBombBig::fn_802F32CC, this, _1)));
+    fn_802F33CC(owner);
     m_model = fn_8015F800(1, "CITYBOMBBIG.BIN");
     m_model->fn_80162A68(0, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
     {
         boost::shared_ptr<CharaColliAttack> collision = fn_80161428(m_model.get(), 0).lock();
         if (collision.get() != 0) {
-            fn_80096B64(collision.get(), 1, boost::bind(&CityBombBig::OnAttack, this, _1));
+            fn_80096B64(collision.get(), 1, boost::bind(&CityBombBig::fn_802F31DC, this, _1));
         }
     }
     m_target = fn_801E7128(m_chara, 0xAC00);
     m_sound = fn_802B4254(0, 0);
     fn_802B4498(m_sound.px, lbl_805F07F0);
     fn_802B4510(m_sound.px, 1);
-    RebuildTransform();
+    fn_802F3324();
     m_particles = fn_80166AF4();
     {
         UnkParticleAttach_80169D00 ref;
@@ -276,11 +276,11 @@ extern "C" void fn_802F37C0(void) {
 
 extern "C" void fn_802F37BC(void) {}
 
-void CityBombBig::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void CityBombBig::fn_802F3768(UnkPlacement_800C9CD0 *owner) {
     new CityBombBig(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
-void CityBombBig::Behave(float dt) {
+void CityBombBig::vf_0x10(float dt) {
     switch (m_state) {
     case 1:
         if (m_flags2.Test(0)) {
@@ -334,14 +334,14 @@ void CityBombBig::Behave(float dt) {
     }
 }
 
-void CityBombBig::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    RebuildTransform();
+void CityBombBig::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_802F33CC(owner);
+    fn_802F3324();
     m_model->fn_80162EF4();
     m_model->fn_8016108C();
 }
 
-void CityBombBig::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void CityBombBig::fn_802F33CC(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_switchId);
@@ -351,7 +351,7 @@ void CityBombBig::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_flags2.Clear();
 }
 
-void CityBombBig::RebuildTransform() {
+void CityBombBig::fn_802F3324() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -368,7 +368,7 @@ void CityBombBig::RebuildTransform() {
     }
 }
 
-void CityBombBig::OnCommand(CharCommand &command) {
+void CityBombBig::fn_802F32CC(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x1A:
         if (m_state != 2) {
@@ -384,7 +384,7 @@ void CityBombBig::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void CityBombBig::OnAttack(AttackCallbackParam &param) {
+void CityBombBig::fn_802F31DC(AttackCallbackParam &param) {
     param.m_result = 5;
     if (m_state == 1) {
         param.m_result = 1;
@@ -405,5 +405,5 @@ void CityBombBig::OnAttack(AttackCallbackParam &param) {
 }
 
 GadgetClassDesc lbl_8055A070 = {
-    "CITY_BOMB_BIG", fn_802F37C0, fn_802F37BC, CityBombBig::Instantiate, 0, 0, 0xFA0, 1, 0, 10, 0,
+    "CITY_BOMB_BIG", fn_802F37C0, fn_802F37BC, CityBombBig::fn_802F3768, 0, 0, 0xFA0, 1, 0, 10, 0,
 };

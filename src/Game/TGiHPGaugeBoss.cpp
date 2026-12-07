@@ -37,12 +37,12 @@ class TGiHPGaugeBossImpl {
     ~TGiHPGaugeBossImpl();
 
     /* Sets the scene's frame from the ratio (name inferred). */
-    void Update();
+    void fn_800BE4AC();
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args) const;
+    void fn_800BE468(RednerDrawArgs &args) const;
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
-    /* 0x08 */ Chao::CSD::CProject *m_project;
+    /* 0x08 */ Chao::CSD::UnkCProject_8003E808 *m_project;
 };
 SIZE_ASSERT(TGiHPGaugeBossImpl, 0xC);
 
@@ -82,8 +82,8 @@ TGiHPGaugeBossImpl::TGiHPGaugeBossImpl() {
     lbl_805EE659 = 0;
     lbl_805EE65C = 1.0f;
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHPGaugeBossImpl::Draw, this, _1));
-    m_project = new Chao::CSD::CProject();
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHPGaugeBossImpl::fn_800BE468, this, _1));
+    m_project = new Chao::CSD::UnkCProject_8003E808();
     fn_8036E114(m_project, fn_800423B8(fn_8003F8D4(), "CsdFiles/BossGauge", 0));
     fn_8036D598(m_project, 0);
 }
@@ -94,7 +94,7 @@ TGiHPGaugeBossImpl::~TGiHPGaugeBossImpl() {
     }
 }
 
-void TGiHPGaugeBossImpl::Update() {
+void TGiHPGaugeBossImpl::fn_800BE4AC() {
     if (m_project != 0 && lbl_805EE659) {
         RCPtr<CScene> scene = fn_8036D660(m_project, "Scene_0000");
         if (scene.Get() != 0) {
@@ -106,7 +106,7 @@ void TGiHPGaugeBossImpl::Update() {
     }
 }
 
-void TGiHPGaugeBossImpl::Draw(RednerDrawArgs &args) const {
+void TGiHPGaugeBossImpl::fn_800BE468(RednerDrawArgs &args) const {
     if (lbl_8057D6A0.m_hudVisible && lbl_805EE659) {
         fn_8036D94C(m_project);
     }
@@ -120,7 +120,7 @@ TGiHPGaugeBoss::TGiHPGaugeBoss(Task *parent) : Task(parent), m_impl(new TGiHPGau
 TGiHPGaugeBoss::~TGiHPGaugeBoss() {}
 
 void TGiHPGaugeBoss::Tick(float dt) {
-    m_impl->Update();
+    m_impl->fn_800BE4AC();
 }
 
 extern "C" u8 fn_800BE2EC(u8 show) {

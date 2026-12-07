@@ -10,4 +10,4 @@ extern "C" u32 fn_80045FA0(u32 size, u32 align) {
     return (size + (align - 1)) & ~(align - 1);
 }
 
-void Sonicteam::System::IHeap::Virtual14() {}
+void Sonicteam::System::IHeap::vf_0x14() {}

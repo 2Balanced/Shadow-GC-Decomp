@@ -166,10 +166,10 @@ struct SetIdHeader {
 /* The callback fn_800C9F68 calls for each owner; 0 stops the walk. */
 typedef u32 (*SetOwnerCallback)(UnkPlacement_800C9CD0 *owner, SetAdapterEventArgs *args);
 
-class SetManager {
+class UnkSetManager_800CAF90 {
   public:
-    SetManager();
-    ~SetManager();
+    UnkSetManager_800CAF90();
+    ~UnkSetManager_800CAF90();
 
     /* 0x000 */ s32 m_recordCount;
     /* 0x004 */ s32 m_typeCount;
@@ -184,11 +184,11 @@ class SetManager {
     /* 0x424 */ s32 m_paramSize;
     /* 0x428 */ UnkFlags_80014E04 m_flags;
 };
-SIZE_ASSERT(SetManager, 0x42C);
+SIZE_ASSERT(UnkSetManager_800CAF90, 0x42C);
 
 /* The handle fn_800C9B84 returns. */
 struct UnkObject_800C9B84 {
-    /* 0x0 */ SetManager *m_manager;
+    /* 0x0 */ UnkSetManager_800CAF90 *m_manager;
     /* 0x4 */ u8 m_active;
 };
 
@@ -249,7 +249,7 @@ extern "C" void __ct__28UnkVibrationSetting_80305AD8Fv(void *setting);
 
 class UnkSoundSetting_80305B34 {
   public:
-    void Init();
+    void fn_80305B34();
 };
 
 class SetManagerTask : public Task {
@@ -258,36 +258,36 @@ class SetManagerTask : public Task {
     virtual ~SetManagerTask();
     virtual void Tick(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E4DA0;
 };
 SIZE_ASSERT(SetManagerTask, 0x28);
 
 extern "C" {
-void fn_800C9F68(SetManager *manager, SetOwnerCallback callback, SetAdapterEventArgs *args);
-void fn_800CA048(SetManager *manager);
-void fn_800CA070(SetManager *manager);
-void fn_800CA098(SetManager *manager);
-void fn_800CA0CC(SetManager *manager);
-void fn_800CA194(SetManager *manager);
-void fn_800CA1E0(SetManager *manager);
-void fn_800CA258(SetManager *manager);
-UnkPlacement_800C9CD0 *fn_800CA2A4(SetManager *manager, int id);
-void fn_800CA2CC(SetManager *manager);
-void fn_800CA338(SetManager *manager, GadgetClassDesc **types);
-void fn_800CA398(SetManager *manager, GadgetClassDesc **types);
-bool fn_800CA408(SetManager *manager, GadgetClassDesc **types, int stage);
-bool fn_800CA4F0(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position);
-bool fn_800CA588(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position);
-void fn_800CA644(SetManager *manager, const Vec3f *position, const Vec3f *position2);
-void fn_800CA820(SetManager *manager, const Vec3f *position);
-void fn_800CA9C8(SetManager *manager, int id, UnkPlacement_800C9CD0 *owner);
-void fn_800CAA3C(SetManager *manager, int id);
-void fn_800CAAC4(SetManager *manager);
-void fn_800CAB08(SetManager *manager);
-void fn_800CAB50(SetManager *manager);
-bool fn_800CAC5C(SetManager *manager, const char *path);
-bool fn_800CAD04(SetManager *manager, const char *path, u32 set, u32 clear);
-bool fn_800CADBC(SetManager *manager, const char *path);
+void fn_800C9F68(UnkSetManager_800CAF90 *manager, SetOwnerCallback callback, SetAdapterEventArgs *args);
+void fn_800CA048(UnkSetManager_800CAF90 *manager);
+void fn_800CA070(UnkSetManager_800CAF90 *manager);
+void fn_800CA098(UnkSetManager_800CAF90 *manager);
+void fn_800CA0CC(UnkSetManager_800CAF90 *manager);
+void fn_800CA194(UnkSetManager_800CAF90 *manager);
+void fn_800CA1E0(UnkSetManager_800CAF90 *manager);
+void fn_800CA258(UnkSetManager_800CAF90 *manager);
+UnkPlacement_800C9CD0 *fn_800CA2A4(UnkSetManager_800CAF90 *manager, int id);
+void fn_800CA2CC(UnkSetManager_800CAF90 *manager);
+void fn_800CA338(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types);
+void fn_800CA398(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types);
+bool fn_800CA408(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types, int stage);
+bool fn_800CA4F0(UnkSetManager_800CAF90 *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position);
+bool fn_800CA588(UnkSetManager_800CAF90 *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position);
+void fn_800CA644(UnkSetManager_800CAF90 *manager, const Vec3f *position, const Vec3f *position2);
+void fn_800CA820(UnkSetManager_800CAF90 *manager, const Vec3f *position);
+void fn_800CA9C8(UnkSetManager_800CAF90 *manager, int id, UnkPlacement_800C9CD0 *owner);
+void fn_800CAA3C(UnkSetManager_800CAF90 *manager, int id);
+void fn_800CAAC4(UnkSetManager_800CAF90 *manager);
+void fn_800CAB08(UnkSetManager_800CAF90 *manager);
+void fn_800CAB50(UnkSetManager_800CAF90 *manager);
+bool fn_800CAC5C(UnkSetManager_800CAF90 *manager, const char *path);
+bool fn_800CAD04(UnkSetManager_800CAF90 *manager, const char *path, u32 set, u32 clear);
+bool fn_800CADBC(UnkSetManager_800CAF90 *manager, const char *path);
 void fn_800CB244(char *buffer, int size, int stage);
 void fn_800CB274(char *buffer, int size, int stage);
 void fn_800CB2A4(char *buffer, int size, int stage);
@@ -325,7 +325,7 @@ UnkObject_800C9B84 *fn_800C9B84(void);
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* Clears the owners and gives each its record, then clears the records. */
-inline void LinkOwners(SetManager *manager) {
+inline void LinkOwners(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         fn_800C99EC(&manager->m_owners[i]);
         manager->m_owners[i].m_record = &manager->m_records[i];
@@ -344,7 +344,7 @@ class UnkSwitchBank_800CB69C {
 /* From here on each function is compiled as soon as it is read (see the top of the file). */
 #pragma defer_codegen off
 
-void fn_800C9F68(SetManager *manager, SetOwnerCallback callback, SetAdapterEventArgs *args) {
+void fn_800C9F68(UnkSetManager_800CAF90 *manager, SetOwnerCallback callback, SetAdapterEventArgs *args) {
     if (*(s32 *)args >= 0) {
         u8 id = *(s32 *)args;
         for (s32 i = 0; i < 0x800; i++) {
@@ -367,15 +367,15 @@ void fn_800C9F68(SetManager *manager, SetOwnerCallback callback, SetAdapterEvent
     }
 }
 
-void fn_800CA048(SetManager *manager) {
+void fn_800CA048(UnkSetManager_800CAF90 *manager) {
     fn_8006127C(&manager->m_flags.m_bits, 0);
 }
 
-void fn_800CA070(SetManager *manager) {
+void fn_800CA070(UnkSetManager_800CAF90 *manager) {
     fn_80014E1C(&manager->m_flags.m_bits, 0);
 }
 
-void fn_800CA098(SetManager *manager) {
+void fn_800CA098(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         if (manager->m_records[i].m_flags & 8) {
             manager->m_records[i].m_flags |= 0x200;
@@ -383,7 +383,7 @@ void fn_800CA098(SetManager *manager) {
     }
 }
 
-void fn_800CA0CC(SetManager *manager) {
+void fn_800CA0CC(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         u32 saved = manager->m_records[i].field_0x1C;
         if (saved & 0x200) {
@@ -407,14 +407,14 @@ void fn_800CA0CC(SetManager *manager) {
     fn_800CAAC4(manager);
 }
 
-void fn_800CA194(SetManager *manager) {
+void fn_800CA194(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         manager->m_records[i].m_flags |= 4;
     }
     fn_801EB2C4(fn_8001C4F8());
 }
 
-void fn_800CA1E0(SetManager *manager) {
+void fn_800CA1E0(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         manager->m_records[i].m_flags = manager->m_records[i].field_0x1C;
     }
@@ -424,21 +424,21 @@ void fn_800CA1E0(SetManager *manager) {
     fn_800CAAC4(manager);
 }
 
-void fn_800CA258(SetManager *manager) {
+void fn_800CA258(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         manager->m_records[i].m_flags |= 4;
     }
     fn_801EB2C4(fn_8001C4F8());
 }
 
-UnkPlacement_800C9CD0 *fn_800CA2A4(SetManager *manager, int id) {
+UnkPlacement_800C9CD0 *fn_800CA2A4(UnkSetManager_800CAF90 *manager, int id) {
     if (id >= 0 && id < 0x100) {
         return manager->m_heads[id];
     }
     return 0;
 }
 
-void fn_800CA2CC(SetManager *manager) {
+void fn_800CA2CC(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         UnkPlacement_800C9CD0 *owner = &manager->m_owners[i];
         if (owner->m_record != 0) {
@@ -447,7 +447,7 @@ void fn_800CA2CC(SetManager *manager) {
     }
 }
 
-void fn_800CA338(SetManager *manager, GadgetClassDesc **types) {
+void fn_800CA338(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types) {
     for (s32 i = 0; types[i] != 0; i++) {
         GadgetClassDesc *type = types[i];
         if ((type->field_0x1B & 1) && type->dropFiles != 0) {
@@ -456,7 +456,7 @@ void fn_800CA338(SetManager *manager, GadgetClassDesc **types) {
     }
 }
 
-void fn_800CA398(SetManager *manager, GadgetClassDesc **types) {
+void fn_800CA398(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types) {
     s32 count = 0;
     for (s32 i = 0; types[i] != 0; i++) {
         GadgetClassDesc *type = types[i];
@@ -468,7 +468,7 @@ void fn_800CA398(SetManager *manager, GadgetClassDesc **types) {
     manager->m_typeCount = count;
 }
 
-bool fn_800CA408(SetManager *manager, GadgetClassDesc **types, int stage) {
+bool fn_800CA408(UnkSetManager_800CAF90 *manager, GadgetClassDesc **types, int stage) {
     if (manager->m_ids == 0) {
         return false;
     }
@@ -486,7 +486,7 @@ bool fn_800CA408(SetManager *manager, GadgetClassDesc **types, int stage) {
     return true;
 }
 
-bool fn_800CA4F0(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position) {
+bool fn_800CA4F0(UnkSetManager_800CAF90 *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position) {
     UnkPlacementRecord_800C9CD0 *record = owner->m_record;
     if ((record->m_flags & 2) || (record->m_flags & 0x20000)) {
         return false;
@@ -499,7 +499,7 @@ bool fn_800CA4F0(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f 
     return false;
 }
 
-bool fn_800CA588(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position) {
+bool fn_800CA588(UnkSetManager_800CAF90 *manager, UnkPlacement_800C9CD0 *owner, const Vec3f *position) {
     UnkPlacementRecord_800C9CD0 *record = owner->m_record;
     if (record->m_flags & 0x80800) {
         return true;
@@ -510,7 +510,7 @@ bool fn_800CA588(SetManager *manager, UnkPlacement_800C9CD0 *owner, const Vec3f 
     return fn_8040CF2C(&offset) <= range;
 }
 
-void fn_800CA644(SetManager *manager, const Vec3f *position, const Vec3f *position2) {
+void fn_800CA644(UnkSetManager_800CAF90 *manager, const Vec3f *position, const Vec3f *position2) {
     UnkPlacement_800C9CD0 *owner;
     UnkPlacementRecord_800C9CD0 *record;
     s32 i;
@@ -562,7 +562,7 @@ void fn_800CA644(SetManager *manager, const Vec3f *position, const Vec3f *positi
     }
 }
 
-void fn_800CA820(SetManager *manager, const Vec3f *position) {
+void fn_800CA820(UnkSetManager_800CAF90 *manager, const Vec3f *position) {
     UnkPlacement_800C9CD0 *owner;
     UnkPlacementRecord_800C9CD0 *record;
     s32 i;
@@ -612,7 +612,7 @@ void fn_800CA820(SetManager *manager, const Vec3f *position) {
     }
 }
 
-void fn_800CA9C8(SetManager *manager, int id, UnkPlacement_800C9CD0 *owner) {
+void fn_800CA9C8(UnkSetManager_800CAF90 *manager, int id, UnkPlacement_800C9CD0 *owner) {
     if (owner == 0) {
         return;
     }
@@ -636,7 +636,7 @@ void fn_800CA9C8(SetManager *manager, int id, UnkPlacement_800C9CD0 *owner) {
     NextOf(owner) = 0;
 }
 
-void fn_800CAA3C(SetManager *manager, int id) {
+void fn_800CAA3C(UnkSetManager_800CAF90 *manager, int id) {
     manager->m_heads[id] = 0;
     for (int i = 0; i < 0x800; i++) {
         UnkPlacement_800C9CD0 *owner = &manager->m_owners[i];
@@ -657,13 +657,13 @@ void fn_800CAA3C(SetManager *manager, int id) {
     }
 }
 
-void fn_800CAAC4(SetManager *manager) {
+void fn_800CAAC4(UnkSetManager_800CAF90 *manager) {
     for (int i = 0; i < 0x100; i++) {
         fn_800CAA3C(manager, i);
     }
 }
 
-void fn_800CAB08(SetManager *manager) {
+void fn_800CAB08(UnkSetManager_800CAF90 *manager) {
     if (manager->m_ids != 0) {
         fn_80049B34(manager->m_ids);
         manager->m_ids = 0;
@@ -671,7 +671,7 @@ void fn_800CAB08(SetManager *manager) {
     manager->m_idCount = 0;
 }
 
-void fn_800CAB50(SetManager *manager) {
+void fn_800CAB50(UnkSetManager_800CAF90 *manager) {
     for (s32 i = 0; i < 0x800; i++) {
         if (manager->m_records[i].field_0x1C & 0x200000) {
             fn_80049B34(manager->m_records[i].m_params);
@@ -688,7 +688,7 @@ void fn_800CAB50(SetManager *manager) {
     LinkOwners(manager);
 }
 
-bool fn_800CAC5C(SetManager *manager, const char *path) {
+bool fn_800CAC5C(UnkSetManager_800CAF90 *manager, const char *path) {
     u32 size;
     SetIdHeader *data = (SetIdHeader *)fn_8004509C(fn_800371D8(), path, &size);
     fn_800CB340(data);
@@ -703,7 +703,7 @@ bool fn_800CAC5C(SetManager *manager, const char *path) {
     return true;
 }
 
-bool fn_800CAD04(SetManager *manager, const char *path, u32 set, u32 clear) {
+bool fn_800CAD04(UnkSetManager_800CAF90 *manager, const char *path, u32 set, u32 clear) {
     s32 first = manager->m_recordCount;
     if (fn_800CADBC(manager, path)) {
         for (s32 i = first; i < manager->m_recordCount; i++) {
@@ -732,7 +732,7 @@ static const u8 s_unused0[4] = {0};
 // lbl_805F30D8: set magic
 static const char *const lbl_805F30D8 = "sky2";
 
-bool fn_800CADBC(SetManager *manager, const char *path) {
+bool fn_800CADBC(UnkSetManager_800CAF90 *manager, const char *path) {
     SetFileHeader *data = (SetFileHeader *)fn_8004509C(fn_800371D8(), path, 0);
     if (data != 0) {
         fn_800CB368(data);
@@ -771,7 +771,7 @@ bool fn_800CADBC(SetManager *manager, const char *path) {
     return false;
 }
 
-SetManager::~SetManager() {
+UnkSetManager_800CAF90::~UnkSetManager_800CAF90() {
     if (m_params != 0) {
         fn_80049B34(m_params);
         m_params = 0;
@@ -789,7 +789,7 @@ SetManager::~SetManager() {
     m_paramSize = 0;
 }
 
-SetManager::SetManager() {
+UnkSetManager_800CAF90::UnkSetManager_800CAF90() {
     m_types = 0;
     m_recordCount = 0;
     m_paramSize = 0;
@@ -843,7 +843,7 @@ static u8 s_unused2;
 static u16 s_unused3;
 #pragma force_active reset
 
-const char *SetManagerTask::s_taskName = "SetManagerTask";
+const char *SetManagerTask::lbl_805E4DA0 = "SetManagerTask";
 
 void SetManagerTask::Tick(float dt) {
     fn_800CB594(fn_800C9B84(), dt);
@@ -852,7 +852,7 @@ void SetManagerTask::Tick(float dt) {
 SetManagerTask::~SetManagerTask() {}
 
 SetManagerTask::SetManagerTask(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E4DA0;
 }
 
 void fn_800CB47C(UnkObject_800C9B84 *handle, SetOwnerCallback callback, SetAdapterEventArgs *args) {
@@ -1010,7 +1010,7 @@ UnkObject_800C9B84 *fn_800CB9A0(UnkObject_800C9B84 *handle, short flags) {
 }
 
 UnkObject_800C9B84 *fn_800CBA08(UnkObject_800C9B84 *handle) {
-    handle->m_manager = new SetManager;
+    handle->m_manager = new UnkSetManager_800CAF90;
     handle->m_active = 1;
     return handle;
 }
@@ -1052,7 +1052,7 @@ void fn_800CBB10(UnkGameState_8057D6A0 *state) {
     fn_800CBBD0(&state->field_0xC);
     fn_8027DE0C(state->field_0x60);
     __ct__28UnkVibrationSetting_80305AD8Fv(state->field_0x7C);
-    ((UnkSoundSetting_80305B34 *)&state->field_0x78)->Init();
+    ((UnkSoundSetting_80305B34 *)&state->field_0x78)->fn_80305B34();
     state->field_0x7F = 1;
     state->field_0x80 = 1;
     state->field_0x81 = 0;

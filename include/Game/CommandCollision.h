@@ -61,7 +61,7 @@ class UnkCommandCollisionCallback_8025E1BC {
 #endif
 #ifdef COMMANDCOLLISION_IMPL
     /* Calls the function when one is set (name inferred; Game/CommandCollision.cpp only). */
-    void CallIfSet(CommandCollision::Args &event) {
+    void fn_802600AC(CommandCollision::Args &event) {
         if (!m_function.empty()) {
             m_function(event);
         }
@@ -102,7 +102,7 @@ struct CommandCollisionFlags {
 #endif
 
 /* CommandCollision::CommandCollision (class name from RTTI; vtable at 0x8054BA3C): a box-shaped
- * gadget (0x70 bytes) that calls m_callback while a character touches it. Stage gadget types such
+ * gadget (0x70 bytes) that calls m_callback while a character touches it. UnkStage_801E1A24 gadget types such
  * as BK_TANK_COLI create one and set the callback; only the members those units use are laid out.
  * The constructor is at 0x80260668 (arg's meaning unknown). */
 class CommandCollision : public Gadget {
@@ -111,11 +111,11 @@ class CommandCollision : public Gadget {
     /* 0x802602B8 */
     virtual ~CommandCollision();
     /* 0x802601EC */
-    virtual void Behave(float dt);
+    virtual void vf_0x10(float dt);
     /* 0x802601C0 */
     virtual void fn_800CBC1C();
     /* 0x8026015C */
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* 0x30 */ UnkCommandCollisionCallback_8025E1BC m_callback;
 #ifdef COMMANDCOLLISION_IMPL
@@ -136,13 +136,13 @@ class CommandCollision : public Gadget {
     /* 0x6C */ s32 m_switchId;
 #ifdef COMMANDCOLLISION_IMPL
 
-    static const char *s_taskName;
+    static const char *lbl_805EA650;
 
     /* Member names are inferred. */
     /* Copies the owner's position, rotation, parameters and switch id. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_802600E8(UnkPlacement_800C9CD0 *owner);
     /* The contact handle's callback: passes the event to m_callback until bit 0 of m_flags is set. */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8026003C(ColliDetectArgs &args);
 #endif
 };
 SIZE_ASSERT(CommandCollision, 0x70);

@@ -7,7 +7,7 @@
  * (deferred inlining emits functions last-defined first).
  *
  * Matching since wave 49 (Impl::Draw closed with tools/schedtrace.py and tools/colsim.py, see its
- * comment). Wave 43: with BeltRing's members defined out of line ahead of the ribbon's, the unit
+ * comment). Wave 43: with UnkBeltRing_802DE76C's members defined out of line ahead of the ribbon's, the unit
  * has retail's function order. */
 /* boost::scoped_array needs it (see boost/checked_delete.hpp). */
 #define BOOST_CHECKED_ARRAY_DELETE
@@ -107,14 +107,14 @@ typedef Vec3f (*VectorOpFn)(const Vec3f *a, const Vec3f *b);
 extern "C" {
 /* The matrix of a rotation, matrix * point (see Game/GadgetUtil.h), a rotation by angle about
  * axis, a cross product, a unit vector, vector * scale (behaviour inferred). */
-Mtx34f fn_8040B228(const Quatf *rotation);
+Mtx34f fn_8040B228(const UnkQuatf_801B1DD4 *rotation);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
-Quatf fn_8040C874(const Vec3f *axis, float angle);
+UnkQuatf_801B1DD4 fn_8040C874(const Vec3f *axis, float angle);
 Vec3f fn_8040CFB8(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040CEE8(const Vec3f *vector);
 Vec3f fn_8040CDA8(const Vec3f *vector, float scale);
 /* The out-of-line assignment of a rotation (behaviour from its body). */
-void fn_8007A34C(Quatf *rotation, const Quatf *value);
+void fn_8007A34C(UnkQuatf_801B1DD4 *rotation, const UnkQuatf_801B1DD4 *value);
 /* color -= value (behaviour inferred). */
 void fn_8040D254(UnkColor_8040D2EC *color, const UnkColor_8040D2D8 &value);
 }
@@ -137,44 +137,44 @@ inline Vec3f Scale(const Vec3f &vector, float scale) {
 namespace Test {
 
 /* A position of the ribbon (struct name inferred). */
-struct BeltPoint {
-    BeltPoint() {}
+struct UnkBeltPoint_802DE894 {
+    UnkBeltPoint_802DE894() {}
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_side;     /* from the position to the ring's first point */
-    /* 0x18 */ Quatf m_rotation; /* turns m_side to the ring's next point */
+    /* 0x18 */ UnkQuatf_801B1DD4 m_rotation; /* turns m_side to the ring's next point */
     /* 0x28 */ float m_alpha;
 };
-SIZE_ASSERT(BeltPoint, 0x2C);
+SIZE_ASSERT(UnkBeltPoint_802DE894, 0x2C);
 
 /* The last positions, newest first (class name inferred). */
 /* Its members are defined out of line, ahead of the ribbon's: retail emits them after all of
  * the ribbon's functions (Get, Push, the destructor, then the constructor, each followed by the
  * inline functions it calls), which is where deferred code generation puts the first functions
  * of the file. Written in the class, each came right after its first user. */
-class BeltRing {
+class UnkBeltRing_802DE76C {
   public:
-    BeltRing(int capacity);
-    ~BeltRing();
+    UnkBeltRing_802DE76C(int capacity);
+    ~UnkBeltRing_802DE76C();
 
     /* The index-th newest position, or 0. */
-    BeltPoint *Get(int index);
-    void Push(const Vec3f &position, const Vec3f &side, const Quatf &rotation);
+    UnkBeltPoint_802DE894 *fn_802DE76C(int index);
+    void fn_802DE7A4(const Vec3f &position, const Vec3f &side, const UnkQuatf_801B1DD4 &rotation);
 
-    /* 0x0 */ boost::scoped_array<BeltPoint> m_points;
+    /* 0x0 */ boost::scoped_array<UnkBeltPoint_802DE894> m_points;
     /* 0x4 */ s32 m_head;
     /* 0x8 */ s32 m_count;
     /* 0xC */ s32 m_capacity;
 };
-SIZE_ASSERT(BeltRing, 0x10);
+SIZE_ASSERT(UnkBeltRing_802DE76C, 0x10);
 
-BeltRing::BeltRing(int capacity) : m_head(0), m_count(0), m_capacity(capacity) {
-    m_points.reset(new BeltPoint[capacity]);
+UnkBeltRing_802DE76C::UnkBeltRing_802DE76C(int capacity) : m_head(0), m_count(0), m_capacity(capacity) {
+    m_points.reset(new UnkBeltPoint_802DE894[capacity]);
 }
 
-BeltRing::~BeltRing() {}
+UnkBeltRing_802DE76C::~UnkBeltRing_802DE76C() {}
 
-void BeltRing::Push(const Vec3f &position, const Vec3f &side, const Quatf &rotation) {
+void UnkBeltRing_802DE76C::fn_802DE7A4(const Vec3f &position, const Vec3f &side, const UnkQuatf_801B1DD4 &rotation) {
     m_head++;
     if (m_head >= m_capacity) {
         m_head = 0;
@@ -183,13 +183,13 @@ void BeltRing::Push(const Vec3f &position, const Vec3f &side, const Quatf &rotat
     if (m_count >= m_capacity) {
         m_count = m_capacity - 1;
     }
-    BeltPoint &point = m_points[m_head];
+    UnkBeltPoint_802DE894 &point = m_points[m_head];
     fn_800091D0(&point.m_position, &position);
     fn_800091D0(&point.m_side, &side);
     fn_8007A34C(&point.m_rotation, &rotation);
 }
 
-BeltPoint *BeltRing::Get(int index) {
+UnkBeltPoint_802DE894 *UnkBeltRing_802DE76C::fn_802DE76C(int index) {
     if (index >= m_count) {
         return 0;
     }
@@ -208,9 +208,9 @@ class EffBelt::Impl {
     ~Impl();
 
     /* Names inferred. */
-    void Add(const Vec3f &position);
-    bool Update();
-    void Draw();
+    void fn_802DE4B4(const Vec3f &position);
+    bool fn_802DE314();
+    void fn_802DDF64();
 
     float Width() const {
         return m_width;
@@ -222,7 +222,7 @@ class EffBelt::Impl {
     /* 0x00 */ boost::weak_ptr<Player::PlayerBase> m_player;
     /* 0x08 */ UnkColor_8040D2EC m_color; /* m_a is the ribbon's alpha */
     /* 0x0C */ float m_width;
-    /* 0x10 */ BeltRing m_ring;
+    /* 0x10 */ UnkBeltRing_802DE76C m_ring;
     /* 0x20 */ bool m_finished;
     /* 0x21 */ bool m_visible;
 };
@@ -266,22 +266,22 @@ EffBelt::Impl::~Impl() {}
  * out-of-line assignment called directly. Inside AssignVector, Width() is two inline levels deep
  * and is called out of line; read as a member or through a local it is read after the call (wave
  * 41, probes/Game_EffBelt_W41b.py). */
-void EffBelt::Impl::Add(const Vec3f &position) {
+void EffBelt::Impl::fn_802DE4B4(const Vec3f &position) {
     Vec3f direction;
-    BeltPoint *last = m_ring.Get(0);
+    UnkBeltPoint_802DE894 *last = m_ring.fn_802DE76C(0);
     if (last != 0) {
         AssignVector(direction, fn_8040CEE8(&(const Vec3f &)((VectorOpFn)fn_8040CD74)(
                                     &last->m_position, &position)));
     } else {
         fn_800091D0(&direction, &(const Vec3f &)Vec3f(0.0f, 0.0f, -1.0f));
     }
-    Quatf rotation(fn_8040C874(&direction, 36.0f * (lbl_805FAD38 / 180.0f)));
+    UnkQuatf_801B1DD4 rotation(fn_8040C874(&direction, 36.0f * (lbl_805FAD38 / 180.0f)));
     Vec3f side(0.0f, 1.0f, 0.0f);
     Vec3f across;
     AssignVector(across, fn_8040CFB8(&side, &direction));
     AssignVector(side, fn_8040CFB8(&direction, &across));
     fn_800091D0(&side, &(const Vec3f &)Scale(fn_8040CEE8(&side), Width()));
-    m_ring.Push(position, side, rotation);
+    m_ring.fn_802DE7A4(position, side, rotation);
 }
 
 /* Retail gives count r29 and the loop index r28 (the fade then takes count's) only when the empty
@@ -289,10 +289,10 @@ void EffBelt::Impl::Add(const Vec3f &position) {
  * probes/Game_EffBelt_W42b.py; the alpha above is read the same way). Declared before the test,
  * GC/2.7 swaps the two whatever the order or scope of the other locals (about 70 shapes in waves
  * 39 to 41, probes/Game_EffBelt_R2.py to _W41c.py). */
-bool EffBelt::Impl::Update() {
+bool EffBelt::Impl::fn_802DE314() {
     if (!m_player.expired()) {
         boost::shared_ptr<Player::PlayerBase> player = m_player.lock();
-        m_visible = !player->IsWeaponHidden();
+        m_visible = !player->vf_0x3C();
     }
     if (m_finished) {
         SubtractColor(m_color, UnkColor_8040D2D8(8, 0, 0, 0));
@@ -305,16 +305,16 @@ bool EffBelt::Impl::Update() {
         return true;
     }
     s32 count = m_ring.m_count;
-    BeltPoint *point = m_ring.Get(0);
+    UnkBeltPoint_802DE894 *point = m_ring.fn_802DE76C(0);
     point->m_alpha = 0.0f;
     int i;
     for (i = 1; i < count; i++) {
-        point = m_ring.Get(i);
+        point = m_ring.fn_802DE76C(i);
         point->m_alpha = (int)alpha;
     }
     int fade = 0;
     for (i = count - 1; i >= count - 9; i--) {
-        point = m_ring.Get(i);
+        point = m_ring.fn_802DE76C(i);
         point->m_alpha = fade;
         fade += 0x20;
         if (fade > m_color.m_a) {
@@ -338,17 +338,17 @@ bool EffBelt::Impl::Update() {
  * - in the second loop the vertex address written at each use instead of a pointer local: the
  *   index's mulli is then numbered after the red load (colsim: the only single change), which
  *   gives retail's r6-r9 and mulli r0. */
-void EffBelt::Impl::Draw() {
+void EffBelt::Impl::fn_802DDF64() {
     RwIm3DVertex vertices[22];
     u32 srcBlend;
     u32 destBlend;
     u32 cullMode;
     u32 vertexAlpha;
     u32 fog;
-    BeltPoint *newest = m_ring.Get(0);
-    BeltPoint *point;
+    UnkBeltPoint_802DE894 *newest = m_ring.fn_802DE76C(0);
+    UnkBeltPoint_802DE894 *point;
     int index = 1;
-    point = m_ring.Get(index);
+    point = m_ring.fn_802DE76C(index);
     if (m_visible && point != 0) {
         RwRenderStateGet(rwRENDERSTATESRCBLEND, &srcBlend);
         RwRenderStateGet(rwRENDERSTATEDESTBLEND, &destBlend);
@@ -400,7 +400,7 @@ void EffBelt::Impl::Draw() {
             if (fn_8049A82C(vertices, 22, 0, 0x18) != 0) {
                 fn_8049AAF8(rwPRIMTYPETRISTRIP);
             }
-            point = m_ring.Get(++index);
+            point = m_ring.fn_802DE76C(++index);
         }
         fn_8049A90C();
         RwRenderStateSet(rwRENDERSTATEFOGENABLE, fog);
@@ -428,19 +428,19 @@ EffBelt::~EffBelt() {}
 
 void EffBelt::Tick(float dt) {
     if (lbl_805EE1DC == 0) {
-        if (!m_impl->Update()) {
+        if (!m_impl->fn_802DE314()) {
             m_flags |= 1;
         }
     }
-    m_impl->Draw();
+    m_impl->fn_802DDF64();
 }
 
 // fn_802DDCC8: add position
 void EffBelt::fn_802DDCC8(const Vec3f &position) {
-    m_impl->Add(position);
+    m_impl->fn_802DE4B4(position);
 }
 
-void EffBelt::Finish() {
+void EffBelt::fn_802DDC94() {
     m_impl->Finish();
 }
 

@@ -18,7 +18,7 @@
 using SonicteamUSA::System::PathCtrl;
 using Vehicle::TVehicleBase;
 using Vehicle::BirdBase::UnkBirdPath_801B446C;
-using Vehicle::BirdBase::UnkBirdPathImpl;
+using Vehicle::BirdBase::UnkBirdPathImpl_801B43E0;
 
 class UnkPathManager_8001B494;
 
@@ -59,22 +59,22 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 namespace Vehicle {
 namespace BirdBase {
 
-class UnkBirdPathImpl {
+class UnkBirdPathImpl_801B43E0 {
   public:
-    UnkBirdPathImpl();
+    UnkBirdPathImpl_801B43E0();
 
-    bool IsSet();
-    void GetFrame(Vec3f *position, Vec3f *forward, Vec3f *up);
-    bool Move(float distance);
-    bool Attach(const TVehicleBase *vehicle);
-    bool Find(const TVehicleBase *vehicle);
+    bool fn_801B44B4();
+    void fn_801B44D8(Vec3f *position, Vec3f *forward, Vec3f *up);
+    bool fn_801B4558(float distance);
+    bool fn_801B4620(const TVehicleBase *vehicle);
+    bool fn_801B467C(const TVehicleBase *vehicle);
 
     /* 0x00 */ Vec3f m_position;
     /* 0x0C */ Vec3f m_forward;
     /* 0x18 */ Vec3f m_up;
     /* 0x24 */ PathCtrl m_path;
 };
-SIZE_ASSERT(UnkBirdPathImpl, 0x7C);
+SIZE_ASSERT(UnkBirdPathImpl_801B43E0, 0x7C);
 
 /* The path search's filter (name inferred). */
 // fn_801B483C: is bird path
@@ -95,23 +95,23 @@ static void fn_801B4724(Vec3f *forward, Vec3f *up, const Vec3f *rotation) {
     AssignVector(*forward, fn_8040D044(forward, rotation->z));
 }
 
-UnkBirdPathImpl::UnkBirdPathImpl() {}
+UnkBirdPathImpl_801B43E0::UnkBirdPathImpl_801B43E0() {}
 
-bool UnkBirdPathImpl::Find(const TVehicleBase *vehicle) {
+bool UnkBirdPathImpl_801B43E0::fn_801B467C(const TVehicleBase *vehicle) {
     if (fn_8001CDA0(fn_8001B494(), &m_path, vehicle, &lbl_805E07A0, 0, fn_801B483C, 0, 0.0f)) {
-        return Move(0.0f);
+        return fn_801B4558(0.0f);
     }
     return false;
 }
 
-bool UnkBirdPathImpl::Attach(const TVehicleBase *vehicle) {
+bool UnkBirdPathImpl_801B43E0::fn_801B4620(const TVehicleBase *vehicle) {
     if (fn_80018150(&m_path, vehicle, &lbl_805E07A0, 0, 0.0f)) {
-        return Move(0.0f);
+        return fn_801B4558(0.0f);
     }
     return false;
 }
 
-bool UnkBirdPathImpl::Move(float distance) {
+bool UnkBirdPathImpl_801B43E0::fn_801B4558(float distance) {
     UnkPathManager_8001B494 *manager = fn_8001B494();
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     bool ended = false;
@@ -125,7 +125,7 @@ bool UnkBirdPathImpl::Move(float distance) {
     return ended;
 }
 
-void UnkBirdPathImpl::GetFrame(Vec3f *position, Vec3f *forward, Vec3f *up) {
+void UnkBirdPathImpl_801B43E0::fn_801B44D8(Vec3f *position, Vec3f *forward, Vec3f *up) {
     if (fn_800ABDCC(&m_path)) {
         if (position != 0) {
             AssignVector(*position, m_position);
@@ -139,11 +139,11 @@ void UnkBirdPathImpl::GetFrame(Vec3f *position, Vec3f *forward, Vec3f *up) {
     }
 }
 
-bool UnkBirdPathImpl::IsSet() {
+bool UnkBirdPathImpl_801B43E0::fn_801B44B4() {
     return fn_800ABDCC(&m_path);
 }
 
-UnkBirdPath_801B446C::UnkBirdPath_801B446C() : m_impl(new UnkBirdPathImpl) {}
+UnkBirdPath_801B446C::UnkBirdPath_801B446C() : m_impl(new UnkBirdPathImpl_801B43E0) {}
 
 UnkBirdPath_801B446C::~UnkBirdPath_801B446C() {}
 
@@ -153,22 +153,22 @@ UnkBirdPath_801B446C::~UnkBirdPath_801B446C() {}
 /* The wrapper's methods (names keep their placeholders; see above). The first two are const
  * (retail loads the state before saving the link register). */
 extern "C" bool fn_801B4370(UnkBirdPath_801B446C *path, const TVehicleBase *vehicle) {
-    return path->m_impl->Find(vehicle);
+    return path->m_impl->fn_801B467C(vehicle);
 }
 
 extern "C" bool fn_801B434C(UnkBirdPath_801B446C *path, const TVehicleBase *vehicle) {
-    return path->m_impl->Attach(vehicle);
+    return path->m_impl->fn_801B4620(vehicle);
 }
 
 extern "C" bool fn_801B4328(UnkBirdPath_801B446C *path, float distance) {
-    return path->m_impl->Move(distance);
+    return path->m_impl->fn_801B4558(distance);
 }
 
 extern "C" void fn_801B4304(const UnkBirdPath_801B446C *path, Vec3f *position, Vec3f *forward,
                             Vec3f *up) {
-    path->m_impl->GetFrame(position, forward, up);
+    path->m_impl->fn_801B44D8(position, forward, up);
 }
 
 extern "C" bool fn_801B42E0(const UnkBirdPath_801B446C *path) {
-    return path->m_impl->IsSet();
+    return path->m_impl->fn_801B44B4();
 }

@@ -55,9 +55,9 @@ class FlyTypeExecuter : public Executer {
     virtual ~FlyTypeExecuter();
     virtual void Tick(float dt);
 
-    void OnCommand(CharCommand &command);
+    void fn_801EC308(CharCommand &command);
 
-    static FlyTypeExecuter *Create(Task *parent, const shared_ptr<Npc> &npc);
+    static FlyTypeExecuter *fn_801EC2B8(Task *parent, const shared_ptr<Npc> &npc);
 
     /* 0x50 */ shared_ptr<Npc> m_npc;
 };
@@ -67,7 +67,7 @@ FlyTypeExecuter::FlyTypeExecuter(Task *parent, const shared_ptr<Npc> &npc)
     : Executer(parent, shared_ptr<PlayerBase>(npc)), m_npc(npc) {
     m_name = "Npc::FlyTypeExecuter";
     fn_800729B0(&GetCommandUnit(m_player.get())->m_callback,
-                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&FlyTypeExecuter::OnCommand, this, _1)));
+                &(const CharCommandCallback &)CharCommandCallback(boost::bind(&FlyTypeExecuter::fn_801EC308, this, _1)));
 }
 
 FlyTypeExecuter::~FlyTypeExecuter() {}
@@ -77,7 +77,7 @@ void FlyTypeExecuter::Tick(float dt) {
     fn_800A7D78(this);
 }
 
-void FlyTypeExecuter::OnCommand(CharCommand &command) {
+void FlyTypeExecuter::fn_801EC308(CharCommand &command) {
     u32 type = command.TypeId();
     if (type != 1 && type != 6) {
         fn_80078D10(m_player.get());
@@ -85,7 +85,7 @@ void FlyTypeExecuter::OnCommand(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x11B:
         if (!fn_8007363C(m_npc.get()).expired()) {
-            command.Reject(boost::weak_ptr<CharInfo>(fn_8007363C(m_npc.get())));
+            command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_8007363C(m_npc.get())));
             command.Flags() |= 2;
         }
         break;
@@ -119,7 +119,7 @@ void FlyTypeExecuter::OnCommand(CharCommand &command) {
         break;
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
+        command.vf_0x0C(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
         /* Retail tests the flag once more here, with nothing left to skip. */
         if (command.Flags() & 2) {
             return;
@@ -127,7 +127,7 @@ void FlyTypeExecuter::OnCommand(CharCommand &command) {
     }
 }
 
-FlyTypeExecuter *FlyTypeExecuter::Create(Task *parent, const shared_ptr<Npc> &npc) {
+FlyTypeExecuter *FlyTypeExecuter::fn_801EC2B8(Task *parent, const shared_ptr<Npc> &npc) {
     return new FlyTypeExecuter(parent, npc);
 }
 

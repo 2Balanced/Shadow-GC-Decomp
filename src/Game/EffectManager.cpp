@@ -157,7 +157,7 @@ void fn_80425D94(EffectElement *element, const Vec3f *rotation) {
 namespace Effect {
 namespace System {
 
-void EffectElement::UpdateTransform(float dt) {
+void EffectElement::fn_80425C34(float dt) {
     if (m_matrix != 0) {
         fn_80425E68(this, m_matrix);
     } else {
@@ -358,7 +358,7 @@ void fn_8042554C(EffectManager *manager) {
     element = manager->m_head;
     while (element) {
         next = element->m_next;
-        manager->Remove(element);
+        manager->fn_804253F0(element);
         element = next;
     }
 }
@@ -367,7 +367,7 @@ void fn_8042554C(EffectManager *manager) {
 namespace Effect {
 namespace System {
 
-void EffectManager::Remove(boost::shared_ptr<EffectElement> element) {
+void EffectManager::fn_804253F0(boost::shared_ptr<EffectElement> element) {
     if (element->m_next) {
         element->m_next->m_prev = element->m_prev;
     }
@@ -406,7 +406,7 @@ void fn_80425294(EffectManager *manager, float dt) {
     while (element) {
         next = element->m_next;
         if (!element->IsActive()) {
-            manager->Remove(element);
+            manager->fn_804253F0(element);
         }
         element = next;
     }
@@ -418,7 +418,7 @@ void fn_80425294(EffectManager *manager, float dt) {
         if (element->m_speedSource != 0) {
             element->m_speed = *element->m_speedSource;
         }
-        element->Update(dt * element->m_speed);
+        element->vf_0x0C(dt * element->m_speed);
         element->m_flags |= 2;
         element = element->m_next;
     }
@@ -435,10 +435,10 @@ void fn_80425170(EffectManager *manager, int pass) {
             if (pass == element->m_drawPass) {
                 if (!element->IsHidden()) {
                     element->Hide();
-                    element->Draw();
+                    element->vf_0x10();
                     element->Show();
                 } else {
-                    element->Draw();
+                    element->vf_0x10();
                 }
             }
             element = element->m_drawNext;
@@ -446,7 +446,7 @@ void fn_80425170(EffectManager *manager, int pass) {
     } else {
         while (element) {
             if (pass == element->m_drawPass) {
-                element->Draw();
+                element->vf_0x10();
             }
             element = element->m_drawNext;
         }

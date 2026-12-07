@@ -66,8 +66,8 @@ class EnemyWeapon;
 class EggPawnBase;
 
 /* The Egg Pawn's parameters (struct name unknown). Names repeat the stage editor's. */
-struct EggPawnParam {
-    EggPawnParam()
+struct UnkEggPawnParam_8017D798 {
+    UnkEggPawnParam_8017D798()
         : MoveRange(200.0f), SearchRange(0.0f), SearchAngle(0.0f), SearchWidth(100.0f),
           SearchHeight(100.0f), SearchHeightOffset(0.0f), MoveSpeedRatio(1.0f), HaveShield(0),
           WeaponType(0), AppearType(0), OffsetPos_X(0.0f), OffsetPos_Z(0.0f), OffsetPos_Y(0.0f),
@@ -119,7 +119,7 @@ struct EggPawnParam {
     /* 0x64 */ s32 Pos2_ActionType;
     /* 0x68 */ float Pos2_MoveSpeedRatio;
 };
-SIZE_ASSERT(EggPawnParam, 0x6C);
+SIZE_ASSERT(UnkEggPawnParam_8017D798, 0x6C);
 
 /* EggPawnBase (class name from RTTI; vtable 0x8052D034): the Egg Pawn's body. The overrides of
  * the parts' virtuals are declared in the order of the slots they add. */
@@ -136,7 +136,7 @@ class EggPawnBase : public EnemyWalker {
     virtual int vf_0x24C(int index);
     virtual int vf_0x250();
     virtual int vf_0x254();
-    virtual int vfStat_0xB8();
+    virtual int vf_0xB8();
     virtual void vfDisp_0x10(float dt);
     virtual void vfStat_0xA0();
     virtual void vfSet_0x20(UnkPlacement_800C9CD0 *placement);
@@ -159,13 +159,13 @@ class EggPawnBase : public EnemyWalker {
 
     /* Called by EggPawnAI (names inferred). */
     bool fn_8017C8B4();
-    int GetWeaponType();
-    int GetAppearType();
+    int fn_8017C8BC();
+    int fn_8017C8C4();
     /* The shield's group (name inferred). */
-    boost::weak_ptr<EnemyShield> CreateShield();
+    boost::weak_ptr<EnemyShield> fn_8017D22C();
 
     /* 0x270 */ u8 field_0x270; /* has a shield (inferred) */
-    /* 0x274 */ EggPawnParam m_params;
+    /* 0x274 */ UnkEggPawnParam_8017D798 m_params;
     /* 0x2E0 */ EnemyWeapon *m_weapon;
     /* 0x2E4 */ boost::weak_ptr<EnemyShield> m_shield;
     /* 0x2EC */ float field_0x2EC;
@@ -193,11 +193,11 @@ class EggPawn : public EnemyTemplate<EggPawnBase, EggPawnAI> {
     virtual ~EggPawn();
 
     /* The stage editor's hooks (names inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *placement);
-    static void LoadFiles();
-    static void DropFiles();
+    static void fn_8017B9DC(UnkPlacement_800C9CD0 *placement);
+    static void fn_8017BA5C();
+    static void fn_8017BA34();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6A38;
 };
 SIZE_ASSERT(EggPawn, 0x3B0);
 

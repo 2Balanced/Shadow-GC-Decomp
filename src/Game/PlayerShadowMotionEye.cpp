@@ -82,11 +82,11 @@ namespace Shadow {
 
 /* The blink (class name unknown): five eyelid models on the head node; one of them is shown, and
  * a blink steps through them and back. */
-class MotionEyeBlink {
+class UnkMotionEyeBlink_800B62F8 {
   public:
-    MotionEyeBlink(const shared_ptr<PlayerBase> &player, const UnkMotionNode_800AA760 *node,
+    UnkMotionEyeBlink_800B62F8(const shared_ptr<PlayerBase> &player, const UnkMotionNode_800AA760 *node,
                    UnkClumpFade_80027D5C *fade, const UnkMotionFiles_800ADE78 &files);
-    ~MotionEyeBlink() {
+    ~UnkMotionEyeBlink_800B62F8() {
         for (int i = 0; i < 5; i++) {
             if (m_clumps[i] != 0) {
                 void *world = fn_8046256C(m_clumps[i]);
@@ -98,8 +98,8 @@ class MotionEyeBlink {
         }
     }
 
-    void Update(float dt);
-    void AddTo(UnkClumpList_8006CAE4 *list);
+    void fn_800B633C(float dt);
+    void fn_800B62F8(UnkClumpList_8006CAE4 *list);
     void Hide() {
         if (m_clumps[m_current] != 0) {
             fn_80038FC0(m_clumps[m_current]);
@@ -121,47 +121,47 @@ class MotionEyeBlink {
     /* 0x24 */ s32 m_current;
     /* 0x28 */ u8 m_hidden;
 };
-SIZE_ASSERT(MotionEyeBlink, 0x2C);
+SIZE_ASSERT(UnkMotionEyeBlink_800B62F8, 0x2C);
 
 /* MotionEye's implementation (class name unknown). */
-class MotionEyeImpl {
+class UnkMotionEyeImpl_800B5BBC {
   public:
-    MotionEyeImpl(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files);
-    ~MotionEyeImpl();
+    UnkMotionEyeImpl_800B5BBC(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files);
+    ~UnkMotionEyeImpl_800B5BBC();
 
-    void Update();
-    void AddTo(UnkClumpList_8006CAE4 *list);
-    void Show();
-    void Hide();
-    void Load();
-    void Unload();
+    void fn_800B6090();
+    void fn_800B6040(UnkClumpList_8006CAE4 *list);
+    void fn_800B5F70();
+    void fn_800B5EE4();
+    void fn_800B5E04();
+    void fn_800B5DA4();
 
     // fn_800B5B90: get blink frame
     int fn_800B5B90() {
         return m_blink->m_current;
     }
 
-    /* 0x00 */ MotionEyeBlink *m_blink;
+    /* 0x00 */ UnkMotionEyeBlink_800B62F8 *m_blink;
     /* 0x04 */ shared_ptr<PlayerBase> m_player;
     /* 0x0C */ const UnkMotionNode_800AA760 *m_node;
     /* 0x10 */ RpClump *m_clumps[2];
     /* 0x18 */ UnkMotionFiles_800ADE78 m_files;
 };
-SIZE_ASSERT(MotionEyeImpl, 0x90);
+SIZE_ASSERT(UnkMotionEyeImpl_800B5BBC, 0x90);
 
 /* Deletes an implementation (name inferred; see checked_delete below). */
-inline void DeleteImpl(MotionEyeImpl *impl) {
+inline void DeleteImpl(UnkMotionEyeImpl_800B5BBC *impl) {
     delete impl;
 }
 
 } // namespace Shadow
 } // namespace Player
 
-/* Retail keeps boost::checked_delete<MotionEyeImpl> out of line (0x800B5D0C); this specialization
+/* Retail keeps boost::checked_delete<UnkMotionEyeImpl_800B5BBC> out of line (0x800B5D0C); this specialization
  * calls an inline helper, which gives retail's code and order (see docs/research-notes.md and
  * Game/PlayerShadowMotionHand.cpp). */
 namespace boost {
-template<> inline void checked_delete<Player::Shadow::MotionEyeImpl>(Player::Shadow::MotionEyeImpl *x) {
+template<> inline void checked_delete<Player::Shadow::UnkMotionEyeImpl_800B5BBC>(Player::Shadow::UnkMotionEyeImpl_800B5BBC *x) {
     Player::Shadow::DeleteImpl(x);
 }
 } // namespace boost
@@ -174,7 +174,7 @@ namespace Shadow {
  * the world r28, as retail has them (wave 41, probes/Game_PlayerShadowMotionEye_W41.py; the
  * clump read into a local, the world declared early and copy propagation off all leave the two
  * swapped). */
-MotionEyeBlink::MotionEyeBlink(const shared_ptr<PlayerBase> &player, const UnkMotionNode_800AA760 *node,
+UnkMotionEyeBlink_800B62F8::UnkMotionEyeBlink_800B62F8(const shared_ptr<PlayerBase> &player, const UnkMotionNode_800AA760 *node,
                                UnkClumpFade_80027D5C *fade, const UnkMotionFiles_800ADE78 &files)
     : m_state(0), m_step(0), m_time(0.0f), m_current(0), m_hidden(0) {
     m_node = node;
@@ -202,7 +202,7 @@ MotionEyeBlink::MotionEyeBlink(const shared_ptr<PlayerBase> &player, const UnkMo
     }
 }
 
-void MotionEyeBlink::Update(float dt) {
+void UnkMotionEyeBlink_800B62F8::fn_800B633C(float dt) {
     switch (m_state) {
     case 0: {
         int current = m_current;
@@ -255,7 +255,7 @@ void MotionEyeBlink::Update(float dt) {
     }
 }
 
-void MotionEyeBlink::AddTo(UnkClumpList_8006CAE4 *list) {
+void UnkMotionEyeBlink_800B62F8::fn_800B62F8(UnkClumpList_8006CAE4 *list) {
     RpClump *clump = m_clumps[m_current];
     if (clump != 0) {
         fn_8006CAE4(list, &clump);
@@ -266,24 +266,24 @@ void MotionEyeBlink::AddTo(UnkClumpList_8006CAE4 *list) {
  * is a pointer of another type (the motion as its Task base here; a void pointer does the same),
  * for which GC/2.7 makes a new value after the null test. A local of the motion's own type is
  * loaded straight into r29. */
-MotionEyeImpl::MotionEyeImpl(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
+UnkMotionEyeImpl_800B5BBC::UnkMotionEyeImpl_800B5BBC(const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
     : m_blink(0), m_player(player), m_files(files) {
     if (m_player.get()->m_motion != 0) {
         Task *motion = m_player.get()->m_motion;
-        m_blink = new MotionEyeBlink(m_player, fn_800AA760(static_cast<PlayerMotion *>(motion), 2),
+        m_blink = new UnkMotionEyeBlink_800B62F8(m_player, fn_800AA760(static_cast<PlayerMotion *>(motion), 2),
                                      fn_800AA584(static_cast<PlayerMotion *>(motion)), m_files);
     }
     m_clumps[0] = 0;
     m_clumps[1] = 0;
-    Load();
+    fn_800B5E04();
 }
 
-MotionEyeImpl::~MotionEyeImpl() {
-    Unload();
+UnkMotionEyeImpl_800B5BBC::~UnkMotionEyeImpl_800B5BBC() {
+    fn_800B5DA4();
     delete m_blink;
 }
 
-void MotionEyeImpl::Update() {
+void UnkMotionEyeImpl_800B5BBC::fn_800B6090() {
     for (int i = 0; i < 2; i++) {
         if (m_clumps[i] != 0) {
             RwFrame *frame = m_clumps[i]->frame;
@@ -291,16 +291,16 @@ void MotionEyeImpl::Update() {
             fn_8048722C(frame);
         }
     }
-    m_blink->Update(fn_80087F84(m_player.get()));
+    m_blink->fn_800B633C(fn_80087F84(m_player.get()));
 }
 
-void MotionEyeImpl::AddTo(UnkClumpList_8006CAE4 *list) {
+void UnkMotionEyeImpl_800B5BBC::fn_800B6040(UnkClumpList_8006CAE4 *list) {
     fn_8006CAE4(list, &m_clumps[0]);
     fn_8006CAE4(list, &m_clumps[1]);
-    m_blink->AddTo(list);
+    m_blink->fn_800B62F8(list);
 }
 
-void MotionEyeImpl::Show() {
+void UnkMotionEyeImpl_800B5BBC::fn_800B5F70() {
     UnkStage_8003A840 *stage = fn_8003A840();
     void *world;
     for (int i = 0; i < 2; i++) {
@@ -314,7 +314,7 @@ void MotionEyeImpl::Show() {
     m_blink->Show();
 }
 
-void MotionEyeImpl::Hide() {
+void UnkMotionEyeImpl_800B5BBC::fn_800B5EE4() {
     for (int i = 0; i < 2; i++) {
         if (m_clumps[i] != 0) {
             void *world = fn_8046256C(m_clumps[i]);
@@ -326,7 +326,7 @@ void MotionEyeImpl::Hide() {
     m_blink->Hide();
 }
 
-void MotionEyeImpl::Load() {
+void UnkMotionEyeImpl_800B5BBC::fn_800B5E04() {
     int i;
     if (m_player.get()->m_motion != 0) {
         PlayerMotion *motion = m_player.get()->m_motion;
@@ -344,11 +344,11 @@ void MotionEyeImpl::Load() {
             }
         }
     }
-    Show();
+    fn_800B5F70();
 }
 
-void MotionEyeImpl::Unload() {
-    Hide();
+void UnkMotionEyeImpl_800B5BBC::fn_800B5DA4() {
+    fn_800B5EE4();
     for (int i = 0; i < 2; i++) {
         if (m_clumps[i] != 0) {
             fn_80457468(m_clumps[i]);
@@ -358,28 +358,28 @@ void MotionEyeImpl::Unload() {
 }
 
 MotionEye::MotionEye(Task *parent, const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 &files)
-    : Task(parent), m_impl(new MotionEyeImpl(player, files)) {
+    : Task(parent), m_impl(new UnkMotionEyeImpl_800B5BBC(player, files)) {
     m_name = "MotionEye";
 }
 
 MotionEye::~MotionEye() {}
 
 void MotionEye::Tick(float dt) {
-    m_impl->Update();
+    m_impl->fn_800B6090();
 }
 
-void MotionEye::Update() {}
+void MotionEye::fn_800B5C30() {}
 
-void MotionEye::AddTo(UnkClumpList_8006CAE4 *list) {
-    m_impl->AddTo(list);
+void MotionEye::fn_800B5C0C(UnkClumpList_8006CAE4 *list) {
+    m_impl->fn_800B6040(list);
 }
 
-void MotionEye::Show() {
-    m_impl->Show();
+void MotionEye::fn_800B5BE8() {
+    m_impl->fn_800B5F70();
 }
 
-void MotionEye::Hide() {
-    m_impl->Hide();
+void MotionEye::fn_800B5BC4() {
+    m_impl->fn_800B5EE4();
 }
 
 int MotionEye::fn_800B5B90() {

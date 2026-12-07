@@ -23,18 +23,18 @@ class StageManager : public StageBase::Base {
     virtual int Tick();
     virtual void vf_0x10();
 
-    bool Start();
-    bool WaitLoad();
-    bool Run();
-    bool Finish();
+    bool fn_80178020();
+    bool fn_80177FC8();
+    bool fn_80177D88();
+    bool fn_80177E04();
     bool fn_801774B4(bool async);
-    void ReleasePath();
+    void fn_80177494();
     void fn_801773E4();
     void fn_801773AC();
     static void fn_801775B0(StageManager *manager);
 
     /* The manager playing, or 0. */
-    static StageManager *s_instance;
+    static StageManager *lbl_805EF320;
 
     /* 0x08 */ s32 m_state; /* 0 start, 1 loading, 2 running, 3 ending */
     /* 0x0C */ u8 m_ended;

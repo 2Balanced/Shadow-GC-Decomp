@@ -1,4 +1,4 @@
-/* csdmProject.cpp (file name from the allocator's records): Chao::CSD::CProject, a loaded project of
+/* csdmProject.cpp (file name from the allocator's records): Chao::CSD::UnkCProject_8003E808, a loaded project of
  * the Chao CSD library and the scenes made from it (see Game/CsdProject.h). Game code calls most of it
  * through the extern "C" fn_ names. CSceneList's code (Add, fn_8036F470 and the name map's tree from
  * 0x8036F410) is a translation unit of its own since wave 41, Game/csdmSceneList.cpp: retail's
@@ -63,11 +63,11 @@ namespace CSD {
 
 /* Stands for a function the linker dropped (body invented): retail emits the scene multimap's
  * const_iterator increment here, behind the destructor's iterator increment. */
-extern "C" void UnusedStep_csdmProject(CProject::SceneMap::const_iterator *it) {
+extern "C" void UnusedStep_csdmProject(UnkCProject_8003E808::SceneMap::const_iterator *it) {
     ++*it;
 }
 
-CProject::~CProject() {
+UnkCProject_8003E808::~UnkCProject_8003E808() {
     SceneMap::iterator it;
     for (it = m_scenes.begin(); it != m_scenes.end();) {
         (it++)->second->SetProject(0);
@@ -78,8 +78,8 @@ CProject::~CProject() {
     }
 }
 
-void CProject::CopyFrom(const CResourceBase<Project> &base) {
-    const CProject &other = static_cast<const CProject &>(base);
+void UnkCProject_8003E808::CopyFrom(const CResourceBase<Project> &base) {
+    const UnkCProject_8003E808 &other = static_cast<const UnkCProject_8003E808 &>(base);
     CResourceBase<Project>::CopyFrom(other);
     m_texList = other.m_texList;
     if (m_fontList != 0) {
@@ -87,37 +87,37 @@ void CProject::CopyFrom(const CResourceBase<Project> &base) {
         m_fontList = 0;
     }
     if (other.m_fontList != 0) {
-        m_fontList = new ("csdmProject.cpp", 0x53) CFontList(other.m_fontList);
+        m_fontList = new ("csdmProject.cpp", 0x53) UnkCFontList_80364538(other.m_fontList);
     }
 }
 
-extern "C" void fn_8036E39C(CProject *project) {
+extern "C" void fn_8036E39C(UnkCProject_8003E808 *project) {
     project->m_fontList = 0;
 }
 
 /* Loads the project file path, with its textures from path's directory; returns the texture
  * list's result. */
-extern "C" int fn_8036E114(CProject *project, const char *path) {
+extern "C" int fn_8036E114(UnkCProject_8003E808 *project, const char *path) {
     int result = 1;
     if (project->m_resource != 0) {
         return 0;
     }
-    u32 size = LoadFile(path);
+    u32 size = fn_803619C8(path);
     if (size == 0) {
         return 0;
     }
     void *file = fn_80360564(size, "csdmProject.cpp", 0x86);
-    LoadFile(file, path);
+    fn_80361998(file, path);
     void *data;
     void *textures;
     u32 dataSize;
     u32 texturesSize;
-    LoadFile(&data, &dataSize, &textures, &texturesSize, file, size);
-    SProjectRoot *root;
-    LoadProject(&root, data);
+    fn_8035F3DC(&data, &dataSize, &textures, &texturesSize, file, size);
+    UnkSProjectRoot_8035F694 *root;
+    fn_8035F694(&root, data);
     if (textures != 0) {
         char directory[0x100];
-        GetDirectory(directory, 0x100);
+        fn_80361738(directory, 0x100);
         /* The directory part of path: up to its last '/', or failing that its last '\\'. */
         const char *slash = fn_803AC864(path, '/');
         const char *separator = slash;
@@ -129,7 +129,7 @@ extern "C" int fn_8036E114(CProject *project, const char *path) {
             u32 length = separator - path;
             fn_803ACABC(dir, path, length);
             dir[length] = 0;
-            SetDirectory(dir);
+            fn_80361768(dir);
             fn_80360528(dir);
         }
         RCPtr<CTexList> texList = fn_80362094(((Project *)root)->m_texListType);
@@ -147,29 +147,29 @@ extern "C" int fn_8036E114(CProject *project, const char *path) {
             }
         }
         fn_80360528(textures);
-        SetDirectory(directory);
+        fn_80361768(directory);
     }
-    project->Init(root, (unsigned char *)data, RCFreeTag());
+    project->Init(root, (unsigned char *)data, UnkRCFreeTag_80369BB0());
     fn_80360528(file);
     return result;
 }
 
 /* Takes a project file of size bytes at file (its textures read from directory). */
-extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const char *directory) {
+extern "C" int fn_8036DB70(UnkCProject_8003E808 *project, const void *file, u32 size, const char *directory) {
     int result = 1;
     void *data;
     void *textures;
     u32 dataSize;
     u32 texturesSize;
-    LoadFile(&data, &dataSize, &textures, &texturesSize, (void *)file, size);
-    SProjectRoot *root;
-    LoadProject(&root, data);
-    project->Init(root, (unsigned char *)data, RCFreeTag());
+    fn_8035F3DC(&data, &dataSize, &textures, &texturesSize, (void *)file, size);
+    UnkSProjectRoot_8035F694 *root;
+    fn_8035F694(&root, data);
+    project->Init(root, (unsigned char *)data, UnkRCFreeTag_80369BB0());
     if (textures != 0) {
         char current[0x100];
-        GetDirectory(current, 0x100);
+        fn_80361738(current, 0x100);
         if (directory != 0) {
-            SetDirectory(directory);
+            fn_80361768(directory);
         }
         RCPtr<CTexList> texList = fn_80362094(((Project *)root)->m_texListType);
         if (texList.Get() != 0) {
@@ -187,17 +187,17 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
             }
         }
         fn_80360528(textures);
-        SetDirectory(current);
+        fn_80361768(current);
     }
     return result;
 }
 
 /* Advances every scene by one frame of the default length. */
-extern "C" void fn_8036DAD4(CProject *project) {
+extern "C" void fn_8036DAD4(UnkCProject_8003E808 *project) {
     if (project->m_resource != 0) {
         project->fn_8036C3AC();
         project->fn_8036CB58();
-        CProject::OrderMap::iterator it;
+        UnkCProject_8003E808::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             fn_80366F9C((*it).second.Get());
         }
@@ -205,11 +205,11 @@ extern "C" void fn_8036DAD4(CProject *project) {
 }
 
 /* Advances every scene by dt. */
-extern "C" void fn_8036DA1C(CProject *project, float dt) {
+extern "C" void fn_8036DA1C(UnkCProject_8003E808 *project, float dt) {
     if (project->m_resource != 0) {
         project->fn_8036C3AC();
         project->fn_8036CB58();
-        CProject::OrderMap::iterator it;
+        UnkCProject_8003E808::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             (*it).second->Update(dt);
         }
@@ -217,23 +217,23 @@ extern "C" void fn_8036DA1C(CProject *project, float dt) {
 }
 
 /* Draws every scene in order. */
-extern "C" void fn_8036D94C(CProject *project) {
+extern "C" void fn_8036D94C(UnkCProject_8003E808 *project) {
     if (project->m_resource != 0 && project->m_texList.Get() != 0) {
-        fn_8035F25C()->Begin();
-        CProject::OrderMap::iterator it;
+        fn_8035F25C()->fn_8035EEF8();
+        UnkCProject_8003E808::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             (*it).second->Render(project->m_texList);
         }
-        fn_8035F25C()->End();
+        fn_8035F25C()->fn_8035EEC0();
     }
 }
 
 /* The scene at path, playing its motion number motion. */
-extern "C" RCPtr<CScene> fn_8036D890(CProject *project, const char *path, s32 motion, CSceneFactory *factory) {
+extern "C" RCPtr<CScene> fn_8036D890(UnkCProject_8003E808 *project, const char *path, s32 motion, UnkCSceneFactory_8036BCAC *factory) {
     if (project->m_resource == 0) {
         return RCPtr<CScene>(0);
     }
-    RCPtr<CScene> scene = project->GetScene(path, factory);
+    RCPtr<CScene> scene = project->fn_8036C0C4(path, factory);
     if (scene.Get() != 0) {
         fn_80367274(scene.Get(), motion);
     }
@@ -241,12 +241,12 @@ extern "C" RCPtr<CScene> fn_8036D890(CProject *project, const char *path, s32 mo
 }
 
 /* The scene at path, playing its motion named motion. */
-extern "C" RCPtr<CScene> fn_8036D7D4(CProject *project, const char *path, const char *motion,
-                                     CSceneFactory *factory) {
+extern "C" RCPtr<CScene> fn_8036D7D4(UnkCProject_8003E808 *project, const char *path, const char *motion,
+                                     UnkCSceneFactory_8036BCAC *factory) {
     if (project->m_resource == 0) {
         return RCPtr<CScene>(0);
     }
-    RCPtr<CScene> scene = project->GetScene(path, factory);
+    RCPtr<CScene> scene = project->fn_8036C0C4(path, factory);
     if (scene.Get() != 0) {
         fn_80367238(scene.Get(), motion);
     }
@@ -254,19 +254,19 @@ extern "C" RCPtr<CScene> fn_8036D7D4(CProject *project, const char *path, const 
 }
 
 /* Has the project remove scene at its next update. */
-extern "C" void fn_8036D6E0(CProject *project, CScene *scene) {
+extern "C" void fn_8036D6E0(UnkCProject_8003E808 *project, CScene *scene) {
     project->fn_8036D700(scene);
 }
 
 /* Stands for a function the linker dropped (body invented): retail emits the scene iterator's
  * operator-> here, between fn_8036D660 and fn_8036D6E0. */
-extern "C" const char *UnusedArrow_csdmProject(const CProject::SceneMap::iterator &it) {
+extern "C" const char *UnusedArrow_csdmProject(const UnkCProject_8003E808::SceneMap::iterator &it) {
     return it->first;
 }
 
 /* The first scene named name. */
-extern "C" RCPtr<CScene> fn_8036D660(CProject *project, const char *name) {
-    std::pair<CProject::SceneMap::iterator, CProject::SceneMap::iterator> range = project->m_scenes.equal_range(name);
+extern "C" RCPtr<CScene> fn_8036D660(UnkCProject_8003E808 *project, const char *name) {
+    std::pair<UnkCProject_8003E808::SceneMap::iterator, UnkCProject_8003E808::SceneMap::iterator> range = project->m_scenes.equal_range(name);
     if (range.first != range.second) {
         return (*range.first).second;
     }
@@ -274,32 +274,32 @@ extern "C" RCPtr<CScene> fn_8036D660(CProject *project, const char *name) {
 }
 
 /* A list of every scene of the project. */
-extern "C" UnkCsdHandle_80042DF0 fn_8036D598(CProject *project, CSceneFactory *factory) {
+extern "C" UnkCsdHandle_80042DF0 fn_8036D598(UnkCProject_8003E808 *project, UnkCSceneFactory_8036BCAC *factory) {
     if (project->m_resource == 0) {
         return UnkCsdHandle_80042DF0(0);
     }
-    UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x296) CSceneList(), RCDeleteTag());
+    UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x296) CSceneList(), UnkRCDeleteTag_8003F4BC());
     project->fn_8036D238(project->m_resource->m_root, list, factory);
     return list;
 }
 
 /* A list of the scenes under the node at path. */
-extern "C" UnkCsdHandle_80042DF0 fn_8036D2FC(CProject *project, const char *path, CSceneFactory *factory) {
+extern "C" UnkCsdHandle_80042DF0 fn_8036D2FC(UnkCProject_8003E808 *project, const char *path, UnkCSceneFactory_8036BCAC *factory) {
     if (project->m_resource == 0) {
         return UnkCsdHandle_80042DF0(0);
     }
-    const SSceneNode *node;
+    const UnkSSceneNode_8035BA84 *node;
     if (strchr(path, '/') != 0) {
-        node = GetNode(path, project->m_resource);
+        node = fn_8035BCD0(path, project->m_resource);
     } else {
         node = SearchNode(path, project->m_resource);
     }
     if (node == 0) {
         return UnkCsdHandle_80042DF0(0);
     }
-    UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x2ce) CSceneList(), RCDeleteTag());
+    UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x2ce) CSceneList(), UnkRCDeleteTag_8003F4BC());
     /* (AddListScenes reads the node through a plain pointer: it reloads its fields every pass.) */
-    project->fn_8036D238((SSceneNode *)node, list, factory);
+    project->fn_8036D238((UnkSSceneNode_8035BA84 *)node, list, factory);
     return list;
 }
 
@@ -313,7 +313,7 @@ extern "C" void UnusedAssign_csdmProject(CSceneList::SceneMap::const_iterator *t
 
 /* Adds the scenes of node and of the nodes under it to list. */
 // fn_8036D238: add list scenes
-void CProject::fn_8036D238(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory) {
+void UnkCProject_8003E808::fn_8036D238(UnkSSceneNode_8035BA84 *node, const UnkCsdHandle_80042DF0 &list, UnkCSceneFactory_8036BCAC *factory) {
     for (s32 i = 0; i < node->m_sceneCount; i++) {
         fn_8036D1B0(node->m_scenes[node->m_sceneIndex[i].m_index], node->m_sceneIndex[i].m_name, list, factory);
     }
@@ -323,20 +323,20 @@ void CProject::fn_8036D238(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, 
 }
 
 // fn_8036D1B0: add list scene
-void CProject::fn_8036D1B0(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
-                            CSceneFactory *factory) {
-    RCPtr<CScene> scene = CreateScene(info, name, list, factory);
+void UnkCProject_8003E808::fn_8036D1B0(UnkSSceneInfo_8035CDCC *info, const char *name, const UnkCsdHandle_80042DF0 &list,
+                            UnkCSceneFactory_8036BCAC *factory) {
+    RCPtr<CScene> scene = fn_8036BCAC(info, name, list, factory);
     fn_80367274(scene.Get(), 0);
 }
 
 // fn_8036D0BC: add scene
-void CProject::fn_8036D0BC(const RCPtr<CScene> &scene) {
-    m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->GetOwner(), scene));
+void UnkCProject_8003E808::fn_8036D0BC(const RCPtr<CScene> &scene) {
+    m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->fn_803674F8(), scene));
     m_order.insert(std::pair<float, RCPtr<CScene> >(scene->fn_80365424(), scene));
 }
 
 // fn_8036D054: remove scene
-void CProject::fn_8036D054(const RCPtr<CScene> &scene) {
+void UnkCProject_8003E808::fn_8036D054(const RCPtr<CScene> &scene) {
     /* (Tested without "!= 0": the pointer's operator-> stays out of line then, as in retail.) */
     if (scene->GetProject()) {
         fn_8036CE94(scene);
@@ -346,8 +346,8 @@ void CProject::fn_8036D054(const RCPtr<CScene> &scene) {
 }
 
 // fn_8036CE94: remove name
-void CProject::fn_8036CE94(const RCPtr<CScene> &scene) {
-    std::pair<SceneMap::iterator, SceneMap::iterator> range = m_scenes.equal_range((const char *)scene->GetOwner());
+void UnkCProject_8003E808::fn_8036CE94(const RCPtr<CScene> &scene) {
+    std::pair<SceneMap::iterator, SceneMap::iterator> range = m_scenes.equal_range((const char *)scene->fn_803674F8());
     for (; range.first != range.second; ++range.first) {
         if ((*range.first).second == scene) {
             m_scenes.erase(range.first);
@@ -357,7 +357,7 @@ void CProject::fn_8036CE94(const RCPtr<CScene> &scene) {
 }
 
 // fn_8036CDB0: remove order
-void CProject::fn_8036CDB0(const RCPtr<CScene> &scene) {
+void UnkCProject_8003E808::fn_8036CDB0(const RCPtr<CScene> &scene) {
     std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->fn_80365424());
     for (; range.first != range.second; ++range.first) {
         if ((*range.first).second == scene) {
@@ -367,7 +367,7 @@ void CProject::fn_8036CDB0(const RCPtr<CScene> &scene) {
     }
 }
 
-RCPtr<CScene> CProject::FindScene(CScene *scene) {
+RCPtr<CScene> UnkCProject_8003E808::fn_8036CCEC(CScene *scene) {
     std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->fn_80365424());
     for (; range.first != range.second; ++range.first) {
         if (&*(*range.first).second == scene) {
@@ -377,22 +377,22 @@ RCPtr<CScene> CProject::FindScene(CScene *scene) {
     return RCPtr<CScene>(0);
 }
 
-CProject::iterator CProject::Begin() {
+UnkCProject_8003E808::iterator UnkCProject_8003E808::fn_8036CCA4() {
     return iterator(m_order.begin());
 }
 
-CProject::iterator CProject::End() {
+UnkCProject_8003E808::iterator UnkCProject_8003E808::fn_8036CC50() {
     return iterator(m_order.end());
 }
 
 /* Stands for a function the linker dropped (body invented): retail emits the scene multimap tree's
  * size() and size_ref() here, between ProcessReorders and End. */
-extern "C" u32 UnusedSize_csdmProject(const CProject *project) {
+extern "C" u32 UnusedSize_csdmProject(const UnkCProject_8003E808 *project) {
     return project->m_scenes.size();
 }
 
 // fn_8036CB58: process reorders
-void CProject::fn_8036CB58() {
+void UnkCProject_8003E808::fn_8036CB58() {
     ReorderList::iterator it;
     for (it = m_reorders.begin(); it != m_reorders.end(); ++it) {
         fn_8036C8E0(it);
@@ -402,7 +402,7 @@ void CProject::fn_8036CB58() {
 
 /* Moves the scene of a reorder to its new place in the drawing order. */
 // fn_8036C8E0: reorder
-void CProject::fn_8036C8E0(ReorderList::iterator &reorder) {
+void UnkCProject_8003E808::fn_8036C8E0(ReorderList::iterator &reorder) {
     std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(reorder->m_order);
     RCPtr<CScene> found;
     for (; range.first != range.second; ++range.first) {
@@ -420,47 +420,47 @@ void CProject::fn_8036C8E0(ReorderList::iterator &reorder) {
 /* Stands for a function the linker dropped (body invented; nothing calls it): retail emits the
  * maps' pair constructors and destructors, the frame-count multimap's begin() and end() and the
  * scene iterator's assignment here, between fn_8036C64C and Reorder. */
-extern "C" void UnusedOrder_csdmProject(CProject *project, CProject::SceneMap::iterator *to,
-                                        const CProject::SceneMap::iterator &from,
+extern "C" void UnusedOrder_csdmProject(UnkCProject_8003E808 *project, UnkCProject_8003E808::SceneMap::iterator *to,
+                                        const UnkCProject_8003E808::SceneMap::iterator &from,
                                         const std::pair<const char *, RCPtr<CScene> > &name,
                                         const std::pair<float, RCPtr<CScene> > &order) {
     *to = from;
     {
         std::pair<const char *, RCPtr<CScene> > copy(name.first, name.second);
     }
-    new CProject::SceneMap::value_type(name);
+    new UnkCProject_8003E808::SceneMap::value_type(name);
     project->m_order.begin();
     project->m_order.end();
     {
         std::pair<float, RCPtr<CScene> > copy(order.first, order.second);
     }
-    new CProject::OrderMap::value_type(order);
+    new UnkCProject_8003E808::OrderMap::value_type(order);
 }
 
 /* Sets and gets the project's texture list. */
-extern "C" void fn_8036C64C(CProject *project, const RCPtr<CTexList> &texList) {
+extern "C" void fn_8036C64C(UnkCProject_8003E808 *project, const RCPtr<CTexList> &texList) {
     project->m_texList = texList;
 }
 
-extern "C" RCPtr<CTexList> fn_8036C628(CProject *project) {
+extern "C" RCPtr<CTexList> fn_8036C628(UnkCProject_8003E808 *project) {
     return project->m_texList;
 }
 
-void CProject::SetFontList(const CFontList *fontList) {
+void UnkCProject_8003E808::fn_8036C46C(const UnkCFontList_80364538 *fontList) {
     if (m_fontList != 0) {
         delete m_fontList;
         m_fontList = 0;
     }
     if (fontList != 0) {
-        m_fontList = new ("csdmProject.cpp", 0x526) CFontList(fontList);
+        m_fontList = new ("csdmProject.cpp", 0x526) UnkCFontList_80364538(fontList);
     }
     for (SceneMap::iterator it = m_scenes.begin(); it != m_scenes.end(); ++it) {
-        (*it).second->SetFontList(fontList);
+        (*it).second->fn_80364538(fontList);
     }
 }
 
 // fn_8036C3AC: process removals
-void CProject::fn_8036C3AC() {
+void UnkCProject_8003E808::fn_8036C3AC() {
     for (SceneList::iterator it = m_removals.begin(); it != m_removals.end(); ++it) {
         /* (Through operator->, which retail inlines here, unlike the list's operator*.) */
         fn_8036D054(*it.operator->());
@@ -469,22 +469,22 @@ void CProject::fn_8036C3AC() {
 }
 
 /* Removes every scene at the next update. */
-extern "C" void fn_8036C248(CProject *project) {
-    CProject::iterator it;
-    for (it = project->Begin(); it != project->End(); ++it) {
+extern "C" void fn_8036C248(UnkCProject_8003E808 *project) {
+    UnkCProject_8003E808::iterator it;
+    for (it = project->fn_8036CCA4(); it != project->fn_8036CC50(); ++it) {
         fn_8036D6E0(project, &*it);
     }
 }
 
 /* Makes the scene at path (a path, or a name searched for), with factory if there is one. */
-RCPtr<CScene> CProject::GetScene(const char *path, CSceneFactory *factory) {
+RCPtr<CScene> UnkCProject_8003E808::fn_8036C0C4(const char *path, UnkCSceneFactory_8036BCAC *factory) {
     if (m_resource == 0) {
         return RCPtr<CScene>(0);
     }
     const char *name = 0;
-    SSceneInfo *info;
+    UnkSSceneInfo_8035CDCC *info;
     if (strchr(path, '/') != 0) {
-        info = Chao::CSD::GetScene(path, m_resource, &name);
+        info = Chao::CSD::fn_8035BFEC(path, m_resource, &name);
     } else {
         info = SearchScene(path, m_resource, &name);
     }
@@ -495,25 +495,25 @@ RCPtr<CScene> CProject::GetScene(const char *path, CSceneFactory *factory) {
     if (factory != 0) {
         scene = factory->Create();
     } else {
-        scene.Attach(new ("csdmProject.cpp", 0x579) CScene(), RCDeleteTag());
+        scene.Attach(new ("csdmProject.cpp", 0x579) CScene(), UnkRCDeleteTag_8003F4BC());
     }
-    scene->Initialize(info, m_data, (void *)name, this, m_fontList);
+    scene->fn_803648DC(info, m_data, (void *)name, this, m_fontList);
     fn_8036D0BC(scene);
     return scene;
 }
 
 /* Makes the scene of info, named name, for list. */
-RCPtr<CScene> CProject::CreateScene(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
-                                    CSceneFactory *factory) {
+RCPtr<CScene> UnkCProject_8003E808::fn_8036BCAC(UnkSSceneInfo_8035CDCC *info, const char *name, const UnkCsdHandle_80042DF0 &list,
+                                    UnkCSceneFactory_8036BCAC *factory) {
     RCPtr<CScene> scene((CScene *)0);
     if (factory != 0) {
         scene = factory->Create();
     } else {
-        scene.Attach(new ("csdmProject.cpp", 0x593) CScene(), RCDeleteTag());
+        scene.Attach(new ("csdmProject.cpp", 0x593) CScene(), UnkRCDeleteTag_8003F4BC());
     }
-    scene->Initialize(info, m_data, (void *)name, this, m_fontList);
+    scene->fn_803648DC(info, m_data, (void *)name, this, m_fontList);
     fn_8036D0BC(scene);
-    list.Get()->Add(scene);
+    list.Get()->fn_8036F4F0(scene);
     return scene;
 }
 

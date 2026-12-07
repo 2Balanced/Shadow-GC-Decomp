@@ -191,32 +191,32 @@ class SetDoor : public Gadget {
   public:
     SetDoor(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetDoor();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
     /* The door's state machine and the model's motion, sounds and variant (names inferred). */
-    virtual void SetState(int state);
-    virtual void PlayMotion(int motion);
-    virtual bool IsMotionEnd();
-    virtual void ChangeModel(int index);
-    virtual void PlaySound(int sound);
+    virtual void vf_0x20(int state);
+    virtual void vf_0x24(int motion);
+    virtual bool vf_0x28();
+    virtual void vf_0x2C(int index);
+    virtual void vf_0x30(int sound);
 
     /* Creates the door under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80143F7C(UnkPlacement_800C9CD0 *owner);
 
     /* Loads the model and the sound table, and builds the collider (name inferred). */
-    void Init();
+    void fn_80144E64();
     /* The command unit's callback: fades the model (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_801443F8(CharCommand &command);
     /* True when a character is in the collider (name inferred). */
     bool fn_8014458C();
     /* Copies the owner's position, rotation, parameters and switch id, and resets the state (name
      * inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8014466C(UnkPlacement_800C9CD0 *owner);
     /* Places the model at the character info's translation, turned about the Y axis (name
      * inferred). */
-    void RebuildTransform();
+    void fn_80144600();
 
-    static const char *s_taskName;
+    static const char *lbl_805E6240;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -235,24 +235,24 @@ class SetMorphDoor : public SetDoor {
     SetMorphDoor(Task *parent, UnkPlacement_800C9CD0 *owner, const char *clumpFile,
                  const char *animFile, float morphTime, float radius);
     virtual ~SetMorphDoor();
-    virtual void Behave(float dt);
-    virtual void SetState(int state);
-    virtual void PlayMotion(int motion);
-    virtual bool IsMotionEnd();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x20(int state);
+    virtual void vf_0x24(int motion);
+    virtual bool vf_0x28();
     /* Empty overrides, defined in the class: retail emits them first in the unit, ahead of
      * Instantiate. */
-    virtual void ChangeModel(int index) {}
-    virtual void PlaySound(int sound) {}
+    virtual void vf_0x2C(int index) {}
+    virtual void vf_0x30(int sound) {}
 
     /* Creates the door under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80143490(UnkPlacement_800C9CD0 *owner);
 
     /* Loads the clump and its morph, registers the draw callback, and builds the collider (name
      * inferred). */
-    void Init();
+    void fn_80143A5C();
     /* The draw callback: draws the clump at the character info when it is in view (name
      * inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_801435CC(RednerDrawArgs &args);
 
     /* The clump and morph animation files (names inferred). */
     // lbl_805E625C: clump file
@@ -278,10 +278,10 @@ SIZE_ASSERT(Door::SetMorphDoor, 0xA8);
 
 namespace Door {
 
-const char *SetDoor::s_taskName = "SetDoor";
+const char *SetDoor::lbl_805E6240 = "SetDoor";
 
 SetDoor::SetDoor(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E6240;
     m_chara = fn_8015CD90(0x22, 4);
 }
 
@@ -291,12 +291,12 @@ SetDoor::~SetDoor() {
     }
 }
 
-void SetDoor::Init() {
+void SetDoor::fn_80144E64() {
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SetDoor::OnCommand, this, _1)));
-    LoadFromOwner(m_owner);
+                    boost::bind(&SetDoor::fn_801443F8, this, _1)));
+    fn_8014466C(m_owner);
     m_table = static_cast<UnkModelTable_80208888 *>(fn_80012700(fn_800122D4(), 1, "DOOR.BIN"));
     m_modelIndex = m_params.model;
     m_model = fn_8015F800(1, "DOOR.BIN");
@@ -309,11 +309,11 @@ void SetDoor::Init() {
     Vec3f size(m_params.width, m_params.height, m_params.depth);
     m_collision = fn_800C7C34(fn_80021B08(), m_chara, &size, 0x40000, 10, 0, &offset,
                               &lbl_805E07B8, 0);
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_8014466C(m_owner);
+    fn_80144600();
 }
 
-void SetDoor::Behave(float dt) {
+void SetDoor::vf_0x10(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -324,9 +324,9 @@ void SetDoor::Behave(float dt) {
     switch (m_state) {
     case 0:
         if (m_params.type == 1) {
-            SetState(1);
+            vf_0x20(1);
         } else {
-            SetState(2);
+            vf_0x20(2);
         }
         m_particle.reset();
         m_particle = fn_80166AF4();
@@ -345,8 +345,8 @@ void SetDoor::Behave(float dt) {
         break;
     case 1:
         if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
-            SetState(4);
-            PlayMotion(1);
+            vf_0x20(4);
+            vf_0x24(1);
             fn_80166D14(m_particle.get());
             fn_80167010(m_particle.get(), 0x1F5);
             fn_80167448(m_particle.get(), 0x1F8);
@@ -354,40 +354,40 @@ void SetDoor::Behave(float dt) {
         break;
     case 2:
         if (fn_8014458C()) {
-            SetState(5);
-            PlayMotion(1);
-            PlaySound(1);
+            vf_0x20(5);
+            vf_0x24(1);
+            vf_0x30(1);
             fn_80167448(m_particle.get(), 0x1F8);
         }
         break;
     case 5:
-        if (IsMotionEnd()) {
-            SetState(3);
-            PlaySound(3);
+        if (vf_0x28()) {
+            vf_0x20(3);
+            vf_0x30(3);
         }
         break;
     case 3:
         if (!fn_8014458C()) {
-            SetState(6);
-            PlayMotion(2);
-            PlaySound(4);
+            vf_0x20(6);
+            vf_0x24(2);
+            vf_0x30(4);
             fn_80167448(m_particle.get(), 0x1F7);
         }
         break;
     case 6:
-        if (IsMotionEnd()) {
-            PlaySound(2);
-            SetState(2);
+        if (vf_0x28()) {
+            vf_0x30(2);
+            vf_0x20(2);
         }
         break;
     }
 
-    RebuildTransform();
+    fn_80144600();
 }
 
-void SetDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void SetDoor::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8014466C(owner);
+    fn_80144600();
     if (m_model.get() != 0) {
         if (m_params.model != m_modelIndex) {
             int count = fn_8015FF44(m_model.get());
@@ -399,7 +399,7 @@ void SetDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             if (m_modelIndex > count - 1) {
                 m_modelIndex = count - 1;
             }
-            ChangeModel(m_modelIndex);
+            vf_0x2C(m_modelIndex);
             m_params.model = m_modelIndex;
             fn_800C9D68(owner, &m_params, sizeof(m_params));
         }
@@ -408,13 +408,13 @@ void SetDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
     if (m_collision.get() != 0) {
         Vec3f offset(m_params.x, m_params.y + m_params.height, m_params.z);
-        m_collision->SetOffset(&offset, -2);
-        m_collision->SetSize(m_params.width, m_params.height, m_params.depth, -2);
-        m_collision->Reset();
+        m_collision->vf_0x4C(&offset, -2);
+        m_collision->vf_0x48(m_params.width, m_params.height, m_params.depth, -2);
+        m_collision->vf_0x70();
     }
 }
 
-void SetDoor::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetDoor::fn_8014466C(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
@@ -422,7 +422,7 @@ void SetDoor::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
 }
 
-void SetDoor::RebuildTransform() {
+void SetDoor::fn_80144600() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -449,11 +449,11 @@ bool SetDoor::fn_8014458C() {
 /* The collider attribute set while the model is faded (name and meaning inferred). Retail loads it
  * from .sdata2 when setting it, which a namespace-scope const reproduces, but clears it with an
  * immediate mask. */
-const u32 kTransparentAttribute = 0x100;
+const u32 lbl_805F45AC = 0x100;
 
 /* The attributes are read in their own statement: retail rereads the collider pointer after that
  * call instead of keeping it in a register. */
-void SetDoor::OnCommand(CharCommand &command) {
+void SetDoor::fn_801443F8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17: /* SetTransparentCommand */
         if (static_cast<SetTransparentCommand &>(command).m_alpha < 1.0f) {
@@ -462,9 +462,9 @@ void SetDoor::OnCommand(CharCommand &command) {
                 boost::shared_ptr<CharaColliBase> collider =
                     fn_80161614(m_model.get(), m_modelIndex).lock();
                 if (collider.get() != 0) {
-                    u32 attributes = collider->GetAttributes(0);
-                    attributes |= kTransparentAttribute;
-                    collider->SetAttributes(attributes, -1);
+                    u32 attributes = collider->vf_0x30(0);
+                    attributes |= lbl_805F45AC;
+                    collider->vf_0x58(attributes, -1);
                 }
             }
         } else {
@@ -473,8 +473,8 @@ void SetDoor::OnCommand(CharCommand &command) {
                 boost::shared_ptr<CharaColliBase> collider =
                     fn_80161614(m_model.get(), m_modelIndex).lock();
                 if (collider.get() != 0) {
-                    u32 attributes = collider->GetAttributes(0);
-                    collider->SetAttributes(attributes & ~0x100, -1);
+                    u32 attributes = collider->vf_0x30(0);
+                    collider->vf_0x58(attributes & ~0x100, -1);
                 }
             }
         }
@@ -483,7 +483,7 @@ void SetDoor::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void SetDoor::PlaySound(int sound) {
+void SetDoor::vf_0x30(int sound) {
     switch (sound) {
     case 1: {
         const char *modelName = fn_801626D8(m_model.get());
@@ -556,19 +556,19 @@ void SetDoor::PlaySound(int sound) {
     }
 }
 
-void SetDoor::SetState(int state) {
+void SetDoor::vf_0x20(int state) {
     m_state = state;
 }
 
-void SetDoor::PlayMotion(int motion) {
+void SetDoor::vf_0x24(int motion) {
     fn_80160A84(m_model.get(), m_modelIndex, motion);
 }
 
-bool SetDoor::IsMotionEnd() {
+bool SetDoor::vf_0x28() {
     return fn_80160040(m_model.get(), m_modelIndex);
 }
 
-void SetDoor::ChangeModel(int index) {
+void SetDoor::vf_0x2C(int index) {
     m_model->fn_80161880();
     m_model->fn_801604FC();
     m_model->fn_80162804();
@@ -586,9 +586,9 @@ extern "C" void fn_80143FE0(void) {
 
 extern "C" void fn_80143FDC(void) {}
 
-void Door::SetDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Door::SetDoor::fn_80143F7C(UnkPlacement_800C9CD0 *owner) {
     SetDoor *door = new SetDoor(fn_801EB304(fn_8001C4F8(), 11), owner);
-    door->Init();
+    door->fn_80144E64();
 }
 
 /* The fields of the cursor that the label callback reads (layout from its accesses). */
@@ -627,7 +627,7 @@ static GadgetParamDesc lbl_8052986C[] = {
 };
 
 GadgetClassDesc lbl_805299D4 = {
-    "DOOR", fn_80143FE0, fn_80143FDC, Door::SetDoor::Instantiate, 0, 0, 0x1133, 1, 0, 10, lbl_8052986C,
+    "DOOR", fn_80143FE0, fn_80143FDC, Door::SetDoor::fn_80143F7C, 0, 0, 0x1133, 1, 0, 10, lbl_8052986C,
 };
 
 namespace Door {
@@ -639,15 +639,15 @@ SetMorphDoor::SetMorphDoor(Task *parent, UnkPlacement_800C9CD0 *owner, const cha
 
 SetMorphDoor::~SetMorphDoor() {}
 
-void SetMorphDoor::Init() {
-    LoadFromOwner(m_owner);
+void SetMorphDoor::fn_80143A5C() {
+    fn_8014466C(m_owner);
     m_table = static_cast<UnkModelTable_80208888 *>(fn_80012700(fn_800122D4(), 1, "MORPHDOOR.BIN"));
     m_modelIndex = m_params.model;
     m_clump = static_cast<RpClump *>(fn_80012700(fn_800122D4(), 1, m_clumpFile));
     void *anim = fn_80012700(fn_800122D4(), 1, m_animFile); /* a named local, as retail moves it */
     fn_80037A80(m_clump, anim);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "MorphDoor");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetMorphDoor::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetMorphDoor::fn_801435CC, this, _1));
     m_model = fn_8015F800(1, "MORPHDOOR.BIN");
     fn_80161FC8(m_model.get(), m_modelIndex, m_chara);
 
@@ -655,11 +655,11 @@ void SetMorphDoor::Init() {
     Vec3f size(m_params.width, m_params.height, m_params.depth);
     m_collision = fn_800C7C34(fn_80021B08(), m_chara, &size, 0x40000, 10, 0, &offset,
                               &lbl_805E07B8, 0);
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_8014466C(m_owner);
+    fn_80144600();
 }
 
-void SetMorphDoor::Behave(float dt) {
+void SetMorphDoor::vf_0x10(float dt) {
     if (m_morphDone == 0) {
         if (m_direction == 1) {
             m_morphTimer += dt;
@@ -677,10 +677,10 @@ void SetMorphDoor::Behave(float dt) {
             }
         }
     }
-    SetDoor::Behave(dt);
+    SetDoor::vf_0x10(dt);
 }
 
-void SetMorphDoor::Draw(RednerDrawArgs &args) {
+void SetMorphDoor::fn_801435CC(RednerDrawArgs &args) {
     RwSphere sphere;
 
     sphere.radius = m_radius;
@@ -698,16 +698,16 @@ void SetMorphDoor::Draw(RednerDrawArgs &args) {
     }
 }
 
-void SetMorphDoor::PlayMotion(int motion) {
+void SetMorphDoor::vf_0x24(int motion) {
     m_direction = motion;
     m_morphDone = 0;
 }
 
-bool SetMorphDoor::IsMotionEnd() {
+bool SetMorphDoor::vf_0x28() {
     return m_morphDone == 1;
 }
 
-void SetMorphDoor::SetState(int state) {
+void SetMorphDoor::vf_0x20(int state) {
     switch (state) {
     case 5:
         fn_80161230(m_model.get(), m_modelIndex, -1);
@@ -731,13 +731,13 @@ extern "C" void fn_80143504(void) {
 
 extern "C" void fn_80143500(void) {}
 
-void Door::SetMorphDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void Door::SetMorphDoor::fn_80143490(UnkPlacement_800C9CD0 *owner) {
     SetMorphDoor *door = new SetMorphDoor(fn_801EB304(fn_8001C4F8(), 11), owner, lbl_805E625C,
                                           lbl_805E6260, 0.25f, 80.0f);
-    door->Init();
+    door->fn_80143A5C();
 }
 
 GadgetClassDesc lbl_80529A04 = {
-    "MORPHDOOR", fn_80143504, fn_80143500, Door::SetMorphDoor::Instantiate, 0, 0, 0xC89, 1, 0, 10,
+    "MORPHDOOR", fn_80143504, fn_80143500, Door::SetMorphDoor::fn_80143490, 0, 0, 0xC89, 1, 0, 10,
     lbl_8052986C,
 };

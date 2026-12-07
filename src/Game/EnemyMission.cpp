@@ -21,7 +21,7 @@ class EnemyMission : public CountMission {
   public:
     EnemyMission(int id, int player, int kind, int target, int count);
     virtual ~EnemyMission();
-    virtual int GetType();
+    virtual int vf_0x0C();
     virtual void OnUpdate();
 
     /* 0x58 */ int m_kind; /* the kind of enemy counted */
@@ -37,7 +37,7 @@ void EnemyMission::OnUpdate() {
     SetCount(fn_801A2140(fn_80119178(), m_kind), 0);
 }
 
-int EnemyMission::GetType() {
+int EnemyMission::vf_0x0C() {
     return 3;
 }
 

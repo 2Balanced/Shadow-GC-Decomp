@@ -52,20 +52,20 @@ class JumpBoard : public Gadget {
   public:
     JumpBoard(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~JumpBoard();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the board under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_8010E514(UnkPlacement_800C9CD0 *owner);
 
     /* The model's collision callback (name inferred). */
-    void OnColliDetect(ColliDetectArgs &args);
+    void fn_8010E598(ColliDetectArgs &args);
     /* Places the model at the character info's translation and rotation (name inferred). */
-    void RebuildTransform();
+    void fn_8010E6EC();
     /* Copies the owner's position, rotation and parameters (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8010E778(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5910;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -75,15 +75,15 @@ class JumpBoard : public Gadget {
 };
 
 /* What the collision callback passes to the per-character hit function (name inferred). */
-struct JumpBoardHitContext {
-    JumpBoardHitContext() : m_params(0), m_launched(false) {}
+struct UnkJumpBoardHitContext_8010E64C {
+    UnkJumpBoardHitContext_8010E64C() : m_params(0), m_launched(false) {}
 
     /* 0x00 */ boost::shared_ptr<GadgetUtility::Watcher> m_hitList;
     /* 0x08 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x10 */ JumpBoardParams *m_params;
     /* 0x14 */ bool m_launched;
 };
-SIZE_ASSERT(JumpBoardHitContext, 0x18);
+SIZE_ASSERT(UnkJumpBoardHitContext_8010E64C, 0x18);
 
 } // namespace JumpBoard
 
@@ -91,26 +91,26 @@ SIZE_ASSERT(JumpBoard::JumpBoard, 0x58);
 
 namespace JumpBoard {
 
-const char *JumpBoard::s_taskName = "JumpBoard";
+const char *JumpBoard::lbl_805E5910 = "JumpBoard";
 
 /* Launches hit unless the board already launched it (name inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
-    JumpBoardHitContext *context = static_cast<JumpBoardHitContext *>(user);
+static void fn_8010F028(boost::shared_ptr<CharInfo> hit, void *user) {
+    UnkJumpBoardHitContext_8010E64C *context = static_cast<UnkJumpBoardHitContext_8010E64C *>(user);
     boost::shared_ptr<GadgetCharInfo> self = context->m_chara.lock();
 
     if (self.get() == 0) {
         return;
     }
-    if (context->m_hitList->Check(boost::weak_ptr<CharInfo>(hit))) {
+    if (context->m_hitList->fn_801697CC(boost::weak_ptr<CharInfo>(hit))) {
         return;
     }
 
-    hit->PushCommand(new ClrVelocityCommand(4));
+    hit->vf_0x10(new ClrVelocityCommand(4));
 
     Vec3f position;
     fn_800091EC(&position, &self->m_position);
     position.y += 5.0f;
-    hit->PushCommand(new SetPositionCommand(position, 4));
+    hit->vf_0x10(new SetPositionCommand(position, 4));
 
     int level = context->m_params->level;
     float speed = lbl_804BC1F8[level];
@@ -130,8 +130,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     Vec3f velocity(0.0f, 0.0f, -1.0f);
     AssignVector(velocity, fn_8040B67C(&matrix, &velocity));
     fn_8040CE38(&velocity, speed);
-    hit->PushCommand(new SetVelocityCommand(velocity, 4));
-    hit->PushCommand(new Player::LaunchCommand(0, 4));
+    hit->vf_0x10(new SetVelocityCommand(velocity, 4));
+    hit->vf_0x10(new Player::LaunchCommand(0, 4));
 
     float factor = lbl_804BC238[level];
     if (level < 15) {
@@ -143,7 +143,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     Vec3f acceleration(0.0f, 0.0f, -1.0f);
     AssignVector(acceleration, fn_8040B67C(&matrix, &acceleration));
     fn_8040CE38(&acceleration, factor);
-    hit->PushCommand(new Player::ActingAccelerateCommand(acceleration, context->m_params->noControlTime));
+    hit->vf_0x10(new Player::ActingAccelerateCommand(acceleration, context->m_params->noControlTime));
 
     fn_80169BB0(boost::weak_ptr<CharInfo>(hit), 1);
     fn_801D560C(fn_80053164(), 0xE010, 0, 0);
@@ -151,15 +151,15 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 JumpBoard::JumpBoard(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5910;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_chara = fn_8015CD90(10, 4);
     m_model = fn_8015F9D8(0, 0xD8);
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    fn_800D0B64(m_model->field_0x4, boost::bind(&JumpBoard::OnColliDetect, this, _1));
-    LoadFromOwner(m_owner);
-    RebuildTransform();
+    fn_800D0B64(m_model->field_0x4, boost::bind(&JumpBoard::fn_8010E598, this, _1));
+    fn_8010E778(m_owner);
+    fn_8010E6EC();
     m_hitList = fn_801695B8();
 }
 
@@ -167,18 +167,18 @@ JumpBoard::~JumpBoard() {
     fn_8016952C(&m_hitList);
 }
 
-void JumpBoard::Behave(float dt) {
+void JumpBoard::vf_0x10(float dt) {
     if (m_hitList.get() != 0) {
-        m_hitList->Update(dt);
+        m_hitList->fn_801697F0(dt);
     }
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
 }
 
-void JumpBoard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    RebuildTransform();
+void JumpBoard::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8010E778(owner);
+    fn_8010E6EC();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -201,13 +201,13 @@ void JumpBoard::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void JumpBoard::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void JumpBoard::fn_8010E778(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void JumpBoard::RebuildTransform() {
+void JumpBoard::fn_8010E6EC() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 
@@ -220,13 +220,13 @@ void JumpBoard::RebuildTransform() {
     }
 }
 
-void JumpBoard::OnColliDetect(ColliDetectArgs &args) {
-    JumpBoardHitContext context;
+void JumpBoard::fn_8010E598(ColliDetectArgs &args) {
+    UnkJumpBoardHitContext_8010E64C context;
 
     context.m_hitList = m_hitList;
     context.m_chara = m_chara;
     context.m_params = &m_params;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_8010F028, &context);
 }
 
 } // namespace JumpBoard
@@ -237,7 +237,7 @@ extern "C" void fn_8010E570(void) {
 
 extern "C" void fn_8010E56C(void) {}
 
-void JumpBoard::JumpBoard::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void JumpBoard::JumpBoard::fn_8010E514(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new JumpBoard(parent, owner);
 }
@@ -250,5 +250,5 @@ static GadgetParamDesc lbl_805266E4[] = {
 };
 
 GadgetClassDesc lbl_80526784 = {
-    "JUMP_BOARD", fn_8010E570, fn_8010E56C, JumpBoard::JumpBoard::Instantiate, 0, 0, 4, 1, 0, 10, lbl_805266E4,
+    "JUMP_BOARD", fn_8010E570, fn_8010E56C, JumpBoard::JumpBoard::fn_8010E514, 0, 0, 4, 1, 0, 10, lbl_805266E4,
 };

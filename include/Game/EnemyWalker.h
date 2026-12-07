@@ -32,7 +32,7 @@ class EnemyWalker : public EnemyWalkerCommon {
     /* How the enemy moves between the points (WaitActMoveType). */
     virtual int vf_0x250() = 0;
     virtual int vf_0x254() = 0;
-    virtual int vfStat_0xB8() = 0;
+    virtual int vf_0xB8() = 0;
 };
 
 #endif

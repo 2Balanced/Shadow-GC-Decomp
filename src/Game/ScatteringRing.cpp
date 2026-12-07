@@ -241,12 +241,12 @@ struct VectorBlock {
 
 /* The state of a thrown ring, which Instantiate fills in and the constructor copies (name and member
  * names inferred). */
-struct ScatterParams {
-    ScatterParams() : rotation(0.0f, 0.0f, 0.0f) {}
+struct UnkScatterParams_8011A9D8 {
+    UnkScatterParams_8011A9D8() : rotation(0.0f, 0.0f, 0.0f) {}
 
     /* The position and velocity go through the vectors' out-of-line assignment (fn_800091D0), the
      * rotation is copied as a block. */
-    ScatterParams &operator=(const ScatterParams &other) {
+    UnkScatterParams_8011A9D8 &operator=(const UnkScatterParams_8011A9D8 &other) {
         fn_800091D0(&position, &other.position);
         fn_800091D0(&velocity, &other.velocity);
         (VectorBlock &)rotation = (const VectorBlock &)other.rotation;
@@ -267,7 +267,7 @@ struct ScatterParams {
     /* 0x30 */ RpClump *clump;
     /* 0x34 */ bool flag; /* passed on with the ring (meaning unknown) */
 };
-SIZE_ASSERT(ScatterParams, 0x38);
+SIZE_ASSERT(UnkScatterParams_8011A9D8, 0x38);
 
 /* What the collision test passes to the hit function (name inferred). */
 struct ScatterHitContext {
@@ -279,36 +279,36 @@ struct ScatterHitContext {
 
 class ScatteringRing : public Task {
   public:
-    ScatteringRing(Task *parent, const ScatterParams &params);
+    ScatteringRing(Task *parent, const UnkScatterParams_8011A9D8 &params);
     virtual ~ScatteringRing();
     virtual void Tick(float dt);
 
     /* Throws request.count rings from request.position (name inferred). */
-    static void Instantiate(UnkScatterRequest_800B7E40 &request, bool flag);
+    static void fn_8011B22C(UnkScatterRequest_800B7E40 &request, bool flag);
 
     /* Method names are inferred. */
-    bool TestHit(ColliDetectArgs &args);
+    bool fn_8011A04C(ColliDetectArgs &args);
     float fn_80119F50(const Vec3f &position);
-    void Draw(RednerDrawArgs &args);
-    void OnCommand(CharCommand &command);
+    void fn_80119E80(RednerDrawArgs &args);
+    void fn_80119E00(CharCommand &command);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5B08;
 
     /* Member names are inferred. */
     /* 0x28 */ boost::shared_ptr<Render> m_render;
     /* 0x30 */ boost::shared_ptr<CharaColliBase> m_collider;
     /* 0x38 */ boost::shared_ptr<Target> m_target;
     /* 0x40 */ boost::shared_ptr<GadgetCharInfo> m_chara;
-    /* 0x48 */ ScatterParams m_params;
+    /* 0x48 */ UnkScatterParams_8011A9D8 m_params;
     /* 0x80 */ float m_timer; /* the longest time left */
     /* 0x84 */ RingFlags m_status; /* bit 0: landed, bit 1: blinking, bit 2: hidden this frame */
 };
 SIZE_ASSERT(ScatteringRing, 0x88);
 
-const char *ScatteringRing::s_taskName = "ScatteringRing";
+const char *ScatteringRing::lbl_805E5B08 = "ScatteringRing";
 
-void ScatteringRing::Instantiate(UnkScatterRequest_800B7E40 &request, bool flag) {
-    ScatterParams params;
+void ScatteringRing::fn_8011B22C(UnkScatterRequest_800B7E40 &request, bool flag) {
+    UnkScatterParams_8011A9D8 params;
     Mtx34f matrix;
     Vec3f velocity;
     Vec3f direction(0.0f, 5.109375f, 1.15625f);
@@ -342,7 +342,7 @@ void ScatteringRing::Instantiate(UnkScatterRequest_800B7E40 &request, bool flag)
 
 /* Gives the character the ring unless the ring was already taken in this test (name
  * inferred). */
-static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+static void fn_8011B184(boost::shared_ptr<CharInfo> hit, void *user) {
     if (hit->vf_0x1C()) {
         ScatterHitContext *context = static_cast<ScatterHitContext *>(user);
         if (context != 0 && !context->m_hit) {
@@ -355,16 +355,16 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
     }
 }
 
-ScatteringRing::ScatteringRing(Task *parent, const ScatterParams &params) : Task(parent) {
-    m_name = s_taskName;
+ScatteringRing::ScatteringRing(Task *parent, const UnkScatterParams_8011A9D8 &params) : Task(parent) {
+    m_name = lbl_805E5B08;
     m_params = params;
     m_chara = fn_8015CD90(0x26, 4);
     m_chara->m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&ScatteringRing::OnCommand, this, _1)));
+                    boost::bind(&ScatteringRing::fn_80119E00, this, _1)));
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "ScatteringRing");
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ScatteringRing::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ScatteringRing::fn_80119E80, this, _1));
     m_collider = fn_800C7EA8(fn_80021B08(), &m_params.position, 0x40000, 10, 0, lbl_805EE698,
                              &lbl_805E07A0, 5.0f);
     m_target = fn_801E7128(m_chara, 0x180);
@@ -386,7 +386,7 @@ void ScatteringRing::Tick(float dt) {
             ColliDetectArgs args;
             args.m_contacts = contacts;
             args.m_index = 0;
-            if (TestHit(args)) {
+            if (fn_8011A04C(args)) {
                 fn_801D5300(fn_80053164());
                 fn_8015D794(&m_params.position, 0x8A);
                 m_flags |= 1;
@@ -432,18 +432,18 @@ void ScatteringRing::Tick(float dt) {
     }
     m_params.rotation.y += fn_8000AB90(1.5f);
     if (m_collider.get() != 0) {
-        m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_params.position));
+        m_collider->vf_0x3C(reinterpret_cast<CharInfo *>(&m_params.position));
     }
     if (m_target.get() != 0) {
         m_target->fn_800CCE38(&m_params.position);
     }
 }
 
-bool ScatteringRing::TestHit(ColliDetectArgs &args) {
+bool ScatteringRing::fn_8011A04C(ColliDetectArgs &args) {
     ScatterHitContext context;
 
     context.m_flag = m_params.flag;
-    fn_8015B004(args, HitCharacter, &context);
+    fn_8015B004(args, fn_8011B184, &context);
     return context.m_hit;
 }
 
@@ -472,7 +472,7 @@ float ScatteringRing::fn_80119F50(const Vec3f &position) {
     return 0.0f;
 }
 
-void ScatteringRing::Draw(RednerDrawArgs &args) {
+void ScatteringRing::fn_80119E80(RednerDrawArgs &args) {
     if (!m_status.Test(2)) {
         RwSphere sphere;
         sphere.radius = 5.0f;
@@ -494,7 +494,7 @@ void ScatteringRing::Draw(RednerDrawArgs &args) {
     }
 }
 
-void ScatteringRing::OnCommand(CharCommand &command) {
+void ScatteringRing::fn_80119E00(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14: { /* VacuumCommand */
         Vec3f rotation(m_params.rotation.x, m_params.rotation.y, m_params.rotation.z);

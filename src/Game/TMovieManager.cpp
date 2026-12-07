@@ -213,7 +213,7 @@ class TMovieManager : public Task {
 
     void fn_800367A8(UnkMovieFrame_80402DEC *frame);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3718;
 
     /* 0x28 */ RwRaster *m_rasters[2];
     /* 0x30 */ RwIm2DVertex m_vertices[4];
@@ -225,11 +225,11 @@ class TMovieManager : public Task {
 };
 SIZE_ASSERT(TMovieManager, 0x130);
 
-const char *TMovieManager::s_taskName = "TMovieManager";
+const char *TMovieManager::lbl_805E3718 = "TMovieManager";
 
 // lbl_805EE0A8: raster
 static RwRaster *lbl_805EE0A8;
-static Task *s_parent;
+static Task *lbl_805EE0AC;
 TMovieManager *lbl_805EE0B0;
 // lbl_805EE0B4: movie type
 static s32 lbl_805EE0B4;
@@ -248,7 +248,7 @@ extern UnkFileSystem_800371D8 *lbl_805EDFC4;
 
 inline TMovieManager::TMovieManager(Task *parent, MovieEndCallback callback, void *arg)
     : Task(parent), m_endOnStop(true) {
-    m_name = s_taskName;
+    m_name = lbl_805E3718;
     lbl_805EE0B0 = this;
     lbl_805EE0A8 = 0;
     memset(m_rasters, 0, sizeof(m_rasters));
@@ -280,7 +280,7 @@ inline bool InitPlayer(Task *parent, int pal) {
     config->field_0x8 = 1;
     config->field_0xC = 0;
     mwPlyInitSfdFx(config);
-    s_parent = parent;
+    lbl_805EE0AC = parent;
     lbl_805EE0B0 = 0;
     lbl_80571188.field_0x114 = 0;
     lbl_805EE0B8 = 1;
@@ -335,9 +335,9 @@ extern "C" bool fn_80036E78(const char *fileName, int type, MovieEndCallback cal
     if (lbl_805EE0B8 == 1) {
         fn_8003723C();
         if (fn_80305BE8()) {
-            InitPlayer(s_parent, 1);
+            InitPlayer(lbl_805EE0AC, 1);
         } else {
-            InitPlayer(s_parent, 0);
+            InitPlayer(lbl_805EE0AC, 0);
         }
     }
     if (fn_80342388() == 0) {
@@ -374,7 +374,7 @@ extern "C" bool fn_80036E78(const char *fileName, int type, MovieEndCallback cal
         lbl_80571188.field_0x114 = 0;
     }
     fn_80407484(handle, lbl_80571188.m_fileName);
-    new TMovieManager(s_parent, callback, arg);
+    new TMovieManager(lbl_805EE0AC, callback, arg);
     return true;
 }
 

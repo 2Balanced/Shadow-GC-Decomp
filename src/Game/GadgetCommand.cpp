@@ -58,7 +58,7 @@ namespace GadgetCommand {
 class GadgetCommand : public CharCommand {
   public:
     virtual ~GadgetCommand();
-    virtual const char *GetName();
+    virtual const char *vf_0x14();
 };
 SIZE_ASSERT(GadgetCommand, 0x14);
 
@@ -86,7 +86,7 @@ inline s32 fn_802380AC(CharInfo *info) {
 
 namespace GadgetCommand {
 
-const char *GadgetCommand::GetName() {
+const char *GadgetCommand::vf_0x14() {
     u16 type = *reinterpret_cast<u16 *>(field_0x4);
     for (int i = 0; i < 4; i++) {
         if (type == lbl_804C2634[i].type) {

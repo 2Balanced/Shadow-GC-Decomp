@@ -31,10 +31,10 @@ void fn_8017430C(UnkEventHolder_801723E0 *holder, int event);
 void fn_801742E0(UnkEventHolder_801723E0 *holder);
 }
 
-const char *TPjsEventFolder::s_taskName = "TPjsEventFolder";
+const char *TPjsEventFolder::lbl_805E6860 = "TPjsEventFolder";
 
 TPjsEventFolder::TPjsEventFolder(Task *parent) : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E6860;
 }
 
 TPjsEventFolder::~TPjsEventFolder() {}

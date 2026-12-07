@@ -35,26 +35,26 @@ using SonicteamUSA::System::Camera::CameraMode;
 using SonicteamUSA::System::Camera::CameraTargetInfo;
 
 PJSCameraFactory::PJSCameraFactory() {
-    AddMode(-1, "Null", 0, 0);
-    AddMode(0, "Command", 0, 0);
-    AddMode(1, "Free", PJSCamera::CameraModeFree::Create, 0);
-    AddMode(2, "TestPlayer", PJSCamera::CameraModeTestPlayer::Create, 0);
-    AddMode(3, "TestPlayerNoRot", PJSCamera::CameraModeTestPlayerNoRot::Create, 0);
-    AddMode(5, "SetEditor", PJSCamera::CameraModeSetEditor::Create, 0);
-    AddMode(6, "SetCamEdit", PJSCamera::CameraModeSetCamEdit::Create, 0);
-    AddMode(7, "FixEye", PJSCamera::CameraModeFixEye::Create, 2);
-    AddMode(8, "FixLook", PJSCamera::CameraModeFixLook::Create, 0);
-    AddMode(10, "General", PJSCamera::CameraModeGeneral::Create, 0);
-    AddMode(11, "LookFront", PJSCamera::CameraModeLookFront::Create, 0);
-    AddMode(12, "FixEye2", PJSCamera::CameraModeFixEye2::Create, 3);
-    AddMode(13, "FixLook2", PJSCamera::CameraModeFixLook2::Create, 1);
-    AddMode(14, "FixLookChar", PJSCamera::CameraModeFixLookChar::Create, 0);
+    fn_8000B904(-1, "Null", 0, 0);
+    fn_8000B904(0, "Command", 0, 0);
+    fn_8000B904(1, "Free", PJSCamera::CameraModeFree::fn_801C188C, 0);
+    fn_8000B904(2, "TestPlayer", PJSCamera::CameraModeTestPlayer::fn_801C6070, 0);
+    fn_8000B904(3, "TestPlayerNoRot", PJSCamera::CameraModeTestPlayerNoRot::fn_801C64B4, 0);
+    fn_8000B904(5, "SetEditor", PJSCamera::CameraModeSetEditor::fn_801C5D58, 0);
+    fn_8000B904(6, "SetCamEdit", PJSCamera::CameraModeSetCamEdit::fn_801C55DC, 0);
+    fn_8000B904(7, "FixEye", PJSCamera::CameraModeFixEye::fn_801C0AE8, 2);
+    fn_8000B904(8, "FixLook", PJSCamera::CameraModeFixLook::fn_801C0FE8, 0);
+    fn_8000B904(10, "General", PJSCamera::CameraModeGeneral::fn_801C200C, 0);
+    fn_8000B904(11, "LookFront", PJSCamera::CameraModeLookFront::fn_801C4D68, 0);
+    fn_8000B904(12, "FixEye2", PJSCamera::CameraModeFixEye2::fn_801C0CA4, 3);
+    fn_8000B904(13, "FixLook2", PJSCamera::CameraModeFixLook2::fn_801C1330, 1);
+    fn_8000B904(14, "FixLookChar", PJSCamera::CameraModeFixLookChar::fn_801FA718, 0);
     fn_8000B76C(-1, "Void", 0);
     fn_8000B76C(0, "None", 0);
-    fn_8000B76C(1, "LinerWorld", PJSCamera::AdjustLinerWorld::Create);
-    fn_8000B76C(2, "LinerLocal", PJSCamera::AdjustLinerLocal::Create);
-    fn_8000B76C(3, "OnlyAov", PJSCamera::AdjustOnlyAov::Create);
-    fn_8000B76C(4, "CosRot", PJSCamera::AdjustCosRot::Create);
+    fn_8000B76C(1, "LinerWorld", PJSCamera::AdjustLinerWorld::fn_801CFB30);
+    fn_8000B76C(2, "LinerLocal", PJSCamera::AdjustLinerLocal::fn_801CF758);
+    fn_8000B76C(3, "OnlyAov", PJSCamera::AdjustOnlyAov::fn_801CFCD4);
+    fn_8000B76C(4, "CosRot", PJSCamera::AdjustCosRot::fn_80358BD0);
 }
 
 PJSCameraFactory::~PJSCameraFactory() {}

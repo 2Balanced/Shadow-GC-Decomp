@@ -14,7 +14,7 @@
 #include "boost/weak_ptr.hpp"
 #include "size_assert.h"
 
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::UnkWeaponEffect_80063428;
 using Weapon::UnkWeaponEffectSet_80063428;
 using Weapon::UnkWeaponModel_80063428;
@@ -26,7 +26,7 @@ void fn_803A953C(const char *format, ...);
 void fn_8006B50C(int id, int arg1);
 /* The bullet types' records (behaviour inferred; see WeaponLaserRifle.cpp): fires bullet type type
  * with info, and runs its set-up and clean-up. */
-void fn_80051C34(int type, const ShotInfo &info);
+void fn_80051C34(int type, const UnkShotInfo_80051D10 &info);
 void fn_80051C80(int type);
 void fn_80051CC8(int type);
 /* Enables weapon type type (Game/WeaponTable.cpp). */
@@ -44,7 +44,7 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "EggGun";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804EB488[] = {
     {-1, 0x2328, 0x32, -1, 0, 0},
     {0x233C, -1, 0x33, -1, 0, 0},
 };
@@ -53,7 +53,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F64C0[] = {0x2329, 0x2332};
 
 // lbl_804EB4B8: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804EB4B8 = {s_effects, 2, lbl_805F64C0, 2};
+static const UnkWeaponEffectSet_80063428 lbl_804EB4B8 = {lbl_804EB488, 2, lbl_805F64C0, 2};
 
 // lbl_804EB4C8: item effects
 static const UnkWeaponEffect_80063428 lbl_804EB4C8[] = {
@@ -75,16 +75,16 @@ class EggGun : public WeaponGunBase {
         m_model = new UnkWeaponModel_80063428(owner, &lbl_804EB4B8);
     }
     virtual ~EggGun();
-    virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
-    virtual void Tick(float dt);
-    virtual float Fire(const Vec3f *aim);
-    virtual float FireAt(const Vec3f *aim, const Vec3f *target);
+    virtual void vf_0x0C(const Vec3f *position, const Vec3f *rotation);
+    virtual void vf_0x10(float dt);
+    virtual float vf_0x30(const Vec3f *aim);
+    virtual float vf_0x34(const Vec3f *aim, const Vec3f *target);
 
     /* Plays the firing sound and effects. */
-    void PlayFireEffect();
+    void fn_801F3FDC();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_801F3F58(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_801F3F18();
 };
 SIZE_ASSERT(EggGun, 0x3C);
 
@@ -102,31 +102,31 @@ EggGun::~EggGun() {
     delete m_model;
 }
 
-void EggGun::SetTransform(const Vec3f *position, const Vec3f *rotation) {
-    WeaponBase::SetTransform(position, rotation);
+void EggGun::vf_0x0C(const Vec3f *position, const Vec3f *rotation) {
+    WeaponBase::vf_0x0C(position, rotation);
     m_model->fn_800632E8(position, rotation);
 }
 
-void EggGun::Tick(float dt) {
-    WeaponGunBase::Tick(dt);
+void EggGun::vf_0x10(float dt) {
+    WeaponGunBase::vf_0x10(dt);
     m_model->fn_800632A0(dt);
 }
 
-float EggGun::Fire(const Vec3f *aim) {
+float EggGun::vf_0x30(const Vec3f *aim) {
     fn_80051C34(7, fn_80069424(this, m_model->fn_80063234(0), aim));
-    PlayFireEffect();
+    fn_801F3FDC();
     fn_8005EB94(1);
     return -1.0f;
 }
 
-float EggGun::FireAt(const Vec3f *aim, const Vec3f *target) {
+float EggGun::vf_0x34(const Vec3f *aim, const Vec3f *target) {
     fn_80051C34(7, fn_80069298(this, m_model->fn_80063234(0), aim, target));
-    PlayFireEffect();
+    fn_801F3FDC();
     fn_8005EB94(1);
     return -1.0f;
 }
 
-void EggGun::PlayFireEffect() {
+void EggGun::fn_801F3FDC() {
     m_model->fn_80063258(1);
     const Mtx34f *muzzle = m_model->fn_80063234(0);
     Vec3f position;
@@ -138,16 +138,16 @@ void EggGun::PlayFireEffect() {
 
 } // namespace Weapon
 
-Weapon::WeaponBase *Weapon::EggGun::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *Weapon::EggGun::fn_801F3F58(const boost::weak_ptr<CharInfo> &owner) {
     return new EggGun(owner);
 }
 
-Weapon::Item *Weapon::EggGun::CreateItem() {
+Weapon::Item *Weapon::EggGun::fn_801F3F18() {
     return new Item(&lbl_804EB4F8);
 }
 
 /* The type's load and release hooks (names inferred). */
-static void Initialize() {
+static void fn_801F3EC0() {
     fn_803A953C("%s::Initialize\n", s_taskName);
     fn_8006B50C(0x32, 0);
     fn_8006B50C(0x33, 0);
@@ -155,16 +155,16 @@ static void Initialize() {
     fn_8005B760(7);
 }
 
-static void Finalize() {
+static void fn_801F3E88() {
     fn_803A953C("%s::Finalize\n", s_taskName);
     fn_80051C80(7);
 }
 
 UnkWeaponTaskInfo lbl_80541E58 = {
-    s_taskName, Initialize, Finalize, 0, 0, 0x80, 0x00CE0400, 0, 0,
+    s_taskName, fn_801F3EC0, fn_801F3E88, 0, 0, 0x80, 0x00CE0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_80541E7C = {
-    s_taskName, Weapon::EggGun::Instantiate, Weapon::EggGun::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, Weapon::EggGun::fn_801F3F58, Weapon::EggGun::fn_801F3F18, 0, Span(1.0f), Span(5.0f),
     0x14, 1, 0x2004, 1.0f, 0.2f, 0,
 };

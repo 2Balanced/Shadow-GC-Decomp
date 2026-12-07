@@ -6,7 +6,7 @@
  * (deferred inlining emits functions last-defined first); the MSL vector, tree and string template
  * members the game emits after the unit's code come from <vector_impl>, <map_impl> and <string>
  * (MSL_STRING_REPLACE). The unit also emits the game's copies of CMemoryAlloc::Alloc and Free, of the
- * RCPtr members for CScene, CNode, CTexList and unsigned char, of CProject's constructor and of the
+ * RCPtr members for CScene, CNode, CTexList and unsigned char, of UnkCProject_8003E808's constructor and of the
  * string copy constructor, assign, replace and compare.
  *
  * Matching and linked (wave 55, agent X1): every function matches and the DOL hash holds.
@@ -32,8 +32,8 @@
  *   arguments is never expanded: destroy is an explicit specialization whose body is
  *   `MotionDone_((p->~Motion(), 0));`. An identity inline around p instead (`Self_(p)->~Motion()`)
  *   expands the destructor and calls the identity function out of line.)
- * - (Matched in wave 53, agent X1: list<SReorder>::erase calls operator-> and alloc() out of line
- *   and expands destroy (CSD_REORDER_TRIVIAL_DESTROY's value allocator specialization for SReorder
+ * - (Matched in wave 53, agent X1: list<UnkSReorder_8003E874>::erase calls operator-> and alloc() out of line
+ *   and expands destroy (CSD_REORDER_TRIVIAL_DESTROY's value allocator specialization for UnkSReorder_8003E874
  *   in Game/CsdProject.h, with MSL_LIST_ERASE_ARROW); basic_string's copy constructor passes
  *   get_allocator() to a three-argument __init expanded inline, whose tag temporary is then made
  *   after the allocator's, giving retail's slots.)
@@ -75,7 +75,7 @@
 #include <functional>
 #include <string.h>
 #include "Game/CsdScene.h"
-/* (Makes list<RCPtr<CScene> > before CProject's declarations make list<SReorder>: the game emits
+/* (Makes list<RCPtr<CScene> > before UnkCProject_8003E808's declarations make list<UnkSReorder_8003E874>: the game emits
  * the scene list's members first.) */
 typedef char UnkSceneListSize[sizeof(std::list<Chao::CSD::RCPtr<Chao::CSD::CScene> >)];
 #include "Game/CsdProject.h"
@@ -96,7 +96,7 @@ template <> inline void std::allocator<TPjsSceneTour::Motion>::destroy(TPjsScene
 
 using Chao::CSD::CMemoryAlloc;
 using Chao::CSD::CNode;
-using Chao::CSD::CProject;
+using Chao::CSD::UnkCProject_8003E808;
 using Chao::CSD::CScene;
 using Chao::CSD::CSceneList;
 using Chao::CSD::CTexList;
@@ -125,7 +125,7 @@ class TCsdSystem : public Sonicteam::System::Singleton<TCsdSystem, Sonicteam::Sy
     TCsdSystem();
     virtual ~TCsdSystem();
     virtual void *Allocate(u32 size);
-    virtual void Deallocate(void *p);
+    virtual void vf_0x10(void *p);
 };
 
 extern "C" {
@@ -135,16 +135,16 @@ void *fn_80049B90(u32 size, int heap);
 /* The project file name of name (Game/TCsdSystem.cpp). */
 const char *fn_800423B8(TCsdSystem *system, const char *name, int arg2);
 /* Loads a project's textures from a texture archive file (Game/TCsdSystem.cpp). */
-bool fn_800422A8(CProject *project, const char *file);
+bool fn_800422A8(UnkCProject_8003E808 *project, const char *file);
 /* Projects (Game/csdmProject.cpp): loading from data and from a file, the scene of a name, the
  * scene of a name set to a motion (by name and by index), advancing and drawing. */
-int fn_8036DB70(CProject *project, void *data, u32 size, int arg3);
-int fn_8036E114(CProject *project, const char *file);
-RCPtr<CScene> fn_8036D660(CProject *project, const char *name);
-RCPtr<CScene> fn_8036D7D4(CProject *project, const char *name, const char *motion, int arg4);
-RCPtr<CScene> fn_8036D890(CProject *project, const char *name, s32 motion, int arg4);
-void fn_8036DAD4(CProject *project);
-void fn_8036D94C(CProject *project);
+int fn_8036DB70(UnkCProject_8003E808 *project, void *data, u32 size, int arg3);
+int fn_8036E114(UnkCProject_8003E808 *project, const char *file);
+RCPtr<CScene> fn_8036D660(UnkCProject_8003E808 *project, const char *name);
+RCPtr<CScene> fn_8036D7D4(UnkCProject_8003E808 *project, const char *name, const char *motion, int arg4);
+RCPtr<CScene> fn_8036D890(UnkCProject_8003E808 *project, const char *name, s32 motion, int arg4);
+void fn_8036DAD4(UnkCProject_8003E808 *project);
+void fn_8036D94C(UnkCProject_8003E808 *project);
 /* The scene of list named name (Game/csdmProject.cpp). */
 RCPtr<CScene> fn_8036F470(CSceneList *list, const char *name);
 }
@@ -317,7 +317,7 @@ extern "C" bool fn_8003FB10(TPjsCsd &csd) {
 
 /* The scene (fn_8003FAC4). */
 extern "C" RCPtr<CScene> fn_8003FAC4(const TPjsCsd &csd) {
-    CProject *project = csd.m_project;
+    UnkCProject_8003E808 *project = csd.m_project;
     if (project != 0) {
         return fn_8036D660(project, csd.m_sceneName);
     }
@@ -329,7 +329,7 @@ extern "C" bool fn_8003FA08(TPjsCsd &csd, const char *name) {
     if (csd.m_project != 0) {
         return false;
     }
-    csd.m_project = new CProject;
+    csd.m_project = new UnkCProject_8003E808;
     if (fn_8036E114(csd.m_project, fn_800423B8(fn_8003F8D4(), name, 0)) == 0) {
         fn_8003E490(csd);
         return false;
@@ -344,7 +344,7 @@ extern "C" bool fn_8003F938(TPjsCsd &csd, const char *name, const char *textures
     if (csd.m_project != 0) {
         return false;
     }
-    csd.m_project = new CProject;
+    csd.m_project = new UnkCProject_8003E808;
     if (fn_8036E114(csd.m_project, fn_800423B8(fn_8003F8D4(), name, 0)) == 0) {
         fn_8003E490(csd);
         return false;
@@ -370,7 +370,7 @@ extern "C" bool fn_8003E750(TPjsCsd &csd, void *data, u32 size) {
     if (csd.m_project != 0) {
         return false;
     }
-    csd.m_project = new CProject;
+    csd.m_project = new UnkCProject_8003E808;
     if (fn_8036DB70(csd.m_project, data, size, 0) == 0) {
         fn_8003E490(csd);
         return false;
@@ -456,14 +456,14 @@ extern "C" bool fn_8003DBB0(TPjsSceneTour *tour) {
     return false;
 }
 
-void TPjsSceneTour::Play(const char *motion, int mode) {
+void TPjsSceneTour::fn_8003DA58(const char *motion, int mode) {
     TPjsSceneTourMotion entry;
     entry.m_name = motion;
     entry.m_mode = mode;
     m_queue.push_back(entry);
 }
 
-void TPjsSceneTour::Reset() {
+void TPjsSceneTour::fn_8003D9B0() {
     m_queue.clear();
     CScene *scene = m_scene.Get();
     fn_80366740(scene, fn_80366728(m_scene.Get()));
@@ -471,7 +471,7 @@ void TPjsSceneTour::Reset() {
     m_ended = true;
 }
 
-bool TPjsSceneTour::Update(bool loop) {
+bool TPjsSceneTour::fn_8003D914(bool loop) {
     if (fn_8003D7D8(this)) {
         if (m_queue.empty()) {
             if (loop) {
@@ -563,7 +563,7 @@ extern "C" u8 fn_8003CEF8(UnkCsdSceneSet_8003D5D8 *set, UnkCsdHandle_80042DF0 li
     u8 ok = true;
     for (i = 0; i < count; i++) {
         TPjsSceneTour *tour = new TPjsSceneTour(fn_8036F470(list.Get(), names[i]));
-        if (tour->GetScene() != lbl_805EE118) {
+        if (tour->fn_8003CBEC() != lbl_805EE118) {
             ok = ok & fn_8003D080(set, tour, names[i]);
         } else {
             ok = false;
@@ -584,7 +584,7 @@ extern "C" TPjsSceneTour *fn_8003CEAC(UnkCsdSceneSet_8003D5D8 *set, const char *
 /* Rewinds every scene (fn_8003CE5C). */
 extern "C" void fn_8003CE5C(UnkCsdSceneSet_8003D5D8 *set) {
     for (UnkCsdSceneSetEntry *it = set->m_entries.begin(); it != set->m_entries.end(); ++it) {
-        it->m_tour->Reset();
+        it->m_tour->fn_8003D9B0();
     }
 }
 
@@ -592,7 +592,7 @@ extern "C" void fn_8003CE5C(UnkCsdSceneSet_8003D5D8 *set) {
 extern "C" bool fn_8003CDF4(UnkCsdSceneSet_8003D5D8 *set) {
     int busy = 0;
     for (UnkCsdSceneSetEntry *it = set->m_entries.begin(); it != set->m_entries.end(); ++it) {
-        busy += it->m_tour->Update(true);
+        busy += it->m_tour->fn_8003D914(true);
     }
     return busy != 0;
 }
@@ -601,7 +601,7 @@ extern "C" bool fn_8003CDF4(UnkCsdSceneSet_8003D5D8 *set) {
 extern "C" bool fn_8003C92C(UnkCsdSceneSet_8003D5D8 *set, const RCPtr<CTexList> &texList) {
     for (UnkCsdSceneSetEntry *it = set->m_entries.begin(); it != set->m_entries.end(); ++it) {
         if (it->m_visible) {
-            ((UnkCsdSceneView *)it->m_tour->GetScene().Get())->SetTexList(&texList);
+            ((UnkCsdSceneView *)it->m_tour->fn_8003CBEC().Get())->SetTexList(&texList);
         }
     }
     return true;

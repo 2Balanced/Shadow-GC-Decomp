@@ -126,11 +126,11 @@ Movie::~Movie() {
     }
 }
 
-void Movie::Update(Context *context) {
+void Movie::fn_80343730(Context *context) {
     fn_80343568(context);
 }
 
-void Movie::Draw(const Context *context) {
+void Movie::fn_8034369C(const Context *context) {
     s32 layout = context->m_layout;
     fn_801E7410 *position = &lbl_8055EDF8[layout];
     if (lbl_805EE0B0 != 0) {

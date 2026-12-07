@@ -15,7 +15,7 @@ class Render;
 struct RednerDrawArgs;
 namespace Chao {
 namespace CSD {
-class CProject;
+class UnkCProject_8003E808;
 } // namespace CSD
 } // namespace Chao
 struct UnkFlashbackEntry_803546C0;
@@ -26,10 +26,10 @@ class IAction {
   public:
     /* Runs once per frame (name inferred; Game/StageInitalizeTask.cpp emits the out-of-line copy,
      * 0x8017458C, which the actions' vtables use). */
-    virtual void Execute() {}
+    virtual void vf_0x08() {}
     /* Whether the action has finished (name inferred; Game/ShootingGameManager.cpp emits the copy
      * at 0x8013D37C). */
-    virtual bool IsDone() {
+    virtual bool vf_0x0C() {
         return false;
     }
 };
@@ -57,7 +57,7 @@ class InitAction : public IAction {
   public:
     InitAction();
     ~InitAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 };
 SIZE_ASSERT(InitAction, 0x4);
 /* Game/PlayAction.cpp. */
@@ -65,7 +65,7 @@ class PlayAction : public IAction {
   public:
     PlayAction();
     ~PlayAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 };
 SIZE_ASSERT(PlayAction, 0x4);
 /* Game/EventAction.cpp. */
@@ -73,7 +73,7 @@ class EventAction : public IAction {
   public:
     EventAction();
     ~EventAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ u8 m_hudVisible; /* the game state's flag before the event (meaning inferred) */
 };
@@ -83,10 +83,10 @@ class GoalAction : public IAction {
   public:
     GoalAction();
     ~GoalAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* Starts the goal: fades to white and finds the mission cleared (name inferred). */
-    void Begin();
+    void fn_802050A0();
     /* Records the result in the save data (name inferred). */
     void fn_80204D00();
 
@@ -104,7 +104,7 @@ class PauseAction : public IAction {
   public:
     PauseAction();
     ~PauseAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 };
 SIZE_ASSERT(PauseAction, 0x4);
 /* Game/RestartAction.cpp. */
@@ -112,8 +112,8 @@ class RestartAction : public IAction {
   public:
     RestartAction();
     ~RestartAction();
-    virtual void Execute();
-    virtual bool IsDone();
+    virtual void vf_0x08();
+    virtual bool vf_0x0C();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ s32 m_timer; /* frames left (meaning inferred) */
@@ -124,8 +124,8 @@ class ContinueAction : public IAction {
   public:
     ContinueAction();
     ~ContinueAction();
-    virtual void Execute();
-    virtual bool IsDone();
+    virtual void vf_0x08();
+    virtual bool vf_0x0C();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ s32 m_timer; /* frames left (meaning inferred) */
@@ -136,7 +136,7 @@ class DeadAction : public IAction {
   public:
     DeadAction();
     ~DeadAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ s32 m_timer; /* frames left (meaning inferred) */
@@ -147,7 +147,7 @@ class SaveAction : public IAction {
   public:
     SaveAction();
     ~SaveAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ Task *m_task; /* a SaveCycle::CycleTask */
     /* 0x8 */ s32 m_state;
@@ -159,7 +159,7 @@ class TryAgainAction : public IAction {
   public:
     TryAgainAction();
     ~TryAgainAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ u8 m_retry; /* the selected answer: 1 try again, 0 quit */
@@ -172,13 +172,13 @@ class ShowAction : public IAction {
   public:
     ShowAction();
     ~ShowAction();
-    virtual void Execute();
-    void Draw(RednerDrawArgs &args);
-    void PlayVoice(int player);
+    virtual void vf_0x08();
+    void fn_8034893C(RednerDrawArgs &args);
+    void fn_8034888C(int player);
 
     /* 0x04 */ s32 m_state;
     /* 0x08 */ boost::shared_ptr<Render> m_render;
-    /* 0x10 */ Chao::CSD::CProject *m_project;
+    /* 0x10 */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x14 */ u8 m_playing; /* the current scene is playing */
 };
 SIZE_ASSERT(ShowAction, 0x18);
@@ -190,7 +190,7 @@ class FlashbackAction : public IAction {
   public:
     FlashbackAction();
     ~FlashbackAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ UnkFlashbackEntry_803546C0 *m_entry; /* the flashback being played */
@@ -201,14 +201,14 @@ class Result2PAction : public IAction {
   public:
     Result2PAction();
     ~Result2PAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* Draws the CSD project (the Render's draw callback). */
-    void Draw(RednerDrawArgs &args);
+    void fn_803508C0(RednerDrawArgs &args);
 
     /* 0x04 */ s32 m_timer;
     /* 0x08 */ u8 m_savedD1; /* the game state's byte 0xD1 before the result (meaning unknown) */
-    /* 0x0C */ Chao::CSD::CProject *m_project;
+    /* 0x0C */ Chao::CSD::UnkCProject_8003E808 *m_project;
     /* 0x10 */ boost::shared_ptr<Render> m_render;
     /* 0x18 */ float m_wait;
     /* 0x1C */ void *m_texData; /* the loaded texture archive */
@@ -226,7 +226,7 @@ class TimeupAction : public IAction {
   public:
     TimeupAction();
     ~TimeupAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ s32 m_state;
     /* 0x8 */ s32 m_timer; /* frames left (meaning inferred) */
@@ -237,7 +237,7 @@ class EndAction : public IAction {
   public:
     EndAction();
     ~EndAction();
-    virtual void Execute();
+    virtual void vf_0x08();
 
     /* 0x4 */ u8 m_held;   /* the end was held up at least once (meaning inferred) */
     /* 0x8 */ s32 m_timer; /* frames left (meaning inferred) */
@@ -252,8 +252,8 @@ SIZE_ASSERT(EndAction, 0xC);
 /* The stage action manager (class name unknown; Game/StageActionManager.cpp): fn_80074470 returns
  * the game's one. A small state machine that replaces the current action whenever the state
  * changes. */
-struct StageActionManager {
-    StageActionManager();
+struct UnkStageActionManager_800744DC {
+    UnkStageActionManager_800744DC();
 
     /* Sets how the stage ended (name and meaning inferred). */
     void fn_802E477C(int result) {
@@ -271,12 +271,12 @@ struct StageActionManager {
     /* 0x15 */ u8 field_0x15[2];
     /* 0x17 */ u8 m_holds[17]; /* per state: keep the state after it ran (name inferred) */
 };
-SIZE_ASSERT(StageActionManager, 0x28);
+SIZE_ASSERT(UnkStageActionManager_800744DC, 0x28);
 
 extern "C" {
-StageActionManager *fn_80074470(void);
+UnkStageActionManager_800744DC *fn_80074470(void);
 /* Requests a state (see Game/StageActionManager.cpp). */
-void fn_80175EEC(StageActionManager *manager, int state, bool force);
+void fn_80175EEC(UnkStageActionManager_800744DC *manager, int state, bool force);
 }
 
 #endif

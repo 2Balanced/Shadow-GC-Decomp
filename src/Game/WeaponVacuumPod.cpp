@@ -78,23 +78,23 @@ class VacuumPod : public WeaponVacuumBase {
   public:
     VacuumPod(const boost::weak_ptr<CharInfo> &owner, const UnkWeaponEffectSet_80063428 *effects);
     virtual ~VacuumPod();
-    virtual void Tick(float dt);
-    virtual void Show();
-    virtual void Hide();
-    virtual void StartVacuum();
-    virtual void StopVacuum();
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
     virtual void vf_0x3C(int count);
-    virtual void LetGo(const Vec3f &velocity);
-    virtual const Mtx34f *GetMuzzle();
+    virtual void vf_0x40(const Vec3f &velocity);
+    virtual const Mtx34f *vf_0x44();
 
     /* Starts and stops the effect shown while pulling (names inferred). */
-    void StartEffect();
-    void StopEffect();
+    void fn_80225EF8();
+    void fn_80225E8C();
     /* Plays the release animation, effect and sound (name inferred). */
     void fn_80225E14();
 
-    static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
-    static Item *CreateItem();
+    static WeaponBase *fn_80225CE4(const boost::weak_ptr<CharInfo> &owner);
+    static Item *fn_80225CA4();
 
     /* 0x58 */ bool m_hidden;
     /* 0x5C */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
@@ -125,7 +125,7 @@ static const UnkWeaponEffectSub_80063428 lbl_804F14B0[] = {
     {0x6F, 0, 0},
 };
 
-static const UnkWeaponEffect_80063428 s_effects[] = {
+static const UnkWeaponEffect_80063428 lbl_804F14D4[] = {
     {-1, 0x2328, 0x1F, 0x60, lbl_804F148C, 3},
     {0x251C, -1, 0x20, 0x61, lbl_804F14B0, 3},
     {0x26AC, -1, 0x22, -1, 0, 0},
@@ -136,7 +136,7 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
 static const u32 lbl_805F6E98[] = {0x2329};
 
 // lbl_804F1534: effect set
-static const UnkWeaponEffectSet_80063428 lbl_804F1534 = {s_effects, 4, lbl_805F6E98, 1};
+static const UnkWeaponEffectSet_80063428 lbl_804F1534 = {lbl_804F14D4, 4, lbl_805F6E98, 1};
 
 // lbl_804F1544: item effects
 static const UnkWeaponEffect_80063428 lbl_804F1544[] = {
@@ -164,7 +164,7 @@ inline Vec3f Scale(const Vec3f &vector, float scale) {
 }
 
 /* How far the weapon looks for targets (name inferred). */
-static float s_range = Span(200.0f);
+static float lbl_805EFDF8 = Span(200.0f);
 
 VacuumPod::VacuumPod(const boost::weak_ptr<CharInfo> &owner, const UnkWeaponEffectSet_80063428 *effects)
     : WeaponVacuumBase(owner, 0x18) {
@@ -183,14 +183,14 @@ VacuumPod::~VacuumPod() {
     m_sound.fn_801D455C();
 }
 
-void VacuumPod::Tick(float dt) {
-    WeaponVacuumBase::Tick(dt);
+void VacuumPod::vf_0x10(float dt) {
+    WeaponVacuumBase::vf_0x10(dt);
     AssignVector(m_position, fn_8040FB08(m_model->fn_80063234(0)));
     if (m_timer > 0.0f) {
         m_timer = fn_80070494(m_timer - dt, 0.0f);
     }
     if (fn_80014E34(&m_flags.m_bits, 0) && !fn_80239E5C() && m_timer <= 0.0f) {
-        boost::weak_ptr<Target> target = FindTarget(s_range);
+        boost::weak_ptr<Target> target = fn_80239604(lbl_805EFDF8);
         if (!target.expired()) {
             boost::shared_ptr<Target> locked = target.lock();
             boost::shared_ptr<CharInfo> info = locked->m_owner.lock();
@@ -207,19 +207,19 @@ void VacuumPod::Tick(float dt) {
                                     muzzle, &(const Vec3f &)Vec3f(0.0f, 0.0f, 1.0f)));
                     float distance = fn_8040CF50(&along);
                     if (distance < 4.0f) {
-                        info->PushCommand(new DamageCommand(fn_80016284(fn_8040CEE8(offset)), 4, 1.0f));
+                        info->vf_0x10(new DamageCommand(fn_80016284(fn_8040CEE8(offset)), 4, 1.0f));
                     } else {
-                        float strength = 1.0f - distance / s_range;
+                        float strength = 1.0f - distance / lbl_805EFDF8;
                         strength = fn_80070460(strength, 0.0f, 1.0f);
                         strength = 500.0f * strength + 800.0f;
-                        info->PushCommand(new AccelerateCommand(Scale(fn_8040CEE8(offset), strength), 4));
+                        info->vf_0x10(new AccelerateCommand(Scale(fn_8040CEE8(offset), strength), 4));
                     }
                 } else {
                     boost::shared_ptr<WeaponVacuumBase> self =
                         boost::static_pointer_cast<WeaponVacuumBase>(m_self.lock());
                     /* Written as a conditional: "!test" or "test == 0" give other registers. */
                     int arg = fn_80014E34(&m_flags.m_bits, 2) ? 0 : 1;
-                    info->PushCommand(new VacuumCommand(locked, self, arg));
+                    info->vf_0x10(new VacuumCommand(locked, self, arg));
                     m_timer = 0.0625f;
                 }
             }
@@ -234,32 +234,32 @@ void VacuumPod::Tick(float dt) {
     }
 }
 
-void VacuumPod::Show() {
+void VacuumPod::vf_0x14() {
     if (m_model) {
         m_model->fn_80063130();
     }
     m_hidden = false;
 }
 
-void VacuumPod::Hide() {
+void VacuumPod::vf_0x18() {
     if (m_model) {
         m_model->fn_80063154();
     }
     m_hidden = true;
 }
 
-void VacuumPod::StartVacuum() {
-    WeaponVacuumBase::StartVacuum();
-    StartEffect();
+void VacuumPod::vf_0x30() {
+    WeaponVacuumBase::vf_0x30();
+    fn_80225EF8();
     m_timer = 0.0f;
     m_model->fn_80063258(2);
     m_sound.fn_801D455C();
     m_sound = ((SoundAtPositionFn)fn_801D3DC8)(0x2024, &m_position, this);
 }
 
-void VacuumPod::StopVacuum() {
-    WeaponVacuumBase::StopVacuum();
-    StopEffect();
+void VacuumPod::vf_0x34() {
+    WeaponVacuumBase::vf_0x34();
+    fn_80225E8C();
     m_model->fn_80063258(0);
     m_sound.fn_801D455C();
 }
@@ -269,23 +269,23 @@ void VacuumPod::vf_0x3C(int count) {
     fn_801D54F4(fn_80053164(), 0x2025, &m_position, 0, 1);
 }
 
-void VacuumPod::LetGo(const Vec3f &velocity) {
-    WeaponVacuumBase::LetGo(velocity);
+void VacuumPod::vf_0x40(const Vec3f &velocity) {
+    WeaponVacuumBase::vf_0x40(velocity);
     fn_80225E14();
 }
 
-const Mtx34f *VacuumPod::GetMuzzle() {
+const Mtx34f *VacuumPod::vf_0x44() {
     return m_model->fn_80063234(0);
 }
 
-void VacuumPod::StartEffect() {
+void VacuumPod::fn_80225EF8() {
     m_effect = fn_8005E468(m_model->fn_80063234(0), 0x13E, m_owner);
     if (m_hidden && !m_effect.expired()) {
         m_effect.lock()->Hide();
     }
 }
 
-void VacuumPod::StopEffect() {
+void VacuumPod::fn_80225E8C() {
     if (!m_effect.expired()) {
         m_effect.lock()->Kill();
         m_effect.reset();
@@ -318,11 +318,11 @@ extern "C" void fn_80225D34(void) {
     fn_803A953C("%s::Finalize\n", s_taskName);
 }
 
-Weapon::WeaponBase *VacuumPod::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
+Weapon::WeaponBase *VacuumPod::fn_80225CE4(const boost::weak_ptr<CharInfo> &owner) {
     return new VacuumPod(owner, &lbl_804F1534);
 }
 
-Weapon::Item *VacuumPod::CreateItem() {
+Weapon::Item *VacuumPod::fn_80225CA4() {
     return new Weapon::Item(&lbl_804F15A4);
 }
 
@@ -332,6 +332,6 @@ UnkWeaponTaskInfo lbl_80546558 = {
 
 /* The last field holds 1.0f (0x3F800000). */
 UnkWeaponTypeInfo lbl_8054657C = {
-    s_taskName, VacuumPod::Instantiate, VacuumPod::CreateItem, 0, Span(1.0f), Span(5.0f),
+    s_taskName, VacuumPod::fn_80225CE4, VacuumPod::fn_80225CA4, 0, Span(1.0f), Span(5.0f),
     0x14, 3, 0x2003, 0.5f, 1.0f, 0x3F800000,
 };

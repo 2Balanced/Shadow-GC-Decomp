@@ -13,7 +13,7 @@ class AirBoltModel : public BirdBase::BirdModelBase {
     virtual ~AirBoltModel();
 
     /* Loads the model's resources (name inferred; AirBolt's task initializer calls it). */
-    static void Load();
+    static void fn_802C96A0();
 };
 SIZE_ASSERT(AirBoltModel, 0x8);
 

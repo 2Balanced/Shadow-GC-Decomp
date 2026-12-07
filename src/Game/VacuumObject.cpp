@@ -93,10 +93,10 @@ class VacuumObject::Impl {
     /* Places the object at position, given in world space (0x802388B8). */
     void SetPosition(const Vec3f &position);
     /* The object's position in world space (0x80238880). */
-    Vec3f GetPosition();
-    void Tick(float dt);
-    bool IsValid();
-    boost::weak_ptr<CharInfo> GetOwner();
+    Vec3f fn_80238880();
+    void fn_80238654(float dt);
+    bool fn_80238600();
+    boost::weak_ptr<CharInfo> fn_8023851C();
 
     /* Stops the spin and sets its acceleration away from the side the object is on (name
      * inferred). */
@@ -163,11 +163,11 @@ void VacuumObject::Impl::SetPosition(const Vec3f &position) {
     ResetSpin();
 }
 
-Vec3f VacuumObject::Impl::GetPosition() {
+Vec3f VacuumObject::Impl::fn_80238880() {
     return fn_8040B67C(&m_matrix, &m_offset);
 }
 
-void VacuumObject::Impl::Tick(float dt) {
+void VacuumObject::Impl::fn_80238654(float dt) {
     bool arrived = false;
     if (!m_owner.expired()) {
         m_spin += fn_8000AB90(m_spinAcceleration * dt);
@@ -205,7 +205,7 @@ void VacuumObject::Impl::Tick(float dt) {
     }
 }
 
-bool VacuumObject::Impl::IsValid() {
+bool VacuumObject::Impl::fn_80238600() {
     if (!m_weapon.expired()) {
         return true;
     }
@@ -215,7 +215,7 @@ bool VacuumObject::Impl::IsValid() {
     return false;
 }
 
-boost::weak_ptr<CharInfo> VacuumObject::Impl::GetOwner() {
+boost::weak_ptr<CharInfo> VacuumObject::Impl::fn_8023851C() {
     if (!m_owner.expired()) {
         return m_owner;
     }
@@ -251,7 +251,7 @@ void VacuumObject::fn_802382E0(const Vec3f &position) {
 }
 
 extern "C" Vec3f fn_802382B0(VacuumObject *object) {
-    return object->m_impl->GetPosition();
+    return object->m_impl->fn_80238880();
 }
 
 /* Sets vector to value (name inferred). */
@@ -271,7 +271,7 @@ extern "C" Vec3f fn_80238248(VacuumObject *object) {
 
 void VacuumObject::Tick(float dt) {
     AssignMatrix(m_impl->m_matrix, fn_80237EE4());
-    m_impl->Tick(dt);
+    m_impl->fn_80238654(dt);
     if (!m_impl->m_effect.expired()) {
         fn_80425E4C(m_impl->m_effect.lock().get(),
                     &(const Vec3f &)fn_802382B0(this));
@@ -282,7 +282,7 @@ void VacuumObject::fn_80238184(const Vec3f &velocity) {}
 
 void VacuumObject::fn_80238180() {}
 
-void VacuumObject::StartEffect(int id) {
+void VacuumObject::fn_802380C4(int id) {
     if (!m_impl->m_effect.expired()) {
         m_impl->m_effect.lock()->Stop();
         m_impl->m_effect.reset();
@@ -290,7 +290,7 @@ void VacuumObject::StartEffect(int id) {
     m_impl->m_effect = fn_801D2BB0(0, id, 0);
 }
 
-u32 *VacuumObject::GetFlags() {
+u32 *VacuumObject::fn_802380B8() {
     return &m_impl->m_flags.m_bits;
 }
 
@@ -300,14 +300,14 @@ int VacuumObject::fn_802380AC() {
 }
 
 bool VacuumObject::fn_80238088() {
-    return m_impl->IsValid();
+    return m_impl->fn_80238600();
 }
 
 extern "C" boost::weak_ptr<CharInfo> fn_80238058(VacuumObject *object) {
-    return object->m_impl->GetOwner();
+    return object->m_impl->fn_8023851C();
 }
 
-boost::weak_ptr<WeaponVacuumBase> &VacuumObject::GetWeapon() {
+boost::weak_ptr<WeaponVacuumBase> &VacuumObject::fn_8023804C() {
     return m_impl->m_weapon;
 }
 
@@ -331,7 +331,7 @@ inline Mtx34f CopyMatrix(const Mtx34f *matrix) {
 
 Mtx34f VacuumObject::CalcMatrix() {
     if (!m_impl->m_weapon.expired()) {
-        return CopyMatrix(m_impl->m_weapon.lock()->GetMuzzle());
+        return CopyMatrix(m_impl->m_weapon.lock()->vf_0x44());
     }
     if (!m_impl->m_owner.expired()) {
         boost::shared_ptr<CharInfo> owner = m_impl->m_owner.lock();
@@ -365,7 +365,7 @@ extern "C" int fn_80237E34(VacuumCommand *command) {
 VacuumObjectTask::VacuumObjectTask(const boost::shared_ptr<VacuumObject> &object)
     : Task(fn_801EB304(fn_8001C4F8(), 0xD)), m_object(object) {
     m_name = "VacuumObject";
-    boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->GetWeapon());
+    boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->fn_8023804C());
     if (!vacuum.expired()) {
         boost::shared_ptr<WeaponVacuumBase> weapon = vacuum.lock();
         switch (m_object->fn_802380AC()) {
@@ -384,7 +384,7 @@ VacuumObjectTask::VacuumObjectTask(const boost::shared_ptr<VacuumObject> &object
 }
 
 VacuumObjectTask::~VacuumObjectTask() {
-    boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->GetWeapon());
+    boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->fn_8023804C());
     if (!vacuum.expired()) {
         boost::shared_ptr<WeaponVacuumBase> weapon = vacuum.lock();
         switch (m_object->fn_802380AC()) {
@@ -410,20 +410,20 @@ void VacuumObjectTask::Tick(float dt) {
     switch (m_object->fn_802380AC()) {
     case 0:
     case 1:
-        if (fn_80014E34(m_object->GetFlags(), 0)) {
+        if (fn_80014E34(m_object->fn_802380B8(), 0)) {
             m_object->fn_80238180();
             m_flags |= 1;
             return;
         }
         break;
     case 2:
-        if (fn_80014E34(m_object->GetFlags(), 0) && !fn_80014E34(m_object->GetFlags(), 2)) {
-            fn_80014E1C(m_object->GetFlags(), 2);
+        if (fn_80014E34(m_object->fn_802380B8(), 0) && !fn_80014E34(m_object->fn_802380B8(), 2)) {
+            fn_80014E1C(m_object->fn_802380B8(), 2);
             Vec3f position;
             fn_800091EC(&position, &(const Vec3f &)fn_802382B0(m_object.get()));
             fn_801D54F4(fn_80053164(), 0x2026, &position, 0, 1);
         }
-        if (fn_80014E34(m_object->GetFlags(), 1)) {
+        if (fn_80014E34(m_object->fn_802380B8(), 1)) {
             m_flags |= 1;
             return;
         }

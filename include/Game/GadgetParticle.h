@@ -41,8 +41,8 @@ struct ParticleMatrix : public Mtx34f {
 /* One effect a model's atomic carries, read from the atomic's geometry user data (struct and member
  * names inferred; the user data names are ATTR_PTCL.PTCLCATEGORY, .PTCLID and .PTCLFLAG and
  * ATTR_ID.ATTR_ID). */
-struct ParticleEntry {
-    ParticleEntry() : m_category(-1), m_effectId(-1), m_flags(-1), m_attrId(0), m_frame(0) {}
+struct UnkParticleEntry_80166C14 {
+    UnkParticleEntry_80166C14() : m_category(-1), m_effectId(-1), m_flags(-1), m_attrId(0), m_frame(0) {}
 
     /* Whether the user data lacked one of the particle values. */
     bool IsIncomplete() const {
@@ -50,7 +50,7 @@ struct ParticleEntry {
     }
 
     /* Lets a running effect finish, and forgets it. */
-    void Retire() {
+    void fn_80166D90() {
         if (!m_effect.expired()) {
             boost::shared_ptr<Effect::System::EffectElement> effect(m_effect.lock());
             if (effect) {
@@ -61,7 +61,7 @@ struct ParticleEntry {
     }
 
     /* Stops a running effect at once, and forgets it. */
-    void Stop() {
+    void fn_80166EE8() {
         if (!m_effect.expired()) {
             boost::shared_ptr<Effect::System::EffectElement> effect(m_effect.lock());
             if (effect) {
@@ -80,11 +80,11 @@ struct ParticleEntry {
     /* 0x14 */ ParticleMatrix m_matrix;
     /* 0x44 */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
 };
-SIZE_ASSERT(ParticleEntry, 0x4C);
+SIZE_ASSERT(UnkParticleEntry_80166C14, 0x4C);
 
 /* The controller's entries (struct name inferred). */
-struct ParticleEntryList : public std::vector<ParticleEntry> {};
-SIZE_ASSERT(ParticleEntryList, 0xC);
+struct UnkParticleEntryList_801677BC : public std::vector<UnkParticleEntry_80166C14> {};
+SIZE_ASSERT(UnkParticleEntryList_801677BC, 0xC);
 
 class GadgetParticleCtrl {
   public:
@@ -94,9 +94,9 @@ class GadgetParticleCtrl {
 
     /* RpClumpForAllAtomics callback: adds the atomic's entry to the list at data (name
      * inferred). */
-    static RpAtomic *AddAtomic(RpAtomic *atomic, void *data);
+    static RpAtomic *fn_80167944(RpAtomic *atomic, void *data);
 
-    /* 0x4 */ ParticleEntryList m_entries;
+    /* 0x4 */ UnkParticleEntryList_801677BC m_entries;
 };
 SIZE_ASSERT(GadgetParticleCtrl, 0x10);
 

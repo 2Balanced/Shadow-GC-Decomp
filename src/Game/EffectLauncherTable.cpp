@@ -81,7 +81,7 @@ boost::shared_ptr<Launcher> fn_80304F40(const char *fileName);
 boost::weak_ptr<EffectElement> fn_8030536C(Launcher *launcher, const Vec3f *position,
                                            const Vec3f &direction, s32 id, u32 owner);
 boost::weak_ptr<EffectElement> fn_803054D0(Launcher *launcher, const Vec3f *position,
-                                           const Vec2f &angles, s32 id, u32 owner);
+                                           const UnkVec2f_8000A9E8 &angles, s32 id, u32 owner);
 boost::weak_ptr<EffectElement> fn_803055F8(Launcher *launcher, const Mtx34f *matrix, s32 id,
                                            u32 owner);
 boost::weak_ptr<EffectElement> fn_803056F8(Launcher *launcher, s32 id, u32 owner);
@@ -135,7 +135,7 @@ bool fn_801D2C64(int kind) {
     if (lbl_80581394[kind].px == 0) {
         return false;
     }
-    return lbl_80581394[kind].px->IsLoaded();
+    return lbl_80581394[kind].px->fn_803052B4();
 }
 
 /* Launch an effect of kind kind (fn_801D2C28..fn_801D2AFC; see the launch functions). */
@@ -156,7 +156,7 @@ boost::weak_ptr<EffectElement> fn_801D2B74(int kind, const Mtx34f *matrix, s32 i
     return fn_803055F8(lbl_80581394[kind].px, matrix, id, owner);
 }
 
-boost::weak_ptr<EffectElement> fn_801D2B38(int kind, const Vec3f *position, const Vec2f &angles,
+boost::weak_ptr<EffectElement> fn_801D2B38(int kind, const Vec3f *position, const UnkVec2f_8000A9E8 &angles,
                                            s32 id, u32 owner) {
     return fn_803054D0(lbl_80581394[kind].px, position, angles, id, owner);
 }

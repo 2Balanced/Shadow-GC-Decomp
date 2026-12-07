@@ -41,7 +41,7 @@
 
 /* Never called; the linker strips both. Compiled at once (deferred code generation off), they
  * pool the unit's float literals and the two double constants in retail's .sdata2 order before
- * HeavyDog::kMaxLaunchers is defined at the end of the file, which puts the const behind them as
+ * UnkHeavyDog_805F7558::kMaxLaunchers is defined at the end of the file, which puts the const behind them as
  * in retail. Under deferred code generation the literals are pooled only when the functions are
  * compiled at the end of the file, after the const (it came first in .sdata2). The int-to-float
  * conversion constant is created after the literals of its function, so the double literal gets a
@@ -282,10 +282,10 @@ void fn_800163F4(void *frame, const Mtx34f *matrix);
 void fn_80415808(_stMtnPlayWork *work, int id, void (*callback)(void *, void *), void *data);
 void fn_80335844(void *, void *);
 
-/* Shots: a rocket (a Weapon::ShotInfo built from the muzzle's matrix, as in ArkCannon.cpp), fired
+/* Shots: a rocket (a Weapon::UnkShotInfo_80051D10 built from the muzzle's matrix, as in ArkCannon.cpp), fired
  * with fn_80051C34; fn_8005B84C shows the muzzle flash (behaviour inferred); fn_80221BA8 throws a
  * falling part (see Game/Debris). */
-void fn_80051C34(int type, const Weapon::ShotInfo *info);
+void fn_80051C34(int type, const Weapon::UnkShotInfo_80051D10 *info);
 void fn_8005B84C(int type, const Mtx34f *matrix);
 void fn_80221BA8(const Vec3f *position, const Vec3f *rotation, const Vec3f *velocity, int arg3,
                  int arg4);
@@ -387,7 +387,7 @@ int HeavyDogCtrlUnit_GetStatus::Tick(float dt) {
         boost::shared_ptr<Player::PlayerBase> base =
             boost::dynamic_pointer_cast<Player::PlayerBase>(chara);
         if (base && base.get()->m_target) {
-            m_owner->m_lockon.get()->SetTarget(fn_80206574(base.get()->m_target));
+            m_owner->m_lockon.get()->fn_80061054(fn_80206574(base.get()->m_target));
         }
     }
     return false;
@@ -415,7 +415,7 @@ void HeavyDogCtrlUnit_AttackCallbackBody::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void HeavyDogCtrlUnit_AttackCallbackBody::OnDamage(AttackCallbackParam &param) {
+void HeavyDogCtrlUnit_AttackCallbackBody::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
     } else {
@@ -429,7 +429,7 @@ void HeavyDogCtrlUnit_AttackCallbackCanopy::OnHit(AttackCallbackParam &param) {
     Param(param).m_damage = Param(param).m_attacker.lock()->m_power;
 }
 
-void HeavyDogCtrlUnit_AttackCallbackCanopy::OnDamage(AttackCallbackParam &param) {
+void HeavyDogCtrlUnit_AttackCallbackCanopy::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
         return;
@@ -518,10 +518,10 @@ int HeavyDogCtrlUnit_Rotate::Tick(float dt) {
 }
 
 /* How many rocket launchers the boss can carry. */
-namespace HeavyDog {
+namespace UnkHeavyDog_805F7558 {
 // lbl_805F7558: k max launchers
 extern const s32 lbl_805F7558;
-} // namespace HeavyDog
+} // namespace UnkHeavyDog_805F7558
 
 /* Matches since wave 40: fn_800C7F7C's last parameter is a u16, as Game/CharaColliManager.cpp
  * defines it (and Game/BossCharaColli.cpp declares it). Declared int, GC/2.7 loaded m_owner into r6
@@ -531,7 +531,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
                                                                  int motion)
     : BossCtrlUnit(param), HeavyDogCtrlUnit(param) {
     m_kind = 2;
-    if (m_owner->m_launcherCount >= HeavyDog::lbl_805F7558) {
+    if (m_owner->m_launcherCount >= UnkHeavyDog_805F7558::lbl_805F7558) {
         m_index = -1;
         return;
     }
@@ -547,7 +547,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
     m_owner->m_launchers[m_index].m_fired = 0;
     m_owner->m_launchers[m_index].m_angle = 0.0f;
     if (m_owner->m_charaPtr.get() != 0 && m_owner->m_motion != 0) {
-        if (m_owner->m_launcherCount != HeavyDog::lbl_805F7558) {
+        if (m_owner->m_launcherCount != UnkHeavyDog_805F7558::lbl_805F7558) {
             void *manager = fn_80021B08();
             UnkSphere_80035CEC sphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
             UnkBossColliShape shapes[2] = {
@@ -641,7 +641,7 @@ int HeavyDogCtrlUnit_RocketLauncher::Tick(float dt) {
         fn_8040B884(&muzzle, lbl_805FAD38);
         Vec3f direction(0.0f, 0.0f, 0.0f);
         fn_800091D0(&direction, &Ref(fn_8040B67C(&muzzle, &direction)));
-        Weapon::ShotInfo shot(boost::weak_ptr<CharInfo>(m_owner->m_charaPtr), m_owner->m_lockon, 1,
+        Weapon::UnkShotInfo_80051D10 shot(boost::weak_ptr<CharInfo>(m_owner->m_charaPtr), m_owner->m_lockon, 1,
                               &muzzle, direction);
         fn_80051C34(0x13, &shot);
         fn_8040B884(&muzzle, lbl_805FAD38);
@@ -666,7 +666,7 @@ int HeavyDogCtrlUnit_RocketLauncher::Tick(float dt) {
     return false;
 }
 
-void HeavyDogCtrlUnit_RocketLauncher::OnDamage(AttackCallbackParam &param) {
+void HeavyDogCtrlUnit_RocketLauncher::vf_0x10(AttackCallbackParam &param) {
     if (m_owner->m_invincible) {
         Param(param).m_result = 5;
         return;
@@ -994,7 +994,7 @@ int HeavyDogCtrlUnit_CheckLauncherNum::Tick(float dt) {
 }
 
 /* Keeps motion attribute 0x5000's value (meaning inferred). */
-void HeavyDogCtrlUnit_CheckMotionAttribute::OnAttribute(u16 attribute, int value) {
+void HeavyDogCtrlUnit_CheckMotionAttribute::vf_0x10(u16 attribute, int value) {
     switch (attribute) {
     case 0x5001:
         break;
@@ -1180,6 +1180,6 @@ int HeavyDogCtrlUnit_DestroyEffect::Tick(float dt) {
  * of the file, at its declaration, after the constructor that reads it, in the middle; volatile;
  * a definition ahead of the use folds it into the compare, and a class template's static member
  * goes to .sdata). The functions below the includes pool the literals first (wave 42). */
-namespace HeavyDog {
+namespace UnkHeavyDog_805F7558 {
 const s32 lbl_805F7558 = 7;
-} // namespace HeavyDog
+} // namespace UnkHeavyDog_805F7558

@@ -136,13 +136,13 @@ extern UnkBlockManage_8051CE88 *lbl_8051CE88[4];
 namespace WarpHole {
 
 /* Which warp ids are in use (name inferred). */
-class WarpTable {
+class UnkWarpTable_801294D0 {
   public:
-    ~WarpTable() {}
+    ~UnkWarpTable_801294D0() {}
 
     /* Clear the table (names inferred; the load and unload hooks call one each). */
-    void Clear();
-    void Reset();
+    void fn_80129E10();
+    void fn_80129E38();
 
     /* The table (name inferred). */
     /* The entry of id (name inferred). */
@@ -150,13 +150,13 @@ class WarpTable {
         return m_used[id];
     }
 
-    static WarpTable &Instance();
-    static WarpTable *Get();
+    static UnkWarpTable_801294D0 &fn_80129504();
+    static UnkWarpTable_801294D0 *fn_801294D0();
 
     /* 0x000 */ s32 m_used[0x100];
     /* 0x400 */ u32 field_0x400;
 };
-SIZE_ASSERT(WarpTable, 0x404);
+SIZE_ASSERT(UnkWarpTable_801294D0, 0x404);
 
 /* The task that runs a warp (class name from RTTI). */
 class ManagerTask : public Task {
@@ -167,11 +167,11 @@ class ManagerTask : public Task {
     virtual void Tick(float dt);
 
     /* Instantiate a warp task under task layer 11 (names inferred). */
-    static void Instantiate(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player,
+    static void fn_801295DC(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player,
                        int id);
-    static void Instantiate(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player);
+    static void fn_801295B8(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5DAC;
 
     /* 0x28 */ Vec3f m_destination;
     /* 0x34 */ boost::weak_ptr<Player::Player> m_player;
@@ -187,21 +187,21 @@ class SetWarpHole : public Gadget {
   public:
     SetWarpHole(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~SetWarpHole();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the hole under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80129458(UnkPlacement_800C9CD0 *owner);
 
     /* The command unit's callback (name inferred). */
-    void OnCommand(CharCommand &command);
+    void fn_80129E60(CharCommand &command);
     /* Lets the effect wind down, and moves it to the hole (names inferred). */
-    void StopEffect();
-    void UpdateEffect();
+    void fn_8012A070();
+    void fn_8012A0EC();
     /* Copies the owner's position, rotation and id, and resets the state (name inferred). */
-    void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8012A160(UnkPlacement_800C9CD0 *owner);
 
-    static const char *s_taskName;
+    static const char *lbl_805E5DA0;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ boost::shared_ptr<GadgetCharCollision> m_handle;
@@ -215,8 +215,8 @@ class SetWarpHole : public Gadget {
 SIZE_ASSERT(SetWarpHole, 0x68);
 
 /* What the search for the destination fills in (name inferred). */
-struct WarpSearch {
-    WarpSearch() : m_owner(0), m_found(false) {}
+struct UnkWarpSearch_80129FCC {
+    UnkWarpSearch_80129FCC() : m_owner(0), m_found(false) {}
 
     /* 0x00 */ boost::weak_ptr<GadgetCharInfo> m_chara;
     /* 0x08 */ UnkPlacement_800C9CD0 *m_owner;
@@ -224,7 +224,7 @@ struct WarpSearch {
     /* 0x18 */ boost::weak_ptr<CharInfo> m_character;
     /* 0x20 */ bool m_found;
 };
-SIZE_ASSERT(WarpSearch, 0x24);
+SIZE_ASSERT(UnkWarpSearch_80129FCC, 0x24);
 
 /* The id of WARP_HOLE gadgets (name inferred). */
 const u16 kWarpHoleType = 0x1F;
@@ -232,7 +232,7 @@ const u16 kWarpHoleType = 0x1F;
 /* Finds the other warp hole with the search owner's id (name inferred). */
 // fn_8012A9BC: find destination
 static void fn_8012A9BC(boost::shared_ptr<CharInfo> character, void *user) {
-    WarpSearch *search = static_cast<WarpSearch *>(user);
+    UnkWarpSearch_80129FCC *search = static_cast<UnkWarpSearch_80129FCC *>(user);
 
     if (search != 0 && search->m_owner != 0) {
         int id;
@@ -249,30 +249,30 @@ static void fn_8012A9BC(boost::shared_ptr<CharInfo> character, void *user) {
     }
 }
 
-const char *SetWarpHole::s_taskName = "SetWarpHole";
+const char *SetWarpHole::lbl_805E5DA0 = "SetWarpHole";
 
 SetWarpHole::SetWarpHole(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E5DA0;
     m_chara = fn_8015CB88(0x1B, 4, "SetWarpHole");
     fn_8015CF7C(m_chara.get());
     fn_800729B0(&m_chara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&SetWarpHole::OnCommand, this, _1)));
-    LoadFromOwner(m_owner);
+                    boost::bind(&SetWarpHole::fn_80129E60, this, _1)));
+    fn_8012A160(m_owner);
     m_effect = fn_8015D794(&m_chara->m_position, 0xE1);
     {
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7DEC(fn_80021B08(), m_chara, 0, 10, 0, &lbl_805E07A0, 20.0f);
         m_handle = fn_8015B8C4(collider);
     }
-    UpdateEffect();
+    fn_8012A0EC();
 }
 
 SetWarpHole::~SetWarpHole() {
-    StopEffect();
+    fn_8012A070();
 }
 
-void SetWarpHole::Behave(float dt) {
+void SetWarpHole::vf_0x10(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 
     switch (m_state) {
@@ -282,7 +282,7 @@ void SetWarpHole::Behave(float dt) {
     case 3:
         break;
     case 4:
-        if (WarpTable::Get()->IsUsed(m_id) == 0) {
+        if (UnkWarpTable_801294D0::fn_801294D0()->IsUsed(m_id) == 0) {
             m_state = 3;
         }
         break;
@@ -293,12 +293,12 @@ void SetWarpHole::Behave(float dt) {
     }
 }
 
-void SetWarpHole::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    LoadFromOwner(owner);
-    UpdateEffect();
+void SetWarpHole::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_8012A160(owner);
+    fn_8012A0EC();
 }
 
-void SetWarpHole::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
+void SetWarpHole::fn_8012A160(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E50(owner, &m_id);
@@ -306,33 +306,33 @@ void SetWarpHole::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_8040CE60(&field_0x4C);
 }
 
-void SetWarpHole::UpdateEffect() {
+void SetWarpHole::fn_8012A0EC() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         fn_80425E4C(effect.get(), &m_chara->m_position);
     }
 }
 
-void SetWarpHole::StopEffect() {
+void SetWarpHole::fn_8012A070() {
     if (!m_effect.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
         effect->Retire();
     }
 }
 
-void SetWarpHole::OnCommand(CharCommand &command) {
+void SetWarpHole::fn_80129E60(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xD: /* UseCommand */
         if (m_state == 3) {
             if (boost::shared_ptr<CharInfo> user = static_cast<UseCommand &>(command).m_user.lock()) {
-                WarpSearch search;
+                UnkWarpSearch_80129FCC search;
                 search.m_chara = m_chara;
                 search.m_owner = m_owner;
                 fn_8012A9BC(user, &search);
                 if (search.m_found) {
                     boost::shared_ptr<Player::Player> player = boost::dynamic_pointer_cast<Player::Player>(user);
                     if (player.get() != 0) {
-                        ManagerTask::Instantiate(search.m_position, player, m_id);
+                        ManagerTask::fn_801295DC(search.m_position, player, m_id);
                     }
                 }
             }
@@ -341,30 +341,30 @@ void SetWarpHole::OnCommand(CharCommand &command) {
     }
 }
 
-void WarpTable::Reset() {
+void UnkWarpTable_801294D0::fn_80129E38() {
     memset(this, 0, sizeof(m_used));
 }
 
-void WarpTable::Clear() {
+void UnkWarpTable_801294D0::fn_80129E10() {
     memset(this, 0, sizeof(m_used));
 }
 
-const char *ManagerTask::s_taskName = "ManagerTask";
+const char *ManagerTask::lbl_805E5DAC = "ManagerTask";
 
 ManagerTask::ManagerTask(Task *parent, const Vec3f &destination,
                          const boost::shared_ptr<Player::Player> &player, int id)
     : Task(parent) {
-    m_name = s_taskName;
+    m_name = lbl_805E5DAC;
     AssignVector(m_destination, destination);
     m_player = player;
     m_id = id;
     m_state = 0;
     if (m_id >= 0) {
-        WarpTable::Get()->m_used[m_id] = 1;
+        UnkWarpTable_801294D0::fn_801294D0()->m_used[m_id] = 1;
         fn_80014E1C(&m_warpFlags.m_bits, 0);
     }
-    player->PushCommand(new ClrVelocityCommand(4));
-    player->PushCommand(new Player::StartExternalControlCommand(0, 4));
+    player->vf_0x10(new ClrVelocityCommand(4));
+    player->vf_0x10(new Player::StartExternalControlCommand(0, 4));
     fn_80203970(&lbl_8057D6A0.field_0xA8, 1);
     UnkObject_800BADE8 *object = fn_800BADE8();
     fn_801E2F28(object);
@@ -375,7 +375,7 @@ ManagerTask::ManagerTask(Task *parent, const Vec3f &destination,
 
 ManagerTask::~ManagerTask() {
     if (fn_80014E34(&m_warpFlags.m_bits, 0)) {
-        WarpTable::Get()->m_used[m_id] = 0;
+        UnkWarpTable_801294D0::fn_801294D0()->m_used[m_id] = 0;
     }
     if (fn_80074470()->field_0x8 != 6 && fn_802E5810(fn_80117514())) {
         fn_80203970(&lbl_8057D6A0.field_0xA8, 0);
@@ -424,7 +424,7 @@ void ManagerTask::Tick(float dt) {
         UnkBlockManage_8051CE88 *manage = lbl_8051CE88[0];
         if (manage != 0 && !(manage->field_0x978 | (manage->field_0x40 != 0))) {
             if (player.get() != 0) {
-                player->PushCommand(new Player::EndExternalControlCommand(4));
+                player->vf_0x10(new Player::EndExternalControlCommand(4));
             }
             fn_800447B8(fn_80044254(), 1, 0.0f);
             fn_801D560C(fn_80053164(), 0xE015, 0, 0);
@@ -449,35 +449,35 @@ void ManagerTask::Tick(float dt) {
     }
 }
 
-void ManagerTask::Instantiate(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player,
+void ManagerTask::fn_801295DC(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player,
                          int id) {
     new ManagerTask(fn_801EB304(fn_8001C4F8(), 11), destination, player, id);
 }
 
-void ManagerTask::Instantiate(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player) {
-    Instantiate(destination, player, -1);
+void ManagerTask::fn_801295B8(const Vec3f &destination, const boost::shared_ptr<Player::Player> &player) {
+    fn_801295DC(destination, player, -1);
 }
 
 } // namespace WarpHole
 
 extern "C" void fn_80129594(void) {
-    WarpHole::WarpTable::Get()->Reset();
+    WarpHole::UnkWarpTable_801294D0::fn_801294D0()->fn_80129E38();
 }
 
 namespace WarpHole {
 
-WarpTable &WarpTable::Instance() {
-    static WarpTable s_table;
+UnkWarpTable_801294D0 &UnkWarpTable_801294D0::fn_80129504() {
+    static UnkWarpTable_801294D0 s_table;
     return s_table;
 }
 
 /* The table, cached (name inferred). */
 // lbl_805EEE28: cached table
-static WarpTable *lbl_805EEE28;
+static UnkWarpTable_801294D0 *lbl_805EEE28;
 
-WarpTable *WarpTable::Get() {
+UnkWarpTable_801294D0 *UnkWarpTable_801294D0::fn_801294D0() {
     if (lbl_805EEE28 == 0) {
-        lbl_805EEE28 = &Instance();
+        lbl_805EEE28 = &fn_80129504();
     }
     return lbl_805EEE28;
 }
@@ -485,13 +485,13 @@ WarpTable *WarpTable::Get() {
 } // namespace WarpHole
 
 extern "C" void fn_801294AC(void) {
-    WarpHole::WarpTable::Get()->Clear();
+    WarpHole::UnkWarpTable_801294D0::fn_801294D0()->fn_80129E10();
 }
 
-void WarpHole::SetWarpHole::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void WarpHole::SetWarpHole::fn_80129458(UnkPlacement_800C9CD0 *owner) {
     new SetWarpHole(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_805280DC = {
-    "WARP_HOLE", fn_80129594, fn_801294AC, WarpHole::SetWarpHole::Instantiate, 0, 0, 0x1F, 1, 0, 10, 0,
+    "WARP_HOLE", fn_80129594, fn_801294AC, WarpHole::SetWarpHole::fn_80129458, 0, 0, 0x1F, 1, 0, 10, 0,
 };

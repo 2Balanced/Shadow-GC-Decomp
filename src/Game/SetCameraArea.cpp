@@ -56,13 +56,13 @@ bool fn_800C5878(void *manager, const UnkSphere_80021C04 *sphere,
                  const boost::weak_ptr<CharaColliBase> &collider, int arg3);
 }
 
-SetCameraArea::SetCameraArea(SetCameraData *data) : m_data(data) {
-    m_collision = m_data->m_shape.CreateCollision();
+UnkSetCameraArea_801C88A8::UnkSetCameraArea_801C88A8(UnkSetCameraData_801C7D58 *data) : m_data(data) {
+    m_collision = m_data->m_shape.fn_801C8470();
 }
 
-SetCameraArea::~SetCameraArea() {}
+UnkSetCameraArea_801C88A8::~UnkSetCameraArea_801C88A8() {}
 
-bool SetCameraArea::Check(boost::shared_ptr<CharInfo> chara, const PJSCameraTargetInfo *target,
+bool UnkSetCameraArea_801C88A8::fn_801C88A8(boost::shared_ptr<CharInfo> chara, const PJSCameraTargetInfo *target,
                           bool line) {
     if (m_data->m_flags.Test(2) && fn_8016904C(fn_800CB69C(), m_data->m_event) != 1) {
         return false;

@@ -19,7 +19,7 @@ class DesireBase {
     /* Raises the desire by dt (the game keeps the weak copy at 0x802D5E58). */
     virtual void Tick(float dt) {}
     /* Told when the desire's behavior starts (0x803295F4). */
-    virtual void Begin();
+    virtual void vf_0x10();
 
     /* Raises the desire by value (name inferred). Retail calls the smart pointer's operator-> out
      * of line in its argument, as for an inline function. */

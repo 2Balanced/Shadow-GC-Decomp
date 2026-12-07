@@ -30,7 +30,7 @@ using SonicteamUSA::System::PathCtrl;
 using SonicteamUSA::System::PathData;
 using SonicteamUSA::System::PathList;
 using SonicteamUSA::System::PathPoint;
-using SonicteamUSA::System::PathPoints;
+using SonicteamUSA::System::UnkPathPoints_8001995C;
 using SonicteamUSA::System::UnkJointList_80016BB4;
 using SonicteamUSA::System::UnkPathLink_80017DBC;
 
@@ -583,7 +583,7 @@ inline float DistanceSq(float x, float y, float z) {
 /* Joins path to the paths of the link whose ends meet it (within 1); true if it was joined. */
 // fn_8001AF0C: connect
 bool UnkPathLink_80017DBC::fn_8001AF0C(PathPtr path) {
-    PathPoints *points = path->m_points;
+    UnkPathPoints_8001995C *points = path->m_points;
     PathPoint *first = fn_8001974C(path.get(), 0);
     PathPoint *last = fn_8001974C(path.get(), points->m_count - 1);
     for (PathList::iterator it = m_paths.begin(); it != m_paths.end(); it++) {
@@ -760,7 +760,7 @@ extern "C" bool fn_8001A0EC(UnkPathLink_80017DBC *link, PathCtrl *path, const Ve
                     (data->m_min.x - radius <= position->x && data->m_min.y - radius <= position->y &&
                      data->m_min.z - radius <= position->z && position->x <= radius + data->m_max.x &&
                      position->y <= radius + data->m_max.y && position->z <= radius + data->m_max.z)) {
-                    PathPoints *points = data->m_points;
+                    UnkPathPoints_8001995C *points = data->m_points;
                     for (int i = 0; i < (int)points->m_count - 1; i++) {
                         PathPoint *a = &points->m_points[i];
                         PathPoint *b = &points->m_points[i + 1];
@@ -944,10 +944,10 @@ void *UnkPathLink_80017DBC::operator new(size_t size) {
 
 /* ---- Paths ---- */
 
-PathData::PathData(const PathPoints *points, bool ownsPoints)
+PathData::PathData(const UnkPathPoints_8001995C *points, bool ownsPoints)
     : m_flags(points->m_flags), field_0x4(points->field_0x1C),
       m_max(ret::fn_800169F8(&points->m_max)), m_min(ret::fn_800169F8(&points->m_min)),
-      m_points(const_cast<PathPoints *>(points)), m_link(0), m_ownsPoints(ownsPoints), field_0x51(0),
+      m_points(const_cast<UnkPathPoints_8001995C *>(points)), m_link(0), m_ownsPoints(ownsPoints), field_0x51(0),
       field_0x52(0) {}
 
 /* The path's destructor (a C function for the reason given at fn_8001B280). */
@@ -968,7 +968,7 @@ extern "C" PathData *fn_8001977C(PathData *data, short flag) {
 
 /* A point of the path (null out of range; Game/PathCtrl.cpp calls it by its address). */
 extern "C" PathPoint *fn_8001974C(PathData *data, int index) {
-    PathPoints *points = data->m_points;
+    UnkPathPoints_8001995C *points = data->m_points;
     int count = points->m_count;
     if (index >= 0 && index < count) {
         return &points->m_points[index];

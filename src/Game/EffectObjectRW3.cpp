@@ -59,8 +59,8 @@ EffectObjectRW3::~EffectObjectRW3() {
     }
 }
 
-void EffectObjectRW3::Update(float dt) {
-    EffectObject::Update(dt);
+void EffectObjectRW3::vf_0x0C(float dt) {
+    EffectObject::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4)) {
         if (m_clump == 0) {
             m_flags &= ~1;
@@ -89,7 +89,7 @@ void EffectObjectRW3::Update(float dt) {
     }
 }
 
-void EffectObjectRW3::Draw() {
+void EffectObjectRW3::vf_0x10() {
     if (!(m_flags & 1) || (m_flags & 8)) {
         if (m_inWorld) {
             void *world = fn_8046256C(m_clump);

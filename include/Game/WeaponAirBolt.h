@@ -19,12 +19,12 @@ class AirBolt : public WeaponLockonBase {
     /* muzzles: the vehicle's seven matrices, the six muzzles and the sight. */
     AirBolt(const boost::weak_ptr<CharInfo> &owner, const UnkMatrix_800B1304 *muzzles);
     virtual ~AirBolt();
-    virtual void Tick(float dt);
+    virtual void vf_0x10(float dt);
     virtual void vf_0x30();
     virtual float vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index);
 
     /* Builds an AirBolt for the vehicle (name inferred). */
-    static boost::shared_ptr<WeaponLockonBase> Create(const boost::weak_ptr<CharInfo> &owner,
+    static boost::shared_ptr<WeaponLockonBase> fn_802CCC04(const boost::weak_ptr<CharInfo> &owner,
                                                       const UnkMatrix_800B1304 *muzzles);
 
     void fn_802CCDDC(const Mtx34f *muzzle);

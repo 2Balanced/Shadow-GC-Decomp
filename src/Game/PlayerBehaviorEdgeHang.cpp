@@ -50,7 +50,7 @@ struct UnkColliMoveContact_803334A4 {
     ~UnkColliMoveContact_803334A4();
 
     /* Stands on character chara (0x803333A4). */
-    void SetCharInfo(const boost::weak_ptr<CharInfo> &chara);
+    void fn_803333A4(const boost::weak_ptr<CharInfo> &chara);
 
     /* 0x00 */ u8 m_isCollider;
     /* 0x04 */ boost::weak_ptr<CharInfo> m_chara;
@@ -166,23 +166,23 @@ class EdgeHang : public Behavior {
     EdgeHang(const boost::shared_ptr<PlayerBase> &player);
     virtual ~EdgeHang();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_8007F010(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_8007F00C();
 
-    void Hang(float dt);
+    void fn_8007F52C(float dt);
     void fn_8007F318(float dt);
-    void OnColliMove(CharaColliMoveArgs &args);
-    void Hold(float dt);
-    bool CheckWall();
+    void fn_8007F228(CharaColliMoveArgs &args);
+    void fn_8007F11C(float dt);
+    bool fn_8007F058();
 
-    static const char *s_name;
+    static const char *lbl_805E41A0;
 
     /* 0x1C */ s32 m_state; /* 0 hanging, 1 climbing up */
     /* 0x20 */ s32 m_step;
@@ -195,7 +195,7 @@ class EdgeHang : public Behavior {
 };
 SIZE_ASSERT(EdgeHang, 0x50);
 
-const char *EdgeHang::s_name = "EdgeHang";
+const char *EdgeHang::lbl_805E41A0 = "EdgeHang";
 
 /* How far below the edge the player hangs, how far out from the wall, and how far ahead the wall
  * is looked for (names inferred). The game sets them in __sinit rather than in .sdata, as an
@@ -206,10 +206,10 @@ inline float DynamicFloat(float value) {
 }
 // lbl_805EE3CC: drop
 static float lbl_805EE3CC = DynamicFloat(-6.3999996f); /* 0xC0CCCCCC, just above -6.4f */
-static float s_offset = DynamicFloat(0.25f);
+static float lbl_805EE3D0 = DynamicFloat(0.25f);
 static float s_reach = DynamicFloat(4.0f);
 
-EdgeHang::EdgeHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xC) {}
+EdgeHang::EdgeHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, lbl_805E41A0, 0xC) {}
 
 EdgeHang::~EdgeHang() {}
 
@@ -239,7 +239,7 @@ bool EdgeHang::vf_0x0C(int prevId, const InitializeArgs &args) {
     return true;
 }
 
-void EdgeHang::Enter(int prevId, const InitializeArgs &args) {
+void EdgeHang::vf_0x10(int prevId, const InitializeArgs &args) {
     const InitializeArgsEdgeHang *edge = dynamic_cast<const InitializeArgsEdgeHang *>(&args);
     fn_80076CA8(m_player.get()->m_stateBits, 0xB);
     fn_80014E1C(&m_player.get()->m_flags, 1);
@@ -254,17 +254,17 @@ void EdgeHang::Enter(int prevId, const InitializeArgs &args) {
     m_chara = edge->m_chara;
     {
         UnkColliMoveContact_803334A4 contact;
-        contact.SetCharInfo(m_chara);
+        contact.fn_803333A4(m_chara);
         fn_80078E58(m_player.get(), &(const CharaColliMoveCallback &)CharaColliMoveCallback(
-                                        boost::bind(&EdgeHang::OnColliMove, this, _1)));
+                                        boost::bind(&EdgeHang::fn_8007F228, this, _1)));
         fn_80078E00(m_player.get(), &contact);
         fn_80076CA8(m_player.get()->m_stateBits, 0x37);
     }
-    m_player.get()->m_sound->StopVoice(0x12);
+    m_player.get()->m_sound->vf_0x14(0x12);
     fn_8034DF48(10, m_player.get()->field_0x54);
 }
 
-void EdgeHang::Leave(int nextId) {
+void EdgeHang::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0);
     fn_80076CC8(m_player.get()->m_stateBits, 0xB);
     fn_8006127C(&m_player.get()->m_flags, 1);
@@ -273,10 +273,10 @@ void EdgeHang::Leave(int nextId) {
     fn_80078DD4(m_player.get());
 }
 
-void EdgeHang::Update(float dt) {
+void EdgeHang::vf_0x1C(float dt) {
     switch (m_state) {
     case 0:
-        Hang(dt);
+        fn_8007F52C(dt);
         break;
     case 1:
         fn_8007F318(dt);
@@ -286,7 +286,7 @@ void EdgeHang::Update(float dt) {
 
 void EdgeHang::vf_0x20() {}
 
-void EdgeHang::Hang(float dt) {
+void EdgeHang::fn_8007F52C(float dt) {
     switch (m_step) {
     case 0:
         m_wait -= dt;
@@ -307,7 +307,7 @@ void EdgeHang::Hang(float dt) {
         }
         break;
     }
-    if (!CheckWall()) {
+    if (!fn_8007F058()) {
         m_request = 2;
     }
     switch (m_request) {
@@ -324,7 +324,7 @@ void EdgeHang::Hang(float dt) {
         break;
     }
     }
-    Hold(dt);
+    fn_8007F11C(dt);
     fn_80079720(m_player.get());
 }
 
@@ -370,7 +370,7 @@ void EdgeHang::fn_8007F318(float dt) {
 
 /* Carries the edge (and the character on it) along with the ground the collision move stands
  * on. */
-void EdgeHang::OnColliMove(CharaColliMoveArgs &args) {
+void EdgeHang::fn_8007F228(CharaColliMoveArgs &args) {
     Mtx34f matrix;
     Mtx34f translation;
     fn_8040B034(&translation, &args.m_current.m_position);
@@ -387,13 +387,13 @@ void EdgeHang::OnColliMove(CharaColliMoveArgs &args) {
 }
 
 /* Pulls the player towards its place below the edge and turns it towards the wall. */
-void EdgeHang::Hold(float dt) {
+void EdgeHang::fn_8007F11C(float dt) {
     Vec3f target;
     fn_800091D0(&target,
                 &(const Vec3f &)fn_8040CDD0(
                     &(const Vec3f &)fn_8040CDD0(
                         &m_position, &(const Vec3f &)Scale(FieldsOf(m_player.get())->m_up, lbl_805EE3CC)),
-                    &(const Vec3f &)Scale(m_normal, s_offset)));
+                    &(const Vec3f &)Scale(m_normal, lbl_805EE3D0)));
     float step = 15.0f * dt;
     float rate = 1.0f;
     if (step < rate) {
@@ -404,7 +404,7 @@ void EdgeHang::Hold(float dt) {
 }
 
 /* Whether the wall is still in front of the player. */
-bool EdgeHang::CheckWall() {
+bool EdgeHang::fn_8007F058() {
     Line line;
     fn_800091D0(&line.m_start, &m_player.get()->m_position);
     fn_800091D0(&line.m_end,
@@ -415,15 +415,15 @@ bool EdgeHang::CheckWall() {
     return !(fn_800979A0(&m_player, &line, 0, 0x1A93, 0x40000, 2) < 0.0f);
 }
 
-Behavior *EdgeHang::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *EdgeHang::fn_8007F010(const boost::shared_ptr<PlayerBase> &player) {
     return new EdgeHang(player);
 }
 
-void EdgeHang::Release() {}
+void EdgeHang::fn_8007F00C() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds EdgeHang by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804AFCBC = {
-    Player::Behavior::EdgeHang::Create, Player::Behavior::EdgeHang::Release, 0};
+    Player::Behavior::EdgeHang::fn_8007F010, Player::Behavior::EdgeHang::fn_8007F00C, 0};

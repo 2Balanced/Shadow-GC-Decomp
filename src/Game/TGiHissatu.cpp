@@ -47,7 +47,7 @@ struct UnkHissatuSide_804B52E4 {
     /* 0x14 */ s32 m_state;
 };
 
-static const UnkHissatuSide_804B52E4 s_sides[2] = {
+static const UnkHissatuSide_804B52E4 lbl_804B52E4[2] = {
     {"CsdFiles/Hissatu_Hero", "HissatuHero", "OpenHero", "Chaos_Control", "CloseHero", 2},
     {"CsdFiles/Hissatu_Dark", "HissatuDark", "OpenDark", "Chaos_Blast", "CloseDark", 1},
 };
@@ -55,7 +55,7 @@ static const UnkHissatuSide_804B52E4 s_sides[2] = {
 class TGiHissatu : public Task {
   public:
     /* A side on screen (struct name and member names inferred). */
-    struct Side {
+    struct UnkSide_800BDC04 {
         /* 0x00 */ TPjsCsd m_csd;
         /* 0x54 */ u8 m_open;
     };
@@ -65,20 +65,20 @@ class TGiHissatu : public Task {
     virtual void Tick(float dt);
 
     /* Loads the projects (name inferred). */
-    void Load();
+    void fn_800BD9B0();
     /* The Render's draw callback (name inferred). */
-    void Draw(RednerDrawArgs &args);
+    void fn_800BD950(RednerDrawArgs &args);
 
-    /* 0x28 */ Side m_sides[2]; /* hero, dark */
+    /* 0x28 */ UnkSide_800BDC04 m_sides[2]; /* hero, dark */
     /* 0xD8 */ boost::shared_ptr<Render> m_render;
 };
 SIZE_ASSERT(TGiHissatu, 0xE0);
 
 TGiHissatu::TGiHissatu(Task *parent) : Task(parent) {
     m_name = "TGiHissatu";
-    Load();
+    fn_800BD9B0();
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHissatu::Draw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHissatu::fn_800BD950, this, _1));
 }
 
 /* The destructor's loop, as an inline function: only then does GC/2.7 copy the loop's zero into
@@ -99,28 +99,28 @@ void TGiHissatu::Tick(float dt) {
     UnkPlayerInfo_80178B5C *player = fn_80178B5C(fn_80079808(), 0);
     if (player != 0) {
         for (i = 0; i < 2; i++) {
-            if (s_sides[i].m_state == fn_8016EEC0(player) && !m_sides[i].m_open) {
+            if (lbl_804B52E4[i].m_state == fn_8016EEC0(player) && !m_sides[i].m_open) {
                 m_sides[i].m_open = 1;
-                fn_8003E388(m_sides[i].m_csd, s_sides[i].m_open, 1);
-                fn_8003E388(m_sides[i].m_csd, s_sides[i].m_loop, 0);
-            } else if (s_sides[i].m_state != fn_8016EEC0(player) && m_sides[i].m_open) {
+                fn_8003E388(m_sides[i].m_csd, lbl_804B52E4[i].m_open, 1);
+                fn_8003E388(m_sides[i].m_csd, lbl_804B52E4[i].m_loop, 0);
+            } else if (lbl_804B52E4[i].m_state != fn_8016EEC0(player) && m_sides[i].m_open) {
                 fn_8003FB10(m_sides[i].m_csd);
                 m_sides[i].m_open = 0;
-                fn_8003E388(m_sides[i].m_csd, s_sides[i].m_loop, 1);
-                fn_8003E388(m_sides[i].m_csd, s_sides[i].m_close, 1);
+                fn_8003E388(m_sides[i].m_csd, lbl_804B52E4[i].m_loop, 1);
+                fn_8003E388(m_sides[i].m_csd, lbl_804B52E4[i].m_close, 1);
             }
             fn_8003FE2C(m_sides[i].m_csd);
         }
     }
 }
 
-void TGiHissatu::Load() {
+void TGiHissatu::fn_800BD9B0() {
     const UnkHissatuSide_804B52E4 *side;
     TPjsCsd *pcsd;
     for (int i = 0; i < 2; i++) {
         pcsd = &m_sides[i].m_csd;
         TPjsCsd &csd = *pcsd;
-        side = &s_sides[i];
+        side = &lbl_804B52E4[i];
         fn_8003FA08(csd, side->m_file);
         strcpy(csd.m_sceneName, side->m_scene);
         fn_8003E388(csd, side->m_close, 1);
@@ -129,7 +129,7 @@ void TGiHissatu::Load() {
 }
 
 
-void TGiHissatu::Draw(RednerDrawArgs &args) {
+void TGiHissatu::fn_800BD950(RednerDrawArgs &args) {
     if (lbl_8057D6A0.m_hudVisible) {
         for (int i = 0; i < 2; i++) {
             fn_8003FDF4(m_sides[i].m_csd);

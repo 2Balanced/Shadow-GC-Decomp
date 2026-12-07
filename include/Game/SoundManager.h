@@ -22,7 +22,7 @@ bool fn_80014E34(u32 *flags, int bit);
 }
 
 /* A sound's entry in a bank (struct name unknown). */
-struct UnkSoundBankEntry {
+struct UnkSoundBankEntry_801D5678 {
     /* 0x00 */ u32 field_0x0;
     /* 0x04 */ u32 m_id;
     /* 0x08 */ u8 field_0x8;
@@ -40,11 +40,11 @@ struct UnkSoundBankEntry {
 struct UnkPath_8040E61C;
 
 /* A bank: a loaded data file and its entries (struct name unknown). */
-struct UnkSoundBankGroup {
-    UnkSoundBankGroup() : m_count(0), m_entries(0), m_file(0), m_reader(0) {}
+struct UnkSoundBankGroup_801D88D4 {
+    UnkSoundBankGroup_801D88D4() : m_count(0), m_entries(0), m_file(0), m_reader(0) {}
 
     /* 0x0 */ s32 m_count;
-    /* 0x4 */ UnkSoundBankEntry *m_entries;
+    /* 0x4 */ UnkSoundBankEntry_801D5678 *m_entries;
     /* 0x8 */ void *m_file;
     /* 0xC */ UnkPath_8040E61C *m_reader;
 };
@@ -57,17 +57,17 @@ class UnkSoundBank_801D8890 {
     /* Resets the entries' play counts (behaviour inferred). */
     void fn_801D844C();
     /* The bank of sound id, or 0 (behaviour inferred). */
-    UnkSoundBankGroup *fn_801D8498(int id);
+    UnkSoundBankGroup_801D88D4 *fn_801D8498(int id);
     /* The entry of sound id, or 0 when it may not play now (behaviour inferred). */
-    UnkSoundBankEntry *fn_801D852C(int id);
+    UnkSoundBankEntry_801D5678 *fn_801D852C(int id);
     /* Unloads bank group (behaviour inferred). */
     bool fn_801D8600(int group);
     /* Loads bank group, for stage when group is 7 (behaviour inferred). */
     bool fn_801D8680(int stage, int group);
     /* Loads file as bank group (behaviour inferred). */
-    bool LoadFile(const char *file, int group);
+    bool fn_801D875C(const char *file, int group);
 
-    /* 0x00 */ UnkSoundBankGroup m_groups[8];
+    /* 0x00 */ UnkSoundBankGroup_801D88D4 m_groups[8];
 };
 SIZE_ASSERT(UnkSoundBank_801D8890, 0x80);
 
@@ -92,7 +92,7 @@ class UnkSoundChannel_801D98FC {
     void fn_801D9688(u16 flags, void *source);
     void fn_801D9714(u16 flags, s16 arg2);
     void fn_801D9780();
-    void fn_801D978C(int id, UnkSoundBankEntry *entry, u8 priority);
+    void fn_801D978C(int id, UnkSoundBankEntry_801D5678 *entry, u8 priority);
     /* The channel's group and voice in the back end (behaviour inferred). */
     void fn_801D984C(s8 *group, u8 *voice);
     void fn_801D9888(s8 index);
@@ -125,7 +125,7 @@ class UnkSoundChannel_801D98FC {
     /* 0x1C */ Vec3f m_position;
     /* 0x28 */ float m_range; /* how far the sound is heard (meaning inferred) */
     /* 0x2C */ float m_distance; /* the distance to the player last frame (meaning inferred) */
-    /* 0x30 */ UnkSoundBankEntry *m_entry;
+    /* 0x30 */ UnkSoundBankEntry_801D5678 *m_entry;
 };
 SIZE_ASSERT(UnkSoundChannel_801D98FC, 0x34);
 
@@ -157,13 +157,13 @@ class UnkSound_80053164 {
     UnkSound_80053164();
     ~UnkSound_80053164();
 
-    void Update(float dt);
+    void fn_801D6094(float dt);
     void fn_801D5ED0();
     UnkSoundChannel_801D98FC *fn_801D5A64(u16 id, void *owner);
     UnkSoundChannel_801D98FC *fn_801D5B74(int id, u8 priority, void *source);
-    s8 fn_801D5678(UnkSoundBankEntry *entry, u8 priority);
+    s8 fn_801D5678(UnkSoundBankEntry_801D5678 *entry, u8 priority);
     void fn_801D5288(UnkSoundChannel_801D98FC *channel, u16 &flags);
-    void Init();
+    void fn_801D6858();
     void fn_801D6644();
     /* Forwarders to the back end, used by the channels (names unknown; see IAudio). */
     void fn_801D5D10(s8 group, u8 voice, s8 bank, s8 program);

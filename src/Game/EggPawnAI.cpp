@@ -33,10 +33,10 @@ class EnemyAIState_EggPawnAI_WeaponAttack : public TEnemyAIState {
   public:
     EnemyAIState_EggPawnAI_WeaponAttack();
     virtual ~EnemyAIState_EggPawnAI_WeaponAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EggPawnAI *m_ai;
 };
@@ -45,10 +45,10 @@ class EnemyAIState_EggPawnAI_TukiAttack : public TEnemyAIState {
   public:
     EnemyAIState_EggPawnAI_TukiAttack();
     virtual ~EnemyAIState_EggPawnAI_TukiAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EggPawnAI *m_ai;
 };
@@ -57,17 +57,17 @@ class EnemyAIState_EggPawnAI_DashAttack : public TEnemyAIState {
   public:
     EnemyAIState_EggPawnAI_DashAttack();
     virtual ~EnemyAIState_EggPawnAI_DashAttack() {}
-    virtual void SetOwner(EnemyBaseAI *ai);
-    virtual void Enter();
-    virtual void Update();
-    virtual void Exit();
+    virtual void vf_0x0C(EnemyBaseAI *ai);
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
 
     /* 0x4 */ EggPawnAI *m_ai;
 };
 
 EnemyAIState_EggPawnAI_DashAttack::EnemyAIState_EggPawnAI_DashAttack() : m_ai(0) {}
 
-void EnemyAIState_EggPawnAI_DashAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EggPawnAI_DashAttack::vf_0x0C(EnemyBaseAI *ai) {
     EggPawnAI *owner = dynamic_cast<EggPawnAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -76,7 +76,7 @@ void EnemyAIState_EggPawnAI_DashAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EggPawnAI_TukiAttack::EnemyAIState_EggPawnAI_TukiAttack() : m_ai(0) {}
 
-void EnemyAIState_EggPawnAI_TukiAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EggPawnAI_TukiAttack::vf_0x0C(EnemyBaseAI *ai) {
     EggPawnAI *owner = dynamic_cast<EggPawnAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -85,7 +85,7 @@ void EnemyAIState_EggPawnAI_TukiAttack::SetOwner(EnemyBaseAI *ai) {
 
 EnemyAIState_EggPawnAI_WeaponAttack::EnemyAIState_EggPawnAI_WeaponAttack() : m_ai(0) {}
 
-void EnemyAIState_EggPawnAI_WeaponAttack::SetOwner(EnemyBaseAI *ai) {
+void EnemyAIState_EggPawnAI_WeaponAttack::vf_0x0C(EnemyBaseAI *ai) {
     EggPawnAI *owner = dynamic_cast<EggPawnAI *>(ai);
     if (owner != 0) {
         m_ai = owner;
@@ -99,7 +99,7 @@ EggPawnAI::EggPawnAI() {
 EggPawnAI::~EggPawnAI() {}
 
 void EggPawnAI::vfAI_0x38() {
-    switch (m_body->GetAppearType()) {
+    switch (m_body->fn_8017C8C4()) {
     case 0:
         if (m_body->vf_0x250() == 0) {
             fn_8019F944(&m_stateMachine, GetStandingState());
@@ -129,7 +129,7 @@ void EggPawnAI::vfAI_0x3C() {
 }
 
 /* The attack states' objects (names inferred). */
-static TEnemyAIState *GetDashAttackState() {
+static TEnemyAIState *fn_8017E6F8() {
     static EnemyAIState_EggPawnAI_DashAttack s_state;
     return &s_state;
 }
@@ -140,26 +140,26 @@ static TEnemyAIState *fn_8017E64C() {
     return &s_state;
 }
 
-static TEnemyAIState *GetWeaponAttackState() {
+static TEnemyAIState *fn_8017E5A0() {
     static EnemyAIState_EggPawnAI_WeaponAttack s_state;
     return &s_state;
 }
 
 void EggPawnAI::vfAI_0x48() {
-    switch (m_body->GetWeaponType()) {
+    switch (m_body->fn_8017C8BC()) {
     case 0:
-        fn_8019F944(&m_stateMachine, GetDashAttackState());
+        fn_8019F944(&m_stateMachine, fn_8017E6F8());
         break;
     case 3:
         fn_8019F944(&m_stateMachine, fn_8017E64C());
         break;
     default:
-        fn_8019F944(&m_stateMachine, GetWeaponAttackState());
+        fn_8019F944(&m_stateMachine, fn_8017E5A0());
         break;
     }
 }
 
-void EnemyAIState_EggPawnAI_DashAttack::Enter() {
+void EnemyAIState_EggPawnAI_DashAttack::vf_0x10() {
     if (m_ai->m_body->fn_8017C8B4()) {
         m_ai->m_enemy->m_status->vfStat_0x20(13, true);
     } else {
@@ -170,7 +170,7 @@ void EnemyAIState_EggPawnAI_DashAttack::Enter() {
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_EggPawnAI_DashAttack::Update() {
+void EnemyAIState_EggPawnAI_DashAttack::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->IsTimeUp() || m_ai->m_body->vf_0x0C()) {
@@ -181,7 +181,7 @@ void EnemyAIState_EggPawnAI_DashAttack::Update() {
         break;
     case 1:
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else if (m_ai->IsTimeUp()) {
             m_ai->SetTimer(3.0f);
@@ -197,9 +197,9 @@ void EnemyAIState_EggPawnAI_DashAttack::Update() {
     }
 }
 
-void EnemyAIState_EggPawnAI_DashAttack::Exit() {}
+void EnemyAIState_EggPawnAI_DashAttack::vf_0x18() {}
 
-void EnemyAIState_EggPawnAI_TukiAttack::Enter() {
+void EnemyAIState_EggPawnAI_TukiAttack::vf_0x10() {
     if (m_ai->m_body->fn_8017C8B4()) {
         m_ai->m_enemy->m_status->vfStat_0x20(13, true);
     } else {
@@ -210,7 +210,7 @@ void EnemyAIState_EggPawnAI_TukiAttack::Enter() {
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_EggPawnAI_TukiAttack::Update() {
+void EnemyAIState_EggPawnAI_TukiAttack::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->IsTimeUp() || fn_8019F710(&m_ai->m_target) < 15.0f ||
@@ -228,7 +228,7 @@ void EnemyAIState_EggPawnAI_TukiAttack::Update() {
         break;
     case 2:
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else if (m_ai->IsTimeUp()) {
             m_ai->SetTimer(3.0f);
@@ -244,20 +244,20 @@ void EnemyAIState_EggPawnAI_TukiAttack::Update() {
     }
 }
 
-void EnemyAIState_EggPawnAI_TukiAttack::Exit() {}
+void EnemyAIState_EggPawnAI_TukiAttack::vf_0x18() {}
 
-void EnemyAIState_EggPawnAI_WeaponAttack::Enter() {
+void EnemyAIState_EggPawnAI_WeaponAttack::vf_0x10() {
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x58(), true);
     m_ai->m_step = 0;
 }
 
-void EnemyAIState_EggPawnAI_WeaponAttack::Update() {
+void EnemyAIState_EggPawnAI_WeaponAttack::vf_0x14() {
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->vfPara_0x4C(), true);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_body,
-                                                                    m_ai->m_enemy->GetPosition(),
+                                                                    m_ai->m_enemy->fn_8017C690(),
                                                                     30.0f));
             m_ai->SetTimer(2.0f);
             m_ai->m_step++;
@@ -265,7 +265,7 @@ void EnemyAIState_EggPawnAI_WeaponAttack::Update() {
         break;
     case 1:
         void *key = m_ai->vfCtrl_0x10();
-        if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
+        if (!m_ai->m_enemy->field_0xA8.fn_801A68C0(key)) {
             m_ai->vfAI_0x3C();
         } else if (m_ai->m_body->vf_0x0C() || m_ai->IsTimeUp()) {
             fn_8019B0B0(m_ai->m_enemy, fn_8019F65C(&m_ai->m_target));
@@ -281,4 +281,4 @@ void EnemyAIState_EggPawnAI_WeaponAttack::Update() {
     }
 }
 
-void EnemyAIState_EggPawnAI_WeaponAttack::Exit() {}
+void EnemyAIState_EggPawnAI_WeaponAttack::vf_0x18() {}

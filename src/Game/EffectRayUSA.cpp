@@ -48,8 +48,8 @@ EffectRayUSA::EffectRayUSA(const UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo 
     }
 }
 
-void EffectRayUSA::Update(float dt) {
-    EffectRayRW3::Update(dt);
+void EffectRayUSA::vf_0x0C(float dt) {
+    EffectRayRW3::vf_0x0C(dt);
     if ((m_flags & 1) && !(m_flags & 4) && (m_request & 2)) {
         if (m_request & 4) {
             if (m_drawPass != 5) {

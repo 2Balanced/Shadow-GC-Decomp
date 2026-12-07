@@ -65,13 +65,13 @@ TVehicleCamera::TVehicleCamera(const Vec3f *target, const Vec3f *rotation, const
     m_mode = fn_80009704(0, 0);
     fn_800A6A24(&m_mode.get()->m_onSwitch,
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&TVehicleCamera::OnSwitchIn, this, _1)));
+                    boost::bind(&TVehicleCamera::fn_801B7948, this, _1)));
     fn_800A673C(&m_mode.get()->m_onUpdate,
                 &(const CameraModeUser::UpdateCallback &)CameraModeUser::UpdateCallback(
-                    boost::bind(&TVehicleCamera::Update, this, _1)));
+                    boost::bind(&TVehicleCamera::fn_801B7790, this, _1)));
     fn_800A6A24(reinterpret_cast<CameraModeUser::SwitchCallback *>(m_mode.get()->field_0xB8),
                 &(const CameraModeUser::SwitchCallback &)CameraModeUser::SwitchCallback(
-                    boost::bind(&TVehicleCamera::OnSwitchOut, this, _1)));
+                    boost::bind(&TVehicleCamera::fn_801B7944, this, _1)));
     m_request = fn_801CED24(boost::shared_ptr<CameraMode>(m_mode), 0, 0, 0, -1, 0, 0);
     m_state.m_target = target;
     m_state.m_rotation = rotation;
@@ -91,11 +91,11 @@ TVehicleCamera::~TVehicleCamera() {
     fn_80009618(&m_mode);
 }
 
-void TVehicleCamera::OnSwitchIn(CameraModeUser::SwitchEventArgs &args) {}
+void TVehicleCamera::fn_801B7948(CameraModeUser::SwitchEventArgs &args) {}
 
-void TVehicleCamera::OnSwitchOut(CameraModeUser::SwitchEventArgs &args) {}
+void TVehicleCamera::fn_801B7944(CameraModeUser::SwitchEventArgs &args) {}
 
-void TVehicleCamera::Update(CameraModeUser::UpdateEventArgs &args) {
+void TVehicleCamera::fn_801B7790(CameraModeUser::UpdateEventArgs &args) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)fn_8040D0AC(&m_state.m_offset, m_state.m_rotation->y));
     fn_800091D0(&offset, &(const Vec3f &)fn_8040D118(&offset, m_state.m_rotation->x));
@@ -122,7 +122,7 @@ void TVehicleCamera::Update(CameraModeUser::UpdateEventArgs &args) {
     if (m_collision) {
         /* The process gets the target and the eye (the declaration's parameter names follow
          * Game/CameraModeFixLook.cpp). */
-        m_collision->Process(m_mode.get(), const_cast<Vec3f *>(m_state.m_target),
+        m_collision->vf_0x10(m_mode.get(), const_cast<Vec3f *>(m_state.m_target),
                              reinterpret_cast<CharInfo *>(&m_state.m_eye));
     }
 }

@@ -80,7 +80,7 @@ using SonicteamUSA::System::CharaColli::AttackCallback;
 using SonicteamUSA::System::CharaColli::CharaColliAttack;
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 using SonicteamUSA::System::CharaColli::CharaColliBaseCharInfo;
-using Weapon::ShotInfo;
+using Weapon::UnkShotInfo_80051D10;
 using Weapon::Bullet::BulletPosition;
 using Weapon::Bullet::HitResult;
 
@@ -156,7 +156,7 @@ Vec3f fn_800091A4(const Vec3f &vector, float scale); /* vector * scale */
 void fn_8040CE04(Vec3f *vector, const Vec3f &value); /* vector -= value */
 /* A direction turned around, and into the angles of a rotation (see Game/BulletLaser.cpp). */
 Vec3f fn_80016284(const Vec3f &direction);
-Vec2f fn_8040F760(const Vec3f &direction);
+UnkVec2f_8000A9E8 fn_8040F760(const Vec3f &direction);
 }
 
 /* fn_8040CD74 called as returning a - b by value (see Game/ArkCannon.cpp). */
@@ -175,8 +175,8 @@ static inline void *ContactObject(const UnkColliContactNode_800587A0 *node) {
 
 /* A rotation made of the angles about x and y that a direction gives (struct name unknown; see
  * Game/BulletCannon.cpp). */
-struct UnkRotation {
-    UnkRotation(const Vec2f &angles) : x(angles.x), y(angles.y), z(0.0f) {}
+struct UnkRotation_801910D4 {
+    UnkRotation_801910D4(const UnkVec2f_8000A9E8 &angles) : x(angles.x), y(angles.y), z(0.0f) {}
 
     float x;
     float y;
@@ -206,7 +206,7 @@ inline bool fn_8005AEAC(CharaColliAttack *attack, boost::weak_ptr<CharaColliAtta
     if (fn_80053538(&other)) {
         return true;
     }
-    for (UnkAttackIgnoreList_80053340::iterator it = attack->field_0x44.Head(); it != attack->field_0x44.End(); it++) {
+    for (UnkAttackIgnoreList_80053340::iterator it = attack->field_0x44.fn_80054DC0(); it != attack->field_0x44.fn_80054D44(); it++) {
         if (!fn_80053538(&*it)) {
             if ((*it).lock().get() == other.lock().get()) {
                 return true;
@@ -243,7 +243,7 @@ static bool fn_8005B5A0(const UnkLineObject_8005B5A0 *object) {
  * player filter (other units call it by its address). */
 extern "C" HitResult fn_8005B2F0(int kind, const Vec3f *from, const Vec3f *to, s32 player);
 
-extern "C" HitResult fn_8005B490(const ShotInfo &info, int kind) {
+extern "C" HitResult fn_8005B490(const UnkShotInfo_80051D10 &info, int kind) {
     if (info.m_owner.expired()) {
         return HitResult(false);
     }
@@ -302,7 +302,7 @@ extern "C" HitResult fn_8005AFE4(int kind, const Vec3f *from, const Vec3f *to,
 
 /* What a bullet fired with info hits on the line from its owner to where it starts, with its
  * attack collision (other units call it by its address). */
-extern "C" HitResult fn_8005B1F8(const ShotInfo &info, int kind, boost::shared_ptr<CharaColliAttack> *attack) {
+extern "C" HitResult fn_8005B1F8(const UnkShotInfo_80051D10 &info, int kind, boost::shared_ptr<CharaColliAttack> *attack) {
     if (info.m_owner.expired()) {
         return HitResult(false);
     }
@@ -437,7 +437,7 @@ extern "C" boost::shared_ptr<CharaColliAttack> fn_8005A300(int side, boost::weak
 
 /* The starting state of a bullet fired with info at speed: it adds the part of the aim along the
  * direction to the speed (other units call it by its address). */
-extern "C" BulletPosition fn_8005A228(const ShotInfo &info, float speed) {
+extern "C" BulletPosition fn_8005A228(const UnkShotInfo_80051D10 &info, float speed) {
     float dot = fn_8040CF90((const Vec3f &)info.m_aim, fn_8040CEE8((const Vec3f &)info.m_direction));
     float along = 0.0f;
     if (dot > along) {
@@ -445,5 +445,5 @@ extern "C" BulletPosition fn_8005A228(const ShotInfo &info, float speed) {
     }
     return BulletPosition((const Vec3f &)info.m_position,
                           fn_8040CDA8(fn_8040CEE8((const Vec3f &)info.m_direction), speed + along),
-                          (const Vec3f &)UnkRotation(fn_8040F760(fn_80016284((const Vec3f &)info.m_direction))));
+                          (const Vec3f &)UnkRotation_801910D4(fn_8040F760(fn_80016284((const Vec3f &)info.m_direction))));
 }

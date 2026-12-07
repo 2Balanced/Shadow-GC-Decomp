@@ -90,7 +90,7 @@ namespace Desire {
 using boost::shared_ptr;
 
 /* Whether to lies within angle of from's facing, on the ground plane. */
-static bool IsFacing(const shared_ptr<CharInfo> &from, const shared_ptr<CharInfo> &to, float angle) {
+static bool fn_80338DF8(const shared_ptr<CharInfo> &from, const shared_ptr<CharInfo> &to, float angle) {
     Vec3f forward(0.0f, 0.0f, -1.0f);
     fn_800091D0(&forward, &(const Vec3f &)fn_8040D0AC(&forward, from->m_rotation.y));
     UnkCopyVector3_800091EC direction;
@@ -146,48 +146,48 @@ class Move : public BossSonicDesireBase {
     Move(const shared_ptr<BossSonicWork> &work) : BossSonicDesireBase(work, "Move", 0) {}
     virtual ~Move();
     virtual void Tick(float dt);
-    virtual void Begin();
+    virtual void vf_0x10();
 
-    void UpdateDestination();
-    void Approach();
+    void fn_80338B04();
+    void fn_80338818();
     void fn_80338560();
 
-    static shared_ptr<BossSonicDesireBase> Instantiate(const shared_ptr<BossSonicWork> &work);
+    static shared_ptr<BossSonicDesireBase> fn_80338394(const shared_ptr<BossSonicWork> &work);
 };
 SIZE_ASSERT(Move, 0x1C);
 
 Move::~Move() {}
 
 void Move::Tick(float dt) {
-    UpdateDestination();
+    fn_80338B04();
     if (m_work->m_mode.m_mode == 1) {
         float time = m_work->m_params->m_moveTime;
         m_desire += time <= 0.0f ? 1.0f : dt / time;
     }
 }
 
-void Move::Begin() {
-    BossSonicDesireBase::Begin();
-    m_work->m_mode.Request(2);
+void Move::vf_0x10() {
+    BossSonicDesireBase::vf_0x10();
+    m_work->m_mode.fn_8033A8DC(2);
     m_desire = 0.0f;
 }
 
-void Move::UpdateDestination() {
+void Move::fn_80338B04() {
     if (m_work->m_flags.Test(0)) {
         fn_80338560();
     } else {
-        Approach();
+        fn_80338818();
     }
 }
 
-void Move::Approach() {
+void Move::fn_80338818() {
     if (!m_work->m_target.expired() && !m_work->m_player.expired()) {
         shared_ptr<Npc> npc = m_work->m_npc.lock();
         shared_ptr<CharInfo> player = m_work->m_player.lock();
         shared_ptr<CharInfo> target = m_work->m_target.lock();
         Vec3f points[3];
         Vec3f center;
-        if (IsFacing(player, target, 90.0f * (lbl_805FAD38 / 180.0f)) &&
+        if (fn_80338DF8(player, target, 90.0f * (lbl_805FAD38 / 180.0f)) &&
             fn_80338DAC(player, target) < m_work->m_params->m_keepDistance) {
             fn_800091D0(&m_work->m_destination, &(const Vec3f &)fn_80338D38(player, Vec3f(0.0f, 0.0f, -50.0f)));
         } else {
@@ -235,7 +235,7 @@ void Move::fn_80338560() {
     }
 }
 
-shared_ptr<BossSonicDesireBase> Move::Instantiate(const shared_ptr<BossSonicWork> &work) {
+shared_ptr<BossSonicDesireBase> Move::fn_80338394(const shared_ptr<BossSonicWork> &work) {
     return shared_ptr<BossSonicDesireBase>(new Move(work));
 }
 

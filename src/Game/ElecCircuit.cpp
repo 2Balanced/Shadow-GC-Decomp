@@ -20,18 +20,18 @@ class ElecCircuit : public Gadget {
   public:
     ElecCircuit(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~ElecCircuit();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Spawns a circuit on task layer 11. */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_801F78B8(UnkPlacement_800C9CD0 *owner);
 
     /* Takes position, rotation and switch number from the placement record. */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_801F79A8(UnkPlacement_800C9CD0 *owner);
     /* Moves the model to the gadget's position, turned about Y. */
-    void RebuildTransform();
+    void fn_801F793C();
 
-    static const char *s_taskName;
+    static const char *lbl_805E9008;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x38 */ GadgetModelInfo *m_model;
@@ -41,17 +41,17 @@ class ElecCircuit : public Gadget {
 };
 SIZE_ASSERT(ElecCircuit, 0x48);
 
-const char *ElecCircuit::s_taskName = "ElecCircuit";
+const char *ElecCircuit::lbl_805E9008 = "ElecCircuit";
 
 ElecCircuit::ElecCircuit(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805E9008;
     m_chara = fn_8015CB88(0x58, 4, "ElecCircuit");
     m_model = new GadgetModelInfo(1, "CIRCUIT.BIN");
     m_model->fn_80162A68(0, 0);
     m_model->fn_80161F08("col", m_chara);
-    ReadPlacement(m_owner);
+    fn_801F79A8(m_owner);
     m_mode = 0;
-    RebuildTransform();
+    fn_801F793C();
 }
 
 ElecCircuit::~ElecCircuit() {
@@ -61,7 +61,7 @@ ElecCircuit::~ElecCircuit() {
     }
 }
 
-void ElecCircuit::Behave(float dt) {
+void ElecCircuit::vf_0x10(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -92,26 +92,26 @@ void ElecCircuit::Behave(float dt) {
         break;
     }
 
-    RebuildTransform();
+    fn_801F793C();
 }
 
-void ElecCircuit::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
+void ElecCircuit::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_801F79A8(owner);
     m_mode = 1;
-    RebuildTransform();
+    fn_801F793C();
     if (m_model != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
     }
 }
 
-void ElecCircuit::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuit::fn_801F79A8(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9E60(owner, &m_switchNo);
 }
 
-void ElecCircuit::RebuildTransform() {
+void ElecCircuit::fn_801F793C() {
     if (m_model != 0) {
         Mtx34f world;
 
@@ -128,10 +128,10 @@ extern "C" void fn_801F7910(void) {
 
 extern "C" void fn_801F790C(void) {}
 
-void ElecCircuit::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void ElecCircuit::fn_801F78B8(UnkPlacement_800C9CD0 *owner) {
     new ElecCircuit(fn_801EB304(fn_8001C4F8(), 11), owner);
 }
 
 GadgetClassDesc lbl_805422C0 = {
-    "ELEC_CIRCUIT", fn_801F7910, fn_801F790C, ElecCircuit::Instantiate, 0, 0, 0x7D0, 1, 0, 10, 0,
+    "ELEC_CIRCUIT", fn_801F7910, fn_801F790C, ElecCircuit::fn_801F78B8, 0, 0, 0x7D0, 1, 0, 10, 0,
 };

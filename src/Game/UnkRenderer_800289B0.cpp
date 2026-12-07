@@ -58,8 +58,8 @@ class UnkLight_80047D60 {
     ~UnkLight_80047D60();
 
     RpLight *fn_80047B34(s8 type);
-    RpLight *Create(UnkLightDesc_80047848 *desc);
-    bool SetColor(RwRGBAReal &color);
+    RpLight *fn_80047848(UnkLightDesc_80047848 *desc);
+    bool fn_800477E0(RwRGBAReal &color);
 
     void Destroy() {
         if (m_light != 0) {
@@ -342,7 +342,7 @@ extern "C" void fn_80048278(UnkRenderer_800289B0 *renderer, s8 index, float x, f
 extern "C" bool fn_80048238(UnkRenderer_800289B0 *renderer, s8 slot, RwRGBAReal *color) {
     UnkLight_80047D60 *light = renderer->m_lights[slot];
     if (light != 0) {
-        return light->SetColor(*color);
+        return light->fn_800477E0(*color);
     }
     return false;
 }
@@ -421,7 +421,7 @@ UnkLight_80047D60::UnkLight_80047D60(s8 slot) : m_slot(slot) {
 UnkLight_80047D60::UnkLight_80047D60(s8 slot, UnkLightDesc_80047848 *desc) : m_slot(slot) {
     m_type = -1;
     m_light = 0;
-    Create(desc);
+    fn_80047848(desc);
     m_field_0x4 = 3;
 }
 
@@ -455,7 +455,7 @@ RpLight *UnkLight_80047D60::fn_80047B34(s8 type) {
     return 0;
 }
 
-RpLight *UnkLight_80047D60::Create(UnkLightDesc_80047848 *desc) {
+RpLight *UnkLight_80047D60::fn_80047848(UnkLightDesc_80047848 *desc) {
     if (m_light != 0) {
         Destroy();
     }
@@ -470,7 +470,7 @@ RpLight *UnkLight_80047D60::Create(UnkLightDesc_80047848 *desc) {
             fn_8048D7C0(m_light, frame);
         }
         m_type = desc->m_type;
-        SetColor(desc->m_color);
+        fn_800477E0(desc->m_color);
         SetPosition(desc->m_position);
         SetAngles(desc->m_angleX, desc->m_angleY);
         fn_80034B30(desc->m_radius);
@@ -480,7 +480,7 @@ RpLight *UnkLight_80047D60::Create(UnkLightDesc_80047848 *desc) {
     return 0;
 }
 
-bool UnkLight_80047D60::SetColor(RwRGBAReal &color) {
+bool UnkLight_80047D60::fn_800477E0(RwRGBAReal &color) {
     if (m_light != 0) {
         RwRGBAReal *dst = &m_color;
         *dst = color;

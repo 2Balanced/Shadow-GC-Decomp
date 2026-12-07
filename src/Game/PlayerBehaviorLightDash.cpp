@@ -45,7 +45,7 @@ class Target {
     }
 
     /* The point to aim at, as seen from a position (vtable slot 0x8). */
-    virtual Vec3f GetPosition(const Vec3f *from);
+    virtual Vec3f vf_0x08(const Vec3f *from);
 
     /* 0x04 */ u8 field_0x4[0x28 - 0x4];
     /* 0x28 */ boost::weak_ptr<CharInfo> m_owner; /* the character the target belongs to */
@@ -162,20 +162,20 @@ class LightDash : public Behavior {
     LightDash(const boost::shared_ptr<PlayerBase> &player);
     virtual ~LightDash();
     virtual bool vf_0x0C(int prevId, const InitializeArgs &args);
-    virtual void Enter(int prevId, const InitializeArgs &args);
-    virtual void Leave(int nextId);
+    virtual void vf_0x10(int prevId, const InitializeArgs &args);
+    virtual void vf_0x14(int nextId);
     virtual void vf_0x18(CharCommand *command);
-    virtual void Update(float dt);
+    virtual void vf_0x1C(float dt);
     virtual void vf_0x20();
 
     /* The factory record's functions (names inferred). */
-    static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
-    static void Release();
+    static Behavior *fn_80089718(const boost::shared_ptr<PlayerBase> &player);
+    static void fn_80089714();
 
-    boost::weak_ptr<Target> FindTarget(const Vec3f &position, const Vec3f &direction);
+    boost::weak_ptr<Target> fn_80089A4C(const Vec3f &position, const Vec3f &direction);
     bool fn_80089764();
 
-    static const char *s_name;
+    static const char *lbl_805E43A8;
 
     /* 0x1C */ boost::weak_ptr<Target> m_target;
     /* 0x24 */ Vec3f m_direction; /* from the last target to the next */
@@ -185,7 +185,7 @@ class LightDash : public Behavior {
 };
 SIZE_ASSERT(LightDash, 0x5C);
 
-const char *LightDash::s_name = "LightDash";
+const char *LightDash::lbl_805E43A8 = "LightDash";
 
 /* How far a target may be from the last one (name inferred). The game sets it in __sinit rather
  * than in .sdata, as an initializer that is not a constant expression does; the inline call
@@ -193,10 +193,10 @@ const char *LightDash::s_name = "LightDash";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_range = DynamicFloat(80.0f);
+static float lbl_805EE460 = DynamicFloat(80.0f);
 
 LightDash::LightDash(const boost::shared_ptr<PlayerBase> &player)
-    : Behavior(player, s_name, 0x14) {}
+    : Behavior(player, lbl_805E43A8, 0x14) {}
 
 LightDash::~LightDash() {}
 
@@ -211,7 +211,7 @@ bool LightDash::vf_0x0C(int prevId, const InitializeArgs &args) {
     return false;
 }
 
-void LightDash::Enter(int prevId, const InitializeArgs &args) {
+void LightDash::vf_0x10(int prevId, const InitializeArgs &args) {
     fn_80076CC8(m_player.get()->m_stateBits, 2);
     fn_80076CA8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 0x32);
@@ -223,32 +223,32 @@ void LightDash::Enter(int prevId, const InitializeArgs &args) {
     fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 5);
     m_target = m_player.get()->m_target->vf_0x28();
     fn_800091D0(&m_point,
-                &(const Vec3f &)m_target.lock()->GetPosition(&m_player.get()->m_position));
+                &(const Vec3f &)m_target.lock()->vf_0x08(&m_player.get()->m_position));
     fn_800091D0(&m_direction, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)Subtract(
                                   &m_point, &m_player.get()->m_position)));
     m_distance = 0.0f;
-    m_voice = m_player.get()->m_sound->PlayVoice(0xE, reinterpret_cast<s32>(this));
+    m_voice = m_player.get()->m_sound->vf_0x18(0xE, reinterpret_cast<s32>(this));
 }
 
-void LightDash::Leave(int nextId) {
+void LightDash::vf_0x14(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
     fn_80076CC8(m_player.get()->m_stateBits, 0x36);
     fn_800A2D30(reinterpret_cast<void *>(m_player.get()->field_0x23C));
     fn_80076CC8(m_player.get()->m_stateBits, 0x35);
     fn_8007792C(reinterpret_cast<void *>(m_player.get()->field_0x234));
-    m_player->field_0x18 *= 0.5f * (m_distance / s_range) + 0.5f;
+    m_player->field_0x18 *= 0.5f * (m_distance / lbl_805EE460) + 0.5f;
     m_voice.fn_801D455C();
 }
 
 void LightDash::vf_0x18(CharCommand *command) {}
 
-void LightDash::Update(float dt) {
+void LightDash::vf_0x1C(float dt) {
     boost::shared_ptr<Target> target = m_target.lock();
     if (target.get() != 0 && !target->IsActive()) {
         target.reset();
     }
     if (target.get() != 0) {
-        fn_800091D0(&m_point, &(const Vec3f &)target->GetPosition(&m_player.get()->m_position));
+        fn_800091D0(&m_point, &(const Vec3f &)target->vf_0x08(&m_player.get()->m_position));
     }
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)Subtract(
@@ -272,13 +272,13 @@ void LightDash::Update(float dt) {
             if (target.get() != 0) {
                 boost::shared_ptr<CharInfo> owner = target->m_owner.lock();
                 if (owner.get() != 0) {
-                    owner->PushCommand(new UseCommand(boost::weak_ptr<CharInfo>(m_player),
+                    owner->vf_0x10(new UseCommand(boost::weak_ptr<CharInfo>(m_player),
                                                       boost::weak_ptr<Target>(target)));
                 }
             }
             remaining -= fn_8040D1B4(&m_point, &position);
             AssignVector(position, m_point);
-            m_target = FindTarget(position, m_direction);
+            m_target = fn_80089A4C(position, m_direction);
             if (m_target.expired()) {
                 AssignVector(toPoint, m_direction);
                 fn_800A7F14(m_player.get()->m_behaviors,
@@ -287,7 +287,7 @@ void LightDash::Update(float dt) {
             }
             target = m_target.lock();
             Vec3f targetPosition;
-            fn_800091EC(&targetPosition, &(const Vec3f &)target->GetPosition(&position));
+            fn_800091EC(&targetPosition, &(const Vec3f &)target->vf_0x08(&position));
             fn_800091D0(&toPoint, fn_800091D0(&m_direction,
                                               &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)Subtract(
                                                   &targetPosition, &position))));
@@ -313,7 +313,7 @@ void LightDash::Update(float dt) {
 
 /* The next target of the line after position along direction, if it is near enough (name
  * inferred). */
-boost::weak_ptr<Target> LightDash::FindTarget(const Vec3f &position, const Vec3f &direction) {
+boost::weak_ptr<Target> LightDash::fn_80089A4C(const Vec3f &position, const Vec3f &direction) {
     float cosAngle = std::cos(fn_8000AB90(45.0f));
     Vec3f point;
     AssignVector(point, fn_8040CDD0(&position, &(const Vec3f &)fn_8040CDA8(&direction, 1.0f)));
@@ -322,8 +322,8 @@ boost::weak_ptr<Target> LightDash::FindTarget(const Vec3f &position, const Vec3f
     boost::shared_ptr<Target> target = found.lock();
     if (target.get() != 0 && target->IsActive()) {
         Vec3f targetPosition;
-        fn_800091EC(&targetPosition, &(const Vec3f &)target->GetPosition(&point));
-        if (fn_8040D1B4(&targetPosition, &point) < s_range) {
+        fn_800091EC(&targetPosition, &(const Vec3f &)target->vf_0x08(&point));
+        if (fn_8040D1B4(&targetPosition, &point) < lbl_805EE460) {
             return target;
         }
     }
@@ -351,15 +351,15 @@ bool LightDash::fn_80089764() {
 
 void LightDash::vf_0x20() {}
 
-Behavior *LightDash::Create(const boost::shared_ptr<PlayerBase> &player) {
+Behavior *LightDash::fn_80089718(const boost::shared_ptr<PlayerBase> &player) {
     return new LightDash(player);
 }
 
-void LightDash::Release() {}
+void LightDash::fn_80089714() {}
 
 } // namespace Behavior
 } // namespace Player
 
 /* The record the behavior factory table finds LightDash by (keeps its lbl_ name). */
 extern const Player::Behavior::UnkBehaviorDesc_804EC024 lbl_804B08F4 = {
-    Player::Behavior::LightDash::Create, Player::Behavior::LightDash::Release, 0};
+    Player::Behavior::LightDash::fn_80089718, Player::Behavior::LightDash::fn_80089714, 0};

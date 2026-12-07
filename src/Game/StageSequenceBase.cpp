@@ -14,6 +14,6 @@ bool StageSequenceBase::Tick() {
     return false;
 }
 
-void StageSequenceBase::Skip() {}
+void StageSequenceBase::vf_0x10() {}
 
 } // namespace StageSequence

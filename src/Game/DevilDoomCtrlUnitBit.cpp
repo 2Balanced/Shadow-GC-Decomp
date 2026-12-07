@@ -195,7 +195,7 @@ class DevilDoomCtrlUnit_BitLaser : public DevilDoomCtrlUnit, public AttackCallba
     virtual int Tick(float dt);
     virtual void OnHit(AttackCallbackParam &param);
 
-    void Init();
+    void fn_80324F8C();
 
     /* 0x10 */ u8 m_following; /* follows the bit's start and direction */
     /* 0x11 */ u8 m_ending;
@@ -222,18 +222,18 @@ class DevilDoomCtrlUnit_Bit : public DevilDoomCtrlUnit, public AttackCallbackCon
     DevilDoomCtrlUnit_Bit(DevilDoomVarParam *param, int group, int index);
     virtual ~DevilDoomCtrlUnit_Bit();
     virtual int Tick(float dt);
-    virtual void OnDamage(AttackCallbackParam &param);
+    virtual void vf_0x10(AttackCallbackParam &param);
 
     /* Names inferred. */
-    bool Appear();
-    void StartCharge();
+    bool fn_80325BA0();
+    void fn_80325ABC();
     void fn_80325A3C();
-    void Disappear();
+    void fn_80325864();
     void fn_80325734();
 
     /* The bit's place in its ring (name inferred). */
-    UnkDevilDoomPartElement *Place() {
-        UnkDevilDoomPart *parts = m_owner->m_parts;
+    UnkDevilDoomPartElement_8030C868 *Place() {
+        UnkDevilDoomPart_8030C820 *parts = m_owner->m_parts;
         return &parts[m_group].m_places[m_index];
     }
 
@@ -262,8 +262,8 @@ DevilDoomCtrlUnit_BitAttackControl::DevilDoomCtrlUnit_BitAttackControl(DevilDoom
     : BossCtrlUnit(owner), DevilDoomCtrlUnit(owner) {
     int g;
     int i;
-    UnkDevilDoomPart *group;
-    UnkDevilDoomPartElement *places;
+    UnkDevilDoomPart_8030C820 *group;
+    UnkDevilDoomPartElement_8030C868 *places;
     Mtx34f rotation;
     m_kind = 2;
     m_time = 0.0f;
@@ -419,7 +419,7 @@ int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
 void DevilDoomCtrlUnit_BitAttackControl::fn_80327680() {
     for (int g = 0; g < 3; g++) {
         int i;
-        UnkDevilDoomPart *group = &m_owner->m_parts[g];
+        UnkDevilDoomPart_8030C820 *group = &m_owner->m_parts[g];
         fn_800091D0(V3(group->m_position), &lbl_805E07A0);
         group->m_position[1] = lbl_8050D7A8[g];
         group->m_rotation[2] = 0.0f;
@@ -427,7 +427,7 @@ void DevilDoomCtrlUnit_BitAttackControl::fn_80327680() {
         fn_800091D0(V3(group->m_scale), &Vec3f(1.0f, 1.0f, 1.0f));
         group->m_blend = 0.0f;
         group->m_closed = 0;
-        UnkDevilDoomPartElement *places = group->m_places;
+        UnkDevilDoomPartElement_8030C868 *places = group->m_places;
         Mtx34f rotation;
         fn_8040C148(&rotation, &lbl_805E0720);
         for (i = 0; i < 8; i++) {
@@ -446,17 +446,17 @@ DevilDoomCtrlUnit_BitGroupControl::DevilDoomCtrlUnit_BitGroupControl(DevilDoomVa
     m_kind = 2;
     m_group = index;
     m_created = 0;
-    UnkDevilDoomPart *group = &m_owner->m_parts[m_group];
+    UnkDevilDoomPart_8030C820 *group = &m_owner->m_parts[m_group];
     group->m_blend = 1.0f;
     fn_800091D0(V3(group->m_position), fn_800091D0(V3(group->m_rotation), &lbl_805E07A0));
     fn_800091D0(V3(group->m_scale), &Vec3f(1.0f, 1.0f, 1.0f));
     group->m_position[1] = lbl_8050D7A8[m_group];
     group->m_closed = 0;
-    UnkDevilDoomPartElement *places = group->m_places;
+    UnkDevilDoomPartElement_8030C868 *places = group->m_places;
     Mtx34f rotation;
     fn_8040C148(&rotation, &lbl_805E0720);
     for (int i = 0; i < 8; i++) {
-        UnkDevilDoomPartElement *place = &places[i];
+        UnkDevilDoomPartElement_8030C868 *place = &places[i];
         fn_800091D0(V3(place->m_position), &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, lbl_8050D7B4[m_group]))));
         places[i].m_blend = 0.0f;
         fn_8040B848(&rotation, 2.0f * lbl_805FAD38 / 8.0f);
@@ -466,7 +466,7 @@ DevilDoomCtrlUnit_BitGroupControl::DevilDoomCtrlUnit_BitGroupControl(DevilDoomVa
 DevilDoomCtrlUnit_BitGroupControl::~DevilDoomCtrlUnit_BitGroupControl() {}
 
 int DevilDoomCtrlUnit_BitGroupControl::Tick(float dt) {
-    UnkDevilDoomPart *group = &m_owner->m_parts[m_group];
+    UnkDevilDoomPart_8030C820 *group = &m_owner->m_parts[m_group];
     m_time += dt;
     if (!m_created) {
         for (int i = 0; i < 8; i++) {
@@ -628,11 +628,11 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
     if (m_owner->m_health <= 0.0f) {
         return true;
     }
-    UnkDevilDoomPartElement *place = &m_owner->m_parts[m_group].m_places[m_index];
+    UnkDevilDoomPartElement_8030C868 *place = &m_owner->m_parts[m_group].m_places[m_index];
     m_time += dt;
     switch (m_state) {
     case 1:
-        if (Appear()) {
+        if (fn_80325BA0()) {
             m_state = 2;
         }
         break;
@@ -659,7 +659,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
             toTarget.y = 0.0f;
             toBit.y = 0.0f;
             if (fn_8040CF90(&Ref(fn_8040CEE8(&toBit)), &Ref(fn_8040CEE8(&toTarget))) > limit) {
-                StartCharge();
+                fn_80325ABC();
                 m_state = 3;
                 m_nextState = 5;
                 m_time = 0.0f;
@@ -668,7 +668,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
             break;
         }
         case 2:
-            StartCharge();
+            fn_80325ABC();
             m_state = 3;
             m_nextState = 5;
             m_time = 0.0f;
@@ -682,7 +682,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
             toTarget.y = 0.0f;
             toBit.y = 0.0f;
             if (fn_8040CF90(&Ref(fn_8040CEE8(&toBit)), &Ref(fn_8040CEE8(&toTarget))) > 0.0f) {
-                StartCharge();
+                fn_80325ABC();
                 m_state = 3;
                 m_nextState = 5;
                 m_time = 0.0f;
@@ -699,7 +699,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
             fn_800091EC(&offset, &Ref(((VectorSubtractFn)fn_8040CD74)(&m_owner->m_target,
                                                                      &Ref(fn_8040FB08(&m_matrix)))));
             if (fn_8040CF50(&offset) < m_owner->m_settings.field_0xAC) {
-                StartCharge();
+                fn_80325ABC();
                 m_state = 3;
                 m_nextState = 5;
                 m_time = 0.0f;
@@ -778,7 +778,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
         m_time = 0.0f;
         break;
     case 6:
-        Disappear();
+        fn_80325864();
         m_state = 10;
         m_time = 0.0f;
         break;
@@ -840,7 +840,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
     fn_800091D0(&m_laserStart, &Ref(fn_8040FB08(&m_matrix)));
     if (CharaColliBase *collider = m_collider.get()) {
         /* Slot 0x3C reads a position from the start of what it is given. */
-        collider->SetCharInfo((CharInfo *)&Ref(fn_8040FB08(&m_matrix)));
+        collider->vf_0x3C((CharInfo *)&Ref(fn_8040FB08(&m_matrix)));
     }
     if (Target *target = m_target.get()) {
         target->fn_800CCE38(&Ref(fn_8040FB08(&m_matrix)));
@@ -848,7 +848,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
     return false;
 }
 
-void DevilDoomCtrlUnit_Bit::OnDamage(AttackCallbackParam &param) {
+void DevilDoomCtrlUnit_Bit::vf_0x10(AttackCallbackParam &param) {
     param.m_result = 1;
     m_health -= param.m_damage;
     if (m_health <= 0.0f) {
@@ -857,7 +857,7 @@ void DevilDoomCtrlUnit_Bit::OnDamage(AttackCallbackParam &param) {
     }
 }
 
-bool DevilDoomCtrlUnit_Bit::Appear() {
+bool DevilDoomCtrlUnit_Bit::fn_80325BA0() {
     if (m_owner->field_0x62C > 0.0f) {
         return false;
     }
@@ -926,7 +926,7 @@ bool DevilDoomCtrlUnit_Bit::Appear() {
     return true;
 }
 
-void DevilDoomCtrlUnit_Bit::StartCharge() {
+void DevilDoomCtrlUnit_Bit::fn_80325ABC() {
     m_chargeEffect = fn_800A31F0()->Launch(m_owner->m_effects, 0xA);
     boost::shared_ptr<EffectElement> effect(m_chargeEffect.lock());
     if (effect) {
@@ -944,7 +944,7 @@ void DevilDoomCtrlUnit_Bit::fn_80325A3C() {
     m_dead = 1;
 }
 
-void DevilDoomCtrlUnit_Bit::Disappear() {
+void DevilDoomCtrlUnit_Bit::fn_80325864() {
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->Retire();
@@ -1000,7 +1000,7 @@ DevilDoomCtrlUnit_BitLaser::DevilDoomCtrlUnit_BitLaser(DevilDoomVarParam *param,
     fn_800091D0(&m_direction, m_directionSource);
     m_maxLength = length;
     m_following = 1;
-    Init();
+    fn_80324F8C();
 }
 
 DevilDoomCtrlUnit_BitLaser::DevilDoomCtrlUnit_BitLaser(DevilDoomVarParam *param, const Vec3f *start,
@@ -1013,7 +1013,7 @@ DevilDoomCtrlUnit_BitLaser::DevilDoomCtrlUnit_BitLaser(DevilDoomVarParam *param,
     fn_800091D0(&m_direction, direction);
     m_maxLength = length;
     m_following = 0;
-    Init();
+    fn_80324F8C();
 }
 
 DevilDoomCtrlUnit_BitLaser::~DevilDoomCtrlUnit_BitLaser() {
@@ -1030,7 +1030,7 @@ DevilDoomCtrlUnit_BitLaser::~DevilDoomCtrlUnit_BitLaser() {
     }
 }
 
-void DevilDoomCtrlUnit_BitLaser::Init() {
+void DevilDoomCtrlUnit_BitLaser::fn_80324F8C() {
     m_kind = 2;
     m_length = 0.0f;
     m_width = 0.0f;
@@ -1145,9 +1145,9 @@ int DevilDoomCtrlUnit_BitLaser::Tick(float dt) {
     fn_800091D0(&center, &Ref(fn_8040B67C(&m_matrix, &center)));
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_80049290(&rotation, &m_startMatrix);
-    m_collider.px->SetCharInfo((CharInfo *)&center);
-    m_collider.px->SetRotation(&rotation);
-    m_collider.px->SetSize(m_width, 0.0f, 0.5f * length, -2);
+    m_collider.px->vf_0x3C((CharInfo *)&center);
+    m_collider.px->vf_0x40(&rotation);
+    m_collider.px->vf_0x48(m_width, 0.0f, 0.5f * length, -2);
     if (m_startSource != 0) {
         fn_800091D0(&m_soundPosition, &center);
         m_soundPosition.y = 0.0f;

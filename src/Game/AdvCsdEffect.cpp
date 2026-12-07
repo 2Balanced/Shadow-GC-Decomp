@@ -43,7 +43,7 @@ void fn_80366F9C(CScene *scene);
 /* The motion both scenes play, and the scenes (names inferred). */
 // lbl_805EDA68: motion
 static const char *lbl_805EDA68 = "Loop";
-static const char *s_sceneNames[2] = {"Loop", "Loop/Loop"};
+static const char *lbl_805EDA6C[2] = {"Loop", "Loop/Loop"};
 
 namespace AdvReal {
 
@@ -52,7 +52,7 @@ AdvCsdEffect::AdvCsdEffect(UnkCsdHandle_80042DF0 project) {
 }
 
 AdvCsdEffect::~AdvCsdEffect() {
-    Release();
+    fn_80355D0C();
 }
 
 } // namespace AdvReal
@@ -83,7 +83,7 @@ namespace AdvReal {
 bool AdvCsdEffect::fn_80355DAC(UnkCsdHandle_80042DF0 project) {
     bool found = false;
     for (int i = 0; i < 2; i++) {
-        m_scenes[i] = fn_8036F470(project.Get(), s_sceneNames[i]);
+        m_scenes[i] = fn_8036F470(project.Get(), lbl_805EDA6C[i]);
         CScene *current = m_scenes[i].Get();
         if (current != lbl_805EE118.Get()) {
             fn_80367238(m_scenes[i].Get(), lbl_805EDA68);
@@ -94,7 +94,7 @@ bool AdvCsdEffect::fn_80355DAC(UnkCsdHandle_80042DF0 project) {
     return found;
 }
 
-void AdvCsdEffect::Release() {
+void AdvCsdEffect::fn_80355D0C() {
     for (int i = 0; i < 2; i++) {
         CScene *current = m_scenes[i].Get();
         if (current != lbl_805EE118.Get()) {

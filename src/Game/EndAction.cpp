@@ -62,7 +62,7 @@ EndAction::EndAction() {
     m_held = 0;
     m_timer = 10;
     fn_80173878(0, 1, 1.0f);
-    StageActionManager *manager = fn_80074470();
+    UnkStageActionManager_800744DC *manager = fn_80074470();
     manager->m_locked = 1;
     UnkObject_800BADE8 *object = fn_800BADE8();
     fn_801E2F28(object);
@@ -79,7 +79,7 @@ EndAction::~EndAction() {
     fn_80178778(fn_80177D14());
 }
 
-void EndAction::Execute() {
+void EndAction::vf_0x08() {
     if (fn_80044E10() == 1) {
         if (fn_8025D104(fn_80014B90(), 2) || !fn_8004D4D4(fn_8004B13C()) || lbl_805EE194 != 0) {
             if (!m_held) {
@@ -90,7 +90,7 @@ void EndAction::Execute() {
             m_timer--;
             if (m_timer == 0) {
                 fn_80175EEC(fn_80074470(), 1, false);
-                StageActionManager *manager = fn_80074470();
+                UnkStageActionManager_800744DC *manager = fn_80074470();
                 manager->m_locked = 0;
                 m_timer = 10;
             }

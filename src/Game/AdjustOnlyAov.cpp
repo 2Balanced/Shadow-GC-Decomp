@@ -18,16 +18,16 @@ void fn_8000A544(UnkCameraState_8000AA70 *state, const void *placement);
 
 AdjustOnlyAov::~AdjustOnlyAov() {}
 
-void AdjustOnlyAov::Start(const UnkCameraState_8000AA70 *from, CameraMode *mode) {}
+void AdjustOnlyAov::vf_0x0C(const UnkCameraState_8000AA70 *from, CameraMode *mode) {}
 
-void AdjustOnlyAov::UpdateEye(CameraMode *mode, float dt) {
+void AdjustOnlyAov::vf_0x10(CameraMode *mode, float dt) {
     fn_8000A544(&m_state, mode);
 }
 
-CameraAdjust *AdjustOnlyAov::Create(const UnkCameraBlend_8000B2C0 &blend) {
+CameraAdjust *AdjustOnlyAov::fn_801CFCD4(const UnkCameraBlend_8000B2C0 &blend) {
     return new AdjustOnlyAov(blend);
 }
 
-s32 AdjustOnlyAov::GetType() {
+s32 AdjustOnlyAov::vf_0x08() {
     return 3;
 }

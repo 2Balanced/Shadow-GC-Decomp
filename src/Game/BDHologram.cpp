@@ -83,19 +83,19 @@ class BDHologram : public Gadget {
   public:
     BDHologram(Task *parent, UnkPlacement_800C9CD0 *owner);
     virtual ~BDHologram();
-    virtual void Behave(float dt);
-    virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
+    virtual void vf_0x10(float dt);
+    virtual void vf_0x18(UnkPlacement_800C9CD0 *owner);
 
     /* Creates the gadget under task layer 11 (name inferred). */
-    static void Instantiate(UnkPlacement_800C9CD0 *owner);
+    static void fn_80303750(UnkPlacement_800C9CD0 *owner);
 
     /* Copies the owner's placement and parameters and resets the state (name inferred). */
-    void ReadPlacement(UnkPlacement_800C9CD0 *owner);
+    void fn_80303840(UnkPlacement_800C9CD0 *owner);
     /* Places the model (name inferred). */
-    void UpdatePosition();
+    void fn_803037D4();
 
-    static const char *s_fileName;
-    static const char *s_taskName;
+    static const char *lbl_805ECD98;
+    static const char *lbl_805ECD9C;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -107,14 +107,14 @@ class BDHologram : public Gadget {
 };
 SIZE_ASSERT(BDHologram, 0x58);
 
-const char *BDHologram::s_fileName = "BDHOLOGRAM.BIN";
-const char *BDHologram::s_taskName = "BDHologram";
+const char *BDHologram::lbl_805ECD98 = "BDHOLOGRAM.BIN";
+const char *BDHologram::lbl_805ECD9C = "BDHologram";
 
 BDHologram::BDHologram(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
-    m_name = s_taskName;
+    m_name = lbl_805ECD9C;
     m_chara = fn_8015CD90(0x8B, 4);
-    ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_fileName);
+    fn_80303840(owner);
+    m_model = fn_8015F800(1, lbl_805ECD98);
     m_model->fn_80162A68(0, 0);
     if (m_model.px != 0) {
         m_particle = fn_80166AF4();
@@ -125,12 +125,12 @@ BDHologram::BDHologram(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
     if (m_particle.px != 0) {
         fn_80167010(m_particle.px, -1);
     }
-    UpdatePosition();
+    fn_803037D4();
 }
 
 BDHologram::~BDHologram() {}
 
-void BDHologram::Behave(float dt) {
+void BDHologram::vf_0x10(float dt) {
     if (m_model.px != 0) {
         m_model->fn_80162FB0(dt);
     }
@@ -172,19 +172,19 @@ void BDHologram::Behave(float dt) {
     }
 }
 
-void BDHologram::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
-    ReadPlacement(owner);
-    UpdatePosition();
+void BDHologram::vf_0x18(UnkPlacement_800C9CD0 *owner) {
+    fn_80303840(owner);
+    fn_803037D4();
 }
 
-void BDHologram::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
+void BDHologram::fn_80303840(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_chara->m_position);
     fn_800C9ED4(owner, &m_chara->m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_state = 0;
 }
 
-void BDHologram::UpdatePosition() {
+void BDHologram::fn_803037D4() {
     if (m_model.px != 0) {
         Mtx34f matrix;
 
@@ -198,14 +198,14 @@ void BDHologram::UpdatePosition() {
 } // namespace BDHologram
 
 extern "C" void fn_803037AC(void) {
-    fn_8006B474(BDHologram::BDHologram::s_fileName, 1);
+    fn_8006B474(BDHologram::BDHologram::lbl_805ECD98, 1);
 }
 
 extern "C" void fn_803037A8(void) {}
 
 namespace BDHologram {
 
-void BDHologram::Instantiate(UnkPlacement_800C9CD0 *owner) {
+void BDHologram::fn_80303750(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new BDHologram(parent, owner);
 }
@@ -219,6 +219,6 @@ static GadgetParamDesc lbl_8055ADE0[] = {
 };
 
 GadgetClassDesc lbl_8055AE58 = {
-    "BD Hologram", fn_803037AC, fn_803037A8, BDHologram::BDHologram::Instantiate, 0, 0, 0x1903, 1, 0, 10,
+    "BD Hologram", fn_803037AC, fn_803037A8, BDHologram::BDHologram::fn_80303750, 0, 0, 0x1903, 1, 0, 10,
     lbl_8055ADE0,
 };

@@ -136,14 +136,14 @@ class VehicleBaseImpl {
     VehicleBaseImpl(void *kind);
     ~VehicleBaseImpl();
 
-    void PushCommand(CharCommand *command);
+    void fn_801B6F9C(CharCommand *command);
     boost::shared_ptr<CharaColliBase> fn_801B6F78() const;
     void fn_801B6F54(boost::shared_ptr<CharaColliBase> collider);
     boost::shared_ptr<CharaColliBase> fn_801B6F30() const;
-    void SetCollider(boost::shared_ptr<CharaColliBase> collider);
-    void OnCommand(CharCommand &command);
-    void CreateCollider(TVehicleBase *owner, void *clump);
-    void ReleaseCollider();
+    void fn_801B6F0C(boost::shared_ptr<CharaColliBase> collider);
+    void fn_801B6EDC(CharCommand &command);
+    void fn_801B6E54(TVehicleBase *owner, void *clump);
+    void fn_801B6E14();
     void fn_801B6D30(TVehicleBase *owner, void *clump);
     void fn_801B6CF0();
 
@@ -185,12 +185,12 @@ VehicleBaseImpl::VehicleBaseImpl(void *kind) : m_kind((s32)kind), m_maxLife(0.0f
     m_commandUnit = boost::shared_ptr<CharCommandUnit>(new CharCommandUnit);
     fn_800729B0(&m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&VehicleBaseImpl::OnCommand, this, _1)));
+                    boost::bind(&VehicleBaseImpl::fn_801B6EDC, this, _1)));
 }
 
 VehicleBaseImpl::~VehicleBaseImpl() {}
 
-void VehicleBaseImpl::PushCommand(CharCommand *command) {
+void VehicleBaseImpl::fn_801B6F9C(CharCommand *command) {
     fn_801D9C0C(m_commandUnit, command);
 }
 
@@ -209,20 +209,20 @@ boost::shared_ptr<CharaColliBase> VehicleBaseImpl::fn_801B6F30() const {
     return m_collider;
 }
 
-void VehicleBaseImpl::SetCollider(boost::shared_ptr<CharaColliBase> collider) {
+void VehicleBaseImpl::fn_801B6F0C(boost::shared_ptr<CharaColliBase> collider) {
     m_collider = collider;
 }
 
-void VehicleBaseImpl::OnCommand(CharCommand &command) {
-    m_owner->OnCommand(&command);
+void VehicleBaseImpl::fn_801B6EDC(CharCommand &command) {
+    m_owner->vf_0x3C(&command);
 }
 
-void VehicleBaseImpl::CreateCollider(TVehicleBase *owner, void *clump) {
+void VehicleBaseImpl::fn_801B6E54(TVehicleBase *owner, void *clump) {
     void *manager = fn_80021B08();
     m_collider = fn_800C81F4(manager, boost::weak_ptr<CharInfo>(owner->m_self), clump, 2, 0);
 }
 
-void VehicleBaseImpl::ReleaseCollider() {
+void VehicleBaseImpl::fn_801B6E14() {
     if (m_collider) {
         fn_800C78B0(fn_80021B08(), &m_collider);
     }
@@ -251,8 +251,8 @@ TVehicleBase::TVehicleBase(void *arg) : CharInfo(0x33), field_0x98(new VehicleBa
 
 TVehicleBase::~TVehicleBase() {}
 
-void TVehicleBase::PushCommand(CharCommand *command) {
-    field_0x98->PushCommand(command);
+void TVehicleBase::vf_0x10(CharCommand *command) {
+    field_0x98->fn_801B6F9C(command);
 }
 
 bool TVehicleBase::vf_0x18() {
@@ -293,7 +293,7 @@ void fn_801B6958(TVehicleBase *vehicle, const boost::weak_ptr<TVehicleBase> &sel
     fn_80014E10(&vehicle->m_vehicleFlags.m_bits);
     vehicle->m_self = self;
     vehicle->field_0x98->SetOwner(vehicle);
-    vehicle->Setup();
+    vehicle->vf_0x38();
 }
 
 /* Deletes the vehicle's task (name inferred). */
@@ -396,7 +396,7 @@ bool fn_801B6684(TVehicleBase *vehicle) {
 
 namespace Vehicle {
 
-void TVehicleBase::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
+void TVehicleBase::vf_0x30(const Vec3f *position, const Vec3f *rotation) {
     fn_800091D0(&m_position, position);
     m_rotation.x = rotation->x;
     m_rotation.y = rotation->y;
@@ -421,7 +421,7 @@ void fn_801B65DC(const TVehicleBase *vehicle, Vec3f *position, Vec3f *rotation) 
 
 namespace Vehicle {
 
-void TVehicleBase::GetSeat(Vec3f *position, Vec3f *rotation) {
+void TVehicleBase::vf_0x34(Vec3f *position, Vec3f *rotation) {
     if (position != 0) {
         fn_800091D0(position, &m_position);
     }
@@ -496,7 +496,7 @@ namespace Vehicle {
 
 // fn_801B641C: set clump
 void TVehicleBase::fn_801B641C(void *clump) {
-    field_0x98->CreateCollider(this, clump);
+    field_0x98->fn_801B6E54(this, clump);
 }
 
 } // namespace Vehicle
@@ -505,11 +505,11 @@ extern "C" {
 
 /* The body collider: set, released (names inferred). */
 void fn_801B63D4(TVehicleBase *vehicle, boost::shared_ptr<CharaColliBase> collider) {
-    vehicle->field_0x98->SetCollider(collider);
+    vehicle->field_0x98->fn_801B6F0C(collider);
 }
 
 void fn_801B63B0(TVehicleBase *vehicle) {
-    vehicle->field_0x98->ReleaseCollider();
+    vehicle->field_0x98->fn_801B6E14();
 }
 
 boost::shared_ptr<CharaColliBase> fn_801B6380(const TVehicleBase *vehicle) {
@@ -524,7 +524,7 @@ boost::shared_ptr<CharaColliBase> fn_801B6350(const TVehicleBase *vehicle) {
 
 namespace Vehicle {
 
-void TVehicleBase::Setup() {}
+void TVehicleBase::vf_0x38() {}
 
 void TVehicleBase::vf_0x40(UnkColliContactNode_800587A0 *const &hit) {}
 
@@ -536,7 +536,7 @@ void TVehicleBase::OnGetOn() {
     }
 }
 
-void TVehicleBase::OnGetOff() {
+void TVehicleBase::vf_0x4C() {
     fn_8006127C(&m_vehicleFlags.m_bits, 0);
     fn_80014E1C(&m_vehicleFlags.m_bits, 2);
     fn_80014E1C(&m_vehicleFlags.m_bits, 3);
@@ -600,32 +600,32 @@ extern "C" {
 void fn_801B61DC(TVehicleBase *vehicle,
                  const boost::function1<void, CharaColliMoveArgs &> &callback) {
     if (ColliMoveOf(vehicle) != 0) {
-        ColliMoveOf(vehicle)->SetCallback(callback);
+        ColliMoveOf(vehicle)->fn_80335264(callback);
     }
 }
 
 void fn_801B61B0(TVehicleBase *vehicle, const UnkColliMoveContact_803334A4 &contact) {
     if (ColliMoveOf(vehicle) != 0) {
-        ColliMoveOf(vehicle)->SetContact(contact);
+        ColliMoveOf(vehicle)->fn_80334E24(contact);
     }
 }
 
 void fn_801B6184(TVehicleBase *vehicle) {
     if (ColliMoveOf(vehicle) != 0) {
-        ColliMoveOf(vehicle)->ClearContact();
+        ColliMoveOf(vehicle)->fn_80334DDC();
     }
 }
 
 const UnkColliMoveContact_803334A4 *fn_801B6150(const TVehicleBase *vehicle) {
     if (ColliMoveOf(vehicle) != 0) {
-        return ColliMoveOf(vehicle)->GetContact();
+        return ColliMoveOf(vehicle)->fn_80334DD0();
     }
     return 0;
 }
 
 UnkCopyVector3_800091EC fn_801B6108(const TVehicleBase *vehicle) {
     if (ColliMoveOf(vehicle) != 0) {
-        return ColliMoveOf(vehicle)->GetVelocity();
+        return ColliMoveOf(vehicle)->fn_80334DA8();
     }
     return AsCopy(lbl_805E07A0);
 }
@@ -635,9 +635,9 @@ void fn_801B6030(TVehicleBase *vehicle, const Vec3f *direction) {
     boost::shared_ptr<CharInfo> rider = vehicle->m_rider.lock();
     if (rider) {
         if (direction != 0) {
-            rider->PushCommand(new Player::StartJumpCommand(*direction, 4));
+            rider->vf_0x10(new Player::StartJumpCommand(*direction, 4));
         } else {
-            rider->PushCommand(new Player::StartJumpCommand(4));
+            rider->vf_0x10(new Player::StartJumpCommand(4));
         }
     }
 }
@@ -646,14 +646,14 @@ void fn_801B6030(TVehicleBase *vehicle, const Vec3f *direction) {
 void fn_801B5FA4(TVehicleBase *vehicle) {
     boost::shared_ptr<CharInfo> rider = vehicle->m_rider.lock();
     if (rider) {
-        rider->PushCommand(new DeadCommand(4));
+        rider->vf_0x10(new DeadCommand(4));
     }
 }
 
 } // extern "C"
 
 /* Whether the vehicle is farther than range from the cameras (name inferred). */
-static bool IsOutOfRange(TVehicleBase *vehicle, float range) {
+static bool fn_801B5EE4(TVehicleBase *vehicle, float range) {
     Vec3f camera;
     fn_800091D0(&camera, fn_80010244(fn_80009548(), 0));
     range *= range;
@@ -692,7 +692,7 @@ VehicleTask::~VehicleTask() {
 extern "C" {
 
 void fn_801B5D24(VehicleTask *task, const Vec3f *position, const Vec3f *rotation) {
-    task->m_vehicle->SetPlacement(position, rotation);
+    task->m_vehicle->vf_0x30(position, rotation);
 }
 
 void fn_801B5D1C(VehicleTask *task, float range) {
@@ -711,9 +711,9 @@ void fn_801B5CE8(VehicleTask *task) {
 namespace Vehicle {
 
 void VehicleTask::Tick(float dt) {
-    m_vehicle->Tick(*FrameTimeOf(m_vehicle.get()));
+    m_vehicle->vf_0x44(*FrameTimeOf(m_vehicle.get()));
     if (fn_80014E34(&m_vehicle->m_vehicleFlags.m_bits, 3) && m_vehicle->m_rider.expired() &&
-        m_range > 0.0f && IsOutOfRange(m_vehicle.get(), m_range)) {
+        m_range > 0.0f && fn_801B5EE4(m_vehicle.get(), m_range)) {
         m_flags |= 1;
         return;
     }

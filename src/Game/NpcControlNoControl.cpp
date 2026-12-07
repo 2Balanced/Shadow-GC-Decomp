@@ -39,17 +39,17 @@ namespace {
 
 class NpcNoControl : public ControlBase {
   public:
-    NpcNoControl(const shared_ptr<PlayerBase> &player) : ControlBase(player, s_taskName, 3) {}
+    NpcNoControl(const shared_ptr<PlayerBase> &player) : ControlBase(player, lbl_805E3E78, 3) {}
     virtual ~NpcNoControl();
     virtual void vf_0x0C();
     virtual void vf_0x10();
     virtual void vf_0x14(float dt);
 
-    static const char *s_taskName;
+    static const char *lbl_805E3E78;
 };
 SIZE_ASSERT(NpcNoControl, 0x14);
 
-const char *NpcNoControl::s_taskName = "NpcNoControl";
+const char *NpcNoControl::lbl_805E3E78 = "NpcNoControl";
 
 NpcNoControl::~NpcNoControl() {}
 

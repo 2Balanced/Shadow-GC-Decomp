@@ -144,7 +144,7 @@ class BossModeCtrlUnit : public virtual BossCtrlUnit {
     BossModeCtrlUnit(BossVarParam *owner);
     virtual ~BossModeCtrlUnit();
     virtual int Tick(float dt);
-    virtual BossCtrlUnit *CreateMode(int mode) = 0;
+    virtual BossCtrlUnit *vf_0x10(int mode) = 0;
 
     /* 0x08 */ BossCtrlUnit *m_mode;
 };
@@ -162,10 +162,10 @@ class BossCtrlUnit_PlayCameraMotion : public BossCtrlUnit {
 #ifdef BOSSCTRLUNIT_HELPERS
     /* Loads camera motion motion and requests its camera mode, and places the mode on the motion
      * (names inferred). */
-    void Init(int motion, float arg1, float arg2);
-    void OnUpdate(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
-    void OnSwitch(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
-    void Apply();
+    void fn_80291E0C(int motion, float arg1, float arg2);
+    void fn_8029168C(SonicteamUSA::System::Camera::CameraModeUser::UpdateEventArgs &args);
+    void fn_802916AC(SonicteamUSA::System::Camera::CameraModeUser::SwitchEventArgs &args);
+    void fn_802916CC();
 
     /* 0x0C */ float m_time;
     /* 0x10 */ UnkCameraData_80012510 *m_data;
@@ -286,10 +286,10 @@ class UnkMotionCallback_802414D4 {
      * Game/BossCallbackContainer.cpp, 0x803358C0 and 0x80335894; names inferred). Declared only
      * there: elsewhere they would renumber the unit's local labels. */
 #ifdef BOSS_CALLBACK_CONTAINER_UNIT
-    bool IsEmpty() const {
+    bool fn_803358C0() const {
         return m_function.empty();
     }
-    void Call(_stMtnCallbackParam &param) {
+    void fn_80335894(_stMtnCallbackParam &param) {
         if (!m_function.empty()) {
             m_function(param);
         }
@@ -314,8 +314,8 @@ class MotionCallbackContainer {
 class AttackCallbackContainer {
   public:
     virtual BOSS_CALLBACK_INLINE void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual BOSS_CALLBACK_INLINE void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual BOSS_CALLBACK_INLINE void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual BOSS_CALLBACK_INLINE void vf_0x0C(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
+    virtual BOSS_CALLBACK_INLINE void vf_0x10(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335FFC();
     virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335D6C();
     virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335A80();
@@ -328,7 +328,7 @@ class BossCtrlUnit_CheckMotionAttribute : public virtual BossCtrlUnit {
     BossCtrlUnit_CheckMotionAttribute(BossVarParam *param);
     virtual ~BossCtrlUnit_CheckMotionAttribute();
     virtual int Tick(float dt);
-    virtual void OnAttribute(u16 attribute, int value) = 0;
+    virtual void vf_0x10(u16 attribute, int value) = 0;
 };
 
 /* BossCtrlUnit_FixLookCharCamera (class name from RTTI; vtable at 0x80552540): keeps the camera
@@ -339,7 +339,7 @@ class BossCtrlUnit_FixLookCharCamera : public virtual BossCtrlUnit {
     BossCtrlUnit_FixLookCharCamera(BossVarParam *param);
     virtual ~BossCtrlUnit_FixLookCharCamera();
     virtual int Tick(float dt);
-    virtual bool IsEnabled();
+    virtual bool vf_0x10();
 
     /* 0x08 */ float field_0x8;
     /* 0x0C */ float field_0xC;

@@ -58,8 +58,8 @@ static void fn_80339DF0(const shared_ptr<BossSonicWork> &work) {
         }
         fn_800091D0(&npc->field_0x18, &side);
         fn_80076CA8(npc->m_stateBits, 0x3C);
-        npc->PushCommand(new AccelerateInputCommand(side, 4));
-        npc->PushCommand(new StartJumpCommand(4));
+        npc->vf_0x10(new AccelerateInputCommand(side, 4));
+        npc->vf_0x10(new StartJumpCommand(4));
     }
 }
 
@@ -76,7 +76,7 @@ class SubControlDodge : public Task {
     virtual ~SubControlDodge();
     virtual void Tick(float dt);
 
-    static void Create(Task **slot, const shared_ptr<BossSonicWork> &work);
+    static void fn_80339A6C(Task **slot, const shared_ptr<BossSonicWork> &work);
 
     /* 0x28 */ Task **m_slot; /* the AI's slot for its running sub control */
     /* 0x2C */ shared_ptr<BossSonicWork> m_work;
@@ -125,7 +125,7 @@ void SubControlDodge::Tick(float dt) {
     }
 }
 
-void SubControlDodge::Create(Task **slot, const shared_ptr<BossSonicWork> &work) {
+void SubControlDodge::fn_80339A6C(Task **slot, const shared_ptr<BossSonicWork> &work) {
     new SubControlDodge(slot, work);
 }
 

@@ -46,7 +46,7 @@ void fn_800AE5D8(Behavior *behavior, const boost::weak_ptr<Behavior> &self);
 typedef void (*BehaviorHook)(const shared_ptr<PlayerBase> &player);
 
 /* The behaviors of a Sonic-type NPC by number. */
-static const UnkBehaviorEntry_804FA558 s_behaviors[] = {
+static const UnkBehaviorEntry_804FA558 lbl_804FA558[] = {
     {0x00, &lbl_804B0518}, {0x01, &lbl_804B0000}, {0x05, &lbl_804B0694}, {0x06, &lbl_804B07A4},
     {0x02, &lbl_804AFDD0}, {0x03, &lbl_804B0858}, {0x04, &lbl_804B0988}, {0x20, &lbl_804AFD74},
     {0x17, &lbl_804B08A0}, {0x1E, &lbl_804AFA7C}, {0x19, &lbl_804B011C}, {0x08, &lbl_804B03E0},
@@ -56,7 +56,7 @@ static const UnkBehaviorEntry_804FA558 s_behaviors[] = {
 
 /* The record of behavior id, or none. */
 inline const UnkBehaviorDesc_804EC024 *FindBehavior(int id) {
-    for (const UnkBehaviorEntry_804FA558 *entry = s_behaviors; entry->id < 0x25; entry++) {
+    for (const UnkBehaviorEntry_804FA558 *entry = lbl_804FA558; entry->id < 0x25; entry++) {
         if (entry->id == id) {
             return entry->desc;
         }
@@ -72,7 +72,7 @@ class SonicTypeBehaviorFactory : public Behavior::Factory {
   public:
     SonicTypeBehaviorFactory(const shared_ptr<PlayerBase> &player);
     virtual ~SonicTypeBehaviorFactory();
-    virtual shared_ptr<Behavior::Behavior> Create(int id);
+    virtual shared_ptr<Behavior::Behavior> vf_0x0C(int id);
 
     /* 0x4 */ shared_ptr<PlayerBase> m_player;
 };
@@ -80,8 +80,8 @@ SIZE_ASSERT(SonicTypeBehaviorFactory, 0xC);
 
 SonicTypeBehaviorFactory::SonicTypeBehaviorFactory(const shared_ptr<PlayerBase> &player)
     : m_player(player) {
-    for (u32 i = 0; i < sizeof(s_behaviors) / sizeof(s_behaviors[0]); i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i].desc;
+    for (u32 i = 0; i < sizeof(lbl_804FA558) / sizeof(lbl_804FA558[0]); i++) {
+        const UnkBehaviorDesc_804EC024 *desc = lbl_804FA558[i].desc;
         if (desc != 0 && desc->fn_0x4 != 0) {
             ((BehaviorHook)desc->fn_0x4)(m_player);
         }
@@ -89,15 +89,15 @@ SonicTypeBehaviorFactory::SonicTypeBehaviorFactory(const shared_ptr<PlayerBase> 
 }
 
 SonicTypeBehaviorFactory::~SonicTypeBehaviorFactory() {
-    for (u32 i = 0; i < sizeof(s_behaviors) / sizeof(s_behaviors[0]); i++) {
-        const UnkBehaviorDesc_804EC024 *desc = s_behaviors[i].desc;
+    for (u32 i = 0; i < sizeof(lbl_804FA558) / sizeof(lbl_804FA558[0]); i++) {
+        const UnkBehaviorDesc_804EC024 *desc = lbl_804FA558[i].desc;
         if (desc != 0 && desc->field_0x8 != 0) {
             ((BehaviorHook)desc->field_0x8)(m_player);
         }
     }
 }
 
-shared_ptr<Behavior::Behavior> SonicTypeBehaviorFactory::Create(int id) {
+shared_ptr<Behavior::Behavior> SonicTypeBehaviorFactory::vf_0x0C(int id) {
     const UnkBehaviorDesc_804EC024 *desc = FindBehavior(id);
     if (desc != 0 && desc->create != 0) {
         shared_ptr<Behavior::Behavior> behavior(desc->create(m_player));

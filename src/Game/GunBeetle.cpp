@@ -77,11 +77,11 @@ void fn_801AA8E4(EnemyWeapon *weapon, float value);
 void fn_801AB3F0(EnemyWeapon *weapon);
 void fn_801AB710(EnemyWeapon *weapon, const Mtx34f *matrix);
 /* Flyer helpers (Game/EnemyFlyer.h; behaviour inferred). */
-void fn_80193790(FlyerCommonBase *flyer, GunBeetleParam *params);
+void fn_80193790(FlyerCommonBase *flyer, UnkGunBeetleParam_801949C0 *params);
 /* Resources and models (see BkSoldier.cpp). */
 void *fn_80012684(void *loader, int slot, int kind);
 void *fn_80012608(void *loader, int slot, int kind);
-boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const EnemyMotionTable &table, void *model,
+boost::shared_ptr<EnemyRender> fn_802CDB08(int slot, const UnkEnemyMotionTable_801A7D90 &table, void *model,
                                            void *motion);
 /* Sound. */
 void *fn_80053164(void);
@@ -147,8 +147,8 @@ inline void SetVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* A motion table built in place (as in BkSoldier.cpp). */
-struct MotionTable : public EnemyMotionTable {
-    MotionTable(const EnemyMotionEntry *e, s32 c) {
+struct UnkMotionTable_80195CE8 : public UnkEnemyMotionTable_801A7D90 {
+    UnkMotionTable_80195CE8(const UnkEnemyMotionEntry_80195CE8 *e, s32 c) {
         entries = e;
         count = c;
     }
@@ -181,13 +181,13 @@ static const MotionSequence lbl_804C9CD0[] = {
 static const MotionSequenceTable lbl_805F5470 = {lbl_804C9CD0, 3};
 
 /* The model's motion table of each BodyType. */
-static const EnemyMotionEntry lbl_804C9CE8[] = {{3, -1}, {4, 2000}, {5, -1}, {6, 2000}};
+static const UnkEnemyMotionEntry_80195CE8 lbl_804C9CE8[] = {{3, -1}, {4, 2000}, {5, -1}, {6, 2000}};
 
 /* The Beetle's gun (class name unknown): an EnemyWeapon, or for WeaponType 2 a bomb dropper,
  * placed on model part 3000 (names inferred). */
-class GunBeetleGun {
+class UnkGunBeetleGun_80194A08 {
   public:
-    GunBeetleGun(const boost::weak_ptr<CharInfo> &owner, int type) {
+    UnkGunBeetleGun_80194A08(const boost::weak_ptr<CharInfo> &owner, int type) {
         m_offset = &lbl_804C9C70[type];
         m_state = 0;
         if (lbl_804C9CAC[type] != 0) {
@@ -200,15 +200,15 @@ class GunBeetleGun {
         m_timer = 0.0f;
         m_bombScale = 0.0f;
     }
-    ~GunBeetleGun() {
+    ~UnkGunBeetleGun_80194A08() {
         if (m_weapon != 0) {
             delete m_weapon;
             m_weapon = 0;
         }
     }
 
-    static GunBeetleGun *Create(const boost::weak_ptr<CharInfo> &owner, int type);
-    void Update(float dt);
+    static UnkGunBeetleGun_80194A08 *fn_80194C84(const boost::weak_ptr<CharInfo> &owner, int type);
+    void fn_80194A08(float dt);
 
     void SetValue(float value) {
         if (m_weapon != 0) {
@@ -239,14 +239,14 @@ class GunBeetleGun {
     /* 0x14 */ float m_timer;
     /* 0x18 */ float m_bombScale;
 };
-SIZE_ASSERT(GunBeetleGun, 0x1C);
+SIZE_ASSERT(UnkGunBeetleGun_80194A08, 0x1C);
 
-GunBeetleGun *GunBeetleGun::Create(const boost::weak_ptr<CharInfo> &owner, int type) {
-    return new GunBeetleGun(owner, type);
+UnkGunBeetleGun_80194A08 *UnkGunBeetleGun_80194A08::fn_80194C84(const boost::weak_ptr<CharInfo> &owner, int type) {
+    return new UnkGunBeetleGun_80194A08(owner, type);
 }
 
-void GunBeetleGun::Update(float dt) {
-    static Matrix34 s_matrix;
+void UnkGunBeetleGun_80194A08::fn_80194A08(float dt) {
+    static UnkMatrix34_801A4EE8 s_matrix;
     if (m_matrix != 0) {
         fn_8040B6F8(&s_matrix);
         fn_8040B52C(&s_matrix, m_offset->x, m_offset->y, 0.0f);
@@ -294,7 +294,7 @@ void GunBeetleGun::Update(float dt) {
 GunBeetleBase::GunBeetleBase() : FlyerCommonBase(1), m_gun(0) {
     m_enemy = this;
     vfPara_0x40(reinterpret_cast<int>(&lbl_805F5470));
-    m_status->vfStat_0x80(false);
+    m_status->vf_0x80(false);
     m_sparkState = 0;
     m_sparkTimer = 0.0f;
 }
@@ -323,7 +323,7 @@ void GunBeetleBase::vfStat_0x70(AttackCallbackParam &param) {
     EnemyStatusCommon::vfStat_0x70(param);
 }
 
-int GunBeetleBase::vfStat_0xB8() {
+int GunBeetleBase::vf_0xB8() {
     int result = 0x52;
     if (m_params.BodyType == 0) {
         result = 0x51;
@@ -350,13 +350,13 @@ void GunBeetleBase::vfDisp_0x64() {
     int slot = m_motionBase;
     void *model = fn_80012684(loader, slot, 9);
     void *motion = fn_80012608(loader, slot, 0xC);
-    m_render = fn_802CDB08(slot, MotionTable(&lbl_804C9CE8[m_params.BodyType * 2], 2), model, motion);
+    m_render = fn_802CDB08(slot, UnkMotionTable_80195CE8(&lbl_804C9CE8[m_params.BodyType * 2], 2), model, motion);
 }
 
 void GunBeetleBase::vfDisp_0x08() {
     EnemyDispCommon::vfDisp_0x08();
     if (m_params.WeaponType != 4) {
-        m_gun = GunBeetleGun::Create(fn_8017D014(this), m_params.WeaponType);
+        m_gun = UnkGunBeetleGun_80194A08::fn_80194C84(fn_8017D014(this), m_params.WeaponType);
         if (m_params.WeaponType == 2) {
             m_gun->m_bombScale = m_params.SparkDischarge;
         }
@@ -379,7 +379,7 @@ void GunBeetleBase::vfDisp_0x10(float dt) {
     if (m_gun != 0) {
         m_gun->m_matrix = m_enemy->m_disp->GetPartMatrix(3000);
         m_gun->SetValue(fn_80194484());
-        m_gun->Update(dt);
+        m_gun->fn_80194A08(dt);
     }
     if (m_sound.m_id == 0) {
         m_sound = fn_8019A908(this, 0x6036, 1);
@@ -428,14 +428,14 @@ void GunBeetleBase::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
     vfSet_0x20(placement);
     /* Copied as a plain struct (word loads and stores), unlike Vec3f's own copy. */
     Vec3fWords rotation = *reinterpret_cast<Vec3fWords *>(GetRotation());
-    vfDisp_0x38(GetPosition(), reinterpret_cast<Vec3f *>(&rotation));
+    vfDisp_0x38(fn_8017C690(), reinterpret_cast<Vec3f *>(&rotation));
     m_ctrl->vfCtrl_0x20();
     if (m_gun != 0) {
         delete m_gun;
         m_gun = 0;
     }
     if (m_params.WeaponType != 4) {
-        m_gun = GunBeetleGun::Create(fn_8017D014(this), m_params.WeaponType);
+        m_gun = UnkGunBeetleGun_80194A08::fn_80194C84(fn_8017D014(this), m_params.WeaponType);
         if (m_params.WeaponType == 2) {
             m_gun->m_bombScale = m_params.SparkDischarge;
         }
@@ -516,21 +516,21 @@ extern "C" const char *fn_80193DF8(UnkLabelQuery_800CBC20 *query) {
 GunBeetle::GunBeetle(Task *parent, UnkPlacement_800C9CD0 *placement)
     : EnemyTemplate<GunBeetleBase, GunBeetleAI>(parent, placement) {
     m_enemy = this;
-    m_name = s_taskName;
+    m_name = lbl_805E7BF0;
 }
 
 GunBeetle::~GunBeetle() {}
 
-void GunBeetle::LoadFiles() {
+void GunBeetle::fn_80193AA0() {
     void *loader = fn_800122D4();
     fn_8001299C(loader, 8, new ResourceOneFile("enemy/GunBeetleData.one", false));
 }
 
-void GunBeetle::DropFiles() {
+void GunBeetle::fn_80193A78() {
     fn_800127F8(fn_800122D4(), 8);
 }
 
-void GunBeetle::Instantiate(UnkPlacement_800C9CD0 *placement) {
+void GunBeetle::fn_80193A20(UnkPlacement_800C9CD0 *placement) {
     new GunBeetle(fn_801EB304(fn_8001C4F8(), 0xE), placement);
 }
 
@@ -557,12 +557,12 @@ static GadgetParamDesc lbl_80535D58[] = {
 };
 
 GadgetClassDesc lbl_80536050 = {
-    "GUN_BEETLE", GunBeetle::LoadFiles, GunBeetle::DropFiles,
-    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunBeetle::Instantiate), 0, 0, 0x65, 2, 0,
+    "GUN_BEETLE", GunBeetle::fn_80193AA0, GunBeetle::fn_80193A78,
+    reinterpret_cast<void (*)(UnkPlacement_800C9CD0 *)>(GunBeetle::fn_80193A20), 0, 0, 0x65, 2, 0,
     5, lbl_80535D58,
 };
 
-const char *GunBeetle::s_taskName = "GunBeetle";
+const char *GunBeetle::lbl_805E7BF0 = "GunBeetle";
 
 /* Whether ActionType is 2 (name inferred); retail has it ahead of Instantiate. */
 bool GunBeetleBase::vf_0x23C() {

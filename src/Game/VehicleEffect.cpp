@@ -82,13 +82,13 @@ struct EffectFlags {
 };
 
 /* The task's state (class name unknown). */
-class EffectImpl {
+class UnkEffectImpl_8034F320 {
   public:
-    EffectImpl(const boost::shared_ptr<TVehicleBase> &vehicle);
-    ~EffectImpl();
-    void Tick(float dt);
+    UnkEffectImpl_8034F320(const boost::shared_ptr<TVehicleBase> &vehicle);
+    ~UnkEffectImpl_8034F320();
+    void fn_8034F558(float dt);
     /* Replaces the effect when the damage level changed. */
-    void Update();
+    void fn_8034F408();
 
     /* 0x00 */ boost::shared_ptr<TVehicleBase> m_vehicle;
     /* 0x08 */ EffectFlags m_flags;
@@ -98,42 +98,42 @@ class EffectImpl {
 };
 
 /* Deletes the state (name inferred; see checked_delete below). */
-inline void DeleteEffectImpl(EffectImpl *impl) {
+inline void DeleteEffectImpl(UnkEffectImpl_8034F320 *impl) {
     delete impl;
 }
 
 } // namespace Vehicle
 
-/* Retail keeps boost::checked_delete<EffectImpl> out of line and the destructor at its own place;
+/* Retail keeps boost::checked_delete<UnkEffectImpl_8034F320> out of line and the destructor at its own place;
  * this specialization gives that order under GC/2.7 (see docs/research-notes.md and
  * Game/EnergyCore.cpp). */
 namespace boost {
-template <> inline void checked_delete<Vehicle::EffectImpl>(Vehicle::EffectImpl *x) {
+template <> inline void checked_delete<Vehicle::UnkEffectImpl_8034F320>(Vehicle::UnkEffectImpl_8034F320 *x) {
     Vehicle::DeleteEffectImpl(x);
 }
 } // namespace boost
 
-SIZE_ASSERT(Vehicle::EffectImpl, 0x1C);
+SIZE_ASSERT(Vehicle::UnkEffectImpl_8034F320, 0x1C);
 SIZE_ASSERT(Vehicle::Effect, 0x30);
 
 namespace Vehicle {
 
-EffectImpl::EffectImpl(const boost::shared_ptr<TVehicleBase> &vehicle) : m_vehicle(vehicle) {
+UnkEffectImpl_8034F320::UnkEffectImpl_8034F320(const boost::shared_ptr<TVehicleBase> &vehicle) : m_vehicle(vehicle) {
     m_level = 0;
     m_node = 0;
 }
 
-EffectImpl::~EffectImpl() {
+UnkEffectImpl_8034F320::~UnkEffectImpl_8034F320() {
     if (!m_effect.expired()) {
         m_effect.lock()->Stop();
     }
 }
 
-void EffectImpl::Tick(float dt) {
-    Update();
+void UnkEffectImpl_8034F320::fn_8034F558(float dt) {
+    fn_8034F408();
 }
 
-void EffectImpl::Update() {
+void UnkEffectImpl_8034F320::fn_8034F408() {
     if (m_flags.Test(0)) {
         TVehicleBase *vehicle = m_vehicle.get();
         float max = fn_801B6564(vehicle);
@@ -161,7 +161,7 @@ void EffectImpl::Update() {
 }
 
 Effect::Effect(Task *parent, const boost::shared_ptr<TVehicleBase> &vehicle)
-    : Task(parent), m_impl(new EffectImpl(vehicle)) {
+    : Task(parent), m_impl(new UnkEffectImpl_8034F320(vehicle)) {
     m_name = "VehicleEffect";
     m_impl->m_vehicle->field_0x74 = (u32)this;
 }
@@ -171,10 +171,10 @@ Effect::~Effect() {
 }
 
 void Effect::Tick(float dt) {
-    m_impl->Tick(dt);
+    m_impl->fn_8034F558(dt);
 }
 
-void Effect::SetNode(void *frame) {
+void Effect::fn_8034F250(void *frame) {
     m_impl->m_node = frame;
     /* A direct call: through the inline Set, scoped_ptr's operator-> would be called out of line. */
     fn_80014E1C(&m_impl->m_flags.m_bits, 0);
