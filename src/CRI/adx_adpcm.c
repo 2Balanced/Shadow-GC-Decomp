@@ -20,7 +20,13 @@
  * that was the 20 instructions it lacked; 223 rows to 200, one instruction off): what is left is
  * the same register question as the stereo decoder (k0/k1 in r9/r10, the constants and mul in
  * saved registers) plus retail's copy of v1R into s2R where GC/2.7 copies both new histories at
- * the end of the loop; moving the history updates does not change the code. */
+ * the end of the loop; moving the history updates does not change the code.
+ * Wave 56 (C3): alloctrace of fn_803C4ADC shows retail's r9/r10 parameters (k0, k1, key, mul,
+ * add) need to be coloured in the third simplify pass; here s1R reaches degree 29 and is deferred
+ * with them, and with s32 c0/c1 locals declared last k0/k1 move to pass 3 but v1L and dL follow.
+ * A free renumbering hill climb (build/t, colsim) still leaves 27+ wrong registers, so the
+ * interference graph itself differs from retail's (best 112 rows, not kept). Probe tables:
+ * probes/CRI_adx_adpcm_w56C3*.py (history and v orders, c0/c1 locals). */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};

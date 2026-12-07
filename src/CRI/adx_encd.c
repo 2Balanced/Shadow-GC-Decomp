@@ -3,8 +3,7 @@
  * second a pointer to that copyright string). Header writing (with the length from adx_dcd.c's
  * fn_803BC298), the end-of-stream writer, the block loop, the scrambled block writer, the ADPCM
  * quantizer and predictor, and the joint writer fn_803BF650. The output helpers are expanded.
- * NonMatching (5/7): fn_803BEA78 (~52 rows: retail hoists &enc->sji out of the block loop and
- * walks both input loops from it, and reads enc->pred[i] once per channel) and fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
+ * NonMatching (6/7): fn_803BF188 (the predictor, 7 rows: the int-to-double constant of the second loop
  * is addressed through its own addi where retail folds it into the lfd, and the loop's pointer
  * copy takes r4 first; every instruction else matches). fn_803BF188 runs the block through the
  * predictor twice with the expanded helpers adxenc_SetHist, adxenc_Predict, adxenc_GetErr and
@@ -31,7 +30,22 @@
  * reload (5 rows); loop shapes, spellings of the conversion and the single pragmas do not move it.
  * fn_803BEA78: pred/next read once into locals and &enc->sji as a local give retail's
  * instruction count but colsim still wants n after the inline's locals and the last loop's i
- * among the late values (probes/CRI_adx_encd_w54C3*.py). */
+ * among the late values (probes/CRI_adx_encd_w54C3*.py).
+ * Wave 56 (C3): fn_803BEA78 matches (52 -> 0 rows). The reader keeps &enc->sji in a local of its
+ * own (`sji = enc->sji;`, the inline taking only enc): GC/2.7 then hoists enc + 4 into a saved
+ * register and walks both input loops from it, as retail does (passed as an argument it is folded
+ * into the loads' displacement; a parameter the inline writes keeps it too, but numbered too low).
+ * The padding loop and the per-channel encode are inlines of their own (adxenc_Pad, adxenc_EncCh),
+ * and the history copy goes through adxenc_GetHist with both values as arguments, which loads
+ * next->f0a and next->f08 before both stores. The free-space test is written in two steps
+ * (`i = space / 18; n = i / enc->nch; if (n <= 0) break;`): n and the channel counter are then
+ * later webs of their variables, numbered above the reader's loop counter, which colsim asked for
+ * (n r20, the counter r25). The buffer pointers are stored ahead of the clamp. fn_803BF188: the
+ * preheader of the second loop is scheduled LHA, LIS, LWZ, ADDI, LHA, MR, LFD (schedtrace: the MR
+ * wins cycle 2 on opcode class while the load unit is busy), so the pointer copy takes the
+ * constant's base register and the addi cannot be folded; statement orders, while/for shapes and
+ * the optimizer, scheduling and optimization_level pragmas do not move it
+ * (probes/CRI_adx_encd_w56C3*.py). */
 #include "CRI/c1.h"
 
 extern u32 strlen(const char *s);
@@ -311,11 +325,13 @@ s32 fn_803BE848(AdxEncObj *enc) {
 #pragma opt_propagation reset
 
 /* Reads n samples of every channel into the block buffers; 0 if a channel has fewer. */
-static inline s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
+static inline s32 adxenc_read(AdxEncObj *enc, s16 **buf, s32 n) {
+    SJ *sji;
     SjChunk ck;
     s32 m = 0;
     s32 i;
 
+    sji = enc->sji;
     for (i = 0; i < enc->nch; i++) {
         m = (u32)sji[i]->vtbl->f24(sji[i], 1) / 2;
         if (m < n) {
@@ -333,6 +349,39 @@ static inline s32 adxenc_read(AdxEncObj *enc, SJ *sji, s16 **buf, s32 n) {
     return m;
 }
 
+/* Copies a predictor's two previous samples out (both read before either is stored). */
+static inline void adxenc_GetHist(s16 *h1, s16 *h2, s16 a, s16 b) {
+    *h1 = a;
+    *h2 = b;
+}
+
+/* Predicts and packs one channel's block and keeps its scale, reciprocal and history. */
+static inline void adxenc_EncCh(AdxEncObj *enc, s32 ch) {
+    AdxEncPred *pred;
+    AdxEncPred *next;
+
+    fn_803BF188(enc, ch);
+    pred = enc->pred[ch];
+    next = pred->next;
+    enc->f290[ch] = pred->scale;
+    enc->f298[ch] = pred->rscale;
+    adxenc_GetHist(&enc->f88[ch], &enc->f8c[ch], next->f08, next->f0a);
+    fn_803BEF54(enc, ch);
+}
+
+/* Clears the rest of each channel's block buffer when fewer than a block's samples were read. */
+static inline void adxenc_Pad(AdxEncObj *enc, s16 **buf, s32 n) {
+    s32 i;
+
+    if (n < enc->f44) {
+        for (i = 0; i < enc->nch; i++) {
+            if (buf[i] != NULL) {
+                memset(buf[i] + n, 0, (enc->f44 - n) * 2);
+            }
+        }
+    }
+}
+
 s32 fn_803BEA78(AdxEncObj *enc) {
     s32 total = 0;
     SJ sjo = enc->sjo;
@@ -341,33 +390,24 @@ s32 fn_803BEA78(AdxEncObj *enc) {
     s32 i;
 
     do {
-        if (sjo->vtbl->f24(sjo, 0) / 18 / enc->nch <= 0) {
+        i = sjo->vtbl->f24(sjo, 0) / 18;
+        n = i / enc->nch;
+        if (n <= 0) {
             break;
         }
         n = enc->f3c - enc->f30;
+        buf[0] = enc->f90[0];
+        buf[1] = enc->f90[1];
         if (enc->f44 < n) {
             n = enc->f44;
         }
-        buf[0] = enc->f90[0];
-        buf[1] = enc->f90[1];
-        if (adxenc_read(enc, enc->sji, buf, n) == 0) {
+        if (adxenc_read(enc, buf, n) == 0) {
             n = 0;
         } else {
-            if (n < enc->f44) {
-                for (i = 0; i < enc->nch; i++) {
-                    if (buf[i] != NULL) {
-                        memset(buf[i] + n, 0, (enc->f44 - n) * 2);
-                    }
-                }
-            }
+            adxenc_Pad(enc, buf, n);
             enc->f30 += enc->f44;
             for (i = 0; i < enc->nch; i++) {
-                fn_803BF188(enc, i);
-                enc->f290[i] = enc->pred[i]->scale;
-                enc->f298[i] = enc->pred[i]->rscale;
-                enc->f88[i] = enc->pred[i]->next->f08;
-                enc->f8c[i] = enc->pred[i]->next->f0a;
-                fn_803BEF54(enc, i);
+                adxenc_EncCh(enc, i);
             }
             n = enc->f44;
         }

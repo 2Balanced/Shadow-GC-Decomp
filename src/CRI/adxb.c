@@ -6,30 +6,27 @@
  * decoder; the accessors ADXSJD uses; ADXB_DecodeHeader (fn_803BAABC, which reports its own
  * failures through ADXSJD's message "E03010901 ADXB_DecodeHeader: Can not decode this file
  * format."); create, destroy and init. Functions keep their fn_ symbols.
- * NonMatching (35/37): fn_803BA2C8 (the ADX block decoder, 2 rows since wave 55, below) and
- * fn_803BA638 (the decode start, ~57 rows:
- * retail computes blk - 1 once and copies it before forming f70 + (blk - 1), keeps
- * (total - pos) - 1 as an inner sum, and reloads f68 for the calls while reusing f70; no spelling
- * or single pragma tried gives all three) are near misses.
- * Wave 52 (C3): fn_803BA638 83 -> 50 rows with '#pragma opt_common_subs off' (retail reloads f68
- * for the calls), f70 in a local, `pad = t = blk - 1; t += f70` (retail's copy of blk - 1),
- * nrest * blk formed ahead of the test and the output pointer in a local; left: blk, pos and nrest
- * in r29-r31 and the nrest sum's association. adxb_cpy is `static inline` (a plain static helper
- * was also emitted out of line). The .rodata and .bss symbols are split in symbols.txt to this
- * file's objects (skg_banner, skg_prime, skg_fmt, @476, @477, skg_name; the .bss words), so the
- * data compares 100%.
- * Wave 55 (C3): fn_803BA2C8 59 -> 2 rows. Its decode end is the expanded inline adxb_decend,
- * whose locals are numbered in declaration order after the optimizer's own temporaries (the
- * strength-reduced offset of the callback loop): i, t, blk, pd, then the rest; the callback loop
- * is inside that inline. '#pragma opt_lifetimes off' keeps t one node, so `t = blk - 1;
- * t = f70 + t;` reuses t's register and blk - 1 is copied for pad (mr r0) as in retail; q = t / blk
- * after the call gives retail's mullw operand order. Left: i's `li` is placed before the
- * fn_803BC218 call (i = 0 written there); written after the call (for-init, a statement, a label,
- * a block, a second index), the strength-reduced offset's 0 is then a copy of i's (mr r24,r23)
- * under opt_lifetimes off. fn_803BA638 (46-50 rows): opt_lifetimes off with a copy local gives
- * the copy but not retail's third saved register; GC/2.7 moves the -1 of (total - pos) - 1 behind
- * the + blk in every spelling tried, a local with opt_dead_assignments/opt_propagation off
- * included (probes/CRI_adxb_w55C3*.py).
+ * Matching (37/37, linked since wave 56).
+ * Wave 52 (C3): the .rodata and .bss symbols are split in symbols.txt to this file's objects
+ * (skg_banner, skg_prime, skg_fmt, @476, @477, skg_name; the .bss words). adxb_cpy is `static
+ * inline` (a plain static helper was also emitted out of line).
+ * Wave 56 (C3), the two decoder functions:
+ * - fn_803BA638 (the decode start) under '#pragma opt_common_subs off' (retail reloads f68, f50
+ *   and the decoder handle for the calls), opt_lifetimes off and opt_propagation off. Retail's
+ *   `mr` of blk - 1 is the back end's: `t = blk - 1; t = f70 + t;` then `(blk - 1) - t % blk`
+ *   computes blk - 1 twice and the second becomes a copy of t's register. The divide
+ *   n = f4c / f50 is written first, so its two loads are the lowest back-end temporaries and are
+ *   coloured after the copy (r5, r7 as retail); the locals are declared with blk, pos and nrest
+ *   last, so they take r29-r31. `d = total - pos - 1;` kept as a variable (propagation off) keeps
+ *   the -1 inside the sum (GC/2.7 otherwise moves it behind the + blk), and `dst = f5c;
+ *   dst += f68;` loads the buffer into the argument register.
+ * - fn_803BA2C8 (the decode step): the callback loop and its counter i are in the function body,
+ *   not in the decode-end inline (a counter that belongs to an inline expansion turns the hoisted
+ *   zero of the strength-reduced offset into a copy of the counter, research-notes wave 51); t is
+ *   the caller's local too, passed to the inline by pointer, so it is coloured after the offset
+ *   and takes r23 as retail (declared t, i, pd). The inline's other locals are numbered after
+ *   the optimizer's temporaries in declaration order; '#pragma opt_lifetimes off' keeps t one
+ *   node. Probes: probes/CRI_adxb_w55C3*.py, probes/CRI_adxb_w56C3*.py.
  * ADXB_DecodeHeaderAdx (named by its own message) matches. Its key generator (adxb_GetKey) is an
  * inline function expanded twice, which GC/2.7 only expands under '#pragma inline_max_size'; it
  * writes the sample count with "%08X" (a file-scope format array, which puts the string ahead of
@@ -236,13 +233,10 @@ void fn_803BA1EC(ADXB adxb) {
 /* The decode end of an ADX block decode: the optional per-block callback over the decoded
  * samples (lbl_805A6F58), the sample count of the blocks decoded (the first block may be cut
  * by the start padding), and the copy of what was written past the ring buffer's end back to
- * its start, per channel. t is the decode start rounded up to a whole block, pad the samples
- * the first block skips; q is t's block count. */
-static inline void adxb_decend(ADXB adxb) {
-    s32 i;
-    s32 t;
+ * its start, per channel. *tp (the caller's t) is the decode start rounded up to a whole
+ * block, pad the samples the first block skips; q is that block count. */
+static inline void adxb_decend(ADXB adxb, s32 *tp) {
     s32 blk;
-    AdxbDecHn *pd;
     s32 nch;
     s32 pos;
     s16 *buf;
@@ -253,27 +247,18 @@ static inline void adxb_decend(ADXB adxb) {
     s32 q;
     s32 n;
 
-    if (adxb->fdc != NULL) {
-        i = 0;
-        fn_803BC218();
-        pd = adxb->adxpd;
-        for (; i < pd->result * 32; i++) {
-            lbl_805A6F58(adxb, pd->p20[i], &pd->p20[i], &pd->p24[i]);
-        }
-        fn_803BC1F8();
-    }
     blk = adxb->f58;
     nch = adxb->f54;
     pos = adxb->f68;
     buf = adxb->f5c;
     len = adxb->f40;
     ofs = adxb->f44;
-    t = blk - 1;
-    t = adxb->f70 + t;
-    pad = (blk - 1) - t % blk;
+    *tp = blk - 1;
+    *tp = adxb->f70 + *tp;
+    pad = (blk - 1) - *tp % blk;
     nblk = fn_803C3D4C(adxb->adxpd);
     n = nblk * blk / adxb->f50;
-    q = t / blk;
+    q = *tp / blk;
     if (q * adxb->f50 <= nblk) {
         n -= pad;
     }
@@ -293,6 +278,10 @@ static inline void adxb_decend(ADXB adxb) {
 
 #pragma opt_lifetimes off
 void fn_803BA2C8(ADXB adxb) {
+    s32 t;
+    s32 i;
+    AdxbDecHn *pd;
+
     if (adxb->stat == 1 && fn_803C3E5C(adxb->adxpd) == 0) {
         adxb->f78(adxb->f7c, &adxb->f68, &adxb->f6c, &adxb->f70);
         fn_803BA638(adxb);
@@ -301,7 +290,15 @@ void fn_803BA2C8(ADXB adxb) {
     if (adxb->stat == 2) {
         fn_803C3C54(adxb->adxpd);
         if (fn_803C3E5C(adxb->adxpd) == 3) {
-            adxb_decend(adxb);
+            if (adxb->fdc != NULL) {
+                pd = adxb->adxpd;
+                fn_803BC218();
+                for (i = 0; i < pd->result * 32; i++) {
+                    lbl_805A6F58(adxb, pd->p20[i], &pd->p20[i], &pd->p24[i]);
+                }
+                fn_803BC1F8();
+            }
+            adxb_decend(adxb, &t);
             fn_803C3D54(adxb->adxpd);
             adxb->f80(adxb->f84, adxb->f94, adxb->f90);
             adxb->stat = 3;
@@ -311,27 +308,36 @@ void fn_803BA2C8(ADXB adxb) {
 #pragma opt_lifetimes reset
 
 #pragma opt_common_subs off
+#pragma opt_lifetimes off
+#pragma opt_propagation off
 void fn_803BA638(ADXB adxb) {
-    s32 blk = adxb->f58;
-    s32 pos = adxb->f68;
-    s32 total = adxb->f60;
-    s32 nfree = adxb->f6c;
-    s32 f70 = adxb->f70;
-    s32 t;
-    s32 nfill;
-    s32 nrest;
     s32 pad;
     s32 n;
+    s32 m;
     void *pd;
     s16 *dst;
-    s32 m;
+    s32 d;
+    s32 t;
+    s32 total;
+    s32 f70;
+    s32 nfill;
+    s32 nfree;
+    s32 nrest;
+    s32 pos;
+    s32 blk;
 
-    pad = t = blk - 1;
-    t += f70;
-    nfill = t / blk;
-    pad -= t % blk;
-    nrest = (total - pos - 1 + blk) / blk;
+    blk = adxb->f58;
+    pos = adxb->f68;
+    total = adxb->f60;
+    nfree = adxb->f6c;
+    f70 = adxb->f70;
     n = adxb->f4c / adxb->f50;
+    t = blk - 1;
+    t = f70 + t;
+    nfill = t / blk;
+    pad = (blk - 1) - t % blk;
+    d = total - pos - 1;
+    nrest = (blk + d) / blk;
     m = nrest * blk;
     if (nfill < nrest && pos + m - pad < total) {
         nrest++;
@@ -350,21 +356,27 @@ void fn_803BA638(ADXB adxb) {
     }
     if (adxb->f50 == 2) {
         pd = adxb->adxpd;
-        dst = adxb->f5c + adxb->f68;
+        dst = adxb->f5c;
+        dst += adxb->f68;
         fn_803C3DF4(pd, adxb->f48, n * 2, dst, dst + adxb->f64);
         fn_803C3DA0(pd);
     } else if (adxb->fdc != NULL) {
         pd = adxb->adxpd;
-        dst = adxb->f5c + adxb->f68;
+        dst = adxb->f5c;
+        dst += adxb->f68;
         fn_803C3DC0(pd, adxb->f48, n, dst, dst + adxb->f64);
         fn_803C3DA0(pd);
     } else {
         pd = adxb->adxpd;
-        fn_803C3E28(pd, adxb->f48, n, adxb->f5c + adxb->f68, NULL);
+        dst = adxb->f5c;
+        dst += adxb->f68;
+        fn_803C3E28(pd, adxb->f48, n, dst, NULL);
         fn_803C3DA0(pd);
     }
 }
 #pragma opt_common_subs reset
+#pragma opt_lifetimes reset
+#pragma opt_propagation reset
 
 s32 fn_803BA7C4(ADXB adxb) {
     return adxb->f90;

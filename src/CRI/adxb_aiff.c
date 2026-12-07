@@ -2,22 +2,24 @@
  * "FORM", "AIFF"). The decode dispatch, the 8-bit and the byte-swapping 16-bit block decoders,
  * the header decoder, the FORM/AIFF check and the chunk parser (COMM/SSND, the 80-bit sample rate).
  * The chunk fields are read as little-endian words and swapped (macros below).
- * NonMatching (5/6): fn_803B8B08 matches with each stereo sample read into one u16 variable that
- * both swaps share ((s << 8) | (s >> 8)): GC/2.7 then shifts the last of the eight unrolled copies
- * with rlwinm, as retail does (adxb_au.c's fn_803B9A54 is the same loop). fn_803B90A4, the chunk
- * parser: wave 53 took it from 91 to 23 rows with '#pragma opt_propagation off' (the tag's gather
- * then stays where it is assigned, ahead of the size, instead of being sunk into its compare, in
- * the header and in the loop) and the end written p + size - 4. Wave 54 (23 -> 17 rows): the
- * 16-bit channel and bit counts are read with the high byte in a kept s32 local `hi` (only
- * opt_propagation off keeps it) and the low byte masked, ((u16)hi << 8) | (p[0] & 0xFF) in the
- * other order: GC/2.7 then masks the shifted value (rlwinm 8,8,23) and inserts the low byte
- * (rlwimi 0,24,31) as retail does; with p[1] read in place it inserts the high byte into the low
- * one in every spelling. Left: one register triple in the SSND case. colsim wants the gathered
- * chunk size numbered as a back-end temporary (~v182); it is always the optimizer's
- * common-subexpression variable for the four uses of the swap (low-numbered among the split
- * webs): a bare expression, an inline's local or parameter, other variables and the optimizer
- * pragmas leave it there (an inline's local is numbered higher, still not enough).
- * probes/CRI_adxb_aiff_w53C3.py, probes/CRI_adxb_aiff_w54C3*.py. */
+ * Matching (6/6, linked since wave 56). fn_803B8B08 matches with each stereo sample read into
+ * one u16 variable that both swaps share ((s << 8) | (s >> 8)): GC/2.7 then shifts the last of
+ * the eight unrolled copies with rlwinm, as retail does (adxb_au.c's fn_803B9A54 is the same loop).
+ * fn_803B90A4, the chunk parser: wave 53 took it from 91 to 23 rows with
+ * '#pragma opt_propagation off' (the tag's gather then stays where it is assigned, ahead of the
+ * size, instead of being sunk into its compare, in the header and in the loop) and the end
+ * written p + size - 4. Wave 54 (23 -> 17 rows): the 16-bit channel and bit counts are read with
+ * the high byte in a kept s32 local `hi` (only opt_propagation off keeps it) and the low byte
+ * masked, ((u16)hi << 8) | (p[0] & 0xFF) in the other order: GC/2.7 then masks the shifted value
+ * (rlwinm 8,8,23) and inserts the low byte (rlwimi 0,24,31) as retail does; with p[1] read in
+ * place it inserts the high byte into the low one in every spelling. Wave 56 (17 -> 0 rows): the
+ * SSND chunk's offset is gathered into a variable of its own (`ofs`) and swapped in place. In
+ * `size`, a later web of a variable used throughout, the copy from the back end's gather was
+ * coalesced and the gather took the web's early index; as the first web of `ofs` the copy is not
+ * coalesced, the gather keeps its back-end index and is coloured before the p[2]/p[3] loads
+ * (r12, then r31/r30 for the loads, which also hands the COMM sample rate's gather and swap
+ * retail's r30/r31), and `ofs` then takes the same r12, so the copy disappears.
+ * probes/CRI_adxb_aiff_w53C3.py, probes/CRI_adxb_aiff_w54C3*.py, probes/CRI_adxb_aiff_w56C3.py. */
 #include "CRI/c1.h"
 
 extern s32 fn_803A8DA8(const void *a, const void *b, u32 n); /* memcmp */
@@ -195,6 +197,7 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
     u32 tag;
     u32 type;
     s32 size;
+    u32 ofs; /* the SSND chunk's offset field */
     u16 expo;
     u16 mant;
     s32 hi; /* the high byte of a 16-bit field */
@@ -248,10 +251,10 @@ u8 *fn_803B90A4(u8 *hdr, s32 *sfreq, s32 *nch, s32 *nbits, s32 *nsmpl) {
         case 0x444E5353:
             if (ssnd == 0) {
                 ssnd = 1;
-                size = AIFF_RD32(p);
-                size = AIFF_SWAP32(size);
+                ofs = AIFF_RD32(p);
+                ofs = AIFF_SWAP32(ofs);
                 p += 4;
-                data = p + size;
+                data = p + ofs;
                 if (comm != 0) {
                     return data;
                 }
