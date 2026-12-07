@@ -14,7 +14,7 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching (5 of 8 functions match). Wave 53 (C6) matched three:
+ * NonMatching (6 of 8 functions match). Wave 53 (C6) matched three:
  * - fn_8040A044: CftDst is 40 bytes (f18[4]); with 44 GC/2.7 rounds the locals to 8 before the
  *   saved r31 and the frame grew to 0x60. The parameters are const (`const CftFrm *, const CftSrc *,
  *   Uint8 *const *`): loads through const pointers are issued before the prologue's register saves,
@@ -26,6 +26,25 @@
  *   tbl0..2 from memory), put in retail's .bss order by an uncalled stand-in; another stand-in
  *   places the 0.0f retail keeps after the inversion's 1.0f, and the banner is defined last so that
  *   it follows the constants.
+ * Wave 57 (C6): the @N numbers. Retail's constants are @26 @27 @29 (fn_80409E1C), @108 (the 1.0f
+ *   of fn_8040A4A8) and @171 (the 0.0f); the wave 56 source gave @113 and @176. Measured (probes/
+ *   CRI_cft_W57c6l..s.py, build/t/atn*.py): a `for` loop costs one number more than the same loop
+ *   as `while` with identical code; an if/else statement one more than an if with an early return;
+ *   a variable used again after its first lifetime one per reused variable (opt_lifetimes names
+ *   the new lifetime; none with opt_lifetimes off); an expanded inline its definition and each
+ *   expansion; a function 4 before its first constant. fn_8040A0E0's and fn_8040A30C's four loops
+ *   as while loops and fn_8040A044's early return give retail's @108/@171 exactly, with the same
+ *   code. fn_80409E1C's loop stays a `for` (as `while` its constants become @25..@28).
+ * - fn_8040A630 (matched, wave 57): retail's copies (li r9,0x80; mr r10,r9 and li r10,0x80;
+ *   mr r11,r10) come from reused variables, the wave 56 lever "reusing an already-used variable
+ *   brings back copied zeros": the lower ramp on the r0 ramp's i/v keeps `v = i` (only with both
+ *   reused: one alone is constant-folded) and matches; the upper ramp needs index, value and
+ *   result all on dead variables (j, t, v): with only index and value reused their new lifetimes
+ *   are numbered above the result's own variable and take r9/r10 before it (colsim: hv/ht swap).
+ *   The five reuses cost five numbers: the 0.0f stand-in (the constant of a function the game
+ *   does not link, so its place is free) now sits before fn_8040AB94, which gives four back, and
+ *   the r0 ramp's second loop is a while loop (W57c6n..p; the inline forms of waves 54-57 match
+ *   too but cost 24 numbers).
  * Open:
  * - fn_80409E1C (8 rows): the three constant bases of the loop preheader take r11/r10/r9 in
  *   retail, r10/r9/r4 here (colsim: the 2^52 base's addi numbered after 128.0's fixes two of four);
@@ -36,22 +55,24 @@
  *   the offset after the 128.0 load only (12 rows). opt_propagation off round the function gives
  *   retail's r11/r10/r9 (11 rows): the offset then starts as `li r0,0; slwi r4,r0,4` from the
  *   index, which the li's successor pulls ahead of the loads; a byte offset of its own copied from
- *   the index renumbers the loop (34 rows) (probes/CRI_cft_W56c6b..c.py).
+ *   the index renumbers the loop (34 rows) (probes/CRI_cft_W56c6b..c.py). Its numbers fix the
+ *   loop's cost before the constants: a `for` (or a while plus one number). Wave 57: the loop as
+ *   an expanded inline gives retail's preheader (rows 0) but numbers the constants @32/@33
+ *   (while) for @26: 6 too many, and the .bss-order stand-in ahead of it (4) cannot go (without
+ *   it the table offsets move: 22 rows), so the loop is not an inline (probes/CRI_cft_W57c6j/u.py).
  * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
  *   temporaries; with ppc_unroll_instructions_limit 128 a k-loop unrolls but far from retail); the
  *   named a/b words give retail's mr copies, src += 4 then src += step (step = pitch - 4 at the top
  *   of the block) keeps the two adds apart. Retail still has step copied per row (mr r7,r31;
- *   mr r4,r31) and recomputed for the last row, and saves r25-r31.
- * - fn_8040A630: 4 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
- *   i = v = 0x80 both ways, v = i, comma for-init, while/do forms, every opt_ pragma.
- *   Wave 54 (C6): the mr is an inline's written by-value parameter. With the lower ramp as
- *   `static inline void cft_ramp_lo(Uint8 *r1, Uint8 *r2, Sint32 li)` (lv = li inside, called with
- *   0x80) retail's li/mr appear, but lv and the strength-reduced lv*j product swap r8/r10 (51 rows;
- *   colsim: the product numbered above lv and lv below the caller's locals); the inline's
- *   declaration order, dummy first uses, parameter order, an explicit product and both ramps in
- *   inlines (116 rows) do not move them; identity inlines round the constant do not keep the copy
- *   (probes/CRI_cft_W54c6a..h.py). Wave 56: opt_propagation off round the function leaves both
- *   copies folded (probes/CRI_cft_W56c6a.py).
+ *   mr r4,r31) and recomputed for the last row, and saves r25-r31. Wave 57 (probes/
+ *   CRI_cft_W57c6t.py): retail's rows are separate webs, each row's address in the register of a
+ *   copy of pitch - 4. Sint32 row addresses s1..s3 set to pitch - 4 and advanced with
+ *   `s2 += s1` (F2: compound, so the init is not forward-substituted) reproduce the step's three
+ *   copies inside the loop and the fourth recomputed, but `s += src` reassociates src's +4 into
+ *   the next row's displacements (retail keeps addi 4; add); `s1 = src + s1` keeps the order but
+ *   forward-substitutes the init (the step is hoisted, the copies go: F3, H, +4 numbers); pointer
+ *   rows fold (p + 4) + (pitch - 4) into p + pitch (F1); every opt_ pragma on F2 is worse. Any
+ *   form must keep the file's numbers (F2 does).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
 #include "CRI/c8.h"
 
@@ -208,9 +229,9 @@ void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode) {
     arg.f0C = b3;
     if (m == NULL) {
         fn_8040A30C(&dst, &arg);
-    } else {
-        fn_8040A0E0(&dst, &arg, m);
+        return;
     }
+    fn_8040A0E0(&dst, &arg, m);
 }
 #pragma opt_propagation reset
 
@@ -234,8 +255,10 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
     skip = ((Sint32)arg->f0C - width) / 4;
     out = arg->f00;
     src = dst->f00;
-    for (y = 0; y < bh; y++) {
-        for (x = 0; x < bw; x++) {
+    y = 0;
+    while (y < bh) {
+        x = 0;
+        while (x < bw) {
             step = pitch - 4;
             a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
             b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
@@ -263,9 +286,11 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
             src += step;
             src = src - pitch * 4 + 4;
             out += 16;
+            x++;
         }
         src += pitch * 3 + (pitch - width);
         out += skip * 16;
+        y++;
     }
 }
 
@@ -289,8 +314,10 @@ void fn_8040A30C(const CftDst *dst, const CftArg *arg) {
     skip = ((Sint32)arg->f0C - (Sint32)arg->f04) / 4;
     out = arg->f00;
     src = dst->f00;
-    for (y = 0; y < bh; y++) {
-        for (x = 0; x < bw; x++) {
+    y = 0;
+    while (y < bh) {
+        x = 0;
+        while (x < bw) {
             w = *src;
             src += pw;
             b = ((w << 16) & 0xFF000000) | ((w & 0xFF) << 8);
@@ -313,9 +340,11 @@ void fn_8040A30C(const CftDst *dst, const CftArg *arg) {
             out[7] = out[7] & (b | 0xFF00FF);
             src = src - pw * 4 + 1;
             out += 16;
+            x++;
         }
         src += pw * 3;
         out += skip * 16;
+        y++;
     }
 }
 
@@ -355,8 +384,7 @@ void fn_8040A4A8(Float32 *m, Float32 *o) {
  * 2 up to the 255 ceiling; r1 and r2 run linearly from 0 up to a short plateau around 128 and
  * from there linearly up to 255. */
 void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
-    Sint32 i, v, li, lv, j, t;
-    Sint32 ht, hi, hv, h0;     /* the upper ramp has its own variables: retail colours them apart */
+    Sint32 i, v, j, t, j0;     /* the ramps reuse i/v and j/t (retail's copies v = i, t = j) */
     i = 0;
     v = 0;
     while (i < 16) {
@@ -364,10 +392,11 @@ void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
         r0[i++] = v;
         v += 2;
     }
-    for (; i < 0xB0; i += 2) {
+    while (i < 0xB0) {
         r0[i] = v;
         r0[i + 1] = v;
         v++;
+        i += 2;
     }
     for (; i < 0xC0; i++) {
         r0[i] = v;
@@ -377,52 +406,50 @@ void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
         r0[i] = v < 0xFF ? v : 0xFF;
         v += 2;
     }
-    li = 0x80;
-    lv = li;
-    for (; li > 0x68; li -= 3) {
-        r1[li] = lv;
-        r2[li] = lv;
-        r1[li - 1] = lv;
-        r2[li - 1] = lv;
-        r1[li - 2] = lv;
-        r2[li - 2] = lv;
-        lv--;
+    i = 0x80;
+    v = i;
+    for (; i > 0x68; i -= 3) {
+        r1[i] = v;
+        r2[i] = v;
+        r1[i - 1] = v;
+        r2[i - 1] = v;
+        r1[i - 2] = v;
+        r2[i - 2] = v;
+        v--;
     }
-    for (j = li; j >= 0; j--) {
-        t = lv * j / li;
+    for (j = i; j >= 0; j--) {
+        t = v * j / i;
         r1[j] = t;
         r2[j] = t;
     }
-    hi = 0x80;
-    hv = hi;
-    for (; hi < 0x98; hi += 3) {
-        r1[hi] = hv;
-        r2[hi] = hv;
-        r1[hi + 1] = hv;
-        r2[hi + 1] = hv;
-        r1[hi + 2] = hv;
-        r2[hi + 2] = hv;
-        hv++;
+    j = 0x80;
+    t = j;
+    for (; j < 0x98; j += 3) {
+        r1[j] = t;
+        r2[j] = t;
+        r1[j + 1] = t;
+        r2[j + 1] = t;
+        r1[j + 2] = t;
+        r2[j + 2] = t;
+        t++;
     }
-    h0 = hi;
-    for (; hi <= 0xFF; hi++) {
-        ht = hv + (0xFF - hv) * (hi - h0) / (0xFF - h0);
-        r1[hi] = ht;
-        r2[hi] = ht;
+    j0 = j;
+    for (; j <= 0xFF; j++) {
+        v = t + (0xFF - t) * (j - j0) / (0xFF - j0);
+        r1[j] = v;
+        r2[j] = v;
     }
-}
-
-
-
-
-/* Finish. */
-void fn_8040AB94(void) {
 }
 
 /* Stand-in (dropped by the link): retail's .rodata has a 0.0f after the matrix inversion's 1.0f,
- * the constant of a function the game does not link. */
+ * the constant of a function the game does not link. Here, ahead of fn_8040AB94, it is numbered
+ * @171 as in retail (see the header). */
 void cft_ClearInv(void) {
     lbl_805E03C0[0] = 0.0f;
+}
+
+/* Finish. */
+void fn_8040AB94(void) {
 }
 
 // lbl_8051A258: cft build

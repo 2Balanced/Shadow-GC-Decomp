@@ -15,47 +15,29 @@
  * (GC/2.7 lays .bss out in the order of first use).
  * C, built with cflags_cri_adx (definition order, automatic inlining).
  *
- * NonMatching (wave 46): every function is written and the data is in place; cvFsGetFileSize
- * (about 30 rows), cvFsOpen (about 55) and cvFsAddDev (2) still differ in which saved
- * registers the expanded name-parsing and device-search helpers get (and cvFsOpen by one
- * instruction). Measured: the device pointer must be a local of cvfs_GetDevice (else GC/2.7 folds
- * the array address into every use and saves one register less); the split loop exits inside a
- * counted loop; the upper-casing counts the length once. Wave 47 (c2): cvfs_SearchDev's length is
- * an s32 declared after the u32 counter (all three functions: 186 rows to 96, and cvFsAddDev's
- * pooled bases in retail's registers). cvFsAddDev (65 rows to 2, traced with tools/alloctrace.py)
- * passes the search result and the getter's result (an inline with a local, whose extra coalesced
- * copy keeps the .bss base blocked in the colourer's first pass, so it gets r31) to the inline
- * cvfs_AddDevIf, and finds the free slot through the inline cvfs_FreeDev (its counter numbered
- * above the slot pointer: i in r3, pointer in r4). What is left there is one instruction: retail
- * branches around the free-slot search with 'beq; b' where GC/2.7 gives one bne (also at the start
- * of wave 47; 30 shapes of the test, the slot loop and the search's return tried). */
-/* Wave 50 (S1): cvFsAddDev's last instruction is not a scheduling residue: retail keeps the
- * constant-false test as `li r0,0; cmplwi r0,0; beq +8; b far` where GC/2.7 here inverts it into
- * one `bne far`; both orders of every block around it are retail's (fndiff). A branch-shape
- * question for the code generator's branch optimisation, not for tools/schedtrace.py. */
-/* Wave 54 (C6, probes/CRI_cvfs_W54c6a..f.py): the `beq +8; b far` is a conditional expression.
- * `vtbl = (found != NULL) ? vtbl : cvfs_PutDev(name, vtbl);` (the free-slot store in an inline
- * returning vtbl or NULL) gives retail's branches exactly; a one-case switch on found does too but
- * compares signed (cmpwi, whatever the cast). With the ternary the function is register-only (9
- * rows): vtbl and the search counter swap r27/r28. colsim wants the vtbl node (its coalesced group:
- * the getter's local, the ternary, PutDev's or the error inline's parameter) numbered above the
- * search counter, or the counter between the search's pointer and FreeDev's counter. Parameter
- * orders, a local for the ternary, PutDev with two returns or a local, the error tail as an inline,
- * the getter without its local, and an own search with the counter as a parameter or declared after
- * the length all leave it; kept the 2-row form until that renumbering is found. */
-/* Wave 55 (C6, probes/CRI_cvfs_W55c6a..n.py): cvFsAddDev matches (see cvfs_AddDevIf: the table
- * copied into a second variable on each arm of an if/else). cvFsOpen is down to about 32 rows and
- * the same instruction count as retail: cvfs_AllocHn returns NULL or the slot (two returns, so the
- * error-callback load is scheduled ahead of the freeing stores) and its result is held in a
- * block-scoped const local (retail's `cmplwi r3,0; mr r30,r3`). What is left in cvFsOpen and
- * cvFsGetFileSize (about 30 rows) is which saved registers fname, the .rodata base and the device
- * table address get, plus the order in SplitName's path-copy loop (retail: subf, addi r3, stbx,
- * addi r5; here the counter's addi comes before the store). tools/schedtrace.py shows the cause:
- * in pass 0 a deleted-later extsb of the copied byte takes the second slot of the first cycle,
- * so the strength-reduced pointer's addi falls behind the counter's. Unsigned, signed and int
- * copies of the byte and `!fname[j]` leave it or make it worse (W55c6m, W55c6n). Measured: a u32
- * search length removes one coalesced copy per search, which puts the top-level registers of
- * both functions in retail's places but breaks the search internals (more rows overall). */
+ * Matching (wave 57): every function and section; main.dol links with the unit (the stand-ins are
+ * the whole of the .text size gap, the linker drops them).
+ * Its @N numbers are not retail's yet: retail's strings of cvFsGetStat and cvFsSetDefDev are @518
+ * and @830, ours @527 and @854 (the wave 56 source: @528 and @856; this wave's cvfs_SearchDev
+ * takes one and two away). Every for loop as a while loop gives @523/@847 with the same code
+ * (one number per loop, counted at the inline's definition only; probes/CRI_cvfs_W57c6h..i.py),
+ * so the rest is elsewhere: see CRI/cft.c's header for what costs a number.
+ *
+ * History of the last functions (probes/CRI_cvfs_*.py): wave 46 wrote everything with the device
+ * pointer a local of cvfs_GetDevice (else GC/2.7 folds the array address into every use); wave 47
+ * gave the search an s32 length after a u32 counter, and cvFsAddDev the getter inline and
+ * cvfs_FreeDev; wave 54 found that retail's `beq +8; b far` round cvFsAddDev's free-slot search
+ * is a conditional expression's branch (wave 50 S1 had read it as a branch-shape question), and
+ * wave 55 matched cvFsAddDev with the table copied into a second variable on each arm of an
+ * if/else (cvfs_AddDevIf), and cvFsOpen's allocator returning NULL or the slot into a block-scoped
+ * const local. Wave 57 (C6, probes/CRI_cvfs_W57c6a..g.py) closed cvFsGetFileSize and cvFsOpen,
+ * which had differed only in saved registers and one loop's order: colsim on the traced graphs
+ * asked for fewer coalesced copies round the device table's base and for the first search's counter
+ * numbered below the third search's nodes, which is what cvfs_SearchDev reading the caller's name
+ * through a pointer gives (the by-value name parameter coalesced the caller's name into the
+ * expansion's numbers); and retail's copy-loop order (name pointer stepped before the store, counter
+ * after) is the walked pointer written out in cvfs_SplitName. Per-function optimization_level 0-2
+ * is far worse here (3 = 4). */
 #include "CRI/c2.h"
 
 typedef void (*CvFsErrFunc)(void *obj, const char *msg, s32 x);
@@ -266,6 +248,8 @@ static inline void cvfs_ToUpper(char *s) {
 static inline void cvfs_SplitName(const char *fname, char *dev, char *path) {
     s32 i;
     s32 j;
+    char *q;
+    const char *p;
 
     if (fname == NULL) {
         return;
@@ -288,11 +272,15 @@ static inline void cvfs_SplitName(const char *fname, char *dev, char *path) {
         i = 0;
         dev[0] = '\0';
     }
-    for (j = i; j < 297; j++) {
-        if (fname[j] == '\0') {
+    /* The path is copied through a walked name pointer and a path pointer (wave 57): stepping the
+     * name pointer ahead of the counter is retail's order in the copy loop, and the path pointer,
+     * declared ahead of it, leaves the name pointer the volatile register retail has. */
+    q = path;
+    for (j = i, p = fname + i; j < 297; p++, j++) {
+        if (*p == '\0') {
             break;
         }
-        path[j - i] = fname[j];
+        q[j - i] = *p;
     }
     path[j - i] = '\0';
     cvfs_ToUpper(dev);
@@ -307,11 +295,16 @@ static inline void cvfs_GetDefDev(char *dev) {
     }
 }
 
-static inline CvFsIf *cvfs_SearchDev(const char *name) {
+/* The interface table of the device called *pname (NULL when there is none). The name is read
+ * through the caller's variable (wave 57): the caller's name pointer stays the caller's own value
+ * and only the counter and the length are this expansion's, which is how retail numbers them (the
+ * by-value parameter's copies gave the name and the search's table base other saved registers in
+ * cvFsGetFileSize and cvFsOpen). */
+static inline CvFsIf *cvfs_SearchDev(char **pname) {
     u32 i;
-    s32 n = strlen(name);
+    s32 n = strlen(*pname);
     for (i = 0; i < 32; i++) {
-        if (fn_803AC8DC(name, lbl_805B6154[i].name, n) == 0) {
+        if (fn_803AC8DC(*pname, lbl_805B6154[i].name, n) == 0) {
             return lbl_805B6154[i].vtbl;
         }
     }
@@ -326,7 +319,7 @@ static inline void cvfs_AddVolume(char *dev, char *path) {
     if (name == NULL) {
         name = lbl_805B6148;
     }
-    vtbl = cvfs_SearchDev(name);
+    vtbl = cvfs_SearchDev(&name);
     if (vtbl == NULL) {
         ret = 0;
     } else if (vtbl->optFn1 != NULL) {
@@ -351,10 +344,10 @@ static inline CvFsIf *cvfs_GetDevice(char *dev, char *path, const char *fname) {
         }
     }
     cvfs_AddVolume(d, path);
-    vtbl = cvfs_SearchDev(d);
+    vtbl = cvfs_SearchDev(&d);
     if (vtbl == NULL) {
         cvfs_GetDefDev(d);
-        vtbl = cvfs_SearchDev(d);
+        vtbl = cvfs_SearchDev(&d);
         if (vtbl == NULL) {
             return NULL;
         }
@@ -670,7 +663,7 @@ void cvFsAddDev(char *name, CvFsGetIf getif, void *x) {
     }
     cvfs_ToUpper(name);
     /* arguments are evaluated right to left: the getter is called before the search */
-    cvfs_AddDevIf(name, cvfs_SearchDev(name), cvfs_CallGetIf(getif));
+    cvfs_AddDevIf(name, cvfs_SearchDev(&name), cvfs_CallGetIf(getif));
 }
 
 void fn_803C7F50(void *obj, const char *msg, s32 x) {

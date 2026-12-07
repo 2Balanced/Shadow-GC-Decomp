@@ -1245,7 +1245,7 @@ config.libs = [
             Object(NonMatching, "CRI/adx_adpcm.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/adxf_init.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/adx_fs.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/cvfs.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/cvfs.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/lsc_api.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/lsc.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sj_crs.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),

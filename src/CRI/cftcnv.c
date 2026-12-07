@@ -50,7 +50,14 @@
  * issued ahead of the prologue's saves) and opt_propagation is off (a0 stays a local).
  * fn_80409D20 (18 rows): retail stores y third (after the two Cb tables) although it computes it
  * first; storing it there (also from a named value, all 120 pointer declaration orders) moves the
- * pointer registers and scores worse (probes/CRI_cftcnv_W53c6b.py). */
+ * pointer registers and scores worse (probes/CRI_cftcnv_W53c6b.py).
+ * Wave 57 (C6): retail numbers fn_80408740's first constant @55 (and its 255.0f @62); ours are @63
+ * and @70, so 8 more temporaries come before it (the constants' order agrees). CRI/cft.c's header
+ * lists what costs a number: here fn_80408740's four for loops as while loops give 4 back with
+ * the same code (@59, probes/CRI_cftcnv_W57c6b.py); cft_clip costs 3 for its definition and 1-2
+ * per expansion, but the clamp written out loses retail's constant order (39 rows). The Cb/Cr
+ * loop as an expanded inline (W57c6a) does not fix the entry block. Not applied: the numbers
+ * must come out at retail's before the source changes. */
 #include "CRI/c8.h"
 
 /* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
