@@ -46,6 +46,10 @@
  * builder does not count uses by instructions whose results are dead. Retail's r4 is exactly what
  * counting that use gives (v133 then interferes with the -32 coloured r3 first), so the residue
  * looks like a liveness difference of retail's compiler build, not a source shape.
+ * Wave 56 (R3, probes/RenderWare_RtFSystDVD_W56R3*.py): colsim's single changes are the 31's high
+ * word (li 0, v131) numbered above the bound's sum (v142), or the sum's low word (v132) above the
+ * -32 (v134); no type of the mask or the sum (high mask 0 or -1, unsigned, s64 constants) moves
+ * them.
  * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
  * misalignment is local to the asynchronous block and one function-scope count serves the
  * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the

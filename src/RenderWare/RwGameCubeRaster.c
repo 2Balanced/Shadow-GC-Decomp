@@ -51,6 +51,10 @@
  * Wave 54 (R3, probes/RenderWare_RwGameCubeRaster_W54R3.py): the offset as a counter derived from a
  * second basic counter (`k << 2`, `k * 4`, `(RwInt32)(k * 4u)`) or stepped by 8 and halved gives a
  * plain `li` appended last (3 rows) or a walking pointer (24 rows), not the li + mr pair.
+ * Wave 56 (R3, probes/RenderWare_RwGameCubeRaster_W56R3*.py): the row values written inside the
+ * inner loop (hoisted back by the loop optimizer) give 17-26 rows; the zero as the low word of a
+ * 64-bit shift (`(RwInt32)((s64)y << 32)`, the lever that matched RwGameCubeDevice) goes straight
+ * into the offset with no copy for the li to free, and the signed form keeps a srawi (4-14 rows).
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,

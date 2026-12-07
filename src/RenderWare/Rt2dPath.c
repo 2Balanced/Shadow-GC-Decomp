@@ -568,7 +568,13 @@ Rt2dPath *fn_80476490(void) {
  * leaves 6 wrong nodes and colsim then wants the function's own count above its nodes (reverse
  * declaration order) while every expansion wants it below (declaration order), plus the second
  * level's count inside the third level's range: no declaration order serves both. The count as a
- * later web (first assigned in the entry test) gives the same objects. */
+ * later web (first assigned in the entry test) gives the same objects.
+ * Wave 56 (R3, probes/RenderWare_Rt2dPath_W56R3*.py, colsim): with the declaration order below,
+ * the three expansions' counts numbered in the frontend-temporary slot (below every
+ * expansion, above the function's list) give every retail register; a count getter inline is
+ * not expanded inside the third level (GC/2.7 stops there whatever the inline pragmas), a
+ * ternary in place is a back-end temporary (155 rows), and `register`, a nested block or no
+ * result variable give 36-48 rows. */
 #pragma inline_depth(3)
 Rt2dPath *fn_80476510(Rt2dPath *path) {
     Rt2dPath *result = path;

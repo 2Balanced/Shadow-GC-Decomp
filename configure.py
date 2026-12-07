@@ -2384,7 +2384,7 @@ config.libs = [
             Object(Matching, "RenderWare/RpClump.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RwGameCubeIm2D.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRasterConvert.c", cflags=[*cflags_rw_driver, "-lang=c"]),
-            Object(NonMatching, "RenderWare/RwGameCubeDevice.c", cflags=[*cflags_rw_driver, "-lang=c"]),
+            Object(Matching, "RenderWare/RwGameCubeDevice.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(NonMatching, "RenderWare/RwGameCubeRaster.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRenderState.c", cflags=[*cflags_rw_driver, "-lang=c"]),
             Object(Matching, "RenderWare/RwGameCubeRasterRender.c", cflags=[*cflags_rw_driver, "-lang=c"]),

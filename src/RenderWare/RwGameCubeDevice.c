@@ -11,29 +11,14 @@
  * inlining, writable strings).
  *
  * Names are inferred from behaviour; definitions are in retail address order.
- * NonMatching: fn_80493C84 (3 rows: retail copies the format before testing the antialiasing
- * flag; every spelling that does so swaps the registers of the render mode copy above it). The
- * video set-up of the start request and the standard function table are inline functions in
- * retail (written out, their locals take other registers); the table is the inline function's own
- * local array, which is what gives fn_80493E8C retail's loop registers (wave 42).
- * Wave 49 (r2, colsim on the `used = format; if (aa) used = 2;` form): the one change that gives
- * retail's registers is `used` numbered between the structure copy's last load temporary and the
- * 0x2A constant, i.e. a back-end temporary made after the copy and before that store; a const or
- * plain local holding the 2, (1 << 1), casts of the format arm and the mode read through the
- * parameter or the copy leave the ternary's constant arm first (probes/RenderWare_RwGameCubeDevice_W49r2.py).
- * Wave 51 (R4, probes/RenderWare_RwGameCubeDevice_W51R4.py): `used` as a later web of a variable
- * that first held the 0x2A (so the copy is a split web, numbered above the declared locals), with
- * the if and the ternary, with and without opt_common_subs off: the if forms stay at 39 rows, the
- * ternary at 3.
- * Wave 53 (R3, autowant on the if form, probes/RenderWare_RwGameCubeDevice_W53R3*.py): colsim's
- * one change is `used` renumbered above the copy's temporaries (v54.5..v59.5); with `used` low the
- * sDlRenderMode address's lis/addi share a register and fold into stwu (119 instructions). if/else
- * in both orders, `!c ? format : 2`, a ternary on a pre-set `used` and two inline helpers (with a
- * local, writing the parameter) keep the constant arm first (3 rows) or the stwu (39 rows).
- * Wave 54 (R3, probes/RenderWare_RwGameCubeDevice_W54R3*.py): arms folded only after the frontend
- * (`(format - format) + 2`, `format * 0 + 2`, `format + 0`) stay constant-first (3 rows); the
- * parameter overwritten with the switch on a saved copy (41 rows) and the copy plus choice in one
- * inline expansion (39 rows) do not renumber `used`. */
+ * Matching (wave 56). The video set-up of the start request and the standard function table are
+ * inline functions in retail (written out, their locals take other registers); the table is the
+ * inline function's own local array, which is what gives fn_80493E8C retail's loop registers
+ * (wave 42). fn_80493C84, open from wave 42 to wave 55 (3 rows: retail copies the format before
+ * testing the antialiasing flag), matched with a conditional whose constant arm is not a leaf
+ * until code generation: see the comment in the function. The .bss (-4) and .sdata (-6) size
+ * differences are the alignment padding before the next file (main.dol OK with the file linked).
+ */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -263,20 +248,20 @@ void fn_80493C84(RwDlRenderMode *mode, RwInt32 format) {
         sDlRenderMode = *mode;
         lbl_805F164C = &sDlRenderMode;
         lbl_805F15EC = 0x2A;
-        /* Retail moves the format into r5 first and loads the 2 behind the test; a ternary (any
-         * spelling, or an inline function) loads the 2 first (3 rows), while `used = format;
-         * if (aa) used = 2;` swaps the address and copy registers of the mode copy above (39
-         * rows). Probes: probes/Game_RwCpp56_R9.py; wave 42 (probes/RenderWare_RwGameCubeDevice_W42.py)
-         * added the tested flag in a local, chained stores, other copy spellings and inline
-         * helpers with an if: the same two outcomes. Wave 44 (probes/RenderWare_RwGameCubeDevice_W44*.py,
-         * about 500 variants): GC/1.3.2 to 2.7 all load the constant arm of a conditional ahead of
-         * the branch whatever the condition's spelling; a variable (of the function, of a block
-         * or of an inline function) is coloured behind the structure copy's registers under every
-         * optimizer pragma pair. Retail's shape - the false arm first, then the true arm behind
-         * the test, in a value coloured like a temporary - is the one RpMatFX's fn_804A1A08 and
-         * RpMultiTextureGameCubeRender's fn_804A62E4 had, where an inline function's result local
-         * gave it; here that local is coloured too late. */
-        used = (lbl_805F164C->gx.aa != 0) ? 2 : format;
+        /* Retail moves the format into r5 first and loads the 2 behind the test. The true arm is
+         * always 2: the low word of a value shifted left by 32 is zero. It is written this way
+         * because GC/2.7 computes one arm of a conditional ahead of the branch when that arm is
+         * a leaf (a constant or a variable), and prefers a constant: a plain 2 is loaded first
+         * (3 rows, retail's registers), and every arm the optimizer folds before the conditional
+         * is lowered behaves the same. An arm that is not a leaf until code generation (here
+         * the 64-bit shift, whose low word code generation knows is 0) leaves the format as the
+         * arm computed first, in the conditional's own temporary, and still comes out as one
+         * `li r5,2` behind the test: retail's code (wave 56, probes/RenderWare_RwGameCubeDevice_W56R3g.py
+         * and W56R3h.py; `2 + ((u32)format >> 32)` shows the mechanism, 2 rows). `used = format;
+         * if (aa) used = 2;` gives retail's order but colours `used` as a declared local (39
+         * rows). Probes of earlier waves: probes/Game_RwCpp56_R9.py, RenderWare_RwGameCubeDevice_W42.py,
+         * W44*.py (about 500 variants), W49r2.py, W51R4.py, W53R3*.py, W54R3*.py. */
+        used = (lbl_805F164C->gx.aa != 0) ? (s32)((s64)format << 32) + 2 : format;
         lbl_805F15E4 = used;
         lbl_805F15E8 = used;
         sDlVideoModes[3].width = lbl_805F164C->gx.fbWidth;
