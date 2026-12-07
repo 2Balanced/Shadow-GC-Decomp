@@ -60,6 +60,19 @@
  * symbols were renamed for the new parameter types. Open: Interpolate (the by-value CValue shape of
  * wave 39, which reaches EvaluateTrack and Game/csdAccess.cpp's GetAttribute) and
  * InterpolateHermite (scheduling, as above).
+ * Wave 53 (agent G4, NonMatching, 51 of 53): InterpolateHermite 29 rows to 9 (see there).
+ * Interpolate matches when the interpolators return by value through a type with a constructor
+ * declared in this unit (`struct CValueR { CValueR() {} union { s32 m_int; f32 m_float; }; };`,
+ * probes/Game_csdLoader_W53G4i..l.py): Const, Linear, Color and Interpolate then all match, and
+ * with EvaluateTrack returning CValueR too (`return Interpolate(frame, k0, k1);` passes its result
+ * pointer straight on, as retail does) EvaluateTrack and EvaluateCast are left with 4 rows each,
+ * both frame offsets only: GC/2.7 gives the call's result temporary a slot below every named local
+ * of the function, retail in the order the objects appear (EvaluateTrack's case 6: retail v 16,
+ * temporary 12, r 8, ours v 16, r 12, temporary 8; EvaluateCast: EvaluateTrack's temporary 12 above
+ * GetAttribute's named v 8). Declaration orders, nested blocks, r as an inline's local or the
+ * temporary of a float constructor do not move it (the inline returning CValueR is not expanded,
+ * the constructor builds straight into the result). Not kept: it would need GetAttribute
+ * (Game/csdAccess.cpp) by value as well and still leaves EvaluateTrack's case 6.
  */
 #include <string.h>
 
@@ -179,22 +192,30 @@ void InterpolateColor(float frame, CValue *out, const SKey *k0, const SKey *k1) 
     *out = v;
 }
 
-void InterpolateHermite(float frame, CValue *out, const SKey *k0, const SKey *k1) {
-    float t;
+/* Wave 53 (agent G4, probes/Game_csdLoader_W53G4b..h.py): the polynomial as an inline taking the
+ * key values as floats (retail's 63 instructions, the conversion constant's addi included; 29 rows
+ * to 9) and the ratio as an inline. Left: the tangents are loaded out before in, and the square of
+ * t and the value difference trade f6/f10 (the inline's arguments in every order, t first or last,
+ * t*t and t*t*t as locals, expressions or arguments, the difference as an argument, and every
+ * operand spelling give 9 rows or more; the products' operand order does not follow the source). */
+inline float KeyRatio(float frame, const SKey *k0, const SKey *k1) {
     if (k1->m_frame - k0->m_frame <= 0) {
-        t = 0.0f;
-    } else {
-        t = (frame - (float)k0->m_frame) / (float)(k1->m_frame - k0->m_frame);
+        return 0.0f;
     }
-    float d = (float)(k1->m_frame - k0->m_frame);
-    float dv = k1->m_value.m_float - k0->m_value.m_float;
-    float t2 = t * t;
-    float t3 = t2 * t;
+    return (frame - (float)k0->m_frame) / (float)(k1->m_frame - k0->m_frame);
+}
+
+inline float Hermite(float t, float v0, float in, float d, float out, float v1) {
+    float dv = v1 - v0;
+    return v0 + (d * in * t + ((-2.0f * dv + d * (in + out)) * (t * t * t) +
+                               (3.0f * dv - d * (2.0f * in + out)) * (t * t)));
+}
+
+void InterpolateHermite(float frame, CValue *out, const SKey *k0, const SKey *k1) {
+    float t = KeyRatio(frame, k0, k1);
     CValue v;
-    v.m_float = k0->m_value.m_float +
-                (d * k0->m_tangentIn * t +
-                 ((-2.0f * dv + d * (k0->m_tangentIn + k0->m_tangentOut)) * t3 +
-                  (3.0f * dv - d * (2.0f * k0->m_tangentIn + k0->m_tangentOut)) * t2));
+    v.m_float = Hermite(t, k0->m_value.m_float, k0->m_tangentIn, (float)(k1->m_frame - k0->m_frame),
+                        k0->m_tangentOut, k1->m_value.m_float);
     *out = v;
 }
 
