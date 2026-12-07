@@ -51,7 +51,21 @@
  * second scheduling pass (retail loads mv->x first because its successors are free of anti-
  * dependences); retail's cx >> 1 is its own value (r11) and pos->offC is added as the FIRST
  * operand into the same register (r29), which only `offC = pos->offC + offC` under
- * opt_lifetimes off gives, at the cost of one web for src across the three calls. */
+ * opt_lifetimes off gives, at the cost of one web for src across the three calls.
+ * Wave 56 (probes/CRI_mpv_idct_w56c1a..d.py): 39 rows.  The chroma second source is written
+ * `src + sC + hc`: GC/2.7 turns (p + a) + b into p + (a + b) and emits retail's `add r0,sC,hc;
+ * add r0,src,r0`, recomputed after the first call, with no block-local sums and no
+ * opt_dead_assignments (the luma `src + (sY + hy)` is reassociated into retail's order as before).
+ * Every instruction now matches register-blind; opt_propagation and opt_lifetimes are off.  The
+ * entry block is not scheduled before allocation (the first scheduling pass leaves it to the
+ * second), so the interference graph follows the source order.  Still open: registers of the
+ * offset and motion-vector part.  cx (30 neighbours) and cx >> 1 (32) are left for the stuck pass
+ * and coloured first (r7, r6; retail r28, r11).  x / 2 and y / 2 written as repeated expressions
+ * under opt_common_subs (no cx, cy, t) give cx retail's r28, but x & 1 becomes one value for hy
+ * and the table index (56 rows); indexing the tables with hy and hc before `&= set` puts x & 1 in
+ * hy's register (40 rows); separate variables for x >> 1, y >> 1, cy >> 1 are worse (87+).
+ * optimization_level 1/2/3: 89/55/101 rows.  Statement/declaration/pragma searches from these
+ * shapes stay at 39-45 rows (build-local tools, see the probe tables). */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -947,16 +961,19 @@ L_803DF38C:
  * macroblock's offsets in the frame (into pos), then hands each block to the motion-compensation
  * routine of its half-pixel phase (lbl_805CA940 for chroma, lbl_805CA920 for luma; params[3]
  * selects the set and allows the half-pixel phases). */
-#pragma opt_dead_assignments off
+#pragma opt_propagation off
+#pragma opt_lifetimes off
 void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv) {
-    s32 row;
+    s32 t; /* cx >> 1, the chroma column offset */
     s32 col;
     s32 set;
     s32 x;
     s32 y;
     s32 cx;
     s32 cy;
-    u8 *src;
+    u8 *src0;
+    u8 *src1;
+    u8 *src2;
     s32 sC;
     s32 sY;
     s32 offC;
@@ -964,8 +981,9 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     MpvMcArgs *mc;
     void (*funcC)(MpvMcArgs *mc);
     void (*funcY)(MpvMcArgs *mc);
-    s32 hy;
-    s32 hc;
+    s32 hy; /* luma half-pel step (x & 1, masked by set) */
+    s32 hc; /* chroma half-pel step */
+    s32 row;
 
     mc = &h->sub078.mc;
     row = h->mbRow;
@@ -981,46 +999,35 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     hy &= set;
     offY = (x >> 1) + (y >> 1) * sY;
     cx = x / 2;
-    offC = cx >> 1;
+    t = cx >> 1;
     cy = y / 2;
+    offC = t + (cy >> 1) * sC;
     funcY = (void (*)(MpvMcArgs *))lbl_805CA920[set][y & 1][x & 1];
-    offC += (cy >> 1) * sC;
     hc = cx & 1;
-    offC += pos->offC;
-    funcC = (void (*)(MpvMcArgs *))lbl_805CA940[set][cy & 1][cx & 1];
     hc &= set;
-    offY += pos->offY;
+    offY = pos->offY + offY;
+    funcC = (void (*)(MpvMcArgs *))lbl_805CA940[set][cy & 1][cx & 1];
+    offC = pos->offC + offC;
     mc->stride = sC;
     mc->coef = coef;
-    src = ref->u + offC;
-    mc->src = src;
-    {
-        /* the stride plus the half-pel step, its own value: written into src2 it is reassociated */
-        s32 d = sC + hc;
-        mc->src2 = src + d;
-    }
+    src0 = ref->u + offC;
+    mc->src = src0;
+    mc->src2 = src0 + sC + hc;
     funcC(mc);
     mc->coef = coef + 0x20;
-    src = ref->v + offC;
-    mc->src = src;
-    {
-        /* the same sum again, written so that it is not merged with the first one */
-        s32 d = sC;
-        d += hc;
-        mc->src2 = src + d;
-    }
+    src1 = ref->v + offC;
+    mc->src = src1;
+    mc->src2 = src1 + sC + hc;
     funcC(mc);
     mc->stride = sY;
     mc->coef = coef + 0x40;
-    src = ref->y + offY;
-    mc->src = src;
-    {
-        s32 t = hy + (s32)src;
-        mc->src2 = (u8 *)(sY + t);
-    }
+    src2 = ref->y + offY;
+    mc->src = src2;
+    mc->src2 = src2 + (sY + hy);
     funcY(mc);
 }
-#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
+#pragma opt_lifetimes reset
 
 /* Points the six blocks at the macroblock in the frame being decoded. */
 #define MPV_SET_BLOCKS(h, pos) \

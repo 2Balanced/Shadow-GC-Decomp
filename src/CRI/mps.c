@@ -42,7 +42,10 @@
  * opt_dead_assignments and opt_dead_code off), `switch (1)`/`switch (0)`/`switch (n & 0)` with a
  * returning default, `(n & 0) == 0`, `work == work`, a ternary, and `if (n <= 0) return;` /
  * `if (n > 0) {loop} else return;` inside mps_InitHn are all folded or keep a test (the last one
- * a second `ble` to the calls). */
+ * a second `ble` to the calls).
+ * Wave 56: `#pragma optimization_level` 1 and 2 lose the eightfold unrolling (50 and 35 rows),
+ * 3 gives level 4's code; the `if (1) {...} else return;`, `n == n` and `goto` shapes are the same
+ * at every level. */
 #include "CRI/c3.h"
 
 typedef long long Sint64;

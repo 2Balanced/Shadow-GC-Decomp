@@ -34,7 +34,13 @@
  * p one block early).  A second `work + 0x300` (unused, copied, compared), the definition
  * under opt_propagation/opt_lifetimes/opt_common_subs off, and the last five copies in a second
  * `if (work != NULL)` (not threaded: the test stays) do not give it.  The .bss in reverse
- * definition order without the stand-in is not retail's order: this file's .bss follows first use. */
+ * definition order without the stand-in is not retail's order: this file's .bss follows first use.
+ * Wave 56 (probes/CRI_mpv_vlc_w56c1a.py): `#pragma optimization_level 1` keeps p = work + 0x300 as
+ * retail's addi r18,r29,768 with p - 0x100 ... (level 1 folds only within a block), but level 1
+ * has no global common subexpressions, so the five table addresses retail reuses inside the if
+ * (lbl_805C92C8 in r4, four in r24-r27, `mr r4,r26` ...) are recomputed (15 rows); written as
+ * locals assigned where they are stored they give retail's code but for four saved registers
+ * (20 rows, no renumbering fixes it); levels 2 and 3 fold p as level 4 does. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);
