@@ -46,7 +46,12 @@
  * statements and asm volatile blocks are still merged).  `#pragma defer_codegen off` with the
  * functions defined in address order keeps every other function at 0 rows, but per-function
  * `peephole off` leaves 5 rows per stwbrx reader (11 in fn_80400AD4, whose address folds move).
- * Still a compiler-version blocker.  probes/CRI_sfh_info_W55C5.py, CRI_sfh_info_W55C5b.py. */
+ * Still a compiler-version blocker.  probes/CRI_sfh_info_W55C5.py, CRI_sfh_info_W55C5b.py.
+ * Wave 56 (agent C5): the whole file built with each other installed compiler (configure.py's
+ * mw_version): GC/1.0, 1.1, 1.1p1, 1.2.5 and 1.2.5n keep 5 of the 28 functions and still emit
+ * stwbrx; 1.3, 1.3.2r and 2.0p1 give GC/2.7's object (21/28); the 3.0a3 and 3.0a5 builds drop the
+ * stwbrx rule (the word in r6, as retail) but match none of the 28 (prologues, scheduling and
+ * colouring all move).  No installed compiler builds the file. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 

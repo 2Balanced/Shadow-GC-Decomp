@@ -6871,3 +6871,29 @@ Game/gcaxSndVoice fn_8043CA7C went from 31 to 21 rows (set-up block matched; pro
   regions to have one neighbour fewer than list/bank/key/data and the loop locals (and node one
   more), which no declaration order, coalesced copy at any program point or cost change gives in
   colsim's model: retail's graph differs in a way not found.
+
+## Optimization level 1 keeps a pointer across blocks; level 3 keeps a cut in its array (wave 56, CRI SFD SJ, agent C5)
+
+- **The cross-block displacement fold is the optimization level.** From level 2 up GC/2.7 folds a
+  pointer `base + constant` into the displacement of every later use, in every block, whatever
+  the opt_* pragmas (wave 55's note above found only level 0 keeping the addi). At
+  `#pragma optimization_level 1` before one function (`#pragma optimization_level reset` after it;
+  it acts per function under deferred codegen) only the uses in the defining block fold: retail's
+  pattern where `io = h + 0x1320` stays in a saved register while the SJ is read on h in the same
+  block. CRI/sfd_sj fn_803EFD90 and fn_803EFBD8 match this way. Level 1 has no common
+  subexpressions (read a field once by hand; a chained assignment shares one zero) and no copy
+  propagation in the IR or the back end: every call argument read from a variable keeps an `mr`
+  in the pre-RA schedule, even one that coalesces away, and it takes a dispatch slot (fn_803EF790:
+  `li r4,0` drops below the function-table load, which gets r4 where retail has r7). So level 1
+  suits functions whose call arguments are constants, addresses or values made at the call. No
+  opt_* pragma at level 1 restores level 2's behaviour. Worth a try on the other open fold
+  functions (CRI/sfd_pts fn_803FBE08).
+- **Level 3 keeps a running pointer's values in the array.** fn_803EFE5C cuts one block into eight
+  pointers; retail stores each as it adds and reloads it in every entry setup. `p = cprm->buf;
+  for (i = 0; i < 7; i++) { buf[i] = p; p += cprm->size[i]; } buf[7] = p;` matches at level 3
+  (level 4: 158 rows, the values kept in registers). An inline that takes `&buf[k]` reads the
+  pointer inside the branch that uses it (taken by value, the load is hoisted into the head
+  block); one that takes `&cprm->size[k]` reads the size again after the entry head's stores.
+- **Other compilers for whole units.** CRI/sfh_info's stwbrx readers: GC/1.0 to 1.2.5n keep 5/28
+  and still emit stwbrx, 1.3 to 2.0p1 give 2.7's object, 3.0a3 and 3.0a5 drop the stwbrx rule (the
+  word in r6) but match none of the 28. CRI/sfd_sj: 1.x 7/27, 3.0a* 13/27, 1.3 to 2.6 = 2.7.

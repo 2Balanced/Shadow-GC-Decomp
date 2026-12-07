@@ -38,6 +38,23 @@
  * or i-based, one io or one per release, block-scoped), and the release loop (41+ rows, not
  * unrolled).  The offset-local trick only keeps the pointer when the base is not live anyway.
  * probes/CRI_sfd_sj_W55C5*.py.
+ * Wave 56 (agent C5): the fold is the optimization level.  From level 2 up GC/2.7 folds a pointer
+ * base + constant into the displacements of every later use, in every block, whatever the opt_*
+ * pragmas say; at '#pragma optimization_level 1' only the uses in the defining block fold, which
+ * is retail's pattern (io = h + 0x1320 kept, the SJ read on h).  fn_803EFD90 and fn_803EFBD8
+ * match at level 1 (level 1 has no common subexpressions and no copy propagation, so the SJ is
+ * read once by hand and the four counters share one zero through a chained assignment).
+ * fn_803EFE5C matches at level 3 (a running pointer stored into the array, the SJ entries taking
+ * &buf[k] and the others &cprm->size[k]; the same source at level 4 is 158 rows).  Open:
+ * fn_803EF790 (15 rows at level 4, io folded onto h) and fn_803EF558 (38, the same).  At level 1
+ * fn_803EF790 is 4 rows with n passed to the inline twice (as n and as the count): every call
+ * argument read from a variable keeps its copy into the pre-RA schedule at level 1, so the first
+ * getchunk's `mr r5` takes the slot retail gives `li r4,0` and the function table lands in r4,
+ * not r7; no opt_* pragma at level 1 removes the copy.  With the count copied in the caller the
+ * copy coalesces, but that local is coloured last (r26, retail r31), and none of the 720 orders
+ * of the inline's locals with the copy inside gets it above io.  Whole-unit compiler swaps:
+ * GC/1.0 to 1.2.5n give 7/27, 3.0a3 and 3.0a5 13/27, 1.3 to 2.6 the same objects as 2.7.
+ * probes/CRI_sfd_sj_W56C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -175,7 +192,8 @@ static inline void SfdSjEntHead(SfdTrnEnt *ent, s32 type, s32 used) {
     ent->x50 = 9;
 }
 
-static inline s32 SfdSjSetSjEnt(SfdTrnEnt *ent, u8 *buf, s32 size, s32 rest) {
+/* buf: the entry's slot in the caller's cut (read only when the entry has a size). */
+static inline s32 SfdSjSetSjEnt(SfdTrnEnt *ent, u8 **buf, s32 size, s32 rest) {
     s32 used;
     s32 type;
     s32 err;
@@ -187,7 +205,7 @@ static inline s32 SfdSjSetSjEnt(SfdTrnEnt *ent, u8 *buf, s32 size, s32 rest) {
     } else {
         used = 1;
         type = 5;
-        err = SfdSjCreate(&cprm, buf, size, rest);
+        err = SfdSjCreate(&cprm, *buf, size, rest);
         if (err != 0) {
             return err;
         }
@@ -205,12 +223,13 @@ static inline s32 SfdSjSetSjEnt(SfdTrnEnt *ent, u8 *buf, s32 size, s32 rest) {
     return 0;
 }
 
-static inline void SfdSjSetSlotEnt(SfdTrnEnt *ent, SfdSjHn *hn, u8 *buf, s32 size) {
+/* size: the entry's size in the buffer parameters (read twice). */
+static inline void SfdSjSetSlotEnt(SfdTrnEnt *ent, SfdSjHn *hn, u8 *buf, s32 *size) {
     SfdTrnBuf *p = (SfdTrnBuf *)&ent->io;
     s32 i;
-    SfdSjEntHead(ent, 1, size != 0);
+    SfdSjEntHead(ent, 1, *size != 0);
     p->buf = buf;
-    p->size = size;
+    p->size = *size;
     p->x08 = 0;
     p->x0c = 0;
     p->slot = hn->slot;
@@ -219,11 +238,11 @@ static inline void SfdSjSetSlotEnt(SfdTrnEnt *ent, SfdSjHn *hn, u8 *buf, s32 siz
     }
 }
 
-static inline void SfdSjSetBufEnt(SfdTrnEnt *ent, u8 *buf, s32 size) {
+static inline void SfdSjSetBufEnt(SfdTrnEnt *ent, u8 *buf, s32 *size) {
     SfdTrnBuf *p = (SfdTrnBuf *)&ent->io;
-    SfdSjEntHead(ent, 2, size != 0);
+    SfdSjEntHead(ent, 2, *size != 0);
     p->buf = buf;
-    p->size = size;
+    p->size = *size;
     p->x08 = 0;
     p->x0c = 0;
     p->slot = NULL;
@@ -253,66 +272,64 @@ static inline void SfdSjSetNullEnt(SfdTrnEnt *ent) {
     p->x2c = 0;
 }
 
-static inline void SfdSjCut(u8 **buf, SfdSjBufCprm *cprm) {
-    u8 *p = cprm->buf;
-    buf[0] = p;
-    p += cprm->size[0];
-    buf[1] = p;
-    p += cprm->size[1];
-    buf[2] = p;
-    p += cprm->size[2];
-    buf[3] = p;
-    p += cprm->size[3];
-    buf[4] = p;
-    p += cprm->size[4];
-    buf[5] = p;
-    p += cprm->size[5];
-    buf[6] = p;
-    p += cprm->size[6];
-    buf[7] = p;
-}
-
+/* Optimization level 3 (see the header): the block is cut with a running pointer whose eight
+ * values stay in the array (retail stores each one as it adds and reloads them per entry).  The
+ * SJ entries take their buffer by address and the other entries their size by address, so the
+ * buffer is read inside the creation branch and the sizes are read again after the entry head. */
+#pragma optimization_level 3
 s32 fn_803EFE5C(SfdSjHn *hn, SfdTrnEnt *ent, SfdSjBufCprm *cprm) {
     u8 *buf[8];
+    u8 *p;
     s32 err;
     s32 i;
-    buf[0] = cprm->buf;
+    p = cprm->buf;
     for (i = 0; i < 7; i++) {
-        buf[i + 1] = buf[i] + cprm->size[i];
+        buf[i] = p;
+        p += cprm->size[i];
     }
-    err = SfdSjSetSjEnt(&ent[0], buf[0], cprm->size[0], cprm->size[0] % cprm->align);
+    buf[7] = p;
+    err = SfdSjSetSjEnt(&ent[0], &buf[0], cprm->size[0], cprm->size[0] % cprm->align);
     if (err != 0) {
         return err;
     }
-    err = SfdSjSetSjEnt(&ent[1], buf[1], cprm->size[1], 0x800);
+    err = SfdSjSetSjEnt(&ent[1], &buf[1], cprm->size[1], 0x800);
     if (err != 0) {
         return err;
     }
-    err = SfdSjSetSjEnt(&ent[2], buf[2], cprm->size[2], 0);
+    err = SfdSjSetSjEnt(&ent[2], &buf[2], cprm->size[2], 0);
     if (err != 0) {
         return err;
     }
-    SfdSjSetSlotEnt(&ent[3], hn, buf[3], cprm->size[3]);
-    SfdSjSetBufEnt(&ent[4], buf[4], cprm->size[4]);
-    SfdSjSetSlotEnt(&ent[5], hn, buf[5], cprm->size[5]);
-    SfdSjSetBufEnt(&ent[6], buf[6], cprm->size[6]);
+    SfdSjSetSlotEnt(&ent[3], hn, buf[3], &cprm->size[3]);
+    SfdSjSetBufEnt(&ent[4], buf[4], &cprm->size[4]);
+    SfdSjSetSlotEnt(&ent[5], hn, buf[5], &cprm->size[5]);
+    SfdSjSetBufEnt(&ent[6], buf[6], &cprm->size[6]);
     SfdSjSetNullEnt(&ent[7]);
     return 0;
 }
+#pragma optimization_level reset
 
+/* Optimization level 1 (see the header): the SJ is read once by hand, since level 1 has no
+ * common subexpressions. */
 static inline void SfdSjRelease(SfdSjHn *hn, s32 i) {
     SfdTrnIo *io = &hn->ent[i].io;
-    if (hn->ent[i].type == 5 && io->u.s.cprm.sj != NULL) {
-        io->u.s.cprm.sj->vt->destroy(io->u.s.cprm.sj);
-        io->u.s.cprm.sj = NULL;
+    SfdSj *sj;
+    if (hn->ent[i].type == 5) {
+        sj = io->u.s.cprm.sj;
+        if (sj != NULL) {
+            sj->vt->destroy(sj);
+            io->u.s.cprm.sj = NULL;
+        }
     }
 }
 
+#pragma optimization_level 1
 void fn_803EFD90(SfdSjHn *hn) {
     SfdSjRelease(hn, 0);
     SfdSjRelease(hn, 1);
     SfdSjRelease(hn, 2);
 }
+#pragma optimization_level reset
 
 static inline s32 SfdSjCprmBad(SfdSjCprm *cprm) {
     if (cprm->sj == NULL) {
@@ -345,6 +362,9 @@ static inline s32 SfdSjEntIdx(void *hn) {
     return 0;
 }
 
+/* Optimization level 1 (see the header): one zero for the four counters through a chained
+ * assignment. */
+#pragma optimization_level 1
 s32 fn_803EFBD8(SfdSjHn *hn, SfdSjCprm *cprm) {
     s32 used;
     SfdTrnIo *io;
@@ -355,8 +375,8 @@ s32 fn_803EFBD8(SfdSjHn *hn, SfdSjCprm *cprm) {
         return fn_803F1478(hn, 0xFF000408);
     }
     idx = SfdSjEntIdx(hn);
-    io = &hn->ent[idx].io;
     h = (SfdSjHn *)((u8 *)hn + idx * sizeof(SfdTrnEnt));
+    io = &h->ent[0].io;
     if (h->ent[0].type != 4) {
         return fn_803F1478(hn, 0xFF000409);
     }
@@ -364,14 +384,12 @@ s32 fn_803EFBD8(SfdSjHn *hn, SfdSjCprm *cprm) {
     fn_803F1358(lock);
     h->ent[0].used = used;
     io->u.s.cprm = *cprm;
-    io->u.s.lo = 0;
-    io->u.s.hi = 0;
-    io->cnt0 = 0;
-    io->cnt1 = 0;
+    io->cnt1 = io->cnt0 = io->u.s.hi = io->u.s.lo = 0;
     fn_803FB7E0(io->x28);
     fn_803F1338(lock);
     return 0;
 }
+#pragma optimization_level reset
 
 void fn_803EFBA4(SfdSjHn *hn, s32 i, s32 j, SfdQuad *q) {
     hn->ent[i].io.u.q[j] = *q;
