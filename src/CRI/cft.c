@@ -14,22 +14,30 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching (wave 49: every function written). Open:
- * - fn_8040A044: the mode word is the key's byte table and is passed on to fn_8040A0E0 in r5
- *   (fn_8040A0E0 reads r5 without loading it); passing it keeps it live in r5 across the copy, which
- *   is what spills a0 to r31 in retail, but GC/2.7 then also grows the frame from 0x50 to 0x60 (a
- *   4-byte slot above dst). Not passing it gives the right frame and the wrong registers. Tried
- *   (wave 49): m register/first/last, struct order, passing to one or both calls, *mode reloaded.
+ * NonMatching (5 of 8 functions match). Wave 53 (C6) matched three:
+ * - fn_8040A044: CftDst is 40 bytes (f18[4]); with 44 GC/2.7 rounds the locals to 8 before the
+ *   saved r31 and the frame grew to 0x60. The parameters are const (`const CftFrm *, const CftSrc *,
+ *   Uint8 *const *`): loads through const pointers are issued before the prologue's register saves,
+ *   as retail has them; opt_propagation off keeps a0 a local (else its load sinks below the others).
+ * - fn_8040A30C: const parameters (the entry block's f04 load ahead of stwu).
+ * - fn_8040A4A8: det declared first (colsim: numbered above a..i) and the three cofactors retail
+ *   computes with fnmsubs written negated, -(b * i - c * h).
+ * The table state is separate statics (retail walks ramp0..2 with their own pointers and reloads
+ *   tbl0..2 from memory), put in retail's .bss order by an uncalled stand-in; another stand-in
+ *   places the 0.0f retail keeps after the inversion's 1.0f, and the banner is defined last so that
+ *   it follows the constants.
+ * Open:
+ * - fn_80409E1C (12 rows): the three constant bases of the loop preheader take r11/r10/r9 in
+ *   retail, r10/r9/r4 here (colsim: the 2^52 base's addi numbered after 128.0's fixes two of four);
+ *   locals holding 255/128, loop forms and index types leave it.
  * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
- *   temporaries); the named a/b words give retail's mr copies, src += 4 then src += step (step =
- *   pitch - 4 at the top of the block) keeps the two adds apart. Retail still has step copied per
- *   row (mr r7,r31; mr r4,r31) and recomputed for the last row, and saves r25-r31.
- * - fn_8040A30C: rows written out with b, the word-1 half, as a named variable (colsim: it must be
- *   numbered before the out[] load) and opt_dead_assignments off (else b's copy survives only in the
- *   first two rows). Left: the entry block's schedule (retail issues the f04 load before stwu).
+ *   temporaries; with ppc_unroll_instructions_limit 128 a k-loop unrolls but far from retail); the
+ *   named a/b words give retail's mr copies, src += 4 then src += step (step = pitch - 4 at the top
+ *   of the block) keeps the two adds apart. Retail still has step copied per row (mr r7,r31;
+ *   mr r4,r31) and recomputed for the last row, and saves r25-r31.
  * - fn_8040A630: 6 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
  *   i = v = 0x80 both ways, v = i, comma for-init, while/do forms, every opt_ pragma.
- * - fn_80409E1C, fn_8040A4A8 (written before wave 49) and the data symbols' names. */
+ * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
 #include "CRI/c8.h"
 
 /* The converters' argument blocks (see CRI/cftcnv.c's fn_80409C84). */
@@ -64,7 +72,7 @@ typedef struct CftDst {
     void *f0C;
     void *f10;
     void *f14;
-    void *f18[5];
+    void *f18[4];
 } CftDst;
 
 typedef struct CftArg {
@@ -77,7 +85,7 @@ typedef struct CftArg {
 
 void fn_80409D20(void);                     /* cftcnv.c: builds the coefficient tables */
 void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl);
-void fn_8040A30C(CftDst *dst, CftArg *arg);
+void fn_8040A30C(const CftDst *dst, const CftArg *arg);
 
 /* The luminance-key table state (0x805E03C0). */
 typedef struct CftKey {
@@ -99,37 +107,57 @@ static Float32 cft_mtx[10] = {
     0.30078125f, 0.5859375f, 0.11328125f, -0.171875f, -0.33984375f, 0.51171875f, 0.51171875f, -0.4296875f,
     -0.08203125f, 0.0f,
 };
-static CftKey cft_key;
+static Float32 cft_x[9];  /* used by no linked function */
+static Float32 cft_inv[9];
+static Float32 (*cft_tbl2)[4];
+static Float32 (*cft_tbl1)[4];
+static Float32 (*cft_tbl0)[4];
+static Uint8 cft_ramp2[256];
+static Uint8 cft_ramp1[256];
+static Uint8 cft_ramp0[256];
+static Sint32 cft_y;      /* used by no linked function */
 
-static const char cft_build[] =
-    "\nCRI CFT/GC Ver.1.72 Build:Feb 28 2005 19:35:58\n\0Append: MW2407 GC20Apr2004Patch2\n";
 static const char *cft_build_ptr;
+
+/* Stand-in (dropped by the link): puts the table state in retail's .bss order (GC/2.7 lays it out
+ * in the order of first use). */
+void cft_bss_order(void) {
+    cft_x[0] = cft_inv[0];
+    cft_tbl2 = 0;
+    cft_tbl1 = 0;
+    cft_tbl0 = 0;
+    cft_ramp2[0] = 0;
+    cft_ramp1[0] = 0;
+    cft_ramp0[0] = 0;
+    cft_y = 0;
+}
 
 /* SFX's table builder for the luminance-key modes: byte ramps through the inverse coefficient
  * matrix into the three {alpha, r, g, b} tables. */
 void fn_80409E1C(Float32 (*tbl)[4]) {
     Sint32 i;
-    cft_key.tbl0 = tbl;
-    cft_key.tbl1 = tbl + 0x100;
-    cft_key.tbl2 = tbl + 0x200;
-    fn_8040A630(cft_key.ramp0, cft_key.ramp1, cft_key.ramp2);
-    fn_8040A4A8(cft_mtx, cft_key.inv);
+    cft_tbl0 = tbl;
+    cft_tbl1 = tbl + 0x100;
+    cft_tbl2 = tbl + 0x200;
+    fn_8040A630(cft_ramp0, cft_ramp1, cft_ramp2);
+    fn_8040A4A8(cft_mtx, cft_inv);
     for (i = 0; i < 256; i++) {
-        cft_key.tbl0[i][1] = cft_key.inv[0] * (Float32)cft_key.ramp0[i];
-        cft_key.tbl0[i][2] = cft_key.inv[3] * (Float32)cft_key.ramp0[i];
-        cft_key.tbl0[i][3] = cft_key.inv[6] * (Float32)cft_key.ramp0[i];
-        cft_key.tbl0[i][0] = 255.0f;
-        cft_key.tbl1[i][1] = cft_key.inv[1] * ((Float32)cft_key.ramp1[i] - 128.0f);
-        cft_key.tbl1[i][2] = cft_key.inv[4] * ((Float32)cft_key.ramp1[i] - 128.0f);
-        cft_key.tbl1[i][3] = cft_key.inv[7] * ((Float32)cft_key.ramp1[i] - 128.0f);
-        cft_key.tbl2[i][1] = cft_key.inv[2] * ((Float32)cft_key.ramp2[i] - 128.0f);
-        cft_key.tbl2[i][2] = cft_key.inv[5] * ((Float32)cft_key.ramp2[i] - 128.0f);
-        cft_key.tbl2[i][3] = cft_key.inv[8] * ((Float32)cft_key.ramp2[i] - 128.0f);
+        cft_tbl0[i][1] = cft_inv[0] * (Float32)cft_ramp0[i];
+        cft_tbl0[i][2] = cft_inv[3] * (Float32)cft_ramp0[i];
+        cft_tbl0[i][3] = cft_inv[6] * (Float32)cft_ramp0[i];
+        cft_tbl0[i][0] = 255.0f;
+        cft_tbl1[i][1] = cft_inv[1] * ((Float32)cft_ramp1[i] - 128.0f);
+        cft_tbl1[i][2] = cft_inv[4] * ((Float32)cft_ramp1[i] - 128.0f);
+        cft_tbl1[i][3] = cft_inv[7] * ((Float32)cft_ramp1[i] - 128.0f);
+        cft_tbl2[i][1] = cft_inv[2] * ((Float32)cft_ramp2[i] - 128.0f);
+        cft_tbl2[i][2] = cft_inv[5] * ((Float32)cft_ramp2[i] - 128.0f);
+        cft_tbl2[i][3] = cft_inv[8] * ((Float32)cft_ramp2[i] - 128.0f);
     }
 }
 
 /* SFX's alpha conversion callback: picks the converter for the frame's mode. */
-void fn_8040A044(CftFrm *frm, CftSrc *src, Uint8 **mode) {
+#pragma opt_propagation off
+void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode) {
     CftArg arg;
     CftDst dst;
     Uint8 *m;
@@ -161,6 +189,7 @@ void fn_8040A044(CftFrm *frm, CftSrc *src, Uint8 **mode) {
         fn_8040A0E0(&dst, &arg, m);
     }
 }
+#pragma opt_propagation reset
 
 
 /* Keys alpha from a luminance plane through the byte table: each 4x4 block of the RGBA8 texture's
@@ -220,7 +249,7 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
 
 #pragma opt_dead_assignments off
 /* Keys alpha from the Y bytes of a packed YCbCr frame (the even bytes of each word). */
-void fn_8040A30C(CftDst *dst, CftArg *arg) {
+void fn_8040A30C(const CftDst *dst, const CftArg *arg) {
     Sint32 y;
     Sint32 bw;
     Sint32 bh;
@@ -272,21 +301,21 @@ void fn_8040A30C(CftDst *dst, CftArg *arg) {
 #pragma opt_dead_assignments reset
 /* Inverts the 3x3 matrix m into o. */
 void fn_8040A4A8(Float32 *m, Float32 *o) {
+    Float32 det;
+    Float32 s = 1.0f;
     Float32 a = m[0], b = m[1], c = m[2];
     Float32 d = m[3], e = m[4], f = m[5];
     Float32 g = m[6], h = m[7], i = m[8];
-    Float32 det;
-    Float32 s = 1.0f;
     Float32 r0, r1, r2, r3, r4, r5, r6, r7, r8;
     det = a * e * i + b * f * g + c * d * h - (a * f * h + b * d * i + c * e * g);
     r0 = (e * i - f * h) / det;
-    r1 = (c * h - b * i) / det;
+    r1 = -(b * i - c * h) / det;
     r2 = (b * f - c * e) / det;
-    r3 = (f * g - d * i) / det;
+    r3 = -(d * i - f * g) / det;
     r4 = (a * i - c * g) / det;
     r5 = -(a * f - c * d) / det;
     r6 = (d * h - e * g) / det;
-    r7 = (b * g - a * h) / det;
+    r7 = -(a * h - b * g) / det;
     r8 = (a * e - b * d) / det;
     o[0] = s * r0;
     o[1] = s * r1;
@@ -367,6 +396,14 @@ void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
 void fn_8040AB94(void) {
 }
 
+/* Stand-in (dropped by the link): retail's .rodata has a 0.0f after the matrix inversion's 1.0f,
+ * the constant of a function the game does not link. */
+void cft_ClearInv(void) {
+    cft_x[0] = 0.0f;
+}
+
+static const char cft_build[] =
+    "\nCRI CFT/GC Ver.1.72 Build:Feb 28 2005 19:35:58\n\0Append: MW2407 GC20Apr2004Patch2\n";
 /* Init: publishes the banner and builds the coefficient tables. */
 void fn_8040AB98(void) {
     cft_build_ptr = cft_build;

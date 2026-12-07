@@ -44,8 +44,13 @@
  * 35 to 49), set on the first pass of the loop (125), a no-op mask on the index (52).
  * fn_804091B4/fn_8040977C (68%): the asm body is retail's, transcribed with the C register variables
  * by name; the C part's register assignment is still far off (GC/2.7 puts the register variables in
- * other registers, saves r14 and folds zero into the asm as li). fn_80409C84 passes the mode word on
- * to fn_804091B4 (its r5 table), which costs the same 0x10 of frame as CRI/cft.c's fn_8040A044. */
+ * other registers, saves r14 and folds zero into the asm as li).
+ * Wave 53 (C6): fn_80409C84 matches as CRI/cft.c's fn_8040A044 does: CftDst is 40 bytes (with 44
+ * GC/2.7 rounds the locals to 8 below the saved r31: frame 0x60), the parameters are const (loads
+ * issued ahead of the prologue's saves) and opt_propagation is off (a0 stays a local).
+ * fn_80409D20 (18 rows): retail stores y third (after the two Cb tables) although it computes it
+ * first; storing it there (also from a named value, all 120 pointer declaration orders) moves the
+ * pointer registers and scores worse (probes/CRI_cftcnv_W53c6b.py). */
 #include "CRI/c8.h"
 
 /* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
@@ -94,7 +99,7 @@ typedef struct CftDst {
     void *f0C;
     void *f10;
     void *f14;
-    void *f18[5];
+    void *f18[4];
 } CftDst;
 
 typedef struct CftArg {
@@ -113,12 +118,12 @@ void fn_803D0FF0(void *sfx, void *func);                     /* sfx.c: alpha tab
 void fn_803D0FE8(void *sfx, void *func);                     /* sfx.c: table builder */
 void fn_804035A8(MwPly *ply, void *frm, Sint32 a, void *func); /* mwsfsfx.c */
 
-void fn_8040A044(CftFrm *frm, CftSrc *src, Uint8 **mode);   /* cft.c */
+void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode); /* cft.c */
 void fn_80409E1C(CftEnt *tbl);                               /* cft.c */
 void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl);
 void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
-void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode);
+void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode);
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl);
 void fn_8040977C(CftDst *dst, CftArg *arg);
 
@@ -852,7 +857,8 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
 }
 
 /* SFX's conversion callback: picks the converter for the frame's mode. */
-void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode) {
+#pragma opt_propagation off
+void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode) {
     CftArg arg;
     CftDst dst;
     Uint32 m;
@@ -884,6 +890,7 @@ void fn_80409C84(CftFrm *frm, CftSrc *src, Uint32 *mode) {
         fn_804091B4(&dst, &arg, (CftEnt *)m);
     }
 }
+#pragma opt_propagation reset
 
 /* Builds the YCbCr coefficient tables (not unrolled in retail). */
 #pragma opt_unroll_loops off
