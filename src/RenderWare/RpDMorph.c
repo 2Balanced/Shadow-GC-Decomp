@@ -42,7 +42,9 @@
  * loop as an inline stepping the weights parameter (60 rows) and spellings of the weights read
  * (casts, getters, an index, a u8/u32 pointer) leave the load in the variable, never retail's
  * `lwz r0` + `mr r31,r0` (W52R4.py, W52R4b.py). fn_80444088: the count's type and the byte
- * size's spelling at memcpy/memset change nothing (W52R4g). */
+ * size's spelling at memcpy/memset change nothing (W52R4g).
+ * Wave 53 (R4): fn_80444088 traced again: colsim wants the destination numbered above the count
+ * (pushed last); no parameter, inline or copy form moves it (probes/RenderWare_RpDMorph_W53R4.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 

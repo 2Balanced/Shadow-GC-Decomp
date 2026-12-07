@@ -3365,3 +3365,39 @@ selectors still give cmpwi (probes/CRI_cvfs_W52c5a.py).
   temporary above the pointer temporaries) and the character list's Find (two scheduling rows
   left, both "second argument set first"). Flipped together, the DOL differed only inside these
   three functions.
+
+## RenderWare text and palette, measured (wave 53, agent R4)
+
+No unit of this range linked; what the traces showed, for the next attempt:
+
+- **CSE temporaries are numbered from the LAST use backwards.** RwPaletteQuantize `fn_8048E300`
+  loads pos[0..3] once and reuses them in both box tests; GC/2.7 numbers the four load temps in
+  reverse order of the *second* test's statements (writing that test a1, a2, a3, a0 makes pos[1]
+  the highest), and every one of them below the cell size `1 << level`, which is reused only in
+  the first test. Retail colours pos[0] after the size (colsim), which therefore needs pos[0]'s
+  reuse found after the size's: no statement order, fresh variables for the second test
+  (`b0..b3`), a declared or block-local size, the size held in a reused `a0`/`a3`, or pos[0]
+  through a one-line inline getter gives it (probes/RenderWare_RwPaletteQuantize_W53R4.py; a
+  declared size moves it into a saved register). `pos[k] + (1 << level)` gives retail's operand
+  order (8 rows), `(1 << level) + pos[k]` the current 7. The other open row is the second test's
+  `subf.` into r0: retail's compare is folded before the fourth col1 load is live, ours after.
+- **RpDMorph `fn_80444088` (copy callback):** colsim on every shape wants the destination atomic
+  numbered ABOVE the count (the call result, always the highest saved node) and the destination's
+  data between CreateValues' byte size and the count; i.e. retail pushes dst last of all. A
+  parameter keeps its low index in every form tried: tail inlines taking dst by value (copies
+  coalesce back into v32), a written inline parameter (`dst = (R1Atomic *)dst;`: kept as a second
+  node with an extra `mr`, 19-25 rows), the whole body as an inline behind a one-line wrapper
+  (13 rows, srcData/dstData/count become expansion locals but dst stays v32). Reusing the source
+  parameter for the source's data (`src = (const u8 *)src + offset;`, retail's `add r27,r27,r0`)
+  makes them one node as retail has, but takes a neighbour off dst (27). Named copies of the
+  memcpy/memset operands and of the allocation and error results are propagated away and add no
+  neighbour (probes/RenderWare_RpDMorph_W53R4.py, 40 variants).
+- **RwImageResample `fn_8048A790`:** srcX's 29 neighbours are 12 physical, the other 11 locals,
+  the row address's two temps and the four converted bytes (v67..v70, one node each); a named
+  byte variable (`c = 255.0f * color.red + 0.5f; pixel[0] = c;` x4) under `#pragma opt_lifetimes
+  off` merges two of them but is numbered as a declared local (v34), which renumbers every row
+  local (28-29 rows; probes/RenderWare_RwImageResample_W53R4.py).
+- **RtCharset `fn_80478C14`:** the body as a static inline behind a wrapper (needs
+  `#pragma inline_max_size(4096)` or GC/2.7 calls it) keeps the three parameters at v32..v34
+  (propagated; writing them is folded) and gives 37-38 rows against 24
+  (probes/RenderWare_RtCharset_W53R4.py).

@@ -45,7 +45,9 @@
  * the cell size still trade r10/r11 (colsim: the position's node numbered after the size's) and
  * the second test's first subtraction is scheduled early in r7 (retail r0); a size variable puts
  * the size in a saved register (probes/RenderWare_RwPaletteQuantize_W52R4.py).
- * C, cflags_rw_core (configure.py). */
+ * C, cflags_rw_core (configure.py).
+ * Wave 53 (R4): fn_8048E300's position loads are CSE temps numbered from the second test backwards,
+ * all below the size; no order or getter changes that (probes/RenderWare_RwPaletteQuantize_W53R4.py). */
 #include "Game/rw/r6.h"
 
 RwFreeList *fn_8047FBD8(s32 entrySize, s32 entriesPerBlock, s32 alignment, u32 hint);

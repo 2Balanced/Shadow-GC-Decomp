@@ -34,7 +34,9 @@
  * cpPixels load and the stride product), live when the first scheduling pass puts its `li` in the
  * multiply's latency slots; a variable reused for those terms, parameter copies (propagated
  * away, or extra code under opt_propagation off) and pointer spellings change nothing
- * (probes/RenderWare_RwImageResample_W52R4*.py). C, cflags_rw_core (configure.py). */
+ * (probes/RenderWare_RwImageResample_W52R4*.py). C, cflags_rw_core (configure.py).
+ * Wave 53 (R4): one byte variable for the four conversions under opt_lifetimes off is numbered as a
+ * declared local and renumbers the row locals (probes/RenderWare_RwImageResample_W53R4.py). */
 #include "Game/rw/r6.h"
 
 RwImage *fn_80487D08(s32 width, s32 height, s32 depth);

@@ -31,7 +31,9 @@
  * Flags: GC/2.7 -O4,p, no stmw/lmw, automatic inlining, -lang=c, writable pooled strings
  * (cflags_rw_r5). Measured per file against the other RenderWare flag sets: GC 2.0-2.7 give the
  * same code, GC 1.3.2, -O4,s, stmw/lmw and -inline noauto match fewer functions, and the
- * read-only string sets (cflags_rw_r3/r6/c) would move strings out of .data/.sdata. */
+ * read-only string sets (cflags_rw_r3/r6/c) would move strings out of .data/.sdata.
+ * Wave 53 (R4): RtCharsetSetColors as an inline body behind a wrapper keeps its parameters lowest
+ * (37 rows; probes/RenderWare_RtCharset_W53R4.py). */
 #include "Game/rw/r5.h"
 
 void *memset(void *dst, int c, u32 n);
