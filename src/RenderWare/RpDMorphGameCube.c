@@ -36,7 +36,13 @@
  * zero (li i,0; mr off,i; mr val,i, retail's shape) only for a loop expanded from an inline
  * function. That removes autowant's conflicts (one node holding two retail registers) and takes
  * the function from 97.8% to 98.7%; colsim then finds no single change (36 of 245 nodes), and the
- * inlines' parameter and local orders change nothing (probes/RenderWare_RpDMorphGameCube_W51r5.py). */
+ * inlines' parameter and local orders change nothing (probes/RenderWare_RpDMorphGameCube_W51r5.py).
+ * Wave 53 (R1, probes/RenderWare_RpDMorphGameCube_W53R1*.py): 138 -> 123 rows (36 -> 27 wrong
+ * nodes in colsim): the colour and texture-coordinate blocks' run counters are one function-scope
+ * `run` (colsim wanted the texture block's counter numbered above the declared locals; as a later
+ * web of a shared variable it is). Next colsim asks the same for v47 (a zero flag tested in the
+ * colour/normal loops, 71.5+); a shared function-scope `first` and the blend inlines' local
+ * orders do not move it. */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -412,6 +418,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
     R1DMorphAtomicData *atomicData = DMORPH_ATOMIC(object);
     R1Atomic *atomic = object;
     u32 i;
+    u32 run;
 
     geometry = atomic->m_geometry;
     data = DMORPH_OF(geometry);
@@ -492,7 +499,6 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
             if ((target->m_flags & 0x8) && atomicData->m_values[i] != 0.0f) {
                 R1RGBA *delta;
                 R1RGBA *dst;
-                u32 run;
                 u32 j;
 
                 weight = atomicData->m_values[i];
@@ -562,7 +568,6 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                 R1TexCoords *delta;
                 u32 j;
                 R1TexCoords *dst;
-                u32 run;
 
                 weight = atomicData->m_values[i];
                 delta = (R1TexCoords *)target->m_texCoords;

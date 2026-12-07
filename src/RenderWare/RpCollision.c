@@ -18,20 +18,25 @@
  * const (the plane distance's loads move above the normal's stores), its boxes are built as
  * copies of the centre widened inf first, and the triangle normal is a cross product of two
  * vectors held in R1V3d locals (retail's float registers follow their fields).
- * NonMatching: fn_80441188, the line query (90 of 668 rows: the tree descent's scratch registers
- * and the order of the loop-invariant addresses r26-r29, the sector descent's reciprocal and right
- * bound in f2/f6, and the tree's copy of the line reading the direction through r25; about 40
- * shapes in probes/RenderWare_RpCollision_W42r..v). */
+ * Wave 53 (R1, probes/RenderWare_RpCollision_W53R1*.py, tools/autowant.py): fn_80441188, the line
+ * query, matches (90 rows before) and the file links. What it needed: the tree descent's axis
+ * through an inline (R1SplitAxis: colsim wanted it numbered above the stack tops' webs, which a
+ * one-expression inline result is; it also fixed the loop-invariant addresses r26-r29); the line
+ * copied into the tree iterator field by field (retail reads the direction through the hoisted
+ * &sectors.line.delta, r25); in both descents `recip` declared with the block's floats (ahead of
+ * them) and loaded after the push, and the floats declared p1, epsilon, p0, right, left (f2/f6
+ * and f1/f2 then follow). The .sbss is defined in reverse (GC/2.7 lays it out backwards). */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
 extern u8 *lbl_805F15B4;
 
-s32 lbl_805F1410;
-s32 lbl_805F1414;
-s32 lbl_805F1418;
-s32 lbl_805F141C;
+/* GC/2.7 lays .sbss out in the reverse of definition order. */
 s32 lbl_805F1420;
+s32 lbl_805F141C;
+s32 lbl_805F1418;
+s32 lbl_805F1414;
+s32 lbl_805F1410;
 
 typedef void (*R1Callback)(void);
 
@@ -563,6 +568,10 @@ typedef struct R1CollLineIter {
 #define R1Abs(x) ((x) >= 0.0f ? (x) : -(x))
 #define R1Max(a, b) ((a) >= (b) ? (a) : (b))
 
+static inline u32 R1SplitAxis(const R1CollSplit *split) {
+    return split->left.type & 0xC;
+}
+
 /* Line query: calls back for every triangle the line from start to end crosses (front faces,
  * Moller-Trumbore), with distance the fraction of the line before the hit. */
 void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *data) {
@@ -592,12 +601,13 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
         sectors.top--;
         while (sectors.top->sector->type >= 0) {
             R1PlaneSector *plane = (R1PlaneSector *)sectors.top->sector;
+            float recip;
             float start = *(float *)((u8 *)&sectors.line.start + plane->type);
             float delta = *(float *)((u8 *)&sectors.line.delta + plane->type);
             float p1 = sectors.top->t1 * delta + start;
             float epsilon = *(float *)((u8 *)&sectors.line.epsilon + plane->type);
-            float right = plane->rightValue - epsilon;
             float p0 = sectors.top->t0 * delta + start;
+            float right = plane->rightValue - epsilon;
             float left = plane->leftValue + epsilon;
             if (delta > 0.0f) {
                 if (right > p1) {
@@ -605,7 +615,6 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
                 } else if (left < p0) {
                     sectors.top->sector = plane->rightSubTree;
                 } else {
-                    float recip;
                     sectors.top++;
                     recip = *(float *)((u8 *)&sectors.line.recip + plane->type);
                     sectors.top->sector = plane->leftSubTree;
@@ -621,7 +630,6 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
                 } else if (right > p0) {
                     sectors.top->sector = plane->leftSubTree;
                 } else {
-                    float recip;
                     sectors.top++;
                     recip = *(float *)((u8 *)&sectors.line.recip + plane->type);
                     sectors.top->sector = plane->rightSubTree;
@@ -642,7 +650,10 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
             leaves.root.index = 0;
             leaves.root.count = 0xFF;
             if (tree->numSplits == 0) leaves.root.count = tree->numTriangles;
-            leaves.line = sectors.line;
+            leaves.line.start = sectors.line.start;
+            leaves.line.delta = sectors.line.delta;
+            leaves.line.recip = sectors.line.recip;
+            leaves.line.epsilon = sectors.line.epsilon;
             leaves.stack[0].node = &leaves.root;
             leaves.stack[0].t0 = sectors.top->t0;
             leaves.stack[0].t1 = sectors.top->t1;
@@ -654,13 +665,14 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
                 leaves.top--;
                 while (leaves.top->node->count == 0xFF) {
                     R1CollSplit *split = &leaves.tree->splits[leaves.top->node->index];
-                    u32 axis = split->left.type & 0xC;
+                    u32 axis = R1SplitAxis(split);
+                    float recip;
                     float start = *(float *)((u8 *)&leaves.line.start + axis);
                     float delta = *(float *)((u8 *)&leaves.line.delta + axis);
                     float p1 = leaves.top->t1 * delta + start;
                     float epsilon = *(float *)((u8 *)&leaves.line.epsilon + axis);
-                    float right = split->right.value - epsilon;
                     float p0 = leaves.top->t0 * delta + start;
+                    float right = split->right.value - epsilon;
                     float left = split->left.value + epsilon;
                     if (delta > 0.0f) {
                         if (right > p1) {
@@ -668,8 +680,8 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
                         } else if (left < p0) {
                             leaves.top->node = &split->right;
                         } else {
-                            float recip = *(float *)((u8 *)&leaves.line.recip + axis);
                             leaves.top++;
+                            recip = *(float *)((u8 *)&leaves.line.recip + axis);
                             leaves.top->node = &split->left;
                             leaves.top->t0 = leaves.top[-1].t0;
                             leaves.top->t1 = leaves.top[-1].t1;
@@ -683,8 +695,8 @@ void fn_80441188(R1World *world, R1Line *line, R1CollCallback callback, void *da
                         } else if (right > p0) {
                             leaves.top->node = &split->left;
                         } else {
-                            float recip = *(float *)((u8 *)&leaves.line.recip + axis);
                             leaves.top++;
+                            recip = *(float *)((u8 *)&leaves.line.recip + axis);
                             leaves.top->node = &split->right;
                             leaves.top->t0 = leaves.top[-1].t0;
                             leaves.top->t1 = leaves.top[-1].t1;

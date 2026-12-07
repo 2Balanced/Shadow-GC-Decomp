@@ -62,7 +62,8 @@
  * Wave 52 (R1): a colsim pair search (the wrong nodes and their neighbours renumbered two at a
  * time) gets no closer than 6 wrong nodes (v63 after v184 plus v141 first); it needs several
  * renumberings at once.
- * NonMatching: fn_8049C1E0 (43 rows, register numbers only); see the notes there. */
+ * Wave 53 (R1): fn_8049C1E0 43 -> 19 rows (see the notes there).
+ * NonMatching: fn_8049C1E0 (19 rows, register numbers only); see the notes there. */
 #include <dolphin/types.h>
 #include "Game/rw/r7.h"
 
@@ -394,19 +395,36 @@ static inline RwDlPipeline *RwDlPipelineSort(RwDlPipeline *pipeline) {
  * outputs and the sort data), shrinks the node block to what the unlocked pipeline keeps and runs
  * the nodes' initialisation, undoing it when one fails.  The output sizes are summed from the
  * first node only, as retail does.
- * NonMatching (43 rows, every one a register number): in the size sums retail keeps the
- * temporary size in r7 and the node and cluster product * 36 in r22, GC/2.7 the other way round,
- * and the final size goes to r24 instead of r25.  The instruction order of the sums is retail's
- * (GC/2.7 adds the first term of a longer sum last, so the temporary size is two statements and
- * the block size four); declaration orders, a variable of its own for the node and output size,
- * the comparison as a conditional and the order of the set-up statements leave it there
- * (probes/RenderWare_RwPowerPipe_W43*.py). */
+ * NonMatching (19 rows, every one a register number): in the size sums retail keeps the
+ * temporary size in r7 and the node and cluster product * 36 in r22, GC/2.7 the other way round.
+ * The instruction order of the sums is retail's (GC/2.7 adds the first term of a longer sum
+ * last, so the temporary size is two statements and the block size four).
+ * Wave 53 (R1, probes/RenderWare_RwPowerPipe_W53R1*.py): 43 -> 19 rows. The sort data's size is a
+ * local of its own (sortSize, declared last) shared by the lock size and the temporary size:
+ * GC/2.7 puts the lower-numbered node first in a commutative add, and retail's
+ * `add r7,r12,r9` has the sort size first, which only a declared local numbered below the
+ * temporary size gives; the output-size loop is an inline (RwDlOutputSizes, its counter the
+ * expansion's: the unrolled loop's counter and remainder take r8/r10); `size` declared after
+ * sortSrc gives r24. Left: colsim wants the temporary size's second web (first add to the
+ * comparison) numbered after the cluster products (a back-end temporary, v44 -> 184.3); it is a
+ * web of a named variable in every spelling tried: a variable of its own at each declaration
+ * place, one-expression and local-holding inlines, chained `+=`, the sums regrouped, the sum
+ * written again in the comparison (no global CSE: recomputed after the loop), scoped pragmas
+ * alone and in pairs, coalesced getters in the block-size loop (folded). */
+static inline RwUInt32 RwDlOutputSizes(RwDlPipeline *pipeline, RwUInt32 size) {
+    RwInt32 k;
+    for (k = 0; k < pipeline->numNodes; k++) {
+        size += pipeline->nodes->numOutputs * sizeof(RwUInt32);
+    }
+    return size;
+}
+
 RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
     if (pipeline != NULL && pipeline->locked) {
         if (pipeline->numNodes != 0) {
             RwDlTopSortData *sortDst;
-            RwUInt32 size;
             RwDlTopSortData *sortSrc;
+            RwUInt32 size;
             RwUInt32 *packed;
             RwUInt32 numOutputs = 0;
             RwBool failed = 0;
@@ -418,6 +436,7 @@ RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
             RwUInt32 blockSize;
             RwUInt32 *outputs;
             RwInt32 i;
+            RwUInt32 sortSize;
             if (pipeline->entryPoint >= pipeline->numNodes ||
                 pipeline->nodes[pipeline->entryPoint].nodeDef == NULL) {
                 RW_ERROR(0x24);
@@ -425,16 +444,15 @@ RwDlPipeline *fn_8049C1E0(RwDlPipeline *pipeline) {
             }
             numClusters = fn_8049B9A4(pipeline);
             max = RW_PIPE_GLOBAL(RwUInt32, 0x38);
+            sortSize = max * sizeof(RwDlTopSortData);
             tempSize = pipeline->numNodes * sizeof(RwDlPipelineNode);
             lockSize = max * sizeof(RwDlPipelineNode) + max * 32 * sizeof(RwUInt32) +
-                       max * sizeof(RwDlTopSortData);
-            for (i = 0; i < pipeline->numNodes; i++) {
-                tempSize += pipeline->nodes->numOutputs * sizeof(RwUInt32);
-            }
+                       sortSize;
+            tempSize = RwDlOutputSizes(pipeline, tempSize);
             /* the dependency chase's scratch data (36 and 16 bytes per node and cluster, 20 per
              * node) and the sort data go in the temporary memory, the slot tables, the private
              * data and the embedded packet stay in the node block */
-            tempSize = max * sizeof(RwDlTopSortData) + tempSize;
+            tempSize = sortSize + tempSize;
             tempSize = pipeline->numNodes * 20 + pipeline->numNodes * numClusters * 36 +
                        pipeline->numNodes * numClusters * 16 + tempSize;
             blockSize = numClusters * 8;
