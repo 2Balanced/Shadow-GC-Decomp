@@ -13,6 +13,20 @@
  * registers (f28/f27) and right.z volatile (f2); the two as declared locals at the top give them
  * saved registers (f30/f29, 39 rows) but the up products then stay volatile where retail has
  * upY/upZ in f31/f30. autowant reports 8 conflicting nodes (not a pure renumbering).
+ * Wave 57 (R5, probes/RenderWare_RwCamera_W57R5*.py): `upX = 2.0f * upX` (wave 49's c2first)
+ * makes each double a split web of its own with 2.0f first, as retail has it, and autowant then
+ * reports no conflicts: a pure renumbering. It takes 108 rows only because right2X and right2Y
+ * reach 32 neighbours with the three webs, are pushed late and so coloured first (5 saved
+ * registers where retail has 7). On that graph colsim's simulation reaches retail's registers
+ * with an unconstrained node order, but no declaration order of the twelve float locals does
+ * (17 nodes wrong); with the right axis, view window x and view offset read into named locals
+ * declared in a searched order (W57R5b o5b_ax) it compiles to 15 rows, 5 float nodes off (upX,
+ * upY, right2X and the right axis' x and y). A search that may also number values as inline
+ * locals reaches 2 nodes, but only with the loads among them. Retail's @N names run 15 ahead of
+ * ours from this function on (2.0f is @110 here, @95 ours; W57R5c: the planes cost 14 names each);
+ * the head through an inline helper is not that (W57R5e: 480-482 instructions, 30-36 names more; with
+ * the corner loop inside, GC/2.7 keeps the helper out of line), nor the scaled axes as common
+ * subexpressions (W57R5d: fused, 482 instructions) or an RwV3d copy of the axis (W57R5f: 515).
  * Wave 44 (probes/RenderWare_RwCamera_W44b.py .. W44f.py): with the right, up and offset vectors
  * as scalars GC/2.7 keeps retail's seven float values in saved registers (eight with RwV3d
  * locals, 77 rows) and the corner loop matches; sampled and hill-climbed declaration orders, the

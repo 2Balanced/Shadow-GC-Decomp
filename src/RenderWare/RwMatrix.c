@@ -38,6 +38,17 @@
  * length numbered above the right axis's partial sum (no declaration or statement order of the
  * measure, or a private copy of it, does that, W55R3r/t), and the identity block's temporaries
  * want an order no block, square or load order gives (W55R3s/u: 25 rows at best).
+ * Wave 57 (R5, probes/RenderWare_RwMatrix_W57R5*.py): the @N names are a counter over the whole
+ * file, so retail's names bound the shapes (pool 0.0f @77, 1.0f @129, the .rodata tolerances
+ * @144, the message @251). R5Dot defined after fn_8047E298 and the squared lengths written
+ * R5Dot(v, v) (no R5LengthSq) give retail's @77/@129/@144 with fn_8047E750/E7A8 still matching
+ * (W57R5d "H"), but fn_8047E990 then takes 38 rows. On H the identity block in right, up, at
+ * order with the position's squares last (W57R5d "H_RUAp2") gives retail's float instructions in
+ * retail's order (53 rows: two saved float registers where retail has three); autowant wants the
+ * tolerance load numbered last, which needs the error kept out of the compare, and the forms that
+ * do that (sums accumulated at the end, W57R5i B11/B12) break other nodes. The identity inline
+ * costs about 22 names more than retail's window allows under every flag framework measured
+ * (W57R5k/l/n).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
