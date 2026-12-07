@@ -50,7 +50,10 @@
  * (size_t = unsigned long) with the copy loop's size a signed local, the call converts it, and the
  * inner loop hoists that conversion as a temporary of its own (the wave 44 int/long lever), which
  * is the value retail colours r27 (probes/RenderWare_RpGameCubeVertex_W55R5.py: any size/parameter
- * type pair that differs in signedness or int/long gives 0 rows). fn_80466194: see its comment. */
+ * type pair that differs in signedness or int/long gives 0 rows). fn_80466194: see its comment.
+ * Wave 56 (R5): fn_80466194 matches and the unit links (Matching). The jump tables come out two
+ * @N numbers above the names symbols.txt gives fn_80466194's (one above for fn_80465ED4's); the
+ * names do not reach the DOL and were left as they are. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -314,28 +317,36 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
  * (retail's lbz r25 / extsb); the link walk forms b2 first, as linkSize * j (retail's mullw order).
  * 169 -> 76 differing rows, all registers: the first compare's result
  * and the link walk's `equal`, its data/a2 pair and its stream address (a CSE temporary in ours,
- * coloured as a back-end one in retail) are left (probes/RenderWare_RpGameCubeVertex_W55R5*.py). */
+ * coloured as a back-end one in retail) are left (probes/RenderWare_RpGameCubeVertex_W55R5*.py).
+ * Wave 56 (R5): matches. A random search over the whole flat declaration order in colsim's model
+ * (every declared local renumbered at once, not one or two at a time) found orders that give
+ * every named local retail's register; the compiler agreed (76 -> 9 rows). The last rows were the
+ * link walk's stream address, type load and two products: colsim wanted the type load numbered
+ * below the j product (or the address above the type load), which a named `type` local gives
+ * wherever it is declared (probes/RenderWare_RpGameCubeVertex_W56R5*.py). The order is colsim's,
+ * not a readable one: the obvious orders give 167-321 rows. */
 #pragma opt_dead_assignments off
 u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
-    u32 headerBytes;
-    u32 offset;
-    u32 i;
     u32 v;
     u32 j;
     u32 size;
+    u32 i;
+    u8 *b2;
+    s32 same;
+    u8 *a2;
+    u32 headerBytes;
+    u32 linkSize;
+    s32 same2;
+    s8 link;
+    u32 type;
     u8 *b;
     u8 *a;
-    u32 *result;
-    s32 same;
-    s32 same2;
-    s32 equal;
-    u8 *b2;
+    u8 *data;
     u8 *walk;
     u32 total;
-    s8 link;
-    u32 linkSize;
-    u8 *data;
-    u8 *a2;
+    u32 offset;
+    u32 *result;
+    s32 equal;
     total = streams * vertices;
     headerBytes = streams << 3;
     result = (u32 *)RwMalloc(headerBytes + total * 4, 0x3050D);
@@ -366,9 +377,10 @@ u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
                 walk = ((u8 *)descriptors + i * 0x18);
                 while (link >= 0) {
                     data = *(u8 **)((u8 *)descriptors + link * 0x18);
+                    type = *(u32 *)((u8 *)descriptors + link * 0x18 + 4);
                     b2 = data + linkSize * j;
                     a2 = data + linkSize * v;
-                    RW_ELEMENT_EQUAL(same2, *(u32 *)((u8 *)descriptors + link * 0x18 + 4), a2, b2)
+                    RW_ELEMENT_EQUAL(same2, type, a2, b2)
                     if (!same2) {
                         equal = 0;
                         break;

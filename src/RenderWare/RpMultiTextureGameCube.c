@@ -56,6 +56,18 @@
  * lookups GcnListTriangle8/16 in fn_804A6CDC's new form under opt_dead_assignments off halve the
  * rows (1101 -> 520) but keep the parameters last; declaration orders then change nothing
  * (W53R5f/h). Not kept.
+ * Wave 56 (R5, alloctrace): GC/2.7 cannot simplify fn_804A6F8C's graph by degree and pushes the
+ * long-lived values by spill cost (the lowest cost/degree first), which colours them data, stride,
+ * uv, nbt, pos, the list loops' count, offset, instance, list (r31 down); retail colours them list,
+ * instance, count, offset, stride, pos, uv, nbt, data: nearly the reverse, i.e. ascending cost. The
+ * loops' own webs (i, i * stride, the strip loops' count) are retail's up to that renaming. 51 of
+ * the list's neighbours are coalesced copies: the list lookups' case loads (6 per expansion) and
+ * the format block's three. With GcnListTriangle8/16's v1/v2 wide (u32, narrowed by a cast at
+ * the use) every instruction stays retail's, the copies go and the graph is simplified by degree
+ * alone (1101 -> 646 rows), but all eight values are then pushed in one pass (pos r31 ... instance
+ * r24); colsim finds no mix of narrow and wide lookups, and no per-node neighbour counts, that
+ * give retail's passes. GC 2.0/2.5/2.6 build the unit identically, 2.0p1 and 3.0 break other
+ * functions (probes/RenderWare_RpMultiTextureGameCube_W56R5*.py). Not kept.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r8.h"

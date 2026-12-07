@@ -29,6 +29,18 @@
  * wrong after three; retail colours the vertex offset and attr first and the list and the
  * position offset last). fn_8046DA24: retail's unrolled copies keep one pointer per copy (a chain
  * of adds); no pragma or loop spelling gives it (W53R5e/f/g).
+ * Wave 56 (R5, schedtrace): the scales go through the inline rwToF32.  Its returned float reaches
+ * f1 through an fmr the allocator deletes, so each block is scheduled again after allocation:
+ * retail's `stw 0x43300000` before `li r3,1` (TEX0 now as retail; fn_8046E594 251 -> 237 rows,
+ * register-blind 40 -> 26; locals, a vat local and inline helpers for the format or the whole call
+ * change nothing, W56R5/b/c/d/e).  Left in TEX1..TEX3 and TEX5..TEX7: retail computes the format
+ * (rlwinm r5) right after the scale's srwi, the vat word in r4 (ours last, the word in r5); the
+ * post-allocation pass ranks the constant's lfd (height 5) above it, so retail's format was
+ * already before the index load when registers were given.  The registers are as before
+ * (alloctrace: every node pushed by degree; ours colours the index walk, a copy of numIndices,
+ * attr and the vertex offset first; retail the vertex offset, attr, then the parameters from swap
+ * down, and the list and the position offset last).  Building with GC 1.0..2.7: 1.3 and later
+ * all give this code; 1.2.5n and earlier are further off.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -249,6 +261,13 @@ void fn_8046E3E0(u16 *indices, u32 numIndices, s32 split, u32 vertexSize, u32 co
         }                                                                                      \
     } while (0)
 
+/* A fixed-point scale 1 << frac as a float.  An inline function: its returned value reaches the
+ * float argument through a copy the allocator deletes, which sends each block through the
+ * scheduler again after allocation (retail stores 0x43300000 before `li r3,1`). */
+static inline f32 rwToF32(s32 v) {
+    return (f32)v;
+}
+
 /* Writes a display list for `numIndices` vertices into `list`: the primitive headers (one list,
  * or one strip per run with `split`), then every attribute of every vertex in descriptor
  * order, as indices or as data converted from the arrays `indices` holds for direct
@@ -285,7 +304,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             if (type == GX_DIRECT) {
                 if ((desc->vatA & 1) == 1) {
                     fn_80466B58(dst, (const RwV3d *)indices[attr], (desc->vatA >> 1) & 7, numIndices,
-                                vertexSize, offset, (f32)(1 << ((desc->vatA >> 4) & 0x1F)));
+                                vertexSize, offset, rwToF32(1 << ((desc->vatA >> 4) & 0x1F)));
                     vtxOffset += fn_8046693C(desc);
                 }
             } else if (type != GX_NONE) {
@@ -338,7 +357,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 0);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatA >> 22) & 7, numIndices, vertexSize,
-                            (f32)(1 << ((desc->vatA >> 25) & 0x1F)));
+                            rwToF32(1 << ((desc->vatA >> 25) & 0x1F)));
                 vtxOffset += fn_80466A54(desc, 0);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -348,7 +367,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 1);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatB >> 1) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatB >> 4)) & 0x1F));
+                            rwToF32((1 << (desc->vatB >> 4)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 1);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -358,7 +377,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 2);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatB >> 10) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatB >> 13)) & 0x1F));
+                            rwToF32((1 << (desc->vatB >> 13)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 2);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -368,7 +387,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 3);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatB >> 19) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatB >> 22)) & 0x1F));
+                            rwToF32((1 << (desc->vatB >> 22)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 3);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -378,7 +397,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 4);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatB >> 28) & 7, numIndices, vertexSize,
-                            (f32)((1 << desc->vatC) & 0x1F));
+                            rwToF32((1 << desc->vatC) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 4);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -388,7 +407,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 5);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 6) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatC >> 9)) & 0x1F));
+                            rwToF32((1 << (desc->vatC >> 9)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 5);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -398,7 +417,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 6);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 15) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatC >> 18)) & 0x1F));
+                            rwToF32((1 << (desc->vatC >> 18)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 6);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
@@ -408,7 +427,7 @@ void fn_8046E594(RwGameCubeVtxDesc *desc, RwGameCubeDisplayList *list, u16 **ind
             type = RWGAMECUBE_TEX_TYPE(desc, 7);
             if (type == GX_DIRECT) {
                 fn_8046A270(dst, (const RwTexCoords *)indices[attr], (desc->vatC >> 24) & 7, numIndices, vertexSize,
-                            (f32)((1 << (desc->vatC >> 27)) & 0x1F));
+                            rwToF32((1 << (desc->vatC >> 27)) & 0x1F));
                 vtxOffset += fn_80466A54(desc, 7);
             } else if (type != GX_NONE) {
                 INDEXED_ATTR(type);
