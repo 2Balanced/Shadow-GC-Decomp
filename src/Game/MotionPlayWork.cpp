@@ -95,7 +95,20 @@
  * local. Written so (`int off;` declared last, `for (i = 0, off = 0; ...; i++, off += 4)`, index
  * read at `(u8 *)work->m_order + off`) it takes retail's r29, but the s_done loop's offset then
  * comes from a copy of i's zero (`mr r3,r9` for retail's `li r3,0`), 19 rows; the do loop's
- * counter and index * 4 (v50/v57/v70) have no single change in colsim either way. Not kept. */
+ * counter and index * 4 (v50/v57/v70) have no single change in colsim either way. Not kept.
+ * Waves 56-57 (agent X1, probes/Game_MotionPlayWork_W56X1a-h.py, _W57X1.py) matched fn_804175C8.
+ * The clearing loop and the do loop's root loop are expanded inlines with counters of their own
+ * (ClearRootFlags, BlendRootMoves; the root loop takes the caller's index and weight by
+ * reference and holds &s_done in a local), the last root loop reads its index and layer through
+ * OrderAt and LayerAt (wave 56: 18 -> 3 rows, but 12 temporaries fewer than retail's @N names
+ * show); every stack top is read through StackTop() (the first layer loop's i * 4 offset then
+ * takes retail's r29: 0 rows, 6 temporaries short), and the loop bounds through LayerCount() and
+ * case 1's weight scale through WeightScaleAt() (one temporary each): retail's count exactly.
+ * Still open (registers only; see research-notes "Number-neutral levers", wave 57):
+ * fn_8041DBD4 (35 rows) is a stuck graph: copies at the ROT points fix all but list, again and m;
+ * fn_8041ED8C (61 rows) needs target, n and the two bss addresses pushed after the n loop's
+ * offsets; fn_804165D8 (285 rows, register-blind identical) needs `type` and doIt numbered after
+ * its loop webs, which no declaration order or inline loop gives. */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -4345,14 +4358,101 @@ extern "C" void fn_80418044(MotionPlayWork *work) {
 }
 #pragma opt_propagation reset
 
+/* fn_804175C8's helpers. Each is an expanded inline, so its locals and its result are numbered
+ * after the function's own locals (wave 56): the weight scale of a layer, the order entry at a
+ * position, */
+inline MotionWeightScale *WeightScaleAt(MotionPlayWork *work, int index) {
+    return &work->m_model->m_weightScales[index];
+}
+
+inline int OrderAt(MotionPlayWork *work, int i) {
+    return work->m_order[i];
+}
+
+/* the loop that clears the root flags (its own counter and index), */
+inline void ClearRootFlags(MotionPlayWork *work) {
+    int i;
+    int index;
+
+    for (i = 0; i < work->m_layerCount; i++) {
+        index = work->m_order[i];
+        if (index == -1) {
+            break;
+        }
+        s_done[index] = 0;
+        s_rootSet[index] = 0;
+    }
+}
+
+/* and the loop that moves the roots: the index and the weight are the caller's (references), the
+ * address of s_done is a local of its own. The two loops read the layer count and the weight
+ * scale directly: an inline whose body calls another inline is not expanded. */
+inline void BlendRootMoves(MotionPlayWork *work, int &index, float &weight, Vec3f &root) {
+    s32 *done = s_done;
+    int i;
+    int parent;
+    MotionLayer *layer;
+    MotionWeightScale *scale;
+    Vec3f *dst;
+    Vec3f *src;
+
+    for (i = 0; i < work->m_layerCount; i++) {
+        index = work->m_order[i];
+        if (index == -1) {
+            break;
+        }
+        if (done[index] != 0) {
+            continue;
+        }
+        layer = &work->m_layers[index];
+        fn_800091D0(&root, &layer->m_rootMove);
+        fn_8040C148(fn_80411700(lbl_805F13A8), &layer->m_matrix);
+        fn_8041157C(&root, 0, &root);
+        if (s_isParent[index] != 0) {
+            if (s_rootSet[index] == 0) {
+                fn_800091D0(&s_roots[index], &root);
+                s_rootSet[index] = 1;
+            }
+            continue;
+        }
+        done[index] = 1;
+        parent = work->m_parents[index];
+        if (parent == -1) {
+            dst = &s_roots[index];
+        } else {
+            dst = &s_roots[parent];
+            s_rootSet[parent] = 1;
+        }
+        if (s_rootSet[index] != 0) {
+            src = &s_roots[index];
+        } else {
+            src = &root;
+        }
+        if ((layer->m_blend->m_flags & 1) && parent != -1) {
+            weight = layer->m_blend->m_weight2;
+            scale = &work->m_model->m_weightScales[index];
+            if (scale->m_enabled) {
+                weight = weight * scale->m_scale + scale->m_offset;
+            }
+            dst->x = weight * src->x + (1.0f - weight) * dst->x;
+            dst->y = weight * src->y + (1.0f - weight) * dst->y;
+            dst->z = weight * src->z + (1.0f - weight) * dst->z;
+        } else {
+            fn_800091D0(dst, src);
+        }
+    }
+}
+
 /* Applies the layers of a play work to their matrices and moves the root. */
-/* The layer at an index; as an inline its result is a value of its own (fn_804175C8's do loop). */
+/* The layer at an index; as an inline its result is a value of its own (fn_804175C8's last root
+ * loop). */
 inline MotionLayer *LayerAt(MotionPlayWork *work, int index) {
     return &work->m_layers[index];
 }
 extern "C" void fn_804175C8(MotionPlayWork *work) {
     int n;
     int idx;
+    int ix;
     int j;
     int index;
     int moved = 0;
@@ -4364,8 +4464,6 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
     MotionBody *header;
     MotionWeightScale *scale;
     float weight;
-    Vec3f *dst;
-    Vec3f *src;
     Mtx34f *top;
     Vec3f baseRoot;
     Vec3f layerRoot;
@@ -4400,7 +4498,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
     fn_8040B59C(TopMatrix(), &work->m_position);
     fn_8040BAC4(TopMatrix(), &work->m_matrix);
     fn_8040BCD4(TopMatrix());
-    for (i = 0; i < work->m_layerCount; i++) {
+    for (i = 0; i < LayerCount(work); i++) {
         index = work->m_order[i];
         if (index == -1) {
             break;
@@ -4411,7 +4509,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
         }
         fn_8040C204(lbl_805F13A8);
         fn_8040BAC4(TopMatrix(), &layer->m_matrix);
-        fn_8040C148(&layer->m_matrix, fn_80411700(lbl_805F13A8));
+        fn_8040C148(&layer->m_matrix, StackTop());
         fn_8040C244(lbl_805F13A8);
         if (layer->m_flags & 0x1000000) {
             fn_8040C148(&layer->m_prevMatrix, &layer->m_matrix);
@@ -4437,7 +4535,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
         if (i == 0) {
             fn_8040C204(lbl_805F13A8);
             fn_8040BAC4(TopMatrix(), &work->m_rootMatrix);
-            fn_8040C148(&work->m_rootMatrix, fn_80411700(lbl_805F13A8));
+            fn_8040C148(&work->m_rootMatrix, StackTop());
             fn_8040C244(lbl_805F13A8);
             if (work->m_flags & 0x10000) {
                 fn_8040C148(&work->m_prevRootMatrix, &work->m_rootMatrix);
@@ -4466,27 +4564,27 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
                 break;
             }
             weight = layer->m_blend->m_weight2;
-            scale = &work->m_model->m_weightScales[index];
+            scale = WeightScaleAt(work, index);
             if (scale->m_enabled) {
                 weight = weight * scale->m_scale + scale->m_offset;
             }
             fn_800091D0(&baseRoot, &base->m_rootMove);
             fn_800091D0(&layerRoot, &layer->m_rootMove);
             fn_8040C204(lbl_805F13A8);
-            fn_8040C148(fn_80411700(lbl_805F13A8), &base->m_matrix);
+            fn_8040C148(StackTop(), &base->m_matrix);
             offset.x = weight * (layerRoot.x - baseRoot.x);
             offset.y = weight * (layerRoot.y - baseRoot.y);
             offset.z = weight * (layerRoot.z - baseRoot.z);
             top = TopMatrix();
             fn_8040B59C(top, &offset);
-            fn_8040C148(&base->m_matrix, fn_80411700(lbl_805F13A8));
-            fn_8040C148(fn_80411700(lbl_805F13A8), &layer->m_matrix);
+            fn_8040C148(&base->m_matrix, StackTop());
+            fn_8040C148(StackTop(), &layer->m_matrix);
             offset.x = (1.0f - weight) * (baseRoot.x - layerRoot.x);
             offset.y = (1.0f - weight) * (baseRoot.y - layerRoot.y);
             offset.z = (1.0f - weight) * (baseRoot.z - layerRoot.z);
             top = TopMatrix();
             fn_8040B59C(top, &offset);
-            fn_8040C148(&layer->m_matrix, fn_80411700(lbl_805F13A8));
+            fn_8040C148(&layer->m_matrix, StackTop());
             fn_8040C244(lbl_805F13A8);
             layer->m_frames.m_speed =
                 base->m_frames.m_speed * (layer->m_frames.m_end - layer->m_frames.m_start) / (base->m_frames.m_end - base->m_frames.m_start);
@@ -4497,16 +4595,9 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
         fn_800091D0(&rootMove, &work->field_0x140);
         fn_8041157C(&rootMove, 0, &rootMove);
         fn_8040C204(lbl_805F13A8);
-        for (i = 0; i < work->m_layerCount; i++) {
-            index = work->m_order[i];
-            if (index == -1) {
-                break;
-            }
-            s_done[index] = 0;
-            s_rootSet[index] = 0;
-        }
+        ClearRootFlags(work);
         do {
-            for (i = 0, again = 0; i < work->m_layerCount; i++) {
+            for (i = 0, again = 0; i < LayerCount(work); i++) {
                 index = work->m_order[i];
                 if (index == -1) {
                     break;
@@ -4516,7 +4607,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
                     continue;
                 }
                 s_isParent[index] = 0;
-                for (j = i + 1; j < work->m_layerCount; j++) {
+                for (j = i + 1; j < LayerCount(work); j++) {
                     parent = work->m_order[j];
                     if (parent == -1) {
                         break;
@@ -4528,58 +4619,14 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
                     }
                 }
             }
-            for (i = 0; i < work->m_layerCount; i++) {
-                index = work->m_order[i];
-                if (index == -1) {
-                    break;
-                }
-                if (s_done[index] != 0) {
-                    continue;
-                }
-                layer = LayerAt(work, index);
-                fn_800091D0(&root, &layer->m_rootMove);
-                fn_8040C148(fn_80411700(lbl_805F13A8), &layer->m_matrix);
-                fn_8041157C(&root, 0, &root);
-                if (s_isParent[index] != 0) {
-                    if (s_rootSet[index] == 0) {
-                        fn_800091D0(&s_roots[index], &root);
-                        s_rootSet[index] = 1;
-                    }
-                    continue;
-                }
-                s_done[index] = 1;
-                parent = work->m_parents[index];
-                if (parent == -1) {
-                    dst = &s_roots[index];
-                } else {
-                    dst = &s_roots[parent];
-                    s_rootSet[parent] = 1;
-                }
-                if (s_rootSet[index] != 0) {
-                    src = &s_roots[index];
-                } else {
-                    src = &root;
-                }
-                if ((layer->m_blend->m_flags & 1) && parent != -1) {
-                    weight = layer->m_blend->m_weight2;
-                    scale = &work->m_model->m_weightScales[index];
-                    if (scale->m_enabled) {
-                        weight = weight * scale->m_scale + scale->m_offset;
-                    }
-                    dst->x = weight * src->x + (1.0f - weight) * dst->x;
-                    dst->y = weight * src->y + (1.0f - weight) * dst->y;
-                    dst->z = weight * src->z + (1.0f - weight) * dst->z;
-                } else {
-                    fn_800091D0(dst, src);
-                }
-            }
+            BlendRootMoves(work, ix, weight, root);
         } while (again);
-        for (n = 0; n < work->m_layerCount; n++) {
-            idx = work->m_order[n];
+        for (n = 0; n < LayerCount(work); n++) {
+            idx = OrderAt(work, n);
             if (idx == -1) {
                 break;
             }
-            layer = &work->m_layers[idx];
+            layer = LayerAt(work, idx);
             if (!(layer->m_flags & 4)) {
                 continue;
             }
@@ -4604,7 +4651,7 @@ extern "C" void fn_804175C8(MotionPlayWork *work) {
         fn_8040C244(lbl_805F13A8);
     }
     fn_8040C244(lbl_805F13A8);
-    for (i = 0; i < work->m_layerCount; i++) {
+    for (i = 0; i < LayerCount(work); i++) {
         layer = &work->m_layers[i];
         layer->m_newMotion = 0;
         layer->m_request.m_start = -1.0f;
