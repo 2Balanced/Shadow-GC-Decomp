@@ -533,8 +533,9 @@ typename __list_imp<T>::iterator __list_imp<T>::erase(iterator first, iterator l
     fp->prev_->next_ = lp->next_;
     lp->next_->prev_ = fp->prev_;
     while (first != last) {
-#ifdef MSL_LIST_TRIVIAL_VALUES
-        /* operator-> feeds the expanded destroy, so retail calls it out of line. */
+#if defined(MSL_LIST_TRIVIAL_VALUES) || defined(MSL_LIST_ERASE_ARROW)
+        /* operator-> feeds the expanded destroy, so retail calls it out of line (MSL_LIST_ERASE_ARROW:
+         * Game/TPjsCsd.cpp, where only one value type's destroy is expanded). */
         alloc().destroy(first.operator->());
 #else
         alloc().destroy(&static_cast<node *>(first.node_)->data_);

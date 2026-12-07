@@ -208,6 +208,13 @@ class basic_string {
   private:
     template <class InputIterator>
     void __init(InputIterator first, InputIterator last, const Allocator &a, forward_iterator_tag);
+#ifdef MSL_STRING_REPLACE
+    /* (Expanded in the copy constructor: its tag temporary is made after the caller's allocator
+     * temporary, which gives the game's stack slots, 0x80041E34.) */
+    template <class InputIterator> void __init(InputIterator first, InputIterator last, const Allocator &a) {
+        __init(first, last, a, forward_iterator_tag());
+    }
+#endif
     void __set_size(size_type n, bool keep);
 
     /* The capacity, behind the (empty) allocator. */
@@ -361,10 +368,7 @@ inline int char_traits<char>::compare(const char_type *s1, const char_type *s2, 
 
 template <class charT, class traits, class Allocator>
 basic_string<charT, traits, Allocator>::basic_string(const basic_string &str) : capacity_(str.capacity_) {
-    allocator_type a = get_allocator();
-    size_type n = str.length();
-    forward_iterator_tag tag;
-    __init(static_cast<const charT *>(str.data_), static_cast<const charT *>(str.data_ + n), a, tag);
+    __init(static_cast<const charT *>(str.data_), static_cast<const charT *>(str.data_ + str.length()), get_allocator());
 }
 
 template <class charT, class traits, class Allocator>

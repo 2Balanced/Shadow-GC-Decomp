@@ -9,7 +9,7 @@
  * RCPtr members for CScene, CNode, CTexList and unsigned char, of CProject's constructor and of the
  * string copy constructor, assign, replace and compare.
  *
- * The unit stays NonMatching (250 of 255 functions match; fn_8003FAC4 since wave 40: it takes the
+ * The unit stays NonMatching (253 of 255 functions match; fn_8003FAC4 since wave 40: it takes the
  * project as a reference to const, which lets GC/2.7 load csd.m_project above the prologue's
  * stores as retail does):
  * - fn_8003CEF8: retail computes the scene comparison into a register before the GetScene
@@ -26,10 +26,13 @@
  *   (r23/r24). colsim wants the result numbered among the declared locals (or the flag above it);
  *   tour const (a separate copy, 8 rows but one instruction more), the test without a local, split
  *   or hoisted declarations, opt_propagation off and an inline new do not do it.
+ *   Wave 53 (agent X1, probes/Game_TPjsCsd_W53X1.py): alloctrace + colsim: v53 (the new result)
+ *   wants numbering at 43.5..46.5, or v32 (the RCPtr temporary's constructed-flag) or v47 (valid)
+ *   above 53. An inline wrapper returning the new result (with or without a local), the new inside
+ *   an inline (17 rows, the flag goes), the loop body as an inline (55), tour through a reference,
+ *   the name in a local, the test without a local with opt_propagation/common_subs/lifetimes off
+ *   leave 8 to 15 rows.
  * - allocator<Motion>::destroy: retail calls Motion's destructor out of line, GC/2.7 inlines it.
- * - list<SReorder>::erase (and its operator-> helper): retail calls operator-> out of line for this
- *   trivially destructible list only; <list>'s MSL_LIST_TRIVIAL_VALUES fixes it but breaks the
- *   list<RCPtr<CScene> > copy in the same unit.
  *   Wave 45 (agent t2): ~basic_string defined as an inline function for this unit only (so that
  *   Motion's implicit destructor calls an inline function) leaves destroy expanding it; an explicit
  *   `~Motion() {}` in the class leaves destroy as it is and breaks fn_8003F8D4.
@@ -37,17 +40,31 @@
  *   expandable itself), destroy calls ~Motion out of line as retail does, but Play then calls ~Motion
  *   too where retail expands it (and calls ~basic_string): retail expands ~Motion in Play and not in
  *   destroy.
- * - basic_string's copy constructor: the allocator and tag temporaries swap stack slots. Wave 52
- *   (agent X1): GC/2.7 keeps three slots (get_allocator's result, a, tag) where retail has two (tag
- *   at 0xC below a at 0x10, get_allocator constructing a in place); tag declared first gives a in
- *   place at 0x10 but tag at 0x14 and an unused 0xC; a(get_allocator()), a const reference, the
- *   allocator or the tag as call temporaries, no n, size_t n and nested blocks do not do it.
+ *   Wave 53 (agent X1): an inline class operator delete in Motion (`::operator delete(p)`) makes
+ *   destroy byte-identical (the deleting destructor calls an inline function), but Play then calls
+ *   ~Motion as well. GC/2.7 decides once per function: Motion's destructor's expandability is fixed
+ *   when it is generated (here while DroppedEntryErase is parsed, through shared_ptr's deleter), and
+ *   moving an inline ~basic_string definition before or after that point, generating ~Motion early
+ *   (a dropped function with a local Motion), instantiating allocator<Motion> early, a qualified or
+ *   `(*p).~T()` call and ~Motion declared and defined inline at five places all give the same
+ *   choice in both callers. Play's local cannot be another type: the destructor emitted behind
+ *   Play's callees (0x8003DB30) is the one destroy calls, so it is the local's own.
+ * - (Matched in wave 53, agent X1: list<SReorder>::erase calls operator-> and alloc() out of line
+ *   and expands destroy (CSD_REORDER_TRIVIAL_DESTROY's value allocator specialization for SReorder
+ *   in Game/CsdProject.h, with MSL_LIST_ERASE_ARROW); basic_string's copy constructor passes
+ *   get_allocator() to a three-argument __init expanded inline, whose tag temporary is then made
+ *   after the allocator's, giving retail's slots.)
  * - Order (wave 52, agent X1: fixed CopyFrom (boost/shared_ptr.hpp before Game/CsdProject.h), the
  *   string's data() const (inline, kept out of line by an empty inline call), the scene-entry
  *   vector's erase callees (DroppedEntryErase) and the two lists (sizeof typedef below)). Still
  *   different: the scene-tour vector's destroy_all, destructor and data come before the scene-entry
  *   vector's insert_n instead of after it; RCPtr<unsigned char>'s operator= and Assign after the
- *   trees instead of before them; the string's copy constructor after replace instead of before it.
+ *   trees instead of before them; the string's replace before its copy constructor instead of after
+ *   __init. Wave 53 (agent X1): the string members that are not inline come out in an order of their
+ *   own (assign, begin, replace, copy constructor, __init, __fill_chars; retail: assign, begin, copy
+ *   constructor, __init, replace); their definitions' order in <string> changes nothing, and assign
+ *   calling replace through an inline erase moves replace behind __init but begin behind the copy
+ *   constructor too.
  *   The RTTI name string of Chao::CSD::CBase follows RCObject<unsigned char>'s instead of preceding
  *   it.
  * - Linking needs the game's copy of operator==(const string &, const char *) (0x8003C83C, called
@@ -67,6 +84,8 @@
 #define MSL_ALGORITHM_COPY
 #define MSL_MULTIMAP
 #define MSL_TREE_END_NODE_PER_TREE
+#define MSL_LIST_ERASE_ARROW
+#define CSD_REORDER_TRIVIAL_DESTROY
 #define TPJS_SCENE_TOUR_IMPL
 #define TPJS_CSD_IMPL
 #include <string>

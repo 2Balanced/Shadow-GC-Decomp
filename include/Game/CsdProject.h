@@ -160,6 +160,23 @@ class CProject;
 } // namespace CSD
 } // namespace Chao
 
+#ifdef CSD_REORDER_TRIVIAL_DESTROY
+/* Only where CSD_REORDER_TRIVIAL_DESTROY is defined before this header (Game/TPjsCsd.cpp, with
+ * MSL_LIST_ERASE_ARROW): the reorder list's values have no destructor, and retail expands their
+ * destroy in erase while the other lists of the unit call theirs. */
+namespace std {
+template <> class __list_value_allocator<Chao::CSD::SReorder> {
+  public:
+    __list_value_allocator() {}
+
+    void construct(Chao::CSD::SReorder *p, const Chao::CSD::SReorder &value) {
+        new ((void *)p) Chao::CSD::SReorder(value);
+    }
+    void destroy(Chao::CSD::SReorder *p) {}
+};
+} // namespace std
+#endif
+
 /* CProject's functions that game code calls by these names. */
 extern "C" {
 void fn_8036E39C(Chao::CSD::CProject *project);
