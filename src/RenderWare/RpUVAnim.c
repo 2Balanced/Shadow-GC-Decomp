@@ -38,6 +38,13 @@
  * optimizer pragma alone and in pairs: level 2 already folds the steps; nothing below 16 rows.
  * Wave 52 (probes/RenderWare_RpUVAnim_W52R1.py): walked pointers (`tc = p++`, `p[2]; p++`, a
  * const pointer) and the loop in an inline with its own counter: still folded (19 rows).
+ * Wave 57 (probes/RenderWare_RpUVAnim_W57R1.py): wave 56's lever, the function alone under
+ * `#pragma optimization_level 1` (which keeps fn_80454294's steps), with the four copies by hand
+ * under a count of two (counting up or down), the plain loop and the committed one, each alone and
+ * with every loop and optimizer pragma turned back on: level 1 keeps the `lwz 12(p); addi p,p,4`
+ * steps but never makes the mtctr/bdnz count, does not hoist the `li r3,1` of the mask bit and
+ * indexes the second loop instead of walking it (best 46 rows, 109 instructions for retail's 99;
+ * the committed form is 6 rows). The blocker stands.
  * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>
