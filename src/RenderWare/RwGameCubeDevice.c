@@ -29,7 +29,11 @@
  * one change is `used` renumbered above the copy's temporaries (v54.5..v59.5); with `used` low the
  * sDlRenderMode address's lis/addi share a register and fold into stwu (119 instructions). if/else
  * in both orders, `!c ? format : 2`, a ternary on a pre-set `used` and two inline helpers (with a
- * local, writing the parameter) keep the constant arm first (3 rows) or the stwu (39 rows). */
+ * local, writing the parameter) keep the constant arm first (3 rows) or the stwu (39 rows).
+ * Wave 54 (R3, probes/RenderWare_RwGameCubeDevice_W54R3*.py): arms folded only after the frontend
+ * (`(format - format) + 2`, `format * 0 + 2`, `format + 0`) stay constant-first (3 rows); the
+ * parameter overwritten with the switch on a saved copy (41 rows) and the copy plus choice in one
+ * inline expansion (39 rows) do not renumber `used`. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

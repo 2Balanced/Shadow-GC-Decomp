@@ -48,6 +48,9 @@
  * inline function's result (folded: 2 rows), and `#pragma scheduling once` (28 rows: retail's
  * loop bodies are first-pass orders, so the function was scheduled twice) do not give the li
  * a successor to free in the first pass.
+ * Wave 54 (R3, probes/RenderWare_RwGameCubeRaster_W54R3.py): the offset as a counter derived from a
+ * second basic counter (`k << 2`, `k * 4`, `(RwInt32)(k * 4u)`) or stepped by 8 and halved gives a
+ * plain `li` appended last (3 rows) or a walking pointer (24 rows), not the li + mr pair.
  * fn_80496408 matches since wave 44: its raster format dispatch is a real switch (the ladder of
  * ifs ended in `beq`, `bne` where retail has `beq`, `b`). RasterLock (fn_80495C54) matches with
  * the mip level's offset summed by an inline function (wave 42: pixels + offset). fn_80495688,

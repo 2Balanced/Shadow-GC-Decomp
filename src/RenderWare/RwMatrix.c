@@ -18,10 +18,19 @@
  * written `if (x >= 0.0f) { x = x; } else { x = -x; }` under `#pragma opt_lifetimes off` (the
  * self-copy keeps the empty arm's `b`, retail's `bne`/`b` pair; with lifetimes split the copies
  * take other float registers).
- * NonMatching: fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine: float register allocation and the
- * spill of the axis), fn_8047F0B0 (RwMatrixInvert: the general case's schedule and frame),
- * fn_8047E990 (95 rows: it inlines the two error measures, and retail keeps the axes they loaded
- * for the identity test where GC/2.7 reloads them, probes/RenderWare_RwMatrix_W43d.py).
+ * fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine) and fn_8047F0B0 (RwMatrixInvert) match since wave
+ * 54 (probes/RenderWare_RwMatrix_W54R3.py, _W54R3c.py); see their comments.
+ * NonMatching: fn_8047E990 (95 rows: it inlines the two error measures, and retail keeps the up and
+ * at axes they loaded for the identity test, reloading only the right axis, where GC/2.7 reloads
+ * them all, probes/RenderWare_RwMatrix_W43d.py). Wave 54 (probes/RenderWare_RwMatrix_W54R3d.py ..
+ * _W54R3h.py, about 45 shapes): GC/2.7 shares loads across the `isNormal && isOrthogonal` test only
+ * when the identity error is an inline function, and then it shares every load and every square
+ * (132 instructions, six saved floats; `if (isNormal && isOrthogonal && ...)`, `if (check)` with
+ * the inline). Retail shares the up/at loads but not the right axis's, recomputes the squares, and
+ * fuses exactly the three `axis - 1` squares (fmadds) while the off-diagonal and position squares
+ * are separate fmuls/fadds; per-axis vectors through R5Dot (all fused, 126 instructions) or
+ * R5LengthSq (none fused, 132), named squares and plain sums in place or inline do not give that
+ * mix. Closest by opcodes: the R5Dot/R5LengthSq difference-vector forms (15-16 opcode rows).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -422,7 +431,11 @@ RwMatrix *fn_8047ECB4(RwMatrix *dst, const RwMatrix *src) {
 #define R5MATRIXFREELIST (*(void **)((u8 *)lbl_805F15B4 + lbl_805F1560.globalsOffset))
 
 /* Builds the rotation about the unit `axis` by the angle whose sine and 1 - cosine are given, and
- * replaces the matrix by it or combines it before (1) or after (2) the matrix. */
+ * replaces the matrix by it or combines it before (1) or after (2) the matrix. Matches since wave
+ * 54 with the axis read through the pointer in every expression (copies of x, y and z in locals
+ * moved the axis into volatile registers where retail keeps z in f31), each vector formed and
+ * scaled whole before the next, and the rotation's elements stored in matrix order with the
+ * position and flags last (probes/RenderWare_RwMatrix_W54R3c.py, variant ax_rw_rw). */
 RwMatrix *fn_8047ECD4(RwMatrix *matrix, const RwV3d *axis, f32 oneMinusCos, f32 sinA, s32 combineOp) {
 
     RwMatrix rotation;
@@ -430,41 +443,35 @@ RwMatrix *fn_8047ECD4(RwMatrix *matrix, const RwV3d *axis, f32 oneMinusCos, f32 
     RwV3d leading;
     RwV3d crossed;
     RwV3d sine;
-    f32 x = axis->x;
-    f32 y = axis->y;
-    f32 z = axis->z;
 
-    leading.x = x * x;
-    leading.y = y * y;
-    leading.z = z * z;
-    leading.x = 1.0f - leading.x;
-    leading.y = 1.0f - leading.y;
-    leading.z = 1.0f - leading.z;
-    crossed.x = y * z;
-    crossed.y = z * x;
-    crossed.z = x * y;
+    leading.x = 1.0f - axis->x * axis->x;
+    leading.y = 1.0f - axis->y * axis->y;
+    leading.z = 1.0f - axis->z * axis->z;
     leading.x *= oneMinusCos;
     leading.y *= oneMinusCos;
     leading.z *= oneMinusCos;
+    crossed.x = axis->y * axis->z;
+    crossed.y = axis->z * axis->x;
+    crossed.z = axis->x * axis->y;
     crossed.x *= oneMinusCos;
     crossed.y *= oneMinusCos;
     crossed.z *= oneMinusCos;
-    sine.x = x * sinA;
-    sine.y = y * sinA;
-    sine.z = z * sinA;
+    sine.x = axis->x * sinA;
+    sine.y = axis->y * sinA;
+    sine.z = axis->z * sinA;
+    rotation.right.x = 1.0f - leading.x;
+    rotation.right.y = crossed.z + sine.z;
+    rotation.right.z = crossed.y - sine.y;
+    rotation.up.x = crossed.z - sine.z;
+    rotation.up.y = 1.0f - leading.y;
+    rotation.up.z = crossed.x + sine.x;
+    rotation.at.x = crossed.y + sine.y;
+    rotation.at.y = crossed.x - sine.x;
+    rotation.at.z = 1.0f - leading.z;
     rotation.pos.x = 0.0f;
     rotation.pos.y = 0.0f;
     rotation.pos.z = 0.0f;
     rotation.flags = 3;
-    rotation.right.x = 1.0f - leading.x;
-    rotation.up.y = 1.0f - leading.y;
-    rotation.at.z = 1.0f - leading.z;
-    rotation.up.z = crossed.x + sine.x;
-    rotation.right.z = crossed.y - sine.y;
-    rotation.at.x = crossed.y + sine.y;
-    rotation.at.y = crossed.x - sine.x;
-    rotation.right.y = crossed.z + sine.z;
-    rotation.up.x = crossed.z - sine.z;
     switch (combineOp) {
     case 0:
         *matrix = rotation;
@@ -506,9 +513,11 @@ RwMatrix *fn_8047EFC8(RwMatrix *matrix, const RwV3d *axis, f32 angle, s32 combin
 
 
 /* RwMatrixInvert: a copy for an identity matrix, the transpose for an orthonormal one, else the
- * adjoint over the determinant. */
+ * adjoint over the determinant. Four cofactors are written as negated differences, -(a*b - c*d):
+ * retail computes c*d alone and fuses a*b into an fnmsubs (wave 54), and the identity test masks
+ * the optimisation flags before the matrix's (`and` after the `rlwinm`). */
 RwMatrix *fn_8047F0B0(RwMatrix *dst, const RwMatrix *src) {
-    if (src->flags & R5MATRIXGLOBAL->optimizations & 0x20000) {
+    if (src->flags & (R5MATRIXGLOBAL->optimizations & 0x20000)) {
         *dst = *src;
     } else if ((src->flags & 3) == 3) {
         dst->right.x = src->right.x;
@@ -529,7 +538,7 @@ RwMatrix *fn_8047F0B0(RwMatrix *dst, const RwMatrix *src) {
         f32 recip;
 
         dst->right.x = src->up.y * src->at.z - src->up.z * src->at.y;
-        dst->right.y = src->right.z * src->at.y - src->right.y * src->at.z;
+        dst->right.y = -(src->right.y * src->at.z - src->right.z * src->at.y);
         dst->right.z = src->right.y * src->up.z - src->right.z * src->up.y;
         det = dst->right.x * src->right.x + dst->right.y * src->up.x + dst->right.z * src->at.x;
         if (*(s32 *)&det != 0) {
@@ -540,11 +549,11 @@ RwMatrix *fn_8047F0B0(RwMatrix *dst, const RwMatrix *src) {
         dst->right.x *= recip;
         dst->right.y *= recip;
         dst->right.z *= recip;
-        dst->up.x = recip * (src->up.z * src->at.x - src->up.x * src->at.z);
+        dst->up.x = recip * -(src->up.x * src->at.z - src->up.z * src->at.x);
         dst->up.y = recip * (src->right.x * src->at.z - src->right.z * src->at.x);
-        dst->up.z = recip * (src->right.z * src->up.x - src->right.x * src->up.z);
+        dst->up.z = recip * -(src->right.x * src->up.z - src->right.z * src->up.x);
         dst->at.x = recip * (src->up.x * src->at.y - src->up.y * src->at.x);
-        dst->at.y = recip * (src->right.y * src->at.x - src->right.x * src->at.y);
+        dst->at.y = recip * -(src->right.x * src->at.y - src->right.y * src->at.x);
         dst->at.z = recip * (src->right.x * src->up.y - src->right.y * src->up.x);
         dst->pos.x = -(src->pos.x * dst->right.x + src->pos.y * dst->up.x + src->pos.z * dst->at.x);
         dst->pos.y = -(src->pos.x * dst->right.y + src->pos.y * dst->up.y + src->pos.z * dst->at.y);
