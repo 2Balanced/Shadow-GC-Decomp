@@ -89,7 +89,13 @@
  * index ii); its graph now gets stuck like retail's, so target is spilled first and takes r17, as
  * in retail; 8 values are still off. fn_804175C8 27 -> 18 rows (the last root loop with its own
  * counter n and index idx, two StackTop() copies in it). fn_8041ED8C does not move with any
- * per-loop variable, NULL-matrix wrapper or StackTop(); fn_804165D8 differs in scheduling as well. */
+ * per-loop variable, NULL-matrix wrapper or StackTop(); fn_804165D8 differs in scheduling as well.
+ * Wave 55 (agent G3, probes/Game_MotionPlayWork_W55G3.py): fn_804175C8's 18 rows are 4 nodes in
+ * tools/autowant.py; colsim wants the first layer loop's i * 4 offset numbered as the last declared
+ * local. Written so (`int off;` declared last, `for (i = 0, off = 0; ...; i++, off += 4)`, index
+ * read at `(u8 *)work->m_order + off`) it takes retail's r29, but the s_done loop's offset then
+ * comes from a copy of i's zero (`mr r3,r9` for retail's `li r3,0`), 19 rows; the do loop's
+ * counter and index * 4 (v50/v57/v70) have no single change in colsim either way. Not kept. */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>

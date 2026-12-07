@@ -448,11 +448,28 @@ SIZE_ASSERT(GcaxSample, 0x50);
  * after both); the address as a block local (doubled or not) re-associates the sums (37-74 rows),
  * the offset as a local or the sums' operands turned round give 30-45 rows
  * (probes/Game_gcaxSndVoice_W54G3*.py). fn_8043C89C: colsim finds no single change (13 of 24
- * nodes wrong; greedy 3 leaves 10). */
+ * nodes wrong; greedy 3 leaves 10).
+ * Wave 55 (agent G3, probes/Game_gcaxSndVoice_W55G3*.py): 31 -> 21 rows, the set-up block now
+ * matches. Three levers: the sample address as `sample = table + offset; sample += index * 80;`
+ * (one expression is re-associated into table + (offset + index * 80); W55G3 'f'); the low
+ * velocity bound in a named local `lo` (a declared local is coloured after the back end's
+ * temporaries, so byte 6 takes r7 and byte 5 goes through the saved region, W55G3i); and the
+ * statements in the order player, sample, curve, channel (byte 5's load numbered after the index
+ * multiply, W55G3j 'psch'). Case 0 is written (offset + loop start) + address, which GC/2.7
+ * turns into retail's (offset + address) + loop start operand order (W55G3d 'ofaL'). Left, all
+ * registers (tools/autowant.py --greedy: 0 wrong after two renumberings): case 0's end wants a
+ * number among case 0's back-end temporaries after the doubled address (156..177; a declared,
+ * block, reused or retyped local and the expression written twice do not give one), and case
+ * 25's loop-start load wants a number after the offset's (retail creates address, offset, loop
+ * start; every order and association of the three terms, casts included, either keeps loop start
+ * before offset or changes the sums, W55G3l). Note for autowant here: in case 0 the retail ADD has
+ * its operands the other way round from some shapes, and autowant's majority vote then names the
+ * wrong registers for the two doubled values; read the slwi rows. */
 #pragma opt_common_subs off
 void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *table,
                  GcaxRegion *region, int key, u8 *first, int velocity) {
     u8 *r = (u8 *)region;
+    int lo;
     u16 *mix = (u16 *)voice;
     GcaxPlayer *player;
     u8 *sample;
@@ -477,13 +494,15 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     voice->field_0xF8 = (u32)first;
     voice->field_0xFC = velocity;
 
-    curve = first + r[5] * 0x80;
     player = voice->m_group->m_owner;
-    sample = (u8 *)table + GCAX_REF_OFFSET(table->field_0x0) + *(u32 *)region * sizeof(GcaxSample);
+    sample = (u8 *)table + GCAX_REF_OFFSET(table->field_0x0);
+    sample += *(u32 *)region * sizeof(GcaxSample);
+    curve = first + r[5] * 0x80;
     channel = voice->m_group->m_channel;
 
-    if (velocity < r[6]) {
-        velocity = r[6];
+    lo = r[6];
+    if (velocity < lo) {
+        velocity = lo;
     }
     if (velocity > r[7]) {
         velocity = r[7];
@@ -598,9 +617,9 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
 
     switch (((GcaxSample *)sample)->m_type) {
     case 0: {
-        u32 start = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_loopStart);
-        u32 end = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_end);
-        u32 current = ((GcaxSample *)sample)->m_offset * 2 + (lbl_805F1404->m_aramBanks[bank].m_address * 2 + ((GcaxSample *)sample)->m_current);
+        u32 start = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_loopStart + lbl_805F1404->m_aramBanks[bank].m_address * 2;
+        u32 end = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_end + lbl_805F1404->m_aramBanks[bank].m_address * 2;
+        u32 current = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_current + lbl_805F1404->m_aramBanks[bank].m_address * 2;
         mix[0x1C] = ((GcaxSample *)sample)->m_format;
         mix[0x1D] = 0;
         mix[0x1E] = start >> 0x10;
@@ -719,7 +738,18 @@ int fn_8043C9D0(int bank, u32 program, int key) {
 }
 #pragma opt_propagation reset
 
-/* Starts one voice of the list for every region of the program that covers the key. */
+/* Starts one voice of the list for every region of the program that covers the key.
+ * Wave 55 (agent G3; build/t-style colsim searches, not kept): the 17 values in saved registers
+ * all interfere with each other, so after the short temporaries go every one has degree 30 (11
+ * volatile registers, 16 others, the 3 coalesced copies of the list call's result and item) and
+ * node 28 (it is a copy of the result). Retail's colours are the push order layers, regions, node,
+ * layer, the two strength-reduced offsets, then list, bank, key, data, j, regionCount, i,
+ * layerCount, first, table, region; with the declarations in the order layer, layers, node,
+ * regions, region, table, first, layerCount, i, regionCount, j that order comes out of colsim's
+ * model only if regions has one neighbour fewer than the second group (and node one more), or
+ * layers two fewer. No declaration order alone (annealed), no coalesced copy at any program point
+ * (the live sets before and inside both loops, one or two at a time), and no cost change gives it;
+ * the next/node/item spellings that keep retail's 77 instructions leave the graph as it is. */
 #pragma opt_propagation off
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) {
     GcaxListNode *node;
