@@ -27,15 +27,22 @@
  *   places the 0.0f retail keeps after the inversion's 1.0f, and the banner is defined last so that
  *   it follows the constants.
  * Open:
- * - fn_80409E1C (12 rows): the three constant bases of the loop preheader take r11/r10/r9 in
+ * - fn_80409E1C (8 rows): the three constant bases of the loop preheader take r11/r10/r9 in
  *   retail, r10/r9/r4 here (colsim: the 2^52 base's addi numbered after 128.0's fixes two of four);
- *   locals holding 255/128, loop forms and index types leave it.
+ *   locals holding 255/128, loop forms and index types leave it. Wave 56 (C6), tools/schedtrace.py:
+ *   in pass 0 the row offset's `li 0` (opcode class 4) loses to every equal addi and load, and the
+ *   dead index init `i = 0` (deleted later) takes cycle 6's second slot, so the offset is defined
+ *   after the 255.0 load and shares that base's register. Moving `i = 0` out of the preheader puts
+ *   the offset after the 128.0 load only (12 rows). opt_propagation off round the function gives
+ *   retail's r11/r10/r9 (11 rows): the offset then starts as `li r0,0; slwi r4,r0,4` from the
+ *   index, which the li's successor pulls ahead of the loads; a byte offset of its own copied from
+ *   the index renumbers the loop (34 rows) (probes/CRI_cft_W56c6b..c.py).
  * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
  *   temporaries; with ppc_unroll_instructions_limit 128 a k-loop unrolls but far from retail); the
  *   named a/b words give retail's mr copies, src += 4 then src += step (step = pitch - 4 at the top
  *   of the block) keeps the two adds apart. Retail still has step copied per row (mr r7,r31;
  *   mr r4,r31) and recomputed for the last row, and saves r25-r31.
- * - fn_8040A630: 6 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
+ * - fn_8040A630: 4 rows: retail copies v from i (li r9,0x80; mr r10,r9) at each upper ramp. Tried:
  *   i = v = 0x80 both ways, v = i, comma for-init, while/do forms, every opt_ pragma.
  *   Wave 54 (C6): the mr is an inline's written by-value parameter. With the lower ramp as
  *   `static inline void cft_ramp_lo(Uint8 *r1, Uint8 *r2, Sint32 li)` (lv = li inside, called with
@@ -43,7 +50,8 @@
  *   colsim: the product numbered above lv and lv below the caller's locals); the inline's
  *   declaration order, dummy first uses, parameter order, an explicit product and both ramps in
  *   inlines (116 rows) do not move them; identity inlines round the constant do not keep the copy
- *   (probes/CRI_cft_W54c6a..h.py).
+ *   (probes/CRI_cft_W54c6a..h.py). Wave 56: opt_propagation off round the function leaves both
+ *   copies folded (probes/CRI_cft_W56c6a.py).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
 #include "CRI/c8.h"
 

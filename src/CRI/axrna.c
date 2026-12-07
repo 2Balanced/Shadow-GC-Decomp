@@ -25,14 +25,24 @@
  *
  * NonMatching (21/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
  * through a volatile lvalue, so the loop branches back to the load as retail's does):
- * - fn_803CEA60 (create): the three expanded pan setters (fn_803CDBA0 with -15/15/0). Retail
- *   folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register (for the
- *   0 pan even a branch-free select of two constants); GC/2.7 folds the whole setter. About 30
- *   spellings of the clamp and of the calls (helper inlines, nesting, locals, pragmas) fold too.
- * - fn_803CE78C (transfer switch off): retail keeps the wait loop's entry test k < 100000 with
- *   both values in registers (k = 0 hoisted out of the retry loop); GC/2.7 folds it. Inline
- *   helpers, a variable bound, while/do forms and every single and paired pragma leave it folded
- *   (opt_propagation off keeps it but changes the rest of the function).
+ * - fn_803CEA60 (create, 29 rows): the three expanded pan setters (fn_803CDBA0 with -15/15/0).
+ *   Retail folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register
+ *   (for the 0 pan even a branch-free select of two constants); GC/2.7 folds the whole setter.
+ *   About 30 spellings of the clamp and of the calls (helper inlines, nesting, locals, pragmas)
+ *   fold too; wave 56 (C6): mixed MIN/MAX forms, pragmas round the function and GC/1.3.2-2.7
+ *   alike (3.0a is further off) leave it (probes/CRI_axrna_W56c6h..i.py). fn_803CDB70's mode is
+ *   an int: the expanded copy here has no extsh (the out-of-line one matches either way).
+ * - fn_803CE78C (transfer switch, 1 row): wave 56 (C6) closed 6 rows. opt_propagation off round
+ *   the function (only the caller's pragma state counts for what it expands) keeps the wait
+ *   loop's entry test k < 100000; the reset loop's three strides are walked pointers written out
+ *   (under propagation off strength reduction no longer forms them); the off branch is the inline
+ *   axrna_tr_off, whose locals are numbered after the expanded waits' counters, with a counter of
+ *   its own (m) for the second retry loop. Left: retail zeroes the first retry's counter and its
+ *   wait's counter with two li (li r8,0; li r9,0) where GC/2.7 copies the first (mr r9,r8); in
+ *   the second retry both copy it. The copy is already in the optimizer's output
+ *   (alloctrace.py --ir: `MR k, j` in the preheader) and no single opt_ pragma moves it
+ *   (shapesearch). Separate inits, while/do/goto forms, the retry loop as an inline, a
+ *   parameter, block scope and other wait counters leave it (probes/CRI_axrna_W56c6a..j.py).
  * Matched in wave 55 (C6): fn_803CDC54 (volume), whose registers needed the walked pointer
  *   numbered above the volume and the counter below it: the counter is the caller's variable
  *   reached through a pointer and the handle is walked as the helper's own local (see
@@ -196,7 +206,7 @@ void axrna_bss_order(void) {
     lbl_805C2D8C[0].used = 0;
 }
 
-void fn_803CDB70(AxrnaHn *hn, short mode) {
+void fn_803CDB70(AxrnaHn *hn, int mode) {
     if (hn == 0) {
         return;
     }
@@ -583,10 +593,48 @@ static void axrna_wait(int n) {
     }
 }
 
-/* Transfer switch: on resets the rings; off waits for the DMA requests in flight. */
-void fn_803CE78C(AxrnaHn *hn, int sw) {
-    int i;
+/* Transfer switch off: waits for the DMA requests in flight. */
+static inline void axrna_tr_off(AxrnaHn *hn) {
     int j;
+    int m;
+    int i;
+    int n;
+    AxrnaHn *h;
+    h = hn;
+    n = hn->nch_tr;
+    for (i = 0; i < n; i++) {
+        for (j = 0; j < 200; j++) {
+            if (h->dma_data[0] == 0) {
+                break;
+            }
+            axrna_wait(100000);
+        }
+        if (j == 200) {
+            fn_803CDAC4("E2071701:DMA transfer(data) to A-RAM did not finish.\n");
+            return;
+        }
+        for (m = 0; m < 200; m++) {
+            if (h->dma_flash[0] == 0) {
+                break;
+            }
+            axrna_wait(100000);
+        }
+        if (m == 200) {
+            fn_803CDAC4("E2071701:DMA transfer(flash) to A-RAM did not finish.\n");
+            return;
+        }
+        h = (AxrnaHn *)((char *)h + 4);
+    }
+    hn->stat &= 2;
+}
+
+/* Transfer switch: on resets the rings; off waits for the DMA requests in flight. */
+#pragma opt_propagation off
+void fn_803CE78C(AxrnaHn *hn, int sw) {
+    AxrnaHn *h4;
+    AxrnaHn *h8;
+    AxrnaHn *h32;
+    int i;
     if (hn == 0) {
         return;
     }
@@ -595,12 +643,18 @@ void fn_803CE78C(AxrnaHn *hn, int sw) {
     }
     if (sw == 1) {
         fn_803CDB50();
+        h4 = hn;
+        h8 = hn;
+        h32 = hn;
         for (i = 0; i < hn->nch_tr; i++) {
-            hn->sjo[i]->vtbl->reset(hn->sjo[i]);
-            memset(&hn->ck_in[i], 0, sizeof(AxrnaCk));
-            memset(&hn->ck_out[i], 0, sizeof(AxrnaCk));
-            memset(&hn->arq[i], 0, sizeof(AxrnaArq));
-            hn->dma_data[i] = 0;
+            h4->sjo[0]->vtbl->reset(h4->sjo[0]);
+            memset(&h8->ck_in[0], 0, sizeof(AxrnaCk));
+            memset(&h8->ck_out[0], 0, sizeof(AxrnaCk));
+            memset(&h32->arq[0], 0, sizeof(AxrnaArq));
+            h4->dma_data[0] = 0;
+            h4 = (AxrnaHn *)((char *)h4 + 4);
+            h8 = (AxrnaHn *)((char *)h8 + 8);
+            h32 = (AxrnaHn *)((char *)h32 + 32);
         }
         hn->tr_data = 0;
         hn->total_data = 0;
@@ -611,33 +665,12 @@ void fn_803CE78C(AxrnaHn *hn, int sw) {
         hn->stat |= 1;
         fn_803CDB30();
     } else if (sw == 0) {
-        for (i = 0; i < hn->nch_tr; i++) {
-            for (j = 0; j < 200; j++) {
-                if (hn->dma_data[i] == 0) {
-                    break;
-                }
-                axrna_wait(100000);
-            }
-            if (j == 200) {
-                fn_803CDAC4("E2071701:DMA transfer(data) to A-RAM did not finish.\n");
-                return;
-            }
-            for (j = 0; j < 200; j++) {
-                if (hn->dma_flash[i] == 0) {
-                    break;
-                }
-                axrna_wait(100000);
-            }
-            if (j == 200) {
-                fn_803CDAC4("E2071701:DMA transfer(flash) to A-RAM did not finish.\n");
-                return;
-            }
-        }
-        hn->stat &= 2;
+        axrna_tr_off(hn);
     } else {
         fn_803CDAC4("E1070308:Illegal parameter(sw).\n");
     }
 }
+#pragma opt_propagation reset
 
 /* Destroy. */
 void fn_803CE990(AxrnaHn *hn) {
