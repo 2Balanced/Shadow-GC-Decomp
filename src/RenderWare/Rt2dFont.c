@@ -80,7 +80,20 @@
  * whose factor parameter is written (`t = t;`, kept as a variable of the expansion) for vertices
  * 1-3 and a plain one for vertex 0 gives 30 rows (W56R4.py mw_e); colsim then wants each of
  * those vertices' blue sum numbered above its alpha product, and vertices 2/3 still schedule
- * the alpha product last (retail: second). fn_80471A54 was not attempted this wave. */
+ * the alpha product last (retail: second). fn_80471A54 was not attempted this wave.
+ * Wave 57 (R4): the unit links (Matching; main.dol OK; .data -6, .sdata -6 and .sbss -4 are only
+ * alignment padding, shown by flipping the unit before its last function matched and diffing
+ * main.dol word by word). fn_80471A54 matches (363 rows and .text +52 to 0; see its comment:
+ * the declaration order of its locals, `len` first, and the cell's bottom edge a glyph-block
+ * local; probes/RenderWare_Rt2dFont_W57R4*.py). fn_80470C54 matches with one RwRGBAReal for the
+ * glyph's four vertices (declared next to `t` in the glyph block and passed to FONTSHADE): with
+ * a colour of each vertex's own, vertex 0's products are numbered above its factor and blue sum
+ * but vertex 1 needs the reverse, which no per-vertex spelling gave (W56R4 mw_e, 30 rows).
+ * The @N count: fn_80470C54's float constant is @164 (retail @166) as before; fn_80471A54 uses
+ * as many numbers before its constants as retail (154) and two more after them (87, retail 85),
+ * which the bottom edge as a variable costs wherever it is declared (W57R4d; written out, the
+ * conversion is hoisted out of the loop and the code differs). symbols.txt keeps retail's @N
+ * names for this unit, which the source has never reproduced, so nothing there is renumbered. */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -220,23 +233,22 @@ Rt2dFont *fn_80470AC4(Rt2dFont *font, const RwChar *text, const RwV2d *anchor, R
     return font;
 }
 
-/* A vertex colour: the brush colour at `t` across the string (base + delta * t), or its flat
- * colour. */
-#define FONTSHADE(out, base, d, t)                 \
-    do {                                           \
-        RwRGBAReal col;                            \
-        col.red = (d).red * (t);                   \
-        col.green = (d).green * (t);               \
-        col.blue = (d).blue * (t);                 \
-        col.alpha = (d).alpha * (t);               \
-        col.red = (base).red + col.red;            \
-        col.green = (base).green + col.green;      \
-        col.blue = (base).blue + col.blue;         \
-        col.alpha = (base).alpha + col.alpha;      \
-        (out).red = (u8)(RwInt32)col.red;          \
-        (out).green = (u8)(RwInt32)col.green;      \
-        (out).blue = (u8)(RwInt32)col.blue;        \
-        (out).alpha = (u8)(RwInt32)col.alpha;      \
+/* A vertex colour: the brush colour at `t` across the string (base + delta * t, worked out in
+ * `col`), or its flat colour. */
+#define FONTSHADE(out, col, base, d, t)           \
+    do {                                          \
+        (col).red = (d).red * (t);                \
+        (col).green = (d).green * (t);            \
+        (col).blue = (d).blue * (t);              \
+        (col).alpha = (d).alpha * (t);            \
+        (col).red = (base).red + (col).red;       \
+        (col).green = (base).green + (col).green; \
+        (col).blue = (base).blue + (col).blue;    \
+        (col).alpha = (base).alpha + (col).alpha; \
+        (out).red = (u8)(RwInt32)(col).red;       \
+        (out).green = (u8)(RwInt32)(col).green;   \
+        (out).blue = (u8)(RwInt32)(col).blue;     \
+        (out).alpha = (u8)(RwInt32)(col).alpha;   \
     } while (0)
 static inline void FontCopyRGBA(RwRGBA *out, const RwRGBA *in) {
     RwUInt8 r = in->red;
@@ -319,6 +331,7 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
             if (glyph >= 0) {
                 Rt2dFontGlyph *g = &glyphs[glyph];
                 f32 t;
+                RwRGBAReal col; /* the four vertices' shaded colour (wave 57 note above) */
 
                 if (g->texture != texture || numIndices > 90) {
                     if (numIndices != 0) {
@@ -346,7 +359,7 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
                 vert[0].v = g->rect[3];
                 if (brush->flags & 1) {
                     t = pos * recip;
-                    FONTSHADE(vert[0].color, brush->v[2].color, brush->v[3].color, t);
+                    FONTSHADE(vert[0].color, col, brush->v[2].color, brush->v[3].color, t);
                 } else {
                     FONTFLAT(vert[0].color, brush->color);
                 }
@@ -357,7 +370,7 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
                 vert[1].v = g->rect[1];
                 if (brush->flags & 1) {
                     t = pos * recip;
-                    FONTSHADE(vert[1].color, brush->v[0].color, brush->v[1].color, t);
+                    FONTSHADE(vert[1].color, col, brush->v[0].color, brush->v[1].color, t);
                 } else {
                     FONTFLAT(vert[1].color, brush->color);
                 }
@@ -368,7 +381,7 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
                 vert[2].v = g->rect[3];
                 if (brush->flags & 1) {
                     t = (pos + g->width) * recip;
-                    FONTSHADE(vert[2].color, brush->v[2].color, brush->v[3].color, t);
+                    FONTSHADE(vert[2].color, col, brush->v[2].color, brush->v[3].color, t);
                 } else {
                     FONTFLAT(vert[2].color, brush->color);
                 }
@@ -379,7 +392,7 @@ Rt2dFont *fn_80470C54(Rt2dFont *font, const RwChar *string, f32 height, RwV2d *a
                 vert[3].v = g->rect[1];
                 if (brush->flags & 1) {
                     t = (pos + g->width) * recip;
-                    FONTSHADE(vert[3].color, brush->v[0].color, brush->v[1].color, t);
+                    FONTSHADE(vert[3].color, col, brush->v[0].color, brush->v[1].color, t);
                 } else {
                     FONTFLAT(vert[3].color, brush->color);
                 }
@@ -615,30 +628,45 @@ static inline s32 FontDecodeUTF8(const RwChar *s, s32 *code) {
 /* Reads a METRICS2 font (a bitmap font cut from up to four images): for each texture a line with
  * its name (and its mask's), the height of a line in pixels, then the characters of its glyphs
  * in reading order (UTF-8, over as many lines as needed). The image is cut into rows of cells
- * at the pixels that have the colour of its top-left pixel; each cell is one glyph. */
+ * at the pixels that have the colour of its top-left pixel; each cell is one glyph.
+ * Wave 57: the locals are declared in the order retail's registers and spill slots give (GC 1.3.2
+ * numbers them in reverse declaration order: the saved registers are handed out from r31 down in
+ * that order, the spilled ones get their stack slots in it); `len` is one variable for both line
+ * moves and must be declared first: anywhere else GC 1.3.2 hoists the glyph code list's address
+ * out of the loops and keeps no induction variable for the new glyph. The cell's bottom edge is a
+ * local of the glyph block (its sum is hoisted to the row, the rest stays in the block), and the
+ * pixel offset is `x * bpp` (an induction variable of the compiler's). */
 Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) {
-    RwTexDictionary *current;
-    Rt2dFont *result;
-    RwUInt32 index;
-    RwUInt32 numItems;
-    s32 capacity;
-    s32 numGlyphs;
-    s32 *codes;
-    s16 *map;
-    Rt2dFontGlyph *glyphs;
-    RwChar *name;
-    RwChar *cursor;
+    s32 len;
+    Rt2dFontGlyph *glyph;
     RwImage *image;
     s32 imageWidth;
     s32 imageHeight;
+    s32 width;
+    s32 height;
+    RwChar *name;
+    RwUInt32 index;
+    s32 capacity;
+    s16 *map;
+    RwTexDictionary *current;
+    Rt2dFont *result;
+    RwUInt32 numItems;
+    s32 row;
+    s32 code;
+    s32 numGlyphs;
+    s32 newCount;
+    s32 *codes;
+    s32 *newCodes;
+    Rt2dFontGlyph *glyphs;
+    RwChar *cursor;
     s32 lineHeight;
 
     index = 0;
     current = fn_8048D0D8();
     fn_8048D0C4(lbl_805E1950.currentTexDict);
     result = font;
-    numGlyphs = 0;
     font->isOutline = 0;
+    numGlyphs = 0;
     capacity = font->glyphCount;
     if (capacity == 0) {
         capacity = 0x100;
@@ -657,8 +685,6 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
            (numItems = lbl_805F15B4->stringFuncs.rwsscanf(line, "%s %s\n", buffer, name)) != 0) {
         RwTexture *texture;
         RwRaster *raster;
-        s32 width;
-        s32 height;
 
         if (numItems != 1 && numItems != 2) {
             break;
@@ -670,10 +696,10 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
             texture = fn_8048D130(buffer, name);
         }
         if (texture != NULL) {
+            s32 bpp;
             s32 cellHeight;
             s32 i;
             u8 *pixels;
-            s32 bpp;
             f32 invWidth;
             f32 invHeight;
 
@@ -711,19 +737,13 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                 }
             }
             if (cellHeight > 0) {
-                s32 row;
-
                 for (row = 0; row < height && result == font; row += cellHeight) {
-                    s32 start = 0;
                     s32 x;
-                    s32 offset = bpp;
-                    s32 bottom = row + cellHeight;
-                    f32 top = (2.5f + (f32)row) * invHeight;
+                    s32 start = 0;
 
-                    for (x = 1; x < width && result == font; x++, offset += bpp) {
-                        if (fn_803A8DA8(pixels, pixels + image->stride * row + offset, bpp) == 0) {
+                    for (x = 1; x < width && result == font; x++) {
+                        if (fn_803A8DA8(pixels, pixels + image->stride * row + x * bpp, bpp) == 0) {
                             s32 cellWidth = x - start;
-                            s32 code;
                             s32 n;
 
                             if (cellWidth == 1) {
@@ -733,9 +753,10 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                                 fn_8047A518(line, 0x100, file);
                                 cursor = line;
                             } else if (cursor - line >= 0x80) {
-                                s32 len = rwstrlen(cursor);
-
-                                if (cursor + len - line == 0xFF) {
+                                /* the rest of a line that filled the buffer (retail compares the
+                                 * end's offset unsigned) */
+                                len = rwstrlen(cursor);
+                                if ((RwUInt32)(cursor + len - line) == 0xFF) {
                                     memcpy(line, cursor, len + 1);
                                     cursor = line;
                                     if (line[len - 1] == '\n') {
@@ -744,8 +765,9 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                                     fn_8047A518(line + len, 0x100 - len, file);
                                 }
                             } else if (cursor - line >= 0x80) {
-                                s32 len = rwstrlen(cursor);
-
+                                /* never reached (the test above is the same); retail has it,
+                                 * branching on the same compare */
+                                len = rwstrlen(cursor);
                                 memcpy(line, cursor, len + 1);
                                 cursor = line;
                                 if (line[len - 1] == '\n') {
@@ -755,14 +777,14 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                             }
                             n = FontDecodeUTF8(cursor, &code);
                             if (n > 0 && code <= 0xFFFF) {
-                                Rt2dFontGlyph *glyph;
+                                s32 bottom = row + cellHeight;
 
                                 cursor += n;
                                 if (numGlyphs >= lbl_805E1950.numGlyphCodes) {
-                                    s32 newCount = lbl_805E1950.numGlyphCodes + 32;
-                                    s32 *newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
                                     s32 k;
 
+                                    newCount = lbl_805E1950.numGlyphCodes + 32;
+                                    newCodes = (s32 *)RwMalloc(newCount * sizeof(s32), 0x30190);
                                     memcpy(newCodes, codes, lbl_805E1950.numGlyphCodes * sizeof(s32));
                                     for (k = lbl_805E1950.numGlyphCodes; k < newCount; k++) {
                                         newCodes[k] = -1;
@@ -781,12 +803,12 @@ Rt2dFont *fn_80471A54(Rt2dFont *font, RwChar *buffer, void *file, RwChar *line) 
                                     map[code] = numGlyphs;
                                 }
                                 glyph = &glyphs[numGlyphs++];
-                                glyph->width = (f32)(cellWidth - 3) / (f32)(bottom - row - 3);
                                 glyph->rect[0] = (2.5f + (f32)start) * invWidth;
-                                glyph->rect[1] = top;
+                                glyph->rect[1] = (2.5f + (f32)row) * invHeight;
                                 glyph->rect[2] = ((f32)x - 0.5f) * invWidth;
                                 glyph->rect[3] = ((f32)bottom - 0.5f) * invHeight;
                                 glyph->texture = texture;
+                                glyph->width = (f32)(cellWidth - 3) / (f32)(bottom - row - 3);
                                 glyph->textureIndex = index;
                                 if (numGlyphs >= capacity) {
                                     fn_8047DEA0(font->glyphs, 32, 0x30190);

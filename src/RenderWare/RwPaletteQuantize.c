@@ -47,7 +47,23 @@
  * the size in a saved register (probes/RenderWare_RwPaletteQuantize_W52R4.py).
  * C, cflags_rw_core (configure.py).
  * Wave 53 (R4): fn_8048E300's position loads are CSE temps numbered from the second test backwards,
- * all below the size; no order or getter changes that (probes/RenderWare_RwPaletteQuantize_W53R4.py). */
+ * all below the size; no order or getter changes that (probes/RenderWare_RwPaletteQuantize_W53R4.py).
+ * Wave 57 (R4): fn_8048E300 matches. The position's four words and the cell size are locals
+ * declared p0, size, p1, p2, p3, so they are numbered p3 < p2 < p1 < size < p0, the order retail
+ * colours them in (colsim: any such order below the first test's back-end temporaries); as CSE
+ * temps the size always came above the words. The second test computes its first difference last,
+ * so that its compare folds into `subf.` before the first scheduling pass, as in retail
+ * (probes/RenderWare_RwPaletteQuantize_W57R4.py, L1; L1n with the source order is 2 rows).
+ * fn_8048E47C takes the same locals and computes the first difference of its second, third and
+ * fourth tests last (retail folds each of those compares before the first scheduling pass: the
+ * first and second differences of the third and fourth tests share r0), without wave 43's
+ * `#pragma opt_lifetimes off` (retail's differences change registers between the tests): 41 rows
+ * (47 before), all registers. colsim finds orders of its nodes that give retail's registers, with
+ * the far corners, positions and box corners coloured in that order; the declaration orders of
+ * them as locals tried do not give it
+ * (probes/RenderWare_RwPaletteQuantize_W57R4e.py).
+ * The unit's last @N (.sbss2) is @685 after both changes, @683 before (locals -5 each, the pragma
+ * +12; retail @581); symbols.txt keeps retail's names, so nothing is renumbered. */
 #include "Game/rw/r6.h"
 
 RwFreeList *fn_8047FBD8(s32 entrySize, s32 entriesPerBlock, s32 alignment, u32 hint);
@@ -325,21 +341,29 @@ void fn_8048DEB0(rwPalQuant *pq, RwImage *image, f32 weight) {
 void fn_8048E300(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
                  u8 index) {
     s32 a0, a1, a2, a3;
+    /* Declared in this order: the compiler numbers locals last-declared first, and retail
+     * colours the four position words and the size as p3 < p2 < p1 < size < p0 (wave 57). */
+    s32 p0, size, p1, p2, p3;
 
     if (!node) {
         return;
     }
-    a0 = (1 << level) + pos[0] - box->col0[0];
-    a1 = (1 << level) + pos[1] - box->col0[1];
-    a2 = (1 << level) + pos[2] - box->col0[2];
-    a3 = (1 << level) + pos[3] - box->col0[3];
+    p0 = pos[0];
+    size = 1 << level;
+    p1 = pos[1];
+    p2 = pos[2];
+    p3 = pos[3];
+    a0 = p0 + size - box->col0[0];
+    a1 = p1 + size - box->col0[1];
+    a2 = p2 + size - box->col0[2];
+    a3 = p3 + size - box->col0[3];
     if (a0 <= 0 || a1 <= 0 || a2 <= 0 || a3 <= 0) {
         return;
     }
-    a0 = pos[0] - box->col1[0];
-    a1 = pos[1] - box->col1[1];
-    a2 = pos[2] - box->col1[2];
-    a3 = pos[3] - box->col1[3];
+    a1 = p1 - box->col1[1];
+    a2 = p2 - box->col1[2];
+    a3 = p3 - box->col1[3];
+    a0 = p0 - box->col1[0];
     if (a0 >= 0 || a1 >= 0 || a2 >= 0 || a3 >= 0) {
         return;
     }
@@ -361,37 +385,42 @@ void fn_8048E300(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox 
 }
 
 /* Sums the leaves of a box. */
-#pragma opt_lifetimes off
 void fn_8048E47C(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
                  rwPalQuantLeaf *sum) {
     s32 a0, a1, a2, a3;
+    s32 p0, size, p1, p2, p3; /* as in fn_8048E300 */
 
     if (!node) {
         return;
     }
-    a0 = pos[0] + (1 << level) - box->col0[0];
-    a1 = pos[1] + (1 << level) - box->col0[1];
-    a2 = pos[2] + (1 << level) - box->col0[2];
-    a3 = pos[3] + (1 << level) - box->col0[3];
+    p0 = pos[0];
+    size = 1 << level;
+    p1 = pos[1];
+    p2 = pos[2];
+    p3 = pos[3];
+    a0 = p0 + size - box->col0[0];
+    a1 = p1 + size - box->col0[1];
+    a2 = p2 + size - box->col0[2];
+    a3 = p3 + size - box->col0[3];
     if (a0 <= 0 || a1 <= 0 || a2 <= 0 || a3 <= 0) {
         return;
     }
-    a0 = pos[0] - box->col1[0];
-    a1 = pos[1] - box->col1[1];
-    a2 = pos[2] - box->col1[2];
-    a3 = pos[3] - box->col1[3];
+    a1 = p1 - box->col1[1];
+    a2 = p2 - box->col1[2];
+    a3 = p3 - box->col1[3];
+    a0 = p0 - box->col1[0];
     if (a0 >= 0 || a1 >= 0 || a2 >= 0 || a3 >= 0) {
         return;
     }
-    a0 = pos[0] - box->col0[0];
-    a1 = pos[1] - box->col0[1];
-    a2 = pos[2] - box->col0[2];
-    a3 = pos[3] - box->col0[3];
+    a1 = p1 - box->col0[1];
+    a2 = p2 - box->col0[2];
+    a3 = p3 - box->col0[3];
+    a0 = p0 - box->col0[0];
     if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
-        a0 = box->col1[0] - (pos[0] + (1 << level));
-        a1 = box->col1[1] - (pos[1] + (1 << level));
-        a2 = box->col1[2] - (pos[2] + (1 << level));
-        a3 = box->col1[3] - (pos[3] + (1 << level));
+        a1 = box->col1[1] - (p1 + size);
+        a2 = box->col1[2] - (p2 + size);
+        a3 = box->col1[3] - (p3 + size);
+        a0 = box->col1[0] - (p0 + size);
         if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
             fn_8048D9C8(sum, sum, &node->leaf);
             return;
@@ -411,7 +440,6 @@ void fn_8048E47C(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox 
         }
     }
 }
-#pragma opt_lifetimes reset
 
 /* The best cut of a box along one axis: a binary search for the cut that leaves the least
  * variance in the two halves. */

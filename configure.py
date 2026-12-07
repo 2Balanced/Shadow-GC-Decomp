@@ -2283,7 +2283,7 @@ config.libs = [
             Object(NonMatching, "RenderWare/RpWorldGameCubeDisplayList.c", cflags=cflags_rw_132, mw_version="GC/1.3.2"),
             Object(Matching, "RenderWare/RpWorldGameCubeVertexFormat.c", cflags=cflags_rw_132, mw_version="GC/1.3.2"),
             Object(Matching, "RenderWare/Rt2dBrush.c", cflags=cflags_rw_132, mw_version="GC/1.3.2"),
-            Object(NonMatching, "RenderWare/Rt2dFont.c", cflags=cflags_rw_132_sdata, mw_version="GC/1.3.2"),
+            Object(Matching, "RenderWare/Rt2dFont.c", cflags=cflags_rw_132_sdata, mw_version="GC/1.3.2"),
             # Range r8 (wave 41), 0x8049EA2C..0x804A9BF8.  PowerPipe and Im3D files (RxHeap, RxRenderStateVector,
             # RxKeySort, RwIm3DGameCubePipes) build with cflags_rw_driver: C, -O4,p, no lmw/stmw, writable
             # strings (the Im3D node names sit in .data) and only functions declared inline are inlined (the
