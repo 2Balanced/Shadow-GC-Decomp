@@ -8,7 +8,7 @@
  *
  * NonMatching: 27 of 28 functions match. fn_8040BCD4 (the in-place inverse) has retail's 137
  * instructions in retail's order since wave 44 and differs only in float register numbers (87
- * rows). Its structure, which the earlier spellings missed (they either shared the middle
+ * rows until wave 55, 62 since wave 56: see the wave 56 note). Its structure, which the earlier spellings missed (they either shared the middle
  * cofactor's products with the determinant, as fn_8040BEF8 does, or reloaded every value after
  * the test):
  * - the determinant is read through the inline's pointer to const and the twelve results through
@@ -55,6 +55,28 @@
  * its inline with the results reading the locals, 140 instructions and 92 rows or more. */
 /* Wave 50 (S1): not an order residue: fn_8040BCD4 has retail's 137 instructions in retail's order
  * (fndiff); the 87 rows are float register numbers only (see above). */
+/* Wave 56 (agent G2, probes/Game_SonicteamMatrix_W56G2.py): the determinant block (the first 20
+ * instructions after the prologue) now has retail's registers, and the function is at 62 rows,
+ * all float register numbers in the block after the test. How:
+ * - row 0 is read through the results' alias c (DeterminantRow0(c, m)), so its three entries are
+ *   the optimizer's common subexpressions of the determinant and the results and are numbered
+ *   below the cofactor entries (W47's 90-row shape).
+ * - the optimizer numbers those common subexpressions by the statement that first REUSES them:
+ *   a later statement gives lower numbers, and inside one statement they are numbered left to
+ *   right (traced over 20 statement orders). Retail needs m00 > m01 > m02, but every result that
+ *   reads m00 reads m01 or m02 to its right. So r21 comes first and reads m01 through a second
+ *   alias d (m00 is then first reused there, alone), r22 second (m01 first reused there) and m02
+ *   later (with r21 reading m01 through c: 88 rows). Spelling r21 as (m01 * m20 - m00 * m21)
+ *   instead orders them too but gives an fmsubs where retail has fnmsubs.
+ * - the other ten statement orders and the declaration order of the twelve results come from a
+ *   search (1500 random orders and hill climbing on both; 62 is the floor found, 64 with the
+ *   declarations in address order).
+ * Left (colsim with retail's registers: 37 of 80 nodes wrong, no single change; greedy 7 changes
+ * leave 20): retail gives inv f28 and m03/m13/m23 f27/f26/f25 after three products take
+ * f31-f29, and short-lived results land in saved registers (r01 f29, r02 f31, r03 f27). Tried
+ * without gain: 1/det written in each result (66), the results as fields of a local Mtx34f or a
+ * float[12] (no change), m03/m13/m23 read through d in one statement (65-92), and a random search
+ * over aliases per element and statement (60, with nine aliases). */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720
@@ -204,37 +226,47 @@ UnkMatrixValues_805E0720 fn_8040BEF8(const Mtx34f *m) {
         inv * -(m00 * m11 * m23 + m01 * m13 * m20 + m03 * m10 * m21 - m03 * m11 * m20 - m01 * m10 * m23 - m00 * m13 * m21));
 }
 
+/* The determinant with row 0 read through its own pointer (name inferred): fn_8040BCD4 passes the
+ * alias it reads its results through (wave 56 note at the top of the file). */
+inline float DeterminantRow0(const Mtx34f *r, const Mtx34f *m) {
+    return M(r, 0, 0) * (M(m, 1, 1) * M(m, 2, 2) - M(m, 1, 2) * M(m, 2, 1)) + M(r, 0, 1) * (M(m, 1, 2) * M(m, 2, 0) - M(m, 1, 0) * M(m, 2, 2)) + M(r, 0, 2) * (M(m, 1, 0) * M(m, 2, 1) - M(m, 1, 1) * M(m, 2, 0));
+}
+
+/* NonMatching (62 rows, float registers after the test). The declaration order, the statement
+ * order and the second alias d (read once, for m01 in r21) number the optimizer's common
+ * subexpressions; see the wave 56 note at the top of the file. */
 void fn_8040BCD4(Mtx34f *m) {
-    float r00;
-    float r01;
-    float r02;
-    float r03;
-    float r10;
-    float r11;
-    float r12;
     float r13;
+    float r10;
+    float r22;
+    float r11;
+    float r03;
+    float r12;
+    float r01;
+    float r00;
     float r20;
     float r21;
-    float r22;
+    float r02;
     float r23;
-    float det = Determinant(m);
+    const Mtx34f *c = m;
+    const Mtx34f *d = m;
+    float det = DeterminantRow0(c, m);
     if (det == 0.0f) {
         return;
     }
-    const Mtx34f *c = m;
     float inv = 1.0f / det;
-    r00 = inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1));
-    r01 = inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1));
-    r02 = inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1));
-    r03 = inv * -(M(c, 0, 1) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 1) + M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * M(c, 2, 3) - M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 2));
-    r10 = inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0));
-    r11 = inv * (M(c, 0, 0) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 0));
-    r12 = inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0));
-    r13 = inv * (M(c, 0, 0) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 2));
-    r20 = inv * (M(c, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0));
-    r21 = inv * -(M(c, 0, 0) * M(c, 2, 1) - M(c, 0, 1) * M(c, 2, 0));
+    r21 = inv * -(M(c, 0, 0) * M(c, 2, 1) - M(d, 0, 1) * M(c, 2, 0));
     r22 = inv * (M(c, 0, 0) * M(c, 1, 1) - M(c, 0, 1) * M(c, 1, 0));
+    r10 = inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0));
+    r03 = inv * -(M(c, 0, 1) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 1) + M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * M(c, 2, 3) - M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 2));
+    r00 = inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1));
+    r02 = inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1));
+    r13 = inv * (M(c, 0, 0) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 2));
+    r12 = inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0));
+    r01 = inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1));
     r23 = inv * -(M(c, 0, 0) * M(c, 1, 1) * M(c, 2, 3) + M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 1) - M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 0) - M(c, 0, 1) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 1));
+    r20 = inv * (M(c, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0));
+    r11 = inv * (M(c, 0, 0) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 0));
     SetValues(m, r00, r01, r02, r03, r10, r11, r12, r13, r20, r21, r22, r23);
 }
 #undef m00

@@ -85,7 +85,18 @@
  * back-end temporaries (count-table address, level, the loop's load) numbered below the table
  * address, but the count read ahead of first, with or without the total, gives 24 rows
  * (probes/Game_DevilDoomCtrlUnitPsychoObject_W55G2.py).
- */
+ * Wave 56 (agent G2, tools/alloctrace.py, probes/Game_DevilDoomCtrlUnitPsychoObject_W56G2.py):
+ * retail's push order needs first2 (v46), then the table address (the back-end addi, v91), then
+ * first (v47): first must be numbered above the address, or the address between v46 and v47.
+ * The address in a named pointer (const s32 *, a u32 base, a struct field, read directly or through
+ * an inline) is always propagated away (6 rows, unchanged), and with opt_propagation,
+ * opt_dead_assignments, opt_lifetimes and opt_common_subs off around Tick it survives but changes
+ * the code (152-155 rows; 43 with propagation off alone). Assigned again at the loop's head
+ * (several definitions), the addi becomes back-end temporary v83, hoisted to block 6 (14 rows);
+ * `int type = lbl_8050D710[0]` at the loop's head is hoisted by the optimizer as declared local
+ * v40 (24 rows) and `first =` inside the loop gives 26. A degree change cannot reorder them
+ * either: first has 18 neighbours left at its pass-2 scan and would need 29. Treated as blocked by
+ * GC/2.7's numbering. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"

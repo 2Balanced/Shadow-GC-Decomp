@@ -231,6 +231,20 @@ static inline u8 ParseHex(const char *text) {
  * parameter, a char-reference parameter, non-const text, digits as an out parameter and
  * opt_pointer_analysis on/off do not change it. `switch (p[-1])` gives 97 rows (retail's
  * prologue order needs p formed before the switch load). */
+/* Wave 56 (agent G2, probes/Game_AdvStaffRollFont_W56G2.py): the hoist treats a load through a
+ * parameter pointer as killed only by a store through that pointer. A call in the loop leaves
+ * text[1] hoisted (236-237 rows), but the same byte read from a global array stays in the loop
+ * after a call (236) and is hoisted without one (121); read through a global pointer, the pointer
+ * and the byte are both hoisted (154). The store through text kept at the loop's top,
+ * `((char *)text)[1] = text[1];`, gives retail's loop body but 140 rows: it also stops the
+ * optimizer sharing the {0, 0} initialiser of digits (the copy at 8(r1)) between the three
+ * expansions, and the prologue order stays wrong. Pragmas not tried before (mwcceppc's option
+ * names): opt_pointer_analysis_mode addr/ansi/type (with opt_pointer_analysis on too),
+ * opt_strength_reduction_strict, ppc_unroll_speculative, opt_unroll_count 1: 98 rows; peephole
+ * off 112, scheduling off 117; opt_common_subs off or global_optimizer off for the whole file 173.
+ * A compiler build whose loop-invariant motion counts the indexed store digits[i] (or any store)
+ * as a possible write to *text would keep the load in the loop as retail does; treated as a
+ * compiler-version blocker. */
 // fn_803424B0: parse escape
 const char *UnkFont_803424B0::fn_803424B0(const char *text) {
     const char *p = text + 1;
