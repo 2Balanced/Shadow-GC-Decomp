@@ -19,7 +19,14 @@
  * in the 0x280 block it is folded again.  Wave 52 (probes/CRI_mpv_vlc_w52c1*.py): block-scope
  * pointers per copy (const or not, with and without a base), a base made from work + 0x280 and a
  * typed u32 step are folded the same way; a base kept as a stored value (q = work + 0x280 stored
- * to lbl_805CA8F0) is not folded but then is that copy's address (10 rows). */
+ * to lbl_805CA8F0) is not folded but then is that copy's address (10 rows).
+ * Wave 53 (probes/CRI_mpv_vlc_w53c1*.py): the folding is value-based and happens before
+ * allocation at -O2 and up (alloctrace --ir shows the uses already on work): reassigning work
+ * (work += 0x300, work = p, work = 0 after p's definition, also under opt_lifetimes off), an inline
+ * that writes its parameter, static const offsets, optimization_level 2/3 and the optimizer
+ * pragmas together all fold.  Only a merge stops it: p = work + 0x300 followed by
+ * `if (work == NULL) p = NULL;` keeps p in r18 with retail's addi r18,r29,768 and p - 0x100 ...
+ * (10 rows), but the redundant test stays in the code. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);

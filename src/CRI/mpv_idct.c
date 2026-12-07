@@ -22,7 +22,15 @@
  * Wave 52 (probes/CRI_mpv_idct_w52c1*.py): with `hc + sC`, the saved values declared in retail's
  * register order (sC, sY, offC, offY, mc, funcC, funcY, hy, hc, the scratch locals first or last)
  * give 75 rows, the first-pass schedule of the offset and motion-vector arithmetic still differing;
- * block-scope source pointers per call do not help. */
+ * block-scope source pointers per call do not help.
+ * Wave 53 (probes/CRI_mpv_idct_w53c1a.py): that 75-row shape is now the source.  Retail adds the
+ * inner sums first ((cx >> 1) + (cy >> 1) * sC, then pos->offC + it); GC/2.7 reassociates the one
+ * expression into (mul + pos->offC) + (cx >> 1), and only a separate statement for the inner sum
+ * (offC = ...; offC = pos->offC + offC;) keeps retail's adds (register-blind rows 49 -> 36, but 86
+ * rows until the registers follow).  schedtrace: retail's late `lis r6,lbl_805CA940@ha` is an
+ * anti-dependence on the ref parameter's r6 in the post-allocation pass (the prologue block is
+ * rescheduled there); GC/2.7 gives that lis r8 and places it at cycle 1.  Shapesearch climbs from
+ * either shape stay at 74-76 rows. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -919,26 +927,33 @@ L_803DF38C:
  * routine of its half-pixel phase (lbl_805CA940 for chroma, lbl_805CA920 for luma; params[3]
  * selects the set and allows the half-pixel phases). */
 void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv) {
-    MpvMcArgs *mc = &h->sub078.mc;
-    s32 row = h->mbRow;
-    s32 sC = ref->strideC;
-    s32 col = h->mbCol;
-    s32 set = h->params[3];
-    s32 sY = ref->strideY;
-    void *(*tY)[2] = lbl_805CA920[set];
+    s32 row;
+    s32 col;
+    s32 set;
+    void *(*tY)[2];
     void *(*tC)[2];
     s32 x;
     s32 y;
     s32 cx;
     s32 cy;
-    void (*funcY)(MpvMcArgs *mc);
-    void (*funcC)(MpvMcArgs *mc);
-    s32 hy;
-    s32 hc;
+    u8 *src;
+    s32 sC;
+    s32 sY;
     s32 offC;
     s32 offY;
-    u8 *src;
+    MpvMcArgs *mc;
+    void (*funcC)(MpvMcArgs *mc);
+    void (*funcY)(MpvMcArgs *mc);
+    s32 hy;
+    s32 hc;
 
+    mc = &h->sub078.mc;
+    row = h->mbRow;
+    sC = ref->strideC;
+    col = h->mbCol;
+    set = h->params[3];
+    sY = ref->strideY;
+    tY = lbl_805CA920[set];
     pos->offC = (col << 3) + (row << 3) * sC;
     tC = lbl_805CA940[set];
     pos->offY = (col << 4) + (row << 4) * ref->strideY;
@@ -962,7 +977,7 @@ void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMoti
     mc->coef = coef + 0x20;
     src = ref->v + offC;
     mc->src = src;
-    mc->src2 = src + (sC + hc);
+    mc->src2 = src + (hc + sC);
     funcC(mc);
     mc->stride = sY;
     mc->coef = coef + 0x40;

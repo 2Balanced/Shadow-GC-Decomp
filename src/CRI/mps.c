@@ -30,7 +30,14 @@
  * its conditional branch turned into `b` after the blocks were laid out (a check after the
  * loop gives `cmpw; bge calls; li r3,..; b epilogue` in that place).  Checks of i or of an inline's
  * returned count against n, `n <= 0`, the stored count, `goto` over a dead return, and a long or
- * unsigned copy of n (which leaves `cmpw r31,r31; beq` unfolded) do not give retail's form. */
+ * unsigned copy of n (which leaves `cmpw r31,r31; beq` unfolded) do not give retail's form.
+ * Wave 53 (probes/CRI_mps_w53c1*.py): the same pair occurs in CRI/sfd_pts fn_803FBB88 as an
+ * if/else-if chain's final `else { return; }` whose test branch was threaded to the epilogue.
+ * Here `if (c) { mps_InitHn(...); } else { return; }` gives retail's whole tail (b; b; the separate
+ * li r3,0) as soon as c is a real test (mps_work != 0, &mps_work != 0), but the test then stays;
+ * every always-true c (1, n == n, unsigned >= 0, an inline's constant result) is folded before
+ * the blocks exist, and the loop written with the calls in its exit (for (;;) / while / goto)
+ * loses the unrolling. */
 #include "CRI/c3.h"
 
 typedef long long Sint64;
