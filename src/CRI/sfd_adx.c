@@ -16,7 +16,7 @@
  * and the SJ, fn_803ED928 frees them, fn_803EE504 is the per-frame server; fn_803EEA04 sets the
  * output volume from a 0..1000 scale (1000 = 0 dB).
  *
- * Status (wave 46, agent c5): NonMatching, 23/27 functions, .rodata in retail order (the table is
+ * Status (wave 46, agent c5; 26/27 since wave 54): NonMatching, 23/27 functions, .rodata in retail order (the table is
  * defined ahead of the zeroed record, which is declared extern at the top and defined at the end).
  * Levers found here: the header-frame info getter loads hn->frm and hn->work first (an inline
  * with both as locals); fn_803EEA04 needs '#pragma pool_data off' (retail reaches each constant
@@ -40,6 +40,17 @@
  * (`li r26,0; mr r25,r26; mr r24,r26`); left: hn, buf and the walking pointer's registers
  * (colsim: no single change; parameter orders of the inline change nothing).
  * probes/CRI_sfd_adx_W52C4*.py.
+ * Wave 54 (agent C4): fn_803EE504 and fn_803EE000 match. fn_803EE504: the SJ reader's chunk is read
+ * before the error test (retail loads it ahead of the branch); the handle needed one more
+ * neighbour, which st2's call result through an identity inline gives (`(st2 = SfdAdxR(...)) != 0`,
+ * which also keeps the store on st2's register); the status block is an inline of its own
+ * (SfdAdxStat, locals work, adxt, st2, tst, st) so that its values are coloured before the other
+ * expansions'. fn_803EE000: the header search writes its handle parameter (one more neighbour for
+ * buf, now a second-pass node) and steps the caller's cursor through a pointer. Left:
+ * fn_803EDD18 (11 rows): retail copies the SJ out of r3 with `mr. r4,r3`, so its SJ is a value of
+ * its own that interferes with r3; every shape here propagates r3 into the test and the store
+ * (store orders, identity and cast inlines, conversions through u32/s32/void *, scoped
+ * opt_propagation/opt_lifetimes pragmas: probes/CRI_sfd_adx_W54C4k..r.py).
  */
 #include <CRI/c6.h>
 
@@ -234,6 +245,12 @@ s32 lbl_805CA960;
 
 extern const u8 lbl_80518598[0x14];
 
+/* Identity: the call result it wraps is a kept copy, one more interference neighbour for the
+ * values live across it (fn_803EE504's handle, wave 54). */
+static inline s32 SfdAdxR(s32 r) {
+    return r;
+}
+
 static inline SfdAdxInfo *SfdAdxGetInfo(SfdAdxHn *hn) {
     SfdAdxFrm *frm = hn->frm;
     SfdAdxWork *work = hn->work;
@@ -414,12 +431,16 @@ static inline s32 SfdAdxSupply(SfdAdxHn *hn, s32 *len) {
     s32 n;
     s32 err;
     s32 ret;
+    u8 *data;
+    s32 l;
     err = fn_803EF8B8(hn, hn->x200c, &info);
+    data = info.c1.data;
+    l = info.c1.len;
     if (err != 0) {
         return err;
     }
-    *len = info.c1.len;
-    work->read(hn, info.c1.data, info.c1.len, &n);
+    *len = l;
+    work->read(hn, data, l, &n);
     ret = fn_803EF558(hn, hn->x200c, n);
     err = 0;
     if (ret != 0) {
@@ -432,29 +453,20 @@ static inline s32 SfdAdxSupply(SfdAdxHn *hn, s32 *len) {
     return err;
 }
 
-s32 fn_803EE504(SfdAdxHn *hn) {
-    s32 err;
-    s32 len;
-    s32 st;
-    void *tst;
-    s32 st2;
-    void *adxt;
+/* fn_803EE504's status block: the player state, its error code and the end tests.  An inline of its
+ * own so that its locals are numbered above the earlier expansions' (retail colours them first;
+ * declared in this order, wave 54). */
+static inline void SfdAdxStat(SfdAdxHn *hn, s32 len) {
     SfdAdxWork *work;
-    if (fn_803FC0D8(hn, 6) == 0) {
-        return 0;
-    }
-    if (fn_803EF280(hn, hn->x2010) == 1) {
-        return 0;
-    }
-    len = 0;
-    err = SfdAdxSupply(hn, &len);
-    SfdAdxCheckEnd(hn);
+    void *adxt;
+    s32 st2;
+    void *tst;
+    s32 st;
     work = hn->work;
     tst = hn->tst;
     adxt = work->adxt;
     st = fn_803C1EE8(adxt);
-    st2 = fn_803C132C(adxt);
-    if (st2 != 0) {
+    if ((st2 = SfdAdxR(fn_803C132C(adxt))) != 0) {
         lbl_805CA964 = st2;
     }
     if (fn_803FC0D8(hn, 0x1A) == 0) {
@@ -485,6 +497,21 @@ s32 fn_803EE504(SfdAdxHn *hn) {
             fn_803EF290(hn, hn->x2010, 1);
         }
     }
+}
+
+s32 fn_803EE504(SfdAdxHn *hn) {
+    s32 err;
+    s32 len;
+    if (fn_803FC0D8(hn, 6) == 0) {
+        return 0;
+    }
+    if (fn_803EF280(hn, hn->x2010) == 1) {
+        return 0;
+    }
+    len = 0;
+    err = SfdAdxSupply(hn, &len);
+    SfdAdxCheckEnd(hn);
+    SfdAdxStat(hn, len);
     SfdAdxSetInfo(hn);
     SfdAdxSetFreq(hn);
     SfdAdxPutTime(hn);
@@ -609,26 +636,30 @@ void fn_803EE174(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     hn->total += n;
 }
 
-static inline u8 *SfdAdxFindHdr(SfdAdxHn *hn, u8 *buf, s32 len) {
+/* Finds the ADX header: steps the start (*pp, the caller's cursor) by 2 over the first 0x24 bytes and
+ * walks 18-byte frames from it; *pp ends on the start whose frame decoded furthest.  The written
+ * handle parameter adds the neighbour that makes buf a second-pass node (r29 as retail); the cursor
+ * is the caller's local so that it is numbered below the expansion's locals (wave 54). */
+static inline void SfdAdxFindHdr(SfdAdxHn *hn, u8 *buf, s32 len, u8 **pp) {
     s32 pos2;
     u8 *q;
     u8 *end;
     u8 *bestp;
     u8 *best;
     s32 found;
-    u8 *p;
+    hn = (SfdAdxHn *)hn;
     found = 0;
     best = NULL;
     end = buf + len;
     bestp = NULL;
-    for (p = buf; p < buf + 0x24; p += 2) {
+    for (*pp = buf; *pp < buf + 0x24; *pp += 2) {
         found = 0;
-        for (q = p; q < end; q += 18) {
+        for (q = *pp; q < end; q += 18) {
             if ((s8)*q < 0) {
                 found = 1;
                 if (fn_803C0E10(q, 18, &pos2) != 0 && best < q) {
                     best = q;
-                    bestp = p;
+                    bestp = *pp;
                 }
                 break;
             }
@@ -640,18 +671,18 @@ static inline u8 *SfdAdxFindHdr(SfdAdxHn *hn, u8 *buf, s32 len) {
     if (found != 0) {
         if (bestp == NULL) {
             fn_803F1478(hn, 0xFF000C0A);
-            p = buf;
+            *pp = buf;
         } else {
-            p = bestp;
+            *pp = bestp;
         }
     }
-    return p;
 }
 
 void fn_803EE000(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     s32 n;
     s32 pos;
     SfdAdxWork *work;
+    u8 *p;
     *out = 0;
     work = hn->work;
     if (len < 0x120) {
@@ -662,7 +693,8 @@ void fn_803EE000(SfdAdxHn *hn, u8 *buf, s32 len, s32 *out) {
     } else if (fn_803F0924(hn) >= 108) {
         n = 0;
     } else {
-        n = SfdAdxFindHdr(hn, buf, len) - buf;
+        SfdAdxFindHdr(hn, buf, len, &p);
+        n = p - buf;
     }
     work->read = fn_803EE174;
     *out = n;

@@ -30,7 +30,11 @@
  * register, the index's + 0x20 added before an lwzx) through PtsStmF20, a nested inline that writes
  * its base parameter and indexes the slots as s32[17] rows; still 53 rows (99 of 102
  * instructions): hn + 0x3554 is still folded into its one use (cfg[1]), whatever the parameter's
- * type, write, index variable or increment (probes/CRI_sfd_pts_W53C4.py). */
+ * type, write, index variable or increment (probes/CRI_sfd_pts_W53C4.py).
+ * Wave 54 (agent C4): the fold happens before allocation even at optimization_level 1 and under
+ * every optimizer pragma pair; u32 arithmetic, volatile, `(b += 0x3554)` on a parameter and named
+ * locals all fold. Only a merge keeps the addi, and every merge tried costs a test
+ * (probes/CRI_sfd_pts_W54C4..f.py). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */
