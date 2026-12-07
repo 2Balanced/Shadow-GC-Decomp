@@ -33,7 +33,19 @@
  * copy of the descriptor (`mr r4,r7`, the data pointer and the link walk's start), makes the link
  * walk's copy after the first link size (`mr r24,r4`), copies each link size out of the switch
  * (`mr r27,r21`) and loads 1 for size 1 with li (ours reuses `equal`'s 1); then the registers.
- * A per-vertex inline needs `#pragma inline_max_size(4096)` to be expanded and changes nothing. */
+ * A per-vertex inline needs `#pragma inline_max_size(4096)` to be expanded and changes nothing.
+ * Wave 54 (R5): fn_80466194 has retail's 490 instructions in retail's order (see its comment);
+ * its registers are left, 98% (473 -> 169 differing rows). The jump tables' @N names were paired
+ * to ours (pair_symbols): .data 384/384, every section retail's size. The @N numbers are a budget
+ * of compiler temporaries (research-notes, wave 51): retail's run 17 behind ours at fn_80465ED4's
+ * tables, which is what RenumberIndices' definition costs (an unused copy of it adds 17; written in
+ * place, fn_80465CDC lands 1 off retail but loses its match), and 9 behind between the two
+ * functions' tables, exactly rwLinksEqual's definition: so retail had no such helpers. Every
+ * static inline definition costs at least 3. fn_80465ED4 is still the v50/v57 swap: colsim
+ * wants the map offset numbered after the size's inline result, or the size between loop 3's
+ * outer and inner strength-reduced values; the inner loop as an inline with an explicit
+ * offset (any parameter order) numbers it the same, and the size from a statement macro (a
+ * named local) is worse (16 -> 47 rows) (probes/RenderWare_RpGameCubeVertex_W54R5*.py). */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -136,34 +148,6 @@ static inline u32 rwElementSize(u32 type) {
     }
 }
 
-static inline s32 rwElementEqual(u32 type, const u8 *a, const u8 *b) {
-    switch (type) {
-    case 1: return *a == *b;
-    case 2: return *(const u16 *)a == *(const u16 *)b;
-    case 3: return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
-    case 4: return *(const u32 *)a == *(const u32 *)b;
-    case 6: return *(const u32 *)a == *(const u32 *)b;
-    case 7:
-        return *(const u32 *)a == *(const u32 *)b &&
-               *(const u32 *)(a + 4) == *(const u32 *)(b + 4);
-    case 8:
-        return *(const u32 *)a == *(const u32 *)b &&
-               *(const u32 *)(a + 4) == *(const u32 *)(b + 4) &&
-               *(const u32 *)(a + 8) == *(const u32 *)(b + 8);
-    case 9:
-        return *(const u32 *)a == *(const u32 *)b &&
-               *(const u32 *)(a + 4) == *(const u32 *)(b + 4) &&
-               *(const u32 *)(a + 8) == *(const u32 *)(b + 8) &&
-               *(const u32 *)(a + 12) == *(const u32 *)(b + 12);
-    case 10: return *(const u32 *)a == *(const u32 *)b;
-    default: return 0;
-    }
-}
-
-static inline u32 *rwAlloc(u32 size) {
-    return (u32 *)((void *(*)(u32, u32))*(u32 *)((u8 *)lbl_805F15B4 + 0x108))(size, 0x3050D);
-}
-
 /* Renumbers one index list after a weld. */
 /* `index` is the caller's (dead) row offset: retail numbers the remapped index as a later web of
  * a declared local, and narrows it at every use. */
@@ -241,25 +225,56 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
 }
 
 
-/* Whether every link stream of a descriptor (the signed stream indices at +8, ended by the first
- * negative one) holds equal elements at vertices i and j. */
-static inline s32 rwLinksEqual(u8 *descriptors, u8 *descriptor, u32 i, u32 j) {
-    s32 equal = 1;
-    s8 link = descriptor[8];
-    u32 linkSize = rwElementSize(*(u32 *)(descriptors + link * 0x18 + 4));
-    while (link >= 0) {
-        u8 *other = descriptors + link * 0x18;
-        u8 *data = *(u8 **)other;
-        if (!rwElementEqual(*(u32 *)(other + 4), data + i * linkSize, data + j * linkSize)) {
-            equal = 0;
-            break;
-        }
-        link = descriptor[9];
-        descriptor++;
-        linkSize = rwElementSize(*(u32 *)(descriptors + link * 0x18 + 4));
+/* The element size and the element compare written in place, as statements that assign a named
+ * local (fn_80466194; fn_80465ED4 and the link walk keep the inline rwElementSize): retail colours
+ * these values after the loop's strength-reduced pointers, as named locals, where an inline's
+ * result would be coloured ahead of them. The multi-word compares set 0 and then 1, as retail
+ * loads them. */
+#define RW_ELEMENT_SIZE(out, type)                                                              \
+    switch (type) {                                                                             \
+    case 1: out = 1; break;                                                                     \
+    case 2: out = 2; break;                                                                     \
+    case 3: out = 3; break;                                                                     \
+    case 4: out = 4; break;                                                                     \
+    case 6: out = 4; break;                                                                     \
+    case 7: out = 8; break;                                                                     \
+    case 8: out = 12; break;                                                                    \
+    case 9: out = 16; break;                                                                    \
+    case 10: out = 4; break;                                                                    \
+    default: out = 0; break;                                                                    \
     }
-    return equal;
-}
+
+#define RW_ELEMENT_EQUAL(out, type, a, b)                                                       \
+    switch (type) {                                                                             \
+    case 1: out = *(a) == *(b); break;                                                          \
+    case 2: out = *(const u16 *)(a) == *(const u16 *)(b); break;                                \
+    case 3:                                                                                     \
+        out = 0;                                                                                \
+        if ((a)[0] == (b)[0] && (a)[1] == (b)[1] && (a)[2] == (b)[2]) out = 1;                  \
+        break;                                                                                  \
+    case 4: out = *(const u32 *)(a) == *(const u32 *)(b); break;                                \
+    case 6: out = *(const u32 *)(a) == *(const u32 *)(b); break;                                \
+    case 7:                                                                                     \
+        out = 0;                                                                                \
+        if (*(const u32 *)(a) == *(const u32 *)(b) &&                                           \
+            *(const u32 *)((a) + 4) == *(const u32 *)((b) + 4)) out = 1;                        \
+        break;                                                                                  \
+    case 8:                                                                                     \
+        out = 0;                                                                                \
+        if (*(const u32 *)(a) == *(const u32 *)(b) &&                                           \
+            *(const u32 *)((a) + 4) == *(const u32 *)((b) + 4) &&                               \
+            *(const u32 *)((a) + 8) == *(const u32 *)((b) + 8)) out = 1;                        \
+        break;                                                                                  \
+    case 9:                                                                                     \
+        out = 0;                                                                                \
+        if (*(const u32 *)(a) == *(const u32 *)(b) &&                                           \
+            *(const u32 *)((a) + 4) == *(const u32 *)((b) + 4) &&                               \
+            *(const u32 *)((a) + 8) == *(const u32 *)((b) + 8) &&                               \
+            *(const u32 *)((a) + 12) == *(const u32 *)((b) + 12)) out = 1;                      \
+        break;                                                                                  \
+    case 10: out = *(const u32 *)(a) == *(const u32 *)(b); break;                               \
+    default: out = 0; break;                                                                    \
+    }
 
 /* descriptors is an array of 0x18-byte stream descriptors: +0x0 element data
  * pointer, +0x4 element type, +0x8 onward signed stream indices whose elements
@@ -267,11 +282,25 @@ static inline s32 rwLinksEqual(u8 *descriptors, u8 *descriptor, u32 i, u32 j) {
  * block is streams {pointer, count} pairs followed by streams * vertices
  * index words; every vertex starts unassigned (0xFFFFFFFF) and a vertex that
  * duplicates an earlier one stores that earlier vertex index and drops the
- * stream count. */
+ * stream count.
+ * Wave 54 (R5): retail's instructions in retail's order (registers left). The stream is reached
+ * by index (descriptors + i * 0x18: strength reduction makes it one pointer, r7) and `d` is a
+ * named copy of it per vertex (retail's `mr r4,r7`, kept because strength reduction runs after
+ * copy propagation): the data pointer and the link walk go through `d`, the type and the first
+ * link through the indexed form. The link walk is written in place (no helper: ours spent nine
+ * more @N temporaries than retail between the two functions' jump tables, exactly the helper's
+ * definition), with `walk` assigned after the first link size and the compared addresses named
+ * ahead of the compare; `#pragma opt_dead_assignments off` keeps the copies of each link size
+ * (retail's `mr r27,r21`). The allocation is RwMalloc itself (the result is then coloured r31).
+ * The candidate vertex is a later web of the dead `offset` (colsim: numbered after the
+ * strength-reduced values). Left (colsim greedy, 16 nodes after five steps): the result and
+ * the total want numbers below every block local, the link walk's addresses and its compare's
+ * temporaries other colours (probes/RenderWare_RpGameCubeVertex_W54R5L..U.py). */
+#pragma opt_dead_assignments off
 u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
     u32 total = streams * vertices;
     u32 headerBytes = streams << 3;
-    u32 *result = rwAlloc(headerBytes + total * 4);
+    u32 *result = (u32 *)RwMalloc(headerBytes + total * 4, 0x3050D);
     u32 offset;
     u32 i;
     if (result == NULL) return NULL;
@@ -285,32 +314,56 @@ u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
         result[i * 2 + 1] = vertices;
         offset += vertices * 4;
     }
-    {
-        u8 *descriptor = (u8 *)descriptors;
-        u32 *header = result;
-        for (i = 0; i < streams; i++) {
-            u32 size = rwElementSize(*(u32 *)(descriptor + 4));
-            u32 v;
-            for (v = 0; v < vertices; v++) {
-                u32 j;
-                if (((s32 *)header[0])[v] != -1) continue;
-                for (j = v; j < vertices; j++) {
-                    if (v == j) continue;
-                    if (!rwElementEqual(*(u32 *)(descriptor + 4), *(u8 **)descriptor + v * size,
-                                        *(u8 **)descriptor + j * size))
-                        continue;
-                    if (rwLinksEqual((u8 *)descriptors, descriptor, v, j)) {
-                        ((u32 *)header[0])[j] = v;
-                        header[1]--;
+    for (i = 0; i < streams; i++) {
+        u32 v;
+        u8 *d;
+        u32 size;
+        RW_ELEMENT_SIZE(size, *(u32 *)(((u8 *)descriptors + i * 0x18) + 4))
+        for (v = 0; v < vertices; v++) {
+            if (((s32 *)result[i * 2])[v] != -1) continue;
+            d = ((u8 *)descriptors + i * 0x18);
+            /* offset: the candidate vertex (the header offset is dead by now) */
+            for (offset = v; offset < vertices; offset++) {
+                if (v == offset) continue;
+                {
+                    u8 *b = *(u8 **)d + offset * size;
+                    u8 *a = *(u8 **)d + v * size;
+                    s32 same;
+                    RW_ELEMENT_EQUAL(same, *(u32 *)(((u8 *)descriptors + i * 0x18) + 4), a, b)
+                    if (!same) continue;
+                }
+                {
+                    s32 same2;
+                    s32 equal = 1;
+                    u8 *walk;
+                    s8 link = ((u8 *)descriptors + i * 0x18)[8];
+                    u32 linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
+                    walk = d;
+                    while (link >= 0) {
+                        u8 *other = (u8 *)descriptors + link * 0x18;
+                        u8 *data = *(u8 **)other;
+                        u8 *a = data + v * linkSize;
+                        u8 *b = data + offset * linkSize;
+                        RW_ELEMENT_EQUAL(same2, *(u32 *)(other + 4), a, b)
+                        if (!same2) {
+                            equal = 0;
+                            break;
+                        }
+                        link = walk[9];
+                        walk++;
+                        linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
+                    }
+                    if (equal) {
+                        ((u32 *)result[i * 2])[offset] = v;
+                        result[i * 2 + 1]--;
                     }
                 }
             }
-            descriptor += 0x18;
-            header += 2;
         }
     }
     return result;
 }
+#pragma opt_dead_assignments reset
 
 u32 fn_8046693C(u32 *format) {
     u32 base = format[1] & 1;
