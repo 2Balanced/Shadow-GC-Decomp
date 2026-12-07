@@ -61,7 +61,21 @@
  * counter by value, mesh offset and mesh-pointer offset explicit) has every instruction of retail
  * (458/458) and 44 rows (was 55); left are the colouring of 28 of 187 nodes and the scheduling of
  * fn_8046E594's arguments. autowant's greedy does not converge (14 wrong after 6 renumberings;
- * probes/RenderWare_RpGeometryGameCubeInstance_W53r2*.py, variant xi_om). */
+ * probes/RenderWare_RpGeometryGameCubeInstance_W53r2*.py, variant xi_om).
+ * Wave 54 (R2): every instruction and every volatile register of fn_8046B79C is now retail's
+ * (458/458 with saved registers masked: 0 rows). fn_8046E594's arguments: retail loads the mesh
+ * into r5, which needs the indices' addi after the add in the first scheduling pass; a block local
+ * for fn_8046ACBC's result (vertexSize) gives it (wave 54's tools/schedtrace.py trace of block 70:
+ * one more class-0 copy keeps the addi out of cycle 4). The format lookups' volatile registers:
+ * FillArrays and FillIndices read the texture-set count first and do not keep the format pointer.
+ * Left: 23 saved-register nodes. A colouring order that gives retail's registers exists for this
+ * graph (build/t/order.py-style search), and a free renumbering of the saved nodes reaches it, but
+ * none that keeps the parameters lowest, the declared locals together and the inline expansions
+ * in their order (anneal over declaration orders of the caller and of the three inlines, with up
+ * to four added coalesced neighbours: 13 wrong at best). Retail pushes owner/ownerRef in the
+ * second simplify pass, ahead of the locals, which our graph cannot do (their degree after the
+ * first pass is 35); the source structure differs somewhere above the mesh loop
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W54r2a-c.py). */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -212,14 +226,13 @@ RwGameCubeVtxDesc *fn_8046B554(RpGeometry *geom, RwGameCubeVtxArray *arrays) {
 /* The attribute arrays of an indexed instance: the merged arrays of fn_8046B110, one per
  * attribute the geometry has, in the order fn_8046B554 declares them. */
 static inline void FillArrays(RpGeometry *geom, RwGameCubeVtxArray *vtx, RwGameCubeArrays *arrays) {
-    RwGameCubeGeomFormat *format = RWGAMECUBEGEOMFORMAT(geom);
     u8 numTexCoords = geom->numTexCoordSets;
     u32 flags = geom->flags;
     u32 n;
     u32 i;
 
-    if (format == NULL) {
-        format = fn_80462E1C();
+    if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
+        fn_80462E1C();
     }
     n = 0;
     arrays->num[GX_VA_POS] = vtx[n].num;
@@ -246,14 +259,13 @@ static inline void FillArrays(RpGeometry *geom, RwGameCubeVtxArray *vtx, RwGameC
 
 /* The index arrays of one mesh of an indexed instance (one per attribute array). */
 static inline void FillIndices(RpGeometry *geom, u16 **idx, u16 **indices) {
-    RwGameCubeGeomFormat *format = RWGAMECUBEGEOMFORMAT(geom);
     u8 numTexCoords = geom->numTexCoordSets;
     u32 flags = geom->flags;
     u32 n;
     u32 i;
 
-    if (format == NULL) {
-        format = fn_80462E1C();
+    if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
+        fn_80462E1C();
     }
     n = 0;
     indices[GX_VA_POS] = idx[n];
@@ -310,8 +322,12 @@ static inline void IndexedMeshLists(RpGeometry *geom, RwGameCubeVtxDesc *desc, v
         *listSize = fn_8046B094(desc, *numLists, *numVertices);
         fn_8046B0E0((void **)*lists, k, *listSize, *data);
         FillIndices(geom, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
-        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, geom->flags & 1,
-                    fn_8046ACBC(desc), 1, primitive, NULL);
+        {
+            /* the vertex size in a local of its own: retail's argument scheduling */
+            u32 vertexSize = fn_8046ACBC(desc);
+            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, geom->flags & 1,
+                        vertexSize, 1, primitive, NULL);
+        }
         *data += *listSize;
         offset += sizeof(RpMesh);
         moff += sizeof(void *);

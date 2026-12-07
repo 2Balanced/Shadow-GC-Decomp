@@ -71,6 +71,15 @@
  * fn_8044D6E8 (44 rows: loop increment order, the flush size's multiply placement), fn_8044DE74
  * (33: id/flag pair, inlined fn_8044DD1C's locals), fn_8044F9E4 (42: volatile registers and
  * fn_8046E594's argument scheduling; probes/RenderWare_RpSkinGameCube_W53r2b-j.py).
+ * Wave 54 (R2): fn_8044F9E4 has every instruction of retail (665/665) and only volatile registers
+ * left (29 rows, was 42): the vertex size in a block local (fn_8046E594's arguments, as in
+ * RpGeometryGameCubeInstance.c), SkinFillIndices without a kept format pointer, the end sum
+ * written instData + headerSize + listsSize, SkinNumGeometryArrays' counter a caller local
+ * reached by pointer (retail's r6/r7) and the arrays in a block local for the first memcpy only
+ * (retail's lwzx). colsim on the rest: two orderings of temporaries each fix their part, the end
+ * sum numbered above the list address and each expansion's unrolled-loop remainder above its
+ * texture-set count; no spelling tried gives either (count as a local, a parameter, by pointer,
+ * none; probes/RenderWare_RpSkinGameCube_W54r2a-i.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -1427,14 +1436,13 @@ static inline void SkinFillArrays(R2Geometry *geometry, SkinVtxArray *vtx, SkinA
 /* The index arrays of one mesh of an indexed instance (one per attribute array), and the bone
  * slots as the matrix index when there are any. */
 static inline void SkinFillIndices(R2Geometry *geometry, u16 **idx, u16 **indices, u16 *slots) {
-    R2VertexDesc *format = VERTEX_DESC(geometry);
     u8 numTexCoords = geometry->numTexCoordSets;
     u32 n;
     u32 flags = geometry->flags;
     u32 i;
 
-    if (format == NULL) {
-        format = fn_80462E1C();
+    if (VERTEX_DESC(geometry) == NULL) {
+        fn_80462E1C();
     }
     if (slots != NULL) {
         indices[0] = slots;
@@ -1458,8 +1466,10 @@ static inline void SkinFillIndices(R2Geometry *geometry, u16 **idx, u16 **indice
     }
 }
 
-/* The number of the geometry's own arrays among the optimiser's (the skin's follow them). */
-static inline u32 SkinNumGeometryArrays(R2Geometry *geometry) {
+/* The number of the geometry's own arrays among the optimiser's (the skin's follow them). The
+ * texture-set counter is the caller's `j`, reached through a pointer (*j folds back): as the
+ * caller's local it takes retail's r6/r7 beside the unrolled loop's remainder (wave 54). */
+static inline u32 SkinNumGeometryArrays(R2Geometry *geometry, s32 *j) {
     u32 flags = geometry->flags;
     u32 n = 1;
 
@@ -1471,9 +1481,8 @@ static inline u32 SkinNumGeometryArrays(R2Geometry *geometry) {
     }
     if (flags & 0x84) {
         s32 count = geometry->numTexCoordSets;
-        s32 i;
 
-        for (i = 0; i < count; i++) {
+        for (*j = 0; *j < count; (*j)++) {
             n++;
         }
     }
@@ -1486,6 +1495,7 @@ static inline u32 SkinNumGeometryArrays(R2Geometry *geometry) {
  * vertices as their matrix index (fn_8044F740). The skin takes the optimised weights and
  * indices back, and the geometry the optimised vertex count. Returns the entry. */
 R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef) {
+    s32 j; /* SkinNumGeometryArrays' counter */
     SkinArrays arrays;
     void *vertexData;
     u32 i;
@@ -1567,7 +1577,7 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
     }
 
     lists = (R2DisplayList *)(instData + headerSize);
-    end = (u32)(instData + headerSize) + listsSize;
+    end = (u32)(instData + headerSize + listsSize);
     data = (u8 *)((end + 31) & ~31);
     skin = fn_8044CCAC(geometry);
     for (i = 0; i < geometry->mesh->numMeshes; i++) {
@@ -1588,13 +1598,17 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
             SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
         } else {
             slots = fn_8044F740(skin, *(u16 **)meshData[i],
-                                ((SkinVtxArray *)vertexData)[SkinNumGeometryArrays(geometry)].data,
+                                ((SkinVtxArray *)vertexData)[SkinNumGeometryArrays(geometry, &j)].data,
                                 ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, i);
             SkinFillIndices(geometry, (u16 **)meshData[i], indices, slots);
         }
-        fn_8046E594(desc, (u8 *)&lists[i], (u32 *)indices,
-                    ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, geometry->flags & 1,
-                    fn_8046ACBC(desc), 1, primitive, 0);
+        {
+            /* the vertex size in a local of its own: retail's argument scheduling (wave 54) */
+            void *vertexSize = fn_8046ACBC(desc);
+            fn_8046E594(desc, (u8 *)&lists[i], (u32 *)indices,
+                        ((R2Mesh *)(geometry->mesh + 1))[i].numIndices, geometry->flags & 1,
+                        vertexSize, 1, primitive, 0);
+        }
         if (slots != NULL) {
             lbl_805F15B4->memFree(slots);
         }
@@ -1603,9 +1617,12 @@ R2ResEntry *fn_8044F9E4(R2Geometry *geometry, void *owner, R2ResEntry **ownerRef
     fn_8046F208(desc, (u8 *)header, (u32 *)&arrays, (u32)data);
     fn_8046F6CC(desc, (u8 *)header, (u32 *)&arrays, 0, 0);
     if (skin->maxWeights > 1) {
-        n = SkinNumGeometryArrays(geometry);
-        memcpy(skin->packedIndices, ((SkinVtxArray *)vertexData)[n].data,
-               skin->maxWeights * ((SkinVtxArray *)vertexData)[n].num);
+        n = SkinNumGeometryArrays(geometry, &j);
+        {
+            /* the arrays in a local for the first copy only: retail reads its data with lwzx */
+            SkinVtxArray *a = (SkinVtxArray *)vertexData;
+            memcpy(skin->packedIndices, a[n].data, skin->maxWeights * a[n].num);
+        }
         memcpy(skin->packedWeights, ((SkinVtxArray *)vertexData)[n + 1].data,
                skin->maxWeights * ((SkinVtxArray *)vertexData)[n + 1].num);
     }

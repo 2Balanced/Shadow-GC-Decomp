@@ -36,6 +36,11 @@
  * left are colouring (50 of 182 nodes; retail gives world and sector r30/r31), FillWorldIndices'
  * unrolled-loop scheduling and fn_8046E594's arguments
  * (probes/RenderWare_RpWorldSectorGameCubeInstance_W53r2.py, variant l_om_vl).
+ * Wave 54 (R2): fn_8046CB94 takes its twin's wave 54 changes (the vertex size in a block local, the
+ * texture-set count read first and no format pointer kept in FillWorldArrays/FillWorldIndices):
+ * 173 -> 168 rows. The mesh+offset sum now lands in r5 as retail's, but retail places the clrlwi
+ * before the indices' addi; FillWorldIndices' unrolled loop and the saved registers are as before
+ * (probes/RenderWare_RpWorldSectorGameCubeInstance_W54r2a.py).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -187,14 +192,13 @@ RwGameCubeVtxDesc *fn_8046C94C(RpWorld *world, RwGameCubeVtxArray *arrays) {
 /* The attribute arrays of an indexed instance: the merged arrays of fn_8046C4D0, one per
  * attribute the geometry has, in the order fn_8046C94C declares them. */
 static inline void FillWorldArrays(RpWorld *world, RpWorldSector *sector, RwGameCubeVtxArray *vtx, RwGameCubeArrays *arrays) {
-    RwGameCubeGeomFormat *format = RWGAMECUBEWORLDFORMAT(world);
     u8 numTexCoords = world->numTexCoordSets;
     u32 flags = world->flags;
     u32 n;
     u32 i;
 
-    if (format == NULL) {
-        format = fn_80462E1C();
+    if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
+        fn_80462E1C();
     }
     n = 0;
     arrays->num[GX_VA_POS] = vtx[n].num;
@@ -221,14 +225,13 @@ static inline void FillWorldArrays(RpWorld *world, RpWorldSector *sector, RwGame
 
 /* The index arrays of one mesh of an indexed instance (one per attribute array). */
 static inline void FillWorldIndices(RpWorld *world, RpWorldSector *sector, u16 **idx, u16 **indices) {
-    RwGameCubeGeomFormat *format = RWGAMECUBEWORLDFORMAT(world);
     u8 numTexCoords = world->numTexCoordSets;
     u32 flags = world->flags;
     u32 n;
     u32 i;
 
-    if (format == NULL) {
-        format = fn_80462E1C();
+    if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
+        fn_80462E1C();
     }
     n = 0;
     indices[GX_VA_POS] = idx[n];
@@ -287,8 +290,12 @@ static inline void SectorMeshLists(RpWorld *world, RpWorldSector *sector, RwGame
         *listSize = fn_8046B094(desc, numLists, numVertices);
         fn_8046B0E0((void **)*lists, k, *listSize, *data);
         FillWorldIndices(world, sector, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
-        fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, world->flags & 1,
-                    fn_8046ACBC(desc), 1, primitive, &sector->unk6C);
+        {
+            /* the vertex size in a local of its own: retail's argument scheduling */
+            u32 vertexSize = fn_8046ACBC(desc);
+            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices,
+                        world->flags & 1, vertexSize, 1, primitive, &sector->unk6C);
+        }
         *data += *listSize;
         offset += sizeof(RpMesh);
         moff += sizeof(void *);
