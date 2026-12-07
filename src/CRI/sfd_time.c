@@ -32,7 +32,18 @@
  * below i) and the three stack words declared unit, t, st (retail's frame has st lowest). Left:
  * the default time source's address is built in r0 and copied into r12 where retail builds it in
  * r12 (casts, a conditional, a block local, void * and s32 spellings of the pointer leave it;
- * probes/CRI_sfd_time_W52C4.py). */
+ * probes/CRI_sfd_time_W52C4.py).
+ *
+ * Wave 53 (agent C5): the timecode converters are written through two rate-parameter inlines:
+ * TcConvK (the plain rates: m * 60 * r first, so the compiler adds it last) matches
+ * fn_803FCD90, fn_803FCD2C, fn_803FCCB4 and fn_803FCDF4; TcConvD (drop frame) brings
+ * fn_803FCC30/fn_803FCBAC/fn_803FCB28 from 28 to 15 rows (the half-frame term's register and the
+ * sum's association; full term-order and bracketing sweeps reach 12 at best).  fn_803FC0E8 (one
+ * return 0 after an if/else-if chain), fn_803FD830 (v assigned in an if/else-if chain) and
+ * fn_803FCA38 (an empty case 1, the two interrupt-guarded updates as inlines with their own state
+ * word) match.  fn_803FD578 is 2 rows (dividend and divisor chosen in the if, one divw), fn_803FD104
+ * 3 rows (no return at the end, the wrap as d + (wrap + 1); retail reloads time_last).
+ * probes/CRI_sfd_time_W53C5*.py. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -327,9 +338,13 @@ s32 fn_803FD830(SfdIvl *iv, s32 v) {
     s32 hi = iv->last + iv->max;
 
     if (v < lo) {
-        return lo;
+        v = lo;
+    } else if (v < hi) {
+        v = hi;
+    } else {
+        return 0x7FFFFFFF;
     }
-    return (v < hi) ? hi : 0x7FFFFFFF;
+    return v;
 }
 
 static inline s32 HnRunning(SfdHn *hn) {
@@ -403,6 +418,7 @@ static inline s32 HnTimeOver(SfdHn *hn) {
     SfdLib *lib;
     s32 lim;
     s32 d;
+    s32 u;
 
     if (fn_803FC0D8(hn, 6) == 0) {
         return 0;
@@ -413,10 +429,13 @@ static inline s32 HnTimeOver(SfdHn *hn) {
     }
     lib = &lbl_805CABA8;
     if (fn_803FC0D8(hn, 0x47) == 1) {
-        d = (hn->f_0FD8 - hn->f_1000) / lib->f_190[10];
+        d = hn->f_0FD8 - hn->f_1000;
+        u = lib->f_190[10];
     } else {
-        d = (hn->time_acc - hn->f_1000) / hn->time_unit;
+        d = hn->time_acc - hn->f_1000;
+        u = hn->time_unit;
     }
+    d /= u;
     if (d > lim) {
         return 1;
     }
@@ -548,7 +567,7 @@ s32 fn_803FD104(SfdHn *hn, s32 *t, s32 *unit) {
     if (run && hn->time_last != -5) {
         d = a - hn->time_last;
         if (d < 0) {
-            d = hn->time_wrap + d + 1;
+            d = d + (hn->time_wrap + 1);
         }
         hn->time_acc += d;
     }
@@ -556,7 +575,6 @@ s32 fn_803FD104(SfdHn *hn, s32 *t, s32 *unit) {
     hn->time_unit = b;
     *t = hn->time_acc;
     *unit = hn->time_unit;
-    return 0;
 }
 
 s32 fn_803FD0C0(SfdHn *hn, s32 *t, s32 *unit) {
@@ -630,47 +648,47 @@ void fn_803FCE40(s32 *sel, s32 *t, s32 *unit) {
     conv(rate, (SfdTc *)sel, t, unit);
 }
 
+static inline void TcConvK(s32 r, SfdTc *tc, s32 *t, s32 *unit) {
+    *t = tc->m * 60 * r + tc->h * 3600 * r + tc->s * r + (tc->f + tc->f_18) * 1000 + tc->half * 500;
+    *unit = r;
+}
+
 void fn_803FCDF4(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = rate * (tc->m * 60 + tc->h * 3600 + tc->s) + (tc->f + tc->f_18) * 1000 + tc->half * 500;
-    *unit = rate;
+    TcConvK(rate, tc, t, unit);
 }
 
 void fn_803FCD90(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = tc->m * 1440000 + (tc->h * 86400000 + tc->s * 24000 + (tc->f + tc->f_18) * 1000 +
-                            tc->half * 500);
-    *unit = 24000;
+    TcConvK(24000, tc, t, unit);
     *unit = rate;
 }
 
 void fn_803FCD2C(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = tc->m * 1800000 + (tc->h * 108000000 + tc->s * 30000 + (tc->f + tc->f_18) * 1000 +
-                            tc->half * 500);
-    *unit = 30000;
+    TcConvK(30000, tc, t, unit);
     *unit = rate;
 }
 
 void fn_803FCCB4(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = tc->m * 3600000 + (tc->h * 216000000 + tc->s * 60000 + (tc->f + tc->f_18) * 1000 +
-                            tc->half * 500);
-    *unit = 60000;
+    TcConvK(60000, tc, t, unit);
     *unit = rate;
 }
 
-void fn_803FCC30(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = (tc->f + (tc->h * 86292 + (tc->m * 1438 + tc->m / 10 * 2 + tc->s * 24) + tc->f_18)) * 1000 +
+static inline void TcConvD(s32 r, SfdTc *tc, s32 *t) {
+    *t = (tc->m * (60 * r - 2) + tc->f_18 + tc->h * (3600 * r - 108) + tc->m / 10 * 2 + tc->s * r + tc->f) * 1000 +
          tc->half * 500;
+}
+
+void fn_803FCC30(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
+    TcConvD(24, tc, t);
     *unit = rate;
 }
 
 void fn_803FCBAC(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = (tc->f + (tc->h * 107892 + (tc->m * 1798 + tc->m / 10 * 2 + tc->s * 30) + tc->f_18)) * 1000 +
-         tc->half * 500;
+    TcConvD(30, tc, t);
     *unit = rate;
 }
 
 void fn_803FCB28(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
-    *t = (tc->f + (tc->h * 215892 + (tc->m * 3598 + tc->m / 10 * 2 + tc->s * 60) + tc->f_18)) * 1000 +
-         tc->half * 500;
+    TcConvD(60, tc, t);
     *unit = rate;
 }
 
@@ -700,24 +718,37 @@ static inline void HnRate(SfdHn *hn, s32 *num, s32 *rate) {
     }
 }
 
+static inline void HnAddPlay(SfdHn *hn, s32 n) {
+    s32 st;
+
+    fn_803F1358(&st);
+    hn->f_0FD8 += n;
+    hn->f_0FFC += n;
+    fn_803F1338(&st);
+}
+
+static inline void HnAddTime(SfdHn *hn, s32 n) {
+    s32 st;
+
+    fn_803F1358(&st);
+    hn->time_acc += n;
+    fn_803F1338(&st);
+}
+
 void fn_803FCA38(SfdHn *hn, s32 kind) {
     s32 num;
     s32 rate;
     s32 n;
-    s32 st;
 
     switch (kind) {
+    case 1:
+        break;
     case 2:
         HnRate(hn, &num, &rate);
         n = fn_80402344(lbl_805CABA8.f_190[10], num, rate);
-        fn_803F1358(&st);
-        hn->f_0FD8 += n;
-        hn->f_0FFC += n;
-        fn_803F1338(&st);
+        HnAddPlay(hn, n);
         n = fn_80402344(hn->time_unit, num, rate);
-        fn_803F1358(&st);
-        hn->time_acc += n;
-        fn_803F1338(&st);
+        HnAddTime(hn, n);
         break;
     }
 }
@@ -986,12 +1017,11 @@ void fn_803FC178(SfdHn *hn, s32 n, s32 v) {
 s32 fn_803FC0E8(SfdHn *hn, s32 n, s32 *v) {
     if (hn == NULL) {
         *v = lbl_805CABA8.cond[n];
-        return 0;
-    }
-    if (fn_803F1378(hn) != 0) {
+    } else if (fn_803F1378(hn) != 0) {
         return fn_803F1478(NULL, 0xFF000113);
+    } else {
+        *v = hn->flag[n];
     }
-    *v = hn->flag[n];
     return 0;
 }
 

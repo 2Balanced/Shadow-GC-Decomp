@@ -22,6 +22,11 @@
  * fn_803EF4F4, fn_803EF3E4 and fn_803EF2C0. Open: fn_803EF03C (1 row: the high word read before
  * the branch), fn_803EF168 (1 row: retail copies the first zero into the second), fn_803EFD90
  * (retail unrolls the release loop with the io pointer kept), the SJ chunk readers (scheduling).
+ * Wave 53 (agent C5): fn_803EF168 (inline SfdSjSum, n2 declared ahead of n1 and copied from it)
+ * and fn_803EF068 (the getuuid tests as inline predicates compared != 0) match.  fn_803EF790 and
+ * fn_803EF558 are 133 -> 53 rows (bodies in SfdSjPutN/SfdSjGetN on the entry address form; retail
+ * keeps io in its own register), fn_803EF8B8/fn_803EFA14 28 -> 12 rows (c2 declared first, the
+ * counts copied field by field), fn_803EFBD8 4 rows.  probes/CRI_sfd_sj_W53C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -330,21 +335,23 @@ static inline s32 SfdSjEntIdx(void *hn) {
 }
 
 s32 fn_803EFBD8(SfdSjHn *hn, SfdSjCprm *cprm) {
-    s32 idx;
-    SfdTrnIo *io;
     s32 used;
+    SfdTrnIo *io;
+    SfdSjHn *h;
+    s32 idx;
     s32 lock[2];
     if (SfdSjCprmBad(cprm) != 0) {
         return fn_803F1478(hn, 0xFF000408);
     }
     idx = SfdSjEntIdx(hn);
     io = &hn->ent[idx].io;
-    if (hn->ent[idx].type != 4) {
+    h = (SfdSjHn *)((u8 *)hn + idx * sizeof(SfdTrnEnt));
+    if (h->ent[0].type != 4) {
         return fn_803F1478(hn, 0xFF000409);
     }
     used = (cprm->sj != NULL);
     fn_803F1358(lock);
-    hn->ent[idx].used = used;
+    h->ent[0].used = used;
     io->u.s.cprm = *cprm;
     io->u.s.lo = 0;
     io->u.s.hi = 0;
@@ -379,8 +386,8 @@ static inline void SfdSjGetAll(SfdSj *sj, s32 id, SfdChunk *c1, SfdChunk *c2) {
 s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdSj *sj;
-    SfdChunk c1;
     SfdChunk c2;
+    SfdChunk c1;
     out->c1.data = NULL;
     out->c1.len = 0;
     out->c2.data = NULL;
@@ -393,16 +400,18 @@ s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
         return 0;
     }
     SfdSjGetAll(sj, 0, &c1, &c2);
-    out->c1 = c1;
-    out->c2 = c2;
+    out->c1.data = c1.data;
+    out->c1.len = c1.len;
+    out->c2.data = c2.data;
+    out->c2.len = c2.len;
     return 0;
 }
 
 s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdSj *sj;
-    SfdChunk c1;
     SfdChunk c2;
+    SfdChunk c1;
     out->c1.data = NULL;
     out->c1.len = 0;
     out->c2.data = NULL;
@@ -415,14 +424,17 @@ s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
         return 0;
     }
     SfdSjGetAll(sj, 1, &c1, &c2);
-    out->c1 = c1;
-    out->c2 = c2;
+    out->c1.data = c1.data;
+    out->c1.len = c1.len;
+    out->c2.data = c2.data;
+    out->c2.len = c2.len;
     return 0;
 }
 
-s32 fn_803EF790(SfdSjHn *hn, s32 i, s32 n) {
+static inline s32 SfdSjPutN(SfdSjHn *hn, s32 i, s32 n) {
     s32 err = 0;
-    SfdTrnIo *io = &hn->ent[i].io;
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
+    SfdTrnIo *io = &h->ent[0].io;
     SfdSj *sj = io->u.s.cprm.sj;
     SfdChunk ck1;
     SfdChunk ck2;
@@ -430,7 +442,7 @@ s32 fn_803EF790(SfdSjHn *hn, s32 i, s32 n) {
     if (n == 0) {
         return err;
     }
-    if (hn->ent[i].used == 0 || sj == NULL) {
+    if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
     }
     sj->vt->getchunk(sj, 0, n, &ck2);
@@ -450,9 +462,14 @@ s32 fn_803EF790(SfdSjHn *hn, s32 i, s32 n) {
     return err;
 }
 
-s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
+s32 fn_803EF790(SfdSjHn *hn, s32 i, s32 n) {
+    return SfdSjPutN(hn, i, n);
+}
+
+static inline s32 SfdSjGetN(SfdSjHn *hn, s32 i, s32 n) {
     s32 err = 0;
-    SfdTrnIo *io = &hn->ent[i].io;
+    SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
+    SfdTrnIo *io = &h->ent[0].io;
     SfdSj *sj = io->u.s.cprm.sj;
     SfdChunk ck1;
     SfdChunk ck2;
@@ -462,7 +479,7 @@ s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
     if (n == 0) {
         return err;
     }
-    if (hn->ent[i].used == 0 || sj == NULL) {
+    if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
     }
     sj->vt->getchunk(sj, 1, n, &ck2);
@@ -489,6 +506,10 @@ s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
     }
     hn->x44 = 1;
     return err;
+}
+
+s32 fn_803EF558(SfdSjHn *hn, s32 i, s32 n) {
+    return SfdSjGetN(hn, i, n);
 }
 
 void fn_803EF4F4(SfdSjHn *hn, s32 i, s32 *a, s32 *b) {
@@ -583,13 +604,14 @@ s32 fn_803EF280(SfdSjHn *hn, s32 i) {
     return hn->ent[i].fb;
 }
 
-s32 fn_803EF168(SfdSjHn *hn, s32 i) {
+static inline s32 SfdSjSum(SfdSjHn *hn, s32 i) {
     SfdSj *sj = hn->ent[i].io.u.s.cprm.sj;
-    SfdChunk c2;
     SfdChunk c1;
-    s32 n1;
+    SfdChunk c2;
     s32 n2;
-    n2 = n1 = 0;
+    s32 n1;
+    n1 = 0;
+    n2 = n1;
     if (hn->ent[i].used != 0 && sj != NULL) {
         SfdSjGetAll(sj, 1, &c1, &c2);
         n1 = c1.len;
@@ -598,11 +620,23 @@ s32 fn_803EF168(SfdSjHn *hn, s32 i) {
     return n1 + n2;
 }
 
+s32 fn_803EF168(SfdSjHn *hn, s32 i) {
+    return SfdSjSum(hn, i);
+}
+
+static inline s32 SfdSjIsRbf(SfdSj *sj) {
+    return sj->vt->getuuid(sj) == lbl_805CA98C;
+}
+
+static inline s32 SfdSjIsMem(SfdSj *sj) {
+    return sj->vt->getuuid(sj) == lbl_805CA988;
+}
+
 void fn_803EF068(SfdSj *sj, s32 *a, s32 *b) {
-    if (sj->vt->getuuid(sj) == lbl_805CA98C) {
+    if (SfdSjIsRbf(sj) != 0) {
         *a = fn_803C9A7C(sj, 1, 1);
         *b = fn_803C9A7C(sj, 0, 1);
-    } else if (sj->vt->getuuid(sj) == lbl_805CA988) {
+    } else if (SfdSjIsMem(sj) != 0) {
         *a = fn_803C8E8C(sj);
         *b = *a - sj->vt->getnum(sj, 1);
     } else {

@@ -38,7 +38,10 @@
  * (with the peephole on the word is in r5 even for a volatile store) and adds the stwbrx rule.
  * (3) CodeWarrior optimises asm statements too: an `asm {}` block (register variables) is turned
  * into stwbrx, `asm volatile` keeps the chain but the store still becomes stwbrx, and naming r0/r6
- * in the block moves every other register of the function.  probes/CRI_sfh_info_C4a.py to C4i.py. */
+ * in the block moves every other register of the function.  probes/CRI_sfh_info_C4a.py to C4i.py.
+ * Wave 53 (agent C5): fn_80400810 matches with its own swap inline (SfhSwap16b, the high byte cast
+ * to u8) and an if in place of the conditional; fn_8040157C keeps SfhSwap16.
+ * probes/CRI_sfh_info_W53C5.py. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
@@ -48,6 +51,11 @@ static inline u32 SfhSwap32(u32 v) {
 
 static inline s16 SfhSwap16(s32 v) {
     return (s16)(u16)(((v << 8) & 0xFF00) | ((v >> 8) & 0xFF));
+}
+
+/* The same swap with the high byte cast to u8 (fn_80400810 keeps its srawi/clrlwi pair). */
+static inline s16 SfhSwap16b(s32 v) {
+    return (s16)(u16)(((v << 8) & 0xFF00) | (u8)(v >> 8));
 }
 
 s32 fn_804016A8(SfhInfo *sh, s32 *out) {
@@ -287,8 +295,11 @@ s32 fn_80400810(SfhInfo *sh, u8 id, s32 *out) {
     if (SfhKind(id) != 0xE0) {
         return 0;
     }
-    v = SfhSwap16(e->u.v.f_1A);
-    *out = (v == 0xFFFF) ? 0 : v;
+    v = SfhSwap16b(e->u.v.f_1A);
+    if (v == 0xFFFF) {
+        v = 0;
+    }
+    *out = v;
     return 1;
 }
 

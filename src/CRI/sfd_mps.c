@@ -35,6 +35,14 @@
  * function of its own, SfdMpsSetInfo, with w read there as hn->work: colsim wanted the work
  * pointer numbered above info's getter result, which the inline's own locals give
  * (probes/CRI_sfd_mps_W52C4.py, i3).
+ * Wave 53 (agent C5): fn_803F322C and fn_803F21C4 match.  fn_803F322C reads the input through
+ * three inlines (SfdMpsGetIn with an early return, SfdMpsReadAll on a void * handle, SfdMpsAddNum);
+ * fn_803F21C4 sends through one inline (SfdMpsSend) called on both paths.  fn_803F2BB8 is 197 ->
+ * 139 rows, register colouring only: inlines SfdMpsInEnd, SfdMpsSkipHdr, SfdMpsAtEnd,
+ * SfdMpsKeepHdr and SfdMpsAddSkip, and the 32-byte system information (SfdMpsSysInfo) that
+ * fn_803D4970 fills.  Open: fn_803F2BB8 (colsim wants mps three numbers higher, no single
+ * change gives it) and fn_803F2528 (1 row, the clrlwi before the 0xB8 compare).
+ * probes/CRI_sfd_mps_W53C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -184,6 +192,15 @@ typedef struct SfdMpsSys {
     s32 x0c;
 } SfdMpsSys;
 
+/* The demultiplexer's stream information (fn_803D4970, 32 bytes). */
+typedef struct SfdMpsSysInfo {
+    s32 x00;
+    s32 x04;
+    s32 x08;
+    s32 x0c;
+    s32 x10[4];
+} SfdMpsSysInfo;
+
 typedef struct SfdMpsPts {
     s64 pts;
     u8 *data;
@@ -228,7 +245,7 @@ void fn_803D47C4(void *mps, s32 a, s32 b);
 void fn_803D4818(void *mps, s32 a, s32 b);
 u32 fn_803D4874(u8 *buf);
 s32 fn_803D48F0(void *mps, SfdMpsPkt *pkt);
-void fn_803D4970(void *mps, SfdMpsSys *sys);
+void fn_803D4970(void *mps, SfdMpsSysInfo *sys);
 void fn_803D4A08(void *mps, SfdMpsStm *stm, s32 i);
 void fn_803D4AB4(void *mps, SfdMpsSys *sys);
 s32 fn_803D4B24(void *mps);
@@ -330,6 +347,23 @@ static inline void SfdMpsChkEnd(SfdMpsHn *hn, s32 *out) {
 }
 
 void fn_803F1CB0(SfdMpsHn *hn);
+static inline void SfdMpsAddSkip(SfdMpsHn *hn, SfdMpsWork *w, s32 *used, s32 *skip) {
+    s32 n;
+    *used = *skip;
+    n = *skip;
+    if (n > 0 && w->x158 >= 0) {
+        if (w->x158 >= hn->x028) {
+            w->x158 += n;
+        } else if (w->x158 + n > hn->x028) {
+            *skip = n - (hn->x028 - w->x158);
+            w->x158 = hn->x028 + *skip;
+        } else {
+            w->x158 += n;
+            *skip = 0;
+        }
+    }
+}
+
 s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest);
 s32 fn_803F2900(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *res);
 s32 fn_803F202C(SfdMpsHn *hn, s32 sj, u8 *buf, s32 len, s64 pts);
@@ -341,45 +375,37 @@ s32 fn_803F3408(SfdMpsHn *hn) {
     return fn_803F322C(hn);
 }
 
-s32 fn_803F322C(SfdMpsHn *hn) {
-    s32 err;
-    s32 tskip;
-    s32 tused;
-    s32 lim;
+static inline s32 SfdMpsGetIn(SfdMpsHn *hn, u8 **buf, s32 *len, s32 *rest) {
     SfdSjInfo si;
-    u8 *buf;
+    s32 e;
+    e = fn_803EF8B8(hn, hn->sjin, &si);
+    if (e != 0) {
+        return e;
+    }
+    *len = si.c1.len;
+    *rest = *len + si.c2.len;
+    *buf = si.c1.data;
+    return 0;
+}
+
+static inline s32 SfdMpsReadAll(void *obj, s32 *ptused, s32 *ptskip) {
     s32 len;
+    s32 err;
+    u8 *buf;
+    s32 tused;
     s32 rest;
+    s32 tskip;
+    s32 lim;
+    SfdMpsHn *hn = obj;
     s32 used;
     s32 skip;
-    s32 a;
-    s32 b;
     s32 e;
-    void *mps;
-    s32 fa;
-    s32 fv;
-    s32 fp;
-    fa = fn_803EF280(hn, hn->sja);
-    fv = fn_803EF280(hn, hn->sjv);
-    fp = fn_803EF280(hn, hn->sjp);
-    if ((fa & fv & fp) == 1) {
-        return 0;
-    }
-    mps = hn->work->mps;
-    fn_803D4818(mps, fn_803FC0D8(hn, 0x55), fn_803FC0D8(hn, 0x56));
     err = 0;
     tskip = 0;
     tused = 0;
     lim = 0x7FFFFFFF;
     while (tused < lim) {
-        e = fn_803EF8B8(hn, hn->sjin, &si);
-        if (e == 0) {
-            len = si.c1.len;
-            e = 0;
-            rest = len + si.c2.len;
-            buf = si.c1.data;
-        }
-        err = e;
+        err = SfdMpsGetIn(hn, &buf, &len, &rest);
         if (err != 0) {
             break;
         }
@@ -401,19 +427,53 @@ s32 fn_803F322C(SfdMpsHn *hn) {
         tskip += skip;
         tused += used;
     }
+    *ptused = tused;
+    *ptskip = tskip;
+    return err;
+}
+
+static inline void SfdMpsAddNum(SfdMpsHn *hn, s32 tused, s32 tskip) {
+    s32 a;
+    s32 b;
     if (hn->ent[0].sj != NULL) {
         fn_803EF068(hn->ent[0].sj, &a, &b);
         hn->x988 = fn_803EF03C(hn->x988, a);
         hn->x990 += tused;
         hn->x998 += tskip;
     }
+}
+
+s32 fn_803F322C(SfdMpsHn *hn) {
+    s32 err;
+    s32 tskip;
+    s32 tused;
+    void *mps;
+    s32 fa;
+    s32 fv;
+    s32 fp;
+    fa = fn_803EF280(hn, hn->sja);
+    fv = fn_803EF280(hn, hn->sjv);
+    fp = fn_803EF280(hn, hn->sjp);
+    if ((fa & fv & fp) == 1) {
+        return 0;
+    }
+    mps = hn->work->mps;
+    fn_803D4818(mps, fn_803FC0D8(hn, 0x55), fn_803FC0D8(hn, 0x56));
+    err = SfdMpsReadAll(hn, &tused, &tskip);
+    SfdMpsAddNum(hn, tused, tskip);
     if (hn->x048 == 2) {
         fn_803F1CB0(hn);
     }
     return err;
 }
 
-static inline s32 SfdMpsIsEnd(SfdMpsHn *hn, u32 code) {
+static inline s32 SfdMpsInEnd(SfdMpsHn *hn) {
+    s32 end;
+    SfdMpsChkEnd(hn, &end);
+    return end;
+}
+
+static inline s32 SfdMpsIsEnd(SfdMpsHn *hn, s32 code) {
     if (code != 0x80000) {
         return 0;
     }
@@ -423,25 +483,36 @@ static inline s32 SfdMpsIsEnd(SfdMpsHn *hn, u32 code) {
     return 1;
 }
 
-static inline s32 SfdMpsCanRead(SfdMpsHn *hn, u32 code, s32 len, s32 rest) {
-    s32 end;
+static inline s32 SfdMpsCanRead(SfdMpsHn *hn, s32 code, s32 len, s32 rest) {
     if (SfdMpsIsEnd(hn, code) != 0) {
         SfdMpsSetAll(hn);
         return 0;
     }
-    if (rest < 4) {
-        SfdMpsChkEnd(hn, &end);
-        if (end != 0) {
-            return 0;
-        }
+    if (rest < 4 && SfdMpsInEnd(hn) != 0) {
+        return 0;
     }
     if (len < 0x40) {
         if (code == 0x10000 || code == 0x40000) {
             SfdMpsChkEnd(hn, NULL);
             return 0;
         }
+        return 1;
     }
     return 1;
+}
+
+static inline void SfdMpsSkipHdr(SfdMpsHn *hn, s32 len, s32 *hlen, s32 *used, s32 *skip) {
+    s32 end;
+    SfdMpsChkEnd(hn, &end);
+    if (end == 0 && len > hn->x028) {
+        if (*hlen > 0) {
+            *used = *hlen;
+            *skip = *hlen;
+        } else {
+            *used = 1;
+            *skip = 1;
+        }
+    }
 }
 
 static inline s32 SfdMpsAllZero(u8 *p, s32 n) {
@@ -454,35 +525,56 @@ static inline s32 SfdMpsAllZero(u8 *p, s32 n) {
     return 1;
 }
 
-static inline s32 SfdMpsAtEnd(SfdMpsEnt *ent, u8 *p) {
-    if (ent->x10 == 0 && (ent->x20 != 0 || ent->x24 != 0)) {
+static inline s32 SfdMpsAtEnd(SfdMpsHn *hn, u8 *p) {
+    SfdMpsHn *e = (SfdMpsHn *)((u8 *)hn + hn->sjin * sizeof(SfdMpsEnt));
+    if (e->ent[0].x10 == 0 && (e->ent[0].x20 != 0 || e->ent[0].x24 != 0)) {
         return 0;
     }
-    if (p == ent->buf + ent->size) {
+    if (p == e->ent[0].buf + e->ent[0].size) {
         return 1;
     }
     return 0;
 }
 
-s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) {
-    u32 code = 0;
-    s32 err = 0;
-    SfdMpsWork *w;
-    s32 sjin;
-    void *mps;
-    s32 hlen;
-    u32 flags;
-    SfdMpsSys sys;
+static inline void SfdMpsKeepHdr(SfdMpsHn *hn, void *mps, u8 *buf, s32 len) {
+    SfdMpsSysInfo sys;
     SfdMpsInfo *info;
     SfdMpsHdr *hdr;
     s32 n;
+    info = SfdMpsFrmInfo(hn);
+    if (info == NULL || info->valid != 0) {
+        return;
+    }
+    hdr = &info->hdr;
+    fn_803D4970(mps, &sys);
+    n = (len < 0xB0) ? len : 0xB0;
+    if (sys.x0c > 0) {
+        hdr->syslen = n;
+    } else if (sys.x08 > 0) {
+        hdr->psmlen = n;
+        hdr = (SfdMpsHdr *)hdr->psm;
+    } else {
+        return;
+    }
+    fn_803D35D4(hdr, buf, n);
+}
+
+
+s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) {
+    s32 code;
+    s32 err;
+    SfdMpsWork *w;
+    s32 sjin;
+    void *mps;
+    u32 flags;
+    s32 hlen;
+    s32 n;
     s32 cnt;
     u8 *p;
-    s32 end;
     s32 pused;
     s32 res;
-    *used = 0;
-    *skip = 0;
+    err = 0;
+    *skip = *used = code = 0;
     w = hn->work;
     sjin = hn->sjin;
     mps = w->mps;
@@ -511,32 +603,16 @@ s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) 
         err = fn_803F1478(hn, 0xFF000D03);
     }
     if (flags & 0x20000) {
-        info = SfdMpsFrmInfo(hn);
-        if (info != NULL && info->valid == 0) {
-            hdr = &info->hdr;
-            fn_803D4970(mps, &sys);
-            n = (len < 0xB0) ? len : 0xB0;
-            if (sys.x0c > 0) {
-                hdr->syslen = n;
-                fn_803D35D4(hdr->sys, buf, n);
-            } else if (sys.x08 > 0) {
-                hdr->psmlen = n;
-                fn_803D35D4(hdr->psm, buf, n);
-            }
-        }
+        SfdMpsKeepHdr(hn, mps, buf, len);
     }
     if (flags == 0x80000 && fn_803F0864(hn) != 0) {
         hn->work->x20++;
         *used = 4;
         w->x158 = 4;
-        return err;
-    }
-    if (flags == 0x80000 && fn_803F080C(hn) != 0) {
+    } else if (flags == 0x80000 && fn_803F080C(hn) != 0) {
         *used = 4;
         w->x158 = 4;
-        return err;
-    }
-    if (code == 0) {
+    } else if (code == 0) {
         *skip = 0;
         p = buf;
         if (len >= hn->x028 + 3 && SfdMpsAllZero(buf, hn->x028) != 0) {
@@ -548,47 +624,24 @@ s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) 
                     goto found;
                 }
             }
-            if (len > 0 && len < 4 && SfdMpsAtEnd(&hn->ent[hn->sjin], p + len) != 0) {
+            if (len > 0 && len < 4 && SfdMpsAtEnd(hn, p + len) != 0) {
                 cnt += len;
             }
             *skip = cnt;
         }
     found:
-        *used = *skip;
-        n = *skip;
-        if (n > 0 && w->x158 >= 0) {
-            if (w->x158 >= hn->x028) {
-                w->x158 += n;
-            } else if (w->x158 + n > hn->x028) {
-                *skip = n - (hn->x028 - w->x158);
-                w->x158 = hn->x028 + *skip;
-            } else {
-                w->x158 += n;
-                *skip = 0;
-            }
+        SfdMpsAddSkip(hn, w, used, skip);
+    } else if ((flags & 0x40000) == 0) {
+        SfdMpsSkipHdr(hn, len, &hlen, used, skip);
+    } else {
+        buf += hlen;
+        len -= hlen;
+        err = fn_803F2900(hn, buf, len, &pused, &res);
+        if (res == 1) {
+            *used = hlen + pused;
         }
-        return err;
+        w->x158 = -1;
     }
-    if ((flags & 0x40000) == 0) {
-        SfdMpsChkEnd(hn, &end);
-        if (end == 0 && len > hn->x028) {
-            if (hlen > 0) {
-                *used = hlen;
-                *skip = hlen;
-            } else {
-                *used = 1;
-                *skip = 1;
-            }
-        }
-        return err;
-    }
-    buf += hlen;
-    len -= hlen;
-    err = fn_803F2900(hn, buf, len, &pused, &res);
-    if (res == 1) {
-        *used = hlen + pused;
-    }
-    w->x158 = -1;
     return err;
 }
 
@@ -787,42 +840,21 @@ s32 fn_803F2528(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
     return fn_803F202C(hn, hn->sjv, buf, len, pts);
 }
 
-#pragma opt_common_subs off
-s32 fn_803F21C4(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
-    s32 out;
-    SfdMpsOut o1;
-    SfdMpsOut o2;
+static inline s32 SfdMpsSend(SfdMpsHn *hn, s32 a, u8 *buf, s32 len) {
+    SfdMpsOut o;
     SfdSj *sj;
     void (*fn1)(void *hn, s32 a);
     void (*fn2)(void *obj, s32 a);
     void *obj;
     s32 ok;
-    if (fn_803F11A4(hn, a, buf, len, &out) != 0) {
-        if (out != 0 && hn->sjp != 8) {
-            fn_803EFB70(hn, hn->sjp, 0, &o1);
-            sj = o1.sj;
-            fn1 = o1.fn1;
-            fn2 = o1.fn2;
-            obj = o1.obj;
-            if (sj != NULL && SfdMpsPut(sj, buf - 0x12, len + 0x12) == 1) {
-                if (fn1 != NULL) {
-                    fn1(hn, 0);
-                }
-                if (fn2 != NULL) {
-                    fn2(obj, 0);
-                }
-            }
-        }
-        return 1;
-    }
     if (hn->sjp == 8) {
         return 1;
     }
-    fn_803EFB70(hn, hn->sjp, a, &o2);
-    sj = o2.sj;
-    fn1 = o2.fn1;
-    fn2 = o2.fn2;
-    obj = o2.obj;
+    fn_803EFB70(hn, hn->sjp, a, &o);
+    sj = o.sj;
+    fn1 = o.fn1;
+    fn2 = o.fn2;
+    obj = o.obj;
     if (sj == NULL) {
         return 1;
     }
@@ -837,7 +869,19 @@ s32 fn_803F21C4(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
     }
     return ok;
 }
-#pragma opt_common_subs reset
+
+s32 fn_803F21C4(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
+    s32 out;
+    if (fn_803F11A4(hn, a, buf, len, &out) != 0) {
+        if (out != 0) {
+            buf -= 0x12;
+            len += 0x12;
+            SfdMpsSend(hn, 0, buf, len);
+        }
+        return 1;
+    }
+    return SfdMpsSend(hn, a, buf, len);
+}
 
 s32 fn_803F21BC(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
     return 1;
