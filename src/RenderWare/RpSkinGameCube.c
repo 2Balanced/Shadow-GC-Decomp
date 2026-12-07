@@ -96,9 +96,14 @@
  * that: the id and counter as block or function-scope locals in either order, the flag in a local,
  * the loop as an inline (which adds a copied zero), or the id passed to twin A
  * (probes/RenderWare_RpSkinGameCube_W56R6g-h.py, W56R6l-o.py, W56R6r-t.py).
- * The section size gaps (.rodata 24 vs 20, .sdata2 48 vs 44) are alignment padding only. A
- * temporary Matching flip plus a word diff of the DOL showed differences only inside the open
- * functions.
+ * Wave 57 (R6): fn_8044DE74 matches and the file links. colsim with two nodes moved instead of
+ * one: the id numbered above the counter and the matrix address (the inlined fn_8044DC4C's
+ * pointer) below the id. The used-bone loop computes the normals flag and the matrix address into
+ * block locals before the call, declared normals, id, i, matrix: the matrix address then is that
+ * local (numbered lowest), and the flag's load is created before the matrix's loads
+ * (probes/RenderWare_RpSkinGameCube_W57R6a.py).
+ * The section size gaps (.rodata 24 vs 20, .sdata2 48 vs 44) are alignment padding only: flipped
+ * to Matching, main.dol is OK.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r2.h"
@@ -849,12 +854,17 @@ R2Atomic *fn_8044DE74(R2Atomic *atomic, R2GxNodeData *node) {
     remaining = node->meshHeader->numMeshes;
     mesh = (R2Mesh *)(node->meshHeader + 1);
     if (skin->maxWeights == 1 && skin->split.numMeshes == 0) {
-        u32 i;
+        /* Unsplit skin: load every used bone's matrix once. The declaration order gives retail's
+         * registers (wave 57, see the top of the file). */
+        s32 normals;
         u32 id;
+        u32 i;
+        R2Matrix *matrix;
 
         for (i = 0, id = 0; i < skin->numUsedBones; i++) {
-            fn_8044DC4C((R2Matrix *)lbl_8056D708.matrixCache + skin->usedBones[i], id,
-                        (node->flags >> 4) & 1);
+            normals = (node->flags >> 4) & 1;
+            matrix = (R2Matrix *)lbl_8056D708.matrixCache + skin->usedBones[i];
+            fn_8044DC4C(matrix, id, normals);
             id += 3;
         }
     }
