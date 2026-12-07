@@ -7,8 +7,8 @@
  * meanings are inferred. Definitions are in reverse address order (deferred inlining emits
  * functions last-defined first).
  *
- * NonMatching: 4 of 6 functions match; fn_80024AC8 and fn_80025E2C differ in about 220 and 13 (wave 52)
- * rows (registers and scheduling throughout). Wave 43
+ * NonMatching: 5 of 6 functions match (wave 54: fn_80024AC8 matched; see the end of this comment);
+ * fn_80025E2C differs in 13 rows (three float registers). Wave 43
  * (probes/Game_UnkSphereTriangle_8002483C_W43scan.py): of the optimizer pragmas over the file only
  * common subexpressions off moves fn_80024AC8 (to 299 rows, with fn_80025E2C at 256); the others
  * leave both or make them worse.
@@ -47,7 +47,27 @@
  * nodes (autowant --cls 3: v54 a->z f31 for f27, v51 a->y f28 for f26, v40 f26 for f28; no single
  * renumbering and no greedy chain) do not move with the cross products as inline CrossTo helpers
  * (13 rows) or with lifetimes, loop invariants, pointer analysis, strength reduction or dead code
- * pragmas added to propagation off (13 to 22); a Vec3f-returning cross inline adds instructions. */
+ * pragmas added to propagation off (13 to 22); a Vec3f-returning cross inline adds instructions.
+ * Wave 54 (agent G4, probes/Game_UnkSphereTriangle_8002483C_W54G4*.py): fn_80024AC8 MATCHES. The
+ * common-subexpression pragma was wrong: with CSE on (the default) the shared loads of the region
+ * cases become CSE temporaries, numbered just above the declared locals, which gives retail's
+ * volatile registers; retail's recomputed 0.001f + radius is the first test written as
+ * `0.001f + (radius *= radius) < projection` (an expression that is not available afterwards).
+ * The other levers: s and t declared just before fn_80020F48 and the first result position as the
+ * by-value result of fn_8001EDFC (its temporary is created last, so it sits lowest in the frame,
+ * as retail's at 12); the plane loop's end position as a named PlaneIter (retail loads it.m_node
+ * first); the result node taken in its loop condition; &normal as &point + 1; dx, dy and dz
+ * computed after e1; the plane's point and normal as named locals assigned inside the first test
+ * (declared n.y, n.x, n.z, p.y, p.x, p.z: their colouring order; assigning them in statements of
+ * their own moves the loads ahead in the schedule); the two edge cases as the inline EdgeRegion
+ * (an expanded inline's locals are numbered above the CSE temporaries; w declared before f, in
+ * z, y, x order); SegmentDistanceSq's locals declared z, y, x (and before f); case 8's updates as
+ * dx, dy, dz then e2.
+ * fn_80025E2C (13 rows) is not register-only in the allocator's sense: on its traced graph no
+ * renumbering of v36-v69, alone or with v49/v51/v54's degree lowered, gives retail's three
+ * registers (searched with tools/colsim.py's colouring model, about 12000 variants), so retail's
+ * interference graph differs; a->y, a->z as named locals, the pragma pairs
+ * with and without propagation off, and the shapes in the W54G4 table give 13 rows or more. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>
@@ -116,11 +136,6 @@ struct UnkResultIter_8001EDFC {
     /* 0x0 */ CollisionResult *m_node;
 };
 
-/* Room for a position that fn_8001EDFC constructs. */
-struct UnkResultIterStorage_8001EDFC {
-    CollisionResult *m_node;
-};
-
 typedef UnkResultIter_8001EDFC ResultIter;
 
 extern "C" {
@@ -132,10 +147,11 @@ PlaneIter fn_80023ADC(PlaneIter *it, int);
 float fn_80024570(const Vec3f *a, const Vec3f *b);
 
 /* A list of results: its first and end result, a position's constructor (Game/
- * UnkCollisionQuery_80020D40.cpp) and it++ (Game/CollisionResult.cpp). */
+ * UnkCollisionQuery_80020D40.cpp; declared here as returning the position, which it builds in the
+ * caller's temporary) and it++ (Game/CollisionResult.cpp). */
 CollisionResult *fn_8001EE04(CollisionResultList *list);
 CollisionResult *fn_8001EDEC(CollisionResultList *list);
-ResultIter *fn_8001EDFC(ResultIter *it, CollisionResult *node);
+ResultIter fn_8001EDFC(CollisionResult *node);
 ResultIter fn_80027374(ResultIter *it, int);
 /* A contact's position and normal (Game/UnkCollisionQuery_80020D40.cpp, Game/CollisionResult.cpp). */
 const Vec3f *fn_8001E9BC(UnkColliHit_8002686C *hit);
@@ -184,6 +200,32 @@ inline float Abs(float x) {
 /* How far v lies above the plane through p with normal n (times the normal's length). */
 inline float Above(const Vec3f &v, const Vec3f &p, const Vec3f &n) {
     return n.x * (v.x - p.x) + n.y * (v.y - p.y) + n.z * (v.z - p.z);
+}
+
+/* Which part of the triangle near the edge from the corner p to the corner q (p and q relative
+ * to the first corner) the point d is nearest: the corner p, the edge between the far corners
+ * (8), or the edge itself (meaning inferred). */
+inline int EdgeRegion(const Vec3f &p, const Vec3f &q, float dx, float dy, float dz, int corner, int edge) {
+    float wz;
+    float wy;
+    float wx;
+    float fx = q.x - p.x;
+    float fy = q.y - p.y;
+    float fz = q.z - p.z;
+    if (p.x * fx + p.y * fy + p.z * fz > 0.0f) {
+        wx = dx - p.x;
+        wy = dy - p.y;
+        wz = dz - p.z;
+        if (p.x * wx + p.y * wy + p.z * wz < 0.0f) {
+            return corner;
+        } else if (fx * wx + fy * wy + fz * wz > 0.0f) {
+            return 8;
+        } else {
+            return edge;
+        }
+    } else {
+        return edge;
+    }
 }
 
 /* ---- The tests ---- */
@@ -348,15 +390,21 @@ inline float SegmentDistanceSq(float x, float y, float z, const Vec3f &segment) 
             return x * x + y * y + z * z;
         }
         if (t >= length) {
-            float dx = x - segment.x;
-            float dy = y - segment.y;
-            float dz = z - segment.z;
+            float dz;
+            float dy;
+            float dx;
+            dx = x - segment.x;
+            dy = y - segment.y;
+            dz = z - segment.z;
             return dx * dx + dy * dy + dz * dz;
         }
+        float dz;
+        float dy;
+        float dx;
         float f = t / length;
-        float dx = x - f * segment.x;
-        float dy = y - f * segment.y;
-        float dz = z - f * segment.z;
+        dx = x - f * segment.x;
+        dy = y - f * segment.y;
+        dz = z - f * segment.z;
         return dx * dx + dy * dy + dz * dz;
     }
     return x * x + y * y + z * z;
@@ -367,7 +415,6 @@ inline float SegmentDistanceSq(float x, float y, float z, const Vec3f &segment) 
  * A triangle that lies on one of the planes, or on the triangles or contacts of results, is
  * skipped; so is one the sphere moves away from (move) or, unless both sides count, one the
  * sphere is behind (meanings inferred). */
-#pragma opt_common_subs off
 extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, float *distance, s32 *type,
                             s32 *index, PlaneList *planes, CollisionResultList *results, const Vec3f *move,
                             bool contacts, bool bothSides, float radius) {
@@ -377,15 +424,13 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
     Vec3f out;
     Vec3f q;
     Vec3f nearest;
-    float s;
-    float t;
 
     e1.x = v[1]->x - v[0]->x;
+    e1.y = v[1]->y - v[0]->y;
+    e1.z = v[1]->z - v[0]->z;
     float dx = center->x - v[0]->x;
     float dy = center->y - v[0]->y;
-    e1.y = v[1]->y - v[0]->y;
     float dz = center->z - v[0]->z;
-    e1.z = v[1]->z - v[0]->z;
     e2.x = v[2]->x - v[0]->x;
     e2.y = v[2]->y - v[0]->y;
     e2.z = v[2]->z - v[0]->z;
@@ -396,40 +441,45 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
     if (planes != 0) {
         PlaneIter it;
         PlaneNode *plane;
-        for (it = fn_80023AF0(planes); (plane = it.m_node) != fn_80023AA0(planes).m_node; fn_80023ADC(&it, 0)) {
+        PlaneIter end;
+        for (it = fn_80023AF0(planes); (plane = it.m_node) != (end = fn_80023AA0(planes)).m_node; fn_80023ADC(&it, 0)) {
             if (!bothSides) {
-                if (plane->m_normal.x * (v[0]->x - plane->m_point.x) + plane->m_normal.y * (v[0]->y - plane->m_point.y) +
-                            plane->m_normal.z * (v[0]->z - plane->m_point.z) <
-                        0.0001f &&
-                    plane->m_normal.x * (v[1]->x - plane->m_point.x) + plane->m_normal.y * (v[1]->y - plane->m_point.y) +
-                            plane->m_normal.z * (v[1]->z - plane->m_point.z) <
-                        0.0001f &&
-                    plane->m_normal.x * (v[2]->x - plane->m_point.x) + plane->m_normal.y * (v[2]->y - plane->m_point.y) +
-                            plane->m_normal.z * (v[2]->z - plane->m_point.z) <
-                        0.0001f) {
+                float ny;
+                float nx;
+                float nz;
+                float py;
+                float px;
+                float pz;
+                if ((nx = plane->m_normal.x) * (v[0]->x - (px = plane->m_point.x)) + (ny = plane->m_normal.y) * (v[0]->y - (py = plane->m_point.y)) +
+                            (nz = plane->m_normal.z) * (v[0]->z - (pz = plane->m_point.z)) < 0.0001f &&
+                    nx * (v[1]->x - px) + ny * (v[1]->y - py) + nz * (v[1]->z - pz) < 0.0001f &&
+                    nx * (v[2]->x - px) + ny * (v[2]->y - py) + nz * (v[2]->z - pz) < 0.0001f) {
                     return false;
                 }
-            } else if (fn_8002483C(v[0], &normal, &plane->m_point, &plane->m_normal)) {
-                return false;
+            } else {
+                /* The normal is addressed from the point (it follows it in the node). */
+                const Vec3f *planePoint = &plane->m_point;
+                if (fn_8002483C(v[0], &normal, planePoint, planePoint + 1)) {
+                    return false;
+                }
             }
         }
     } else if (results != 0) {
         ResultIter it;
-        UnkResultIterStorage_8001EDFC first;
-        fn_8001EDFC(reinterpret_cast<ResultIter *>(&first), fn_8001EE04(results));
-        for (it = reinterpret_cast<ResultIter &>(first); it.m_node != fn_8001EDEC(results); fn_80027374(&it, 0)) {
-            RangeTriangle *shape = it.m_node->m_shape;
+        CollisionResult *node;
+        for (it = fn_8001EDFC(fn_8001EE04(results)); (node = it.m_node) != fn_8001EDEC(results); fn_80027374(&it, 0)) {
+            RangeTriangle *shape = node->m_shape;
             if (shape->m_priority == -1) {
                 if (!bothSides) {
-                    if (it.m_node->m_hit != 0) {
-                        const Vec3f *p = fn_8001E9BC(it.m_node->m_hit);
+                    if (node->m_hit != 0) {
+                        const Vec3f *p = fn_8001E9BC(node->m_hit);
                         if (Above(*v[0], *p, *shape->GetNormal()) < 0.0001f && Above(*v[1], *p, *shape->GetNormal()) < 0.0001f &&
                             Above(*v[2], *p, *shape->GetNormal()) < 0.0001f) {
                             return false;
                         }
                     }
                 } else {
-                    UnkColliHit_8002686C *hit = it.m_node->m_hit;
+                    UnkColliHit_8002686C *hit = node->m_hit;
                     if (hit != 0) {
                         const Vec3f *p = fn_8001E9BC(hit);
                         if (fn_8002483C(v[0], &normal, p, fn_800266D4(hit))) {
@@ -439,7 +489,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
                 }
             } else if (!bothSides) {
                 if (contacts) {
-                    UnkColliHit_8002686C *hit = it.m_node->m_hit;
+                    UnkColliHit_8002686C *hit = node->m_hit;
                     if (hit != 0) {
                         const Vec3f *p = fn_8001E9BC(hit);
                         const Vec3f *n = fn_800266D4(hit);
@@ -451,7 +501,7 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
                     }
                 }
             } else {
-                UnkColliHit_8002686C *hit = it.m_node->m_hit;
+                UnkColliHit_8002686C *hit = node->m_hit;
                 if (hit != 0) {
                     const Vec3f *p = fn_8001E9BC(hit);
                     const Vec3f *n = fn_800266D4(hit);
@@ -493,10 +543,11 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         q.z = dz;
         projection = pz;
     }
-    radius *= radius;
-    if (0.001f + radius < projection) {
+    if (0.001f + (radius *= radius) < projection) {
         return false;
     }
+    float s;
+    float t;
     fn_80020F48(&e1, &e2, &q, &normal, &s, &t);
 
     int region;
@@ -514,45 +565,13 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
                 region = 0x10;
             }
         } else if (s + t > 1.0f) {
-            float fx = e1.x - e2.x;
-            float fy = e1.y - e2.y;
-            float fz = e1.z - e2.z;
-            if (e2.x * fx + e2.y * fy + e2.z * fz > 0.0f) {
-                float wx = dx - e2.x;
-                float wy = dy - e2.y;
-                float wz = dz - e2.z;
-                if (e2.x * wx + e2.y * wy + e2.z * wz < 0.0f) {
-                    region = 4;
-                } else if (fx * wx + fy * wy + fz * wz > 0.0f) {
-                    region = 8;
-                } else {
-                    region = 0x40;
-                }
-            } else {
-                region = 0x40;
-            }
+            region = EdgeRegion(e2, e1, dx, dy, dz, 4, 0x40);
         } else {
             region = 4;
         }
     } else if (t < 0.0f) {
         if (s + t > 1.0f) {
-            float fx = e2.x - e1.x;
-            float fy = e2.y - e1.y;
-            float fz = e2.z - e1.z;
-            if (e1.x * fx + e1.y * fy + e1.z * fz > 0.0f) {
-                float wx = dx - e1.x;
-                float wy = dy - e1.y;
-                float wz = dz - e1.z;
-                if (e1.x * wx + e1.y * wy + e1.z * wz < 0.0f) {
-                    region = 2;
-                } else if (fx * wx + fy * wy + fz * wz > 0.0f) {
-                    region = 8;
-                } else {
-                    region = 0x20;
-                }
-            } else {
-                region = 0x20;
-            }
+            region = EdgeRegion(e1, e2, dx, dy, dz, 2, 0x20);
         } else {
             region = 2;
         }
@@ -663,11 +682,11 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
         break;
     }
     case 8: {
-        dy -= e1.y;
-        e2.y -= e1.y;
         dx -= e1.x;
-        e2.x -= e1.x;
+        dy -= e1.y;
         dz -= e1.z;
+        e2.x -= e1.x;
+        e2.y -= e1.y;
         e2.z -= e1.z;
         if (0.001f + radius < SegmentDistanceSq(dx, dy, dz, e2)) {
             return false;
@@ -698,7 +717,6 @@ extern "C" bool fn_80024AC8(const Vec3f *center, const Vec3f **v, Vec3f *point, 
     }
     return true;
 }
-#pragma opt_common_subs reset
 
 /* Where the lines a + s * b and t * d meet (an out-of-line call of fn_80020F48). */
 extern "C" void fn_80024AA8(const Vec3f *a, const Vec3f *b, const Vec3f *c, const Vec3f *d, float *s, float *t) {
