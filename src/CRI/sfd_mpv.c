@@ -88,6 +88,18 @@
  * and retail's d < 0 check sits on the else path only (moving it there alone is worse). The
  * split searches step the cursor in the for's increment (p++, i++): fn_803F7368 26 -> 23.
  * Probes: probes/CRI_sfd_mpv_w54c2*.py.
+ * Wave 55 (still 44 of 55): fn_803F6DB8 22 -> 10 with mpv a caller local loaded before the call
+ * and passed to SfdMpvSkipDec (left: SkipDec's w/sj swap, mpv r29 where retail shares r25 with
+ * res/err). fn_803F42F4 33 -> 16: the c1+c2 sum and the -3 as two statements, the closing check
+ * on its own counter k with index addressing (no q pointer), lim = n2 + n1 - 3, and the
+ * fn_803D7224 result in a u32 t before the and (retail's and. operand order). Left: n1/n2 swap,
+ * because a ternary-assigned local is numbered above the CSE temporaries in reverse textual
+ * order and retail wants n2 above n1 (a goto reordering proves it but breaks the layout), and a
+ * missing mr r31,r0 after the max. fn_803F7368 23 -> 16: case 4 searches into its own pos2.
+ * SFD_MPV_SPLIT computes lim = n2 + n1 - 3 (fn_803F770C 100 -> 97). fn_803F4084 (6) is blocked
+ * by the loop optimizer: buf += size becomes a new induction variable, so retail's in-place
+ * add r4,r4,r7 is never formed. fn_803F3B80 (2): with propagation off the four instructions
+ * appear but li r3,0 folds into the return block. Probes: probes/CRI_sfd_mpv_w55c2*.py.
  */
 #include <CRI/c6.h>
 
@@ -679,7 +691,7 @@ static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
     n2 = ((si).c2.len < 3) ? (si).c2.len : 3;                                                    \
     memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                            \
     memcpy(tmp + n1, (si).c2.data, n2);                                                          \
-    lim = n1 + n2 - 3;                                                                           \
+    lim = n2 + n1 - 3;                                                                           \
     p = tmp;                                                                                     \
     for (i = 0; i < lim; p++, i++) {                                                             \
         if ((t = fn_803D7224(p)) & (mask)) {                                                     \
@@ -1410,6 +1422,7 @@ s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
     u32 c;
     u32 t;
     u8 *pos;
+    u8 *pos2;
     s32 n1;
     s32 n2;
     s32 lim;
@@ -1454,8 +1467,8 @@ s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
         break;
     case 4:
         if (code & 0x48) {
-            SFD_MPV_FIND(*si, 4, tmp4, pos, c, t, n1, n2, lim, p, i, found4)
-            if (pos == NULL || pos == q) {
+            SFD_MPV_FIND(*si, 4, tmp4, pos2, c, t, n1, n2, lim, p, i, found4)
+            if (pos2 == NULL || pos2 == q) {
                 return 1;
             }
         }
@@ -1479,18 +1492,16 @@ static inline void SfdMpvGetData(SfdMpvHn *hn, SfdChunk *ck) {
     }
 }
 
-static inline s32 SfdMpvSkipDec(SfdMpvHn *hn, SfdSj *sj) {
+static inline s32 SfdMpvSkipDec(SfdMpvHn *hn, SfdSj *sj, void *mpv) {
     SfdMpvTc *src;
     SfdMpvTc *dst;
     SfdMpvWork *w;
-    void *mpv;
     s32 used;
     s32 res;
     s32 err;
     { SfdMpvTc *p = &hn->tm.tcC0; src = p++; }
     { SfdMpvTc *p = &hn->tm.tcEC; dst = p++; }
     w = hn->work;
-    mpv = w->mpv;
     if (src->x24 < hn->tm.tc118.x24) {
         *dst = *src;
     }
@@ -1552,6 +1563,7 @@ static inline void SfdMpvSetEnd(SfdMpvHn *hn, s32 sj) {
 s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
     s32 err;
     SfdSj *sj;
+    void *mpv;
     SfdSj *s;
     SfdMpvTc *tc;
     SfdMpvWork *w;
@@ -1634,7 +1646,8 @@ s32 fn_803F6DB8(SfdMpvHn *hn, s32 len, s32 code, s32 flag, s32 *more) {
     if (code & 2) {
         SfdMpvGetData(hn, &cd);
         if (fn_803F4D04(hn, &cd) != 0) {
-            err = SfdMpvSkipDec(hn, sj);
+            mpv = hn->work->mpv;
+            err = SfdMpvSkipDec(hn, sj, mpv);
             if (err == 0) {
                 *more = 1;
             }
@@ -2639,10 +2652,11 @@ static inline u8 *SfdMpvAt(SfdSjInfo *si, s32 i, u8 *p) {
 }
 
 s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
+    u32 t;
     s32 nz;
-    u8 *q;
     s32 skip;
     s32 i;
+    s32 k;
     u8 *p;
     s32 lim;
     s32 n2;
@@ -2666,10 +2680,11 @@ s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
         n2 = (si.c2.len < 3) ? si.c2.len : 3;
         memcpy(tmp, si.c1.data + si.c1.len - n1, n1);
         memcpy(tmp + n1, si.c2.data, n2);
-        lim = n1 + n2 - 3;
+        lim = n2 + n1 - 3;
         p = tmp;
         for (i = 0; i < lim; p++, i++) {
-            if (fn_803D7224(p) & mask) {
+            t = fn_803D7224(p);
+            if (t & mask) {
                 pos = si.c1.data + si.c1.len - n1 + i;
                 goto found;
             }
@@ -2683,7 +2698,8 @@ s32 fn_803F42F4(SfdMpvHn *hn, void *sj, u32 mask) {
     }
 found:
     if (pos == NULL) {
-        skip = si.c1.len + si.c2.len - 3;
+        skip = si.c1.len + si.c2.len;
+        skip = skip - 3;
         skip = (skip > 0) ? skip : 0;
     } else if (si.c1.data <= pos && pos < si.c1.data + si.c1.len) {
         skip = pos - si.c1.data;
@@ -2694,9 +2710,8 @@ found:
     }
     fn_803EF558(hn, hn->x1FC8, skip);
     nz = 0;
-    q = si.c1.data;
-    for (i = 0; i < ((skip < 3) ? skip : 3); i++, q++) {
-        if (*(s8 *)SfdMpvAt(&si, i, q) != 0) {
+    for (k = 0; k < ((skip < 3) ? skip : 3); k++) {
+        if (*(s8 *)SfdMpvAt(&si, k, si.c1.data + k) != 0) {
             nz = 1;
             break;
         }
