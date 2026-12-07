@@ -5,9 +5,12 @@
  * message (0x8051BC08, padded to 8 bytes) and its .data the volume, pan and envelope tables. The
  * pool after it (0x805FAF28) repeats 0.0f, 1.0f and 5.0f: Game/gcaxSndPlayer.c starts there.
  * C with the game's flags: definitions in reverse address order.
- * Function and member names are inferred from behavior. NonMatching: fn_8043C89C and fn_8043CA7C
- * (register residues, see below and at fn_8043CA7C); fn_8043C9D0 matches since wave 42 (see there),
- * fn_8043C2A4 since wave 51 (see there). Wave 42: fn_8043C89C with
+ * Function and member names are inferred from behavior. NonMatching: fn_8043C89C (register
+ * residue, see there); fn_8043CA7C matches since wave 56, fn_8043C9D0 since wave 42 and
+ * fn_8043C2A4 since wave 51 (see each). Flipped to Matching (wave 56, agent G3), main.dol differs
+ * from retail only inside fn_8043C89C (17 word ranges, registers): the 4 bytes .rodata lacks
+ * (0x8051BC3C) are the link's padding, so the unit links once fn_8043C89C matches.
+ * Wave 42: fn_8043C89C with
  * copy propagation off and its locals declared at the top in orders after retail's saved
  * registers stays at 54 rows or more (probes/Game_gcaxSndVoice_W42b.py); fn_8043C2A4's volume
  * block with one variable for the intermediate values or under the pragma stays at 35
@@ -464,8 +467,20 @@ SIZE_ASSERT(GcaxSample, 0x50);
  * start; every order and association of the three terms, casts included, either keeps loop start
  * before offset or changes the sums, W55G3l). Note for autowant here: in case 0 the retail ADD has
  * its operands the other way round from some shapes, and autowant's majority vote then names the
- * wrong registers for the two doubled values; read the slwi rows. */
+ * wrong registers for the two doubled values; read the slwi rows.
+ * Wave 56 (agent G3, probes/Game_gcaxSndVoice_W56G3.py to W56G3f.py): matches. Case 0: `start =
+ * (offset << 1) + address * 2; start = loop start + start;` under opt_propagation and opt_lifetimes
+ * off (beside opt_common_subs) creates the loop-start load after the doubled address, as retail
+ * does. As one sum the front end puts the leaf operand first and re-associates it; `offset * 2 +
+ * address * 2` is factored into (offset + address) * 2 (the shift keeps two products); casts do
+ * nothing; with propagation on the single-use first start is substituted back. Case 25: the
+ * address, the globals pointer and the format as declared locals, in that order, the address read
+ * in a statement of its own and the loop start added in a second one: the loads are created
+ * address, offset, loop start, and the three locals, coloured after the temporaries in declaration
+ * order, take r6, r7 and r8 as in retail (the zero address is read through globals; W56G3f). */
 #pragma opt_common_subs off
+#pragma opt_propagation off
+#pragma opt_lifetimes off
 void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *table,
                  GcaxRegion *region, int key, u8 *first, int velocity) {
     u8 *r = (u8 *)region;
@@ -617,9 +632,13 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
 
     switch (((GcaxSample *)sample)->m_type) {
     case 0: {
-        u32 start = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_loopStart + lbl_805F1404->m_aramBanks[bank].m_address * 2;
-        u32 end = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_end + lbl_805F1404->m_aramBanks[bank].m_address * 2;
-        u32 current = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_current + lbl_805F1404->m_aramBanks[bank].m_address * 2;
+        u32 start;
+        u32 end;
+        u32 current;
+        start = (((GcaxSample *)sample)->m_offset << 1) + lbl_805F1404->m_aramBanks[bank].m_address * 2;
+        start = ((GcaxSample *)sample)->m_loopStart + start;
+        end = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_end + lbl_805F1404->m_aramBanks[bank].m_address * 2;
+        current = ((GcaxSample *)sample)->m_offset * 2 + ((GcaxSample *)sample)->m_current + lbl_805F1404->m_aramBanks[bank].m_address * 2;
         mix[0x1C] = ((GcaxSample *)sample)->m_format;
         mix[0x1D] = 0;
         mix[0x1E] = start >> 0x10;
@@ -674,12 +693,21 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
         break;
     }
     case 25: {
-        u16 format = ((GcaxSample *)sample)->m_format;
-        u32 start = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_loopStart + ((GcaxSample *)sample)->m_offset);
-        u32 end = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_end + ((GcaxSample *)sample)->m_offset);
-        u32 current = lbl_805F1404->m_aramBanks[bank].m_address + (((GcaxSample *)sample)->m_current + ((GcaxSample *)sample)->m_offset);
+        u32 addr;
+        GcaxGlobals *globals;
+        u16 format;
+        u32 start;
+        u32 end;
+        u32 current;
+        format = ((GcaxSample *)sample)->m_format;
+        globals = lbl_805F1404;
+        addr = globals->m_aramBanks[bank].m_address;
+        start = ((GcaxSample *)sample)->m_offset + addr;
+        start = ((GcaxSample *)sample)->m_loopStart + start;
+        end = addr + (((GcaxSample *)sample)->m_end + ((GcaxSample *)sample)->m_offset);
+        current = addr + (((GcaxSample *)sample)->m_current + ((GcaxSample *)sample)->m_offset);
         if (format == 0) {
-            start = lbl_805F1404->m_aramZero;
+            start = globals->m_aramZero;
         }
         mix[0x1C] = format;
         mix[0x1D] = 25;
@@ -700,6 +728,8 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     }
 }
 #pragma opt_common_subs reset
+#pragma opt_propagation reset
+#pragma opt_lifetimes reset
 
 /* Counts the regions of a program that cover the key. Matches since wave 42
  * (probes/Game_gcaxSndVoice_W42.py): with copy propagation off the program table's pointer is
@@ -749,7 +779,18 @@ int fn_8043C9D0(int bank, u32 program, int key) {
  * model only if regions has one neighbour fewer than the second group (and node one more), or
  * layers two fewer. No declaration order alone (annealed), no coalesced copy at any program point
  * (the live sets before and inside both loops, one or two at a time), and no cost change gives it;
- * the next/node/item spellings that keep retail's 77 instructions leave the graph as it is. */
+ * the next/node/item spellings that keep retail's 77 instructions leave the graph as it is.
+ * Wave 56 (agent G3, probes/Game_gcaxSndVoice_W56G3g..j.py; costs read with colsim): a value's
+ * cost is its plain reference count (layers, regions, list, data, the region count, first and the
+ * layer count 2 each), so when no value is under 29 neighbours the spill choice takes the
+ * highest-numbered of those; reaching retail's order that way still needs j, the region count and
+ * the region one neighbour above layer and the region offset, which share their live range. Tried
+ * and left: GCAX_REF_COUNT/GCAX_REF_OFFSET as inline functions at each of the seven uses (128
+ * combinations, none under the base 38 pprobe rows), the list step spelt eight ways (node set only
+ * when next is non-null gives node the two coalesced neighbours it lacks but moves `mr r17,r3`
+ * after the branch), the layers or regions pointer through a u8 * copy (37-38: the add is
+ * targeted into the copy, no neighbour is added) and &layers[i] / &regions[j] at each use
+ * (40-52). */
 #pragma opt_propagation off
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) {
     GcaxListNode *node;
