@@ -11,10 +11,10 @@
  * fn_8037F020 VISetNextFrameBuffer, fn_8037E354 VIConfigure, fn_8037EB5C VIConfigurePan
  * (AISetStreamVolLeft/Right and GXAbortFrame have their names in symbols.txt; until wave 54 this
  * file called them by their old placeholders, which no longer link). fn_80374690 is OSLoadFont and
- * fn_8037490C OSGetFontTexel. ScreenReport is not matched yet: its size, frame and instruction
- * sequence are right (the pixel offset needs its own local, n), but the register allocation still
- * differs: retail colours xfb with the other parameters (r26) and the line pointer late (r19), this
- * source gives the pointer r30 next to xpos and xfb r17. Measured without effect (wave 40, some
+ * fn_8037490C OSGetFontTexel. ScreenReport matches since wave 57 (last paragraph); before that its
+ * size, frame and instruction sequence were right (the pixel offset needs its own local, n), but
+ * the register allocation differed: retail colours xfb with the other parameters (r26) and the
+ * line pointer late (r19), the source of waves 40-56 gave the pointer r30 next to xpos and xfb r17. Measured without effect (wave 40, some
  * 200 compiled variants): the pointer declared at every position or in a block, void pointer,
  * byte pointer and u32 spellings of xfb and the pointer, dead early assignments, every order of the line-start, pixel
  * offset, texel value and parity expressions, and the loop shapes of earlier waves. Computing the
@@ -158,7 +158,29 @@
  * and which keeps other dead induction starts, renumbering the whole function (113 rows for the
  * pragma alone, 187-197 with the product; k as the target 197, a new local 187 wherever declared;
  * the pragma scoped round the loop only: no effect). Reads of the dead value that the front end
- * folds (k - k, k * 0, k & 0, k ^ k as the glyph loop's start) do not keep it. */
+ * folds (k - k, k * 0, k & 0, k ^ k as the glyph loop's start) do not keep it.
+ *
+ * Wave 57 (agent S1; probes/dolphin_os_OSFatal_W57S1.py): MATCHED, main.dol: OK. Strength
+ * reduction takes a loop's inductions in list order, i before the front end's i / 8 induction, and
+ * each induction's products in use order (a mulli, a left shift by 15 or less, or an indexed
+ * access off an invariant base); the first product found gets the register value numbering may
+ * turn into a copy. i had no such use, so 24 * (i / 8) got it. The statement `i * 3;` in the clear
+ * loop gives i one: the front end keeps an expression statement (it deletes dead assignments, but
+ * not this), strength reduction gives the product the first new register, the product's copy,
+ * increment and start are deleted as dead right after, and 24 * (i / 8) gets the next register and
+ * keeps `li r5,0` with its own late index. With the line pointer declared before i that is 0 rows,
+ * and the unit links (its data needed nothing more). Also 0: `i * 2;`, `i << 1;`, `i * 3;` after
+ * the three stores, and `j = (i * 3, 24 * (i / 8) + (i % 8));`. Products of i / 8 instead
+ * (3 *, 16 *, << 1) leave a dead temporary in each of the eight unrolled copies: 152 rows (202
+ * after the stores); `if (3 * (i / 8)) {}` 101 (deleted); `(void)(i * 3);` 101 (made an induction
+ * of its own, step 24, and the copy stays). Not it (all with the pointer first): dead chains
+ * `d = 3 * (i / 8); e = d;` (also via k, n, texel, three steps or `e = d + 1`) are deleted whole
+ * by the front end (101-113 rows, the extra rows from the new locals alone); `d += 3 * (i / 8)`
+ * stays in the code (267 instructions); the row as a named local (r = i / 8, before or after i, or
+ * k, n, texel, j) 101-173; and in a micro harness of the clear loop the row computed by inline
+ * helpers (five shapes) and a start set before the loop or from a parameter keep the copy or are
+ * not unrolled; conditions other than i < 24 and i <= 23 (i * 3 < 72, i != 24, a second counter)
+ * are not unrolled at all. */
 #include <dolphin/os.h>
 
 /* The colour conversion keeps separate multiplies and adds (no fused multiply-add). */
@@ -300,10 +322,11 @@ static inline void ScreenClear(void *xfb, u16 xfbW, u16 xfbH, GXColor yuv) {
 /* Draws `string` with the IPL font into a YUY2 frame buffer, starting at (x, y). */
 static void ScreenReport(void *xfb, u16 xfbW, u16 xfbH, GXColor yuv, s32 x, s32 y, s32 leading,
                          char *string) {
-    /* The declaration order steers the register allocation (this order is the closest found). */
+    /* The declaration order steers the register allocation: the line pointer must come before i
+     * (wave 55). */
+    u8 *ptr;
     u32 i;
     s32 xpos;
-    u8 *ptr;
     u32 j;
     u32 k;
     u32 texel;
@@ -332,6 +355,11 @@ next:
         }
 
         for (i = 0; i < 24; ++i) {
+            /* A statement with no effect (no instruction is left of it), kept only for the
+             * register allocation (wave 57): the front end keeps the product, strength reduction
+             * gives it its first new register and then deletes it, so 24 * (i / 8) below gets
+             * the next register and keeps its own `li` instead of a copy of a zero. */
+            i * 3;
             j = 24 * (i / 8) + (i % 8);
             image[j + 0] = 0;
             image[j + 8] = 0;
