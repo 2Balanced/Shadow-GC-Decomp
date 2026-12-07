@@ -45,7 +45,12 @@
  * wants the map offset numbered after the size's inline result, or the size between loop 3's
  * outer and inner strength-reduced values; the inner loop as an inline with an explicit
  * offset (any parameter order) numbers it the same, and the size from a statement macro (a
- * named local) is worse (16 -> 47 rows) (probes/RenderWare_RpGameCubeVertex_W54R5*.py). */
+ * named local) is worse (16 -> 47 rows) (probes/RenderWare_RpGameCubeVertex_W54R5*.py).
+ * Wave 55 (R5): fn_80465ED4 matches. memcpy had no prototype in this unit; declared as the MSL one
+ * (size_t = unsigned long) with the copy loop's size a signed local, the call converts it, and the
+ * inner loop hoists that conversion as a temporary of its own (the wave 44 int/long lever), which
+ * is the value retail colours r27 (probes/RenderWare_RpGameCubeVertex_W55R5.py: any size/parameter
+ * type pair that differs in signedness or int/long gives 0 rows). fn_80466194: see its comment. */
 #include <dolphin/types.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
@@ -133,6 +138,10 @@ void *memset(void *dst, int value, u32 size);
 
 void *memset(void *, int, u32);
 
+/* size_t is unsigned long: the copy loop's signed element size is converted at the call, and the
+ * loop hoists that conversion (fn_80465ED4's size then takes retail's register). */
+void *memcpy(void *dst, const void *src, unsigned long size);
+
 static inline u32 rwElementSize(u32 type) {
     switch (type) {
     case 1: return 1;
@@ -209,7 +218,7 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
     }}
     { u32 i; for (i = 0; i < streams; i++) {
         u32 j;
-        u32 size = rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
+        s32 size = rwElementSize(*(u32 *)(inputs + i * 0x18 + 4));
         u8 *source = *(u8 **)(inputs + i * 0x18);
         u8 *dest = (u8 *)result[i * 2];
         { for (j = 0; j < vertices; j++) {
@@ -295,14 +304,41 @@ u32 *fn_80465ED4(u32 *descriptors, u8 *inputs, u32 streams, u32 vertices) {
  * The candidate vertex is a later web of the dead `offset` (colsim: numbered after the
  * strength-reduced values). Left (colsim greedy, 16 nodes after five steps): the result and
  * the total want numbers below every block local, the link walk's addresses and its compare's
- * temporaries other colours (probes/RenderWare_RpGameCubeVertex_W54R5L..U.py). */
+ * temporaries other colours (probes/RenderWare_RpGameCubeVertex_W54R5L..U.py).
+ * Wave 55 (R5): every local declared at the top (RenderWare's own style), the declaration order
+ * chosen by colsim: the result below the loop values (retail's r31, the parameters r28-r30), the
+ * total among the link walk's locals (r24), the candidate vertex its own local `j` declared after
+ * `v` (not a later web of offset), and no named per-vertex copy of the stream: retail's `mr r4,r7`
+ * is the back end's own copy (colsim: numbered above every strength-reduced value). The link byte
+ * is read through an s8 pointer, so the kept register takes the lbz and each use sign-extends
+ * (retail's lbz r25 / extsb); the link walk forms b2 first, as linkSize * j (retail's mullw order).
+ * 169 -> 76 differing rows, all registers: the first compare's result
+ * and the link walk's `equal`, its data/a2 pair and its stream address (a CSE temporary in ours,
+ * coloured as a back-end one in retail) are left (probes/RenderWare_RpGameCubeVertex_W55R5*.py). */
 #pragma opt_dead_assignments off
 u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
-    u32 total = streams * vertices;
-    u32 headerBytes = streams << 3;
-    u32 *result = (u32 *)RwMalloc(headerBytes + total * 4, 0x3050D);
+    u32 headerBytes;
     u32 offset;
     u32 i;
+    u32 v;
+    u32 j;
+    u32 size;
+    u8 *b;
+    u8 *a;
+    u32 *result;
+    s32 same;
+    s32 same2;
+    s32 equal;
+    u8 *b2;
+    u8 *walk;
+    u32 total;
+    s8 link;
+    u32 linkSize;
+    u8 *data;
+    u8 *a2;
+    total = streams * vertices;
+    headerBytes = streams << 3;
+    result = (u32 *)RwMalloc(headerBytes + total * 4, 0x3050D);
     if (result == NULL) return NULL;
     memset(result, 0, headerBytes);
     offset = headerBytes;
@@ -315,48 +351,35 @@ u32 *fn_80466194(u32 *descriptors, u32 streams, u32 vertices) {
         offset += vertices * 4;
     }
     for (i = 0; i < streams; i++) {
-        u32 v;
-        u8 *d;
-        u32 size;
         RW_ELEMENT_SIZE(size, *(u32 *)(((u8 *)descriptors + i * 0x18) + 4))
         for (v = 0; v < vertices; v++) {
             if (((s32 *)result[i * 2])[v] != -1) continue;
-            d = ((u8 *)descriptors + i * 0x18);
-            /* offset: the candidate vertex (the header offset is dead by now) */
-            for (offset = v; offset < vertices; offset++) {
-                if (v == offset) continue;
-                {
-                    u8 *b = *(u8 **)d + offset * size;
-                    u8 *a = *(u8 **)d + v * size;
-                    s32 same;
-                    RW_ELEMENT_EQUAL(same, *(u32 *)(((u8 *)descriptors + i * 0x18) + 4), a, b)
-                    if (!same) continue;
+            for (j = v; j < vertices; j++) {
+                if (v == j) continue;
+                b = *(u8 **)((u8 *)descriptors + i * 0x18) + j * size;
+                a = *(u8 **)((u8 *)descriptors + i * 0x18) + v * size;
+                RW_ELEMENT_EQUAL(same, *(u32 *)(((u8 *)descriptors + i * 0x18) + 4), a, b)
+                if (!same) continue;
+                equal = 1;
+                link = ((s8 *)descriptors + i * 0x18)[8];
+                linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
+                walk = ((u8 *)descriptors + i * 0x18);
+                while (link >= 0) {
+                    data = *(u8 **)((u8 *)descriptors + link * 0x18);
+                    b2 = data + linkSize * j;
+                    a2 = data + linkSize * v;
+                    RW_ELEMENT_EQUAL(same2, *(u32 *)((u8 *)descriptors + link * 0x18 + 4), a2, b2)
+                    if (!same2) {
+                        equal = 0;
+                        break;
+                    }
+                    link = ((s8 *)walk)[9];
+                    walk++;
+                    linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
                 }
-                {
-                    s32 same2;
-                    s32 equal = 1;
-                    u8 *walk;
-                    s8 link = ((u8 *)descriptors + i * 0x18)[8];
-                    u32 linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
-                    walk = d;
-                    while (link >= 0) {
-                        u8 *other = (u8 *)descriptors + link * 0x18;
-                        u8 *data = *(u8 **)other;
-                        u8 *a = data + v * linkSize;
-                        u8 *b = data + offset * linkSize;
-                        RW_ELEMENT_EQUAL(same2, *(u32 *)(other + 4), a, b)
-                        if (!same2) {
-                            equal = 0;
-                            break;
-                        }
-                        link = walk[9];
-                        walk++;
-                        linkSize = rwElementSize(*(u32 *)((u8 *)descriptors + link * 0x18 + 4));
-                    }
-                    if (equal) {
-                        ((u32 *)result[i * 2])[offset] = v;
-                        result[i * 2 + 1]--;
-                    }
+                if (equal) {
+                    ((u32 *)result[i * 2])[j] = v;
+                    result[i * 2 + 1]--;
                 }
             }
         }
