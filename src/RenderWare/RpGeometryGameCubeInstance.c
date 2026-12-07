@@ -10,9 +10,9 @@
  * instance nodes of range r3 are files of their own. Old units Game/RwCpp31 (end) and RwCpp32.
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
- * Matching: fn_8046B110 (the geometry is the typed first parameter: a void * parameter copied
- * into a typed local costs three saved registers), fn_8046B554, fn_8046BEC4. fn_8046B79C has
- * retail's instruction count but other saved-register assignments.
+ * Matching: every function (wave 56). fn_8046B110 takes the geometry as the typed first
+ * parameter (a void * parameter copied into a typed local costs three saved registers). The
+ * history of fn_8046B79C and fn_8046C0D4 follows.
  * Wave 44, fn_8046C0D4 (3 rows left of 255): what gives retail's registers is (1) the array and
  * index set-up through inline functions (GeometryArrays, GeometryIndices: the mesh's indices
  * are then a parameter temporary, which GC/1.3.2 ranks above the locals, r28), (2) a counter of
@@ -75,7 +75,21 @@
  * to four added coalesced neighbours: 13 wrong at best). Retail pushes owner/ownerRef in the
  * second simplify pass, ahead of the locals, which our graph cannot do (their degree after the
  * first pass is 35); the source structure differs somewhere above the mesh loop
- * (probes/RenderWare_RpGeometryGameCubeInstance_W54r2a-c.py). */
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W54r2a-c.py).
+ * Wave 56 (R2): fn_8046B79C matches, so the file does. Shape: the world-sector twin's (GeometryMeshLists
+ * reaches the counter and both offsets through pointers, a void * copy of the descriptor for the
+ * loop, FillArrays and FillIndices declaring flags before the texture-set count, the strip flag as
+ * `!= 0`), plus the strip counts passed in (retail keeps one stack pair for both loops). Colouring:
+ * replaying colsim's graph with insertion moves over the numbering found orders that give every
+ * register, all needing the mesh counter numbered below the size copy and both below the mesh
+ * offsets. A counter of its own (k) gives that but loses the copied zero (li r25,0: the offsets
+ * start as `mr` of the counter only when the counter's variable had an earlier web). What gives
+ * both: the size copy is a later web of `i` (`i = size`, flushed as i) and the mesh counter a
+ * later web of `end`. GC 1.3.2 numbers later webs above the declared locals, grouped by variable,
+ * the variable first defined latest first: end (counter), i (size copy, free loop), size (index
+ * block offset), headerSize (mesh offset)
+ * (probes/RenderWare_RpGeometryGameCubeInstance_W56r2a-b.py, variant e1).
+ */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
 
@@ -226,10 +240,13 @@ RwGameCubeVtxDesc *fn_8046B554(RpGeometry *geom, RwGameCubeVtxArray *arrays) {
 /* The attribute arrays of an indexed instance: the merged arrays of fn_8046B110, one per
  * attribute the geometry has, in the order fn_8046B554 declares them. */
 static inline void FillArrays(RpGeometry *geom, RwGameCubeVtxArray *vtx, RwGameCubeArrays *arrays) {
-    u8 numTexCoords = geom->numTexCoordSets;
-    u32 flags = geom->flags;
+    u32 flags;
+    u8 numTexCoords;
     u32 n;
     u32 i;
+
+    numTexCoords = geom->numTexCoordSets;
+    flags = geom->flags;
 
     if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
         fn_80462E1C();
@@ -259,10 +276,13 @@ static inline void FillArrays(RpGeometry *geom, RwGameCubeVtxArray *vtx, RwGameC
 
 /* The index arrays of one mesh of an indexed instance (one per attribute array). */
 static inline void FillIndices(RpGeometry *geom, u16 **idx, u16 **indices) {
-    u8 numTexCoords = geom->numTexCoordSets;
-    u32 flags = geom->flags;
+    u32 flags;
+    u8 numTexCoords;
     u32 n;
     u32 i;
+
+    numTexCoords = geom->numTexCoordSets;
+    flags = geom->flags;
 
     if (RWGAMECUBEGEOMFORMAT(geom) == NULL) {
         fn_80462E1C();
@@ -307,30 +327,32 @@ static inline void FillIndices(RpGeometry *geom, u16 **idx, u16 **indices) {
         }                                                                                \
     }
 
-static inline void IndexedMeshLists(RpGeometry *geom, RwGameCubeVtxDesc *desc, void ***meshData, u16 **indices,
-                                    RwGameCubeDisplayList **lists, u8 **data, u32 primitive, u32 *listSize,
-                                    s32 *numLists, s32 *numVertices, u32 k) {
-    u32 offset;
-    u32 moff;
-    for (offset = 0, moff = 0; k < geom->mesh->numMeshes; k++) {
+/* The display lists of the geometry's meshes. The counter and the two byte offsets (into the mesh
+ * array and into the index blocks) are the caller's variables, reached through pointers: the
+ * counter reuses `end`, the offsets `headerSize` and `size`, whose earlier values are dead by then,
+ * so each is a later web of its variable, numbered above the declared locals (wave 56). The strip
+ * counts are the caller's too: retail keeps one stack pair for both loops. */
+static inline void GeometryMeshLists(RpGeometry *geom, RwGameCubeVtxDesc *desc, void ***meshData, u16 **indices,
+                                     RwGameCubeDisplayList **lists, u8 **data, u32 primitive, u32 *listSize,
+                                     s32 *numLists, s32 *numVertices, u32 *k, u32 *offset, u32 *moff) {
+    for (*offset = 0, *moff = 0; *k < geom->mesh->numMeshes; (*k)++) {
         if (geom->flags & 1) {
-            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + moff), ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, numLists, numVertices, 1);
+            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + *moff), ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + *offset))->numIndices, numLists, numVertices, 1);
         } else {
-            *numVertices = ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices;
+            *numVertices = ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + *offset))->numIndices;
             *numLists = 1;
         }
         *listSize = fn_8046B094(desc, *numLists, *numVertices);
-        fn_8046B0E0((void **)*lists, k, *listSize, *data);
-        FillIndices(geom, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
+        fn_8046B0E0((void **)*lists, *k, *listSize, *data);
+        FillIndices(geom, (u16 **)*(void **)((u8 *)*meshData + *moff), indices);
         {
-            /* the vertex size in a local of its own: retail's argument scheduling */
             u32 vertexSize = fn_8046ACBC(desc);
-            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + offset))->numIndices, geom->flags & 1,
-                        vertexSize, 1, primitive, NULL);
+            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(geom->mesh) + *offset))->numIndices,
+                        (geom->flags & 1) != 0, vertexSize, 1, primitive, NULL);
         }
         *data += *listSize;
-        offset += sizeof(RpMesh);
-        moff += sizeof(void *);
+        *offset += sizeof(RpMesh);
+        *moff += sizeof(void *);
         (*lists)++;
     }
 }
@@ -340,26 +362,26 @@ static inline void IndexedMeshLists(RpGeometry *geom, RwGameCubeVtxDesc *desc, v
  * strip per list record, in a resource entry of `owner`. Returns the entry. */
 #pragma opt_dead_assignments off
 RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
-    u32 listsSize;
-    RwGameCubeArrays arrays;
-    void *vertexData;
     u32 i;
+    u32 size;
+    void *vdesc;
+    u8 *data;
+    RwGameCubeDisplayList *lists;
+    u32 listsSize;
+    RwResEntry *entry;
+    RwGameCubeInstHeader *header;
+    RwGameCubeVtxDesc *desc;
+    u32 primitive;
+    u32 listSize;
+    u8 *instData;
+    u32 headerSize;
+    u32 end;
+    RwGameCubeArrays arrays;
+    u16 *indices[26];
+    void *vertexData;
     void **meshData;
     s32 numLists;
-    u32 listSize;
-    RwGameCubeVtxDesc *desc;
-    RwGameCubeInstHeader *header;
-    RwResEntry *entry;
-    u16 *indices[26];
-    u8 *instData;
-    u8 *data;
-    u32 headerSize;
-    u32 primitive;
-    RwGameCubeDisplayList *lists;
-    u32 size;
     s32 numVertices;
-    u32 end;
-    s32 instSize;
 
     fn_8046B110(geom, &vertexData, &meshData);
     desc = fn_8046B554(geom, (RwGameCubeVtxArray *)vertexData);
@@ -382,7 +404,7 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     }
     size += fn_8046EEA0(desc, &arrays);
 
-    instSize = size;
+    i = size; /* the flushed size, a later web of i */
     entry = (RwResEntry *)RwMalloc(size + sizeof(RwResEntry), 0x3050D);
     entry->link.next = NULL;
     entry->link.prev = NULL;
@@ -400,14 +422,16 @@ RwResEntry *fn_8046B79C(RpGeometry *geom, void *owner, RwResEntry **ownerRef) {
     header->flags = 0;
     SET_ALPHA_FLAG(header, geom);
 
-    lists = (RwGameCubeDisplayList *)((u8 *)header + headerSize);
+    lists = (RwGameCubeDisplayList *)(instData + headerSize);
     end = (u32)lists + listsSize;
     data = (u8 *)((end + 31) & ~31);
-    i = 0;
-    IndexedMeshLists(geom, desc, &meshData, indices, &lists, &data, primitive, &listSize, &numLists, &numVertices, i);
+    end = 0;
+    vdesc = desc;
+    GeometryMeshLists(geom, vdesc, &meshData, indices, &lists, &data, primitive, &listSize, &numLists, &numVertices,
+                      &end, &headerSize, &size);
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 0, 0);
-    DCFlushRange(header, instSize);
+    DCFlushRange(header, i);
     fn_80394F2C();
 
     for (i = 0; i < geom->mesh->numMeshes; i++) {

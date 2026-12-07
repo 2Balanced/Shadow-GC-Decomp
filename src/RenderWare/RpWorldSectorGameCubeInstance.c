@@ -11,8 +11,8 @@
  * (end) and RwCpp33 (first part).
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
- * Matching: fn_8046C4D0 (the sector a typed parameter), fn_8046C94C, fn_8046D2B8. fn_8046CB94
- * and fn_8046D4C8 have retail's instruction count but other saved-register assignments.
+ * Matching: every function (wave 56); fn_8046C4D0 takes the sector as a typed parameter. The
+ * history of fn_8046CB94 and fn_8046D4C8 follows.
  * Wave 43: `#pragma opt_lifetimes off` around fn_8046D4C8 takes it from 125 to 118 rows (not
  * kept); the other scoped optimizer pragmas change neither function for the better
  * (probes/RenderWare_W43_pragmas.py).
@@ -55,6 +55,17 @@
  * is 32; four fewer neighbours would do it, but each coalesced copy taken away also breaks the
  * top group's pass), and the 8 scheduling rows of FillWorldIndices' unrolled loop, which may
  * follow the registers.
+ * Wave 56 (R2): fn_8046CB94 matches, so the file does. The graph does get stuck: GC 1.3.2's real
+ * spill costs (loop-weighted: the size copy instSize 3, the strip flag 17, the mesh loop's values
+ * in the hundreds) make retail push instSize by cost at degree 34, after which it takes r15; the
+ * three levers that give that pass structure are (1) a copy of the descriptor for the mesh loop
+ * (`vdesc = desc`, a void * declared between end and instSize): one more real node among the
+ * caller's locals, (2) FillWorldIndices declaring flags before the texture-set count (still read
+ * in retail's order), and (3) the declarations ending headerSize, i, size, listsSize, instData,
+ * end, vdesc, instSize. The last two rows were the strip flag's clrlwi scheduled against the
+ * indices' addi: `(world->flags & 1) != 0` as fn_8046E594's argument
+ * (probes/RenderWare_RpWorldSectorGameCubeInstance_W56r2a-d.py; tools/alloctrace.py costs,
+ * colsim replay with build/t-style order searches).
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -239,10 +250,13 @@ static inline void FillWorldArrays(RpWorld *world, RpWorldSector *sector, RwGame
 
 /* The index arrays of one mesh of an indexed instance (one per attribute array). */
 static inline void FillWorldIndices(RpWorld *world, RpWorldSector *sector, u16 **idx, u16 **indices) {
-    u8 numTexCoords = world->numTexCoordSets;
-    u32 flags = world->flags;
+    u32 flags;
+    u8 numTexCoords;
     u32 n;
     u32 i;
+
+    numTexCoords = world->numTexCoordSets;
+    flags = world->flags;
 
     if (RWGAMECUBEWORLDFORMAT(world) == NULL) {
         fn_80462E1C();
@@ -311,7 +325,7 @@ static inline void SectorMeshLists(RpWorld *world, RpWorldSector *sector, RwGame
             /* the vertex size in a local of its own: retail's argument scheduling */
             u32 vertexSize = fn_8046ACBC(desc);
             fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + *offset))->numIndices,
-                        world->flags & 1, vertexSize, 1, primitive, &sector->unk6C);
+                        (world->flags & 1) != 0, vertexSize, 1, primitive, &sector->unk6C);
         }
         *data += *listSize;
         *offset += sizeof(RpMesh);
@@ -338,11 +352,12 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     s32 numLists;
     s32 numVertices;
     u32 headerSize;
+    u32 i;
+    u32 size;
     u32 listsSize;
     u8 *instData;
-    u32 size;
-    u32 i;
     u32 end;
+    void *vdesc;
     s32 instSize;
 
     fn_8046C4D0(world, sector, &vertexData, &meshData);
@@ -387,7 +402,8 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     end = (u32)lists + listsSize;
     data = (u8 *)((end + 31) & ~31);
     i = 0;
-    SectorMeshLists(world, sector, desc, &meshData, indices, &lists, &data, primitive, &listSize, &i, &headerSize, &size); /* counter, mesh offset, block offset */
+    vdesc = desc;
+    SectorMeshLists(world, sector, vdesc, &meshData, indices, &lists, &data, primitive, &listSize, &i, &headerSize, &size); /* counter, mesh offset, block offset */
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 1, &sector->unk6C);
     DCFlushRange(header, instSize);
