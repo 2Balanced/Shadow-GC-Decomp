@@ -41,6 +41,20 @@
  * 173 -> 168 rows. The mesh+offset sum now lands in r5 as retail's, but retail places the clrlwi
  * before the indices' addi; FillWorldIndices' unrolled loop and the saved registers are as before
  * (probes/RenderWare_RpWorldSectorGameCubeInstance_W54r2a.py).
+ * Wave 55 (R2, build/t-style pass analysis of the alloctrace graph): retail colours the sector and
+ * the world first (r31/r30), alone in the last simplify pass, then in one pass the mesh offset,
+ * the block offset, the counter, data, lists, entry, header, desc, primitive and listSize
+ * (r29..r20), i.e. in descending index. The three loop values must be numbered above the declared
+ * locals and below FillWorldIndices' locals, which is where a caller variable's later web goes:
+ * SectorMeshLists takes the counter (`i`) and both offsets (`headerSize`, `size`, dead by then)
+ * by pointer, which keeps the copied zero and retail's step order; the declarations put data,
+ * lists, entry, header, desc, primitive and listSize first. 168 -> 100 rows, 20 -> 9 saved
+ * registers wrong: left is the low group (instSize, i, size, instData, listsSize, headerSize,
+ * the hoisted &sector->unk6C and FillWorldIndices' index pointer and count), which needs instSize
+ * pushed before the first r16 node although it lives across the mesh loop (its degree at pass 3
+ * is 32; four fewer neighbours would do it, but each coalesced copy taken away also breaks the
+ * top group's pass), and the 8 scheduling rows of FillWorldIndices' unrolled loop, which may
+ * follow the registers.
  */
 #include <dolphin/types.h>
 #include "Game/rw/r4.h"
@@ -273,32 +287,35 @@ static inline void FillWorldIndices(RpWorld *world, RpWorldSector *sector, u16 *
         }                                                                                \
     }
 
+/* The display lists of the sector's meshes. The counter and the two byte offsets (into the mesh
+ * array and into the index blocks) are the caller's variables, reached through pointers: the
+ * counter is its `i`, the offsets reuse `headerSize` and `size`, whose earlier values are dead by
+ * then. A variable's later web is numbered with the back end's temporaries, above the declared
+ * locals, which is where retail's colouring puts these three (wave 55). */
 static inline void SectorMeshLists(RpWorld *world, RpWorldSector *sector, RwGameCubeVtxDesc *desc, void ***meshData,
                                    u16 **indices, RwGameCubeDisplayList **lists, u8 **data, u32 primitive,
-                                   u32 *listSize, u32 k) {
+                                   u32 *listSize, u32 *k, u32 *offset, u32 *moff) {
     s32 numVertices;
     s32 numLists;
-    u32 offset;
-    u32 moff;
-    for (offset = 0, moff = 0; k < sector->mesh->numMeshes; k++) {
+    for (*offset = 0, *moff = 0; *k < sector->mesh->numMeshes; (*k)++) {
         if (world->flags & 1) {
-            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + moff), ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices, &numLists, &numVertices, 1);
+            fn_8046D8C8(*(u16 **)*(void **)((u8 *)*meshData + *moff), ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + *offset))->numIndices, &numLists, &numVertices, 1);
         } else {
-            numVertices = ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices;
+            numVertices = ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + *offset))->numIndices;
             numLists = 1;
         }
         *listSize = fn_8046B094(desc, numLists, numVertices);
-        fn_8046B0E0((void **)*lists, k, *listSize, *data);
-        FillWorldIndices(world, sector, (u16 **)*(void **)((u8 *)*meshData + moff), indices);
+        fn_8046B0E0((void **)*lists, *k, *listSize, *data);
+        FillWorldIndices(world, sector, (u16 **)*(void **)((u8 *)*meshData + *moff), indices);
         {
             /* the vertex size in a local of its own: retail's argument scheduling */
             u32 vertexSize = fn_8046ACBC(desc);
-            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + offset))->numIndices,
+            fn_8046E594(desc, *lists, indices, ((RpMesh *)((u8 *)RPMESHES(sector->mesh) + *offset))->numIndices,
                         world->flags & 1, vertexSize, 1, primitive, &sector->unk6C);
         }
         *data += *listSize;
-        offset += sizeof(RpMesh);
-        moff += sizeof(void *);
+        *offset += sizeof(RpMesh);
+        *moff += sizeof(void *);
         (*lists)++;
     }
 }
@@ -307,21 +324,21 @@ static inline void SectorMeshLists(RpWorld *world, RpWorldSector *sector, RwGame
  * in a resource entry of the sector (its repEntry). */
 #pragma opt_dead_assignments off
 RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
+    u8 *data;
+    RwGameCubeDisplayList *lists;
+    RwResEntry *entry;
+    RwGameCubeInstHeader *header;
+    RwGameCubeVtxDesc *desc;
+    u32 primitive;
+    u32 listSize;
     RwGameCubeArrays arrays;
     u16 *indices[26];
     void *vertexData;
     void **meshData;
     s32 numLists;
     s32 numVertices;
-    u32 listSize;
     u32 headerSize;
     u32 listsSize;
-    u8 *data;
-    u32 primitive;
-    RwResEntry *entry;
-    RwGameCubeInstHeader *header;
-    RwGameCubeVtxDesc *desc;
-    RwGameCubeDisplayList *lists;
     u8 *instData;
     u32 size;
     u32 i;
@@ -370,7 +387,7 @@ RwResEntry *fn_8046CB94(RpWorld *world, RpWorldSector *sector) {
     end = (u32)lists + listsSize;
     data = (u8 *)((end + 31) & ~31);
     i = 0;
-    SectorMeshLists(world, sector, desc, &meshData, indices, &lists, &data, primitive, &listSize, i);
+    SectorMeshLists(world, sector, desc, &meshData, indices, &lists, &data, primitive, &listSize, &i, &headerSize, &size); /* counter, mesh offset, block offset */
     fn_8046F208(desc, header, &arrays, data);
     fn_8046F6CC(desc, header, &arrays, 1, &sector->unk6C);
     DCFlushRange(header, instSize);
