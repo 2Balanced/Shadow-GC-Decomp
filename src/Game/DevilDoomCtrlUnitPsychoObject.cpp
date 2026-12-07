@@ -75,6 +75,16 @@
  * Game/PlayerShadowMotionHand this wave: an expansion's locals are numbered after the caller's
  * locals and the optimizer's common subexpressions but below every back-end temporary, so no
  * inline local can reach the table address's number either.
+ * Wave 55 (agent G2): the .text gap (+3468, also .data +84, .rodata +74, .sdata +24) is the weak
+ * copies of the boost templates (shared_ptr/weak_ptr/shared_count/function1), BossCtrlUnit's
+ * destructor and the weak vtables/RTTI of BossCtrlUnit, std::exception, boost::bad_weak_ptr and
+ * sp_counted_base: every one is already defined by an earlier unit in retail (symbols.txt; the
+ * one placeholder is weak_ptr<CharaColliAttack>::expired = fn_80053538, from the linked
+ * Game/BulletCannon), so MWLD drops them. Flipped to Matching, main.dol differs in exactly six
+ * words, all in this Tick (group 1's first and table address). colsim --only also lists group 1's
+ * back-end temporaries (count-table address, level, the loop's load) numbered below the table
+ * address, but the count read ahead of first, with or without the total, gives 24 rows
+ * (probes/Game_DevilDoomCtrlUnitPsychoObject_W55G2.py).
  */
 #include <boost/function.hpp>
 

@@ -220,6 +220,17 @@ static inline u8 ParseHex(const char *text) {
  * test's lbz + extsb (the block that runs every pass; the later tests re-extend in the loop). A
  * while loop and a u32 counter keep it (98 rows); do-while and goto loops lose the counted loop
  * (226), the range tests through an inline InRange(c, lo, hi) change the code (160). */
+/* Wave 55 (agent G2, probes/Game_AdvStaffRollFont_W55G2.py): flipped to Matching in a worktree,
+ * main.dol differs only inside this function (the section size gaps -1/-3 are absorbed). The hoist
+ * is GC/2.7's loop-invariant motion and it ignores almost every store: a store in the loop to a
+ * global, through an unknown global pointer (s32 or char), through an int- or char-cast address of
+ * digits, or a volatile digits array leave the load hoisted; only a store through text itself
+ * (`text[3] = 0`) keeps it in the loop. An unknown trip count (global bound, the bound as a
+ * parameter or local, i started from digits[0]) still hoists; s8/s16/u8 counters lose the counted
+ * loop and still hoist; ParseHex defined after the caller, a reference or const-reference text
+ * parameter, a char-reference parameter, non-const text, digits as an out parameter and
+ * opt_pointer_analysis on/off do not change it. `switch (p[-1])` gives 97 rows (retail's
+ * prologue order needs p formed before the switch load). */
 // fn_803424B0: parse escape
 const char *Font::fn_803424B0(const char *text) {
     const char *p = text + 1;
