@@ -50,7 +50,18 @@
  * inline SfdCondSetAll) match; fn_803FC728 11 -> 7 rows (volatile f_0FFC read in HnFrameDue).
  * Open: the drop-frame converters (15 rows each), fn_803FD3B0 (8: hn+0xE48 folded into hn),
  * fn_803FC4F0 (2: retail reloads f_0FFC for the call), fn_803FC728 (7: unit/base r10/r12 swap).
- * probes/CRI_sfd_time_W54C5*.py. */
+ * probes/CRI_sfd_time_W54C5*.py.
+ *
+ * Wave 55 (agent C5): Matching, the file links (43/43).  GC/2.7 flattens a sum and rebuilds it
+ * as first + (((second + third) + ...)), so the drop-frame converters keep the hours-to-seconds
+ * sum in a named local under opt_propagation off (one operand of the outer sum) and read the two
+ * frame fields into locals declared after it (their loads numbered above the minutes' common
+ * subexpression).  fn_803FD3B0: the 0xE48 offset as a kept local, so hn + 0xE48 reaches code
+ * generation as a sum and is not folded into the loads.  fn_803FC728: rate and base as the
+ * caller's locals written through pointers by HnFrameDue.  fn_803FC4F0: the call's argument read
+ * into a block local under opt_propagation off beside the volatile test, so the reload goes
+ * through r0 while unit stays in r5.  The .bss words are defined in reverse address order
+ * (deferred code generation writes them reversed).  probes/CRI_sfd_time_W55C5*.py. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -122,10 +133,12 @@ typedef struct SfdHnTime {
     s32 den;
 } SfdHnTime;
 
-s32 lbl_805DD698;
-s32 lbl_805DD69C;
-s32 lbl_805DD6A0;
+/* Defined in reverse address order: deferred code generation writes .bss objects in reverse
+ * definition order. */
 s64 lbl_805DD6A8;
+s32 lbl_805DD6A0;
+s32 lbl_805DD69C;
+s32 lbl_805DD698;
 
 const s32 lbl_80518908[9] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000};
 
@@ -512,7 +525,14 @@ static inline void HnTimeAdd(SfdHnTime *tm, s32 *t, s32 unit) {
     }
 }
 
+#pragma opt_propagation off
+/* The offset is a local kept by opt_propagation off: the sum reaches code generation as an add,
+ * so hn + 0xE48 stays in a register of its own as retail has it (a constant offset is folded
+ * into every load). */
 s32 fn_803FD3B0(SfdHn *hn, s32 *t, s32 *unit) {
+    s32 off = 0xE48;
+    SfdHnTime *tm = (SfdHnTime *)((u8 *)hn + off);
+
     *t = hn->f_0FBC;
     *unit = hn->f_0FC0;
     if (*unit == 1) {
@@ -521,10 +541,11 @@ s32 fn_803FD3B0(SfdHn *hn, s32 *t, s32 *unit) {
     if (*unit == hn->f_0E78) {
         *t += hn->f_0E74;
     } else {
-        HnTimeAdd((SfdHnTime *)&hn->f_0E48, t, *unit);
+        HnTimeAdd(tm, t, *unit);
     }
     return 0;
 }
+#pragma opt_propagation reset
 
 s32 fn_803FD398(SfdHn *hn, s32 *t, s32 *unit) {
     *t = hn->f_0FBC;
@@ -690,11 +711,23 @@ void fn_803FCCB4(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
     *unit = rate;
 }
 
+/* The drop-frame count of the timecode, then the time in 1/1000 frames.  fr is a named local kept
+ * by opt_propagation off (the converters below): GC/2.7 flattens and rebuilds a sum, and only a
+ * kept local leaves the hours-to-seconds sum as one operand of the outer sum.  ff and g number the
+ * two frame-field loads above the minutes' common subexpression, as retail colours them. */
 static inline void TcConvD(s32 r, SfdTc *tc, s32 *t) {
-    *t = (tc->m * (60 * r - 2) + tc->f_18 + tc->h * (3600 * r - 108) + tc->m / 10 * 2 + tc->s * r + tc->f) * 1000 +
-         tc->half * 500;
+    s32 fr;
+    s32 ff;
+    s32 g;
+
+    fr = tc->h * (3600 * r - 108) + tc->m * (60 * r - 2) + tc->m / 10 * 2 + tc->s * r;
+    ff = tc->f;
+    g = tc->f_18;
+    fr = ff + fr + g;
+    *t = fr * 1000 + tc->half * 500;
 }
 
+#pragma opt_propagation off
 void fn_803FCC30(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
     TcConvD(24, tc, t);
     *unit = rate;
@@ -709,6 +742,7 @@ void fn_803FCB28(s32 rate, SfdTc *tc, s32 *t, s32 *unit) {
     TcConvD(60, tc, t);
     *unit = rate;
 }
+#pragma opt_propagation reset
 
 /* [rate][drop frame]: the converter for each entry of lbl_80518908. */
 const SfdTcConv lbl_8051892C[9][2] = {
@@ -797,16 +831,16 @@ s32 fn_803FC970(SfdHn *hn, s32 *rate) {
 
 /* Whether a frame stamped t (in 1/unit seconds) is due: by the time-source callback when the
  * rate is 1, else against the playback time in 1/10000 s with the tolerance of condition 46.  The
- * shared body of fn_803FC728 and fn_803FC4F0. */
-static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit) {
+ * shared body of fn_803FC728 and fn_803FC4F0.  The base time and the rate are the caller's locals
+ * written through pointers, so that they are numbered as caller locals below the expansion's
+ * (fn_803FC728's unit and rate registers). */
+static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit, s32 *pbase, s32 *prate) {
     f32 tol;
     f32 fn;
     f32 ft;
-    s32 rate;
     s32 cnt;
     s32 lim;
     s32 res;
-    s32 base;
     s32 k;
     SfdLib *lib;
 
@@ -814,11 +848,11 @@ static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit) {
         return 1;
     }
     lib = &lbl_805CABA8;
-    rate = hn->f_0FC0;
+    *prate = hn->f_0FC0;
     k = hn->flag[44];
-    base = hn->f_0FBC;
-    if (rate == 1) {
-        if (base == -2) {
+    *pbase = hn->f_0FBC;
+    if (*prate == 1) {
+        if (*pbase == -2) {
             res = 1;
         } else if (*(volatile s32 *)&hn->f_0FFC < 0) {
             hn->f_0FFC = 0;
@@ -829,9 +863,9 @@ static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit) {
             res = 0;
         }
     } else {
-        base += rate * k / lib->f_190[10];
+        *pbase += *prate * k / lib->f_190[10];
         ft = 10000.0f * t / unit;
-        fn = 10000.0f * base / rate;
+        fn = 10000.0f * *pbase / *prate;
         if (hn->flag[15] != 1) {
             tol = hn->flag[46];
             if (fn + tol < ft) {
@@ -875,12 +909,18 @@ typedef struct SfdTimeFrm {
 } SfdTimeFrm;
 
 s32 fn_803FC728(SfdHn *hn, SfdTimeFrm *frm) {
+    s32 rate;
+    s32 base;
+
     if (frm == NULL) {
         return 0;
     }
-    return HnFrameDue(hn, frm->t, frm->unit);
+    return HnFrameDue(hn, frm->t, frm->unit, &base, &rate);
 }
 
+/* The test reads f_0FFC as volatile and the call's argument is read again into c, kept by
+ * opt_propagation off: retail reloads it into r0 and copies it into r5 after unit has moved. */
+#pragma opt_propagation off
 s32 fn_803FC4F0(SfdHn *hn, s32 t, s32 unit) {
     SfdLib *lib;
     s32 rate;
@@ -903,13 +943,16 @@ s32 fn_803FC4F0(SfdHn *hn, s32 t, s32 unit) {
     if (rate == 1) {
         if (base == -2) {
             res = 1;
-        } else if (hn->f_0FFC < 0) {
+        } else if (*(volatile s32 *)&hn->f_0FFC < 0) {
             hn->f_0FFC = 0;
             res = 1;
-        } else if (fn_804021BC(t, unit, hn->f_0FFC, lib->f_190[10]) != 0) {
-            res = 1;
         } else {
-            res = 0;
+            s32 c = hn->f_0FFC;
+            if (fn_804021BC(t, unit, c, lib->f_190[10]) != 0) {
+                res = 1;
+            } else {
+                res = 0;
+            }
         }
     } else {
         base += rate * k / lib->f_190[10];
@@ -950,6 +993,7 @@ s32 fn_803FC4F0(SfdHn *hn, s32 t, s32 unit) {
     }
     return res;
 }
+#pragma opt_propagation reset
 
 /* Stand-in, not linked: retail's .rodata has the int-to-float constant ahead of fn_803FC4F0's
  * 10000.0f, so a function generated before it (defined after it) converted an integer to a

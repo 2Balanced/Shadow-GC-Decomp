@@ -32,6 +32,12 @@
  * Open: fn_803EF790/fn_803EF558 (53 rows: retail keeps io = h + 0x1320 in its own register and
  * folds early io uses onto h after allocation; moved-pointer spellings change nothing),
  * fn_803EFBD8 (4, same fold), fn_803EFD90/fn_803EFE5C.  probes/CRI_sfd_sj_W54C5*.py.
+ * Wave 55 (agent C5): fn_803EFD90 (14 rows) is the same fold: retail keeps hn in r30 and
+ * io = hn + 0x1320 + i * 0x74 in r31 per release, GC/2.7 folds io into hn's displacements.  The
+ * fold survives io passed into the inline, an offset local under opt_propagation off (constant
+ * or i-based, one io or one per release, block-scoped), and the release loop (41+ rows, not
+ * unrolled).  The offset-local trick only keeps the pointer when the base is not live anyway.
+ * probes/CRI_sfd_sj_W55C5*.py.
  */
 #include <CRI/c6.h>
 

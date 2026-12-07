@@ -41,7 +41,12 @@
  * in the block moves every other register of the function.  probes/CRI_sfh_info_C4a.py to C4i.py.
  * Wave 53 (agent C5): fn_80400810 matches with its own swap inline (SfhSwap16b, the high byte cast
  * to u8) and an if in place of the conditional; fn_8040157C keeps SfhSwap16.
- * probes/CRI_sfh_info_W53C5.py. */
+ * probes/CRI_sfh_info_W53C5.py.
+ * Wave 55 (agent C5): `#pragma optimizewithasm off` does not stop the stwbrx rule either (asm
+ * statements and asm volatile blocks are still merged).  `#pragma defer_codegen off` with the
+ * functions defined in address order keeps every other function at 0 rows, but per-function
+ * `peephole off` leaves 5 rows per stwbrx reader (11 in fn_80400AD4, whose address folds move).
+ * Still a compiler-version blocker.  probes/CRI_sfh_info_W55C5.py, CRI_sfh_info_W55C5b.py. */
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
