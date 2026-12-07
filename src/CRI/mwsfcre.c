@@ -52,6 +52,22 @@
  * at its scan, 20 of them physical or coalesced). A conditional handle (`hn ? hn : hn`) makes it
  * a declared local above the parameters but still below the pool base, and costs a test
  * (probes/CRI_mwsfcre_W55C4*.py).
+ * Wave 56 (agent C4): fn_80404038 matches.  The handle needed 29 neighbours at its second-pass
+ * scan (25 before): the bump allocation as an inline of its own (mwsfcre_WkAlloc, if/else into p)
+ * and the cnt-over message through a named pointer add two never-pushed copies per allocator
+ * expansion; the early-return form of WkAlloc adds one more and costs fn_8040629C's registers
+ * (probes/CRI_mwsfcre_W56C4c..i.py).
+ * Wave 56 (agent C4): mwPlyCreateSofdec matches, so the unit is Matching (9/9).  Three changes,
+ * all needed (tools/colsim.py on the graph, then probes/CRI_mwsfcre_W56C4j..m.py):
+ * - mwsfcre_AttachPicUsrBuf writes the frame count through a pointer to the caller's video work,
+ *   and `#pragma opt_lifetimes off` round mwPlyCreateSofdec makes the two one node: the video
+ *   work then goes ahead of cprm (r27/r26).
+ * - The SFD parameter block (sfd, a, b, t) is an inline of its own: its locals are numbered
+ *   between the destroy expansions' free loops and AttachPicUsrBuf's locals, so they are coloured
+ *   after AttachPicUsrBuf's (r24/r25) and ahead of the loops; the third of them takes r23, which the
+ *   loops' element then reuses (i r24, element r23, offset r25).  As the caller's locals they were
+ *   coloured last, and the loops took r24/r25/r27.
+ * - Declaration orders: AttachPicUsrBuf buf, size, ub; the block t, a, b, sfd (f anywhere).
  *  * C, built with cflags_cri_sf. */
 #include "CRI/c8.h"
 
@@ -260,23 +276,35 @@ static void mwsfcre_BssOrder6(void) {
     lbl_805DD874 = 0;
 }
 
+/* MWSFD_Malloc's bump allocation from the creation work area: NULL when it does not fit.  As an
+ * inline of its own (its result copied into the allocator's p) and with the cnt-over message
+ * through a named pointer, every expansion leaves two more never-pushed copies beside the handle:
+ * fn_80404038's handle then has the 15 coalesced neighbours that colour it first (r31, ahead of
+ * the pool base) while fn_8040629C's picture pointer stays at 12 (wave 56). */
+static inline void *mwsfcre_WkAlloc(MwPly *ply, Sint32 size) {
+    void *p;
+    if (ply->wkUsed + size > ply->wkSize) {
+        p = NULL;
+    } else {
+        p = ply->wkPtr;
+        ply->wkPtr += size;
+        ply->wkUsed += size;
+    }
+    return p;
+}
+
 static inline void *mwsfcre_Malloc(MwPly *ply, Sint32 size) {
     void *p;
     if (ply->nAlloc >= 32) {
-        fn_804030F8("E2053001 MWSFD_Malloc: cnt over.");
+        const char *msg = "E2053001 MWSFD_Malloc: cnt over.";
+        fn_804030F8(msg);
         return NULL;
     }
     if (size < 0) {
         return NULL;
     }
     if (ply->wkBuf != NULL) {
-        if (ply->wkUsed + size > ply->wkSize) {
-            p = NULL;
-        } else {
-            p = ply->wkPtr;
-            ply->wkPtr += size;
-            ply->wkUsed += size;
-        }
+        p = mwsfcre_WkAlloc(ply, size);
     } else {
         MwsfdWork *w = fn_80406EB0();
         p = w->malloc(w->mobj, size);
@@ -465,23 +493,53 @@ static inline void mwsfcre_InitWork(MwPly *ply, MwsfdCrePrm *cprm) {
     }
 }
 
-static inline void mwsfcre_AttachPicUsrBuf(MwPly *ply) {
-    Sint32 n;
-    Sint32 size;
+static inline void mwsfcre_AttachPicUsrBuf(MwPly *ply, Sint32 *pn) {
     char *buf;
-    MwsfcreUsrBuf *ub = (MwsfcreUsrBuf *)ply->f178;
+    Sint32 size;
+    MwsfcreUsrBuf *ub;
+    ub = (MwsfcreUsrBuf *)ply->f178;
     if (ub == NULL) {
         fn_804030F8("E02120501: Internal Error: mwsfcre_AttachPicUsrBuf().");
     } else {
-        n = ply->cprm.nfrm;
+        *pn = ply->cprm.nfrm;
         size = ub->size;
         buf = ub->buf;
-        if (ub->total < (n + 3) * size) {
+        if (ub->total < (*pn + 3) * size) {
             fn_804030F8("E02120502: mwsfcre_AttachPicUsrBuf(): usrdatbuf is short.");
         } else if (fn_80406B80() == 1) {
-            fn_803F83FC(ply->sfd, buf, n + 3, size);
+            fn_803F83FC(ply->sfd, buf, *pn + 3, size);
         }
     }
+}
+
+/* The SFD handle's parameters (see the header: as an inline its locals are numbered where retail
+ * colours them). */
+static inline void mwsfcre_SfdPara(MwPly *ply, MwsfdWork *w) {
+    Sint32 t;
+    Sint32 a;
+    Sint32 b;
+    void *sfd;
+    Float32 f;
+    sfd = ply->sfd;
+    a = w->f00C;
+    b = w->f008;
+    fn_803FC224(sfd, 8, 0);
+    fn_803FC224(sfd, 1, 1);
+    fn_803FC224(sfd, 0, 0);
+    fn_803FC224(sfd, 0x17, 4);
+    f = (Float32)(b * a * 1000) + 0.5f;
+    t = (Sint32)f;
+    if ((Float32)t > f) {
+        t--;
+    }
+    fn_803FC224(sfd, 0x2D, t);
+    fn_803FC224(sfd, 0x2C, t);
+    fn_803FC224(sfd, 0x2A, t);
+    fn_803FC224(sfd, 0xF, 2);
+    fn_803FC224(sfd, 0x33, 0);
+    fn_803FC224(sfd, 0xE, 0);
+    fn_803FC224(sfd, 0x1C, 0);
+    fn_803F86B8(sfd, 5, 0);
 }
 
 static inline Sint32 mwsfcre_VideoWork(MwsfdCrePrm *cprm) {
@@ -502,17 +560,13 @@ static inline Sint32 mwsfcre_VideoWork(MwsfdCrePrm *cprm) {
     return size;
 }
 
+#pragma opt_lifetimes off
 MwPly *mwPlyCreateSofdec(MwsfdCrePrm *cprm) {
     MwsfdWork *w;
     MwPly *ply;
     void *hn;
     Sint32 vwk;
-    Sint32 b;
-    void *sfd;
-    Sint32 a;
     Sint32 i;
-    Sint32 t;
-    Float32 f;
     void *sfx;
     Sint32 n;
     Sint32 rate;
@@ -552,7 +606,7 @@ MwPly *mwPlyCreateSofdec(MwsfdCrePrm *cprm) {
         mwsfcre_DestroySfd(ply);
         return NULL;
     }
-    mwsfcre_AttachPicUsrBuf(ply);
+    mwsfcre_AttachPicUsrBuf(ply, &vwk);
     n = cprm->f14;
     ftype = cprm->ftype;
     rate = cprm->f04;
@@ -566,26 +620,7 @@ MwPly *mwPlyCreateSofdec(MwsfdCrePrm *cprm) {
     } else {
         vwk = n * (rate / 8 / 2048 * 2048);
     }
-    sfd = ply->sfd;
-    a = w->f00C;
-    b = w->f008;
-    fn_803FC224(sfd, 8, 0);
-    fn_803FC224(sfd, 1, 1);
-    fn_803FC224(sfd, 0, 0);
-    fn_803FC224(sfd, 0x17, 4);
-    f = (Float32)(b * a * 1000) + 0.5f;
-    t = (Sint32)f;
-    if ((Float32)t > f) {
-        t--;
-    }
-    fn_803FC224(sfd, 0x2D, t);
-    fn_803FC224(sfd, 0x2C, t);
-    fn_803FC224(sfd, 0x2A, t);
-    fn_803FC224(sfd, 0xF, 2);
-    fn_803FC224(sfd, 0x33, 0);
-    fn_803FC224(sfd, 0xE, 0);
-    fn_803FC224(sfd, 0x1C, 0);
-    fn_803F86B8(sfd, 5, 0);
+    mwsfcre_SfdPara(ply, w);
     ply->sj1C0 = fn_803CA96C((void *)ply->f1C4, ply->f1C8, ply->f1CC);
     if (ply->sj1C0 == NULL) {
         fn_804030F8("E2013 mwPlyCreate:can't create SJ");
@@ -650,6 +685,7 @@ MwPly *mwPlyCreateSofdec(MwsfdCrePrm *cprm) {
     ply->used = 1;
     return ply;
 }
+#pragma opt_lifetimes reset
 
 Sint32 MWSFCRE_ResetSfdHn(MwPly *ply) {
     Sint32 n;

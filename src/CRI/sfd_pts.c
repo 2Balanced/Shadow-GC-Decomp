@@ -41,7 +41,13 @@
  * value uses and every optimizer pragma including global_optimizer off; only
  * optimization_level 0 keeps the addi. It stays only where the pointer is used as a value
  * (cast to an integer, compared, a loop's induction, a merge of two definitions, a volatile
- * pointer variable), and each of those costs code retail does not have. */
+ * pointer variable), and each of those costs code retail does not have.
+ * Wave 56 (agent C4): matched.  A post-incremented walking pointer is such a value use at no cost
+ * (`p = &hn->tinfo; ti = *p++;` keeps the addi), alloctrace/colsim then wanted ti and p numbered
+ * above the other expansions' locals (they became TimeInfoUpdate's own locals) and v above the
+ * stream read's temporaries (a conditional expression's result), and schedtrace showed the index
+ * load must wait on the stream base in the first pass (read through it: stm->f_14)
+ * (probes/CRI_sfd_pts_W56C4*.py). */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);  /* a * c / b style rate (calls __div2i) */
@@ -103,36 +109,46 @@ static inline s32 TimeInfoHas(SfdHn *hn, s32 stm) {
     return fn_803FDCE8(hn, stm) != 0;
 }
 
-/* Word 8 of stream slot i, read through a written base (formed late, `addi 0x20` on the index and
- * lwzx, as retail has it; wave 53). */
-static inline s32 PtsStmF20(SfdStm *stm, s32 i) {
+/* Word 8 of the stream slot that the current stream's time-stamp queue names, read through a
+ * written base (formed late, `addi 0x20` on the index and lwzx, as retail has it; wave 53).  The
+ * current-stream index is read through the base too (wave 56): the load then waits on the addi in
+ * the first scheduling pass, which gives retail's addi, li, lwz; the offset is folded back into
+ * hn afterwards. */
+static inline s32 PtsStmF20(SfdStm *stm, SfdHn *hn) {
     stm = (SfdStm *)stm;
-    return ((s32 (*)[17])stm)[i][8];
+    return ((s32 (*)[17])stm)[hn->pts[stm->f_14].f_38][8];
 }
 
-/* Fills in the rate defaults of the timing object from the streams once they are known. */
-static inline void TimeInfoUpdate(SfdHn *hn, SfdTimeInfo *ti, s32 *cfg) {
+/* Fills in the rate defaults of the timing object from the streams once they are known.  The
+ * timing object and the settings after it (hn + 0x3550: the object, then three words that
+ * fn_803FC02C sets to 0, -3, 1) are walked with a pointer: the post-increment keeps retail's
+ * `addi r30,hn,0x3554` (a pointer only dereferenced is otherwise folded into hn, wave 55), and
+ * ti and p as this inline's locals are numbered above Recalc's and the stream read's, so they are
+ * coloured after hn (r29/r30 as retail).  v as the conditional's result is a late temporary, as
+ * colsim wanted (wave 56). */
+static inline void TimeInfoUpdate(SfdHn *hn) {
     s32 chg;
     s32 base;
+    SfdTimeInfo *ti;
+    SfdTimeInfo **p;
     s32 v;
     s32 t;
 
+    p = &hn->tinfo;
+    ti = *p++;
     if (fn_803F0864(hn) != 0) {
         return;
     }
     chg = 0;
     if (ti->f_DAC <= 0) {
-        if (cfg[1] == -3) {
+        if (((s32 *)p)[1] == -3) {
             base = 0;
         } else {
             base = ti->f_DD4;
         }
         if (base >= 0) {
-            v = -1;
-            t = PtsStmF20(hn->stm, hn->pts[hn->stm[0].f_14].f_38);
-            if (t >= 0) {
-                v = t;
-            }
+            t = PtsStmF20(hn->stm, hn);
+            v = t >= 0 ? t : -1;
             if (v != -1) {
                 ti->f_DAC = base + v;
                 chg = 1;
@@ -183,7 +199,7 @@ void fn_803FBE08(SfdHn *hn) {
         return;
     }
     fn_803FBB88(hn);
-    TimeInfoUpdate(hn, hn->tinfo, &hn->f_3554);
+    TimeInfoUpdate(hn);
 }
 
 void fn_803FBB88(SfdHn *hn) {
