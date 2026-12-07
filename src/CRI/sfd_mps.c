@@ -43,6 +43,15 @@
  * fn_803D4970 fills.  Open: fn_803F2BB8 (colsim wants mps three numbers higher, no single
  * change gives it) and fn_803F2528 (1 row, the clrlwi before the 0xB8 compare).
  * probes/CRI_sfd_mps_W53C5*.py.
+ * Wave 54 (agent C5): both match and the unit links.  fn_803F2528: the start-code byte as a u8
+ * local compared through (u8) casts in SfdMpsIsSeqTop (s32/u16 locals with a cast on one
+ * compare also give retail's clrlwi).  fn_803F2BB8 (139 -> 0 rows): err and w declared last
+ * (lowest local indices, so both stay unpushed until the parameters go and take r31/r30);
+ * sjin read through a getter inline with its own local (SfdMpsSjin: numbered above KeepHdr's
+ * hdr, which then shares r21); the code == 0 branch is an inline of its own (SfdMpsFindPack,
+ * the start pointer a by-value parameter, the counter its local, so the counter is pushed in
+ * the first pass) with hn->x028 in a local declared ahead of the counter (AllZero's copy of
+ * the pointer then takes r4).  probes/CRI_sfd_mps_W54C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -560,23 +569,48 @@ static inline void SfdMpsKeepHdr(SfdMpsHn *hn, void *mps, u8 *buf, s32 len) {
 }
 
 
+static inline s32 SfdMpsSjin(SfdMpsHn *hn) {
+    s32 s;
+    s = hn->sjin;
+    return s;
+}
+
+static inline void SfdMpsFindPack(SfdMpsHn *hn, u8 *p, s32 len, s32 *skip) {
+    s32 n;
+    s32 cnt;
+    *skip = 0;
+    n = hn->x028;
+    if (len >= n + 3 && SfdMpsAllZero(p, n) != 0) {
+        *skip = n;
+        return;
+    }
+    for (cnt = 0; len >= 4; cnt++, p++, len--) {
+        if (fn_803D4874(p) & 0xD0000) {
+            *skip = cnt;
+            return;
+        }
+    }
+    if (len > 0 && len < 4 && SfdMpsAtEnd(hn, p + len) != 0) {
+        cnt += len;
+    }
+    *skip = cnt;
+}
+
 s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) {
     s32 code;
-    s32 err;
-    SfdMpsWork *w;
     s32 sjin;
     void *mps;
+    s32 err;
+    SfdMpsWork *w;
     u32 flags;
     s32 hlen;
     s32 n;
-    s32 cnt;
-    u8 *p;
     s32 pused;
     s32 res;
     err = 0;
     *skip = *used = code = 0;
     w = hn->work;
-    sjin = hn->sjin;
+    sjin = SfdMpsSjin(hn);
     mps = w->mps;
     if (len >= 4) {
         code = fn_803D4874(buf);
@@ -613,23 +647,7 @@ s32 fn_803F2BB8(SfdMpsHn *hn, u8 *buf, s32 len, s32 *used, s32 *skip, s32 rest) 
         *used = 4;
         w->x158 = 4;
     } else if (code == 0) {
-        *skip = 0;
-        p = buf;
-        if (len >= hn->x028 + 3 && SfdMpsAllZero(buf, hn->x028) != 0) {
-            *skip = hn->x028;
-        } else {
-            for (cnt = 0; len >= 4; cnt++, p++, len--) {
-                if (fn_803D4874(p) & 0xD0000) {
-                    *skip = cnt;
-                    goto found;
-                }
-            }
-            if (len > 0 && len < 4 && SfdMpsAtEnd(hn, p + len) != 0) {
-                cnt += len;
-            }
-            *skip = cnt;
-        }
-    found:
+        SfdMpsFindPack(hn, buf, len, skip);
         SfdMpsAddSkip(hn, w, used, skip);
     } else if ((flags & 0x40000) == 0) {
         SfdMpsSkipHdr(hn, len, &hlen, used, skip);
@@ -773,6 +791,7 @@ s32 fn_803F276C(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {
 }
 
 static inline s32 SfdMpsIsSeqTop(u8 *p, s32 n) {
+    u8 c;
     if (n < 4) {
         return 0;
     }
@@ -785,10 +804,11 @@ static inline s32 SfdMpsIsSeqTop(u8 *p, s32 n) {
     if (p[2] != 1) {
         return 0;
     }
-    if (p[3] == 0xB3) {
+    c = p[3];
+    if ((u8)c == 0xB3) {
         return 1;
     }
-    return p[3] == 0xB8;
+    return (u8)c == 0xB8;
 }
 
 s32 fn_803F2528(SfdMpsHn *hn, s32 a, u8 *buf, s32 len, s64 pts) {

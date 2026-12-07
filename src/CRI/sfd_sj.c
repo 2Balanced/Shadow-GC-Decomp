@@ -27,6 +27,11 @@
  * fn_803EF558 are 133 -> 53 rows (bodies in SfdSjPutN/SfdSjGetN on the entry address form; retail
  * keeps io in its own register), fn_803EF8B8/fn_803EFA14 28 -> 12 rows (c2 declared first, the
  * counts copied field by field), fn_803EFBD8 4 rows.  probes/CRI_sfd_sj_W53C5*.py.
+ * Wave 54 (agent C5): fn_803EF03C (carry as a 0/1 local added to the high word) and
+ * fn_803EF8B8/fn_803EFA14 (inline SfdSjInfoClear with one zero local, opt_propagation off) match.
+ * Open: fn_803EF790/fn_803EF558 (53 rows: retail keeps io = h + 0x1320 in its own register and
+ * folds early io uses onto h after allocation; moved-pointer spellings change nothing),
+ * fn_803EFBD8 (4, same fold), fn_803EFD90/fn_803EFE5C.  probes/CRI_sfd_sj_W54C5*.py.
  */
 #include <CRI/c6.h>
 
@@ -370,6 +375,17 @@ void fn_803EFB70(SfdSjHn *hn, s32 i, s32 j, SfdQuad *q) {
     *q = hn->ent[i].io.u.q[j];
 }
 
+static inline void SfdSjInfoClear(SfdSjInfo *out) {
+    s32 z = 0;
+    out->c1.data = NULL;
+    out->c1.len = z;
+    out->c2.data = NULL;
+    out->c2.len = z;
+    out->x10 = z;
+    out->x14 = z;
+    out->x18 = z;
+}
+
 static inline void SfdSjGetAll(SfdSj *sj, s32 id, SfdChunk *c1, SfdChunk *c2) {
     s32 n = sj->vt->getnum(sj, id);
     sj->vt->getchunk(sj, id, 0x7FFFFFFF, c1);
@@ -383,18 +399,13 @@ static inline void SfdSjGetAll(SfdSj *sj, s32 id, SfdChunk *c1, SfdChunk *c2) {
     sj->vt->ungetchunk(sj, id, c1);
 }
 
+#pragma opt_propagation off
 s32 fn_803EFA14(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     SfdSjHn *h = (SfdSjHn *)((u8 *)hn + i * sizeof(SfdTrnEnt));
     SfdSj *sj;
     SfdChunk c2;
     SfdChunk c1;
-    out->c1.data = NULL;
-    out->c1.len = 0;
-    out->c2.data = NULL;
-    out->c2.len = 0;
-    out->x10 = 0;
-    out->x14 = 0;
-    out->x18 = 0;
+    SfdSjInfoClear(out);
     sj = h->ent[0].io.u.s.cprm.sj;
     if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
@@ -412,13 +423,7 @@ s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     SfdSj *sj;
     SfdChunk c2;
     SfdChunk c1;
-    out->c1.data = NULL;
-    out->c1.len = 0;
-    out->c2.data = NULL;
-    out->c2.len = 0;
-    out->x10 = 0;
-    out->x14 = 0;
-    out->x18 = 0;
+    SfdSjInfoClear(out);
     sj = h->ent[0].io.u.s.cprm.sj;
     if (h->ent[0].used == 0 || sj == NULL) {
         return 0;
@@ -430,6 +435,8 @@ s32 fn_803EF8B8(SfdSjHn *hn, s32 i, SfdSjInfo *out) {
     out->c2.len = c2.len;
     return 0;
 }
+
+#pragma opt_propagation reset
 
 static inline s32 SfdSjPutN(SfdSjHn *hn, s32 i, s32 n) {
     s32 err = 0;
@@ -646,13 +653,15 @@ void fn_803EF068(SfdSj *sj, s32 *a, s32 *b) {
 }
 
 s64 fn_803EF03C(s64 t, u32 v) {
-    s64 hi = t >> 32;
+    s64 hi;
     s64 c;
     if (v < (u32)t) {
         c = 1;
     } else {
         c = 0;
     }
+    hi = t >> 32;
     hi += c;
-    return (hi << 32) | v;
+    hi = (hi << 32) | v;
+    return hi;
 }

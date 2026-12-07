@@ -43,7 +43,14 @@
  * fn_803FCA38 (an empty case 1, the two interrupt-guarded updates as inlines with their own state
  * word) match.  fn_803FD578 is 2 rows (dividend and divisor chosen in the if, one divw), fn_803FD104
  * 3 rows (no return at the end, the wrap as d + (wrap + 1); retail reloads time_last).
- * probes/CRI_sfd_time_W53C5*.py. */
+ * probes/CRI_sfd_time_W53C5*.py.
+ *
+ * Wave 54 (agent C5): fn_803FD660 (time source through inline SfdTimeGetSrc), fn_803FD104 (a
+ * volatile read of time_last for retail's reload) and fn_803FC224 (the all-handles loop as
+ * inline SfdCondSetAll) match; fn_803FC728 11 -> 7 rows (volatile f_0FFC read in HnFrameDue).
+ * Open: the drop-frame converters (15 rows each), fn_803FD3B0 (8: hn+0xE48 folded into hn),
+ * fn_803FC4F0 (2: retail reloads f_0FFC for the call), fn_803FC728 (7: unit/base r10/r12 swap).
+ * probes/CRI_sfd_time_W54C5*.py. */
 #include "CRI/c7.h"
 
 extern s32 fn_80402344(s32 a, s32 b, s32 c);
@@ -370,6 +377,14 @@ static inline s32 HnFrameCount(SfdHn *hn) {
     return 1;
 }
 
+static inline SfdTimeSrc SfdTimeGetSrc(SfdHn *hn) {
+    SfdTimeSrc s = (SfdTimeSrc)hn->f_0D30[fn_803FC0D8(hn, 0xF)];
+    if (s == NULL) {
+        s = fn_803FD330;
+    }
+    return s;
+}
+
 void fn_803FD660(void) {
     SfdHn **pp = lbl_805CABA8.hn;
     s32 i;
@@ -395,10 +410,7 @@ void fn_803FD660(void) {
             continue;
         }
         fn_803F1358(&st);
-        src = (SfdTimeSrc)hn->f_0D30[fn_803FC0D8(hn, 0xF)];
-        if (src == NULL) {
-            src = fn_803FD330;
-        }
+        src = SfdTimeGetSrc(hn);
         src(hn, &t, &unit);
         fn_803F1338(&st);
         if (hn->f_0FBC != t || hn->f_0FC0 != unit) {
@@ -415,6 +427,7 @@ void fn_803FD660(void) {
 }
 
 static inline s32 HnTimeOver(SfdHn *hn) {
+    s32 b;
     SfdLib *lib;
     s32 lim;
     s32 d;
@@ -432,7 +445,9 @@ static inline s32 HnTimeOver(SfdHn *hn) {
         d = hn->f_0FD8 - hn->f_1000;
         u = lib->f_190[10];
     } else {
-        d = hn->time_acc - hn->f_1000;
+        d = hn->time_acc;
+        b = hn->f_1000;
+        d -= b;
         u = hn->time_unit;
     }
     d /= u;
@@ -442,6 +457,7 @@ static inline s32 HnTimeOver(SfdHn *hn) {
     return 0;
 }
 
+#pragma opt_propagation off
 s32 fn_803FD578(SfdHn *hn) {
     if (HnTimeOver(hn)) {
         fn_803F1478(hn, 0xFF000222);
@@ -449,6 +465,7 @@ s32 fn_803FD578(SfdHn *hn) {
     }
     return 0;
 }
+#pragma opt_propagation reset
 
 s32 fn_803FD4D0(SfdTmObj *o, s32 unit) {
     s64 v = o->f_158;
@@ -564,7 +581,8 @@ s32 fn_803FD104(SfdHn *hn, s32 *t, s32 *unit) {
     } else {
         run = 1;
     }
-    if (run && hn->time_last != -5) {
+    /* time_last is re-read for the subtraction: the test reads it as volatile */
+    if (run && *(volatile s32 *)&hn->time_last != -5) {
         d = a - hn->time_last;
         if (d < 0) {
             d = d + (hn->time_wrap + 1);
@@ -802,7 +820,7 @@ static inline s32 HnFrameDue(SfdHn *hn, s32 t, s32 unit) {
     if (rate == 1) {
         if (base == -2) {
             res = 1;
-        } else if (hn->f_0FFC < 0) {
+        } else if (*(volatile s32 *)&hn->f_0FFC < 0) {
             hn->f_0FFC = 0;
             res = 1;
         } else if (fn_804021BC(t, unit, hn->f_0FFC, lib->f_190[10]) != 0) {
@@ -982,28 +1000,35 @@ static inline s32 CondAllowed(SfdHn *hn, s32 n, s32 v) {
     return 1;
 }
 
-s32 fn_803FC224(SfdHn *hn, s32 n, s32 v) {
+/* The loop over the eight handles (an inline: its counter, cursor and handle are numbered above
+ * the condition offset n * 4, which then takes r28 as in retail). */
+static inline void SfdCondSetAll(s32 n, s32 v) {
+    SfdHn **pp;
     s32 i;
     SfdHn *h;
-
-    if (hn == NULL) {
-        for (i = 0; i < 8; i++) {
-            h = lbl_805CABA8.hn[i];
-            if (fn_803F1378(h) == 0 && CondAllowed(h, n, v)) {
-                h->flag[n] = v;
-            }
+    pp = lbl_805CABA8.hn;
+    for (i = 0; i < 8; i++, pp++) {
+        h = *pp;
+        if (fn_803F1378(h) == 0 && CondAllowed(h, n, v)) {
+            h->flag[n] = v;
         }
+    }
+}
+
+s32 fn_803FC224(SfdHn *hn, s32 n, s32 v) {
+    if (hn == NULL) {
+        SfdCondSetAll(n, v);
         lbl_805CABA8.cond[n] = v;
-        return 0;
-    }
-    if (fn_803F1378(hn) != 0) {
-        return fn_803F1478(NULL, 0xFF000112);
-    }
-    if (CondAllowed(hn, n, v)) {
-        hn->flag[n] = v;
-    }
-    if (CondAllowed(hn, n, v)) {
-        hn->flag2[n] = v;
+    } else {
+        if (fn_803F1378(hn) != 0) {
+            return fn_803F1478(NULL, 0xFF000112);
+        }
+        if (CondAllowed(hn, n, v)) {
+            hn->flag[n] = v;
+        }
+        if (CondAllowed(hn, n, v)) {
+            hn->flag2[n] = v;
+        }
     }
     return 0;
 }

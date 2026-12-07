@@ -1200,7 +1200,7 @@ config.libs = [
             Object(Matching, "CRI/sfd_lib.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_m05.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_m0a.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfd_mps.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfd_mps.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(NonMatching, "CRI/sfd_mpv.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_mpvtbl.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfd_sfh.c", cflags=cflags_cri_sfdlib, mw_version="GC/2.7"),
