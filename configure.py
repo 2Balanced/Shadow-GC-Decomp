@@ -668,6 +668,20 @@ tail_code = {
         "data__Q23std96__vec_base<Q25boost22shared_ptr<9EggCannon>,Q23std43allocator<Q25boost22shared_ptr<9EggCannon>>>Fv",
         "__sinit_FleetHolder_cpp",
     ],
+    # The list members the range insert asks for, between the bound callback's instances in retail
+    # (see the unit's header comment).
+    "Game/PlayerCharaColliImpl": [
+        "insert<Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>>__Q23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FQ23std90__list_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Q23std16__list_input_tag",
+        "splice__Q23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FQ23std90__list_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>RQ23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>",
+        "__ct<Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>>__Q23std86__list_base<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FQ23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>RCQ23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>",
+        "__cl__Q25boost86function1<v,RQ26Player18CollisionEventArgs,Q23std34allocator<Q25boost13function_base>>CFRQ26Player18CollisionEventArgs",
+        "init<Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>>__Q23std86__list_base<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FQ23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Q23std96__list_const_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>",
+        "do_splice__Q23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FQ23std90__list_iterator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>RQ23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>",
+        "__ct__Q23std85__list_imp<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>FRCQ23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>",
+        "__ct__Q23std126__list_size_pair<Q23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>,Ul>FRCQ23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Ul",
+        "__ct__Q23std126__list_size_base<Q23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>,Ul>FRCQ23std97__list_value_allocator<Q25boost63shared_ptr<Q412SonicteamUSA6System10CharaColli14CharaColliBase>>Ul",
+        "__sinit_PlayerCharaColliImpl_cpp",
+    ],
     # The local boost instances, in retail order behind the unit's own code.
     "Game/EffectManager": [
         "__dt__Q35boost6detail113sp_counted_base_impl<PQ36Effect6System13EffectElement,Q25boost48checked_deleter<Q36Effect6System13EffectElement>>Fv",
@@ -1315,7 +1329,7 @@ config.libs = [
             Object(Matching, "Game/BulletRing.cpp"),
             Object(Matching, "Game/BulletSatelliteLaser.cpp"),
             Object(Matching, "Game/BulletTypeTable.cpp"),
-            Object(NonMatching, "Game/BulletUtil.cpp"),
+            Object(Matching, "Game/BulletUtil.cpp"),
             Object(Matching, "Game/Cage.cpp"),
             Object(Matching, "Game/CameraAdjust.cpp"),
             Object(Matching, "Game/CameraBlend.cpp"),
@@ -1850,7 +1864,7 @@ config.libs = [
             Object(Matching, "Game/PlayerBehaviorWallHang.cpp"),
             Object(Matching, "Game/PlayerBehaviorWallJump.cpp"),
             Object(Matching, "Game/PlayerBehaviorSuper.cpp"),
-            Object(NonMatching, "Game/PlayerCharaColliImpl.cpp"),
+            Object(Matching, "Game/PlayerCharaColliImpl.cpp"),
             Object(Matching, "Game/PlayerCharaColliMove.cpp"),
             Object(Matching, "Game/PlayerCharaParam.cpp"),
             Object(Matching, "Game/PlayerCommands.cpp"),

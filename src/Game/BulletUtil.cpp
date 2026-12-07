@@ -6,11 +6,11 @@
  * units call most of the functions here by their addresses. Names are inferred. Definitions are in
  * reverse address order (deferred inlining emits functions last-defined first).
  *
- * Not yet matching: the three contact loops (fn_8005A9D0, fn_8005AFE4 and fn_8005B2F0) have
- * retail's instructions and stack layout, but GC/2.7 gives their callee-saved registers out in a
- * different order (the contact's object, the node and the contact list trade registers; about
- * thirty source shapes tried, among them every declaration order of those variables). Everything
- * else, including the data, matches, and linking this unit changes only those three functions.
+ * Every function matches since wave 54. The history of the three contact loops (fn_8005A9D0,
+ * fn_8005AFE4 and fn_8005B2F0) follows: they had retail's instructions and stack layout, but GC/2.7
+ * gave their callee-saved registers out in a different order (the contact's object, the node and the
+ * contact list traded registers; about thirty source shapes tried, among them every declaration
+ * order of those variables). The unit links since wave 54.
  * Second pass (wave 39, probes/Game_BulletUtil*.py, 35 shapes on fn_8005B2F0): retail orders the
  * saved registers to, from, result, object, the two hoisted addresses, node (in kind's register) and
  * the contact list last (in player's). GC/2.7 puts the contact list first and the object last;
@@ -52,7 +52,14 @@
  * at 12 rows: the same shapes, the manager and world as inline results, and all 63 mixtures of
  * the six (_W49c, _W49d) give 12 to 49; colsim finds no single or paired renumbering or neighbour
  * change of the object, the hoisted &result.m_normal, the manager and the contacts that gives
- * retail's object r26 / address r25 above manager r21 / contacts r20. */
+ * retail's object r26 / address r25 above manager r21 / contacts r20.
+ * Wave 54 (agent G1, tools/alloctrace.py + a colsim search over removed coalesced nodes combined
+ * with renumberings, probes/Game_BulletUtil_W54G1.py): fn_8005A9D0 matches. Every loop value was
+ * stuck at 29+ neighbours, so the hoisted address was pushed by cost and coloured last. Retail's
+ * order needs four fewer coalesced copies around the loop (the AssignVector parameter copies of
+ * the object's two vectors) AND the object numbered right above the hoisted address: written as
+ * fn_8005AFE4 (ContactObject, fn_800091D0 directly for those two) and without the wave-43
+ * `#pragma opt_dead_assignments off` (with the pragma: 42 rows; either change alone: 24 to 38). */
 #define ATTACK_IGNORE_LIST_MEMBERS
 #define CHARA_COLLI_ATTACK_MEMBERS
 #include "Game/AttackIgnoreList.h"
@@ -347,9 +354,9 @@ extern "C" HitResult fn_8005AFE4(int kind, const Vec3f *from, const Vec3f *to,
 
 /* What the laser moving from from to to hits first, with its attack collision: what its attack
  * ignores lets it pass, and with stop set it stops at what its attack meets (Game/BulletLaser.cpp
- * calls it by its address). A hit point is pulled back a tenth of a unit along the move. The
- * dead-assignment pass is off for it: 12 rows left instead of 24 (see the header). */
-#pragma opt_dead_assignments off
+ * calls it by its address). A hit point is pulled back a tenth of a unit along the move.
+ * Written as fn_8005AFE4 (the object through ContactObject, its two vectors assigned by
+ * fn_800091D0 directly), with the dead-assignment pass on: see the header (wave 54). */
 extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
                                  const boost::shared_ptr<CharaColliAttack> *attack, bool stop) {
     UnkLine_80020A20 line;
@@ -366,7 +373,7 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts);
              fn_80027374(&it, 0)) {
             UnkColliContactNode_800587A0 *node = it.m_node;
-            void *object = node->m_object;
+            void *object = ContactObject(node);
             boost::shared_ptr<CharInfo> hit;
             result.m_struck = 1;
             boost::shared_ptr<CharaColliBase> collider = fn_800587A0(node).lock();
@@ -383,8 +390,8 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
                 }
             }
             result.m_hit = 0;
-            AssignVector((Vec3f &)result.m_position, *fn_8001E9BC(object));
-            AssignVector((Vec3f &)result.m_normal, *fn_800266D4(object));
+            fn_800091D0((Vec3f *)&result.m_position, fn_8001E9BC(object));
+            fn_800091D0((Vec3f *)&result.m_normal, fn_800266D4(object));
             AssignVector((Vec3f &)result.field_0x18, ((VectorSubtractFn)fn_8040CD74)(to, from));
             result.field_0x2C = fn_80026588(node) & 0x0FFFFFFF;
             result.field_0x30 = fn_80026588(node) >> 28;
@@ -411,7 +418,6 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
     }
     return HitResult(false);
 }
-#pragma opt_dead_assignments reset
 
 /* Creates the attack collision of a bullet: of kind 5, flags 0x40, the given damage and
  * callbacks, for owner (side is not used; other units call it by its address). */

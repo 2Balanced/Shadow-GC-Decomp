@@ -7,13 +7,21 @@
  * are inferred. Definitions are in reverse address order (deferred inlining emits functions
  * last-defined first).
  *
- * Every function and every section matches since wave 53 (agent G1; fn_80098224 below), but the unit
- * does not link yet: retail emits the constructor's first instances (function1's constructor from
- * the bind_t, its two assign_to and weak_ptr<CharInfo>'s constructor from the player) behind
- * fn_80096B64, we emit them behind the constructor, which shifts fn_80096B64 by 0x1A0 in main.dol.
- * Not fixed by moving fn_80096B64 behind the constructor or ahead of fn_80096D3C, by a sizeof use or
- * an unused inline function ahead of it, or by an uncalled ordinary function there asking for them
- * (that one takes the second-level instances instead; the constructor still asks first).
+ * Every function and every section matches since wave 53 (agent G1; fn_80098224 below), and the
+ * unit links since wave 54 (agent G1). Two order fixes:
+ * - fn_80096B64 is an inline function the compiler keeps out of line (the constructor's call is not
+ *   expanded; its other callers are the gadgets). GC/2.7 puts the inline functions an ordinary
+ *   function references right behind it, last reference first, so the constructor is followed by
+ *   fn_80096B64 and then by the instances it asked for earlier (function1's constructor from the
+ *   bind_t, its two assign_to, weak_ptr<CharInfo>'s constructor from the player), as in retail.
+ *   Written as an ordinary function it came behind those instances (0x1A0 shift); moving it, a
+ *   sizeof use, an unused inline function ahead of it and an uncalled ordinary function asking
+ *   for the instances first (wave 53) did not help.
+ * - The range insert's list members (the insert itself, splice, the range constructor, init,
+ *   do_splice and the list storage's constructors) come out behind fn_80097D0C, where the explicit
+ *   instantiation that gives retail's .sbss (below) asks for them; retail has them at the end of
+ *   the unit around function1<CollisionEventArgs>::operator(). configure.py's tail_code map moves
+ *   them there (tools/tailcode.py; none of them has an exception record).
  * Wave 51 (agent M5): the sweep (fn_800986F0) matches and .sbss is retail's (both below).
  * Update (0x80096008) matches since wave 43 with `#pragma opt_dead_assignments off` around it
  * (31 rows to 2) and the player passed to the distance call as m_player.px (the inline get() was
@@ -1309,8 +1317,8 @@ extern "C" bool fn_80096D3C(boost::shared_ptr<PlayerBase> *player, float height)
 }
 
 /* Sets an attack collision's mode and its attack callback (behaviour inferred; called by many
- * gadgets). */
-extern "C" void fn_80096B64(CharaColliAttack *attack, int mode, const AttackCallback &callback) {
+ * gadgets). Inline, kept out of line by the compiler: see the header comment. */
+extern "C" inline void fn_80096B64(CharaColliAttack *attack, int mode, const AttackCallback &callback) {
     attack->field_0x55 = 1;
     AttackMode(attack) = mode;
     attack->m_attackCallback = callback;
