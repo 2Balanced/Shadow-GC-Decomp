@@ -78,9 +78,9 @@ CProject::~CProject() {
     }
 }
 
-void CProject::CopyFrom(const CResourceBase<SProject> &base) {
+void CProject::CopyFrom(const CResourceBase<Project> &base) {
     const CProject &other = static_cast<const CProject &>(base);
-    CResourceBase<SProject>::CopyFrom(other);
+    CResourceBase<Project>::CopyFrom(other);
     m_texList = other.m_texList;
     if (m_fontList != 0) {
         delete m_fontList;
@@ -132,14 +132,14 @@ extern "C" int fn_8036E114(CProject *project, const char *path) {
             SetDirectory(dir);
             fn_80360528(dir);
         }
-        RCPtr<CTexList> texList = fn_80362094(((SProject *)root)->m_texListType);
+        RCPtr<CTexList> texList = fn_80362094(((Project *)root)->m_texListType);
         if (texList.Get() != 0) {
             result = texList->Load(textures, texturesSize);
             if (result > 0) {
                 fn_8036C64C(project, texList);
             }
         } else {
-            const char *type = (const char *)&((SProject *)root)->m_texListType;
+            const char *type = (const char *)&((Project *)root)->m_texListType;
             if (GetPlatform()->IsSwapped()) {
                 fn_80361DC4(s_noTexList, type[0], type[1], type[2], type[3]);
             } else {
@@ -171,7 +171,7 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
         if (directory != 0) {
             SetDirectory(directory);
         }
-        RCPtr<CTexList> texList = fn_80362094(((SProject *)root)->m_texListType);
+        RCPtr<CTexList> texList = fn_80362094(((Project *)root)->m_texListType);
         if (texList.Get() != 0) {
             result = texList->Load(textures, texturesSize);
             if (result != 0) {
@@ -179,7 +179,7 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
             }
         } else {
             /* (Here the type's value itself is taken as the address of its characters.) */
-            const char *type = (const char *)((SProject *)root)->m_texListType;
+            const char *type = (const char *)((Project *)root)->m_texListType;
             if (GetPlatform()->IsSwapped()) {
                 fn_80361DC4(s_noTexList, type[0], type[1], type[2], type[3]);
             } else {

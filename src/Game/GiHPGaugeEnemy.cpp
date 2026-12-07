@@ -74,7 +74,7 @@ namespace Chao {
 namespace CSD {
 struct LessName;
 struct SReorder;
-struct SProject;
+struct Project;
 class CTexList;
 class CFontList;
 class CProject;
@@ -121,7 +121,7 @@ template <class T> class CResourceBase {
 /* The loaded CSD project (Chao::CSD::CProject, Game/csdmProject.cpp; 0x4C bytes, fn_8003E808
  * constructs an empty one, fn_8036E114 loads a file into it). The copy constructor makes a project
  * that plays a loaded one's data. */
-class CProject : public CResourceBase<SProject> {
+class CProject : public CResourceBase<Project> {
   public:
     CProject();
     CProject(const CProject &other) {
@@ -130,7 +130,7 @@ class CProject : public CResourceBase<SProject> {
         CopyFrom(other);
     }
     virtual ~CProject();
-    virtual void CopyFrom(const CResourceBase<SProject> &other);
+    virtual void CopyFrom(const CResourceBase<Project> &other);
 
     static void *operator new(u32 size) {
         return fn_803605AC()->Alloc(size, "csdBase.h", 40);

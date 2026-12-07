@@ -7,7 +7,7 @@
  * A unit includes this header with CSD_OBJECT_LAYER and CSD_PROJECT defined (and the MSL options
  * Game/csdmProject.cpp lists). The library has no RTTI; RCPtr<CSceneList>::RCObject<CSceneList>
  * and CResourceBase<Chao::CSD::Project> are named by game code's RTTI records (the project data
- * is SProject here, as in Game/csdAccess.cpp), CProject by the allocator's file names and the
+ * is Project here, as in Game/csdAccess.cpp), CProject by the allocator's file names and the
  * library's naming, and every other name is inferred. Game code declares its own copies of
  * CProject (Game/TGi.h and others; Game/GiHPGaugeEnemy.cpp emits its copy constructor) and of
  * UnkCsdHandle_80042DF0, so a unit includes either those or this header. */
@@ -88,7 +88,7 @@ struct SSceneNode {
 };
 
 /* A loaded project (CResourceBase<Chao::CSD::Project> in game code's RTTI). */
-struct SProject {
+struct Project {
     /* 0x0 */ SSceneNode *m_root;
     /* 0x4 */ const char *m_name;
     /* 0x8 */ u32 m_texListType; /* four characters */
@@ -105,10 +105,10 @@ struct SRenderState {
 };
 
 /* Game/csdAccess.cpp */
-const SSceneNode *GetNode(const char *path, const SProject *project);
-const SSceneNode *SearchNode(const char *name, const SProject *project);
-SSceneInfo *GetScene(const char *path, const SProject *project, const char **name);
-SSceneInfo *SearchScene(const char *name, const SProject *project, const char **outName);
+const SSceneNode *GetNode(const char *path, const Project *project);
+const SSceneNode *SearchNode(const char *name, const Project *project);
+SSceneInfo *GetScene(const char *path, const Project *project, const char **name);
+SSceneInfo *SearchScene(const char *name, const Project *project, const char **outName);
 
 /* Game/csdLoader.cpp */
 void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size);
@@ -189,7 +189,7 @@ namespace CSD {
 
 /* CProject: a project and the scenes made from it. The scenes are kept by name and by their frame
  * count, which orders their updates and drawing. */
-class CProject : public CResourceBase<SProject>, public CBase {
+class CProject : public CResourceBase<Project>, public CBase {
   public:
     typedef std::multimap<const char *, RCPtr<CScene>, LessName> SceneMap;
     typedef std::multimap<float, RCPtr<CScene> > OrderMap;
@@ -201,7 +201,7 @@ class CProject : public CResourceBase<SProject>, public CBase {
         fn_8036E39C(this);
     }
     virtual ~CProject();
-    virtual void CopyFrom(const CResourceBase<SProject> &other);
+    virtual void CopyFrom(const CResourceBase<Project> &other);
 
     RCPtr<CScene> CreateScene(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
                               CSceneFactory *factory);
@@ -241,7 +241,7 @@ class CProject : public CResourceBase<SProject>, public CBase {
     template <class D>
     void SetData(SProjectRoot *root, unsigned char *data, D d) {
         m_data.Attach(data, d);
-        m_resource = (SProject *)root;
+        m_resource = (Project *)root;
     }
 
     /* 0x0C */ SceneMap m_scenes;

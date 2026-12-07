@@ -92,7 +92,7 @@
 #include <vector>
 
 /* (Before Game/CsdProject.h: the control block's virtuals then come out after
- * CResourceBase<SProject>::CopyFrom, as in the game.) */
+ * CResourceBase<Project>::CopyFrom, as in the game.) */
 #include "boost/shared_ptr.hpp"
 #include <functional>
 #include <string.h>

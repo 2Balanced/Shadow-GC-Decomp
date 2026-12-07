@@ -8,9 +8,13 @@ treat every rule here as part of their instructions.
 - **Independence.** This is an independent, clean-room project. Never copy, open or consult another
   decompilation of this game, leaked SDK or RenderWare/CRI source, or code under an incompatible
   license. Work from the retail DOL, dtk's disassembly, RTTI/vtables, public library code we
-  vendor (boost 1.32), and this repository. Invent your own names for anything the game does not
-  name itself. Decompilations of *other* games may be consulted only as described under
-  [References](#references).
+  vendor (boost 1.32), and this repository. Decompilations of *other* games may be consulted only
+  as described under [References](#references).
+- **Names.** Use only the game's own names: those its RTTI, strings, mangled symbols and the
+  vendored library headers give. Where the game names nothing, keep the placeholder (`fn_`, `lbl_`,
+  `@N`, `Unk<Kind>_<address>`) and say what it is in a comment instead of inventing a name. Local
+  variables, parameters and source-only helpers still need a name: keep those plain and describe
+  them in comments where the code alone does not.
 - **License.** Everything you contribute is dedicated to the public domain under CC0 1.0
   (`LICENSE`). Only add third-party code whose license allows it, keep its license file next to
   it, and say so in the commit message.

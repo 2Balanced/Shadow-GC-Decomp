@@ -90,7 +90,7 @@ struct SSceneNode {
 SIZE_ASSERT(SSceneNode, 0x18);
 
 /* A loaded project. */
-struct SProject {
+struct Project {
     /* 0x0 */ SSceneNode *m_root;
     /* 0x4 */ const char *m_name;
 };
@@ -188,7 +188,7 @@ const SSceneNode *SearchNode(const char *name, const SSceneNode *node) {
 }
 
 /* The node at path, whose first name is the project's. */
-const SSceneNode *GetNode(const char *path, const SProject *project) {
+const SSceneNode *GetNode(const char *path, const Project *project) {
     char *copy = (char *)fn_80360564(strlen(path) + 1, "csdAccess.cpp", 0x3C5);
     strcpy(copy, path);
     if (fn_803AC8DC(copy, project->m_name, FindChar(copy, '/') - copy) != 0) {
@@ -201,7 +201,7 @@ const SSceneNode *GetNode(const char *path, const SProject *project) {
 }
 
 /* The node called name anywhere in the project. */
-const SSceneNode *SearchNode(const char *name, const SProject *project) {
+const SSceneNode *SearchNode(const char *name, const Project *project) {
     return SearchNode(name, project->m_root);
 }
 
@@ -261,7 +261,7 @@ void CopyHead(char *dst, const char *path) {
 }
 
 /* The scene at path, whose first name is the project's; its table name goes to name. */
-SScene *GetScene(const char *path, const SProject *project, const char **name) {
+SScene *GetScene(const char *path, const Project *project, const char **name) {
     if (name != 0) {
         *name = 0;
     }
@@ -313,7 +313,7 @@ SScene *SearchScene(const char *name, const SSceneNode *node, const char **outNa
 }
 
 /* The scene called name anywhere in the project; its name goes to name. */
-SScene *SearchScene(const char *name, const SProject *project, const char **outName) {
+SScene *SearchScene(const char *name, const Project *project, const char **outName) {
     if (outName != 0) {
         *outName = 0;
     }
