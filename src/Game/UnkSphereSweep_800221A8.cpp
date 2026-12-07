@@ -59,7 +59,11 @@
  * Wave 53 (agent G5, probes/Game_UnkSphereSweep_800221A8_W53G5.py): in fn_80023B28 retail keeps seg's
  * first three loads (f4-f6) for the later t and reloads seg only inside the cross product. A
  * local copy of seg (const or not), CrossRw writing to its own parameters, and propagation,
- * lifetimes, dead assignments or CSE off with the copy leave 54 rows or make it worse (145, 189). */
+ * lifetimes, dead assignments or CSE off with the copy leave 54 rows or make it worse (145, 189).
+ * Wave 55 (agent G1, probes/Game_UnkSphereSweep_800221A8_W55G1.py): seg passed to CrossRw through a
+ * second pointer variable (const RwV3d * or const Vec3f *, declared at the top or just before), alone
+ * or with propagation, CSE, lifetimes or dead-assignment pragmas on the function: 54 rows (145 with
+ * propagation off, which still value-numbers the copy's loads with seg's; 189 with CSE off). */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <dolphin/types.h>

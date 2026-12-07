@@ -67,7 +67,14 @@
  * renumbering of v36-v69, alone or with v49/v51/v54's degree lowered, gives retail's three
  * registers (searched with tools/colsim.py's colouring model, about 12000 variants), so retail's
  * interference graph differs; a->y, a->z as named locals, the pragma pairs
- * with and without propagation off, and the shapes in the W54G4 table give 13 rows or more. */
+ * with and without propagation off, and the shapes in the W54G4 table give 13 rows or more.
+ * Wave 55 (agent G1, probes/Game_UnkSphereTriangle_8002483C_W55G1*.py): c - a as a named Vec3f ca
+ * (t1 = ca.x * mx + ...) gives retail's operand order in t1's three products, which no spelling of
+ * the subtraction did, but 27 rows: autowant/colsim on it want ca.x as a late temporary and t0's
+ * partial sum as a low node, and still leave the old three (a->z, a->y, my). m as a Vec3f (all
+ * vectors as macros would expand them; their declaration order changes nothing) gives 47 rows with
+ * block 2's a->z in mc's register as in retail but every saved float register one off; W54G4r's
+ * Apart with ca named 48. ca's assignment order, ca before or after t0, eps reused: 27 to 43. */
 #include "Game/MathTypes.h"
 #include "Game/RangeTriangle.h"
 #include <algorithm>
